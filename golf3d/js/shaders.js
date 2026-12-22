@@ -586,6 +586,9 @@
         '  {',
         '    float sd = vShore.x, dep = max(vShore.y, 0.0);',
         '    float shal = 1.0 - smoothstep(0.04, 0.85, dep);',
+        '#ifdef CRISP',
+        '    shal *= 0.3;',
+        '#endif',
         '    float seen = 1.0 - clamp(fres, 0.0, 0.88);',
         // Subtle warm-olive tint over a near bed plus wet-bank darkening right
         // at the waterline so pond/stream edges read as genuinely wet ground.
@@ -637,7 +640,15 @@
         '    foam = max(foam, sf);',
         // Clear towards the bank so the submerged earth/grass shows through
         // cleanly instead of stopping at a hard opaque line.
+        '#ifdef CRISP',
+        // A pond with a cut bank (raw.cutBanks): full water to the line, and
+        // the line itself dark, as the wet foot of the bank is.
+        '    shoreA = 1.12;',
+        '    col *= 0.78;',
+        '    col *= 1.0 - 0.45 * (1.0 - smoothstep(0.05, 0.20, sd));',
+        '#else',
         '    shoreA = mix(0.20, 1.0, smoothstep(0.0, 0.55, dep));',
+        '#endif',
         '  }',
         '#endif',
 

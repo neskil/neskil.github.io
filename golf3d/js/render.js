@@ -2518,8 +2518,8 @@
 
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
-        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
+        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp);
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         var shallow = deep.clone().lerp(DW.lin(0xffffff), 0.18);
@@ -2528,6 +2528,7 @@
         // data; mini golf water never does and compiles without it.
         if (shore) defs.SHORE = '';
         if (flow) defs.FLOW = '';
+        if (crisp) defs.CRISP = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -3069,9 +3070,9 @@
         if (sheet) {
             // Whitewater is drawn for burns 5–10× wider: at life size its
             // fringe met in the middle and a quiet creek ran milk-white.
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole) });
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole), crisp: w.cut });
             if (R.waterSheetBatch && !w.ghost) {
-                var wsKey = (sheet.attributes.flow ? 'f|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
+                var wsKey = (sheet.attributes.flow ? 'f|' : w.cut ? 'c|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
                 wsLot.parts.push(sheet);
             } else {

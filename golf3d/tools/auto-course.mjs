@@ -115,7 +115,7 @@ const R = CLUBS[clubId];
 // (REAL-COURSES.md §8 → "Lining OSM up with the photo"): `shift` moves what
 // belongs to a hole, `tee` its tee, `skip` drops a way the photo has not got,
 // `lane` keeps the first so many metres of a hole's line free of trees,
-// `level` lays every pond full.
+// `level` lays every pond full, `cutBanks` gives them a sharp edge.
 // It also gets what the first clubs did without, and keep doing without so
 // they still bake as they were: areas centred on their middle, the river,
 // and trees chosen by how near play they stand.
@@ -295,7 +295,7 @@ sandOsm.forEach((s) => {
 const ponds = [], lakes = [], LAKE = 1200;       // units²: past this a pond is laid as a river is
 waterOsm.forEach((wt) => {
     if (REFINED && area(wt.p) > LAKE) { lakes.push(wt); return; }
-    const lobes = pack(wt.p, { min: 0.5, max: 2.4, grow: 0.3, gap: 0.6 });
+    const lobes = pack(PHOTO.cutBanks ? rounded(wt.p) : wt.p, PHOTO.cutBanks ? { cell: 0.25, min: 0.4, max: 2.4, grow: 0.3, gap: 0.42 } : { min: 0.5, max: 2.4, grow: 0.3, gap: 0.6 });
     if (lobes.length) ponds.push(lobes);
 });
 const rivers = [], REACH = 8, RIVER_DEEP = 0.5;
@@ -807,6 +807,7 @@ const payload = {
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
     fairways, bunkers, ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
+    ...(PHOTO.cutBanks ? { cutBanks: true } : {}),
     ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : {}) })) } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],

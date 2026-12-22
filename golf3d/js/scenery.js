@@ -582,6 +582,41 @@
         }
     }
 
+    /* A plank bridge from bank to bank: [x, z, x, z, width]. The planks lie
+       across it, each its own shade. For the eye alone, as a path is. */
+    var PLANK = [0x8f8271, 0x9c8f7d, 0x857867, 0xa39785];
+    function bridge(t, q, y) {
+        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), a = y(q[0], q[1]), b = y(q[2], q[3]), n = Math.round(L / 0.055), i, k;
+        if (a === null || b === null) return;
+        var top = Math.max(a, b) + 0.03;
+        for (i = 0; i < n; i++) {
+            k = (i + 0.5) / n;
+            t.box(q[0] + dx * k, top, q[1] + dz * k, q[4], 0.03, L / n * 0.86, yaw, PLANK[Math.floor(hash(q[0] + i, q[1]) * 4)]);
+        }
+        for (i = -1; i <= 1; i += 2) {
+            t.box((q[0] + q[2]) / 2 + Math.cos(yaw) * i * q[4] * 0.42, top - 0.07, (q[1] + q[3]) / 2 - Math.sin(yaw) * i * q[4] * 0.42, 0.05, 0.07, L * 0.98, yaw, 0x5a4c3d);
+        }
+    }
+
+    // A railed deck along a cabin's wall, on the right of [x, z] → [x, z] as seen on a map.
+    function deck(t, q, y) {
+        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), sx = -Math.cos(yaw), sz = Math.sin(yaw), w = q[4], i, k, hi = -Infinity, lo = Infinity;
+        for (k = 0; k <= 4; k++) {
+            var g = y(q[0] + dx * k / 4 + sx * w / 2, q[1] + dz * k / 4 + sz * w / 2);
+            if (g !== null) { hi = Math.max(hi, g); lo = Math.min(lo, g); }
+        }
+        if (hi === -Infinity) return;
+        var top = hi + 0.05, mx = (q[0] + q[2]) / 2, mz = (q[1] + q[3]) / 2, n = Math.max(2, Math.round(L / 0.5));
+        t.box(mx + sx * w / 2, lo - 0.05, mz + sz * w / 2, w, top - lo + 0.05, L, yaw, 0x4b2a20);
+        t.box(mx + sx * w / 2, top, mz + sz * w / 2, w, 0.015, L, yaw, 0x6b5a49);
+        t.box(mx + sx * w, top + 0.03, mz + sz * w, 0.02, 0.1, L, yaw, 0x6e2318);
+        t.box(mx + sx * w, top + 0.16, mz + sz * w, 0.035, 0.025, L, yaw, 0x3a2620);
+        for (i = 0; i <= n; i++) {
+            k = i / n;
+            t.box(q[0] + dx * k + sx * w, top, q[1] + dz * k + sz * w, 0.03, 0.17, 0.03, yaw, 0x3a2620);
+        }
+    }
+
     // Bushes and bracken at the foot of the trees along the hole, and a
     // boulder here and there; hugging the trunk, which is what stops a ball.
     var LEAF = [0x47682f, 0x55773a, 0x3c5a2b, 0x6d7d38, 0x8a7434];
@@ -625,6 +660,12 @@
         });
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
         (sc.houses || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) house(walls, q, y, sc.tileRoofs); });
+        (sc.decks || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) deck(walls, q, y); });
+        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) bridge(walls, q, y); });
+        (sc.boulders || []).forEach(function (q) {
+            var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;
+            if (g !== null) stone(stones, q[0], g + q[2] * 0.25, q[1], q[2], 0.8, seeded(Math.round(q[0] * 41)), false, true);
+        });
         (sc.tees || []).forEach(function (q) { if (q.stone && lineDist(q.x, q.z) < NEAR.tee) teeWall(stones, q, y); });
         (sc.stones || []).forEach(function (l) {
             var rnd = seeded(Math.round(l[0] * 41));

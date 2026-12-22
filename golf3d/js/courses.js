@@ -11523,7 +11523,8 @@
             var bank = lb.filter(clear);
             if (!bank.length) return;
             if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
-            var wet = pond(ground, bank, { freeboard: 0.021 });
+            var wet = pond(ground, bank, { freeboard: lb.cut ? 0.09 : 0.021 });
+            wet.cut = !!lb.cut;
             wet.reach = lb.reach || 0;
             if (wet.reach) wet.y = lb.level - 0.021;
             lb.wet = wet;
@@ -12229,7 +12230,15 @@
         // level down a slope), ponds as the lobes packed into their outline.
         var lobes = creekLobes(ground, TG.streams, H.map(function (h) { return h.tee; }), 7411);
         (TG.ponds || []).forEach(function (q) {
-            lobes.push(q.map(function (l) { return [l[0], l[1], l[2], 0.22]; }));
+            // A cut bank (`cutBanks`) drops steeply to water lying half a metre down.
+            var lb = q.map(function (l) { return [l[0], l[1], l[2], TG.cutBanks ? 0.5 : 0.22]; });
+            lb.cut = !!TG.cutBanks;
+            // Its line is where two slopes meet: drawn at the ground's usual
+            // spacing it came out as saw teeth.
+            if (lb.cut) ground.forEach(function (p) {
+                if (lb.some(function (l) { return l[0] + l[2] > p.x && l[0] - l[2] < p.x + p.w && l[1] + l[2] > p.z && l[1] - l[2] < p.z + p.d; })) p.res = Math.min(p.res, 0.25);
+            });
+            lobes.push(lb);
         });
         var water = layLaserWater(ground, lobes, function (l) {
             return H.every(function (h) {

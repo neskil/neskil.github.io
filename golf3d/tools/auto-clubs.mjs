@@ -129,7 +129,8 @@ export const CLUBS = {
         // (tools/trace-kit/appelgarden), so there is nothing to shift.
         bbox: [12.905, 56.417, 12.937, 56.433],
         trace: 'appelgarden',
-        photo: { shift: {}, tee: {}, level: true, skip: [1070276613, 1070276614, 1070276615] },   // the ponds, traced again
+        scenery: true,
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [1070276613, 1070276614, 1070276615] },   // the ponds, traced again
         courses: [
             { id: 'appelgarden', name: 'Äppelgården Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in 2020, before it became a disc golf park: up and down the avenues, then out along the wood.' },

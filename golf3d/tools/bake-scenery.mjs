@@ -45,6 +45,23 @@ const STONES = {
 };
 STONES.landeryd = STONES['landeryd-classic'];
 
+// Off the owner's photos of 18 and the 2020-06-02 aerial, in SWEREF metres.
+// `bridges`: [from, to, width]; `decks`: [E, N, width], a railed deck along the
+// wall of the nearest building that faces the point; `boulders`: [E, N, radius].
+const EXTRAS = {
+    appelgarden: {
+        bridges: [[[372112.5, 6255226], [372121.5, 6255225.5], 3]],
+        decks: [[372117, 6255205, 1.7], [372128, 6255236, 1.7], [372138, 6255263, 1.7]],
+        boulders: [[372119.2, 6255219.5, 1.4], [371747, 6255266, 1.6]]
+    }
+};
+TRACED.appelgarden = [
+    // Past the moat and along the cabins to the clubhouse.
+    [2, 1, [[372108, 6255263], [372114, 6255249], [372120.5, 6255240], [372122.5, 6255231], [372121, 6255220], [372116.5, 6255207], [372112, 6255194], [372114, 6255185], [372124, 6255180]]],
+    // From the third green to the fourth tee.
+    [2, 1, [[372058, 6255279], [372059, 6255230], [372059, 6255212], [372052, 6255192], [372045, 6255170], [372038, 6255140]]]
+];
+
 const WIDTH = { tertiary: 6.5, secondary: 7, primary: 7.5, residential: 5.5, unclassified: 4.5, service: 3.6, track: 3, footway: 2.2, cycleway: 2.6, path: 1.8 };
 const HARD = /^(asphalt|paved|concrete|paving_stones|sett)$/;
 
@@ -172,6 +189,15 @@ function bake(id) {
     }
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
+    const X = EXTRAS[id] || {};
+    if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2));
+    if (X.decks) raw.scenery.decks = X.decks.map(([e, n, w]) => {
+        const [x, z] = game(e, n), [hx, hz, L, W, yaw] = houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
+        // The wall's two ends, the outside on the right of the way between them.
+        const k = Math.sign((x - hx) * Math.cos(yaw) - (z - hz) * Math.sin(yaw)), s = Math.sin(yaw), c = Math.cos(yaw), ox = hx + k * c * W / 2, oz = hz - k * s * W / 2;
+        return [ox + k * s * L / 2, oz + k * c * L / 2, ox - k * s * L / 2, oz - k * c * L / 2, w / F.m].map(r2);
+    });
+    if (X.boulders) raw.scenery.boulders = X.boulders.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
     if (crops.length) raw.scenery.crops = crops;
     if (rocks.length) raw.scenery.rocks = rocks;
     if (CLUBS[id].tileRoofs) raw.scenery.tileRoofs = true;
