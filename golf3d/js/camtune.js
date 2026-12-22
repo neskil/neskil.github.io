@@ -330,13 +330,13 @@
         panel.setAttribute('aria-label', 'Camera tuning');
         var head = document.createElement('div');
         head.className = 'ct-head';
-        head.innerHTML = '<b>Camera</b><span class="ct-ver">v' + G3.VERSION + '</span>' +
+        head.innerHTML = '<b>Camera</b><span class="ct-ver">v' + G3.VERSION + '</span><div class="ct-actions">' +
             '<button type="button" data-a="again" title="Hit your last shot again, same club, aim and power">↺ Again</button>' +
             '<button type="button" data-a="compare" title="Replay your last shot once in each flight camera">Compare</button>' +
             '<button type="button" data-a="copy">Copy</button>' +
             '<button type="button" data-a="reset">Reset</button>' +
             '<button type="button" data-a="fold" aria-label="Fold">–</button>' +
-            '<button type="button" data-a="close" aria-label="Close">✕</button>';
+            '<button type="button" data-a="close" aria-label="Close">✕</button></div>';
         panel.appendChild(head);
         var body = document.createElement('div');
         body.className = 'ct-body';
@@ -449,7 +449,7 @@
          'mousedown', 'mousemove', 'mouseup', 'wheel', 'keydown'].forEach(function (t) {
             panel.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true });
         });
-        document.body.appendChild(panel);
+        document.getElementById('viewport').appendChild(panel);
     }
 
     var presetSays = null;

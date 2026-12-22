@@ -2575,7 +2575,7 @@
        that was forgiven, and a line for each thing that was read.
 
        It is the lesson, so it waits to be read: no timer. It goes when it is
-       tapped, when the next swing starts, or when the hole changes — and it
+       tapped, or the course is (`onUp`), when the next swing starts, or when the hole changes — and it
        fades (`fadeSwingCard`) the moment the ball drops or the player starts
        aiming the next one, a drag on the course or a nudge of ‹ ›. By then it
        has been read or it is not going to be, and left up it sat over the
@@ -2635,6 +2635,11 @@
         lane.classList.add('carded');
         var lr = lane.getBoundingClientRect();
         if (!lr.width) return;
+        seatSwingCard(card, lr);
+        // Room over the card for the pad's own "Press here" (style.css).
+        lane.classList.toggle('roomy', card.offsetTop >= 100);
+    }
+    function seatSwingCard(card, lr) {
         // Not on a tablet, where that was a band across the screen and the bag
         // for a few short lines (the owner: "don't need to be full width on
         // large screen").
@@ -2658,13 +2663,14 @@
         $('sc2-carry').textContent = carry;
         $('sc2-total').textContent = total;
         $('sc2-run').hidden = false;
+        placeSwingCard();
     }
 
     function hideSwingCard() {
         clearTimeout(cardFade);
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
-        $('swipe').classList.remove('carded');
+        $('swipe').classList.remove('carded', 'roomy');
     }
 
     /* The same, eased out rather than cut. The toast's place under the card
@@ -5505,9 +5511,11 @@
        and fullscreen stay out, because those are the two you reach for with a
        shot half aimed. */
     function closeTopMenu() {
-        $('topbar-menu').classList.remove('open');
-        $('btn-menu').classList.remove('on');
-        $('btn-menu').setAttribute('aria-expanded', 'false');
+        var menu = $('topbar-menu'), button = $('btn-menu');
+        if (menu.contains(document.activeElement)) button.focus({ preventScroll: true });
+        menu.classList.remove('open');
+        button.classList.remove('on');
+        button.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('tm-open');
     }
 
@@ -6746,7 +6754,12 @@
             }
             return;
         }
-        if (look && look.id === e.pointerId) look = null;
+        if (look && look.id === e.pointerId) {
+            /* A tap on the course, not a drag to aim: with the stroke card up
+               it brings the pad back, as a press on the card does. */
+            if (!look.live && state.phase === 'aim') fadeSwingCard();
+            look = null;
+        }
         if (mapDrag && mapDrag.id === e.pointerId) mapDrag = null;
         forget(e.pointerId);
     }
@@ -9106,8 +9119,18 @@
     function realClubs() {
         var byId = {}, out = [], loose = null;
         (G3.REAL_CLUBS || []).forEach(function (cl) {
-            byId[cl.id] = { club: cl, courses: [], holes: 0, got: 0, max: 0, quality: 0 };
+            byId[cl.id] = { club: cl, courses: [], holes: 0, got: 0, max: 0, quality: 0, parts: cl.part ? [cl.part] : [] };
             out.push(byId[cl.id]);
+        });
+        /* A club with several eighteens, each its own ground file, is one
+           tag: the others name the first as `of` (Landeryd; the owner found
+           only Masters under "Landeryds GK"). */
+        out = out.filter(function (e) {
+            var home = byId[e.club.of];
+            if (!home) return true;
+            byId[e.club.id] = home;
+            home.parts.push(e.club.part);
+            return false;
         });
         pickables().forEach(function (o) {
             if (!o.real) return;
@@ -9290,7 +9313,7 @@
         realMapApi = G3.realMap ? G3.realMap.mount(panel, clubs.filter(function (e) { return e.club.id; }).map(function (e) {
             return { id: e.club.id, name: e.club.name, lat: e.club.lat, lon: e.club.lon,
                 badge: qualityChip(e.quality),
-                sub: (e.club.region || e.club.place) + ' \u00b7 ' +
+                sub: e.parts.length > 1 ? e.parts.join(' \u00b7 ') : (e.club.region || e.club.place) + ' \u00b7 ' +
                     (e.courses.length > 1 ? e.courses.length + ' courses' : e.holes + ' holes') };
         }), { selected: realSel, onSelect: function (id) {
             var entry = clubs.find(function (e) { return e.club.id === id; });
@@ -13734,13 +13757,13 @@
             if (!(state && state.world)) { toTitle(); return; }
             maybeAutoFullscreen();
             closeMenu();
-            if (!$('topbar-menu').classList.contains('open')) toggleTopMenu();
-            var sg = $('tm-settings');
-            if (sg && !sg.classList.contains('open')) {
-                sg.classList.add('open');
-                var sf = document.querySelector('.tm-fold[data-fold="tm-settings"]');
-                if (sf) sf.setAttribute('aria-expanded', 'true');
-            }
+            var drawer = $('topbar-menu');
+            if (!drawer.classList.contains('open')) toggleTopMenu();
+            $('tm-settings').classList.add('open');
+            var settings = document.querySelector('.tm-fold[data-fold="tm-settings"]');
+            settings.setAttribute('aria-expanded', 'true');
+            drawer.scrollTop += settings.getBoundingClientRect().top - drawer.getBoundingClientRect().top;
+            settings.focus({ preventScroll: true });
         });
         if ($('menu-stats-toggle')) $('menu-stats-toggle').addEventListener('click', function () {
             menuStatsOpen = !menuStatsOpen;
