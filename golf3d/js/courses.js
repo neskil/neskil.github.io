@@ -9518,7 +9518,7 @@
             var tee = butte(0, -1, 7, 6, 1.0);
             var one = butte(2.5, 37, 5.6, 7.4, 0.6);
             var safe1 = butte(-11.5, 33, 5.4, 8, 0.6);
-            /* The second shot goes under (the owner, v1.453.0: "add a shaped
+            /* The second shot goes under (the owner, v1.455.0: "add a shaped
                shott that requires a topped low arch to clear"): an arch over
                the drop, its underside a unit and a bit over the ball. The
                lowest straight shot that carries the drop is twice as high
