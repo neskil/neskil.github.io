@@ -263,7 +263,7 @@
 
     var WATER_FS = [
         'uniform vec3 deep, shallow, skyColour, skyTop, sunColour, fogColour, sunDir;',
-        'uniform float time, gloss, rain, fogNear, fogFar, alpha, chop, envMix;',
+        'uniform float time, pace, gloss, rain, fogNear, fogFar, alpha, chop, envMix;',
         'uniform vec2 wind;',
         'uniform samplerCube envMap;',
         // The cup's mouth (render.js → openCup): a sea or a pond under a
@@ -463,11 +463,13 @@
            second is turned by about 37 degrees, the third by about 68 the
            other way, so no two lattices ever agree on where a row is. */
         '  if (rain > 0.001) {',
+        // Rain falls at its own pace, however slowly the waves roll.
+        '    float rt = t / pace;',
         '    mat2 rotA = mat2(0.80, -0.60, 0.60, 0.80);',
         '    mat2 rotB = mat2(0.37, 0.93, -0.93, 0.37);',
-        '    g += drops(p, 2.30, t, 0.75) * 0.42 * rain;',
-        '    g += drops(rotA * p + vec2(11.3, 4.7), 1.55, t + 3.1, 0.55) * 0.46 * rain;',
-        '    g += drops(rotB * p - vec2(6.1, 19.4), 3.40, t + 7.7, 0.95) * 0.30 * rain;',
+        '    g += drops(p, 2.30, rt, 0.75) * 0.42 * rain;',
+        '    g += drops(rotA * p + vec2(11.3, 4.7), 1.55, rt + 3.1, 0.55) * 0.46 * rain;',
+        '    g += drops(rotB * p - vec2(6.1, 19.4), 3.40, rt + 7.7, 0.95) * 0.30 * rain;',
         '  }',
 
         '#ifdef PRETTY',

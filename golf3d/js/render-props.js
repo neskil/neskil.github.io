@@ -1464,7 +1464,37 @@
         }));
     }
 
+    /* The lintel of a rock arch (Hoodoo Bend → Slalom): a wall whose `base` is
+       well off the ground, drawn as the hoodoos' own banded rock with a
+       weathered top. The underside stays where the ball meets it, flat and at
+       the wall's base; the faces are only ever cut into, never built out. */
+    function addLintel(group, wall) {
+        var B = P.wallBox(wall, 0), geo = new THREE.BoxGeometry(wall.w, wall.h, wall.d, 28, 14, 8);
+        var pos = geo.attributes.position, i, seed = wall.x * 0.7 + wall.z * 0.3;
+        for (i = 0; i < pos.count; i++) {
+            var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            var up = y / wall.h + 0.5, wy = B.base + wall.h * up;
+            // Rounded over at the top, front to back, and saddled in the middle.
+            var end = Math.abs(x) / (wall.w / 2), side = z / (wall.d / 2);
+            var top = up * up * up;
+            var drop = top * (0.9 * (1 - end * end) + 0.8 * side * side + 0.25 * Math.sin(x * 1.9 + seed));
+            // Beds of different hardness: the soft ones stand back.
+            var bed = 0.5 + 0.5 * Math.sin(wy * 2.6 + 0.5 * Math.sin(x * 0.8 + seed));
+            var flute = Math.pow(0.5 + 0.5 * Math.sin(x * 2.3 + seed + 0.6 * Math.sin(wy)), 3);
+            var cut = Math.min(1, up * 6) * (0.16 * bed + 0.3 * flute) + 0.7 * top;
+            pos.setY(i, y - Math.max(0, drop));
+            pos.setZ(i, z - side * cut);
+        }
+        geo.computeVertexNormals();
+        var mesh = new THREE.Mesh(geo, R.surf.side);
+        mesh.position.set(B.cx, B.base + wall.h / 2, B.cz);
+        mesh.rotation.y = B.yaw;
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+    }
+
     function addWall(group, wall) {
+        if (wall.kind === 'lintel') { addLintel(group, wall); return; }
         if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { DW.addTree(group, wall); return; }
         if (wall.kind === 'rock' || wall.kind === 'meteor') { addRock(group, wall); return; }

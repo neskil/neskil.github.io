@@ -1,5 +1,6 @@
 # Loft Links — open work, in order of impact
 
+For engineering work see the [refactoring plan and progress log](REFACTOR.md).
 What is worth doing next and why, ordered by how much of it a player would
 notice. Same job as [`car/PLAN.md`](../car/PLAN.md) does for the cost
 calculator: a place for the ideas that came up while working on something else,

@@ -17,6 +17,7 @@ Put a fact in exactly one place; point at it rather than restating it.
 | `bil/README.md` | The Swedish car calculator: US→Sweden parameter map, the formulas, which figures are sourced and which are estimates, and what is left to do. |
 | `orbit/README.md` | Pocket Orbit: units, the physics and the autopilot, how the star thresholds were set, and where the Earth texture comes from. |
 | `car/PLAN.md`, `golf3d/PLAN.md`, `cargo-packer/PLAN.md`, `paper-plane/PLAN.md` | Open TODOs for the car cost calculator, Rift Golf, Cargo Packer 3D and Paper Plane Glider, ordered by impact. |
+| **[golf3d/REFACTOR.md](../golf3d/REFACTOR.md)** | Rift Golf refactoring queue, measurements and session handoff. Update it with each completed step. |
 
 ## Project & page structure
 
