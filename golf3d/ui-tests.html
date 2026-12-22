@@ -786,6 +786,15 @@
                 aboutModal.classList.remove('show');
             }
 
+            section('the stroke card is the way to the next swing');
+            var stroke = doc.getElementById('swing-card'), again = doc.querySelector('.sc2-go');
+            assert('the card sits in the swing pad and takes the press its button asks for',
+                !!stroke && !!again && doc.getElementById('swipe').contains(stroke) &&
+                win.getComputedStyle(stroke).pointerEvents !== 'none' &&
+                win.getComputedStyle(again).pointerEvents !== 'none');
+            var goRatio = contrast(parseColor(win.getComputedStyle(again).color), effectiveBg(again));
+            assert('its button clears ' + CONTRAST + ':1', goRatio >= CONTRAST, goRatio.toFixed(2) + ':1');
+
             section('clubhouse progress dashboard and expandable stats');
             var dash = doc.getElementById('menu-dash');
             var statsBtn = doc.getElementById('menu-stats-toggle');

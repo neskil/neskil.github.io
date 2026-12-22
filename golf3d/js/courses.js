@@ -1639,12 +1639,42 @@
             scale: o.scale || 1,
             variant: o.variant || 0,
             long: o.long, check: o.check, blue: o.blue,
-            h: o.h, to: o.to, armYaw: o.armYaw, tiers: o.tiers,
+            h: o.h, to: o.to, arm: o.arm, span: o.span, tiers: o.tiers,
             // The arcade's dressings carry a little more: a skyline's length
             // and a marquee's words (render.addDecor).
             w: o.w || 0,
             text: o.text || ''
         };
+    }
+
+    /* A power line: one pole per [x, z, h], each carrying the wires to the
+       next. A pole's crossarm splits the angle of the bend it stands in, and
+       the wires need the next pole's arm and height to land on it, so each
+       pole is told both (render-props.js → 'pylon'). */
+    function powerLine(poles, span) {
+        function dir(i) { return Math.atan2(poles[i + 1][0] - poles[i][0], poles[i + 1][1] - poles[i][1]); }
+        var last = poles.length - 1;
+        var arms = poles.map(function (p, i) {
+            if (i === 0) return dir(0);
+            if (i === last) return dir(last - 1);
+            var a = dir(i - 1), b = dir(i);
+            return Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b));
+        });
+        return poles.map(function (p, i) {
+            var n = poles[i + 1];
+            return decor('pylon', p[0], p[1], {
+                h: p[2], arm: arms[i], span: span,
+                to: n && { x: n[0], z: n[1], h: n[2], arm: arms[i + 1] }
+            });
+        });
+    }
+    // The laser's canopy has a "tree" where a pole stands.
+    function clearPoles(trees, poles) {
+        return trees.filter(function (t) {
+            return !poles.some(function (p) {
+                return Math.hypot(t.x + t.w / 2 - p.x, t.z + t.d / 2 - p.z) < 0.9;
+            });
+        });
     }
 
     function buoy(x, z, y, opts) { return decor('buoy', x, z, y, opts); }
@@ -9347,6 +9377,191 @@
         })()
     ];
 
+    /* ── the long game's trick shots: Hoodoo Bend ─────────────────────────
+
+       The owner (v1.439.0): "would be cool if we could create a map that
+       requires trick shots. Like good fades and stuff." So every hole here
+       is built round one shot that is not a straight one, and the straight
+       way on each is there and costs about a stroke.
+
+       Three things make a bend worth more than a straight ball, and all
+       three are needed (README → "Hoodoo Bend"):
+
+       - **Rock nothing flies.** A tree is solid only in its trunk, so a wood
+         never made anybody bend a ball. A `spire` tops out well over the
+         highest shot in the bag, and it is ground, so what is drawn is what
+         is hit.
+       - **A landing narrower than the rock's shadow.** A straight ball that
+         slips past the edge of a fin half way out finishes twice as far off
+         the line at the landing, and there is nothing there but the drop.
+       - **`curl`.** Asked-for bends turn 20 degrees elsewhere, which moves a
+         drive a unit and a half sideways at the most: too little to see, and
+         less than a thumb's own spread. Here they turn HOO_CURL times that
+         (swing.js `shape`), and a badly struck one is no worse than it is on
+         any other course.
+
+       `trick` is the shot itself: the shape (or two), the club, where it is
+       aimed and where it has to come down. game.js says it and render.js
+       draws its flight from the tee as a trail of dots; tests.html plays it,
+       bent and straight, and holds the hole to needing the bend. */
+    var HOO_CURL = 2.5;
+    function spire(cx, cz, r, top, seed) {
+        var p = rock(butte(cx, cz, r, r * 1.08, top, { wild: 0.07, seed: seed || 0 }));
+        p.crown = { h: 0.55, rings: [[1, 0], [0.86, 0.5, 0.5], [0.5, 0.86]], jit: 0.7, jh: 0.8, n: 12, peak: [0.06, -0.05] };
+        return p;
+    }
+    // A fin: spires shoulder to shoulder, [x, z, r, top] each.
+    function fin(list, seed) {
+        return list.map(function (q, i) { return spire(q[0], q[1], q[2], q[3], (seed || 0) + i * 13); });
+    }
+    function hoodoo(h) {
+        function P0(a, t) { return Math.hypot(a.x - t.x, a.z - t.z) < 1; }
+        var b = redrock(h);
+        b.curl = HOO_CURL;
+        b.trick = h.trick;
+        // The first look, and the aim with it, is where the shot is meant to
+        // come down (or the slab it is meant to hit), not the flag behind the rock.
+        b.aim = h.look || (P0(h.trick[0].from, h.tee) ? h.trick[0].at : undefined);
+        return b;
+    }
+
+    var hoodoos = [
+        (function () {
+            var tee = butte(0, -1, 7, 6, 1.0);
+            var shelf = butte(-2.5, 37, 5.6, 7.4, 0.6);
+            var safe = butte(11.2, 31, 5.4, 7.4, 0.6);
+            var home = butte(-5, 57, 7.4, 6.8, 1.4);
+            return hoodoo({
+                name: 'Banana', par: 4,
+                blurb: 'A fin of rock stands on the straight line. Bend the drive round it from left to right, or play out left and take the long second.',
+                pads: [tee, shelf, safe, home, ledge(tee, 2.2, 1.8, 1), ledge(shelf, 2.0, 1.6, 2), ledge(home, 2.2, 1.8, 3)].concat(
+                    fin([[0.1, 16, 2.1, 8.6], [-3.4, 16.8, 2.4, 10.4], [-7.2, 15.8, 2.4, 9.0]], 11), [
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(shelf, -2.5, 37, 3.9, 5.6, 'fairway'),
+                    lay(safe, 11.2, 31, 3.8, 5.6, 'fairway'),
+                    lay(home, -5, 57, 4.8, 4.4, 'green', { wild: 0.05 })
+                ]),
+                fence: { x: -14, z: -7, w: 32, d: 72 },
+                tee: { x: 0, z: 0 }, cup: { x: -5, z: 57.5 },
+                trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['fade'], clubs: ['driver'], at: { x: 0, z: 33 },
+                    land: { x: -2.5, z: 37, rx: 5.6, rz: 7.4 } }]
+            });
+        })(),
+        (function () {
+            var tee = butte(0, -1, 7, 6, 1.6);
+            var home = butte(1.8, 24.5, 5.4, 6.2, 0.8);
+            var bench = butte(-11, 16.5, 4.6, 5, 0.8);
+            return hoodoo({
+                name: 'Behind the Door', par: 3,
+                blurb: 'The green hides behind the rock. Start it out right and bend it back in, or pitch across from the bench.',
+                pads: [tee, home, bench, ledge(tee, 2.4, 1.8, 4), ledge(home, 2.0, 1.6, 5)].concat(
+                    fin([[0.6, 11.4, 2.2, 8.4], [4.4, 12.2, 2.4, 10.8], [8.4, 11.4, 2.5, 9.2]], 23), [
+                    lay(tee, 0, 0, 2.2, 2.2, 'fairway'),
+                    lay(bench, -11, 16.5, 3.2, 3.6, 'fairway'),
+                    lay(home, 1.8, 24.5, 3.9, 4.5, 'green', { wild: 0.05 })
+                ]),
+                fence: { x: -18, z: -7, w: 32, d: 41 },
+                tee: { x: 0, z: 0 }, cup: { x: 2, z: 25 },
+                trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['draw'], clubs: ['iron5'], at: { x: 0, z: 22 },
+                    land: { x: 1.8, z: 24.5, rx: 5.4, rz: 6.2 } }]
+            });
+        })(),
+        (function () {
+            /* Spin. The drive is a plain one down a wide bench; the green is
+               a shelf across the line, thirteen wide and under five deep, and
+               it leans away. An iron that lands on it and runs is off the
+               back, on to the step below, and chipping up again: the shot is
+               the one let go early, that bites. The further the drive, the
+               shorter and steeper the iron. */
+            var tee = butte(0, -1, 7, 6, 2.0);
+            var fair = butte(-2, 34, 8, 10, 0.8, { sx: 0.012 });
+            var home = butte(2, 57.2, 8, 3.1, 1.4, { sz: -0.09 });
+            var step = butte(2, 62.4, 9.4, 5.8, 0.5);
+            return hoodoo({
+                name: 'Stop Dead', par: 4,
+                blurb: 'A drive, then a green like a shelf: wide, hardly deep, and leaning away. Put backspin on the iron or it runs off the back.',
+                pads: [tee, fair, home, step, ledge(tee, 2.4, 1.8, 6), ledge(step, 2.0, 1.6, 7), ledge(fair, 2.2, 1.8, 8)].concat(
+                    fin([[13, 44, 2.4, 9.6], [15.6, 47.6, 2.6, 12.0]], 101), fin([[-15, 22, 2.8, 11.0]], 107), [
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(fair, -2, 34, 5.4, 8, 'fairway'),
+                    lay(home, 2, 57.2, 6.6, 2.4, 'green', { wild: 0.04 })
+                ]),
+                fence: { x: -13, z: -7, w: 28, d: 79 },
+                tee: { x: 0, z: 0 }, cup: { x: 1, z: 57 }, look: { x: -2, z: 34 },
+                trick: [{ from: { x: -2, z: 34, r: 11 }, shapes: ['backspin'], clubs: ['iron9', 'iron', 'iron5'], at: { x: 1, z: 56 },
+                    land: { x: 2, z: 57.2, rx: 6.8, rz: 2.5 }, test: { x: -2, z: 38.5 } }]
+            });
+        })(),
+        (function () {
+            var tee = butte(0, -1, 7, 6, 1.6);
+            var home = butte(6.5, 17, 8.2, 5.6, 0.6);
+            var bench = butte(-10, 14, 4.6, 5, 0.6);
+            return hoodoo({
+                name: 'Off the Wall', par: 3,
+                blurb: 'The green is round the corner and nothing goes round it. Hit the slab and let the ball come off it on to the green.',
+                pads: [tee, home, bench, ledge(tee, 2.4, 1.8, 12), ledge(home, 2.0, 1.6, 13)].concat(
+                    fin([[3.6, 7.8, 2.2, 8.6], [7.8, 8.0, 2.4, 10.4], [12.0, 7.4, 2.3, 9.0]], 83),
+                    fin([[-4.6, 13.2, 1.8, 9.6], [2.6, 21.6, 1.9, 8.8]], 91), [
+                    lay(tee, 0, 0, 2.2, 2.2, 'fairway'),
+                    lay(bench, -10, 14, 3.2, 3.6, 'fairway'),
+                    lay(home, 8.4, 17.2, 4.7, 3.6, 'green', { wild: 0.05 })
+                ]),
+                fence: { x: -17, z: -7, w: 38, d: 35 },
+                extra: [bank(0, 17, 9, -Math.PI / 4, { t: 0.9, h: 7, base: -0.6, kind: 'slab' })],
+                tee: { x: 0, z: 0 }, cup: { x: 8.8, z: 17.4 },
+                trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['straight'], clubs: ['iron'], at: { x: 0, z: 17 },
+                    land: { x: 8.4, z: 17.2, rx: 4.7, rz: 3.6 } }]
+            });
+        })(),
+        (function () {
+            var tee = butte(0, -1, 7, 6, 1.0);
+            var one = butte(2.5, 37, 5.6, 7.4, 0.6);
+            var safe1 = butte(-11.5, 33, 5.4, 8, 0.6);
+            var two = butte(0, 72.5, 5.8, 7.6, 0.8);
+            var safe2 = butte(-13.5, 64, 6, 9, 0.8);
+            var home = butte(-4, 91, 8.2, 7.4, 1.4);
+            return hoodoo({
+                name: 'Slalom', par: 5,
+                blurb: 'Two fins, one each way. Bend the first in from the right and the second in from the left, or keep to the right the whole way.',
+                pads: [tee, one, safe1, two, safe2, home, ledge(one, 2.0, 1.6, 8), ledge(two, 2.0, 1.6, 9), ledge(home, 2.2, 1.8, 10)].concat(
+                    fin([[-0.1, 16, 2.1, 8.8], [3.6, 16.8, 2.4, 10.6], [7.4, 15.8, 2.4, 9.2]], 31),
+                    fin([[1.8, 54, 2.1, 9.4], [-1.9, 54.8, 2.4, 11.0], [-5.5, 53.8, 2.2, 8.8]], 47), [
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(one, 2.5, 37, 3.9, 5.6, 'fairway'),
+                    lay(safe1, -11.5, 33, 3.8, 6, 'fairway'),
+                    lay(two, 0, 72.5, 4.1, 5.8, 'fairway'),
+                    lay(safe2, -13.5, 64, 4.2, 7, 'fairway'),
+                    lay(home, -4, 91, 5.4, 4.8, 'green', { wild: 0.05 })
+                ]),
+                fence: { x: -21, z: -7, w: 34, d: 108 },
+                tee: { x: 0, z: 0 }, cup: { x: -4, z: 91.5 },
+                trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['draw'], clubs: ['driver'], at: { x: 0, z: 33 },
+                    land: { x: 2.5, z: 37, rx: 5.6, rz: 7.4 } },
+                    { from: { x: 2.5, z: 37, r: 8 }, shapes: ['fade'], clubs: ['wood3'], at: { x: 1, z: 69 },
+                    land: { x: 0, z: 72.5, rx: 5.8, rz: 7.6 }, test: { x: 2.5, z: 37.5 } }]
+            });
+        })(),
+        (function () {
+            var tee = butte(0, -1, 7, 6, 2.2);
+            var home = butte(0, 35.5, 5.5, 7, 1.0);
+            var bench = butte(-14, 19.5, 6, 7, 1.0);
+            return hoodoo({
+                name: 'Corkscrew', par: 4,
+                blurb: 'One tower dead ahead, and the green right behind it. Bend the drive round either side, or lay up on the bench.',
+                pads: [tee, home, bench, ledge(tee, 2.4, 1.8, 14), ledge(home, 2.0, 1.6, 15)].concat(
+                    fin([[0, 16.4, 2.3, 12.5]], 61), fin([[9.4, 17, 2.2, 9.4]], 67), fin([[-6.9, 17.6, 1.7, 9.0]], 71), [
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(bench, -14, 19.5, 4.4, 5.4, 'fairway'),
+                    lay(home, 0, 35.5, 4.3, 5.4, 'green', { wild: 0.05 })
+                ]),
+                fence: { x: -21, z: -7, w: 38, d: 56 },
+                tee: { x: 0, z: 0 }, cup: { x: 0, z: 36.5 },
+                trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['fade', 'draw'], clubs: ['driver'], at: { x: 0, z: 33 },
+                    land: { x: 0, z: 35.5, rx: 5.5, rz: 7 } }]
+            });
+        })()
+    ];
+
     /* Eighteen courses is far too long a list to read as one list, and the
        four kinds of golf on it are not variations of each other — a mini golf hole
        is one swing and a putt, a crazy golf hole is a machine you have to time,
@@ -11124,13 +11339,6 @@
                 // Hole 1 "SIGNAL KNAPP" bell post & Green 1 back-left timber sleeper lip.
                 decor('bellpost', 42.53, -6.06, { yaw: 0.29 }),
                 decor('sleeper', 56.01, -5.31, { yaw: 0.13, w: 1.45, tiers: 3 }),
-                // Double H-frame wooden power-line pylons & wires along the cleared strip
-                // behind Green 2, across Hole 3's drop, and past Tee 5.
-                decor('pylon', 72.22, 17.97, { yaw: 0, h: 2.85, to: [-2.52, 5.29] }),
-                decor('pylon', 69.7, 23.26, { yaw: 0, h: 2.85, to: [-3.41, 8.31] }),
-                decor('pylon', 66.29, 31.57, { yaw: 0, h: 2.75, to: [-1.81, 13.15] }),
-                decor('pylon', 64.48, 44.72, { yaw: 0, h: 2.75, to: [-0.45, 13.70] }),
-                decor('pylon', 64.03, 58.42, { yaw: 0, h: 2.75, armYaw: 0.02 }),
                 // 150 m yellow/black distance posts + blue numbered tee signs. The
                 // 100 m post in the middle of 2's fairway is gone (owner, 2026-12-15).
                 decor('svegpost', 29.13, -5.46, { variant: 2 }),
@@ -11148,7 +11356,14 @@
                 decor('svegpost', 42.15, 76.54, { yaw: -3.1, variant: 3 }),
                 decor('svegpost', 16.25, 33.12, { yaw: -0.02, variant: 3 }),
                 decor('svegpost', 17.62, 75.81, { yaw: -2.92, variant: 3 })
-            ],
+            // The power line, behind Green 2, past Tees 3 and 5 and on down the
+            // cleared strip: poles and wire heights off the laser scan
+            // (REAL-COURSES.md → "Power lines").
+            ].concat(powerLine([
+                [68.2, -35.5, 2.4], [69.7, -19.5, 2.3], [71.2, -3.2, 2.05], [72.6, 15.7, 2.95],
+                [69.4, 24.6, 1.95], [64.1, 41.9, 1.95], [58.7, 59.4, 1.7], [53.3, 76.8, 1.5],
+                [48.15, 93.8, 1.5], [42.8, 111.4, 1.5], [37, 130.5, 1.5]
+            ])),
             // Invisible OB (estate.noStakes): farmland left of Hole 1, private
             // property left of Hole 2, and the far outer perimeter of the estate
             // — all woodland between holes 3–9 stays playable (owner, 2026-12-14).
@@ -11461,7 +11676,7 @@
                 trees.push(tree(t[0], t[1], opt));
             });
         }
-        trees = clearLaserGreens(trees, inlays);
+        trees = clearPoles(clearLaserGreens(trees, inlays), S.decor.filter(function (d) { return d.kind === 'pylon'; }));
         seatLaserTurf(ground, all, H);
         laserBanks(all, water);
         var padRows = laserCells(all, 0.01);
@@ -11722,13 +11937,9 @@
             });
         }
         if (TG && TG.pylons) {
-            TG.pylons.forEach(function (py, pi) {
-                var nxt = TG.pylons[pi + 1];
-                var opts = nxt
-                    ? { yaw: 0, h: 3.6, to: [nxt[0] - py[0], nxt[1] - py[1]] }
-                    : { yaw: 0, h: 3.6, armYaw: 0.45 };
-                estateDecor.push(decor('pylon', py[0], py[1], opts));
-            });
+            var tyPoles = powerLine(TG.pylons, 1);
+            estateDecor = estateDecor.concat(tyPoles);
+            trees = clearPoles(trees, tyPoles);
         }
 
         trees = clearLaserGreens(trees, inlays);
@@ -13000,6 +13211,14 @@
             blurb: 'Six holes stood on the canyon\'s own walls, with the floor far below them out of play. Carry the drop, play along the rim, climb the benches — a different question on every one.',
             theme: 'canyon',
             holes: redstone
+        },
+        {
+            id: 'hoodoo',
+            group: 'long',
+            name: 'Hoodoo Bend',
+            blurb: 'The trick shot course. Every hole asks for a shot that is not straight: bend it round the rock, stop it dead, or take the long way.',
+            theme: 'hoodoo',
+            holes: hoodoos
         },
         {
             id: 'keys',

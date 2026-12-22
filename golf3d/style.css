@@ -2006,6 +2006,43 @@ body.demo .stage .replay-tag { display: none; }
 .pin-tag-wind[hidden] { display: none; }
 .pin-tag-wind i { font-style: normal; color: var(--accent); transform: rotate(var(--wind-turn, 0deg)); }
 .pin-tag-wind b { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Finding the flag (game.js): the same tag in solid brass and a size up,
+   breathing, with a matte button beside it that turns the aim. */
+#pin-tag.finding { background: var(--accent); border-color: var(--accent); color: var(--bg-1);
+    font-size: 0.9rem; padding: 0.22rem 0.6rem; gap: 0.3rem; }
+#pin-tag.finding .pin-tag-flag { display: inline; }
+#pin-tag.finding .pin-tag-dist, #pin-tag.finding .pin-tag-rise, #pin-tag.finding .pin-tag-wind,
+#pin-tag.finding .pin-tag-wind i { color: var(--bg-1); opacity: 1; }
+#pin-tag.finding .pin-tag-rise, #pin-tag.finding .pin-tag-wind { font-size: 0.78rem; }
+#pin-tag.finding .pin-tag-wind { border-left-color: var(--bg-1); }
+#pin-tag.finding::after { bottom: -7px; margin-left: -6px; border-width: 7px 6px 0; transform-origin: 50% -8px; }
+/* At the side of the screen its point is on the side, not under it. */
+#pin-tag.to-left::after, #pin-tag.to-right::after { bottom: auto; top: 50%; margin: -7px 0 0;
+    border-width: 7px 0; transform: none; border-color: transparent; }
+#pin-tag.to-left::after { left: -8px; border-right: 9px solid var(--accent); }
+#pin-tag.to-right::after { left: auto; right: -8px; border-left: 9px solid var(--accent); }
+#pin-tag.finding { animation: pin-tag-find 1.5s ease-in-out infinite; }
+@keyframes pin-tag-find { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+@media (prefers-reduced-motion: reduce) { #pin-tag.finding { animation: none; } }
+.find-flag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    background: var(--ov-bg-open);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.find-flag[hidden] { display: none; }
+body.picker-open .find-flag, body.demo .find-flag { display: none; }
 /* …and, once the green is near enough for the line to be longer than the
    tag's point, a thread from the tag down to the hole with a ring on it. */
 .pin-lead {
@@ -5402,9 +5439,9 @@ body.lane-swing .swipe-hint {
    screen — the aim marker, the flag, the line — stays clear. The card is the
    pad's content for as long as it is up: the swipe drawn small, the grade, and
    one line per thing read, each with a bar for how clean that part was and the
-   words for why. It takes no presses (`pointer-events: none`), so a touch on
-   it is a touch on the pad: `onSwipeDown` puts the card away and starts the
-   next swing, which is the whole "tap to close". It stands on the pad's floor
+   words for why. It is a child of the pad and a press on it bubbles there:
+   `onSwipeDown` puts the card away and starts the next swing, wherever on the
+   card it lands, the parts wider than the pad included. It stands on the pad's floor
    and grows upward, so a short pad on a landscape phone loses the flag's sky
    rather than the grade. */
 .swing-card {
@@ -5418,7 +5455,7 @@ body.lane-swing .swipe-hint {
     align-items: flex-start;
     padding: 0.4rem 0.45rem 0.35rem;
     line-height: 1.25;
-    pointer-events: none;
+    cursor: pointer;
     z-index: 2;
     color: #f3ecd6;
     border-radius: 6px;
@@ -5428,9 +5465,14 @@ body.lane-swing .swipe-hint {
 }
 /* The pad's own scale, cue and idle arrow are for pulling; while the card is up
    they would be drawn through it, and a touch swaps one for the other. */
-.swipe.carded .swipe-svg,
 .swipe.carded .swipe-cue,
 .swipe.carded .hint-swing { visibility: hidden; }
+/* Opacity, not visibility: drawScale sets `visibility` on the ticks, and a
+   child that says visible is drawn inside a hidden parent. */
+.swipe.carded .swipe-svg { opacity: 0; }
+/* The pad wears the button's brass while the card is up, so the two read as
+   the one place to press. */
+.swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); }
 .swing-card[hidden] { display: none; }
 /* On the range with the launch monitor open, the card would sit on top of
    it (the owner's phone: "lot of overlaps"); the panel has the same numbers
@@ -5474,14 +5516,26 @@ body.lane-swing .swipe-hint {
 .sc2-svg.bad .sc2-trail { stroke: #e0735c; }
 .sc2-svg.bad .sc2-end { fill: #e0735c; }
 .sc2-body { min-width: 0; flex: 1 1 auto; position: relative; }
-.sc2-close {
-    display: block;
-    margin-top: 0.3rem;
-    font-size: 0.62rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: rgba(243, 236, 214, 0.6);
+/* The way back to the swing, dressed as the button it is (the owner, on an
+   iPad: "make clear that you can push the swing area for next swing"). It was
+   a faint line of small capitals. Any press on the card does the same. */
+.sc2-go {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-top: 0.45rem;
+    padding: 0.34rem 0.5rem;
+    border-radius: 5px;
+    background: var(--accent);
+    color: #16180f;
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    text-shadow: none;
 }
+.sc2-go .ico { stroke-width: 2.4; }
 .sc2-grade {
     display: block;
     font-family: 'Barlow Semi Condensed', sans-serif;
@@ -8629,4 +8683,38 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
         background: linear-gradient(to bottom,
             rgba(18, 20, 14, 0.3) 0%, rgba(18, 20, 14, 0.1) 62%, rgba(18, 20, 14, 0) 100%);
     }
+}
+
+/* ── a tablet ───────────────────────────────────────────────────────────────
+
+   The owner, on an iPad held upright: "Scaling for iPad could be improved. A
+   bit bigger." It got the phone's sizes on a screen twice as wide. The sheet
+   is in rem, so the root size scales the words, the pills and the dialogs in
+   one go; what is below is the few things sized or placed in px. The same
+   test as game.js `laneBig`. The height keeps a phone on its side out. Media
+   queries in rem read the browser's own 16px, so none of them move. */
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+    html { font-size: 125%; }
+    .swipe { width: min(44%, 360px); }
+    .swipe-cue { top: 46px; }
+    .sw-tick-label, .sw-spin-label { font-size: 14px; }
+    .sb-word { font-size: 12px; }
+    body.compact-ui .viewctl { top: 64px; width: min(400px, calc(100% - 24px)); }
+    body.compact-ui .hole-card,
+    body.compact-ui .school,
+    body.compact-ui .lm { top: 64px; }
+    body.compact-ui .picker { padding-top: 64px; }
+    body.compact-ui .view-step { width: 48px; height: 44px; }
+    body.compact-ui .view-dial { height: 44px; }
+    body.compact-ui .view-home { width: 40px; height: 40px; }
+    /* The stage's line-height is 0, so its words must not wrap. */
+    .fs-prompt { max-width: none; white-space: nowrap; }
+    .modal-inner { width: min(650px, 100%); }
+    .coach { width: min(calc(100% - 24px), 380px); }
+    .style-pad { width: min(92%, 470px); }
+    /* The aim hint stands beside the bubble, which reaches the middle here. */
+    .stage:has(.coach:not([hidden])) .hint-aim { left: 27%; }
+    .stage:has(.pad-left):has(.coach:not([hidden])) .hint-aim { left: 73%; }
+    .sc2-pic { width: 72px; }
+    .swing-card { padding: 0.5rem 0.55rem; }
 }

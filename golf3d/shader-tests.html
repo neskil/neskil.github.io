@@ -1821,6 +1821,31 @@
                     !!bird && bird.position.distanceTo(b0) > 0.2 &&
                     Math.abs(crown.rotation.x + crown.rotation.z - tilt0) > 1e-4);
             }
+            /* The flag made plain for a player who has stopped (render.js →
+               findFlag), and put back exactly as it was. */
+            var findH = G3.courseById('parkland').holes[0];
+            R.buildHole(findH, G3.THEMES.parkland);
+            var findW = P.createWorld(findH, { x: findH.tee.x, z: findH.tee.z }, 0);
+            var findRun = function (n) {
+                var lean = 0;
+                for (var i = 0; i < n; i++) {
+                    R.frame(0.05, findW, { yaw: 0, power: 0 });
+                    lean = Math.max(lean, Math.abs(R.state.pin.rotation.z));
+                }
+                return lean;
+            };
+            findRun(4);
+            var findTop = R.state.pin.userData.top, findCloth = R.state.flagSwivel.scale.y, findY = R.state.flagSwivel.position.y;
+            R.findFlag(true, true);
+            var findLean = findRun(30);
+            assert('a far flag grows and rocks when the player is looking for it',
+                R.state.flagSwivel.scale.y > findCloth * 1.5 && R.state.pin.userData.top > findTop && findLean > 0.05,
+                (R.state.flagSwivel.scale.y / findCloth).toFixed(2) + '×, leaning ' + findLean.toFixed(3));
+            R.findFlag(false);
+            findRun(40);
+            assert('and goes back to the flag it was',
+                Math.abs(R.state.pin.userData.top - findTop) < 1e-9 && Math.abs(R.state.flagSwivel.scale.y - findCloth) < 1e-9 &&
+                Math.abs(R.state.flagSwivel.position.y - findY) < 1e-9 && Math.abs(R.state.pin.rotation.z) < 1e-9);
             /* A real course is 5.5 m to the unit, so what moves on it is
                shrunk to life size (Tyresö 1 had three-metre ducks), and its
                pond floor is one surface: the grass layers used to lie flat on
@@ -2097,6 +2122,36 @@
         if (glOK) {
             section('NO GAP UNDER A GREEN');
             var gapBad = [], gapChecked = 0, lipChecked = 0;
+            var wireBad = [], spans = 0;
+            // Every wire ends where the next pole's wires start (or, at the
+            // last pole, at its crossarm): the ground under two poles is never
+            // level, and nor is a bend square to both spans.
+            var checkWires = function (id, h) {
+                var poles = [];
+                R.state.scene.traverse(function (o) {
+                    if (o.name !== 'power-wires') return;
+                    var a = o.geometry.attributes.position, per = a.count / 3, ends = [];
+                    for (var i = 0; i < 3; i++) {
+                        ends.push([new THREE.Vector3().fromBufferAttribute(a, i * per).applyMatrix4(o.matrixWorld),
+                                   new THREE.Vector3().fromBufferAttribute(a, (i + 1) * per - 1).applyMatrix4(o.matrixWorld)]);
+                    }
+                    poles.push({ ends: ends });
+                });
+                poles.forEach(function (p, n) {
+                    spans++;
+                    var next = poles[n + 1], off = 0;
+                    if (next) p.ends.forEach(function (e, i) { off = Math.max(off, e[1].distanceTo(next.ends[i][0])); });
+                    else {
+                        var last = h.decor.filter(function (d) { return d.kind === 'pylon' && !d.to; })[0];
+                        var box = new THREE.Box3();
+                        R.state.scene.traverse(function (o) {
+                            if (o.isGroup && o.position.x === last.x && o.position.z === last.z) box.setFromObject(o);
+                        });
+                        p.ends.forEach(function (e) { off = Math.max(off, box.distanceToPoint(e[1])); });
+                    }
+                    if (!(off < 0.02)) wireBad.push(id + ' span ' + (n + 1) + ' misses by ' + off.toFixed(2));
+                });
+            };
             var gapRan = attempt('the ground meets every disc on a real course', function () {
                 ['sveg', 'tyreso'].forEach(function (id) {
                     var c = G3.courseById(id), h = c.holes[0], S = 0.5, cells = {};
@@ -2104,6 +2159,7 @@
                     var slabs = R.state.surf.pads, kinds = {};
                     Object.keys(slabs).forEach(function (k) { kinds[slabs[k].slab[0].uuid] = k; });
                     R.state.scene.updateMatrixWorld(true);
+                    checkWires(id, h);
                     R.state.scene.traverse(function (o) {
                         if (!o.isMesh || !o.geometry.index || !kinds[o.material.uuid]) return;
                         var a = o.geometry.attributes.position, ix = o.geometry.index.array, e = o.matrixWorld.elements;
@@ -2156,6 +2212,8 @@
             assert('ground meets every disc at ' + gapChecked + ' points, and every green ends under it at ' + lipChecked,
                 gapRan.ok && gapBad.length === 0 && gapChecked > 50000 && lipChecked > 3000,
                 (gapRan.err ? gapRan.err.message + ' · ' : '') + gapBad.length + ': ' + gapBad.slice(0, 8).join(', '));
+            assert('every power line reaches the pole it runs to',
+                gapRan.ok && wireBad.length === 0 && spans > 10, spans + ' spans: ' + wireBad.join(', '));
         }
 
         /* The fins (render.js → addFins): blades seen side-on along a lawn's

@@ -671,6 +671,31 @@
                 [5.4, '#8f402b'], [6.8, '#d9c49b'], [8.0, '#b7946a'], [9.2, '#cfb68e']
             ]
         },
+        /* Hoodoo country, on a clear morning: the canyon's own ground gone
+           pale. Where Redstone is deep red under a dusty sky, this is orange,
+           pink and cream in thin beds under a hard blue one, so the spires
+           (courses.js `spire`) stand out against it all the way up. */
+        hoodoo: {
+            air: 1.6,
+            sky: [0x2f74bd, 0xf3d9c6],
+            fog: 0xf0d6c4,
+            sun: 0xffe2b8, sunPos: [12, 11, -5], ambient: 0xc4a79c, ambientI: 0.6,
+            grass: ['#86a552', '#789848'],
+            rail: 0xc79a72,
+            surroundY: -4.6, surround: 'rock', ground: '#c2744a',     // canyon's: the same floor (courses.redrock)
+            relief: 3.9,
+            range: { peak: 30, depth: 110, gap: 20, rise: 24, terrace: 3, scale: 1.1, snowline: 9, treeline: 0,
+                bands: [[0, '#b5633d'], [0.2, '#d98452'], [0.38, '#f0c39b'], [0.5, '#e08a58'], [0.66, '#f4dcc0'], [0.8, '#e6a377']] },
+            ridge: { colour: '#b9694a', cap: '#f0c9a4', peak: 11, rough: 0.5 },
+            water: 0x3c93a6,
+            side: '#d98452',
+            strata: [
+                [-99, '#8a4a33'], [-3.2, '#b5633d'], [-2.0, '#d07a4c'], [-0.9, '#c56a43'],
+                [0.2, '#e0905e'], [1.3, '#efc09a'], [2.0, '#dc8352'], [3.2, '#e79c6c'],
+                [4.1, '#f3d8bc'], [4.8, '#dd8a5c'], [6.0, '#eeb68c'], [6.8, '#e2966a'],
+                [7.8, '#f6e4cf'], [9.0, '#edbf99'], [10.2, '#f7e9d8']
+            ]
+        },
         /* High country (Alpenglow Pass): clear thin air, a deep blue overhead
            paling to the snowfields on the horizon, and a high white sun that
            still rakes across a meadow because the meadow is never level. The
