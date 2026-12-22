@@ -4290,7 +4290,6 @@
         B.rig.add(body.group);
         B.rig.add(buildEyes());
         B.pickables.push(body.hit);
-        B.bodyHit = body.hit;
         B.mono = body.mono;
 
         /* The clubs live in a rig of their own so that opening the bag can
@@ -4771,8 +4770,8 @@
            on the screen as the bag. Meshes only — the rig also carries a
            sprite, a quad turned to the camera whose box says nothing about
            where the bag is. The invisible hit boxes count, on purpose: they
-           reach a little past the drawn bag, and a press on one is a press
-           on the bag, so that is the edge anything else should stay clear of. */
+           reach a little past the drawn bag, which is the room anything else
+           should leave it. A tap is judged tighter (`onShutBag`). */
         [B.rig, B.clubRig].forEach(function (rig) {
             rig.updateMatrixWorld(true);
             _inv.copy(rig.matrixWorld).invert();
@@ -5539,44 +5538,53 @@
             if (best) return best;
         }
 
+        if (!B.expanded) return onShutBag(nx, ny, camera) ? 'bag' : null;
         B.ndc.set(nx, ny);
         B.ray.setFromCamera(B.ndc, camera);
-        var hits = B.ray.intersectObjects(B.pickables, false);
-        if (hits.length) return 'bag';
-        return !B.expanded && inBagBox(nx, ny, camera) ? 'bag' : null;
+        return B.ray.intersectObjects(B.pickables, false).length ? 'bag' : null;
     }
 
-    /* The shut bag, as a finger sees it: the rectangle round the bag and the
-       heads standing in it, with a margin, rather than the meshes themselves.
+    /* The shut bag, as a finger sees it: the box each drawn part covers on the
+       screen, with a few pixels round it.
 
-       A ray only answers on leather or steel, and what shows of the bag on a
-       phone is a cuff along the bottom edge with four thin shafts above it —
-       so a thumb that came down between two shafts, or just over the cuff,
-       went to the course instead. On an iPhone it was worse again: Safari
-       keeps a band along the bottom of the screen for its own toolbar, which
-       is exactly where the cuff is. The box gives the heads' whole row and a
-       margin round it, so the bag answers wherever it looks like it should. */
-    var _box = null, _corner = null;
-    var BOX_PAD = { x: 0.07, y: 0.05 };    // in NDC: ~14 px on a 393 px phone
-    function inBagBox(nx, ny, camera) {
-        if (!B.bodyHit || (B.rig && !B.rig.visible)) return false;
-        if (!_box) { _box = new THREE.Box3(); _corner = new THREE.Vector3(); }
-        _box.makeEmpty();
-        _box.expandByObject(B.bodyHit);
-        live().forEach(function (c) { if (c.hit) _box.expandByObject(c.hit); });
-        if (_box.isEmpty()) return false;
-        var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-        for (var i = 0; i < 8; i++) {
-            _corner.set(i & 1 ? _box.max.x : _box.min.x,
-                        i & 2 ? _box.max.y : _box.min.y,
-                        i & 4 ? _box.max.z : _box.min.z).project(camera);
-            if (_corner.x < x0) x0 = _corner.x;
-            if (_corner.x > x1) x1 = _corner.x;
-            if (_corner.y < y0) y0 = _corner.y;
-            if (_corner.y > y1) y1 = _corner.y;
+       A ray only answers on leather or steel, and a thumb that came down
+       between two of the shafts went to the course instead, so the parts are
+       boxes and not meshes. It used to be one box round the lot, invisible hit
+       boxes included, with a margin on top: on a phone it reached twice as far
+       across the course as the bag did, and a drag to aim opened the picker
+       (the owner, 2026-12-22: "a bit aggressive make it smaller"). So only
+       what is drawn counts here, part by part. The bottom needs no margin: the
+       bag runs off the foot of the screen. */
+    var TAP_PAD = 0.024;    // of half the screen's height: ~10 px on a phone
+    var _tapM = null, _tapV = null;
+    function onShutBag(nx, ny, camera) {
+        if (!B.rig || !B.rig.visible) return false;
+        if (!_tapM) { _tapM = new THREE.Matrix4(); _tapV = new THREE.Vector3(); }
+        var padX = TAP_PAD / (camera.aspect || 1), found = false;
+        // The bag is round, and the corners of a round thing's box are air.
+        var k = 0.74;
+        function part(o) {
+            if (found || !o.isMesh || !o.geometry || o.userData.bag || o.userData.clubId) return;
+            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+            var g = o.geometry.boundingBox;
+            if (!isFinite(g.min.x + g.min.y + g.min.z + g.max.x + g.max.y + g.max.z)) return;
+            _tapM.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld);
+            var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+            for (var i = 0; i < 8; i++) {
+                _tapV.set((g.max.x + g.min.x + (i & 1 ? k : -k) * (g.max.x - g.min.x)) / 2,
+                          i & 2 ? g.max.y : g.min.y,
+                          (g.max.z + g.min.z + (i & 4 ? k : -k) * (g.max.z - g.min.z)) / 2).applyMatrix4(_tapM);
+                if (_tapV.z > -0.01) continue;
+                _tapV.applyMatrix4(camera.projectionMatrix);
+                x0 = Math.min(x0, _tapV.x); x1 = Math.max(x1, _tapV.x);
+                y0 = Math.min(y0, _tapV.y); y1 = Math.max(y1, _tapV.y);
+            }
+            found = nx >= x0 - padX && nx <= x1 + padX && ny >= y0 - TAP_PAD && ny <= y1 + TAP_PAD;
         }
-        return nx >= x0 - BOX_PAD.x && nx <= x1 + BOX_PAD.x &&
-               ny >= y0 - BOX_PAD.y && ny <= y1 + BOX_PAD.y;
+        B.rig.traverseVisible(part);
+        k = 1;
+        if (!found) B.clubRig.traverseVisible(part);
+        return found;
     }
 
     /* The four things that can give the bag something to do again. Anything

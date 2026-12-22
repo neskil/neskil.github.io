@@ -4562,6 +4562,34 @@ body.picker-open .stage-hud,
 }
 .map-ink[hidden], .stage.picker-open .map-ink { display: none; }
 
+/* The map has no swing pad on it, so the way back to one stands where the pad
+   does, over the fps chip and across from the bag. */
+.map-done {
+    position: absolute;
+    right: 10px;
+    bottom: 48px;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 46px;
+    padding: 0 1rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #16180f;
+    background: var(--accent);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.map-done .ico { width: 1.25em; height: 1.25em; }
+.stage.map-up .map-done { display: inline-flex; }
+.stage.map-up:is(.flying, .replaying, .picker-open) .map-done, body.demo .map-done { display: none; }
+.stage:has(.pad-left) .map-done { right: auto; left: 10px; }
+
 /* Camera | Map: one switch, the lit half is the view you are in. */
 .view-seg {
     display: inline-flex;
