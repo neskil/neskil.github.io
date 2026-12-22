@@ -11913,7 +11913,7 @@
        Lantmäteriet's 2025 aerial (tools/traces/tyreso.json, v1.444.0);
        70 kV ÄL82 S2 power line © OpenStreetMap contributors; the card and
        its lengths from Caddee & Golf Pad. */
-    var tyresoMemo = null;
+    var tyresoMemo = null, PIN_TILT = 0.02;
 
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
@@ -11982,8 +11982,18 @@
                     if (Math.hypot(TG.x0 + x * TG.d - cup.x, TG.z0 + z * TG.d - cup.z) <= 2.4) cells.push(z * stride + x);
                 }
             }
+            var level = TG.h[cells[cells.length >> 1]];
             for (var pass = 0; pass < 16; pass++) cells.forEach(function (k) {
                 TG.h[k] = (TG.h[k - 1] + TG.h[k + 1] + TG.h[k - stride] + TG.h[k + stride]) / 4;
+            });
+            // Nobody cuts a hole on a steep tilt. Round the pin the green falls
+            // PIN_TILT at most, and gets its own fall back further out: at 3%
+            // a firm putt on 5 dropped on one line or none (v1.444.0, the "firm putts" test).
+            var from = function (k) { return Math.hypot(TG.x0 + (k % stride) * TG.d - cup.x, TG.z0 + Math.floor(k / stride) * TG.d - cup.z); };
+            var tilt = Math.max.apply(null, cells.map(function (k) { return from(k) > 0.7 ? Math.abs(TG.h[k] - level) / from(k) : 0; }));
+            if (tilt > PIN_TILT) cells.forEach(function (k) {
+                var out = Math.max(0, Math.min(1, (from(k) - 1.4) / 1));
+                TG.h[k] = level + (TG.h[k] - level) * (PIN_TILT / tilt + (1 - PIN_TILT / tilt) * out * out * (3 - 2 * out));
             });
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
