@@ -7,8 +7,10 @@ each completed step. Keep completed rows for later sessions.
 
 **Next up** — Measure how long the next tee takes to become playable on
 a hardware GPU. Include the first six frames after the tee appears so a
-delay moved out of the first frame is still counted. On software WebGL, compare
-optional downloads on a direct Mini link and a normal demo launch.
+delay moved out of the first frame is still counted. Without a phone,
+isolate the remaining long frame when the picker opens. Record the first
+paint separately from scrolling and compare software compositing costs
+with time spent in JavaScript.
 
 ## Prompt for other sessions
 
@@ -29,6 +31,28 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Follow-up to the six reworks** — Two failures in the v1.472.3 CI run
+  are corrected in v1.472.5. See `RATINGS.md` for the review queue.
+  Three Against Two keeps the 3:2 turntables, with enough margin for
+  `render-grass.js → bareInlays` to show both. The straight-putt test and
+  1,400 shots within 0.75° of the pin found no ace. A full-resolution sweep
+  timed out. The coarse sweep found 27 aces in 18,000 shots. Crimson
+  Bridge's shifted bunker passed the pad overlap, seam and height checks.
+  Both passed targeted geometry and bot checks and the final tee and plan
+  views had clean audits. Neither edit changes a first-hole preview.
+
+- **Long game and Everything grids** — `js/game.js → cardPicture` loads
+  [generated previews](#long-course-pictures) for made-up Long courses.
+  Rerun `node golf3d/tools/bake-course-cards.mjs` after changing an opening
+  hole, its theme or the map renderer. Keep live hole plans on the detail page.
+
+- **Startup** — `index.html` keeps the optional live worlds in
+  `#world-scripts`. Direct links to ordinary courses can now start without
+  `G3.backdrop`. Keep `G3.loadBackdrop()` in `js/render.js → setPlace` for a
+  later world and in `js/game.js → warmTour` for a later demo. The
+  `g3-backdrop` event uses the current hole if the player has moved on.
+  Future horizon work on real courses should account for the engine being
+  absent. The real-course loading scene and its stage signals are unchanged.
 - **Rendering and scenery** — In `js/render.js`, `buildHoleWater` retains
   meshes with `estateGround`. The v1.462.0 reflection point near the
   tee-to-cup line now comes from `reflectionPoint`. On a reused estate,
@@ -45,6 +69,28 @@ your task. Don’t start a second copy of the refactor.
   `raw.ponds` by index, so that list must not be sorted or filtered.
   `scenery.build` runs per hole: it empties its fountain list, then adds the
   ones near the new hole. Anyone retaining scenery has to keep that list too.
+- **Shadow map (2026-12-22)** — In `js/render.js`, `followSun` leads the ball
+  towards the cup instead of along the camera, and `lights` starts the map
+  further back on real courses. `inSunBox` now also tests depth, so casters
+  past either end are not drawn. Sveg 1 at golden hour, seven headings:
+  shadow pass 243–327 thousand triangles before, 282–299 after.
+- **Long course looks (2026-12-22)** — `buildHole` calls `wetBanks` on the
+  made-up long courses (it writes `pad.banks`), and `buildHoleWater` ends with
+  one `shore-stones` mesh from `scenery.shoreStones`. Home Turf takes neither
+  path, so estate reuse is untouched. Software WebGL, 390 × 702, median of ten
+  frames and of three builds, master → this change: Ashdown 4 554 → 561 ms a
+  frame and 119 → 136 a build, Burnside 370 → 375 and 160 → 161, Alpenglow 6
+  523 → 521 and 141 → 157, Lyngvik 1 381 → 374 and 290 → 288. Scene triangles
+  moved by under 1% (Redstone 2 and Hakone 3, with the longest shores, 3–4%).
+  Not timed on a phone.
+- **Weather on real courses (v1.473.0)** — `newRound` calls
+  `weather.roll`, once a round, before `loadHole`. `pick` then returns the same
+  object for every hole of it (`forReal` builds each once), which the ground
+  reuse compares by identity: do not clone it per hole. Playing the same club
+  again usually means a new sky and so one full build. Front to back nine keeps
+  the sky. The rough shader has three more noise lookups. Software WebGL,
+  390 × 700, Landeryd 1 from the rough, median of nine frames, three runs each:
+  337, 298, 356 ms before and 342, 277, 363 after. Not timed on a phone.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
@@ -60,8 +106,8 @@ your task. Don’t start a second copy of the refactor.
   The Long game and Everything tabs draw a real course's flag on its card
   (`flag.js` → `card`), so they fetch no grounds either. Long game tab with
   the 3D draw stubbed out: 13 files and a worst frame of 4,319 ms before,
-  none and 514 ms after. The rest is the made-up long courses, still built
-  for their plans as they come into view.
+  none and 514 ms after. The made-up long courses still built their plans
+  at that point. See [the later change](#long-course-pictures).
 - **Trip to a real course** — `js/game.js` → `takeCourse`, `shapeTrip` and the
   success branch of `fetchClub`, with `#tee-trip` in `index.html` and
   `style.css`. The load is now three painted steps (fetch the ground, lay out
@@ -69,6 +115,12 @@ your task. Don’t start a second copy of the refactor.
   on a first visit and two on a built course. `nextHole` and the scene build
   are untouched. If the scene build is ever split up, move `tripStep` calls
   into it so each prop lands with its own part.
+- **Golfer celebrations** — `js/game.js` → `cheerFor` and the `endWait` line in
+  `holeComplete` (never loading), plus `LAP.NEAR` and `HOLE_END.ACE` in
+  `js/config.js`. Every hole played out on a real course now ends on the
+  golfer (`lapNear`), not the lap round the cup, and an ace holds its score
+  3.6 s longer, which is idle time before `nextHole`. Bottle and foam are in
+  the golfer's `effects` mesh: built once, on first use, and no new program.
 - **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
   Parkland 2 with demo and live worlds off. It calls `newRound` and a
   manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the
@@ -121,11 +173,23 @@ current architecture.
   bank dressing and material setup. Check which inputs are shared before
   retaining any more meshes. Verify water animation, quality changes and
   disposal when leaving the club.
-- [ ] **Optional downloads.** Measure script bytes and time to a playable
+- [x] **Optional downloads.** Measure script bytes and time to a playable
   hole on `index.html?course=seaside&hole=1` and a fresh `index.html`
   demo launch. Record the demo course and cache state. Investigate
   deferring optional code only where it helps. Keep live worlds enabled by default,
   prewarming for the Tour and the fallback for failed loads.
+- [x] **Dev review list.** Reuse one ratings read per draw in the new
+  To review list and its badge. Check that a new score retires an old one
+  on the next draw without losing its history.
+- [x] **Long course pictures.** Measure the worst scroll frame and number
+  of courses built while scrolling the Long game and Everything tabs.
+  Avoid building an entire course for a card. Check that the same picture
+  appears and that selecting the course still builds the playable holes.
+- [x] **Idle builds and input.** Keep the pointer timestamp independent
+  of the real map's resize check. Hold idle course builds while browsing.
+- [ ] **Picker latency.** Account for the remaining worst frame separately
+  from thumbnail generation. Include first paint, font readiness, flag
+  drawing, any remaining live plans, and GPU compositing.
 
 ## 2. Easier course editing
 
@@ -337,7 +401,7 @@ clear weather, isolated render harness):
   switch. The shader suite (`shader-tests.html`) now asserts pine LOD retention
   without disposal on Sveg 1 → 2 alongside the staged reflection checks.
 
-### Optional downloads baseline (not yet deferred)
+### Optional downloads baseline before deferral
 
 **Software rendering only** (headless Chromium, SwiftShader, 390 × 844, Low,
 uncached local static server):
@@ -354,3 +418,84 @@ candidates for the next pass: `tour-ground.js` (275 KB / 82 KB gz),
 `portal-worlds.js` (72 KB / 28 KB gz), `scenery.js` (48 KB / 14 KB gz),
 `debug.js` (28 KB), `monitor.js` + `school.js` (29 KB), `audit.js` (20 KB),
 `realmap.js` (18 KB).
+
+### Live world downloads on demand
+
+Measured against v1.471.2 on a local static server in headless Chromium
+with SwiftShader, 390 × 700 touch viewport, default settings and a fresh
+uncached context per launch. Counted unique local scripts requested by
+DOMContentLoaded, excluding later prewarming. Gzip is an estimate from
+compressing each file separately. Time runs from navigation until the
+loader disappears with the first frame drawn and the game in `aim`.
+
+| Launch | Scripts | Raw bytes | Gzip bytes | DOMContentLoaded | First frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Seaside 1 before | 80 | 7,738,977 | 2,233,165 | 1,704 ms | 13,016 ms |
+| Seaside 1 after | 58 | 6,617,012 | 1,924,915 | 1,057 ms | 5,569 ms |
+| Fresh demo after (Tidewater 6) | 80 | 7,738,977 | 2,233,165 | 1,169 ms | 13,840 ms |
+
+The reliable saving on `?course=seaside&hole=1` is 22 files and the second
+renderer at startup. One run per row cannot establish a speedup on a phone.
+The earlier v1.463.3 comparison had the same request reduction but a smaller
+timing difference (14.46 s to 12.15 s). The demo draws a random hole.
+
+All five loader stages ran. Switching from Seaside to `world-table` loaded
+one backdrop module and started building `breakfast-table`. With
+`backdrop.mjs` blocked on a direct world link the first frame still reached
+`aim` with stand-in scenery. The demo kept its early downloads. The page
+tests check that the module and its full preload list stay in the template
+behind the import map.
+
+### Dev ratings after the v1.472.3 update
+
+`js/game.js` passes one `forge.notes()` result through each `drawMaps` and
+`syncForgeChip`. Keep the snapshot local to the draw. The standalone calls
+in `js/forge.js` still read current ratings. The test in `tests.html` checks
+an old snapshot alongside a fresh score.
+
+At 390 × 844 in Chromium with the game loop stopped and 200 synthetic
+ratings across a 402-entry catalogue, opening Dev read the ratings 468
+times before and twice after (badge and list). Clicking To review again
+read them 410 times before and once after. Four synchronous redraws took
+36.6–44.7 ms before and 2.7–4.0 ms after. Both lists had 47 entries and
+offered The Gateway next. Re-rating a stale hole removed it from a fresh
+list while the earlier snapshot still showed it.
+
+### Long course pictures
+
+Against v1.472.3 with the review fix, Chromium at 390 × 844, fresh context
+per tab, local server and external requests blocked. Stopped boot at
+`warmPrograms`, hid the loader and opened the actual picker over Seaside.
+Scrolled 120 CSS pixels per animation frame plus 36 settling frames.
+One pass each. These timings exclude the game loop and idle preload.
+
+| Tab | Long courses built | Slowest Long plan call | Whole pass | Worst frame |
+| --- | ---: | ---: | ---: | ---: |
+| Long game | 11 → 0 | 358 ms → none | 6,312 → 4,439 ms | 1,502 → 1,377 ms |
+| Everything | 11 → 0 | 361 ms → none | 8,265 → 6,761 ms | 1,378 → 1,434 ms |
+
+No preview requests before opening the picker. All 11 pictures loaded on
+both tabs. The worst frame remains unexplained, and Everything still draws
+other plans (Curio Hall took 153 ms). Opening Hakone built only Hakone,
+showed six holes and started hole two in aim. Blocking Ashdown's image
+drew the original canvas on demand. Real clubs keep their flags.
+
+Inspected the phone grid, then increased the tee and flag markers for
+the 2× images and checked all 11 at half size. The final WebPs total
+130,852 bytes. `node golf3d/tools/bake-course-cards.mjs --check` reproduced
+them in the same Chromium build. Changing the opening hole requires
+regenerating its card. The first full build now falls on selecting that
+course if it has not already been built.
+
+### Idle builds and input
+
+In `js/game.js`, two function-scoped declarations of `heldAt` shared one
+variable. The normal frame path cleared the timestamp after a pointer
+press, and the real map wrote a canvas size into it. A focused check on
+the actual functions with a simulated clock reproduced a lost hold after
+one frame at nine seconds. The pointer now owns `lastPointerAt` and the
+map owns `heldCanvasSize`. The check passed across frames, a resize and
+the four-second lost-release timeout. `startIdlePreload` also checks the
+picker when the idle callback runs. A queued build stayed paused with the
+picker showing and with a pointer down, then resumed on pointer cancel.
+This guard covers speculative builds. Choosing a course still starts it.

@@ -1000,6 +1000,10 @@ window.G3 = window.G3 || {};
 
     function step(fx, dt) {
         if (fx.done) return false;
+        /* A frame of no time (a paused or held clock) is no step. As the first
+           one it would leave the clock short of nought, where no script has
+           set itself up yet (`at(fx, 0)`), and the saucer has no saucer. */
+        if (!(dt > 0)) return true;
         fx.t0 = fx.t;
         fx.t += dt;
         fx.script.run(fx);

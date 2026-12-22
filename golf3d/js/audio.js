@@ -402,6 +402,30 @@
             noise(0.14, 900, 2.5, 0.05);
             setTimeout(function () { tone(400, 0.18, 'sawtooth', 0.08, 230); }, 190);
         },
+        // The caddie companion (critter.js, what its acts `say`): quiet, since it has a lot to say.
+        critter: function (what) {
+            var f = 1 + (Math.random() - 0.5) * 0.12;
+            if (what === 'honk') {
+                tone(330 * f, 0.17, 'sawtooth', 0.05, 415 * f);
+                tone(495 * f, 0.15, 'square', 0.014, 560 * f);
+                noise(0.10, 1100, 2.5, 0.025);
+            } else if (what === 'tap') { noise(0.03, 2600, 3, 0.09); tone(900 * f, 0.03, 'triangle', 0.03, 500 * f); }
+            else if (what === 'creak') tone(140 * f, 0.4, 'sawtooth', 0.022, 230 * f);
+            else if (what === 'squelch') { noise(0.12, 700, 4, 0.08); tone(210 * f, 0.12, 'sine', 0.05, 420 * f); }
+            else if (what === 'chime') [660, 990, 1320].forEach(function (n, i) { setTimeout(function () { tone(n * f, 0.5, 'sine', 0.03); }, i * 90); });
+            // Two notes a hair apart, so that they beat against each other.
+            else if (what === 'vision') { tone(220, 1.6, 'sine', 0.05, 330); tone(223, 1.6, 'sine', 0.05, 336); tone(880 * f, 1.2, 'sine', 0.012, 1320 * f); }
+            else if (what === 'fizzle') { tone(520 * f, 0.5, 'triangle', 0.04, 130 * f); noise(0.25, 900, 1.5, 0.02); }
+            else if (what === 'grunt') tone(170 * f, 0.22, 'sawtooth', 0.04, 120 * f);
+            else if (what === 'ribbit' || what === 'croak') {
+                // A run of short pulses, the second half higher; a croak only goes down.
+                var low = what === 'croak' ? 120 : 190;
+                for (var i = 0; i < 6; i++) (function (n) {
+                    setTimeout(function () { tone((what === 'croak' ? low - n * 5 : low + (n > 2 ? 130 : 0) + n * 8) * f, 0.035, 'sawtooth', 0.045, low * f); }, n * 32);
+                })(i);
+            } else if (what === 'eep') tone(1500 * f, 0.22, 'sine', 0.035, 850 * f);
+            else { tone(1250 * f, 0.06, 'sine', 0.045, 1750 * f); setTimeout(function () { tone(1500 * f, 0.07, 'sine', 0.035, 1900 * f); }, 80); }
+        },
         /* An instrument played by the ball (Encore Hall): a key it rolls on
            to, a bar or a drum it strikes (courses.js `note`). `n` is the
            note — a pitch and a voice — and the speed sets how hard it is

@@ -196,7 +196,7 @@ export const CLUBS = {
         },
         courses: [
             { id: 'landeryd', name: 'Landeryd Masters Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of Masters at Landeryds GK outside Linköping, host of the Nordea Masters: parkland first, then open heath along the Kinda canal.' },
+              blurb: 'Holes 1–9 of Masters at Landeryds GK outside Linköping: parkland first, then open heath along the Kinda canal.' },
             { id: 'landeryd-back', name: 'Landeryd Masters Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Masters at Landeryds GK: back off the heath and home through forest and rock.' }
         ]

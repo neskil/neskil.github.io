@@ -175,10 +175,15 @@
        lines a bit? smooth them"). Physics keeps the discs; this is paint.
 
        The discs' distance field is merged with a smooth minimum, which
-       fills each notch with a fillet. A single ramp runs from FWY_INNER
-       inside that outline to FWY_FEATHER into the rough, fading the mower
-       bands, colour and blade coverage together. The discs and the rough
-       share one texture across the estate.
+       fills each notch with a fillet. The outline stays smooth, but the cut
+       itself is a cut: FWY_CUT of the change happens within FWY_LINE of the
+       outline (about 4 m across), and only the rest runs the long way, from
+       FWY_INNER inside to FWY_FEATHER into the rough. All of it on the long
+       ramp (until v1.473.0) was 14 m of blur, and from above every fairway
+       was a green smear (the owner, 2026-12-22: "perhaps not all fairway and
+       rough need to be Smooth?"). It fades the mower bands, colour and blade
+       coverage together. The discs and the rough share one texture across the
+       estate.
 
        Its G channel is the sand's (Home Turf only): 0.5 on a bunker's edge,
        under it inside, over it outside, so linear filtering keeps the edge
@@ -188,6 +193,7 @@
        the sand as green tufts in the bunker (the owner, v1.423.0: "There is
        also grass over he bunkers"). */
     var FWY_CELL = 0.2, FWY_FILLET = 1.6, FWY_FEATHER = 1.7, FWY_INNER = 0.85, SAND_RANGE = 0.5;
+    var FWY_CUT = 0.8, FWY_LINE = 0.36;
     DW.fwyEdge = { key: null, tex: null, box: null };
     function syncFairwayEdge(hole) {
         var pads = (hole && hole.pads) || [];
@@ -244,7 +250,8 @@
             for (var n = 0; n < nx * nz; n++) {
                 // Keep the inside of the ramp too. The shader eases it once,
                 // after adding the same grass noise on both sides of the cut.
-                var v = discs.length ? Math.min(1, Math.max(0, (FWY_FEATHER - d[n]) / (FWY_FEATHER + FWY_INNER))) : 0;
+                var v = discs.length ? (1 - FWY_CUT) * Math.min(1, Math.max(0, (FWY_FEATHER - d[n]) / (FWY_FEATHER + FWY_INNER))) +
+                    FWY_CUT * Math.min(1, Math.max(0, (FWY_LINE - d[n]) / (2 * FWY_LINE))) : 0;
                 rgba[n * 4] = Math.round(v * 255);
                 rgba[n * 4 + 1] = Math.round(255 * Math.min(1, Math.max(0, 0.5 + sd[n] / (2 * SAND_RANGE))));
                 rgba[n * 4 + 3] = 255;
@@ -610,6 +617,7 @@
            than only in the lie of the blades. */
         function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
         function shells(kind, tex, base, layers, mow, calm, biome) {
+            if (!biome && DW.grassStyle.patches && !R.place) biome = DW.grassStyle.patches[kind];
             var out = [], i, f, mat, tint;
             var warm = new THREE.Color('#dff0ae');
             /* One layer's colour: darker at the roots, and the last of it
@@ -1026,10 +1034,17 @@
         // The blade sheet was drawn against the mini golf ball. At that
         // size the grass under a long hole's low camera broke into flakes as
         // wide as the ball, so it shrinks with the ball (CONFIG.LONG_BALL).
-        long: { height: { green: 0.022, fairway: 0.04, rough: 0.2 },
-                sway: { green: 0.008, fairway: 0.016, rough: 0.08 },
+        // The green under a ninth of the ball: at 0.022, on a disc lifted
+        // 0.012, a third of the ball was under it (the owner on Long Ling:
+        // "Green swallowed the ball").
+        long: { height: { green: 0.01, fairway: 0.04, rough: 0.2 },
+                sway: { green: 0.004, fairway: 0.016, rough: 0.08 },
                 tile: { green: 0.45, fairway: 0.42, rough: 0.55 },
-                contrast: { green: 0.7, fairway: 0.68, rough: 0.55 } }
+                contrast: { green: 0.6, fairway: 0.56, rough: 0.4 },
+                // How strongly the ground varies in broad patches, lush to
+                // dry (shaders.js, turfBiome under a half). Not in a tour
+                // world, which has colours of its own.
+                patches: { fairway: 0.16, rough: 0.28 } }
     };
     /* How far the tips lean, per unit of wind. Each is about 40% of that kind's
        height, so a full gale bends the mat over by half its own height and no

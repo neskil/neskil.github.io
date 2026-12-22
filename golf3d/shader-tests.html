@@ -71,6 +71,7 @@
     <script src="js/groundfx.js"></script>
     <script src="js/swing.js"></script>
     <script src="js/golfer.js"></script>
+    <script src="js/critter.js"></script>
     <script src="js/bag.js"></script>
     <script src="js/flag.js"></script>
     <script src="js/director.js"></script>
@@ -619,6 +620,23 @@
                     assert('every program links with the ' + label + ' long-game water', bad.length === 0, bad.join(', '));
                 });
                 R.setWaterQuality(true);
+                // The looks the made-up long courses share with Home Turf.
+                (function () {
+                    var stones = [], inWater = 0, dry = 0;
+                    R.state.scene.traverse(function (o) { if (o.name === 'shore-stones') stones.push(o); });
+                    assert('a long hole\'s water is solid to a dark line, with stones in one mesh',
+                        stones.length === 1 && R.state.waterMats.some(function (m) { return 'SHORE' in m.defines && 'CRISP' in m.defines; }));
+                    stones.forEach(function (m) {
+                        var a = m.geometry.attributes.position;
+                        m.geometry.computeBoundingBox();
+                        for (var i = 0; i < a.count; i += 3) {
+                            var g = G3.physics.surfaceTop(burnHole, a.getX(i), a.getZ(i)), w = G3.physics.waterAt(burnHole, a.getX(i), a.getZ(i));
+                            if (w && (!g || g.y < w.y + 0.12)) inWater++; else dry++;
+                        }
+                    });
+                    assert('…that lie at the water, not on the bank in play', inWater > 0 && dry < inWater * 0.03, dry + ' of ' + (dry + inWater) + ' corners up the bank');
+                    assert('a pad beside a pond stops its grass at the water', burnHole.pads.some(function (p) { return p.banks && p.banks.length; }));
+                })();
                 var mini = G3.courseById('seaside');
                 var wetMini = mini && mini.holes.filter(function (h) { return h.water && h.water.length; })[0];
                 if (wetMini && attempt('a mini golf water hole builds', function () {
@@ -1046,7 +1064,7 @@
                 /* The Pro Shop's outfits (balls.js → OUTFITS): everything a look
                    asks for exists, and wearing one is new clothes on the same
                    mesh, bones and program. */
-                var fBad = [], fMost = 0, fProgs = renderer.info.programs.length;
+                var fBad = [], fMost = 0, fDull = 0, fWet = 9, fProgs = renderer.info.programs.length;
                 // On both of the people there are (golfer.js → BODIES).
                 G3.golfer.BODIES.forEach(function (body) { G3.bag.setBody(body); G3.OUTFITS.forEach(function (f) {
                     var L = f.look, k;
@@ -1060,6 +1078,12 @@
                     var g = AD.man.mesh.geometry, p = g.attributes.position.array;
                     if (AD.man.wearing !== f.id + ':' + body) fBad.push(f.id + ' not worn by ' + body);
                     for (k = 0; k < p.length; k++) if (!isFinite(p[k])) { fBad.push(f.id + ' has a hole'); break; }
+                    // [gloss, skin, cloth, sky] a corner, and the eyes are 17 in the shader's own count (EYES).
+                    var gs = g.attributes.stuff, gw = g.attributes.slack;
+                    for (k = 0; k < gs.count; k++) {
+                        if (gs.getY(k) + gs.getZ(k) > 0) fDull = Math.max(fDull, gs.getX(k));
+                        else if (gw.getX(k) === 17) fWet = Math.min(fWet, gs.getX(k));
+                    }
                     if (g.attributes.position.count > fMost) fMost = g.attributes.position.count;
                     // The first is the one they came in: it is what the rest are counted against.
                     if (body === 'm' && f === G3.OUTFITS[0]) fProgs = renderer.info.programs.length;
@@ -1068,9 +1092,43 @@
                 assert('there are two golfers to choose from', G3.golfer.BODIES.join() === 'm,f', G3.golfer.BODIES.join());
                 assert('every outfit is cut from clothes there are, and stays a small mesh', !fBad.length && fMost < 20000,
                     fMost + ' vertices at most ' + fBad.join(', '));
+                // "The glossiness can be selective. Like the eyes for example. But not the fabric or skin."
+                assert('no skin or cloth shines in any outfit, and the eyes do', fDull === 0 && fWet > 0.9 && fWet < 9, fDull + ', ' + fWet);
                 assert('changing outfit compiles nothing', renderer.info.programs.length === fProgs,
                     fProgs + ' to ' + renderer.info.programs.length);
                 G3.bag.setOutfit(null);
+                /* The caddie companions (critter.js): nobody by default and then
+                   nothing in the scene; each is one light mesh that holds
+                   together through everything it does, on one program. */
+                var kBad = [], kMost = 0, kProgs = -1, kScene = R.state.scene, kRoots = kScene.children.length, PAL = G3.bag.caddie.state;
+                assert('nobody sits by the bag until somebody is hired', !PAL.it);
+                G3.critter.KINDS.forEach(function (id) {
+                    G3.bag.setCaddie(id);
+                    var it = PAL.it, v = new THREE.Vector3();
+                    kMost = Math.max(kMost, it.mesh.geometry.attributes.position.count);
+                    G3.bag.setVisible(true);
+                    ['joy', 'ace', 'bad', 'splash', 'meh', 'poke', 'idle'].concat(id === 'oracle' ? ['foresee', 'right', 'wrong'] : []).forEach(function (act) {
+                        if (!G3.critter.ACTS[id][act]) { kBad.push(id + ' has no ' + act); return; }
+                        G3.bag.caddie.react(act);
+                        for (var q = 0; q < 80; q++) {
+                            G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, true);
+                            it.mesh.skeleton.bones.forEach(function (b) {
+                                var e = b.matrix.elements;
+                                b.updateMatrix();
+                                for (var n = 0; n < 16; n++) if (!isFinite(e[n])) { kBad.push(id + ' ' + act + ' breaks a bone'); n = 16; }
+                            });
+                        }
+                        if (it.act && it.act.name === act) kBad.push(id + ' never ends ' + act);
+                    });
+                    if (!it.root.visible) kBad.push(id + ' is not shown');
+                    renderer.render(kScene, R.state.camera);
+                    if (kProgs < 0) kProgs = renderer.info.programs.length;
+                });
+                assert('every caddie answers every kind of shot and gets over it', !kBad.length, kBad.slice(0, 4).join(', '));
+                assert('a caddie is a small mesh, and changing one for another compiles nothing', kMost < 11000 && renderer.info.programs.length === kProgs,
+                    kMost + ' vertices, ' + kProgs + ' to ' + renderer.info.programs.length);
+                G3.bag.setCaddie(null);
+                assert('and sent home, nothing of it is left in the scene', !PAL.it && kScene.children.length === kRoots);
                 G3.bag.setSelected('driver');
                 AD.act = null; AD.mode = 'rest'; AD.told.BAD = null;
                 var gDice = AD.dice;
@@ -1078,6 +1136,9 @@
                 G3.bag.address.react('BAD');
                 for (var fi = 0; fi < 100; fi++) gFrame();
                 var gCross = AD.man.face.brow > 0.9 && AD.man.face.tilt < -0.8 && AD.man.face.smile < -1;
+                // What a brow leaves of the right eye at its inner and its outer side, of the 0.8 there is.
+                var gUnder = function () { var l = AD.man.cloth.lids.value[1]; return [-0.6, 0.6].map(function (u) { return Math.min(0.8, l.x + l.y * u); }); };
+                var gFrown = gUnder();
                 var gHands = AD.built['driver:man'].pivot, gThrown = AD.sh.position.distanceTo(gHands) * AD.root.scale.x * LONG_M;
                 G3.bag.address.swing(0, 0);
                 for (fi = 0; fi < 8; fi++) gFrame();
@@ -1090,6 +1151,11 @@
                 for (fi = 0; fi < 60; fi++) gFrame();
                 assert('a bad shot makes them angry, and a face at rest has no brows', gCross && AD.man.face.brow < 0.01,
                     gCross + ', then ' + AD.man.face.brow.toFixed(4));
+                // "The eyebrows should refine the googly eyes' shape as well."
+                var gRound = gUnder();
+                assert('a frown cuts the eyes to its own slant, and at rest they are round again',
+                    Math.min(gFrown[0], gFrown[1]) < 0.35 && Math.abs(gFrown[0] - gFrown[1]) > 0.3 && gRound[0] === 0.8 && gRound[1] === 0.8,
+                    gFrown.map(function (x) { return x.toFixed(2); }) + ', then ' + gRound);
                 /* "Some cool subtle warp mechanics for the dude instead of him
                    just popping up": one arrival for each new place the ball
                    lies, none for a look at the map and back, and a swing never
@@ -1097,6 +1163,7 @@
                 var gCame = {}, gAgain = 0, gLate = 0, aProgs = renderer.info.programs.length;
                 AD.want = AD.now = 0;
                 AD.dice = function () { return (fi * 0.377) % 1; };
+                AD.stood = null;
                 for (fi = 0; fi < 24; fi++) {
                     AD.act = AD.owed = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.seen = 0; AD.came.hole = null;
                     gFrame();
@@ -1114,6 +1181,40 @@
                 assert('the golfer comes to a new ball one of six ways, and only to a new ball', Object.keys(gCame).length === 6 && !gCame['null'] && !gAgain,
                     Object.keys(gCame).join(', ') + '; again ' + gAgain);
                 assert('and a swing does not wait for them to get there', !gLate, gLate + ' of 24 still on their way');
+                /* "Don't need to teleport on green if you just do a small put.
+                   Then you can moonwalk or just walk normally." From where they
+                   stood, on their feet, to where they always stand. */
+                var gOn = {}, gFrom = 0, gTo = 0, gMid = 0, gWait = 0, gHip = function () {
+                    AD.root.updateMatrixWorld(true);
+                    return new THREE.Vector3(0, 0.95, 0).applyMatrix4(AD.man.bones[0].matrixWorld);
+                };
+                AD.act = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.idle = 0;
+                for (fi = 0; fi < 40; fi++) gFrame();
+                var gHome = gHip(), gM = 1 / LONG_M;
+                [[0.6, 0.9], [2, 0.9], [2, 0.1], [3.8, 0.1], [4.5, 0.1]].forEach(function (q) {
+                    var by = new THREE.Vector3(q[0] * 0.8, 0, q[0] * 0.6).multiplyScalar(gM), end = 0;
+                    AD.dice = function () { return q[1]; };
+                    for (var swing = 0; swing < 2; swing++) {
+                        AD.act = AD.owed = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.seen = 0; AD.came.hole = null;
+                        AD.root.updateMatrix();
+                        AD.stood = { hole: AD.hole, at: AD.root.position.clone().add(by), from: AD.root.matrix.clone().setPosition(AD.root.position.clone().add(by)) };
+                        gFrame();
+                        var how = AD.act.name;
+                        if (!swing) gOn[q[0] + (q[1] < 0.3 ? ' m' : ' m again')] = how;
+                        if (how !== 'walk' && how !== 'moonwalk') return;
+                        gFrom = Math.max(gFrom, gHip().distanceTo(gHome.clone().add(by)) / gM);
+                        for (end = 0; end < (swing ? 20 : 400) && AD.act; end++) gFrame();
+                        if (!swing) { gTo = Math.max(gTo, AD.act ? 9 : gHip().distanceTo(gHome) / gM); gMid = Math.max(gMid, end / 60); continue; }
+                        AD.mode = 'pull';
+                        for (end = 0; end < 8; end++) gFrame();
+                        if (AD.act) gWait++;
+                    }
+                });
+                AD.stood = null; AD.mode = 'rest';
+                assert('after a short putt they walk to the ball, or moonwalk, and past 4 m they arrive as ever',
+                    gOn['0.6 m again'] === 'walk' && gOn['2 m again'] === 'walk' && gOn['2 m'] === 'moonwalk' && gOn['3.8 m'] === 'walk' && !/walk/.test(gOn['4.5 m']), JSON.stringify(gOn));
+                assert('they set off from where they stood and end where they stand, and a swing does not wait', gFrom < 0.25 && gTo < 0.05 && !gWait,
+                    gFrom.toFixed(2) + ' m off at the start, ' + gTo.toFixed(3) + ' at the end after up to ' + gMid.toFixed(1) + ' s; ' + gWait + ' waited for');
                 assert('arriving compiles nothing', renderer.info.programs.length === aProgs, aProgs + ' to ' + renderer.info.programs.length);
                 /* "Just do random stuff, have 5 or more animations", the rarest
                    with a lower chance, and none of them twice running. */
@@ -1139,6 +1240,31 @@
                 for (fi = 0; fi < 30; fi++) G3.bag.addressUpdate(0.016, false, gHole.cup || wWorld.ball, 0, R.state.camera, gLook, false, null, gHole, { here: true });
                 assert('a cheer is where the ball was played from', !!gSpot && gStood.distanceTo(gSpot) < 1e-6 &&
                     AD.root.position.distanceTo(gStood) < 1e-6 && AD.root.visible && AD.cheer.t > 0.4, gSpot ? 'moved ' + AD.root.position.distanceTo(gStood) : 'no spot');
+                /* "Make them dependent on the score on the hole", and "one
+                   champagne spray that has a chance of playing if you get a ace". */
+                var gCheers = {};
+                AD.dice = function () { gSeed = (gSeed * 16807) % 2147483647; return gSeed / 2147483647; };
+                ['ace', 'great', 'good', 'long', 'par', 'over', 'bad'].forEach(function (kind) {
+                    gCheers[kind] = {};
+                    for (var ci = 0; ci < 60; ci++) { G3.bag.address.cheer(kind); gCheers[kind][AD.cheer.name] = true; }
+                });
+                AD.dice = gDice;
+                var gKinds = Object.keys(gCheers), gHas = function (kind) { return Object.keys(gCheers[kind]); };
+                assert('what they do when it drops goes by the score', gKinds.every(function (kind) {
+                    return gHas(kind).length && gHas(kind).every(function (n) { return G3.golfer.ACTS[n] && G3.golfer.ACTS[n].faces; });
+                }) && gHas('good').length > 2 && gHas('great').length > 2 && !gHas('bad').some(function (n) { return gCheers.good[n] || gCheers.great[n]; }), JSON.stringify(gCheers));
+                assert('champagne is for an ace, and not every time', gCheers.ace.champagne && gHas('ace').length > 1 &&
+                    gKinds.every(function (kind) { return kind === 'ace' || !gCheers[kind].champagne; }), JSON.stringify(gCheers));
+                G3.bag.address.cheer('champagne');
+                var gCheer = function (n) { for (var ci = 0; ci < n; ci++) G3.bag.addressUpdate(0.016, false, gHole.cup || wWorld.ball, 0, R.state.camera, gLook, false, null, gHole, { here: true }); };
+                gCheer(45);
+                var gCorked = AD.man.cloth.jet.value.z;
+                gCheer(60);
+                var gFoam = AD.man.cloth.jet.value.z, gShown = AD.man.fx && AD.man.fx.visible;
+                AD.cheer = null; AD.mode = 'rest'; gFrame();
+                assert('the bottle pours once it is open, and is put away', gCorked === 0 && gFoam === 1 && gShown && !AD.man.fx.visible && AD.man.cloth.jet.value.z === 0,
+                    gCorked + ', ' + gFoam + ', ' + gShown + ', then ' + AD.man.fx.visible);
+                assert('celebrating compiles nothing', renderer.info.programs.length === aProgs, aProgs + ' to ' + renderer.info.programs.length);
                 AD.cheer = null; AD.mode = 'rest';
                 G3.CONFIG.GOLFER = gWas;
                 G3.bag.setSelected(wasHeld);
@@ -1232,6 +1358,8 @@
                 var celeDrawn = 0;
                 (G3.CELEBRATIONS || []).forEach(function (c) {
                     R.celebrate(wh.cup.x, wh.cup.y, wh.cup.z, c.id);
+                    // A held clock's frame first: the saucer used to crash on it.
+                    R.frame(0, wWorld, wAim);
                     for (var cf = 0; cf < 24; cf++) {
                         R.frame(0.05, wWorld, wAim);
                         var cg = R.state.cele.light.geometry.drawRange.count + R.state.cele.matter.geometry.drawRange.count;
@@ -2077,6 +2205,20 @@
                 renderOnce();
             });
             assert('Tyresö 1 builds', tyrRun.ok, tyrRun.err ? tyrRun.err.message : '');
+            (function () {
+                var W = G3.weather, seen = {}, last = null, repeat = false, i, id;
+                for (i = 0; i < 60; i++) {
+                    id = W.roll('tyreso', 'tyreso', false, (i * 0.37) % 1);
+                    if (id === last) repeat = true;
+                    seen[id] = 1; last = id;
+                }
+                assert('a real course gets a new sky each round, never the same twice running', !repeat && Object.keys(seen).length >= 5, Object.keys(seen).join(' '));
+                assert('one sky for the whole round, and the back nine has it too',
+                    W.pick('tyreso', 0, 'tyreso') === W.pick('tyreso', 7, 'tyreso') && W.roll('tyreso-back', 'tyreso') === last &&
+                    W.pick('tyreso-back', 0, 'tyreso').id === last);
+                assert('the same tee again keeps its sky', W.roll('tyreso-back', 'tyreso', true) === last);
+                assert('a made-up course is not rolled', W.roll('seaside', 'seaside') === null && W.pick('seaside', 0, 'seaside') === W.KINDS[W.pick('seaside', 0, 'seaside').id]);
+            }());
             if (tyrRun.ok) {
                 var M1 = G3.CONFIG.LONG_M, sizeOf = function (g) {
                     if (!g) return 0;
@@ -2794,6 +2936,22 @@
                 }
                 assert('the shadow map follows a ball down a real hole without a jump',
                     sunGone > 12 && sunStep < 2.5, 'went ' + sunGone.toFixed(1) + ', longest step ' + sunStep.toFixed(2));
+                /* Turning the camera at the ball leaves the map where it is
+                   (the owner: "the shadows move depending on the camera
+                   angle"), and it reaches back past its own middle for the
+                   trees behind the tee that a low sun throws across it. */
+                var yawWas = R.state.cam.yaw, sunAts = [0, 0.8, 1.6].map(function (turn) {
+                    R.setCam({ yaw: yawWas + turn });
+                    for (var ti = 0; ti < 40; ti++) R.frame(1 / 15, wGo, null);
+                    return sunT.clone();
+                });
+                R.setCam({ yaw: yawWas });
+                assert('turning the camera does not move the shadow map',
+                    sunAts[0].distanceTo(sunAts[1]) < 0.1 && sunAts[0].distanceTo(sunAts[2]) < 0.1,
+                    sunAts.map(function (v) { return v.x.toFixed(2) + ',' + v.z.toFixed(2); }).join(' '));
+                assert('the shadow map starts behind the trees that shade it',
+                    R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,
+                    'near ' + R.state.sun.shadow.camera.near.toFixed(1));
                 // Nearest first (render.js DRAW_LATE): grass tips down, ground, sky.
                 var LATE = G3.draw.DRAW_LATE, lawnOrder = R.state.shells.filter(function (s) { return s.batched; });
                 assert('grass is drawn from the tips down, then the ground, then the sky',

@@ -100,6 +100,7 @@ them.
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
 | `js/golfer.js` | The golfer holding the club at the ball on the real courses: the model and its one pose function. Loaded before `bag.js`, which places it. |
+| `js/critter.js` | The caddie companions: three animals, an old shoe and an oracle, all with googly eyes; how each is built and what it does about a shot. Loaded before `bag.js`, which places the one that is hired ("The Pro Shop", Caddies). |
 | `js/debug.js` | The course inspector — `?debug=1`, or <kbd>G</kbd>. The tool for building a hole. |
 | `js/game.js` | Loop, input, and what a shot means. |
 | `js/custom.js` | The hole the editor is playtesting, read out of `localStorage` and filed as a one-hole course. Does nothing unless the URL asks for `?course=custom`. |
@@ -465,6 +466,17 @@ sprites made with the row, so nothing is compiled the first time. game.js plays
 `audio.inspect(beat)` on each beat. To photograph any moment, a headless driver
 sets `G3.bag.inspectState.t`.
 
+**The Pro Shop plays the same routines** (the owner: "would be nice to have
+inspect option here where we can run the fun inspect animation as well (where
+you can spin it around etc)"). **Inspect** on the shop's picture gives it the
+whole panel (`game.js → openShopInspect`). A club opens with its routine in the
+finish on show (`bag.js → showClub().startShow`; `showPose` is the pose both
+stages share). A drag takes hold of it: it turns any way, keeps a flick's spin,
+and zooms on a pinch or a wheel (`render.js → createBallPreview`, `inspect`,
+`play`, `turn`, `zoom`). Balls, bags and outfits have the same without a
+routine. A club turned by hand is cropped to its head and a little shaft, since
+a whole shaft tipped at the lens hides the rest.
+
 ### The club at the ball
 
 The club in hand stands behind the ball while a shot is aimed: soled, face
@@ -516,7 +528,12 @@ one, and brows and cheeks). For a mood there are brows again and the mouth moves
 him angry with the eyebrow"): `FACES` (golfer.js) is eleven of them, an act
 names its own with the time each comes (`faces`), and `feel` blends to it. The
 brows are two bars on bones of no size at rest; the mouth is one loop of lip
-that the vertex shader bends (`gLips`, four numbers). Waiting, they look over at
+that the vertex shader bends (`gLips`, four numbers). **The eyes are cut to the
+brows** ("the eyebrows should refine the googly eyes' shape as well"): white,
+rim and pupil are pressed into what the brow leaves of the circle, at its slant
+(`gEyed`), so a frown is a frown from across the green, and a brow moved in
+`FACES` takes its eye with it. A smile pushes the bottom up (`cheek`), and a
+fright makes the eye bigger and its pupil small (`big`, `iris`). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
@@ -576,10 +593,10 @@ the camera every few seconds (`GLANCE`, bag.js).
   and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
   Left waiting 13 seconds they find something to do.
-- **They come to the ball** (`arriving`, bag.js; the last six of `ACTS`): "some
+- **They come to the ball** (`arriving`, bag.js; `ACT.HERE`): "some
   cool subtle warp mechanics for the dude instead of him just popping up? Quick
   animation with some variance". Up out of the turf club first, out of the sky,
-  through a ring of sparks, wrung out of thin air, blown together out of dust or
+  sideways through a thin ring of light, wrung out of thin air, blown together out of dust or
   down a beam of light: one of the six at each place the ball comes to lie, never
   the same twice running, never for a look at the map and back, and never for a
   player whose machine asks for reduced motion. A swing cuts one short like any
@@ -587,7 +604,15 @@ the camera every few seconds (`GLANCE`, bag.js).
   golfer's own shader (`WARP_VS`, `WARP_FS`), which leaves out what has not come
   yet, and for `effects`, a second mesh on the same bones and in the same
   material, hidden the rest of the time. **So one more needs no new program, no
-  texture and no light**, and `shader-tests.html` counts the programs.
+  texture and no light**, and `shader-tests.html` counts the programs. **Keep
+  them quiet**: the ring was wide, burned and had a sunset in it, and was "a bit
+  weird ... something a bit more subtle". Small round motes in the golfer's own
+  colours, pale light, and nothing that flares.
+- **A short putt is walked after** (`ACTS.walk`, `moonwalk`, `ACT.WALK`): "don't
+  need to teleport on green if you just do a small put. Then you can moonwalk or
+  just walk normally". Up to 4 m they set off from where they stood for the last
+  shot (`AD.stood`); further than that is behind the camera, and they arrive like
+  anywhere else. Up to 3 m it is backwards three times in ten.
 - **Which one is drawn at random** (`ACT` in bag.js, a weight for each, never
   the same twice running). "He can also do weird stuff ... like falling over. Or
   exploding", then "just do random stuff, have 5 or more animations", the rarest
@@ -596,11 +621,21 @@ the camera every few seconds (`GLANCE`, bag.js).
   thrown about in groups after the pose is made, and the smoke and the flash are
   shapes in `effects`, on two bones of no size the rest of the time.
 - **They celebrate where they stand**, the owner's words for it, which is where
-  the shot was played from and not beside the cup. A hole that is worth a replay
-  is worth a cheer (`cheerFor`): a pump for a long one, a dance for a birdie, a
-  backflip for an eagle or better. The camera sees the ball drop, cuts to them
-  from behind the ball with the flag beyond (`lapNear`, `LAP.NEAR`), and the
-  score goes under their feet (`.banner.cheer`).
+  the shot was played from and not beside the cup. The camera sees the ball
+  drop, cuts to them from behind the ball with the flag beyond (`lapNear`,
+  `LAP.NEAR`), and the score goes under their feet (`.banner.cheer`). "Make him
+  smaller" there is that camera further off, never a smaller golfer.
+- **What they do goes by the score** ("make them dependent on the score on the
+  hole"). `cheerFor` (game.js) says what kind of hole it was and `ACT.CHEER`
+  (bag.js) what may be drawn for it: a dance, air guitar on the club or disco for
+  a birdie; a backflip, cartwheels or a slide on the knees for an eagle; a pump
+  for a long putt; a touch of the cap for par; a shrug for one over; and after
+  that the ground gets the blame. A ball picked up gets nothing. An ace is
+  champagne six times in ten, and holds the score up longer (`HOLE_END.ACE`).
+- **The champagne** is a bottle and a cork on two bones in `effects`, and 420
+  drops that are the shader's: each is thrown from where the bottle's neck was
+  pointing when it left (`F.bottle.jet`), falls, and is a disc drawn out along
+  the way it is going. Nothing is stepped or uploaded per drop.
 - **An act never costs a swing.** The moment the thumb pulls, it is over in a
   tenth of a second and the club is in their hands, wherever it was thrown. An
   act is a function from its own clock to a whole figure, blended with the
@@ -613,6 +648,11 @@ the camera every few seconds (`GLANCE`, bag.js).
   carries its colour and what it is made of (`STUFF`: gloss, skin, cloth, and
   how much of the sky the body hides from it, worked out once by `shaded`), and
   one Phong shader reads them. The folds are in the shape itself (`folded`).
+  **It shines only where it is hard** ("it's a bit too glossy?", then "the
+  glossiness can be selective. Like the eyes for example. But not the fabric or
+  skin"): `sheen` gives anything that is any part skin or cloth no gloss at all,
+  whatever `STUFF` or an outfit says, and cloth has a weave instead (`gWoven`).
+  Eyes, steel, gold and polished shoes keep theirs.
 - **The hair is one shell and a few locks** (`scalp`, `locks`; "perhaps improve
   the hair a bit"). The shell runs from the crown to a hairline with a ragged
   edge, thin wherever a hat goes, since **a hat is on a head with hair**: a lock
@@ -634,7 +674,7 @@ the camera every few seconds (`GLANCE`, bag.js).
   brings them through the front of it, which looks like a leotard.
 
 The whole person is one skinned, vertex-coloured mesh: one draw, and a second
-for the second or so that an arrival or a bang lasts.
+for as long as an arrival, a bang or a bottle lasts.
 `shader-tests.html` holds them to life size, both hands on the grip, straight
 arms at address with every club, limbs that never stretch, clothes that stay
 put, feet that step and do not slide, and a thrown club back in hand when a
@@ -1486,6 +1526,15 @@ The fifth keeps the photographs and fixes the geometry under them:
   stripes of the club's colour along the keel with yellow-green ticks, and the
   game's name. The driver's colour is that blue: on a SIM2 the blue *is* the
   club, and the ferrule ring, card and chip follow the head.
+- **Irons and wedges are one skin** (`ironShell`), swept as rings of 22 points
+  from the top of the hosel, round the heel and along the blade to the toe.
+  They were a plate, a rim, a sole bar and a hosel pushed into each other, and
+  the bar stood out in front of the face as a shelf (the owner: "the lower part
+  is a bit bad"). The owner also asked for care ("way to many polygons causing
+  performance issues … please be efficient"): an iron went from 7,200
+  triangles to 1,600 and all twelve clubs from 73,000 to 35,000
+  (`IRON_COARSE`). Only the shop's close-up uses `IRON_FINE`. Do not raise the
+  coarse one: the two cannot be told apart from where a club is seen in play.
 - **7 iron and pitch** — perimeter-weighted cavity backs after PXG: a thick
   topline and a heavy toe round a cavity, a wide sole bar, and a two-tone
   medallion in the cavity, dark with the club's colour standing on it. One
@@ -1538,11 +1587,10 @@ That is what puts the two angles in that make a club look like a club: the
 **lie** (58° for the driver, 62.5–64° for the irons, 70° for the putters), so a
 club held upright hangs its head off to one side; and **loft as the face leaning
 back from the hosel** — the irons' blades are lofted about the leading edge,
-with anything that swings below ground pushed up onto it (`settle`), and the
-sole is built under them in the address frame (`ironSole`): a bar on a 7 iron,
-a triangle on a 58° wedge, whose blade lies so far back that its back reaches
-the trailing edge only 16mm up. The iron hosel runs down into the heel and is
-cut off flush with the sole rather than ending in a dome. Between hosel and
+and the sole is drawn on the ground under them (`ironRing`): a bar on a 7 iron,
+a wedge shape on a 58° one. At the heel the rings fan round a line in the crook
+between hosel and topline, melting from the blade's section into the hosel's
+circle. Between hosel and
 shaft is a black **ferrule** that tapers from the shaft's width to each hosel's
 own, with the club's colour as a ring at its foot.
 
@@ -1667,7 +1715,7 @@ being the three machine courses now first on the adventure shelf.
 | Tidewater Reach | mini | `lagoon` | The loft course. Almost nothing here can be reached along the floor, and every carry has a safe target and a short one. |
 | Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand beside the gate round First Gear's dogleg (flat since v1.373.0, and its gate a cog wheel half sunk in a slot, rolling up and down the rack in it: `kind: 'gear'` on a slider, render.js → addGear), a side gate round Turnstile's brick yard (reworked v1.364.0: a ring of brick with the cup inside, a bar turning in the front gate, and a path round to the side gate; 0.14%, most of it off the approach's west rail and through the gate). The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0) — one path since v1.376.1: short is the race, long is sand round the back, and a 45° bank on the green turns the right weight in to the cup; the chute is a railless plank. |
 | Pinball Parlour | adventure | `arcade` | A table, not a course, and a room round every table. Round pop bumpers that fire and rubber posts that do not, a plunger chute, slingshots that kick, ramps, flippers that fire and a hole in the table — one more piece on each hole than the last. Bumper City is a block of bumpers you bank into; Jackpot is a vault you get into through the floor. |
-| Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two bells round a corner, two doors with a different clock behind each, a weir and a two-road mill race where a mistimed shot is a stroke, and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
+| Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two counter-rotating turntables, two doors with a different clock behind each, a weir and a two-road mill race where a mistimed shot is a stroke, and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
@@ -1904,8 +1952,8 @@ back a rail's share, and it is what stands in front of the bumpers: a kick on
 the line from the tee made every glancing putt an ace at any weight. The course
 runs in order of what it adds — Rollover Lane (speed tiles: a ramp too steep for the
 putter, climbed off a rollover at its foot, v1.280.0, replacing Plunger Lane), The Slingshots
-(kickers), Bumper City (bumpers that fire, and a bank shot into a block of
-them), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
+(kickers), Bumper City (a turning ring with two doors round the pin, banked into
+off a side rail, v1.475.0), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
 The Flippers (bats that fire) and Jackpot (a pipe, a vault, a magnet at the
 pipe's mouth, and all of it) — and every table stands in a room of its own: cabinets, claw machines,
 jukeboxes, fruit machines, a skyline behind Bumper City, and the hole's name in
@@ -1980,7 +2028,7 @@ concrete face grows under it, and a white line is painted across its foot.
 | Half Moon | a straight lane and the moon at the top, the cup up on it (reworked v1.370.0, the owner: "The hole should be on the incline"): a short flight, a level landing with the cup on it half a unit right of the middle inside a horseshoe open up the hill, and the moon climbing on to its round top | a soft one up beside the horseshoe, back down to the lane, a putt up | up either side of the horseshoe at an angle (widest up the right, off the side rail) at most of a swing, past the cup, round the curve at the top and back down into the mouth (0.65%; the bot with hands 1.88, was 2.02) |
 | The Bay | the bay off the top of the lane, split by a brick divider: the lower channel open to the tee is the way in, the upper one under the top rail the way out, the cup at its mouth behind a crescent, and the pond past it with no rail (reworked v1.362.1, the owner: "what is the intent?") | soft towards the crescent and a putt; anything up the left is wet | a firm diagonal into the lower channel, round the moon and back along the top rail on to the cup, at half to a full swing; come round too fast and it runs on into the pond (0.80%) |
 | The Bowl | a round-ended table whose far half rises 1.5 to the kerb on rings centred on the cup (`channel`; 0.8 until v1.381.0), a horseshoe open a quarter turn up the slope | up the bank, back down to a putt | up either side of the horseshoe; the bowl turns it in down the middle (0.37%) |
-| The Gateway | a garden wall across the lane with one gate off to the left under a lintel | through the gate, then a putt | through the gate heading up and left, off the left rail and on to the moon at an angle that brings it back to the middle (0.27%; the bot with hands 2.67) |
+| The Gateway | there and back (reworked v1.472.0, the owner: "too similar to first hole"): the cup beside the tee on the other side of a brick wall, a moon at the far end, one gate home, and a pond past the cup with no back board | up the left side and round the moon, a putt through the gate | up the left at the weight that rides the curve and comes home through the gate without running on into the pond (about 0.20% by a coarse sweep; the bot with hands 2.29, was 2.67) |
 | The Terrace | no moon (reworked v1.363.0, the owner on the Two Moons that was here: "I don't get this design at all. Do something else"): the cup up on a terrace across the top, and two ways up round a flowerbed — a narrow alley and a steep flight on the left, a long gentle ramp on the right | across to the foot of the long ramp, straight up it (a ball short on it stays where it stops; one sent up on the slant does not), and a putt along the terrace | up the alley and the steep flight at three quarters of a swing or more, the terrace's round corner turning it along the back rail to the cup; short and the flight rolls it all the way back to the lawn (0.24%) |
 | Over the Top | a tee box, a wide green and a tall moon — with no kerb round its top and the park's boating lake behind it, rowing boats out on it and two at a landing stage; the horseshoe open only up the slope (eased v1.365.0, the owner: "way too hard … water have to be justified more in the background … like a park") | soft up one side, back down to the brick, a putt | up beside the brick at most of a swing, firm enough to ride the curve and drop back through the mouth, not so firm it goes over the top into the lake (0.26%; the bot with hands 2.7, a splash every six rounds — it was 3.8) |
 
@@ -2266,7 +2314,7 @@ used once:
 | Hole | Before | After | What changed |
 | --- | --- | --- | --- |
 | The Carousel (`works` 3, was Through the Wall) | none | 0.31% tutorial | rebuilt: four blades in a round-backed room carry the ball round and let it go by the pin |
-| Three Against Two (`clockwork` 2) | 0.006% fluke, the putt at the flag | 0.33% tutorial, never | the pin from the far end of the arm to just round the corner, short of the second bell's reach |
+| Three Against Two (`clockwork` 2) | 0.006% fluke, the putt at the flag | 0.33% tutorial, never | the pin from the far end of the arm to just round the corner. **Replaced v1.472.0** by two turntables turning opposite ways, three turns to two, open to water at the sides and far end: the first carries the ball right, the second back left, a slow ball further than a quick one, so each line has its own weight. In v1.472.5 the first disc moved off centre and both sped up to close a straight ace (0.15% aces in a coarse sweep) |
 | Through the Pipe (`cinder` 3) | none | 0.66% tutorial | the far green leans east and the pin is across the fall |
 
 ### Adventure golf
@@ -2290,7 +2338,7 @@ next.
 | **Turntable** | A timber deck set into the floor, turning: `pad.turn = { cx, cz, w }`, `turntable()` in courses.js | `physics.substep`, grounded branch; `render.addTurntable` | The push is the drag the deck's own speed would cost, `-ln(friction)·(ω × r)`, so the deck's speed is the ball's terminal one — a belt bent into a circle. Nothing pulls inward, so a carried ball drifts out and is let off the rim; never a lie that holds, like a belt. ω counts as three.js's `rotation.y` does, and the marks turn by ω·t. First on The Turntable (`icehouse` 2, v1.279.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0). |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
-| **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn as a red-and-silver bar on a steel plate with red and blue poles and a glowing core, in a wash as wide as its reach that fades out from the strip; blue-white arcs crackle along it now and then, and quicken and jump to the ball while it is in the wash (v1.322.0). On Magna Save (`parlour` 4) and Jackpot (`parlour` 6), v1.290.0–v1.294.0 — [Magnet strips](#magnet-strips). |
+| **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn as a red-and-silver bar on a steel plate with red and blue poles and a glowing core, in a wash as wide as its reach that fades out from the strip; blue-white arcs crackle along it now and then, and quicken and jump to the ball while it is in the wash (v1.322.0). Along a curve: `magnetCurve(pts, pull)`, short segments drawn as one bent plate (v1.476.0). On Magna Save (`parlour` 4) and Jackpot (`parlour` 6), v1.290.0–v1.294.0 — [Magnet strips](#magnet-strips). |
 | **Launch pad** | An upward speed given to anything that touches it: `pad.spring` | landing and rolling, both | `sqrt(2·GRAVITY·h)` reaches height h — 8.5 clears two units, 10.4 clears three. |
 | **Pipe** | A mouth and where it puts you: `hole.warps = [{ x, z, r, tx, tz, yaw }]` | `physics.takeWarp` / `rideWarp` | One way. A two-way pipe is two of them; `pipes()` returns the pair. The trip takes `warpLength()`, about 1.2 s, and changes nothing else — see [The wormhole](#the-wormhole). |
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
@@ -3294,7 +3342,7 @@ green behind a pool, an island and a point between sand and water.
 | 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
 | 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. | Since v1.395.0 a swale a unit deep lies diagonally across the hole where the drive finishes (further to run down the left): a full drive runs into it and leaves a blind pitch, a 3 wood stays on the lip (bot with hands 2.75 → 2.92).
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
-| 5 | The Ait | 3 | An island green in a ring of water. Seven units of carry and no way to lay up. |
+| 5 | The Ait | 3 | Two islands in one burn, the pin on the little one, off a dune thirty-four units back (v1.472.0): fly it all the way, or land on the big one and pitch across the neck. Bot with hands 1.88 → 2.38. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
 
 The punchbowl comes second because it is the one hole out here that *helps* —
@@ -3368,9 +3416,9 @@ its height by hand would be a second copy of the height field.
 
 **An island needed a club.** Until the 7 iron nothing in the bag carried more
 than about seven and a half units, which put a ceiling on every water hazard in
-the game — all of them are short ones. The Ait's burn is seven units of carry
-from the tee and there is no lay-up, because the ground beyond it is the island
-and there is nothing else to aim at. A full pitch, a full wedge and most of
+the game — all of them are short ones. The Ait's burn was seven units of carry
+from the tee with no lay-up (until v1.472.0, when it got its second island), because
+the ground beyond it was the island and there was nothing else to aim at. A full pitch, a full wedge and most of
 an iron all get there; take much off any of them and carry falls away with the
 *square* of the speed while roll only falls away with the speed, so a shot that
 is a club short is not a bit short, it is wet.
@@ -3724,7 +3772,7 @@ around diamond passes, crescents, switchbacks, L-doglegs and amphitheatres.
 | --- | --- | --- | --- |
 | 1 | Twin Passes | 4 | Off a volcanic bluff into a valley split clean in two by a two-tiered basalt peak: thread the tighter west pass, or swing wide down the east meadow past the waterfall cove. | Since v1.398.0 a swale lies across the front of the green, a valley of sin for the approach a club short (the bot's card did not move: its approaches are never short).
 | 2 | Caldera Crossing | 5 | A huge volcanic caldera lake fills the middle of the valley: follow the sweeping west-and-north crescent shore in three, or leap onto the volcanic island in the lake to cut across the water. |
-| 3 | Crimson Bridge | 3 | Elevated basalt plateaus over a roaring mountain river gorge: carry the whole canyon diagonally straight at the flag, or play out to the east bench and cross the sweeping curved hover bridge. |
+| 3 | Crimson Bridge | 3 | Elevated basalt plateaus over a roaring mountain river gorge: carry the whole canyon diagonally straight at the flag, or play out to the east bench and cross the sweeping curved hover bridge. Since v1.472.0 ten units longer, to a bigger green with a false front, the pin on a back shelf and a bunker right. Bot with hands 2.17 → 2.46. The bunker moved clear of the green in v1.472.5. |
 | 4 | Switchback Ridge | 5 | A climbing mountain road in sweeping terraces from southeast to northwest: follow the wide east switchback round a high mountain tarn, or thread the narrow west ridge shortcut to the summit. |
 | 5 | Two Valleys | 4 | A dogleg left round a wooded basalt spur, off a bluff. Since v1.375.0 a brook comes in off the east woods and runs diagonally across the far valley exactly where a full drive runs out, then up between the two valleys: bite off as much of the diagonal as you dare, lay up short with a 3 wood, or go up the right-hand valley and cross the brook on the approach. Then a big green (12.4 × 10) with the pin on a top tier back left, a false front, a hollow and a pot behind, and bunkers short left and right. Eight units longer (70). Bot with hands 2.90 → 3.33. |
 | 6 | The Summit Shrine | 5 | Grand closer through a crimson torii gate into a three-way volcanic amphitheatre climbing to a sacred bowl green: the tighter west crag trail, the wide east terrace, or the bold island leap through the heart of the gorge. |
@@ -3822,6 +3870,12 @@ out the clickable area while still being true on the location". And last:
   tees off at once. Pressing an area on the map narrows the list to it and,
   on a phone, scrolls down to it. The search box matches club, place, area
   and course names, with or without å, ä and ö.
+- **A club's page** (`drawRealClub`): its name in the list opens it. It has
+  the real place in a few lines and a link to the club's website
+  (`G3.CLUB_NOTES`), and each course to play from the first tee or from any
+  hole, on the course's own page. That the game is not affiliated with the
+  clubs is said once, in About, with the data credits (the owner: "You don't
+  need to repeat the disclaimer").
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again
@@ -3889,6 +3943,9 @@ A pad's holes (`pad.voids`) were only ever cut by the terrain path, which a
 pad took only if it had bumps in it, so Bumper City's two drains had never been
 drawn; any pad with holes takes that path now (v1.294.0), and the grass shells
 there are no longer lifted twice (`addShells`, a `shape` is already lifted).
+The cut follows the grid, so the grid has to be finer than the hole: cells are a
+fifth of the drain's radius, and the lines a cup's square would drop are kept
+(`tileAxes`, v1.475.0). Until then Magna Save's was a ragged gap.
 
 ### Gravity tiles
 
@@ -3957,7 +4014,7 @@ floor beside the tee. The net jogs east on the way round — the front wall and
 the second floor are the east half only — so the front of the tube is open in
 front of the tee, where the camera stands, and the roof is crossed on the
 slant. It added two things. In a room three units high the camera's height
-over a folded face is capped (`faces.camY`, 2.2 by default); uncapped, a seat
+over a folded face is capped (`faces.camY`, 2.2 by default; `faces.side` keeps the seat that near the net's middle once the ball is off the floor, and `faces.look` lifts what the tee looks at, both for Upside Down, v1.472.0); uncapped, a seat
 four units up was folded through the far wall and out under the floor. And a
 deck's underside on a gravity hole is the side material (`punchedSlab` splits
 ExtrudeGeometry's lid group, bottom first), so a ceiling seen from outside is
@@ -5253,8 +5310,8 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   cycled Follow, Side on, Overview. Side on is left on mini golf only, where
   the camera half pressed again goes to it and says so.
 - **The row is ordered by rising frequency, left to right** (the owner,
-  2026-12-22: "What do you use most? Should be on right"): the view reading,
-  the slope lines, the club, and Camera | Map hard against the right-hand edge,
+  2026-12-22: "What do you use most? Should be on right"): the camera
+  controls, the club, and Camera | Map hard against the right-hand edge,
   the easiest thing on the row to hit with a thumb. The club held that end until
   the map could be aimed on. The switch is now the pill a shot asks for, while
   the club is picked for you and the bag in the corner opens the picker as well.
@@ -5366,8 +5423,37 @@ pitch with it; the zoom is left alone, being its own control. It lights up
 whenever there is anything to undo.
 
 The row **folds**. What the dial is set to is worth a glance on every hole and
-worth changing on very few, so the label above it — `View Straight` — is the
-handle: it carries the reading and the row hides behind it. Folded it is one
+worth changing on very few, so a button above it, **Adjust view**, is the
+handle. It used to carry the reading (`View Straight`) and the owner asked what
+"straight" meant (2026-12-22), so it now says what it opens and keeps its words;
+the icon turns brass when the view is off the line and to a padlock when it is
+locked. Turn, Zoom and Lock share one plate (`#view-panel`) with an X in its top right
+corner, because the owner could not see how to close it again, and whatever hangs
+under the row (Reset aim, the lie, Stats, the hole card) hangs under the plate
+while it is open. The flag's tag measures those plates (`barsFoot`) and keeps
+below them. The slope lines are a set-once switch and live in ☰ → Settings
+(<kbd>G</kbd>). Every icon here is drawn (`#i-…` in the sprite), never an emoji:
+the owner dislikes them and each phone draws them its own way.
+
+Every pill up here is cut from **one grid** (`--tb-*` in `style.css`, "the pills
+over the course"): one gutter, gap, height and text size, shared by the bar and
+the row though they sit in different elements. The owner, 2026-12-22: "They
+don't align. They don't use the space the most efficient way." Upright, the
+Map half is as wide as the two buttons over it, so the figures end where Camera
+does, and Stats, Reset aim and the lie each hang in a column of their own. From
+1160 px, and on a phone on its side, it is all one row. An iPad gets 54 px pills
+and 19 px words. Change a size in the variables, never on one pill.
+
+The sprite was gone through at 17 px on 2026-12-22 (the owner: "some are bad").
+The rules it is drawn to: a 24 grid, one 1.8 stroke, solid dots no smaller than
+r 1.2, no dashes, one idea per icon, and about 2.5 units between strokes, since
+anything closer fills in on a phone. `w-…` are the skies, by weather id; `c-…`
+the club heads on the club pill; `k-…` the kinds of course (`kindIcon` in
+`game.js` maps ids to them, and falls back to the glyph in the data).
+
+The **club pill** stands first in the row, left of the camera controls, and shows the head in hand in the club's colour, the name in plain
+ink, and how far a full swing goes from this lie. The loft shows only
+off the compact layout. Two lines, so "Sand Wedge" fits the narrowest phone. Folded it is one
 pill in the corner; open it is the row it always was, a size down from what it
 used to be, because nothing on it is reached mid-shot and so none of it needs a
 thumb's worth of target the way the meter does. A phone starts folded and
@@ -5421,8 +5507,8 @@ Two things are worth keeping if this is ever rebuilt:
   `game.setView` does the clamping, so there is one place that decides what the
   dial may hold.
 - **The lock changes what the dial is measured from, not what it means.** The
-  readout says `Locked · 45° right` rather than a different number, because the
-  number is still the dial's own — 45° round from the reference — and only the
+  button's tooltip says `45° right, locked` rather than a different number,
+  because the number is still the dial's own — 45° round from the reference — and only the
   reference has changed. The knob dims while locked, since it is no longer
   showing something the player is holding.
 
@@ -5723,7 +5809,7 @@ is the place.
 | The Marble Run | Marble Run, Falling Dominoes | Three chutes and a tray at the bottom the long way round, or out through the hatch at the first turn and down by the flag. Coming round that turn sets the world's dominoes going. |
 | Balloon Hop | Living Balloons over a Gas Giant | Light gravity. Three balloons spread far apart; each mat throws the ball as far as it was hit, and the cup is on a little plateau on the last (v1.379.0). |
 | Slack Water | Kelp Cathedral | Two currents across the line, one each way, and a bank of still water between. A current carries a ball sideways for as long as it is in it: stop on the slack, or go through both in one putt round the weed. |
-| Loop and Rink | Carnival on the Frozen River | A boardwalk to a loop-the-loop that comes out on line for the flag, then a hexagonal rink: ice in the middle, a band of green round the boards and a rug round the flag. A slow bar on the ice, hung off the line, crosses it for part of each turn: the shot is the timing. |
+| Loop and Rink | Carnival on the Frozen River | Two boards funnel the lane to a loop-the-loop; an angled board on the ice turns what comes out of it left, to a flag on a low round mound. A slow bar hung off the line crosses it for part of each turn: firm, straight, and at the right moment (v1.474.0). |
 | Aurora Drift | Aurora Fjord | Three snow floes on the mirror fjord: a banked blue-ice arc round the right for the ace, or a wedge across the stepping floe on the left. |
 | The Orrery | Library with a Brass Orrery | A reading table under the long library's vault, the orrery's sun on it and one brass arm swinging round the sun from the right over to the left and back. Past it a row of books across the table with one taken out on the line to the flag: through the gap while the arm is over on the right, or round the left end of the row and back for a sure two (v1.369.0; the books are walls drawn as books, `kind: 'books'`, render.js → addBooks). |
 | The Cloud Ladder | The Cloud Armada | Four landings at four heights, 0.7 g, nothing rolls between them. |
@@ -5799,6 +5885,14 @@ other geometry. Three things to know:
   puts the picture through postfx.js's grade backwards (tone curve, tint,
   saturation, contrast), so the grade laid over the whole frame returns it
   to what it was. Before, a world was graded twice and came out garish.
+
+**A placed hole has to touch its world** (v1.473.0). The world's ground
+inside a hole's plan is pushed behind it, so terrain never cuts a green. It
+used to be all of it, and then nothing ever covered the foot of a slab: Slack
+Water and The Maelstrom looked as if they slid over their worlds. Ground lower
+than the lowest pad by more than a cup (`render.js → placeLowY`) keeps its true
+depth. So a hole that should stand on something needs a `plinth` deep enough to
+reach it, and a `lift` that leaves the ground below that line.
 
 **The Nave is the third** (v1.155.0): a par four down the Kelp Cathedral's
 trench, which is a level floor between two banks — a half-pipe — to a green
@@ -6049,6 +6143,31 @@ one throttle:
   rather than 6. `backdrop.stats()` reports the world renderer's geometries,
   textures and programs, for a driver watching memory across a tour.
 
+### The paper card
+
+A finished hole and a finished round are written on a club's scorecard: paper,
+printer's ink, and the scores pencilled in (`.paper` in style.css). The owner
+picked it from three mock-ups (2026-12-22) and drew its limits: "Not everything
+need to be in that style 100%", the top row stays see-through "so you can see
+the beautiful landscape", and "the scorecard it self was great all in". So:
+
+- **All in**: the hole's card (`#hole-score` in the banner, `drawHoleScore`) and
+  the round's (`#scorecard`). A score is ringed under par and boxed over it,
+  twice for two or more (`scoreMark`). The hole's card shows the nine it is in.
+- **A light touch**: the stroke card has the paper and one pencilled word, the
+  grade. Its bars are solid, thick, framed at full length and start in one
+  column, because the mock-up's pencil strokes were "a bit hard to read".
+- **Not at all**: anything over the course while you aim, and the main menu, the
+  Pro Shop and Settings. The owner saw the menu in three degrees of paper and
+  chose to leave it as it is (2026-12-22).
+
+`cardKind` puts the kind of game on the card as `data-card`, and each prints its
+own: green ink for real clubs, blue for the long game, a yellow ticket for mini
+golf, chalk on a night card for the Multiverse. A new colour goes in those four
+blocks of variables, never at the site it is used. The two faces (Covered By
+Your Grace, Oleo Script) load with the others; the pencil has no å, ä or ö, so
+course names are always in the printed one.
+
 ### The victory lap
 
 Once a ball drops the seat behind it has nothing left to show, so the camera
@@ -6150,6 +6269,16 @@ featured button beside Showcase and Challenge, and what it draws from is
 behind the ⚙ in the corner of its own tile, not a tab or a link on the start page. The tabs are one row of named chips
 that scrolls sideways on a phone. A bar under the title is every star there
 is; *Keep playing* is pinned to the bottom.
+
+**Long course previews.** The Long game and Everything grids load a small
+WebP of each made-up Long course's opening hole. The browser can scroll the
+grid without constructing terrain. A missing file falls back to the live
+plan when the card comes into view. The course page always uses live plans.
+Run `node golf3d/tools/bake-course-cards.mjs` after editing a first hole or
+the map renderer. It uses the same scripts as the game in headless Chromium
+and draws 352 × 220 cards with phone-sized tee and flag markers. Add
+`--check` to compare bytes without writing. Use the same browser build for
+that check because canvas rendering and WebP encoding can vary.
 
 ## The forge: new tour holes made by a tool, and rated in dev mode
 
@@ -7686,6 +7815,15 @@ top of the deal — **hole one always gets a sky you can see it in**, because it
 is what is behind the course picker on a first visit and opening a round in the
 rain is a poor advertisement.
 
+**The real courses roll theirs** (v1.473.0). Each round on one gets one sky for
+all its holes (`weather.js → roll`, odds in `REAL_ODDS`), never the one just
+played. The back nine after the front, or a restart before a hole is done, keeps
+it, and the built ground with it. They also wear a calmer grade (`REAL_LOOK`):
+the ordinary contrast and saturation crush the blue out of real grass, which
+turned it acid at noon and brown in the golden hour. Look at a real course under
+`golden` as well as `clear` before calling its colours done. Wind and play are
+the same under every sky (`G3.windOf`).
+
 `?weather=rain` fixes it for a whole round, and `W` cycles through what the
 current course can plausibly do. Changing it rebuilds the hole rather than
 tweening, because half of the weather is uniforms and would tween beautifully
@@ -8032,7 +8170,7 @@ Four things the owner's phone showed, each fixed where it starts:
 heights above were set against the mini golf ball; the long game's is under
 half its size (`CONFIG.LONG_BALL`), so a 0.165 fairway was two of its balls
 deep and hid the ball and the club head, and looked no shorter than the rough.
-On a long hole the green is cut to 0.022 and the fairway to 0.04, under the
+On a long hole the green is cut to 0.010 (0.022 until v1.472.0 hid a third of the ball: "Green swallowed the ball") and the fairway to 0.04, under the
 ball, and the rough stands at 0.2, well over it (the nest keeps a ball in it in
 sight). Everything that asks how tall grass is reads `SHELL_HEIGHT` after
 `setGrass` has run, and life.js asks `render.grassHeight`. The fins part round
@@ -8656,6 +8794,26 @@ water never sets either and draws exactly as before (`shader-tests.html` →
   other) on the shallow bed in sun, and flecks of foam carried downstream on a
   burn, long along the line and thin across it.
 
+**Looks shared with Home Turf** (2026-12-22). The made-up long courses wear
+what the owner liked on the real ones, each sized for them and all decided by
+`render.js → drawnLong` (long, not Home Turf, not in a tour world):
+
+- Ponds and burns are `CRISP`: dark, solid water to a dark line, with only
+  faint foam on a burn.
+- `wetBanks` gives each pad the waters it runs into, so its blades stop at the
+  waterline. Without that the rough's tips came up through the solid water as
+  saw teeth.
+- Stones lie in the water's edge in runs (`scenery.shoreStones`, off the
+  waterline `shoreSheet` finds; the biggest is `SIZES.shoreStone`). They are
+  never on the bank, which is in play. One mesh a hole.
+- A burn's reeds are many thin stems instead of a few tall spikes, and its
+  gravel beach is about half as wide.
+- The turf has less contrast between root and tip, and drifts between lush
+  and straw in broad patches (`GRASS.long.patches`, a `turfBiome` under a
+  half). The strength is a uniform, so there is no extra program to compile.
+
+The trees needed nothing: both kinds of course already share the leaf cards.
+
 **Its pace** (2026-12-22, the owner: "the water here is moving way to quick").
 The shader's clock is `R.waterClock`, not the game's: each scale runs it at
 its own rate (`SIZES.water` in config.js: 0.7 on a lane, 0.4 on the long game,
@@ -8753,9 +8911,10 @@ round from it the player has walked, and `updateCamera` is where the two meet.
   and fairway, since the bounds are the fence, and on Home Turf the fence is
   round the whole club, which is why the old overview stood so high.
   It lies tee to cup up the screen and never turns with the aim. A tap or a
-  drag points the shot at that spot (`groundAt`), the lane still swings, and
-  a tap in the lane, or a drag that starts on the target's ring, is the map's
-  too, because the lane covers the middle of the hole. The ink (`#map-ink`,
+  drag points the shot at that spot (`groundAt`), and that is all a finger does
+  there: the swing pad is gone while the map is up (the owner, 2026-12-22:
+  "remove the swing touch area from the overview"), and **Back to swing**
+  (`#map-done`) stands where it was. The ink (`#map-ink`,
   game.js "the map", redrawn only when something moves) draws the aim line,
   the target with its distance and lie, what is left to the pin, and the arc
   of a full swing. The target is a distance *along the aim*, so anything else
@@ -9139,14 +9298,22 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   golf driver shots"). It had been the flight's plan bent into standing still:
   look, distance and heading were smoothed apart, so the eye they add up to
   went forward at 2 u/s, stopped, and backed off; and the walk began at the
-  landing. Now the eye is planned itself. It stands (a slow creep forward,
-  never back), the head turns once to the view with both the flag and the
-  place the ball will stop, and up after the ball only as far as keeps it in;
-  it holds `HOLD` on the result; then it walks round, the ball in the middle.
-  **The golfer waits out the hold too** (`DW.holding`), or they stood in front
-  of the ball the moment it stopped. Later that day: "could be a bit slower
-  for shots and the green", so every walk and turn to the next ball takes
-  about a third to a half longer (`TURN`, `PUTT_TURN`, `WALK`, `WATCH`).
+  landing. Now the eye is planned itself: it
+  goes `GO` of the way after the ball, never back, while the head turns once
+  to the view with both the flag and the place the ball will stop, and up after
+  the ball only as far as keeps it in; the walk round, the ball in the middle,
+  is blended in as that comes to rest. **The golfer steps up a moment after the
+  ball stops** (`DW.holding`), or they stood in front of it at once.
+  How long it takes went back and forth the same day. First it stood still,
+  held 0.6 s and walked round in up to 3.2; "could be a bit slower for shots
+  and the green" made that 0.8 and 4.4 (they had meant the ball: `REAL_PLAYBACK`), and then of a 34 m lob over the flag:
+  "a bit too slow. The camera is too slow to follow the ball and the turning
+  rate is too slow". The waiting was the fault, so it no longer stands or
+  holds. A 15 m chip "still takes too long" with the walk timed to the ball
+  stopping, so it now sets off `EARLY`, before the landing, and rides along
+  with the roll: there 0.3 s after a chip stops (it was 1 s), and round 1.4 s
+  after a lob over the flag does (it was 5.1). **Do not make it wait again.** Putts kept half of
+  the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
@@ -9496,7 +9663,12 @@ compiling on the frame something happened. Five changes:
   "the shadows keep popping back and forth when the camera follows the ball").
   On the estates the shadow map follows the ball by whole texels along the
   light's own axes, with faded edges (`render.js → followSun`). It used to jump
-  22 units at a time. Pines and birches cast from one light model of their own
+  22 units at a time. It leads the ball towards the cup, never the way the
+  camera looks, so aiming does not slide the shade about (v1.472.3 did), and
+  it reaches back along a low sun for the trees behind the tee (`lights`,
+  `SUN_TALL`). A golfer is about eight texels tall in it and thinner than the
+  bias, so golfer, bag and ball leave no shade on a real course; that would take
+  a small map of their own. Pines and birches cast from one light model of their own
   (`render-trees.js → castOnly`), so neither distance, the overview nor Auto's
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or
@@ -9525,11 +9697,14 @@ compiling on the frame something happened. Five changes:
   the picker is open (`fineShells`). Its artwork is painted once and shared
   (`drvArtOnce`). `drvRadius` finds its entry by halving the list, not by
   walking it, which was 1.1 s of a 2 s desktop boot.
-- **The worlds' modules are preloaded.** `index.html` lists every file
-  `backdrop.mjs` imports as a `modulepreload`, with the import map before
-  them. `ui-tests.html` holds that list to the module's real imports. Under
-  the post chain on WebGL2, the canvas itself is not antialiased: the
-  course is already drawn into a multisampled buffer.
+- **Live worlds load on demand.** In `index.html`, `G3.loadBackdrop()` inserts
+  the `#world-scripts` template once. The demo and direct world links start
+  the download early. Ordinary course links skip it until a live hole
+  (`render.js → setPlace`) or an idle demo (`game.js → warmTour`) needs it.
+  The import map precedes the loader. `ui-tests.html` checks the template's
+  `modulepreload` links against the actual imports of `backdrop.mjs`.
+- **Antialiasing.** On WebGL2 the postprocessing chain already draws the
+  course into a multisampled buffer, so the canvas skips antialiasing.
 
 `shader-tests.html` now runs on WebGL2, as phones do; it used to claim the
 canvas for WebGL1 first. It also loads the bag. Its section "Nothing is
@@ -9801,19 +9976,19 @@ the draw, stored as the ones excluded so that an empty value is every kind and
 a new group of courses arrives ticked rather than hidden. All these writes are wrapped — a browser with storage
 disabled should cost you your records, not your round.
 
-## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails and what they cost
+## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails, caddies and what they cost
 
-Six shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
+Seven shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
 finished round's card). `js/balls.js` is the catalog — `BALLS`,
-`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `TIERS` and `LOCKS` —
+`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `CADDIES`, `TIERS` and `LOCKS` —
 and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
 stars spent, every purchase lives in `save.balls`, and what is worn is one
-slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`).
+slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`; `slotOf`).
 
 - **One picture, one button, no scrolling** (the owner, on watching somebody
   use it: "How to buy and equip something. Too many buttons and up and down.
   Perhaps we can have only one precis of the different stuff so you swipe and
-  move between options"). The shop is one screen on a phone: six tabs, one
+  move between options"). The shop is one screen on a phone: seven tabs, one
   large picture, a rail, the words, and one button that says what it does
   (`Buy for ★ 5`, `Use this ball`, `✓ In use`, or what is missing). A swipe on
   the picture goes to the next item (`game.js → wireShop`, `stepShop`), as do
@@ -9822,7 +9997,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   the tall one is showing; a finger along it goes there. It replaced the card
   carousel, the tier plates, the ball categories and the counter, on every
   screen size. The words keep a fixed height, so the button never moves under
-  the thumb. A drag no longer spins the model (it turns by itself); a tap on
+  the thumb. A drag spins the model only in
+  [Inspect](#inspecting-a-club); a tap on
   the Clubs picture brings the next club, and on a celebration or a trail
   plays it again. Do not add a second way to buy, or a row that scrolls.
   `ui-tests.html` holds the panel to its height on a phone.
@@ -9839,6 +10015,33 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   `EXTRAS` or `PRINTS` entry only if it needs one. Keep it under 20,000
   vertices, look at it mid-swing, and keep a hat above the brows: the eyes are
   the character.
+- **Caddies** (the owner: "Caddie companion. Make it expensive to buy and
+  default is to have none. Make it have googley eyes also."). An animal that
+  sits beside the shut bag on every course and reacts to the shots, on
+  `save.caddie`; `cad-none` is free and is what everybody starts with, and then
+  nothing is built. `js/critter.js` is the five of them (in code a *critter*:
+  the *caddie* in game.js and bot.js is the one that plays by itself). Each is
+  one skinned mesh of one material, and what it does is an entry in `ACTS`:
+  numbers for `pose` to ease towards. They share the numbers and not the
+  acts, so each has a character: the frog is delighted by water, the hedgehog
+  cannot bear to look, the goose is not impressed. **The mood is in the
+  eyelids**, which change the shape of the eye. Two are not animals (the owner:
+  "some other kind of animal or thing ... Something more abstract? Oracle of
+  balls?"): Mulligan, an old golf shoe whose sole has come away for a mouth, and
+  the Oracle of Balls, the dearest thing in the shop. **The Oracle foretells
+  the shot** in a bubble over its turban and answers for it when the ball stops
+  (`game.js → "the Oracle of Balls"`). The prophecy is drawn from a hat and looks
+  at nothing, so it can never help anybody; keep it that way. It speaks off the
+  tee and before half the other shots, is gone when a swing starts, and is
+  silent for the coach, the range, autoplay and the demo. A new one needs a `MAKE`, all
+  seven acts and a `CADDIES` entry; quality over quantity.
+  `game.js → caddieFeels` and `caddieHoled` say what a shot was, `bag.js →
+  placeCaddie` stands it by the bag (it is not in `screenBox`, so the swing pad
+  does not move for it) and, on a phone, on top of the stroke card, which covers
+  the bag just when there is something to react to (`caddieSeat`); a tap on it is a poke. Every one costs more than
+  anything else in the shop (`tests.html`), all are Legend with no ladder and
+  no achievement, and they are outside the 60–80% rule below: with them, all of
+  it may cost up to 97% of the stars, so that nothing is ever out of reach.
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
@@ -9850,13 +10053,12 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   was kept, and `spentStars` takes the lower of that and today's price. Never
   edit a number in `WAS`.
 - **Changing what a shelf stocks.** `retired: true` takes an item off the shelf
-  for everybody who does not own it (`scoring.stocked`); never delete one, or
-  its owners lose it. `extra: true` marks an item added to a shelf people are
+  for everybody who does not own it (`scoring.stocked`); deleting one
+  takes it from its owners and gives the stars back. `extra: true` marks an item added to a shelf people are
   already climbing: it helps to open the tiers above and is never asked for,
   so nobody's open tier shuts. Retired so far, each for being plain: Crimson
-  Flare, Half & Half and the Argyle bag. In came Watermelon, Fried Egg and
-  Googly Eye (modes 31–33), the Dala Horse and Arcade Carpet bags, the Cherry
-  Blossom, Party Popper and Fireflies trails, and Close Encounter, a saucer
+  Flare, Half & Half and the Argyle bag. In came Watermelon and Googly Eye
+  (modes 31 and 33), the Dala Horse and Arcade Carpet bags, and Close Encounter, a saucer
   that beams the balls up out of the cup (`celebrate.js → cele-ufo`: points on
   circles round the cup, all carried by one height).
 - **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
@@ -9897,6 +10099,17 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
   simulation flat (`game.js → drawTrailFrame` over `trails.demo`: a chip,
   a landing and a roll-out to the flag, on a loop), in the celebration's
   canvas.
+  **No two trails may be alike, and the shelf climbs from plain to odd** (the
+  owner: "quality over quantity. I feel some trails is very similar. More
+  variety and sense of progression in how unusual they are"). So each has its
+  own shape, not only its own colour: a line, glitter, smoke, five stripes
+  (`lanes`), soap bubbles, slime, paper, pixels on a grid, a double helix,
+  fire, ghosts, lightning. A matter particle's `shape` (`SHAPES`) is drawn by
+  `TRAIL_FS_MATTER` and, flat, by `game.js → drawTrailShape`: change both.
+  Frost, Cherry Blossom and Fireflies went, being streaks of coloured dots like
+  Stardust, and so did the Fried Egg ball ("weird please remove"). These four
+  were taken out of the catalog, not retired: an id it does not know costs
+  nothing, so whoever bought one has the stars back and wears the default.
 - **Star Collector** (the `collector` lock): 200 stars earned. Quicksilver.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on an ace
@@ -9964,7 +10177,7 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`)
 - **Achievement locks.** A top-shelf item with `lock` also needs that
   achievement met — counted from the save alone by `scoring.lockProgress`
   (rounds, aces on five different holes, a round under par, every kind of course, eight courses, six
-  World Tour holes, 200 stars, a perfect course). Every shelf's Legend tier has
+  World Tour holes, 200 stars, a perfect course). Every shelf's Legend tier but the caddies' has
   at least one. `buyBall` refuses with reason
   `'achievement'`. Owning an item already is never undone by a lock.
 - **The Achievements screen** (the menu's 🏆 plate, or the cup in the shop's corner)

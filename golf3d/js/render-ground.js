@@ -212,13 +212,16 @@
             ay = P.padHeight(pad, a[0], a[1]) - cy;
             by = P.padHeight(pad, b[0], b[1]) - cy;
             var ax = a[0] - cx, az = a[1] - cz, bx = b[0] - cx, bz = b[1] - cz;
+            // Never above the rim: where a shaped green dips under `base` the
+            // wall stood up out of it as a dark lip.
+            var ab = Math.min(base, ay - 0.1), bb = Math.min(base, by - 0.1);
             // Two triangles, wound so the outside faces out.
             pos[j++] = ax; pos[j++] = ay; pos[j++] = az;
-            pos[j++] = bx; pos[j++] = base; pos[j++] = bz;
+            pos[j++] = bx; pos[j++] = bb; pos[j++] = bz;
             pos[j++] = bx; pos[j++] = by; pos[j++] = bz;
             pos[j++] = ax; pos[j++] = ay; pos[j++] = az;
-            pos[j++] = ax; pos[j++] = base; pos[j++] = az;
-            pos[j++] = bx; pos[j++] = base; pos[j++] = bz;
+            pos[j++] = ax; pos[j++] = ab; pos[j++] = az;
+            pos[j++] = bx; pos[j++] = bb; pos[j++] = bz;
         }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -398,11 +401,11 @@
        drop the grid lines between them, and the hole comes out exactly where
        it was asked for with the quads around it still meeting it corner to
        corner. */
-    function axis(a, b, res, cut, spans) {
+    function axis(a, b, res, cut, spans, keep) {
         var n = Math.max(1, Math.round((b - a) / res)), i, k, t, v = [];
         for (i = 0; i <= n; i++) {
             t = a + (b - a) * i / n;
-            if (cut && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
+            if (cut && !keep && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
             v.push(t);
         }
         if (spans) {
@@ -412,7 +415,7 @@
                 var sn = Math.max(1, Math.round((s1 - s0) / spans[k][2]));
                 for (i = 0; i <= sn; i++) {
                     t = s0 + (s1 - s0) * i / sn;
-                    if (cut && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
+                    if (cut && !keep && t > cut[0] - 1e-4 && t < cut[1] + 1e-4) continue;
                     v.push(t);
                 }
             }
@@ -485,9 +488,12 @@
     function tileAxes(pad, res, cx, cz, cut) {
         var xSpans = pad.refine ? pad.refine.map(function (r) { return [r.x0 - cx, r.x1 - cx, r.res]; }) : null;
         var zSpans = pad.refine ? pad.refine.map(function (r) { return [r.z0 - cz, r.z1 - cz, r.res]; }) : null;
+        // The lines the cup's square drops leave a coarse row and column right
+        // across the pad; a drain in one of them (pad.voids) needs them kept.
+        var keep = !!pad.voids;
         return {
-            xs: axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h], xSpans),
-            zs: axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h], zSpans)
+            xs: axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h], xSpans, keep),
+            zs: axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h], zSpans, keep)
         };
     }
     function estateEdges(pads) {
@@ -1372,8 +1378,17 @@
             if (bareOob) mat = DW.groundMaterial(theme);
         } else {
             var res = terrainRes(pad);
+            // Fine enough to cut a drain round: at a whole unit a cell Magna
+            // Save's was a ragged gap and Bumper City's two were not cut at
+            // all, though a ball fell down them (v1.475.0).
+            (pad.voids || []).forEach(function (v) { res = Math.min(res, v.r / 5); });
+            /* A round pad with a shape of its own (Crimson Bridge's mesa) can
+               have a green laid into it like any other ground, so it is cut
+               under the green the same way; an inlay's own disc is not. */
+            var discCover = pad.r && !pad.inlay && cover.length;
             geo = pad.r
-                ? discTerrainGeometry(pad, res, cx, cy, cz)
+                ? (discCover ? cutUnder(discTerrainGeometry(pad, res, cx, cy, cz), cover, cx, cz, false, pad, cy)
+                    : discTerrainGeometry(pad, res, cx, cy, cz))
                 : pad.lane
                     ? laneTerrainGeometry(pad, res, cx, cy, cz, cover, false)
                     : terrainGeometry(pad, res, cx, cy, cz, cut, cover.concat(holes), holes.length > 0);
@@ -1398,6 +1413,8 @@
             grassOn = geo;
             if (cover.length && pad.lane) {
                 grassOn = laneTerrainGeometry(pad, res, cx, cy, cz, cover, true);
+            } else if (discCover) {
+                grassOn = cutUnder(discTerrainGeometry(pad, res, cx, cy, cz), cover, cx, cz, true, pad, cy);
             } else if (cover.length && !pad.r && !estateCover) {
                 grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover, true);
                 if (rockGeo) splitSteep(grassOn);

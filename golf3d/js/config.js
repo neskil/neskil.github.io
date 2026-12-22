@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.466.1';
+G3.VERSION = '1.476.1';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1055,15 +1055,19 @@ G3.CONFIG = {
        bit quick" (v1.301.0), then asked for 90% (v1.392.0). Mini golf got
        its own, also 90%, the same day: its rail bounces were "a bit too
        quick" at full speed. Real courses (Home Turf) ran at 60% (the owner,
-       2026-12-16), then 20% slower again, 48%, the same day. The Dev menu's "Simulation speed" sliders override all
+       2026-12-16), then 20% slower again, 48%, the same day, and
+       on 2026-12-22 "a bit slower for shots and the green", the ball: 42%, and
+       REAL_NEAR_PACE of that for a putt or a shot from inside WATCH.FROM
+       metres of the flag, about 37%. The Dev menu's "Simulation speed" sliders override all
        three while dev mode is on (game.js → playback). */
     LONG_PLAYBACK: 0.90,
     MINI_PLAYBACK: 0.90,
-    REAL_PLAYBACK: 0.48,
-    /* …and at a life-size cup, slower again by this. GRAVITY read at LONG_M
-       metres to the unit is ten times the real one, so a ball falls about
-       three times too quickly there; 0.48 * 0.65 is one second for one second. */
-    REAL_CUP_PACE: 0.65,
+    REAL_PLAYBACK: 0.42,
+    REAL_NEAR_PACE: 0.88,
+    /* …and at a life-size cup, slower again, down to this. GRAVITY read at
+       LONG_M metres to the unit is ten times the real one, so a ball falls about
+       three times too quickly there; this is one second for one second. */
+    REAL_CUP_PACE: 0.312,
     SIM_SPEED: { MIN: 0.4, MAX: 1.6, STEP: 0.01 },
     MAX_SUBSTEPS: 32,
     MAX_SHOT_SECONDS: 22,
@@ -1367,7 +1371,8 @@ G3.CONFIG = {
         HOLD: 0.38,         // stay on the ball at rest in the cup before the score and victory lap
         SHOW: 3.4,          // the score, then on — long enough for some of the lap (LAP, below)
         LAST: 0.8,          // a little longer before the card opens
-        CHEER: 1            // …and when there is a golfer dancing behind it (game.js `cheerFor`)
+        CHEER: 1,           // …and when there is a golfer dancing behind it (game.js `cheerFor`)
+        ACE: 3.6            // …or getting through a bottle
     },
 
     /* The victory lap (render.js → startLap): from the moment a ball drops
@@ -1398,8 +1403,8 @@ G3.CONFIG = {
         /* Round a golfer celebrating where they played it from (bag.js
            `cheer`): the owner, "he can celebrate where he stands". A lap at
            their own size, from behind the ball with the flag beyond them. */
-        NEAR: { SPIN: 0.08, RAD: 1.15, UP: 0.31, LOOK_UP: 0.12, CLEAR: 0.12,
-                ASIDE: 0.09,    // …looking between them and the flag
+        NEAR: { SPIN: 0.05, RAD: 2.05, UP: 0.42, LOOK_UP: 0.12, CLEAR: 0.12,
+                ASIDE: 0.14,    // …looking between them and the flag
                 WATCH: 0.7 }    // on the cup this long first, to see it drop
     },
 
@@ -1837,16 +1842,16 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    the beat before turning from a putt that has gone by the cup. FRAME how near the edge of the
    picture (1) the ball may get before the camera makes room, WIDE the lens
    opening in degrees, RISE how gently it climbs over a bank.
-   WATCH is a shot from inside FROM metres of the flag, watched standing
-   still: VIEW smooths the turn of the head, CREEP is how far the eye drifts
-   forward meanwhile (a share of the shot, and at most of its own distance
-   behind the ball), HOLD the beat on where it finished, WALK how long the
+   WATCH is a shot from inside FROM metres of the flag, followed gently:
+   VIEW smooths the turn of the head, GO is how much of the way to where the
+   ball stops the eye goes along while it flies, EARLY how long before the
+   landing it starts round to the next address, WALK how long the
    way round to the next address then takes for no turn and for a half turn,
    and IN the share of that spent coming in to the ball. */
 G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.4, 3.4], PUTT_TURN: [1.2, 2.7], WALK: 2.6, SETTLE: 0.6, PASS: 0.4, FRAME: 0.7,
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [1, 2.2], WALK: 2.2, SETTLE: 0.5, PASS: 0.3, FRAME: 0.7,
     PASSES: 8, WIDE: 4, RISE: 0.6,
-    WATCH: { FROM: 50, VIEW: 0.3, CREEP: [0.15, 0.25], HOLD: 0.8, WALK: [2.2, 4.4], IN: 0.8 } };
+    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.55, EARLY: 0.3, WALK: [1.2, 2.3], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the
@@ -2145,6 +2150,7 @@ G3.SIZES = (function (C) {
             pinReach: function () { return C.PIN.R; },                   // its radius to a ball
             greenRead: 1,                             // slope lattice sampling and edge fade
             camClear: function () { return C.LONG_CAM.CLEAR; },          // the chase over the ground
+            shoreStone: 0,                            // the biggest stone at a waterline (scenery.shoreStones); 0 lays none
             fitClear: 1,                              // share of the pin-fit's ground clearance
             // Bunkers (render.addBunkerShade): the fringe, the cut and the lip.
             sand: { fringe: 0.20, tile: 0.42, seg: 0.16, pit: 0.45, lift: 0.0038, probe: 0.25, cut: 0.068,
@@ -2166,7 +2172,8 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.HOLE_R * C.LONG_BALL.CUP; },
             cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
             playback: function () { return C.LONG_PLAYBACK; },
-            water: 0.4
+            water: 0.4,
+            shoreStone: 0.3
         }),
         // Home Turf: life size, LONG_M metres to the unit.
         real: row('real', {
@@ -2187,6 +2194,7 @@ G3.SIZES = (function (C) {
             pinReach: function () { return C.REAL_M.POLE / C.LONG_M; },
             greenRead: function () { return C.GREEN_READ_REAL; },
             camClear: 0.18,
+            shoreStone: 0,                            // its stones are the bake's (scenery.js, `edging`)
             fitClear: 0.18,
             sand: { fringe: 0.042, tile: 0.14, seg: 0.06, pit: 0.14, lift: 0.0012, probe: 0.08, cut: 0.022,
                     lip: 0.004, ao: 0.24, rim: 0.002, sink: 0.0008 }

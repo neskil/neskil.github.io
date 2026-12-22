@@ -34,10 +34,10 @@
          the whole game; asked for as print, they block nothing, and turn into
          the page's own the moment they land. Until then the fallbacks in
          style.css stand in. -->
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&family=Covered+By+Your+Grace&family=Oleo+Script&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&text=RIFT&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript>
-        <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&family=Covered+By+Your+Grace&family=Oleo+Script&display=swap" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&text=RIFT&display=swap" rel="stylesheet">
     </noscript>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
@@ -48,40 +48,56 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.466.1">
-    <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
-         imports Portals' engine and its three.js, which import more, four
-         levels deep — and a browser only learns of each level by fetching and
-         reading the one above, a round trip to the server apiece before a
-         world can start to build. Named here, all of them are fetched at
-         once while the game's own scripts are still arriving (at low
-         priority, behind those). The import map has to come first: a map
-         met after a module has begun loading is ignored by older browsers.
-         ui-tests.html holds this list to the module's real imports. -->
+    <link rel="stylesheet" href="style.css?v=1.476.1">
+    <!-- The map must precede every module request. Keep the live worlds'
+         second three.js and its dependencies together so the demo can
+         fetch them in parallel and a direct course can skip them all. -->
     <script type="importmap">
     { "imports": { "three": "./vendor/portals/vendor/three/three.module.min.js", "three/addons/": "./vendor/portals/vendor/three/addons/" } }
     </script>
-    <link rel="modulepreload" href="vendor/portals/src/core/engine.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/three.module.min.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/kit/core.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/extras.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/perf.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/pick.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/portal.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/post.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/quality.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/safemath.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/worlds/index.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/core/style.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/src/extras.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/EffectComposer.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/RenderPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/ShaderPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/UnrealBloomPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/CopyShader.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/MaskPass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/Pass.js" fetchpriority="low">
-    <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/LuminosityHighPassShader.js" fetchpriority="low">
+    <template id="world-scripts">
+        <link rel="modulepreload" href="vendor/portals/src/core/engine.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/three.module.min.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/kit/core.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/extras.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/perf.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/pick.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/portal.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/post.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/quality.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/safemath.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/worlds/index.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/core/style.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/src/extras.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/EffectComposer.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/RenderPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/ShaderPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/UnrealBloomPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/CopyShader.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/MaskPass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/Pass.js" fetchpriority="low">
+        <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/LuminosityHighPassShader.js" fetchpriority="low">
+        <script type="module" src="js/backdrop.mjs?v=1.476.1"></script>
+    </template>
+    <script id="world-loader">
+    (function () {
+        var files = document.getElementById('world-scripts').content;
+        window.G3 = window.G3 || {};
+        G3.loadBackdrop = function () {
+            // A fragment is emptied on insertion. A second request during
+            // a download or after a failure must not start another copy.
+            if (files.firstChild) document.head.appendChild(files);
+        };
+
+        // Only a hint for early fetching. The actual hole (setPlace) or
+        // a later idle demo (warmTour) can always request the engine.
+        var q = new URLSearchParams(location.search), course = q.get('course');
+        if (q.get('live') !== '0' && (!course || q.get('world') ||
+            /^(portals$|portal-library$|endless$|world-|forge(?:-|$))/.test(course))) {
+            G3.loadBackdrop();
+        }
+    })();
+    </script>
 <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -127,16 +143,15 @@
          clubhouse's brass (style.css → .ico). Golf where the thing allows it
          (owner, v1.198.0: "a bit more golf themed … one coherent style"). -->
     <svg class="ico-sprite" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
-        <symbol id="i-flag" viewBox="0 0 24 24"><ellipse cx="12" cy="19.5" rx="8.5" ry="2.3"/><path d="M9 19.3V3.5l8 3-8 3"/><ellipse cx="9" cy="19.4" rx="1.6" ry=".6" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20.2 3.5v3.6h-3.6"/><circle cx="12" cy="12" r="3"/><circle cx="11.2" cy="11.3" r=".5" fill="currentColor" stroke="none"/><circle cx="12.9" cy="11.6" r=".5" fill="currentColor" stroke="none"/><circle cx="12" cy="13" r=".5" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-card" viewBox="0 0 24 24"><rect x="3.5" y="3" width="12.5" height="18" rx="1.5"/><path d="M3.5 8h12.5M3.5 12.5h12.5M3.5 17h7M8 3v18"/><path d="M13.5 21l.7-2.8 5.6-5.6 2.1 2.1-5.6 5.6z"/></symbol>
-        <symbol id="i-bucket" viewBox="0 0 24 24"><circle cx="8.3" cy="7.6" r="2.4"/><circle cx="12.6" cy="6.2" r="2.4"/><circle cx="16.4" cy="8" r="2.2"/><path d="M4.5 10.5h15l-1.7 10H6.2z"/><path d="M5.3 14.8h13.4"/></symbol>
-        <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.2l5.5-2 7 2 5.5-2v13.6l-5.5 2-7-2-5.5 2z"/><path d="M7 16.5c1.5-3 4.6-2.4 6.2-5.2 1-1.8 1.6-2.6 2.8-3" stroke-dasharray="1.4 1.9"/><circle cx="7" cy="16.6" r="1.1" fill="currentColor" stroke="none"/><path d="M17 11.5V6.3l2.6 1-2.6 1"/></symbol>
-        <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4.8 8h14.4l-1.1 13H5.9z"/><path d="M8.8 8V6.3a3.2 3.2 0 0 1 6.4 0V8"/><circle cx="12" cy="14.6" r="3.1"/><circle cx="11.1" cy="13.8" r=".55" fill="currentColor" stroke="none"/><circle cx="12.9" cy="14.1" r=".55" fill="currentColor" stroke="none"/><circle cx="12" cy="15.6" r=".55" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-clubs" viewBox="0 0 24 24"><path d="M5.5 3l11 15.2M18.5 3l-11 15.2"/><path d="M16.5 18.2l3.6 1.3-.4 1.2-3.9-.6zM7.5 18.2l-3.6 1.3.4 1.2 3.9-.6z"/><circle cx="12" cy="19.3" r="1.7"/></symbol>
+        <symbol id="i-flag" viewBox="0 0 24 24"><path d="M8.5 18.6V3.5l9 3.4-9 3.4"/><path d="M6 16.2c-1.7 .5-2.8 1.2-2.8 2.1 0 1.5 3.9 2.5 8.8 2.500s8.8-1 8.8-2.500c0-1.3-3-2.2-7-2.400"/></symbol>
+        <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.6 8.6A8.2 8.2 0 1 1 3.8 12.8M4.3 3.8v4.9h4.9"/><circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-card" viewBox="0 0 24 24"><rect x="4.5" y="3" width="15" height="18" rx="1.5"/><path d="M4.5 8.2h15M4.5 14.6h15M12 8.2V21"/></symbol>
+        <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6.5l6-2.3 6 2.3 6-2.3v13.3l-6 2.3-6-2.3-6 2.3zM9 4.2v13.3M15 6.5v13.3"/></symbol>
+        <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5.2 8h13.6l1 12.5H4.2z"/><path d="M8.7 11.5V6.8a3.3 3.3 0 0 1 6.6 0v4.7"/></symbol>
+        <symbol id="i-clubs" viewBox="0 0 24 24"><path d="M18 3L8.5 19.5H4M6 3l9.5 16.5H20"/><circle cx="12" cy="20" r="1.5" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.03 10.43 L21.52 10.76 L21.52 13.24 L19.03 13.57 L18.08 15.86 L19.61 17.85 L17.85 19.61 L15.86 18.08 L13.57 19.03 L13.24 21.52 L10.76 21.52 L10.43 19.03 L8.14 18.08 L6.15 19.61 L4.39 17.85 L5.92 15.86 L4.97 13.57 L2.48 13.24 L2.48 10.76 L4.97 10.43 L5.92 8.14 L4.39 6.15 L6.15 4.39 L8.14 5.92 L10.43 4.97 L10.76 2.48 L13.24 2.48 L13.57 4.97 L15.86 5.92 L17.85 4.39 L19.61 6.15 L18.08 8.14Z"/><circle cx="12" cy="12" r="3.2"/></symbol>
-        <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15.5H6.5A1.5 1.5 0 0 0 5 20V4.5z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19v-3"/><path d="M11 15V6.8l5 1.9-5 1.9"/></symbol>
-        <symbol id="i-golfer" viewBox="0 0 24 24"><circle cx="9" cy="5.5" r="2.5"/><path d="M6.5 4.8h6.2"/><path d="M9 8v6.5L6.5 21M9 14.5l3 6.5M9 10l5 3 4.5 7.5H16"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.2 4.5v13.5c3.8 0 6.8.5 8.8 2 2-1.5 5-2 8.8-2V4.5C17 4.5 14 5 12 6.5zM12 6.5V20"/></symbol>
+        <symbol id="i-golfer" viewBox="0 0 24 24"><circle cx="8.6" cy="4.7" r="2.6" fill="currentColor" stroke="none"/><path d="M8.8 9.5L8 15l-2.6 6M8 15l4 2.2.6 3.8M8.8 9.5l5.7 3.6L18 21"/><circle cx="21.2" cy="19.8" r="1.5" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-players" viewBox="0 0 24 24"><circle cx="9" cy="7.5" r="3"/><path d="M3.5 20v-1.5A4.5 4.5 0 0 1 8 14h2a4.5 4.5 0 0 1 4.5 4.5V20"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M16.5 14a4 4 0 0 1 4 4v2"/></symbol>
         <symbol id="i-caddie" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6-3.7z"/></symbol>
         <symbol id="i-fly" viewBox="0 0 24 24"><path d="M3 11.5l18-7.5-6.5 17-3.2-7.3z"/><path d="M11.3 13.7L21 4"/></symbol>
@@ -144,35 +159,59 @@
         <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4.2L16.3 4.5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19z"/><path d="M14.5 6.3l3.2 3.2"/></symbol>
         <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 3.9"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r="1" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-swing" viewBox="0 0 24 24"><path d="M15 3L8.4 17.6"/><path d="M8.4 17.6l-4 .9.6 2.4 4.8-1.2z"/><path d="M13.5 20.5a8 8 0 0 0 6.5-11" stroke-dasharray="1.4 1.9"/><circle cx="17.5" cy="19.5" r="1.3" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-swing" viewBox="0 0 24 24"><path d="M17 3L9.6 16"/><path d="M9.8 15.6l-5.3 1.5c-1.2.5-1.2 3.6 0 3.9h4.3c.8 0 1.3-.4 1.5-1.2l.5-2.7z" fill="currentColor"/><circle cx="17.5" cy="18.6" r="2.4"/></symbol>
         <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3l1.8 5.7L18.5 10.5l-5.7 1.8L11 18l-1.8-5.7L3.5 10.5l5.7-1.8z"/><path d="M18 15v5M15.5 17.5h5"/></symbol>
         <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.2 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
         <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
         <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.5V5l10-2v12.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></symbol>
-        <symbol id="i-water" viewBox="0 0 24 24"><path d="M3 8.5c2.2-1.6 3.8-1.6 6 0s3.8 1.6 6 0 3.8-1.6 6 0M3 13c2.2-1.6 3.8-1.6 6 0s3.8 1.6 6 0 3.8-1.6 6 0M3 17.5c2.2-1.6 3.8-1.6 6 0s3.8 1.6 6 0 3.8-1.6 6 0"/></symbol>
-        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></symbol>
         <symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="12.5" height="10" rx="1.5"/><path d="M15.5 10.5l5.5-3v9l-5.5-3"/></symbol>
-        <symbol id="i-pad" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.5" stroke-dasharray="1.6 1.8"/><path d="M12 7.5v6"/><circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/><path d="M4.8 9.5L2.5 12l2.3 2.5M19.2 9.5l2.3 2.5-2.3 2.5"/></symbol>
+        <symbol id="i-pad" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M12 7.5v9M9.5 9.8L12 7.3l2.5 2.5M9.5 14.2l2.5 2.5 2.5-2.5"/></symbol>
         <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 6.5L2.8 12 8 17.5M16 6.5l5.2 5.5-5.2 5.5M13.6 4.5l-3.2 15"/></symbol>
         <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V7.8a4 4 0 0 1 8 0V11M12 14.6v2.4"/></symbol>
+        <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="1.5"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7M12 14.6v2.4"/></symbol>
+        <symbol id="i-turn-left" viewBox="0 0 24 24"><path d="M5.6 8.5a7.8 7.8 0 1 1-1.3 5.2M5 3.8v4.9h4.9"/></symbol>
+        <symbol id="i-turn-right" viewBox="0 0 24 24"><path d="M18.4 8.5a7.8 7.8 0 1 0 1.3 5.2M19 3.8v4.9h-4.9"/></symbol>
+        <symbol id="i-centre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M12 2.8v5M12 16.2v5M2.8 12h5M16.2 12h5"/></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5.5 12h13M12 5.5v13"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+        <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M5 15.5l7-7 7 7"/></symbol>
+        <symbol id="i-aft" viewBox="0 0 24 24"><path d="M5 8.5l7 7 7-7"/></symbol>
+        <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4.5M5.5 11L12 4.5l6.5 6.5"/></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15.5M5.5 13l6.5 6.5 6.5-6.5"/></symbol>
         <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.2 17.5a9 9 0 1 1 15.6 0"/><path d="M12 14.5l4-5"/><circle cx="12" cy="14.5" r="1.4" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><circle cx="9.2" cy="9.4" r=".95" fill="currentColor" stroke="none"/><circle cx="13.2" cy="8.4" r=".95" fill="currentColor" stroke="none"/><circle cx="15.4" cy="11.6" r=".95" fill="currentColor" stroke="none"/><circle cx="11.4" cy="12.2" r=".95" fill="currentColor" stroke="none"/><circle cx="8.8" cy="14.2" r=".95" fill="currentColor" stroke="none"/><circle cx="13.4" cy="15.4" r=".95" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-bag" viewBox="0 0 24 24"><path d="M7.8 8.5h8.4l1.1 12H6.7z"/><path d="M7.4 13h9.2M10 16.5h4"/><path d="M16.2 10.5c2 .8 2.6 3.1 2.2 5.4-.2 1.3-.9 2.3-1.6 2.7"/><path d="M9.6 8.5L8.4 4.2l2.6-.7M12.6 8.5l.6-4.6M14.8 8.5l1.6-3.7"/></symbol>
-        <symbol id="i-cele" viewBox="0 0 24 24"><path d="M6.5 20h11M11 20v-9.5l5.5 2-5.5 2"/><path d="M11 3.5v2.6M5.2 6.8l2 1.7M17.2 6.2l-1.8 1.9M19 11l-1.8.5"/></symbol>
-        <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3.5 16.5L8 7.5h12.5l-4.5 9z"/><path d="M9.8 7.5L5.3 16.5M15.2 7.5l-4.5 9M5.8 12h12.5"/></symbol>
+        <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="9.2" cy="9.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="14" cy="8.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="12.2" cy="12.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="8.6" cy="14.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="15.6" cy="14.6" r="1.25" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-bag" viewBox="0 0 24 24"><path d="M7 9h10l-1.2 12H8.2zM7.600 14.500h8.800"/><path d="M9.5 9V5.5H7M12.5 9V3h2.8M15.5 9l1.8-3.6"/></symbol>
+        <symbol id="i-cele" viewBox="0 0 24 24"><path d="M3.5 20.5L8.7 8.5l6.8 6.8z"/><path d="M12.7 8.5c-.2-2.3.6-3.8 2.3-5M15.5 11.3c2.2.2 3.8-.5 5.2-2"/><circle cx="19" cy="4.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="19.6" cy="15.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="9.6" cy="4.2" r="1.3" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-grid" viewBox="0 0 24 24"><path d="M7.5 5.5h9L21.5 18.5h-19zM12 5.5v13M5.2 11.5h13.6"/></symbol>
         <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8.6 3.8L3 7.2l2.2 4.1 2-1V20h9.6v-9.7l2 1L21 7.2l-5.6-3.4a3.6 3.6 0 0 1-6.8 0z"/></symbol>
-        <symbol id="i-trail" viewBox="0 0 24 24"><circle cx="16.6" cy="7.6" r="3.3"/><path d="M14 10.3L4 18.6M16.2 11.6l-6.7 7.2M12.6 8.5L5.2 13.1"/></symbol>
+        <symbol id="i-paw" viewBox="0 0 24 24"><path d="M12 12.2c-2.9 0-5.4 2.6-5.4 5 0 1.7 1.2 2.6 2.7 2.6 1.1 0 1.7-.5 2.7-.5s1.6.5 2.7.5c1.5 0 2.7-.9 2.7-2.6 0-2.4-2.5-5-5.4-5z"/><ellipse cx="5" cy="11" rx="1.6" ry="2.2"/><ellipse cx="9.3" cy="6.4" rx="1.7" ry="2.4"/><ellipse cx="14.7" cy="6.4" rx="1.7" ry="2.4"/><ellipse cx="19" cy="11" rx="1.6" ry="2.2"/></symbol>
+        <symbol id="i-trail" viewBox="0 0 24 24"><circle cx="17.6" cy="7" r="3.4" fill="currentColor" stroke="none"/><path d="M12 7.6C7.5 8.6 4.5 11.5 3 16M15 12.2c-3.6 1.2-6 3.9-7.2 7.8"/></symbol>
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4.5a2 2 0 0 0 0 4H7M17 6h2.5a2 2 0 0 1 0 4H17"/><path d="M12 14v5.5M8.5 19.5h7"/></symbol>
         <symbol id="i-hcp" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 7.5l4 3.5 3-1 5 6"/><circle cx="19" cy="16" r="1.5" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
-        <symbol id="i-k-mini" viewBox="0 0 24 24"><path d="M9 19V5l9.2 3.6-9.2 3.6M7 19h4"/></symbol>
-        <symbol id="i-k-adventure" viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-k-long" viewBox="0 0 24 24"><path d="M6.5 17.5L17.5 6.5M10 6.5h7.5V14"/></symbol>
+        <symbol id="i-k-mini" viewBox="0 0 24 24"><path d="M8 20.5V3.5l10 3.8-10 3.8M5 20.5h6"/></symbol>
+        <symbol id="i-k-adventure" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.7"/><path d="M16 8l-2.3 5.7L8 16l2.3-5.7z" fill="currentColor"/></symbol>
+        <symbol id="i-k-long" viewBox="0 0 24 24"><path d="M3.5 19C5 8.5 14 4.5 19 13.5"/><circle cx="19.6" cy="17.6" r="2" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-k-real" viewBox="0 0 24 24"><path d="M12 20.5s-6.5-5.6-6.5-10.6a6.5 6.5 0 0 1 13 0c0 5-6.5 10.6-6.5 10.6z"/><circle cx="12" cy="10" r="2.2" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-k-worlds" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.8" fill="currentColor" stroke="none"/></symbol>
-        <symbol id="i-k-challenge" viewBox="0 0 24 24"><path d="M4.5 12c2-4.5 4.5-4.5 7.5 0s5.5 4.5 7.5 0"/></symbol>
-        <symbol id="i-k-mix" viewBox="0 0 24 24"><path d="M12 4l2.1 5.9L20 12l-5.9 2.1L12 20l-2.1-5.9L4 12l5.9-2.1z"/></symbol>
+        <symbol id="i-k-worlds" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.2"/><path d="M7.2 14.3C4 16.6 2.3 18.6 3 19.5c1 1.3 6-1.2 11-5s8.3-7.6 7.3-8.9c-.7-.9-3 .1-6.3 2.1"/></symbol>
+        <symbol id="i-k-challenge" viewBox="0 0 24 24"><path d="M2.5 19.5L9.3 6l4.3 8 2.2-3.3 5.7 8.8z"/></symbol>
+        <symbol id="i-k-mix" viewBox="0 0 24 24"><path d="M3 7h3.5l8 10H20M3 17h3.5l2.3-2.9M12.2 9.9L14.5 7H20M17.3 4.2L20.1 7l-2.8 2.8M17.3 14.2l2.8 2.8-2.8 2.8"/></symbol>
         <symbol id="i-die" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-w-clear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4"/></symbol>
+        <symbol id="i-w-fair" viewBox="0 0 24 24"><path d="M7.2 20.5 a3.8 3.8 0 0 1-.4-7.5 5.4 5.4 0 0 1 10.3-.7 4.1 4.1 0 0 1-.3 8.2z"/><path d="M4.6 10.5a4.2 4.2 0 0 1 6-4.9M8.6 2v.8M3.3 4.5l.7.7"/></symbol>
+        <symbol id="i-w-overcast" viewBox="0 0 24 24"><path d="M7.2 17.5 a3.8 3.8 0 0 1-.4-7.5 5.4 5.4 0 0 1 10.3-.7 4.1 4.1 0 0 1-.3 8.2z"/></symbol>
+        <symbol id="i-w-rain" viewBox="0 0 24 24"><path d="M7.2 14.5 a3.8 3.8 0 0 1-.4-7.5 5.4 5.4 0 0 1 10.3-.7 4.1 4.1 0 0 1-.3 8.2z"/><path d="M8 18l-1.200 3M12.500 18l-1.200 3M17 18l-1.200 3"/></symbol>
+        <symbol id="i-w-drizzle" viewBox="0 0 24 24"><path d="M7.2 14.5 a3.8 3.8 0 0 1-.4-7.5 5.4 5.4 0 0 1 10.3-.7 4.1 4.1 0 0 1-.3 8.2z"/><circle cx="8" cy="18.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="20.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="16" cy="18.6" r="1.2" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-w-mist" viewBox="0 0 24 24"><path d="M4 7h12M8 11.5h12M4 16h16M8 20.5h8"/></symbol>
+        <symbol id="i-w-golden" viewBox="0 0 24 24"><path d="M7.5 16a4.5 4.5 0 0 1 9 0M3 16h1.5M19.5 16H21M12 6v2.5M4.9 8.9l1.7 1.7M19.1 8.9l-1.7 1.7M5 20h14"/></symbol>
+        <symbol id="i-w-dust" viewBox="0 0 24 24"><path d="M3 9h10.5a2.8 2.8 0 1 0-2.7-3.5M3 13.5h15a2.7 2.7 0 1 1-2.6 3.4M3 18h7.5"/></symbol>
+        <symbol id="i-c-wood" viewBox="0 0 24 24"><path d="M20 2.5L14.5 13"/><path d="M15.6 12.6c1.7 1.6 2 7.9-.8 8.2H6.5c-5.2 0-5-5.5-.6-7 3.2-1.1 6.8-2.2 9.7-1.2z" fill="currentColor"/></symbol>
+        <symbol id="i-c-iron" viewBox="0 0 24 24"><path d="M20 2.5L16.8 13"/><path d="M15.8 12.3l2.4.8-2 6.9c-.3 1-1 1.6-2.1 1.6H5.3c-3.4 0-4-3.9-1.2-5zM8.5 16.7v1.1H15l.3-1.1zM7 19v1.1h7.3l.3-1.1z" fill="currentColor" fill-rule="evenodd" stroke="none"/></symbol>
+        <symbol id="i-c-wedge" viewBox="0 0 24 24"><path d="M20 2.5L17.9 10"/><path d="M16.7 8.8l2.5.7-1.4 9.9c-.2 1.4-1.1 2.2-2.5 2.2H8C2 21.6 1.6 14.5 6.2 12.9zM10.5 13.2v1.2h5.3l.2-1.2zM8 15.9v1.2h7.4l.2-1.2zM7.5 18.6v1.2H15l.2-1.2z" fill="currentColor" fill-rule="evenodd" stroke="none"/></symbol>
+        <symbol id="i-c-putter" viewBox="0 0 24 24"><path d="M16.5 2.5V15"/><path d="M4 15.5h15.5c.6 0 1 .4 1 1v3c0 .6-.4 1-1 1H4c-.6 0-1-.4-1-1v-3c0-.6.4-1 1-1z" fill="currentColor"/></symbol>
         <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></symbol>
     </svg>
 
@@ -280,7 +319,7 @@
                 <div class="hud-detail" id="hud-detail" hidden>
                     <div class="hud-name" id="shud-name">—</div>
                     <div class="hud-blurb" id="shud-blurb">—</div>
-                    <button type="button" class="hud-sky" id="shud-sky" title="Change the weather (W)">☀ Clear</button>
+                    <button type="button" class="hud-sky" id="shud-sky" title="Change the weather (W)"><svg class="ico" aria-hidden="true"><use href="#i-w-clear"/></svg> Clear</button>
                     <span class="hud-grav" id="shud-grav" hidden>Low gravity</span>
                 </div>
             </div>
@@ -289,9 +328,9 @@
                      one that wears a ring until it has been taken: a phone
                      playing this in a browser tab is playing it in two thirds of
                      the screen, and there is nothing on the course to say so. -->
-                <button class="chip" id="btn-full" title="Play fullscreen (F)" aria-label="Play fullscreen">⛶<span class="chip-text"> Full</span></button>
+                <button class="chip" id="btn-full" title="Play fullscreen (F)" aria-label="Play fullscreen"><svg class="ico" aria-hidden="true"><use href="#i-fullscreen"/></svg><span class="chip-text"> Full</span></button>
                 <button class="chip chip-menu" id="btn-menu" title="More" aria-label="More controls"
-                        aria-expanded="false" aria-controls="topbar-menu">☰</button>
+                        aria-expanded="false" aria-controls="topbar-menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
                 <div class="topbar-menu" id="topbar-menu">
                     <!-- Courses, the Pro Shop as a plate of its own, the three
                          game controls in one row, then the swing pad and the
@@ -335,6 +374,7 @@
                         <button class="chip" id="btn-golfer" title="Somebody holding the club on the real courses" aria-pressed="true"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Golfer</span></button>
                         <button class="chip" id="btn-golfer-type" title="Which of the two golfers plays for you" aria-haspopup="dialog"><svg class="ico"><use href="#i-golfer"/></svg><span class="chip-text"> Pick golfer</span></button>
                         <button class="chip" id="btn-fly" title="A look at the hole before you play it" aria-pressed="true"><svg class="ico"><use href="#i-camera"/></svg><span class="chip-text"> Flyover</span></button>
+                        <button class="chip" id="btn-grid" title="Slope lines on the greens (G)" aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg><span class="chip-text"> Slope lines</span></button>
                         <button class="chip" id="btn-mute" title="Sound (M)" aria-label="Unmute"><span id="mute-icon"><svg class="ico"><use href="#i-mute"/></svg></span><span class="chip-text"> Sound</span></button>
                         <button class="chip" id="btn-music" title="Background music (J)" aria-label="Turn the music off"><span id="music-icon"><svg class="ico"><use href="#i-note"/></svg></span><span class="chip-text"> Jazz</span></button>
                         <button class="chip" id="btn-about" title="About Rift Golf" aria-label="About"><svg class="ico"><use href="#i-info"/></svg><span class="chip-text"> About</span></button>
@@ -363,7 +403,7 @@
                 <button type="button" class="hole-name" id="hole-name" title="What this hole is">—</button>
                 <button type="button" class="hole-sky" id="btn-weather"
                         title="Change the weather (W)">
-                    <span id="sky-icon">☀</span>
+                    <span id="sky-icon"><svg class="ico" aria-hidden="true"><use href="#i-w-clear"/></svg></span>
                     <span id="sky-label">Clear</span>
                     <span class="sky-wind" id="sky-wind"></span>
                 </button>
@@ -394,6 +434,8 @@
             <canvas id="board" aria-label="3D mini golf course"></canvas>
             <!-- The map's ink: the aim line, the target and its distances, over the hole from above (game.js "the map"). -->
             <canvas class="map-ink" id="map-ink" aria-hidden="true" hidden></canvas>
+            <!-- The map only aims, so this is the way down to the ball (style.css shows it on `.map-up`). -->
+            <button type="button" class="map-done" id="map-done" title="Back behind the ball, to swing (N)"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span>Back to swing</span></button>
 
             <!-- The club picker's text half: the modelled clubs are drawn on
                  the canvas, but what they are for is written here. -->
@@ -450,25 +492,24 @@
                     <!-- Least pressed first, most pressed last, so what a
                          round uses most is by the thumb on the right (the owner,
                          2026-12-22: "What do you use most? Should be on right").
-                         The switch outranks the club: the game picks a club for
-                         you and the bag opens the picker too. -->
-                    <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
-                            aria-expanded="true" aria-controls="view-row"
-                            title="Show or hide the view controls"><span class="view-word">View </span><b id="view-val">Straight</b><span class="ctl-caret" aria-hidden="true">▾</span></button>
-                    <button type="button" class="pill pill-sm grid-pill on" id="btn-grid"
-                            title="Show or hide green slope lines (G)" aria-label="Green slope lines"
-                            aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg><span class="grid-word">Slope</span></button>
+                         The game picks a club for you and the bag opens the
+                         picker too, so the club stands first, and the two
+                         camera controls stand together (the owner, the same
+                         day: the club "to the left of the camera controls"). -->
                     <button type="button" class="pill pill-lg club-chip" id="club-chip"
                             title="The club in hand — press to pick another (B)">
-                        <i class="club-dot" id="club-dot" aria-hidden="true"></i>
-                        <b id="club-name">Driver</b>
-                        <span class="club-loft" id="club-loft">6°</span>
+                        <svg class="ico club-ico" aria-hidden="true"><use id="club-ico" href="#i-c-wood"/></svg>
+                        <span class="club-said"><b id="club-name">Driver</b>
+                            <span class="club-sub"><span class="club-loft" id="club-loft">6°</span><span id="club-reach"></span></span></span>
                     </button>
+                    <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
+                            aria-expanded="true" aria-controls="view-panel"
+                            title="Turn, zoom and lock the camera"><svg class="ico" aria-hidden="true"><use id="view-ico" href="#i-sliders"/></svg><span>Adjust view</span><span class="ctl-caret" aria-hidden="true">▾</span></button>
                     <!-- Only once the aim is off the line the game picked
                          (game.js "reset aim"). -->
                     <button type="button" class="pill pill-sm aim-reset" id="aim-reset" hidden
                             title="Turn the aim back to where the game put it"><svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg><span>Reset aim</span></button>
-                    <div class="view-seg" role="group" aria-label="Camera or map">
+                    <div class="view-seg" id="view-seg" role="group" aria-label="Camera or map">
                         <button type="button" class="on" id="btn-view" aria-pressed="true"
                                 title="The camera behind the ball (V)"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span id="view-word">Camera</span></button>
                         <button type="button" id="btn-map-quick" aria-pressed="false"
@@ -481,16 +522,12 @@
                     <span class="pill pill-sm lie-chip" id="lie-chip" hidden
                           title="The lie: how much of this club's power and backspin reaches the ball, and how far a slope turns the shot"><b class="lie-name" id="lie-name">Bunker</b><span class="lie-stat">Power <b id="lie-power">100%</b></span><span class="lie-stat">Spin <b id="lie-spin">50%</b></span><span class="lie-stat" hidden>Pulls <b id="lie-turn">← 2°</b></span></span>
                 </div>
+                <div class="view-panel" id="view-panel">
+                <div class="view-rows">
                 <div class="view-row" id="view-row">
-                    <!-- The lock decides what the dial is measured off: the
-                         shot, which turns the camera with it, or a fixed
-                         direction in the world, which leaves it alone. -->
-                    <button type="button" class="view-step view-lock" id="btn-view-lock"
-                            title="Lock the camera so aiming stops turning it (L)"
-                            aria-pressed="false"
-                            aria-label="Lock the camera so the aim stops turning it">🔓</button>
+                    <span class="view-name" aria-hidden="true">Turn</span>
                     <button type="button" class="view-step" id="btn-view-left"
-                            title="Walk the view left (,)" aria-label="Walk the view left">↺</button>
+                            title="Walk the view left (,)" aria-label="Walk the view left"><svg class="ico" aria-hidden="true"><use href="#i-turn-left"/></svg></button>
                     <div class="view-dial" id="view-dial">
                         <div class="view-track" id="view-track" role="slider" tabindex="0"
                              aria-label="View angle" aria-valuemin="-180" aria-valuemax="180"
@@ -498,18 +535,18 @@
                             <i class="view-knob" id="view-knob" aria-hidden="true"></i>
                         </div>
                         <button type="button" class="view-home" id="btn-view-home"
-                                title="Straighten the view (0)" aria-label="Straighten the view">⌖</button>
+                                title="Straighten the view (0)" aria-label="Straighten the view"><svg class="ico" aria-hidden="true"><use href="#i-centre"/></svg></button>
                     </div>
                     <button type="button" class="view-step" id="btn-view-right"
-                            title="Walk the view right (.)" aria-label="Walk the view right">↻</button>
+                            title="Walk the view right (.)" aria-label="Walk the view right"><svg class="ico" aria-hidden="true"><use href="#i-turn-right"/></svg></button>
                 </div>
                 <!-- Zoom, the same thing a pinch or the wheel does (game.js
                      `zoom`), for a thumb that would rather slide than pinch.
                      Right is closer, the way spreading two fingers is. -->
                 <div class="view-row zoom-row" id="zoom-row">
-                    <span class="view-step zoom-ico" aria-hidden="true">🔍</span>
+                    <span class="view-name" aria-hidden="true">Zoom</span>
                     <button type="button" class="view-step" id="btn-zoom-out"
-                            title="Zoom out (-)" aria-label="Zoom out">−</button>
+                            title="Zoom out (-)" aria-label="Zoom out"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
                     <div class="view-dial zoom-dial" id="zoom-dial">
                         <div class="view-track" id="zoom-track" role="slider" tabindex="0"
                              aria-label="Zoom" aria-valuemin="0" aria-valuemax="100"
@@ -518,7 +555,23 @@
                         </div>
                     </div>
                     <button type="button" class="view-step" id="btn-zoom-in"
-                            title="Zoom in (+)" aria-label="Zoom in">+</button>
+                            title="Zoom in (+)" aria-label="Zoom in"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                </div>
+                </div>
+                    <div class="view-side">
+                    <!-- The way out, where a panel has one (the owner: "make it
+                         clear how to close the controls afterwards"). Adjust
+                         view closes it too. -->
+                    <button type="button" class="view-step view-close" id="btn-view-close"
+                            title="Close the camera controls" aria-label="Close the camera controls"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+                    <!-- The lock decides what the dial is measured off: the
+                         shot, which turns the camera with it, or a fixed
+                         direction in the world, which leaves it alone. -->
+                    <button type="button" class="view-step view-lock" id="btn-view-lock"
+                            title="Lock the camera so aiming stops turning it (L)"
+                            aria-pressed="false"
+                            aria-label="Lock the camera so the aim stops turning it"><svg class="ico" aria-hidden="true"><use id="lock-ico" href="#i-unlock"/></svg><span id="lock-word">Lock</span></button>
+                    </div>
                 </div>
             </div>
 
@@ -545,7 +598,7 @@
                  phone. Lessons are js/school.js, the panel is game.js. -->
             <section class="school" id="school" hidden aria-label="Swing school">
                 <button type="button" class="sc-head" id="sc-toggle" aria-expanded="true" aria-controls="sc-body">
-                    <span class="sc-icon" aria-hidden="true">🎓</span>
+                    <span class="sc-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg></span>
                     <span class="sc-title">Swing school</span>
                     <span class="sc-now" id="sc-now"></span>
                     <span class="sc-caret" aria-hidden="true">▾</span>
@@ -595,10 +648,10 @@
             <div class="flight-pad" id="flight-pad" hidden aria-label="Flight controls">
                 <span class="flight-hint">WASD fly · Space/C up/down · Shift boost · Drag look</span>
                 <div class="flight-btns">
-                    <button type="button" class="pill pill-sm" id="flight-fwd" aria-label="Fly forward">▲</button>
-                    <button type="button" class="pill pill-sm" id="flight-back" aria-label="Fly backward">▼</button>
-                    <button type="button" class="pill pill-sm" id="flight-up" aria-label="Fly up">⬆</button>
-                    <button type="button" class="pill pill-sm" id="flight-down" aria-label="Fly down">⬇</button>
+                    <button type="button" class="pill pill-sm" id="flight-fwd" aria-label="Fly forward"><svg class="ico" aria-hidden="true"><use href="#i-fwd"/></svg></button>
+                    <button type="button" class="pill pill-sm" id="flight-back" aria-label="Fly backward"><svg class="ico" aria-hidden="true"><use href="#i-aft"/></svg></button>
+                    <button type="button" class="pill pill-sm" id="flight-up" aria-label="Fly up"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg></button>
+                    <button type="button" class="pill pill-sm" id="flight-down" aria-label="Fly down"><svg class="ico" aria-hidden="true"><use href="#i-down"/></svg></button>
                     <button type="button" class="pill pill-sm" id="flight-land" title="Return to ball (V or Esc)">Land</button>
                 </div>
             </div>
@@ -713,7 +766,6 @@
                         <span class="sc2-grade" id="sc2-grade"></span>
                         <span class="sc2-shot" id="sc2-shot"><span id="sc2-club"></span><span class="sc2-shot-run" id="sc2-run" hidden><span class="sc2-sep">·</span><i>Carry</i> <b id="sc2-carry"></b><span class="sc2-sep">·</span><i>Total</i> <b id="sc2-total"></b></span></span>
                         <ul class="sc2-rows" id="sc2-rows"></ul>
-                        <span class="sc2-go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4"/></svg>Press anywhere to swing again</span>
                     </div>
                 </div>
                 <!-- The ghost swing (game.js `playSwingDemo`): a thumb that
@@ -913,13 +965,20 @@
                 </div>
             </div>
 
+            <!-- The score of a hole, on the club's paper card (style.css "the
+                 paper card"): the word pencilled in, and the nine it belongs to
+                 with this hole's number just written (game.js `drawHoleScore`). -->
             <div class="banner" id="banner">
-                <div class="banner-term" id="banner-term">Par</div>
-                <!-- What the hole was worth: three stars for under par, two for
-                     par, one for holing out. Hidden when nothing is kept. -->
-                <div class="banner-stars" id="banner-stars" role="img" hidden></div>
-                <div class="banner-detail" id="banner-detail"></div>
-                <button id="banner-replay" class="banner-replay" type="button" hidden>↺ Watch the replay</button>
+                <div class="paper hole-score" id="hole-score">
+                    <div class="hs-head"><b class="hs-course" id="hs-course"></b><span id="hs-hole"></span></div>
+                    <div class="banner-term" id="banner-term">Par</div>
+                    <!-- What the hole was worth: three stars for under par, two for
+                         par, one for holing out. Hidden when nothing is kept. -->
+                    <div class="banner-stars" id="banner-stars" role="img" hidden></div>
+                    <table class="hs-nine" id="hs-nine"></table>
+                    <div class="hs-foot"><span class="banner-detail" id="banner-detail"></span><b id="hs-total"></b></div>
+                    <button id="banner-replay" class="banner-replay" type="button" hidden>Watch the replay</button>
+                </div>
             </div>
 
             <div class="toast" id="toast"></div>
@@ -974,6 +1033,9 @@
                 <svg class="coach-tail" id="coach-tail" width="56" height="18" viewBox="0 0 56 18" aria-hidden="true"><path d="M0 0 L14 16 L28 0"/><path class="coach-tail-line" d="M0 0.5 L14 16 L28 0.5"/></svg>
             </div>
 
+            <!-- What the Oracle of Balls says of the next shot (game.js "the Oracle of Balls"). -->
+            <div class="oracle-says" id="oracle-says" hidden role="status" aria-live="polite"><span id="oracle-text"></span><svg class="oracle-tail" id="oracle-tail" width="16" height="10" viewBox="0 0 16 10" aria-hidden="true"><path d="M1 0 L8 9 L15 0"/></svg></div>
+
             <!-- Between two holes of the World Tour: the next world's sky
                  closing over the stage, and opening again on its tee.
                  game.js → throughPortal. -->
@@ -989,7 +1051,7 @@
 
             <div class="fs-prompt" id="fs-prompt">
                 <span>Play fullscreen for the full course view</span>
-                <button type="button" id="fs-prompt-go">⛶ Fullscreen</button>
+                <button type="button" id="fs-prompt-go"><svg class="ico" aria-hidden="true"><use href="#i-fullscreen"/></svg> Fullscreen</button>
                 <button type="button" id="fs-prompt-dismiss" aria-label="Dismiss">×</button>
             </div>
 
@@ -1156,6 +1218,12 @@
             </p>
             <p class="about-copy">
                 Multiverse courses are set inside worlds from <a href="https://github.com/emollick/ai-portals" target="_blank" rel="noopener">Portals</a> by Ethan Mollick (CC BY-NC-SA 4.0).
+            </p>
+            <p class="about-copy">
+                The real courses are an unofficial tribute. Rift Golf is not affiliated with, sponsored by or endorsed by any of the golf clubs, and their names belong to them. For the real thing, visit the club's own website from its page.
+            </p>
+            <p class="about-copy">
+                Their ground is built from laser scans and aerial photos © <a href="https://www.lantmateriet.se/" target="_blank" rel="noopener">Lantmäteriet</a> (CC BY 4.0) and map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL), both adapted for the game. The map of Sweden is from Natural Earth.
             </p>
             <div class="about-dev-box" id="about-dev-box" hidden>
                 <div class="about-dev-title">Developer Mode Active</div>
@@ -1568,7 +1636,8 @@
             <div class="menu-detail" id="menu-detail" hidden></div>
             <!-- The Real courses page: the map of Sweden, a pin for every
                  club and a tag for every area, and the clubs with a button
-                 for each course beside it. game.js → drawRealMap. -->
+                 for each course beside it (game.js → drawRealMap), or one
+                 club's page (drawRealClub). -->
             <div class="menu-real" id="menu-real" hidden></div>
             <div id="menu-list" class="course-list" role="tabpanel" hidden></div>
             <!-- Shuffle: the other way through fifteen courses, for when the
@@ -1621,7 +1690,7 @@
     </div>
 
     <div class="modal" id="scorecard">
-        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="card-title">
+        <div class="modal-inner paper" role="dialog" aria-modal="true" aria-labelledby="card-title">
             <h2 id="card-title">Scorecard</h2>
             <p class="sub" id="card-sub"></p>
             <div id="card-body"></div>
@@ -1656,9 +1725,11 @@
             <p class="sub" id="maps-sub">—</p>
             <div class="forge-actions">
                 <button type="button" class="primary" id="forge-play">Play next unrated</button>
+                <button type="button" class="primary" id="review-play" hidden>Play next to review</button>
                 <button type="button" id="forge-rate-now" hidden>Rate this hole</button>
             </div>
             <div class="maps-filter" id="maps-filter">
+                <button type="button" data-f="review" aria-pressed="false">To review <i>0</i></button>
                 <button type="button" data-f="batch" aria-pressed="false">Batch <i>0</i></button>
                 <button type="button" data-f="played" aria-pressed="true">Played <i>0</i></button>
                 <button type="button" data-f="unsent" aria-pressed="false">Not sent <i>0</i></button>
@@ -1813,6 +1884,7 @@
                 <button type="button" class="shop-tab" data-tab="fits" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-shirt"/></svg><span>Outfits</span></button>
                 <button type="button" class="shop-tab" data-tab="cele" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-cele"/></svg><span>Hole-in</span></button>
                 <button type="button" class="shop-tab" data-tab="trails" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-trail"/></svg><span>Trails</span></button>
+                <button type="button" class="shop-tab" data-tab="caddies" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-paw"/></svg><span>Caddies</span></button>
             </div>
 
             <div class="shop-stage" id="shop-stage">
@@ -1822,6 +1894,12 @@
                     <div class="shop-preview-wrap" id="shop-cele-wrap" hidden><canvas id="shop-cele-preview" width="560" height="476"></canvas></div>
                 </div>
                 <span class="shop-tap" id="shop-tap" hidden></span>
+                <button type="button" class="shop-look" id="shop-look">Inspect</button>
+                <div class="shop-hands" id="shop-hands" hidden>
+                    <span class="shop-hands-tip">Drag to spin · pinch to zoom</span>
+                    <button type="button" class="shop-look" id="shop-play">Play the show</button>
+                    <button type="button" class="shop-look done" id="shop-look-done">Done</button>
+                </div>
                 <button type="button" class="shop-nav shop-nav-prev" id="shop-prev" aria-label="Previous item">‹</button>
                 <button type="button" class="shop-nav shop-nav-next" id="shop-next" aria-label="Next item">›</button>
             </div>
@@ -1849,12 +1927,12 @@
         <summary>Controls</summary>
         <div class="help">
             <span><b>Drag the course to aim</b>, press or drag the power meter, then hit <b>Swing</b>. Nothing you do on the course plays a shot by itself.</span>
-            <span><b>The View dial</b> along the top of the course walks the camera round the ball without moving the shot — the <b>⌖</b> in its middle puts it back behind the ball, and so does a new hole. The <b>🔓</b> beside it locks the camera where it is, so aiming stops swinging the view round.</span>
+            <span><b>Adjust view</b> at the top of the course opens the camera controls. Turn walks the camera round the ball without moving the shot, and the button in the middle puts it back behind the ball; so does a new hole. Lock keeps the camera where it is, so aiming stops swinging the view round.</span>
             <span class="kb-help"><kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> power · <kbd>1</kbd>–<kbd>5</kbd> club
                 · <kbd>shift</kbd>+<kbd>1</kbd>–<kbd>0</kbd> tenths of a full swing · <kbd>home</kbd><kbd>end</kbd> empty or full
                 · <kbd>space</kbd> swing (<kbd>shift</kbd> for fine control)</span>
-            <span class="kb-help"><kbd>V</kbd> camera or map (and side on, on mini golf) · <kbd>N</kbd> map · <kbd>,</kbd><kbd>.</kbd> walk round · <kbd>L</kbd> lock the camera · <kbd>0</kbd> straighten · <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>W</kbd> weather · <kbd>M</kbd> sound · <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate · scroll to zoom</span>
-            <span class="touch-help">Drag sideways to turn, up and down to raise and drop the camera — a tap on its own leaves the aim where it was. Drag the View dial along the top to look at the shot from the side, and hold a nudge button to keep it moving. Pinch to zoom, swipe the bag to switch clubs. Turn your phone sideways for a bigger course.</span>
+            <span class="kb-help"><kbd>V</kbd> camera or map (and side on, on mini golf) · <kbd>N</kbd> map · <kbd>,</kbd><kbd>.</kbd> walk round · <kbd>L</kbd> lock the camera · <kbd>0</kbd> straighten · <kbd>G</kbd> slope lines · <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>W</kbd> weather · <kbd>M</kbd> sound · <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate · scroll to zoom</span>
+            <span class="touch-help">Drag sideways to turn, up and down to raise and drop the camera — a tap on its own leaves the aim where it was. Press Adjust view and drag Turn to look at the shot from the side, and hold a nudge button to keep it moving. Pinch to zoom, swipe the bag to switch clubs. Turn your phone sideways for a bigger course.</span>
             <span><button type="button" class="linkish" id="btn-help-2">How to play</button> · <button type="button" class="linkish" id="btn-about-2">About</button></span>
         </div>
         </details>
@@ -1880,75 +1958,69 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script defer src="js/config.js?v=1.466.1"></script>
-    <script defer src="js/camtune.js?v=1.466.1"></script>
-    <script defer src="js/balls.js?v=1.466.1"></script>
-    <script defer src="js/celebrate.js?v=1.466.1"></script>
-    <script defer src="js/trails.js?v=1.466.1"></script>
-    <script defer src="js/themes.js?v=1.466.1"></script>
-    <script defer src="js/physics.js?v=1.466.1"></script>
-    <script defer src="js/courses.js?v=1.466.1"></script>
-    <script defer src="js/tour-ground.js?v=1.466.1"></script>
-    <script defer src="js/clubs.js?v=1.466.1"></script>
-    <script defer src="js/portals.js?v=1.466.1"></script>
-    <script defer src="js/portal-worlds.js?v=1.466.1"></script>
-    <script defer src="js/endless.js?v=1.466.1"></script>
-    <script defer src="js/forge-maps.js?v=1.466.1"></script>
-    <script defer src="js/forge.js?v=1.466.1"></script>
-    <script defer src="js/quest.js?v=1.466.1"></script>
-    <script defer src="js/audit.js?v=1.466.1"></script>
-    <script defer src="js/custom.js?v=1.466.1"></script>
-    <script defer src="js/handicap.js?v=1.466.1"></script>
-    <script defer src="js/scoring.js?v=1.466.1"></script>
-    <script defer src="js/swing.js?v=1.466.1"></script>
-    <script defer src="js/school.js?v=1.466.1"></script>
-    <script defer src="js/monitor.js?v=1.466.1"></script>
-    <script defer src="js/audio.js?v=1.466.1"></script>
-    <script defer src="js/music.js?v=1.466.1"></script>
-    <script defer src="js/golfer.js?v=1.466.1"></script>
-    <script defer src="js/bag.js?v=1.466.1"></script>
-    <script defer src="js/textures.js?v=1.466.1"></script>
-    <script defer src="js/shaders.js?v=1.466.1"></script>
-    <script defer src="js/postfx.js?v=1.466.1"></script>
-    <script defer src="js/weather.js?v=1.466.1"></script>
-    <script defer src="js/flyover.js?v=1.466.1"></script>
-    <script defer src="js/replay.js?v=1.466.1"></script>
-    <script defer src="js/bot.js?v=1.466.1"></script>
-    <script defer src="js/models.js?v=1.466.1"></script>
-    <script defer src="js/life.js?v=1.466.1"></script>
-    <script defer src="js/scenery.js?v=1.466.1"></script>
-    <script defer src="js/worlds.js?v=1.466.1"></script>
-    <script defer src="js/sandfx.js?v=1.466.1"></script>
-    <script defer src="js/groundfx.js?v=1.466.1"></script>
-    <script defer src="js/flag.js?v=1.466.1"></script>
-    <script defer src="js/director.js?v=1.466.1"></script>
-    <script defer src="js/render-state.js?v=1.466.1"></script>
-    <script defer src="js/render-grass.js?v=1.466.1"></script>
-    <script defer src="js/render-ground.js?v=1.466.1"></script>
-    <script defer src="js/render-trees.js?v=1.466.1"></script>
-    <script defer src="js/render-props.js?v=1.466.1"></script>
-    <script defer src="js/render-machines.js?v=1.466.1"></script>
-    <script defer src="js/render-land.js?v=1.466.1"></script>
-    <script defer src="js/render-bunkers.js?v=1.466.1"></script>
-    <script defer src="js/render-camera.js?v=1.466.1"></script>
-    <script defer src="js/render.js?v=1.466.1"></script>
-    <script defer src="js/minimap.js?v=1.466.1"></script>
-    <script defer src="js/realmap.js?v=1.466.1"></script>
-    <script defer src="js/debug.js?v=1.466.1"></script>
-    <script defer src="js/game.js?v=1.466.1"></script>
+    <script defer src="js/config.js?v=1.476.1"></script>
+    <script defer src="js/camtune.js?v=1.476.1"></script>
+    <script defer src="js/balls.js?v=1.476.1"></script>
+    <script defer src="js/celebrate.js?v=1.476.1"></script>
+    <script defer src="js/trails.js?v=1.476.1"></script>
+    <script defer src="js/themes.js?v=1.476.1"></script>
+    <script defer src="js/physics.js?v=1.476.1"></script>
+    <script defer src="js/courses.js?v=1.476.1"></script>
+    <script defer src="js/tour-ground.js?v=1.476.1"></script>
+    <script defer src="js/clubs.js?v=1.476.1"></script>
+    <script defer src="js/portals.js?v=1.476.1"></script>
+    <script defer src="js/portal-worlds.js?v=1.476.1"></script>
+    <script defer src="js/endless.js?v=1.476.1"></script>
+    <script defer src="js/forge-maps.js?v=1.476.1"></script>
+    <script defer src="js/forge.js?v=1.476.1"></script>
+    <script defer src="js/quest.js?v=1.476.1"></script>
+    <script defer src="js/audit.js?v=1.476.1"></script>
+    <script defer src="js/custom.js?v=1.476.1"></script>
+    <script defer src="js/handicap.js?v=1.476.1"></script>
+    <script defer src="js/scoring.js?v=1.476.1"></script>
+    <script defer src="js/swing.js?v=1.476.1"></script>
+    <script defer src="js/school.js?v=1.476.1"></script>
+    <script defer src="js/monitor.js?v=1.476.1"></script>
+    <script defer src="js/audio.js?v=1.476.1"></script>
+    <script defer src="js/music.js?v=1.476.1"></script>
+    <script defer src="js/golfer.js?v=1.476.1"></script>
+    <script defer src="js/critter.js?v=1.476.1"></script>
+    <script defer src="js/bag.js?v=1.476.1"></script>
+    <script defer src="js/textures.js?v=1.476.1"></script>
+    <script defer src="js/shaders.js?v=1.476.1"></script>
+    <script defer src="js/postfx.js?v=1.476.1"></script>
+    <script defer src="js/weather.js?v=1.476.1"></script>
+    <script defer src="js/flyover.js?v=1.476.1"></script>
+    <script defer src="js/replay.js?v=1.476.1"></script>
+    <script defer src="js/bot.js?v=1.476.1"></script>
+    <script defer src="js/models.js?v=1.476.1"></script>
+    <script defer src="js/life.js?v=1.476.1"></script>
+    <script defer src="js/scenery.js?v=1.476.1"></script>
+    <script defer src="js/worlds.js?v=1.476.1"></script>
+    <script defer src="js/sandfx.js?v=1.476.1"></script>
+    <script defer src="js/groundfx.js?v=1.476.1"></script>
+    <script defer src="js/flag.js?v=1.476.1"></script>
+    <script defer src="js/director.js?v=1.476.1"></script>
+    <script defer src="js/render-state.js?v=1.476.1"></script>
+    <script defer src="js/render-grass.js?v=1.476.1"></script>
+    <script defer src="js/render-ground.js?v=1.476.1"></script>
+    <script defer src="js/render-trees.js?v=1.476.1"></script>
+    <script defer src="js/render-props.js?v=1.476.1"></script>
+    <script defer src="js/render-machines.js?v=1.476.1"></script>
+    <script defer src="js/render-land.js?v=1.476.1"></script>
+    <script defer src="js/render-bunkers.js?v=1.476.1"></script>
+    <script defer src="js/render-camera.js?v=1.476.1"></script>
+    <script defer src="js/render.js?v=1.476.1"></script>
+    <script defer src="js/minimap.js?v=1.476.1"></script>
+    <script defer src="js/realmap.js?v=1.476.1"></script>
+    <script defer src="js/debug.js?v=1.476.1"></script>
+    <script defer src="js/game.js?v=1.476.1"></script>
 
-    <!-- The live worlds behind the tour's holes: Portals' own engine and its
-         own three.js (r170, a module), drawing into a canvas render.js uses as
-         the background. Last in the deferred queue. Its import
-         map and the files it pulls in are named in the head, so they are on
-         their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.466.1"></script>
     <script>
-    /* Deferred scripts run in order after this list is complete. Count them
-       from the markup, including the optional world module that holds up
-       DOMContentLoaded. Each fifth of the track is one startup task. */
+    /* Count only the deferred scripts needed to start the game. The optional
+       world engine can arrive after the loader has moved on to another stage. */
     (function () {
-        var files = document.querySelectorAll('script[defer], script[type="module"][src]');
+        var files = document.querySelectorAll('script[defer]');
         var loaded = 0;
         var label = document.getElementById('ld-label');
         var count = document.getElementById('ld-count');

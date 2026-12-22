@@ -237,7 +237,7 @@
     /* One hole, drawn to fit `w` by `h`. The scale is the same on both axes —
        a plan that stretched a hole to fill its frame would be lying about the
        one thing a plan is for. */
-    function render(hole, w, h, themeName) {
+    function render(hole, w, h, themeName, markerScale) {
         var cv = document.createElement('canvas');
         cv.width = w; cv.height = h;
         var g = cv.getContext('2d');
@@ -526,14 +526,16 @@
         // The tee, and the hole itself. Both are drawn at a size you can see
         // rather than at a size that is true: a 0.4-unit cup on a hole eighty
         // units long is a third of a pixel.
-        var r = Math.max(2.5, C.HOLE_R * scale, Math.min(w, h) / 130);
+        // A baked 2x card is scaled down in CSS. Keep its markers legible.
+        markerScale = markerScale || 1;
+        var r = Math.max(2.5 * markerScale, C.HOLE_R * scale, Math.min(w, h) / 130);
 
         // The tee: a prominent tee box marker (amber circle with white ball & shadow)
         var tx = toX(hole.tee.x), ty = toY(hole.tee.z);
-        var tr = Math.max(3.2, r * 1.05);
+        var tr = Math.max(3.2 * markerScale, r * 1.05);
         g.fillStyle = 'rgba(6, 20, 34, 0.85)';
         g.beginPath();
-        g.arc(tx, ty, tr + 1.2, 0, 6.283);
+        g.arc(tx, ty, tr + 1.2 * markerScale, 0, 6.283);
         g.fill();
         g.fillStyle = '#fbbf24';
         g.beginPath();

@@ -194,6 +194,8 @@
         var course = G3.courseById(courseId), ask = ++roundAsk;
         if (!G3.clubReady(course)) { fetchClub(course, courseId, startAt, ask); return; }
         var at = Math.max(0, Math.min(course.holes.length - 1, startAt || 0));
+        // A real round gets a sky of its own (weather.js → roll).
+        if (G3.weather) G3.weather.roll(course.id, course.theme, !!state && state.course === course && !state.scores.length);
         var defaultClubId = course.isRange ? 'driver' : (state && state.club ? state.club.id : C.DEFAULT_CLUB);
         state = {
             course: course,
@@ -366,6 +368,7 @@
     function warmTour() {
         clearInterval(warmTimer);
         if (!R.liveWanted || !G3.portals || !G3.portals.deal) return;
+        if (G3.loadBackdrop) G3.loadBackdrop();
         if (!nextJourney) {
             try { nextJourney = G3.portals.deal(null, state && state.save ? state.save : S.load()); } catch (e) { return; }
         }
@@ -701,12 +704,12 @@
        is most of a hole. A finger the phone never said was lifted counts for
        at most a few seconds after its last move, so a lost release cannot
        hold a build for ever. */
-    var heldDown = 0, heldAt = 0;
+    var heldDown = 0, lastPointerAt = 0;
     function noteHeld(e) {
         if (e.type === 'pointerdown') heldDown++;
         else if (e.type === 'pointerup' || e.type === 'pointercancel') heldDown = Math.max(0, heldDown - 1);
         if (!e.buttons && e.type !== 'pointerdown') heldDown = 0;
-        heldAt = performance.now();
+        lastPointerAt = performance.now();
     }
     function buildHeld(now) {
         if (!state) return false;
@@ -718,7 +721,7 @@
            while the caddie stands at the ball or the hole is held after the
            sink, which is most of a demo hole. */
         if (demo) return R.flying() || state.phase === 'rolling';
-        if (heldDown > 0 && now - heldAt < 4000) return true;
+        if (heldDown > 0 && now - lastPointerAt < 4000) return true;
         if (gate || arc || needle) return true;
         return state.phase === 'rolling' || state.phase === 'penalty';
     }
@@ -1297,6 +1300,10 @@
         state.world.spin = shot.spin || 0;
         // The ball is drawn between its last two ticks, so a tick behind its clock.
         R.cam.shotT = -SIM_STEP;
+        // Watched slower (playback), from the strike until the next one: the camera is planned on that clock.
+        var nh = state.world.hole, no = state.world.origin;
+        state.nearShot = state.club.id === 'putter' || !!nh.cup &&
+            Math.hypot(no.x - nh.cup.x, no.z - nh.cup.z) * G3.distance.scale(nh) < C.LONG_CAM.DIRECTOR.WATCH.FROM;
         planCamera(shot);
         measureShot(shot, g, lie);
         if (g) { sayStrike(g); showGrade(g); }
@@ -2182,7 +2189,7 @@
         return dev && v >= C.SIM_SPEED.MIN && v <= C.SIM_SPEED.MAX ? v : simSpeedDefault(kind);
     }
     function playback(hole) {
-        return simSpeedOf(G3.sizes(hole).kind);
+        return simSpeedOf(G3.sizes(hole).kind) * (state && state.nearShot && G3.realHole(hole) ? C.REAL_NEAR_PACE : 1);
     }
     function setSimSpeed(kind, v) {
         if (v == null) delete simSpeed[kind]; else simSpeed[kind] = v;
@@ -2377,7 +2384,7 @@
             b.type = 'button';
             b.className = 'st-opt';
             b.dataset.style = name;
-            b.innerHTML = '<span class="st-icon" aria-hidden="true">' + info.icon + '</span>' +
+            b.innerHTML = '<span class="st-icon" aria-hidden="true">' + kindIcon(name, info.icon) + '</span>' +
                 '<span class="st-text"><b>' + info.name + '</b><small>' + info.says + '</small></span>';
             b.addEventListener('click', function () { pickStyle(name); });
             list.appendChild(b);
@@ -2426,7 +2433,9 @@
         $('swipe-hint').textContent = live === 'needle' ? 'Pull · let go · tap' : 'Pull down · swipe up';
         $('swipe-cue').textContent = live === 'needle' ? 'Pull down, let go' : 'Pull down, swipe up';
 
-        var showLane = lane && open && !needle;
+        // Not over the map: there a finger aims (the owner, 2026-12-22: "remove
+        // the swing touch area from the overview"), and #map-done leads back.
+        var showLane = lane && open && !needle && !mapUp();
         if (!showLane && swipe) endSwipe();
         $('swipe').hidden = !showLane;
         if (showLane) placeLane();
@@ -2449,7 +2458,7 @@
         // Whether the bag is up, too: the lane is narrowed off where the bag
         // stands (`laneWidth`), and there is no bag on the first frames or
         // while the flyover has it put away.
-        return styleWanted + styleLive() + styleOpen() + !!arc + !!needle + tune.where +
+        return styleWanted + styleLive() + styleOpen() + !!arc + !!needle + mapUp() + tune.where +
             !!(G3.bag && G3.bag.state.rig && G3.bag.state.rig.visible);
     }
 
@@ -2602,8 +2611,6 @@
         // Not through the stroke card, which on a phone is drawn over the bag.
         var onCard = $('swing-card').contains(e.target);
         if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
-        // The map's target can lie under the lane: a press on it is the map's.
-        if (!onCard && mapUp() && onTarget(e)) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
         try { $('swipe').setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -2726,13 +2733,8 @@
                 return;
             }
         }
-        /* On the map, a tap in the lane is a tap on the course under it: the
-           lane covers the middle of the hole. */
-        var tapped = mapUp() && e.type === 'pointerup' &&
-            Math.hypot(e.clientX - swipe.x0, e.clientY - swipe.press) < 9;
         endSwipe();
         setPower(0);
-        if (tapped) { mapAim(e); return; }
         if (pulled && !wasNeedle) {
             toast((state.club.loft || 0) > 0
                 ? 'No shot. Swipe up past the top line, or let go at ¾ for backspin.'
@@ -2860,6 +2862,7 @@
         cardRun = null;
         cardSwipe = { pts: drawn, sw: sw, read: read };
         clearTimeout(cardFade);
+        card.setAttribute('data-card', cardKind());
         card.hidden = false;
         card.classList.remove('show', 'fading');
         void card.offsetWidth;
@@ -2898,10 +2901,20 @@
         if (card.hidden) return;
         lane.classList.add('carded');
         var lr = lane.getBoundingClientRect();
-        if (!lr.width) return;
+        if (!lr.width) { caddieSeat(null); return; }
         seatSwingCard(card, lr);
+        caddieSeat(card);
         // Room over the card for the pad's own "Press here" (style.css).
         lane.classList.toggle('roomy', card.offsetTop >= 100);
+    }
+    // The caddie companion sits on top of the card, which stands where it was (bag.js `placeCaddie`).
+    function caddieSeat(card) {
+        if (!G3.bag || !G3.bag.caddie) return;
+        if (!card) { G3.bag.caddie.seat(null); return; }
+        var st = $('stage').getBoundingClientRect(), r = { left: card.offsetLeft, top: card.offsetTop }, lr = $('swipe').getBoundingClientRect();
+        // By its place in the lane, not its own rect: it slides in.
+        r.left += lr.left - st.left; r.top += lr.top - st.top;
+        G3.bag.caddie.seat({ left: 2 * r.left / st.width - 1, right: 2 * (r.left + card.offsetWidth) / st.width - 1, top: 1 - 2 * r.top / st.height });
     }
     function seatSwingCard(card, lr) {
         // Not on a tablet, where that was a band across the screen and the bag
@@ -2935,6 +2948,7 @@
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
         $('swipe').classList.remove('carded', 'roomy');
+        caddieSeat(null);
     }
 
     /* The same, eased out rather than cut. The toast's place under the card
@@ -4196,6 +4210,7 @@
     function sinkFeedback() {
         var w = state.world, b = w.ball;
         celeOwed = aceReplayAhead();
+        caddieHoled(w);
         R.sinkAt(b.x, b.y + G3.cupDepth(w.hole), b.z, celeOwed || !celebrates());
         if (state.course.isRange || state.strokes === 1) A.ace();
         else A.sink();
@@ -4210,6 +4225,7 @@
             else { state.phase = 'dropping'; state.dropTime = 0; }
             return;
         }
+        caddieFeels(w);
         golferFeels(w);
 
         if (w.splash || w.out) {
@@ -5056,17 +5072,17 @@
         } else if (t.kind === 'ace') {
             $('banner-term').textContent = 'ACE!';
             $('banner-term').className = 'banner-term ace';
-            $('banner-detail').textContent = 'Hole in one · 1 stroke · par ' + hole.par;
+            $('banner-detail').textContent = 'Hole in one';
             $('banner').className = 'banner show ace';
         } else {
             $('banner-term').textContent = t.label;
             $('banner-term').className = 'banner-term ' + t.kind;
-            $('banner-detail').textContent = state.strokes + (state.strokes === 1 ? ' stroke' : ' strokes') +
-                ' · par ' + hole.par;
+            $('banner-detail').textContent = state.strokes + (state.strokes === 1 ? ' stroke' : ' strokes');
             $('banner').className = 'banner show';
         }
         if (cheer) $('banner').classList.add('cheer');
         drawBannerStars(noted);
+        drawHoleScore();
         var up = multi() ? nextToPlay() : -1;
         if (up < 0 && !last) prepareNext();
         if (multi()) {
@@ -5075,7 +5091,7 @@
         }
         /* No button to press: the score is shown for a beat and the game
            walks on by itself (tickHoleEnd). A tap or Enter skips the wait. */
-        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0) + (cheer ? C.HOLE_END.CHEER : 0);
+        endWait = C.HOLE_END.SHOW + (last ? C.HOLE_END.LAST : 0) + (cheer === 'ace' ? C.HOLE_END.ACE : cheer && replayWorth(hole, t.kind) ? C.HOLE_END.CHEER : 0);
         /* An ace gets shown again, at once: an instant replay, the moment
            the drop has landed, with the banner held back until it is over —
            Autoplay included, since the replay holds the frame and the walk
@@ -5121,14 +5137,18 @@
         return kind === 'ace' || (kind === 'great' && G3.realHole(hole));
     }
 
-    /* What the golfer does about a ball holed (golfer.js ACTS), or nothing: the
-       same holes that are shown again. The owner, 2026-12-22: "He can celebrate of
-       he does a good shot as well. Like a long putt or birde or better". */
+    /* How the golfer takes a ball holed: a kind of cheer, by the score (bag.js
+       `ACT.CHEER`). The owner, 2026-12-22: "He can celebrate of he does a good
+       shot as well. Like a long putt or birde or better", then "have some more
+       celebration animations. Make them dependent on the score on the hole". */
     function cheerFor(hole) {
         if (!C.GOLFER || !G3.realHole(hole) || !G3.bag || !G3.bag.address) return null;
         var kind = S.term(state.strokes, hole.par).kind;
-        if (!replayWorth(hole, kind)) return null;
-        return kind === 'ace' || kind === 'great' ? 'flip' : kind === 'good' ? 'dance' : 'pump';
+        if (kind === 'par' || kind === 'over') {
+            if (replayWorth(hole, kind)) return 'long';
+            return kind === 'par' ? 'par' : state.strokes - hole.par > 1 ? 'bad' : 'over';
+        }
+        return kind;
     }
     /* …and what they think of one that stayed out, told at the next ball: a
        duff, a shank, a strike the big word called bad or a ball lost is one
@@ -5141,6 +5161,124 @@
         function off(p) { return Math.hypot(p.x - cup.x, p.z - cup.z) * C.LONG_M; }
         if (bad || w.splash || w.out) G3.bag.address.react('BAD');
         else if (cup && from && !state.course.isRange && off(from) > FEEL.FROM_M && off(w.ball) < FEEL.TO_M) G3.bag.address.react('GOOD');
+    }
+
+    /* The caddie companion (critter.js) on the same shot, on every course and
+       straight away: it sits by the bag, which is on the screen already. It
+       asks before the golfer, who puts `struckBad` away. A ball holed is
+       answered as it drops (`sinkFeedback`), since the bag goes off for the
+       lap. Most shots are neither here nor there and get no more than a look. */
+    var NEAR = { SHARE: 0.12, FROM: 6 };          // left this share of the way, from this far, is a good one
+    function caddieFeels(w) {
+        if (demo || !G3.bag || !G3.bag.caddie) return;
+        var from = state.track && state.track[0], cup = w.hole.cup, act = null;
+        function off(p) { return Math.hypot(p.x - cup.x, p.z - cup.z); }
+        if (w.splash) act = 'splash';
+        else if (state.struckBad || w.out) act = 'bad';
+        else if (cup && from && !state.course.isRange && off(from) > NEAR.FROM && off(w.ball) < off(from) * NEAR.SHARE) act = 'joy';
+        act = oracleJudges(w) || act;
+        if (act) G3.bag.caddie.react(act);
+    }
+    var CADDIE_HOLED = { ace: 'ace', great: 'ace', good: 'joy', par: 'joy', over: 'meh', bad: 'bad' };
+    function caddieHoled(w) {
+        if (demo || !G3.bag || !G3.bag.caddie) return;
+        var kind = S.term(state.strokes, w.hole.par).kind;
+        if (kind === 'over' && state.strokes - w.hole.par > 1) kind = 'bad';
+        G3.bag.caddie.react(oracleJudges(w) === 'right' && kind !== 'ace' ? 'right' : CADDIE_HOLED[kind] || 'joy');
+    }
+
+    /* ── the Oracle of Balls ─────────────────────────────────────────────
+
+       One of the companions (critter.js `oracle`; the owner: "Something more
+       abstract? Oracle of balls?") says how the shot will end before it is
+       played, in a small bubble over its turban, and answers for it afterwards.
+
+       **It knows nothing.** The prophecy is drawn from a hat (`PROPHECY`),
+       with no look at the hole, the wind, the club or the aim, so there is
+       nothing in it to play by and a record made beside it is a fair one. Do
+       not make it cleverer. Always off the tee and before half the other
+       shots; never twice running; gone as the thumb goes down on the pad. */
+    var PROPHECY = {
+        // what it claims: [how often, the test of it, its wordings]
+        left:  [3, function (e) { return e.side < -0.02; }, ['Left. It is always left.', 'This ball dreams of left.', 'The left is calling.']],
+        right: [3, function (e) { return e.side > 0.02; }, ['Right. In one sense only.', 'I feel a pull to the right.', 'It will go right. Not well. Right.']],
+        short: [3, function (e) { return e.far < 0.97; }, ['Short. Like life.', 'It will tire before the flag.', 'Not enough. Never enough.']],
+        far:   [3, function (e) { return e.far > 1.03; }, ['Long. So very long.', 'It will pass the flag and not wave.', 'Farther than you want.']],
+        fine:  [3, function (e) { return e.fine; }, ['This one will be lovely.', 'The flag expects you.', 'I see joy. Brief, but joy.']],
+        bad:   [2, function (e) { return e.bad; }, ['Do not look.', 'I see a sad face. Yours.', 'Oh. Oh no.']],
+        water: [2, function (e) { return e.water; }, ['I see water. It sees you.', 'Something will be wet.', 'A fish has been told.']],
+        sand:  [2, function (e) { return e.sand; }, ['Sand. So much sand.', 'You will visit a beach.', 'I smell a rake.']],
+        holed: [2, function (e) { return e.holed; }, ['It goes in. I have seen it.', 'I hear a rattle in a cup.', 'The hole is hungry.']]
+    };
+    var ORACLE_SAYS = {
+        right: ['As foretold.', 'I said so.', 'The balls never lie.', 'Even I am surprised.'],
+        wrong: ['The ball lied.', 'I meant yesterday.', 'The stars moved.', 'I was upside down.', 'In another world, yes.']
+    };
+    var ORACLE = { TEE_S: 1.6, NEXT_S: 3.4, STAY_S: 4.5, VERDICT_S: 2.8, ODDS: 0.5 };
+    var oracle = { at: null, strokes: -1, wait: 0, claim: null, last: null, left: 0, seen: 0, hits: 0, x: null, y: null };
+
+    function oneOf(list) { return list[Math.floor(Math.random() * list.length)]; }
+    function oracleSays(text, secs) {
+        var el = $('oracle-says');
+        $('oracle-text').textContent = text;
+        el.hidden = false;
+        oracle.left = secs;
+        oracle.w = el.offsetWidth; oracle.h = el.offsetHeight; oracle.x = null;
+    }
+    function oracleHush() { if (oracle.left) { oracle.left = 0; $('oracle-says').hidden = true; } }
+
+    // The shot is over: was it so? The act that goes with the answer, or null if it had said nothing.
+    function oracleJudges(w) {
+        var c = oracle.claim, from = state.track && state.track[0], cup = w.hole.cup;
+        oracle.claim = null;
+        if (!c || !from || !cup) return null;
+        var dx = cup.x - from.x, dz = cup.z - from.z, d2 = dx * dx + dz * dz || 1, b = w.ball, mx = b.x - from.x, mz = b.z - from.z;
+        var under = w.splash ? null : P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
+        var e = {
+            far: w.holed ? 1 : (mx * dx + mz * dz) / d2, side: w.holed ? 0 : (mz * dx - mx * dz) / d2,
+            holed: !!w.holed, water: !!w.splash, sand: !!under && !w.holed && (under.pad.kind === 'sand' || under.pad.kind === 'beach'),
+            bad: !!(w.splash || w.out || state.struckBad), fine: !!w.holed || (!w.splash && !w.out && Math.hypot(b.x - cup.x, b.z - cup.z) < Math.sqrt(d2) * NEAR.SHARE)
+        };
+        var so = !!PROPHECY[c][1](e);
+        oracle.seen++;
+        if (so) oracle.hits++;
+        // Every fourth time it keeps the score, whatever the score is.
+        oracleSays(oracle.seen % 4 ? oneOf(ORACLE_SAYS[so ? 'right' : 'wrong']) : 'That makes ' + oracle.hits + ' of ' + oracle.seen + '.', ORACLE.VERDICT_S);
+        return so ? 'right' : 'wrong';
+    }
+
+    function tickOracle(dt) {
+        var pal = G3.bag && G3.bag.caddie && G3.bag.caddie.state;
+        if (!pal || !pal.it || pal.id !== 'oracle') { oracle.claim = null; oracleHush(); return; }
+        if (state.phase === 'aim' && (oracle.at !== state.world || oracle.strokes !== state.strokes)) {
+            // The next ball to be played, or the same one again.
+            oracle.at = state.world; oracle.strokes = state.strokes; oracle.claim = null;
+            oracle.wait = !state.strokes ? ORACLE.TEE_S : Math.random() < ORACLE.ODDS ? ORACLE.NEXT_S : 0;
+        }
+        var quiet = demo || auto || sim || state.course.isRange || !pal.box || !$('coach').hidden;
+        if (oracle.wait > 0 && state.phase === 'aim') {
+            if (swipe) oracle.wait = 0;         // too late to say so now
+            else if (!quiet && (oracle.wait -= dt) <= 0) {
+                var hat = [];
+                Object.keys(PROPHECY).forEach(function (k) { for (var n = PROPHECY[k][0]; n > 0 && k !== oracle.last; n--) hat.push(k); });
+                oracle.claim = oracle.last = oneOf(hat);
+                G3.bag.caddie.react('foresee');
+                oracleSays(oneOf(PROPHECY[oracle.claim][2]), ORACLE.STAY_S);
+            }
+        }
+        if (!oracle.left) return;
+        oracle.left = Math.max(0, oracle.left - dt);
+        if (!oracle.left || swipe || !pal.box) { oracle.left = 1; oracleHush(); return; }
+        // Over its head, wherever that is this frame, and never off the edge of the screen.
+        var st = $('stage'), sw = st.clientWidth, mid = ((pal.box.x0 + pal.box.x1) / 4 + 0.5) * sw;
+        var x = Math.round(Math.max(8, Math.min(sw - oracle.w - 8, mid - oracle.w / 2)));
+        var y = Math.round((0.5 - pal.box.y1 / 2) * st.clientHeight - oracle.h - 14);
+        // Not while it hops on to the stroke card or off: the bubble would ride across the verdict.
+        $('oracle-says').style.visibility = pal.up > 0 && pal.up < 1 ? 'hidden' : '';
+        if (x === oracle.x && y === oracle.y) return;
+        oracle.x = x; oracle.y = y;
+        $('oracle-says').style.transform = 'translate(' + x + 'px,' + y + 'px)';
+        $('oracle-tail').style.left = Math.round(Math.max(10, Math.min(oracle.w - 26, mid - x - 8))) + 'px';
     }
 
     // Will the ball that just dropped be replayed? (holeComplete's own test, asked early.)
@@ -5406,6 +5544,47 @@
         el.setAttribute('aria-label', res.stars + (res.stars === 1 ? ' star' : ' stars'));
     }
 
+    /* What kind of card the game writes on: a real club's, the long game's, a
+       mini golf ticket or the Multiverse's night card (style.css "the paper
+       card", `data-card`). By the hole you stand on, so a showcase changes
+       card with its courses. */
+    function cardKind() {
+        var c = state.course;
+        if (c.isPortals) return 'worlds';
+        if (c.isShowcase && c.from[state.holeIndex]) c = G3.courseById(c.from[state.holeIndex].id) || c;
+        return c.real ? 'real' : c.group === 'long' ? 'long' : 'mini';
+    }
+
+    /* A score on the card: circled under par, boxed over it, twice for two or
+       more, the way a player marks one. */
+    function scoreMark(sc, par) {
+        if (typeof sc !== 'number') return '';
+        var d = sc - par;
+        return '<i class="mark ' + (d < 0 ? 'ring' : d > 0 ? 'box' : '') + (Math.abs(d) > 1 ? ' two' : '') + '">' + sc + '</i>';
+    }
+
+    // The hole's card: the nine it is in, or the last of it on an endless round.
+    function drawHoleScore() {
+        var c = state.course, holes = c.holes, at = state.holeIndex, hole = holes[at];
+        var from = Math.floor(at / 9) * 9, to = Math.min(from + 9, c.isEndless ? at + 1 : holes.length), i;
+        var top = '<tr><th scope="row">Hole</th>', par = '<tr><th scope="row">Par</th>', you = '<tr class="hs-you"><th scope="row">Score</th>';
+        for (i = from; i < to; i++) {
+            var now = i === at ? ' class="now"' : '';
+            top += '<td' + now + '>' + (i + 1) + '</td>';
+            par += '<td' + now + '>' + holes[i].par + '</td>';
+            you += '<td' + now + '>' + scoreMark(state.scores[i], holes[i].par) + '</td>';
+        }
+        $('hs-nine').innerHTML = top + '</tr>' + par + '</tr>' + you + '</tr>';
+        // One hole on its own is said in the line above; a table of it says nothing more.
+        $('hs-nine').hidden = to - from < 2;
+        $('hs-course').textContent = c.name;
+        $('hs-hole').textContent = 'Hole ' + (at + 1) + ', par ' + hole.par;
+        var t = S.totals(state.scores, holes);
+        $('hs-total').textContent = t.played < 2 ? '' : t.vsPar === 0 ? 'Level after ' + t.played
+            : Math.abs(t.vsPar) + (t.vsPar < 0 ? ' under' : ' over') + ' after ' + t.played;
+        $('hole-score').setAttribute('data-card', cardKind());
+    }
+
     function hideBanner() { $('banner').className = 'banner'; }
 
     function restartHole() {
@@ -5589,7 +5768,7 @@
                 : '') +
             (hole.inWorld ? ' · in ' + hole.inWorld : '') +
             (gravityTag(hole) ? ' · ' + gravityTag(hole) : '') +
-            (state.weather ? ' · ' + state.weather.icon + ' ' + state.weather.label : '');
+            (state.weather ? ' · ' + state.weather.label : '');
         $('hole-card').classList.add('show');
         // The card and the overlay's drawer say the same thing; whichever was
         // asked for last is the one that says it.
@@ -5626,7 +5805,8 @@
        turned the hole under you as it did. The owner, 2026-12-22: "the map
        should be able to aim your shot the same time", and "the overview and
        map can be kind of the same". So: a tap or a drag on the course points
-       the shot there, the swing pad plays it, and the ink says how far.
+       the shot there, the ink says how far, and "Back to swing" goes
+       down to the ball to play it.
 
        The target is kept as a distance along the aim (`mapReach`, 0 until one
        is picked) and never as a place, so whatever else turns the aim turns
@@ -5657,13 +5837,13 @@
     function frameMap() {
         var st = $('stage'), list = document.body.classList;
         var key = [R.state.cssW, R.state.cssH, st.classList.contains('view-collapsed'),
-            list.contains('compact-ui'), st.classList.contains('page-full')].join();
+            list.contains('compact-ui'), st.classList.contains('page-full'), $('lie-chip').hidden].join();
         if (key === mapFrameKey) return;
         mapFrameKey = key;
         var box = canvas.getBoundingClientRect();
         if (!box.width || !box.height) return;
         var top = 0, bottom = box.height;
-        ['viewctl', 'stage-hud'].forEach(function (id) {
+        ['viewctl', 'stage-hud', 'lie-chip'].forEach(function (id) {
             var el = $(id), r = el && el.getBoundingClientRect();
             if (r && r.height) top = Math.max(top, r.bottom - box.top);
         });
@@ -5700,14 +5880,6 @@
         state.aim.yaw = Math.atan2(dx, dz);
         mapReach = d;
         hintDid('aim');
-    }
-
-    // Is this press on the target's ring? Then it moves it, even over the pad.
-    function onTarget(e) {
-        if (!canAim() || (!mapReach && !G3.longHole(state.world.hole))) return false;
-        var t = mapTarget(), box = canvas.getBoundingClientRect();
-        var p = R.screenAt(t.x, groundY(t.x, t.z), t.z);
-        return !!p && p.ahead && Math.hypot(e.clientX - box.left - p.x, e.clientY - box.top - p.y) < 26;
     }
 
     function groundY(x, z) {
@@ -6027,15 +6199,25 @@
         $('hud-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
     }
 
+    function ico(name) { return '<svg class="ico" aria-hidden="true"><use href="#i-' + name + '"/></svg>'; }
+    /* What stands for a kind of course, a draw or a swing style: the drawn
+       icon where the sprite has one, the text glyph in the data where not. */
+    var KIND_ICO = {
+        mini: 'k-mini', minigolf: 'k-mini', adventure: 'k-adventure', long: 'k-long', real: 'k-real', worlds: 'k-worlds',
+        challenge: 'k-challenge', shuffle: 'k-mix', any: 'k-mix', luck: 'die', fresh: 'sparkle', record: 'trophy',
+        meter: 'sliders', swipe: 'swing', arc: 'gauge', needle: 'centre'
+    };
+    function kindIcon(id, glyph) { return KIND_ICO.hasOwnProperty(id) ? ico(KIND_ICO[id]) : glyph; }
+
     /* What the sky is doing, in words, under the hole's name. The wind figure
        is live — it is the same number the flag is answering to, so a gust you
        can see on the cloth is a gust you can read off the panel. */
     function syncWeather() {
         var W = G3.weather;
         if (!W || !state.weather) return;
-        $('sky-icon').textContent = state.weather.icon;
+        $('sky-icon').innerHTML = ico('w-' + state.weather.id);
         $('sky-label').textContent = state.weather.label;
-        $('shud-sky').textContent = state.weather.icon + ' ' + state.weather.label;
+        $('shud-sky').innerHTML = ico('w-' + state.weather.id) + ' ' + esc(state.weather.label);
     }
 
     var lastWind = null;
@@ -6064,7 +6246,7 @@
         A.ambience(state.weather);
         syncWeather();
         if ($('hole-card').classList.contains('show')) showHoleCard(true);
-        toast(state.weather.icon + '  ' + state.weather.label);
+        toast(state.weather.label);
     }
 
     /* How far there is left to go, which is the number the club choice is
@@ -6109,6 +6291,23 @@
     function sculptedHole(h) {
         if (h._sculpted === undefined) h._sculpted = !!(h.portal && h.pads.some(function (p) { return p.ghost; }));
         return h._sculpted;
+    }
+    /* The lowest edge of the controls standing over x0…x1, so the tag hangs
+       under them and never behind one. Measured four times a second. */
+    var tagBars = [], tagBarsAt = 0;
+    function barsFoot(x0, x1, h) {
+        var now = performance.now();
+        if (now - tagBarsAt > 250) {
+            tagBarsAt = now;
+            var top = $('stage').getBoundingClientRect();
+            tagBars = ['stage-hud', 'view-toggle', 'club-chip', 'view-seg', 'view-panel', 'aim-reset', 'lie-chip', 'shot-stats'].map(function (id) {
+                var r = $(id).getBoundingClientRect();
+                return r.width ? [r.left - top.left, r.right - top.left, r.bottom - top.top] : null;
+            }).filter(Boolean);
+        }
+        return tagBars.reduce(function (y, b) {
+            return b[0] < x1 + 6 && b[1] > x0 - 6 && b[2] < h * 0.45 ? Math.max(y, b[2]) : y;
+        }, 0);
     }
     function syncPinTag() {
         if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), rise: $('pin-tag-rise'), wind: $('pin-tag-wind'), windText: '', windTurn: null, lead: $('pin-lead'),
@@ -6166,7 +6365,7 @@
         // Clear of the top of the stick and the cloth beside it (the owner,
         // 2026-12-17: "a bit above the actual flag"); it was 8 px.
         var tx = p.x - tw / 2, ty = p.y - th - 20;
-        var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, Math.min(p.h - th - m - 120, ty));
+        var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, barsFoot(cx, cx + tw, p.h) + 10, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
         var side = '';
         if (find.on) {
@@ -6175,7 +6374,7 @@
             if (!p.ahead || p.x < 0 || p.x > p.w) {
                 side = p.x < p.w / 2 ? 'left' : 'right';
                 cx = side === 'left' ? m + 4 : p.w - tw - m - 4;
-                cy = Math.round(Math.max(108, p.h * 0.26));
+                cy = Math.round(Math.max(108, p.h * 0.26, barsFoot(cx, cx + tw, p.h) + 10));
             }
         }
         if (side !== pinTag.side) {
@@ -6332,8 +6531,9 @@
         if (key === lastRun) return;
         lastRun = key;
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') +
-            G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
+        var full = G3.distance.bandText(runAt(t, capped ? cap : club.power, club), hole);
+        $('power-dist').textContent = (capped ? lieKind() + ': max ' : 'full ') + full;
+        $('club-reach').textContent = full;
     }
 
     /* The lie chip: out of a bunker, what reaches the ball, in the
@@ -6499,6 +6699,9 @@
            thing you have to know before every single shot, so it is also
            written where the other two per-shot readings are. */
         $('club-name').textContent = state.club.name;
+        // The head in the hand, by kind: a wood, an iron, a wedge or a putter.
+        var deg = state.club.loft * 180 / Math.PI;
+        $('club-ico').setAttribute('href', '#i-c-' + (deg < 5 ? 'putter' : /^(driver|wood)/.test(state.club.id) ? 'wood' : deg < 44 ? 'iron' : 'wedge'));
         $('club-loft').textContent = Math.round(state.club.loft * 180 / Math.PI) + '°';
         $('club-chip').style.setProperty('--club',
             (G3.bag && G3.bag.look ? G3.bag.look(state.club.id).name : '#eaf6ff'));
@@ -6702,6 +6905,7 @@
             // you have"); holding a club in the row is the way to show another.
             inspectClub(state.club.id);
         });
+        if (G3.bag && G3.bag.caddie && A.critter) G3.bag.caddie.onSay(A.critter);
         if (G3.bag && G3.bag.onInspectBeat && A.inspect) {
             G3.bag.onInspectBeat(function (beat) {
                 A.inspect(beat);
@@ -6904,7 +7108,9 @@
             G3.bag.stopInspect();
             return;
         }
-        var hit = R.pickAt ? R.pickAt(ndcX(e), ndcY(e)) : null;
+        // The caddie companion stands against the bag, so it is asked first: on it, a tap is a poke (`onUp`).
+        var pal = G3.bag && G3.bag.caddie && G3.bag.caddie.hit(ndcX(e), ndcY(e));
+        var hit = !pal && R.pickAt ? R.pickAt(ndcX(e), ndcY(e)) : null;
         if (hit) {
             var gesture = bagGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, hit: hit, fired: false };
             /* Held on a club in the open row, it is inspected rather than
@@ -7072,6 +7278,7 @@
         if (look && look.id === e.pointerId) {
             /* A tap on the course, not a drag to aim: with the stroke card up
                it brings the pad back, as a press on the card does. */
+            if (!look.live && G3.bag && G3.bag.caddie.hit(ndcX(e), ndcY(e))) G3.bag.caddie.react('poke');
             if (!look.live && state.phase === 'aim') fadeSwingCard();
             look = null;
         }
@@ -7495,13 +7702,15 @@
            dial's own and stays true — it is only measured from somewhere else,
            which is what the word in front of it says. */
         $('view-knob').style.left = (50 + (R.cam.view / VIEW_MAX) * 50) + '%';
-        // A phone's pill is a quarter of the row; the padlock says "Locked" in
-        // one glyph where the word would push the reading off the end.
-        var lockSays = document.body.classList.contains('compact-ui') ? '\uD83D\uDD12 ' : 'Locked \u00B7 ';
-        $('view-val').textContent = locked ? lockSays + where : where;
+        // The button says what it opens and never changes its words (the owner,
+        // 2026-12-22, of the reading it used to carry: "Straight, what does
+        // that mean"); its icon turns brass off the line and to a padlock locked.
+        $('view-ico').setAttribute('href', locked ? '#i-lock' : '#i-sliders');
+        $('view-toggle').title = 'Turn, zoom and lock the camera. Now: ' + where + (locked ? ', locked' : '');
         $('viewctl').classList.toggle('off-axis', !straight || locked);
         $('viewctl').classList.toggle('locked', locked);
-        $('btn-view-lock').textContent = locked ? '🔒' : '🔓';
+        $('lock-ico').setAttribute('href', locked ? '#i-lock' : '#i-unlock');
+        $('lock-word').textContent = locked ? 'Locked' : 'Lock';
         $('btn-view-lock').classList.toggle('on', locked);
         $('btn-view-lock').setAttribute('aria-pressed', locked ? 'true' : 'false');
         $('btn-view-lock').setAttribute('aria-label',
@@ -7708,7 +7917,7 @@
             closeAbout();
             closeResetConfirm();
             closeGolferPick();
-            closeShop();
+            if (shopLook) closeShopInspect(); else closeShop();
             closeAchievements();
             closeHandicap();
             closeDev();
@@ -7875,6 +8084,8 @@
             $(id).setAttribute('aria-pressed', map ? 'true' : 'false');
         });
         $('stage').classList.toggle('map-up', map);
+        // The swing pad comes and goes with the map.
+        if (state && styleKey() !== styleSaid) syncStyle();
     }
 
     /* Fullscreen is taken on the viewport rather than the stage: the topbar,
@@ -8215,8 +8426,11 @@
         $('dev-label').textContent = dev ? 'Dev menu' : 'Dev mode';
         var sub = dev ? 'v' + (G3.VERSION || '?') : '';
         if (dev && G3.forge) {
-            var L = G3.forge.maps(), done = L.filter(function (w) { return G3.forge.noteFor(w.id); }).length, u = G3.forge.unsent().length;
+            var F = G3.forge, all = F.notes(), L = F.maps();
+            var done = L.filter(function (w) { return F.noteFor(w.id, all); }).length, u = F.unsent(all).length;
             sub += (L.length ? ' \u00B7 batch ' + G3.forge.DATA.batch + ' ' + done + '/' + L.length : '') + (u ? ' \u00B7 ' + u + ' to send' : '');
+            var tr = F.toReview(all).length;
+            if (tr) sub += ' \u00B7 ' + tr + ' to review';
         }
         $('dev-sub').textContent = sub;
         $('dev-sub').hidden = !sub;
@@ -8253,7 +8467,7 @@
        verdict if there is one — and a tap opens it out: the plan, the last
        cards, the note, and Play and Rate. Rate works on any map from here,
        played or not; Copy takes the new notes and marks them sent. */
-    var mapsFilter = 'played', mapsOpen = null, mapsPlans = {};
+    var mapsFilter = null, mapsOpen = null, mapsPlans = {};
     function vsPar(s, par) {
         var d = s - par;
         return d === 0 ? 'E' : (d > 0 ? '+' : '') + d;
@@ -8343,46 +8557,69 @@
     function drawMaps() {
         var F = G3.forge, save = state && state.save, all = F.notes(), host = $('maps-list');
         var here = playKeyHere(), log = F.playLog();
-        var rows = F.catalogue().map(function (e) { return { e: e, s: F.stats(e.key, save, log), n: all[e.key] || null }; });
+        var rows = F.catalogue().map(function (e) {
+            // `was`: a score from before the hole was reworked (forge.js → REWORKED). It is kept, and does not count.
+            var was = F.staleAt(e.key, all), rw = F.reworkOf(e.key);
+            return { e: e, s: F.stats(e.key, save, log), n: was ? null : all[e.key] || null, was: was, rework: rw };
+        });
         var played = rows.filter(function (r) { return r.s.plays > 0; });
         var batch = rows.filter(function (r) { return r.e.kind === 'forge'; });
-        var counts = { batch: batch.length, played: played.length, rated: 0, unsent: 0, all: rows.length };
-        rows.forEach(function (r) { if (r.n) { counts.rated++; if (!r.n.sent) counts.unsent++; } });
+        var counts = { batch: batch.length, played: played.length, rated: 0, unsent: 0, review: 0, all: rows.length };
+        function toSend(r) { var n = r.n || r.was; return !!n && !n.sent; }
+        function toReview(r) { return !!r.rework && !r.n; }
+        // The latest rework first, a course's holes together in order.
+        var review = rows.filter(toReview).map(function (r, i) { return { r: r, i: i }; }).sort(function (a, b) {
+            return Date.parse(b.r.rework.at) - Date.parse(a.r.rework.at) || a.i - b.i;
+        }).map(function (x) { return x.r; });
+        counts.review = review.length;
+        if (mapsFilter === null) mapsFilter = review.length ? 'review' : 'played';
+        rows.forEach(function (r) { if (r.n) counts.rated++; if (toSend(r)) counts.unsent++; });
         var list = mapsFilter === 'played' ? played.slice().sort(function (a, b) {
             return (b.s.at || '').localeCompare(a.s.at || '') || b.s.plays - a.s.plays;
         }) : mapsFilter === 'batch' ? batch : mapsFilter === 'rated' ? rows.filter(function (r) { return r.n; })
-            : mapsFilter === 'unsent' ? rows.filter(function (r) { return r.n && !r.n.sent; }) : rows;
+            : mapsFilter === 'unsent' ? rows.filter(toSend) : mapsFilter === 'review' ? review : rows;
         Array.prototype.forEach.call($('maps-filter').children, function (b) {
             var on = b.dataset.f === mapsFilter;
             b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
             b.querySelector('i').textContent = counts[b.dataset.f];
+            if (b.dataset.f === 'batch' || b.dataset.f === 'review') b.hidden = !counts[b.dataset.f] && !on;
         });
         var holes = 0, under = 0;
         played.forEach(function (r) { holes += r.s.plays; if (r.s.best !== null && r.s.best < r.e.par) under++; });
         $('maps-sub').textContent = played.length + ' of ' + rows.length + ' maps played \u00B7 ' + holes + ' holes finished \u00B7 ' +
             under + ' beaten under par \u00B7 ' + counts.rated + ' rated, ' + counts.unsent + ' not sent yet';
         // The batch: play the next one without a verdict, or rate the hole being played.
-        var Lf = F.maps(), nx = F.nextUnrated(), tgt = rateTarget();
+        var Lf = F.maps(), nx = F.nextUnrated(all), tgt = rateTarget();
         $('forge-play').hidden = !Lf.length;
         $('forge-play').disabled = nx < 0;
         $('forge-play').textContent = nx < 0 ? 'Batch ' + F.DATA.batch + ' all rated' : 'Play next unrated (' + (nx + 1) + ' of ' + Lf.length + ')';
         $('forge-rate-now').hidden = !tgt;
-        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key) ? 'Re-rate' : 'Rate') + ' this hole';
+        if (tgt) $('forge-rate-now').textContent = (F.noteAt(tgt.key, all) ? 'Re-rate' : 'Rate') + ' this hole';
+        // The reworked holes still waiting for a score, in the list's order: the next one after the hole being played.
+        var at = -1;
+        review.forEach(function (r, i) { if (r.e.key === here) at = i; });
+        var next = review.length ? review[(at + 1) % review.length] : null;
+        $('review-play').hidden = !next || next.e.key === here;
+        if (next) {
+            $('review-play').textContent = 'Play next to review: ' + next.e.label;
+            $('review-play').onclick = function () { playMap(next.e); };
+        }
         var ra = F.rateAll();
         $('forge-all').classList.toggle('on', ra);
         $('forge-all').setAttribute('aria-pressed', ra ? 'true' : 'false');
-        $('forge-all-n').textContent = F.released().length ? F.released().length + ' rated so far' : 'none rated yet';
+        var rated = F.released(all).length;
+        $('forge-all-n').textContent = rated ? rated + ' rated so far' : 'none rated yet';
         host.innerHTML = '';
         if (!list.length) {
             var none = document.createElement('li');
             none.className = 'ml-none';
-            none.textContent = mapsFilter === 'played' ? 'Nothing played yet on this device.' : mapsFilter === 'batch' ? 'No batch of new maps right now.' : mapsFilter === 'unsent' ? 'Every note has been sent.' : 'No ratings yet.';
+            none.textContent = mapsFilter === 'played' ? 'Nothing played yet on this device.' : mapsFilter === 'batch' ? 'No batch of new maps right now.' : mapsFilter === 'unsent' ? 'Every note has been sent.' : mapsFilter === 'review' ? 'Every reworked hole has a new rating.' : 'No ratings yet.';
             host.appendChild(none);
         }
         var group = null;
         list.forEach(function (r) {
             var e = r.e, s = r.s, n = r.n;
-            if (mapsFilter !== 'played' && mapsFilter !== 'batch' && e.group !== group) {
+            if (mapsFilter !== 'played' && mapsFilter !== 'batch' && mapsFilter !== 'review' && e.group !== group) {
                 group = e.group;
                 var gh = document.createElement('li');
                 gh.className = 'ml-group'; gh.textContent = group;
@@ -8399,7 +8636,11 @@
                 '<span class="ml-name"><b></b><small></small></span>' +
                 '<span class="ml-par">P' + e.par + '</span><span class="ml-res">' + res + '</span>';
             head.querySelector('b').textContent = (mapsFilter === 'batch' ? (batch.indexOf(r) + 1) + '. ' : '') + e.label;
-            head.querySelector('small').textContent = mapsFilter === 'played' ? (e.kind === 'course' ? e.where : e.group + ' \u00B7 ' + e.where) : e.where;
+            head.querySelector('small').textContent = mapsFilter === 'played' || mapsFilter === 'review' ? (e.kind === 'course' ? e.where : e.group + ' \u00B7 ' + e.where) : e.where;
+            if (toReview(r)) {
+                if (mapsFilter === 'review' && e.kind === 'tour') head.querySelector('small').textContent = e.group;
+                head.querySelector('.ml-res').textContent = (r.was && r.was.score ? 'was ' + r.was.score + ' \u00B7 ' : '') + 'v' + r.rework.v.replace(/\.\d+$/, '');
+            }
             head.addEventListener('click', function () {
                 mapsOpen = mapsOpen === e.key ? null : e.key;
                 drawMaps();
@@ -8411,6 +8652,12 @@
         $('maps-copy').textContent = counts.unsent ? 'Copy ' + counts.unsent + ' new' : 'Copy (nothing new)';
         var open = host.querySelector('.ml-item.open');
         if (open && open.scrollIntoView) open.scrollIntoView({ block: 'nearest' });
+    }
+    function playMap(e) {
+        closeDev();
+        if (e.kind === 'forge') G3.FORGE_COURSE = null;
+        maybeAutoFullscreen();
+        newRound(e.play[0], e.play[1]);
     }
     function mapDetail(r) {
         var e = r.e, s = r.s, n = r.n, d = document.createElement('div');
@@ -8431,8 +8678,10 @@
             if (s.gaveUp) facts.push(['Gave up', String(s.gaveUp)]);
             if (s.last.length) facts.push(['Cards', s.last.map(function (x) { return x === 'x' ? '\u2717' : x; }).join(' ')]);
         } else facts.push(['Played', 'not yet']);
+        if (r.rework) facts.push(['New', r.rework.why + ' (v' + r.rework.v + ')']);
+        if (r.was) facts.push(['Before', (r.was.score ? r.was.score + '/10' : verdictWord(r.was.verdict)) + (r.was.note ? ' \u00B7 ' + r.was.note : '')]);
         if (n) {
-            facts.push(['Rating', verdictWord(n.verdict) + ' \u00B7 fun ' + n.fun + ' \u00B7 diff ' + n.difficulty + ' \u00B7 look ' + n.look]);
+            facts.push(['Rating', n.score ? n.score + '/10' : verdictWord(n.verdict) + ' \u00B7 fun ' + n.fun + ' \u00B7 diff ' + n.difficulty + ' \u00B7 look ' + n.look]);
             if (n.issues && n.issues.length) facts.push(['Issues', n.issues.join(', ')]);
             if (n.note) facts.push(['Note', n.note]);
             facts.push(['Sent', n.sent ? ago(n.sent) : 'not yet']);
@@ -8450,12 +8699,7 @@
         play.type = rate.type = 'button';
         play.className = 'primary'; play.textContent = 'Play';
         rate.textContent = n ? 'Re-rate' : 'Rate';
-        play.addEventListener('click', function () {
-            closeDev();
-            if (e.kind === 'forge') G3.FORGE_COURSE = null;
-            maybeAutoFullscreen();
-            newRound(e.play[0], e.play[1]);
-        });
+        play.addEventListener('click', function () { playMap(e); });
         rate.addEventListener('click', function () { openForgeForm(null, targetOf(e), true); });
         acts.appendChild(play); acts.appendChild(rate);
         info.appendChild(acts);
@@ -8557,6 +8801,9 @@
         $('ff-sub').textContent = (strokes ? 'You took ' + strokes + ' on a par ' + t.par + '. ' : '') +
             (w ? (onIt && state.course.isForge ? 'Map ' + (state.holeIndex + 1) + ' of ' + state.course.holes.length + ' in this batch.' : 'A new map \u00B7 ' + w.world + '.')
                 : 'A released hole \u00B7 ' + t.where + '.');
+        var rw = G3.forge.reworkOf(t.key), was = G3.forge.staleAt(t.key);
+        if (rw && !old) $('ff-sub').textContent += ' New in v' + rw.v + ': ' + rw.why +
+            (was && was.score ? ' You gave the old one ' + was.score + '/10.' : '');
         $('ff-save').textContent = ffBack ? 'Save' : 'Save & next';
         ffPaint();
         $('forge-form').className = 'modal show';
@@ -8992,6 +9239,11 @@
        back to the map. realSel is the area picked on the map, null for all. */
     var menuReal = false;
     var realSel = null;
+    /* The club whose page is open over the map, and where the list stood when
+       it was opened, so Back finds it as it was. */
+    var realClub = null;
+    var realQuery = '';
+    var realTop = 0;
     /* A course has been picked and the round is being built. Loading one is the
        longest thing a press on this page can start, and a phone that has not
        repainted yet is a phone still collecting taps: without this the second
@@ -9088,7 +9340,8 @@
         { slot: 'bag', label: 'Bags' },
         { slot: 'cele', label: 'Hole-in' },
         { slot: 'trail', label: 'Trails' },
-        { slot: 'outfit', label: 'Outfits' }
+        { slot: 'outfit', label: 'Outfits' },
+        { slot: 'caddie', label: 'Caddies' }
     ];
 
     function syncMenuStatsToggle() {
@@ -9218,7 +9471,7 @@
                     ? st.mapsPlayed + ' / ' + st.mapsTotal + ' worlds played \u00b7 ' + left + ' left'
                     : st.mapsPlayed + ' / ' + st.mapsTotal + ' courses \u00b7 ' + left + ' left \u00b7 ' + st.holesPlayed + '/' + st.holesTotal + ' holes';
                 return '<div class="ms-style" style="--seg-tint:' + st.tint + '">' +
-                    '<div class="ms-st-top"><span class="ms-st-name"><i aria-hidden="true">' + st.icon + '</i> ' + st.name + '</span>' +
+                    '<div class="ms-st-top"><span class="ms-st-name"><i aria-hidden="true">' + kindIcon(st.id, st.icon) + '</i> ' + st.name + '</span>' +
                     '<span class="ms-st-stars">\u2605 ' + st.got + ' / ' + st.max + '</span></div>' +
                     '<div class="ms-st-bar"><i style="width:' + w.toFixed(1) + '%"></i></div>' +
                     '<div class="ms-st-meta">' + meta + '</div></div>';
@@ -9425,7 +9678,7 @@
                 head.className = 'world-shelf';
                 head.setAttribute('role', 'presentation');
                 head.style.setProperty('--w-tint', kind.tint);
-                head.innerHTML = '<b><span aria-hidden="true">' + kind.icon + '</span> ' + kind.name + '</b>' +
+                head.innerHTML = '<b><span aria-hidden="true">' + kindIcon(kind.id, kind.icon) + '</span> ' + kind.name + '</b>' +
                     '<span>' + kind.blurb + '</span>';
                 host.appendChild(head);
             }
@@ -9435,6 +9688,39 @@
             ' · pick one to see it';
         host.scrollTop = 0;
         return host.firstChild;
+    }
+
+    function cardCanvas(o) {
+        var canvas = document.createElement('canvas');
+        canvas.className = 'cc-map';
+        if (o.real) {
+            canvas.dataset.flag = o.key;
+            return canvas;
+        }
+        canvas.dataset.course = o.key;
+        canvas.dataset.hole = '0';
+        return canvas;
+    }
+
+    // Only the grid uses baked first-hole plans. A card must not build six
+    // holes just to draw one. Its detail page still uses the live minimap.
+    function cardPicture(o) {
+        if (o.real || o.group !== 'long') return cardCanvas(o);
+        var img = document.createElement('img');
+        img.className = 'cc-map';
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.onerror = function () {
+            // A missing preview (including a newly authored course) can
+            // still draw its original plan when it reaches the viewport.
+            if (!img.isConnected) return;
+            var canvas = cardCanvas(o);
+            img.replaceWith(canvas);
+            planWhenSeen(canvas);
+        };
+        img.src = 'assets/course-cards/' + o.key + '.webp?v=' + G3.VERSION;
+        return img;
     }
 
     /* One card of the grid: the plan of its first hole over its own sky, a
@@ -9451,11 +9737,11 @@
         el.title = o.blurb;
         el.innerHTML =
             '<span class="world-sky" style="background:linear-gradient(' + hexOf(o.th.sky[0]) + ',' + hexOf(o.th.sky[1]) + ')">' +
-            '<canvas class="cc-map" ' + (o.real ? 'data-flag="' + o.key + '"' : 'data-course="' + o.key + '" data-hole="0"') + '></canvas>' +
             '<span class="world-tag">' + o.tag + '</span>' + (o.quality ? qualityChip(o.quality) : '') + '</span>' +
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
+        el.querySelector('.world-sky').prepend(cardPicture(o));
         el.addEventListener('click', function () {
             menuPick = o.key;
             drawCourses();
@@ -9554,7 +9840,8 @@
 
     function openRealMap() {
         menuReal = true;
-        realSel = null;
+        realSel = realClub = null;
+        realQuery = '';
         menuPick = null;
         if (menuGroup === G3.SHUFFLE_GROUP.id) menuGroup = ALL_GROUP.id;
         var focus = drawCourses();
@@ -9583,6 +9870,7 @@
         var host = $('menu-real'), clubs = 0, words = plainText(query).split(/\s+/).filter(Boolean);
         var all = id === null && !words.length;
         realSel = id;
+        realQuery = query;
         if (realMapApi) realMapApi.select(id);
         [].forEach.call(host.querySelectorAll('.rm-club'), function (el) {
             var text = el.getAttribute('data-find');
@@ -9714,7 +10002,8 @@
         }).filter(function (a) { return a.pins.length; }), {
             onSelect: function (id) { selectReal(id === realSel ? null : id); }
         }) : null;
-        filterReal(realSel, '');
+        search.value = realQuery;
+        filterReal(realSel, realQuery);
         return host.querySelector('.rm-tag') || back;
     }
 
@@ -9723,8 +10012,18 @@
         sec.className = 'rm-club';
         sec.setAttribute('data-area', area);
         sec.setAttribute('data-find', plainText([e.club.name, e.club.place, area].concat(e.courses.map(function (o) { return o.name; })).join(' ')));
-        sec.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(e.quality) + e.club.name + '</b>' +
-            '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span></div>';
+        // Its name opens the club's page; its courses below tee off at once.
+        var head = document.createElement(e.club.id ? 'button' : 'div');
+        if (e.club.id) {
+            head.type = 'button';
+            head.setAttribute('data-club', e.club.id);
+            head.addEventListener('click', function () { openRealClub(e.club.id); });
+        }
+        head.className = 'rm-club-head';
+        head.innerHTML = '<b>' + qualityChip(e.quality) + e.club.name + '</b>' +
+            '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span>' +
+            (e.club.id ? '<em>About \u203a</em>' : '');
+        sec.appendChild(head);
         var row = document.createElement('div');
         row.className = 'rm-courses';
         e.courses.forEach(function (o) {
@@ -9740,6 +10039,86 @@
         });
         sec.appendChild(row);
         return sec;
+    }
+
+    function openRealClub(id) {
+        realTop = $('menu').querySelector('.modal-inner').scrollTop;
+        realClub = id;
+        drawCourses();
+        drawPlans();
+        menuTop();
+    }
+
+    /* A club's page, one level down from the map (the owner, 2026-12-22): the
+       real place in a few lines, its website, and each course to play from
+       the first tee or, on the course's own page, from any hole. */
+    function drawRealClub() {
+        var host = $('menu-real'), id = realClub, note = (G3.CLUB_NOTES || {})[id];
+        var e = realClubs().filter(function (k) { return k.club.id === id; })[0];
+        if (!e) { realClub = null; return drawRealMap(); }
+        if (G3.realMap) G3.realMap.unmount();
+        realMapApi = null;
+        host.innerHTML = '';
+        host.classList.remove('narrowed', 'searching');
+        host.style.setProperty('--cg-tint', G3.REAL_SHELF.tint);
+        var back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'linkish md-back';
+        back.textContent = '\u2190 All clubs';
+        back.addEventListener('click', function () {
+            realClub = null;
+            drawCourses();
+            $('menu').querySelector('.modal-inner').scrollTop = realTop;
+            var from = host.querySelector('.rm-club-head[data-club="' + id + '"]');
+            if (from) from.focus({ preventScroll: true });
+        });
+        host.appendChild(back);
+
+        var head = document.createElement('div');
+        head.className = 'rm-head';
+        head.innerHTML = '<b class="rm-title">' + e.club.name + '</b>' +
+            '<span class="rm-sum">' + e.club.place + ' \u00b7 ' + e.club.region + ' \u00b7 <b>\u2605 ' + e.got + '/' + e.max + '</b></span>' +
+            (note ? '<span class="rm-sum">' + note.facts + '</span>' : '');
+        host.appendChild(head);
+        if (note) {
+            var about = document.createElement('p');
+            about.className = 'rm-about';
+            about.textContent = note.text;
+            host.appendChild(about);
+            var site = document.createElement('a');
+            site.className = 'rm-site';
+            site.href = note.site;
+            site.target = '_blank';
+            site.rel = 'noopener';
+            site.textContent = 'Visit the club\u2019s website \u2197';
+            host.appendChild(site);
+        }
+
+        var list = document.createElement('div');
+        list.className = 'rm-play-list';
+        e.courses.forEach(function (o) {
+            var card = document.createElement('section'), row = document.createElement('div');
+            card.className = 'rm-club';
+            card.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(o.quality) + realCourseLabel(e, o) + '</b>' +
+                '<i>\u2605 ' + o.got + '/' + o.max + '</i>' +
+                '<span>Par ' + o.par + (o.best === null || o.best === undefined ? '' : ' \u00b7 Your best ' + o.best) + '</span></div>' +
+                '<p class="rm-blurb">' + o.blurb + '</p>';
+            row.className = 'rm-courses';
+            [['Play', function () { takeCourse(o.key, 0); }],
+                ['Choose a hole', function () { menuPick = o.key; drawCourses(); drawPlans(); menuTop(); }]].forEach(function (act, i) {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'rm-course' + (i ? ' quiet' : '');
+                b.setAttribute('aria-label', act[0] + ', ' + o.name);
+                b.innerHTML = '<b>' + act[0] + '</b>';
+                b.addEventListener('click', act[1]);
+                row.appendChild(b);
+            });
+            card.appendChild(row);
+            list.appendChild(card);
+        });
+        host.appendChild(list);
+        return back;
     }
 
     /* One card's page. What it is and where, how you have done on it, every
@@ -9946,7 +10325,7 @@
         tab.title = group.name;
         tab.style.setProperty('--cg-tint', group.tint);
         tab.innerHTML =
-            '<span class="mt-icon" aria-hidden="true">' + group.icon + '</span>' +
+            '<span class="mt-icon" aria-hidden="true">' + kindIcon(group.id, group.icon) + '</span>' +
             '<span class="mt-name">' + group.name + '</span>' +
             '<span class="mt-count">' + count + '</span>' +
             (menuSuggest && tabOf(menuSuggest) === group.id && !on
@@ -9998,7 +10377,7 @@
         if (onDraw) return $('shuffle-go');
         if (menuPick) { $('menu-worlds').innerHTML = ''; return drawDetail(menuPick); }
         $('menu-detail').innerHTML = '';
-        if (onReal) { $('menu-worlds').innerHTML = ''; return drawRealMap(); }
+        if (onReal) { $('menu-worlds').innerHTML = ''; return realClub ? drawRealClub() : drawRealMap(); }
         return drawGrid(menuGroup);
     }
 
@@ -10067,6 +10446,8 @@
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
+        // Discard observations of cards replaced by a tab or page change.
+        if (planEyes) planEyes.disconnect();
         planQueue.length = 0;
         requestAnimationFrame(function () {
             if (gen !== drawPlansGen) return;
@@ -10263,7 +10644,7 @@
                 save: opts.save
             });
             chip.innerHTML =
-                '<span class="sh-mode-icon" aria-hidden="true">' + mode.icon + '</span>' +
+                '<span class="sh-mode-icon" aria-hidden="true">' + kindIcon(mode.id, mode.icon) + '</span>' +
                 '<span class="sh-mode-name">' + mode.name + '</span>' +
                 '<span class="sh-mode-n">' + drawCount(draw.courses) + '</span>' +
                 '<span class="sh-mode-says">' + modeSays(mode, draw, opts.group) + '</span>';
@@ -10364,7 +10745,7 @@
                 ? group.name + ' is in the draw. Press to leave it out.'
                 : group.name + ' is left out. Press to put it back in.';
             chip.innerHTML =
-                '<span class="sk-icon" aria-hidden="true">' + group.icon + '</span>' +
+                '<span class="sk-icon" aria-hidden="true">' + kindIcon(group.id, group.icon) + '</span>' +
                 '<span class="sk-name">' + group.name + '</span>' +
                 '<span class="sk-n">' + courses.length + '</span>';
             chip.addEventListener('click', function () {
@@ -10754,13 +11135,14 @@
     function closeMenu() { menuKind = null; $('menu').className = 'modal'; maybeFly(); }
 
     function openCard(res) {
+        $('scorecard').firstElementChild.setAttribute('data-card', cardKind());
         if (state.course.isRange) {
             $('card-title').textContent = 'Driving Range';
             $('card-sub').textContent = 'Free practice mode · ' + state.strokes + (state.strokes === 1 ? ' shot hit' : ' shots hit');
             $('card-body').innerHTML =
-                '<div style="padding: 18px 8px; text-align: center; color: #cbd5e1; font-size: 0.95rem; line-height: 1.6;">' +
+                '<div style="padding: 18px 8px; text-align: center; font-size: 0.95rem; line-height: 1.6;">' +
                 '<p>Unlimited balls, any club, nothing kept on the card.</p>' +
-                '<p style="margin-top: 10px; color: #94a3b8; font-size: 0.85rem;">Target greens at 10, 20, 30, 40 and 50 m, each with its board. ' +
+                '<p style="margin-top: 10px; font-size: 0.85rem;">Target greens at 10, 20, 30, 40 and 50 m, each with its board. ' +
                 'The swing school in the corner teaches the white line and the timing gate.</p>' +
                 '</div>';
             $('card-next').hidden = true;
@@ -10768,7 +11150,7 @@
             return;
         }
         var holes = state.course.holes;
-        var rows = '', i, sc, t;
+        var rows = '', i, sc;
         if (multi()) {
             sharedCard(res);
             cardNext(res);
@@ -10777,7 +11159,6 @@
         }
         for (i = 0; i < holes.length; i++) {
             sc = state.scores[i];
-            t = typeof sc === 'number' ? S.term(sc, holes[i].par) : null;
             rows += '<tr><td class="n">' + (i + 1) + '</td>' +
                 '<td class="nm">' + holes[i].name +
                 (typeof sc === 'number' && !state.course.isChallenge
@@ -10786,8 +11167,7 @@
                     ? '<span class="card-from">' + G3.courseById(holeRef(i).id).name + '</span>'
                     : '') + '</td>' +
                 '<td>' + holes[i].par + '</td>' +
-                '<td class="' + (t ? (sc === 1 ? 'ace' : t.kind === 'over' ? 'over' : t.kind === 'par' ? 'level' : 'under') : '') + '">' +
-                (typeof sc === 'number' ? sc : '—') + '</td></tr>';
+                '<td class="' + scoreClass(sc, holes[i].par) + '">' + scoreMark(sc, holes[i].par) + '</td></tr>';
         }
         var tot = res ? res.totals : S.totals(state.scores, holes);
         var par = S.coursePar(holes);
@@ -10843,7 +11223,7 @@
             for (j = 0; j < ps.length; j++) {
                 sc = ps[j].scores[i];
                 rows += '<td class="' + scoreClass(sc, holes[i].par) + '">' +
-                    (typeof sc === 'number' ? sc : '—') + '</td>';
+                    scoreMark(sc, holes[i].par) + '</td>';
             }
             rows += '</tr>';
         }
@@ -10904,7 +11284,7 @@
                 : state.course.isEndless
                 ? '\u221E A new endless round'
                 : state.course.single && shuffleOn
-                ? '\uD83C\uDFB2 Surprise me'
+                ? 'Surprise me'
                 : state.course.isPortals
                 ? '\u25CE Six new holes'
                 : state.course.isShowcase
@@ -10913,7 +11293,7 @@
                 : state.course.isChallenge
                 ? '\u223F New ground, new cups'
                 : shuffleOn
-                ? '\uD83C\uDFB2 Surprise me'
+                ? 'Surprise me'
                 : G3.nextInLine(state.course.id)
                 ? 'Next in line: ' + G3.courseById(G3.nextInLine(state.course.id)).name
                 : 'Next: ' + G3.courseById(G3.nextCourseId(state.course.id)).name;
@@ -11684,12 +12064,12 @@
        picture while the page is up and the phone's time goes to scrolling.
        It is drawn again when the window changes, because resizing the canvas
        clears it. */
-    var heldAt = '';
+    var heldCanvasSize = '';
     function behindRealMap() {
-        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldAt = ''; return false; }
+        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldCanvasSize = ''; return false; }
         var at = [canvas.clientWidth, canvas.clientHeight, canvas.width, canvas.height].join();
-        if (heldAt === at) return true;
-        heldAt = at;
+        if (heldCanvasSize === at) return true;
+        heldCanvasSize = at;
         return false;
     }
 
@@ -11716,7 +12096,7 @@
         if (G3.backdrop && G3.backdrop.hold) G3.backdrop.hold(buildHeld(now));
         // Not on the Hole-in shelf: its picture borrows this context at its own size every frame.
         if (shopPreview && !shopFlat() && $('ball-shop') && $('ball-shop').classList.contains('show')) {
-            shopPreview.tick(dt, !!shopDrag);
+            shopPreview.tick(dt, !!shopDrag || Object.keys(shopTouches).length > 0);
         }
         if (!state || !state.world) return;
         // The replay draws a world of its own and nothing else moves under it.
@@ -11740,6 +12120,7 @@
         if (sim) tickSim(Math.min(0.25, raw));
         if (stuckJob) tickStuckCheck();
         if (pen) tickPenalty(Math.min(0.25, raw));
+        tickOracle(Math.min(0.25, raw));
 
         if (state.phase === 'dropping') {
             state.dropTime += dt;
@@ -11761,7 +12142,8 @@
             var w = state.world, cup = w.hole.cup;
             if (!demo && G3.realHole(w.hole) && cup && !w.inAir) {
                 var radii = Math.hypot(w.ball.x - cup.x, w.ball.z - cup.z) / G3.holeR(w.hole);
-                if (radii < 4) rollDt *= C.REAL_CUP_PACE + (1 - C.REAL_CUP_PACE) * Math.max(0, radii - 1) / 3;
+                var pace = Math.min(1, C.REAL_CUP_PACE / playback(w.hole));
+                if (radii < 4) rollDt *= pace + (1 - pace) * Math.max(0, radii - 1) / 3;
             }
             var fed = simAcc;
             simAcc = Math.min(simAcc + rollDt, 0.25);
@@ -11968,7 +12350,7 @@
     var shopFromMenu = false;
     var shopFromCard = false;
     var shopTab = 'balls';
-    /* The six shelves: the slot each is worn on, its catalog, how to find an
+    /* The seven shelves: the slot each is worn on, its catalog, how to find an
        item in it, what is worn now, and what one and several are called. */
     var SHOP = {
         balls: { slot: 'ball', list: 'BALLS', byId: 'ballById', worn: 'equippedBall', one: 'ball', many: 'balls' },
@@ -11976,7 +12358,8 @@
         bags: { slot: 'bag', list: 'BAG_SKINS', byId: 'bagSkinById', worn: 'equippedBag', one: 'bag', many: 'bags' },
         fits: { slot: 'outfit', list: 'OUTFITS', byId: 'outfitById', worn: 'equippedOutfit', one: 'outfit', many: 'outfits' },
         cele: { slot: 'cele', list: 'CELEBRATIONS', byId: 'celebrationById', worn: 'equippedCele', one: 'celebration', many: 'celebrations' },
-        trails: { slot: 'trail', list: 'TRAILS', byId: 'trailById', worn: 'equippedTrail', one: 'trail', many: 'trails' }
+        trails: { slot: 'trail', list: 'TRAILS', byId: 'trailById', worn: 'equippedTrail', one: 'trail', many: 'trails' },
+        caddies: { slot: 'caddie', list: 'CADDIES', byId: 'caddieById', worn: 'equippedCaddie', one: 'caddie', many: 'caddies' }
     };
     // The item showing on each shelf, by tab; none yet is the one worn.
     var shopAt = {};
@@ -12015,6 +12398,7 @@
             G3.bag.setSkin(bagId === 'bag-stock' ? null : G3.bagSkinById(bagId));
         }
         if (G3.bag && G3.bag.setOutfit && S.equippedOutfit && G3.outfitById) G3.bag.setOutfit(G3.outfitById(S.equippedOutfit(save)));
+        if (G3.bag && G3.bag.setCaddie && S.equippedCaddie) G3.bag.setCaddie(G3.caddieById(S.equippedCaddie(save)).animal);
     }
 
     /* A celebration, drawn flat (celebrate.js moves it): a strip of green
@@ -12221,6 +12605,44 @@
         me.raf = requestAnimationFrame(tick);
     }
 
+    // trails.js → SHAPES, as render.js → TRAIL_FS_MATTER draws them. The colour is already on `ctx`.
+    function drawTrailShape(ctx, shape, x, y, r, rgb) {
+        var i;
+        if (shape === 1) {
+            var film = ctx.createLinearGradient(x, y - r, x, y + r);
+            film.addColorStop(0, 'rgb(' + rgb + ')');
+            film.addColorStop(1, '#ff9ef2');
+            ctx.strokeStyle = film;
+            ctx.lineWidth = Math.max(1, r * 0.13);
+            ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(x - r * 0.38, y - r * 0.42, r * 0.15, 0, Math.PI * 2); ctx.fill();
+        } else if (shape === 2) {
+            var w = r * 0.68;
+            ctx.beginPath(); ctx.arc(x, y - r * 0.22, w, Math.PI, 0);
+            for (i = 0; i <= 12; i++) ctx.lineTo(x + w - w * i / 6, y + r * (0.8 + 0.13 * Math.cos((1 - i / 6) * 9.4)));
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#140f29';
+            [[-0.25, -0.26, 0.11, 0.18], [0.25, -0.26, 0.11, 0.18], [0, 0.14, 0.1, 0.13]].forEach(function (e) {
+                ctx.beginPath(); ctx.ellipse(x + e[0] * r, y + e[1] * r, e[2] * r, e[3] * r, 0, 0, Math.PI * 2); ctx.fill();
+            });
+        } else if (shape === 3) {
+            ctx.fillRect(x - r, y - r, r * 2, r * 2);
+            ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+            ctx.lineWidth = r * 0.2;
+            ctx.strokeRect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
+        } else {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate([0.785, 0, -0.785][shape - 4]);
+            ctx.scale([1, 0.4, 0.6][shape - 4], 1);
+            ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72);
+            if (shape > 4) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72); }
+            ctx.restore();
+        }
+    }
+
     /* A trail, drawn flat (trails.js moves it): a ball chipped across a
        strip of green at dusk, landing and rolling out to the flag, with the
        ribbon behind it in the air and the particles it pours off. The
@@ -12272,6 +12694,7 @@
             } else {
                 ctx.globalAlpha = Math.min(1, p.oa);
                 ctx.fillStyle = 'rgb(' + rgbM + ')';
+                if (p.shape) { drawTrailShape(ctx, p.shape, px, py, r, rgbM); continue; }
                 ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = 'rgba(255,255,255,0.55)';
                 ctx.beginPath(); ctx.arc(px - r * 0.32, py - r * 0.34, r * 0.3, 0, Math.PI * 2); ctx.fill();
@@ -12414,6 +12837,18 @@
         ctx.fillStyle = '#191e26';
         ctx.fillRect(x0 - w * 0.02, top - h * 0.03, x1 - x0 + w * 0.04, h * 0.05);
         ctx.fillRect(x0, bot - h * 0.03, x1 - x0, h * 0.04);
+    }
+
+    // A caddie without WebGL: a head in its colours, and the eyes.
+    function drawCaddieSwatch(canvas, b) {
+        var ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        var w = canvas.width, h = canvas.height;
+        function dot(ink, x, y, r) { ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(w * x, h * y, h * r, 0, Math.PI * 2); ctx.fill(); }
+        ctx.clearRect(0, 0, w, h);
+        dot(b.colors[0], 0.5, 0.55, 0.30);
+        if (!b.animal) return;
+        [0.38, 0.62].forEach(function (x) { dot('#ffffff', x, 0.42, 0.13); dot('#08080a', x, 0.46, 0.07); });
     }
 
     // An outfit without WebGL: shirt, trousers and hat on a stick man.
@@ -12683,6 +13118,7 @@
         if (shopTab === 'clubs') shopPreview.setClub(b, shopClubId);
         else if (shopTab === 'bags') shopPreview.setBag(b);
         else if (shopTab === 'fits') shopPreview.setOutfit(b);
+        else if (shopTab === 'caddies') shopPreview.setCaddie(b.animal);
         else shopPreview.setStyle(b.id);
     }
 
@@ -12703,6 +13139,78 @@
         shiftShop(dir * 130);
         void $('shop-view').offsetWidth;     // the start has to be laid out for the slide to have one
         shiftShop(0, 240);
+    }
+
+    /* Inspect (the owner: "would be nice to have inspect option here where we
+       can run the fun inspect animation as well (where you can spin it around
+       etc)"). The picture fills the panel and is turned by hand; a club opens
+       with its own show from the bag (bag.js → ROUTINES), and taking hold of
+       it ends the show. */
+    var shopLook = false, shopTouches = {};
+    function openShopInspect() {
+        if (!shopPreview || shopFlat()) return;
+        shopLook = true;
+        shopTouches = {};
+        shiftShop(0);
+        $('ball-shop').querySelector('.modal-inner').classList.add('inspecting');
+        $('shop-hands').hidden = false;
+        $('shop-play').hidden = shopTab !== 'clubs';
+        shopPreview.inspect(true);
+        shopPreview.resize();
+        playShopShow();
+        $('shop-look-done').focus({ preventScroll: true });
+    }
+    function playShopShow() {
+        shopPreview.play(function (beat) {
+            if (!A.inspect || !shopLook) return;
+            A.inspect(beat);
+            if (beat === 'twirl') [0.22, 0.44, 0.66].forEach(function (d) { setTimeout(function () { A.inspect('swish'); }, d * 1000); });
+        });
+    }
+    function closeShopInspect() {
+        if (!shopLook) return;
+        shopLook = false;
+        $('ball-shop').querySelector('.modal-inner').classList.remove('inspecting');
+        $('shop-hands').hidden = true;
+        shopPreview.inspect(false);
+        drawShop();
+        $('shop-look').focus({ preventScroll: true });
+    }
+    function shopSpread() {
+        var k = Object.keys(shopTouches), a = shopTouches[k[0]], b = shopTouches[k[1]];
+        return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    }
+    function wireShopInspect(stage) {
+        $('shop-look').addEventListener('click', openShopInspect);
+        $('shop-look-done').addEventListener('click', closeShopInspect);
+        $('shop-play').addEventListener('click', playShopShow);
+        stage.addEventListener('pointerdown', function (e) {
+            if (!shopLook || e.target.closest('button')) return;
+            shopTouches[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+            shopPreview.hold();
+            try { stage.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
+        });
+        stage.addEventListener('pointermove', function (e) {
+            var p = shopLook && shopTouches[e.pointerId];
+            if (!p) return;
+            var was = shopSpread(), dx = e.clientX - p.x, dy = e.clientY - p.y, dt = (e.timeStamp - p.t) / 1000;
+            shopTouches[e.pointerId] = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+            if (was) shopPreview.zoom(shopSpread() / Math.max(1, was));
+            else shopPreview.turn(dx * 0.011, dy * 0.011, dt);
+        });
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+            stage.addEventListener(type, function (e) {
+                var p = shopTouches[e.pointerId];
+                delete shopTouches[e.pointerId];
+                // Held still before it was let go: it stays where it was put.
+                if (p && shopLook && e.timeStamp - p.t > 90) shopPreview.hold();
+            });
+        });
+        stage.addEventListener('wheel', function (e) {
+            if (!shopLook) return;
+            e.preventDefault();
+            shopPreview.zoom(Math.exp(-e.deltaY * 0.0015));
+        }, { passive: false });
     }
 
     function stepShop(dir) {
@@ -12730,6 +13238,7 @@
 
     function closeShop() {
         if (!$('ball-shop') || !$('ball-shop').classList.contains('show')) return;
+        closeShopInspect();
         $('ball-shop').className = 'modal';
         stopCelePreview();
         if (shopFromMenu) {
@@ -12804,6 +13313,7 @@
         var tap = $('shop-tap');
         tap.hidden = !(shopTab === 'clubs' && gear3d);
         tap.textContent = 'Tap for the ' + nextShopClub();
+        $('shop-look').hidden = $('shop-preview-wrap').hidden || !shopPreview;
 
         $('shop-dev-bar').hidden = !dev;
         if (dev) {
@@ -12828,6 +13338,7 @@
             var flatCv = $('shop-club-preview');
             if (shopTab === 'clubs') drawClubSwatch(flatCv, cur);
             else if (shopTab === 'bags') drawBagSwatch(flatCv, cur);
+            else if (shopTab === 'caddies') drawCaddieSwatch(flatCv, cur);
             else drawFitSwatch(flatCv, cur);
         } else if (shopPreview) {
             restoreShopPreview();
@@ -12864,7 +13375,7 @@
         if (mystery) says = eggHave + ' of ' + cur.unlock.need + ' holes';
         else if (on && fits && !C.GOLFER) { does = 'golfer'; says = 'Turn the golfer on to see it'; }
         else if (on) says = '\u2713 In use';
-        else if (owned) { does = 'equip'; says = 'Use this ' + sh.one; }
+        else if (owned) { does = 'equip'; says = cur.id === 'cad-none' ? 'Play without a caddie' : 'Use this ' + sh.one; }
         else if (shopCanBuy(save, cur, avail)) { does = 'buy'; says = 'Buy for \u2605 ' + cur.cost; }
         else if (dev) { does = 'dev'; says = 'Unlock (dev)'; }
         else if (tier.locked) says = '\ud83d\udd12 ' + tier.left + ' more ' + (tier.left === 1 ? sh.one : sh.many) + ' first';
@@ -12998,7 +13509,7 @@
                     else if (trail) { if (G3.trails) drawTrailFrame(cv, G3.trails.peekDemo(b.id)); }
                     else if (shopThumbs[b.id]) cv.getContext('2d').drawImage(shopThumbs[b.id], 0, 0);
                     else {
-                        if (club) drawClubSwatch(cv, b); else if (bagItem) drawBagSwatch(cv, b); else if (b.kind === 'outfit') drawFitSwatch(cv, b); else drawBallSwatch(cv, b);
+                        if (club) drawClubSwatch(cv, b); else if (bagItem) drawBagSwatch(cv, b); else if (b.kind === 'outfit') drawFitSwatch(cv, b); else if (b.kind === 'caddie') drawCaddieSwatch(cv, b); else drawBallSwatch(cv, b);
                         queueShopThumb(b.id, cv);
                     }
                     it.appendChild(cv);
@@ -13253,6 +13764,7 @@
         });
         window.addEventListener('keydown', function (e) {
             if (!$('ball-shop').classList.contains('show')) return;
+            if (shopLook) return;
             if (e.key === 'ArrowLeft') { e.preventDefault(); stepShop(-1); }
             else if (e.key === 'ArrowRight') { e.preventDefault(); stepShop(1); }
         });
@@ -13261,8 +13773,9 @@
            width (or on a flick) the next one along comes in. A press that
            goes nowhere is a tap: the next club, or the effect again. */
         var stage = $('shop-stage');
+        wireShopInspect(stage);
         stage.addEventListener('pointerdown', function (e) {
-            if (e.target.closest('.shop-nav') || (e.pointerType === 'mouse' && e.button)) return;
+            if (shopLook || e.target.closest('button') || (e.pointerType === 'mouse' && e.button)) return;
             shopDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, t: e.timeStamp, moved: false };
             try { stage.setPointerCapture(e.pointerId); } catch (er) { /* a finger already gone */ }
         });
@@ -13282,6 +13795,7 @@
             if (e.type === 'pointerup' && d.moved && (quick || Math.abs(d.dx) > 56)) { stepShop(d.dx < 0 ? 1 : -1); return; }
             if (d.moved || e.type !== 'pointerup') { shiftShop(0, 180); return; }
             if (shopTab === 'clubs') { shopClubId = nextShopClub(); drawShop(); }
+            else if (shopTab === 'caddies' && shopPreview) shopPreview.poke();
             else if (celeLoop) { stopCelePreview(); drawShop(); }
         };
         stage.addEventListener('pointerup', endDrag);
@@ -13423,7 +13937,7 @@
         });
         window.addEventListener('resize', function () {
             R.resize();
-            heldAt = '';
+            heldCanvasSize = '';
             syncCompact();
             measurePickerBand();
             if (state) drawPowerTicks(state.club);
@@ -13509,6 +14023,7 @@
         $('btn-map').addEventListener('click', function () { toggleMap(); });
         $('btn-map-quick').addEventListener('click', function () { toggleMap(true); });
         $('btn-view').addEventListener('click', pressCamera);
+        $('map-done').addEventListener('click', function () { this.blur(); toggleMap(false); });
         $('btn-swing').addEventListener('click', shoot);
         buildStylePad();
         buildTune();
@@ -13638,6 +14153,8 @@
         $('zoom-track').addEventListener('keydown', onZoomKey);
         $('btn-view-lock').addEventListener('click', toggleLock);
         $('view-toggle').addEventListener('click', toggleViewCtl);
+        // A press on it with the panel up, and the focus back on what opened it.
+        $('btn-view-close').addEventListener('click', function () { toggleViewCtl(); $('view-toggle').focus({ preventScroll: true }); });
         // Naming the club and changing it are the same button: the pill opens
         // the picker, which is where the choice already lives.
         wireInspect();
@@ -14071,10 +14588,9 @@
         raf = requestAnimationFrame(loop);
     }
 
-    /* Warm unbuilt lazy courses in the background during quiet idle moments
-       (between shots, after the first frame is live) so switching courses or
-       scrolling the picker rarely pays a first-access build pause. Never runs
-       while a shot is moving, a flyover is running, or a finger is down. */
+    /* Warm lazy courses between shots. A whole course build can outlast
+       an idle period. Recheck the picker and input when the callback runs,
+       even if the browser dispatched it because its timeout expired. */
     var idlePreloadTimer = 0;
     function pickNextPreload() {
         if (!G3.courseBuilt || !G3.COURSES) return null;
@@ -14108,7 +14624,7 @@
                 idlePreloadTimer = 0;
                 var run = function () {
                     if (!booted || !state) return;
-                    if (buildHeld(performance.now()) || R.flying() || curtain.up ||
+                    if (shown('menu') || buildHeld(performance.now()) || R.flying() || curtain.up ||
                         state.phase !== 'aim' || (G3.backdrop && G3.backdrop.building)) {
                         schedule(2500);
                         return;
@@ -14128,8 +14644,8 @@
         schedule(2200);
     }
 
-    // The optional world module follows the classic deferred scripts.
-    // Wait for it even though readyState is already "interactive".
+    // The classic scripts and loader counters are ready at DOMContentLoaded.
+    // Optional live worlds can arrive independently (render.js → g3-backdrop).
     document.addEventListener('DOMContentLoaded', function () {
         boot().catch(function (error) {
             console.error('Rift Golf: startup failed', error);

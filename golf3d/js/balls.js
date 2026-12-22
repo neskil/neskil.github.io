@@ -68,7 +68,7 @@ window.G3 = window.G3 || {};
         'bag-leopard': 6, 'bag-zebra': 7, 'bag-croc': 8, 'bag-carbon': 10, 'cele-confetti': 1,
         'cele-bubbles': 2, 'cele-geyser': 2, 'cele-jackpot': 3, 'cele-shockwave': 3, 'cele-fireworks': 4,
         'cele-thunder': 4, 'cele-ember': 5, 'cele-meteors': 6, 'cele-supernova': 7, 'cele-singularity': 8,
-        'trail-stardust': 1, 'trail-smoke': 2, 'trail-rainbow': 2, 'trail-slime': 3, 'trail-frost': 3,
+        'trail-stardust': 1, 'trail-smoke': 2, 'trail-rainbow': 2, 'trail-slime': 3,
         'trail-helix': 4, 'trail-fire': 4, 'trail-lightning': 6, 'fit-breton': 1, 'fit-holiday': 2,
         'fit-rain': 3, 'fit-plus': 4, 'fit-tomte': 5, 'fit-loud': 6, 'fit-viking': 8,
         'fit-gala': 10, 'fit-king': 12, 'coral-matte': 3, 'tour-divide': 5, 'bag-argyle': 4
@@ -244,19 +244,6 @@ window.G3 = window.G3 || {};
             mode: 'cricket',
             colors: ['#9e1a1c', '#f1ead8', '#5a0c0e'],
             swatch: { type: 'plain', base: '#9e1a1c' }
-        },
-        {
-            id: 'fried-egg',
-            name: 'Fried Egg',
-            cost: 6, tier: 2, extra: true,
-            category: 'pattern',
-            badge: 'Breakfast',
-            inspired: 'The worst lie in the bunker',
-            blurb: 'Sunny side up, crisp round the edge, a little pepper. The only fried egg you will ever want to see on a golf course.',
-            mode: 'egg',
-            pose: [0.25, 0],
-            colors: ['#fbf8ee', '#ffb91c', '#a8642a'],
-            swatch: { type: 'plain', base: '#fbf8ee' }
         },
         {
             id: 'triple-track',
@@ -879,13 +866,13 @@ window.G3 = window.G3 || {};
         },
         {
             id: 'trail-rainbow', kind: 'trail', name: 'Double Rainbow', cost: 5, tier: 2, badge: 'Colourful',
-            blurb: 'A streak that runs through the whole spectrum from head to tail, throwing coloured sparks off it.',
+            blurb: 'Five stripes, red to blue, painted across the sky side by side. No pot of gold, but there is a cup.',
             colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
         },
         {
-            id: 'trail-blossom', kind: 'trail', name: 'Cherry Blossom', cost: 5, tier: 2, extra: true, badge: 'Spring',
-            blurb: 'A pink streak that sheds petals: they flutter down behind the ball and settle on the grass where it rolled.',
-            colors: ['#ffb3cf', '#ff7fae', '#fff0f5']
+            id: 'trail-bubbles', kind: 'trail', name: 'Bubble Bath', cost: 7, tier: 3, extra: true, badge: 'Soapy',
+            blurb: 'Somebody washed the ball and did not rinse it. Soap bubbles, big and small, wobble up behind it and pop.',
+            colors: ['#b8f2ff', '#ffb8ee', '#ffffff']
         },
         {
             id: 'trail-slime', kind: 'trail', name: 'Slime', cost: 7, tier: 3, badge: 'Gooey',
@@ -893,14 +880,14 @@ window.G3 = window.G3 || {};
             colors: ['#7dff4a', '#2f9a18']
         },
         {
-            id: 'trail-frost', kind: 'trail', name: 'Frost', cost: 8, tier: 3, badge: 'Icy',
-            blurb: 'An icy blue streak, a breath of cold mist and snowflakes left drifting down behind the ball.',
-            colors: ['#9fe2ff', '#ffffff']
+            id: 'trail-party', kind: 'trail', name: 'Party Popper', cost: 9, tier: 3, extra: true, badge: 'Birthday',
+            blurb: 'Paper confetti in every colour, fired out of the back of the ball and left all over the fairway. The greenkeeper has been told.',
+            colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
         },
         {
-            id: 'trail-party', kind: 'trail', name: 'Party Popper', cost: 9, tier: 3, extra: true, badge: 'Birthday',
-            blurb: 'Confetti in every colour, fired out of the back of the ball and left all over the fairway. The greenkeeper has been told.',
-            colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
+            id: 'trail-arcade', kind: 'trail', name: 'Insert Coin', cost: 10, tier: 4, extra: true, badge: '8-Bit',
+            blurb: 'The ball falls out of 1984: fat square pixels in five colours, stepping down to the grass one row at a time.',
+            colors: ['#ff4059', '#ffd133', '#4cf273', '#40b3ff']
         },
         {
             id: 'trail-helix', kind: 'trail', name: 'Helix', cost: 11, tier: 4, badge: 'Neon',
@@ -908,14 +895,14 @@ window.G3 = window.G3 || {};
             colors: ['#33e6ff', '#ff3fd8']
         },
         {
-            id: 'trail-fireflies', kind: 'trail', name: 'Fireflies', cost: 12, tier: 4, extra: true, badge: 'Midsummer',
-            blurb: 'A swarm of them wakes up behind the ball, glowing and drifting, and hangs over the grass long after it has gone.',
-            colors: ['#d8ff5a', '#7bd12a']
-        },
-        {
             id: 'trail-fire', kind: 'trail', name: 'Afterburner', cost: 14, tier: 4, badge: 'Blazing',
             blurb: 'The ball is on fire: white-hot at the core, flames licking off orange and red, embers flying and dark smoke behind.',
             colors: ['#ffe28a', '#ff7a1a', '#c8200e']
+        },
+        {
+            id: 'trail-haunted', kind: 'trail', name: 'Haunted', cost: 18, tier: 5, extra: true, badge: 'Boo',
+            blurb: 'Every ball you ever lost is following this one. Small ghosts climb out of it and drift off, looking surprised.',
+            colors: ['#f5f7ff', '#8f7bd0', '#2a2440']
         },
         {
             id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 22, tier: 5, badge: 'Portal Hopper', lock: 'tour',
@@ -1011,6 +998,46 @@ window.G3 = window.G3 || {};
         }
     ];
 
+    /* Caddies: the seventh shelf (the owner: "Caddie companion. Make it
+       expensive to buy and default is to have none. Make it have googley eyes
+       also."), an animal that sits by the bag and reacts to every shot
+       (critter.js; `animal` is which, an old shoe and an oracle among them). Luxuries: each costs more than
+       anything on the other shelves, there is no ladder up to them (all are
+       Legend, with nothing below to own first) and no achievement in the way.
+       Equipped on `save.caddie`. */
+    var CADDIES = [
+        {
+            id: 'cad-none', kind: 'caddie', name: 'Nobody', cost: 0, tier: 1, badge: 'Classic',
+            blurb: 'Just you and the bag. Nobody to carry it, and nobody to see what happened on the last hole.',
+            colors: ['#5d6b4a']
+        },
+        {
+            id: 'cad-frog', kind: 'caddie', name: 'Ripple the Frog', animal: 'frog', cost: 40, tier: 5, badge: 'Water hazard',
+            blurb: 'Grew up in a water hazard and is thrilled every time you visit. Catches flies while you think.',
+            colors: ['#6fb53a', '#e4eeb0', '#f6a5c4']
+        },
+        {
+            id: 'cad-shoe', kind: 'caddie', name: 'Mulligan the Old Shoe', animal: 'shoe', cost: 45, tier: 5, badge: 'Lost property',
+            blurb: 'Left in a locker in 1974 and still waiting for the other one. Tap-dances when you play well. Nails for teeth.',
+            colors: ['#e9e0ca', '#7a4526', '#d8433f']
+        },
+        {
+            id: 'cad-hedgehog', kind: 'caddie', name: 'Divot the Hedgehog', animal: 'hedgehog', cost: 50, tier: 5, badge: 'Rough',
+            blurb: 'Your biggest fan. Cannot bear to look when it goes wrong, and rolls up until it is over.',
+            colors: ['#6d4b33', '#f6e3c6', '#e8432e']
+        },
+        {
+            id: 'cad-goose', kind: 'caddie', name: 'Fore the Goose', animal: 'goose', cost: 65, tier: 5, badge: 'Fairway',
+            blurb: 'Has lived on golf courses all its life and has seen better. Honks when impressed. Mostly stares.',
+            colors: ['#7a6552', '#1b1b1f', '#b93240']
+        },
+        {
+            id: 'cad-oracle', kind: 'caddie', name: 'The Oracle of Balls', animal: 'oracle', cost: 80, tier: 5, badge: 'Beyond',
+            blurb: 'Sees how your shot will end before you hit it, and tells you. Is usually mistaken. Has never once admitted it.',
+            colors: ['#f3f1ea', '#4a2f7d', '#e2b545']
+        }
+    ];
+
     var BY_ID = {};
     for (var i = 0; i < BALLS.length; i++) BY_ID[BALLS[i].id] = BALLS[i];
 
@@ -1048,6 +1075,12 @@ window.G3 = window.G3 || {};
         return (id && FIT_BY_ID[id]) ? FIT_BY_ID[id] : OUTFITS[0];
     }
 
+    var CADDIE_BY_ID = {};
+    for (i = 0; i < CADDIES.length; i++) CADDIE_BY_ID[CADDIES[i].id] = CADDIES[i];
+    function caddieById(id) {
+        return (id && CADDIE_BY_ID[id]) ? CADDIE_BY_ID[id] : CADDIES[0];
+    }
+
     G3.BALLS = BALLS;
     G3.ballById = ballById;
     G3.CLUB_FINISHES = CLUB_FINISHES;
@@ -1061,7 +1094,9 @@ window.G3 = window.G3 || {};
     G3.trailById = trailById;
     G3.OUTFITS = OUTFITS;
     G3.outfitById = outfitById;
-    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS);
+    G3.CADDIES = CADDIES;
+    G3.caddieById = caddieById;
+    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS, CADDIES);
     G3.SHOP_WAS = WAS;
     G3.SHOP_LOCKS = LOCKS;
     G3.SHOP_TIERS = TIERS;

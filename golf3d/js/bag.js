@@ -1256,11 +1256,11 @@
        stand-in for it (see STUB below) is cut from the same cone rather than
        drawn as a uniform rod: its cut end takes whatever radius the full
        shaft would have had at that height. */
-    function taperedShaft(len, height) {
+    function taperedShaft(len, height, sides) {
         height = Math.min(height, len);
         var rTop = 0.0055, rBottom = 0.0085;
         var rCut = rBottom + (rTop - rBottom) * ((len - height) / len);
-        return new THREE.CylinderGeometry(rTop, rCut, height, 10);
+        return new THREE.CylinderGeometry(rTop, rCut, height, sides || 10);
     }
 
     /* How much shaft shows near the head once the picker has wrapped into a
@@ -1279,7 +1279,7 @@
         var g = new THREE.Group();
         var len = _show ? _show.len : _forBall ? ballShaft(club.id, _forBall === 'man') : (LENGTHS[club.id] || 0.95);
 
-        var fullGeo = taperedShaft(len, len);
+        var fullGeo = taperedShaft(len, len, _show ? 28 : 10);
         var stubLen = Math.min(len, STUB);
         var stubGeo = taperedShaft(len, stubLen);
         var shaft = new THREE.Mesh(fullGeo, M.steel);
@@ -1321,7 +1321,7 @@
         var seat = len - 0.004 + HOSEL_SEAT, fl = 0.021;
         var ferrule = new THREE.Mesh(new THREE.LatheGeometry([
             [0.0059, 0], [0.0061, 0.005], [0.0061 + (neck - 0.0061) * 0.55, 0.013],
-            [neck, 0.019], [neck, fl]
+            [neck - 0.0005, 0.019], [neck - 0.0005, fl]
         ].map(function (q) { return new THREE.Vector2(q[0], q[1]); }), 24), M.ferrule);
         ferrule.position.y = seat - fl + 0.0005;
         g.add(ferrule);
@@ -1464,11 +1464,12 @@
     /* An outline drawn on the face — x heel to toe, y topline down to the
        sole — pushed back into the head from `front`. The bevel grows the
        outline by its own size, so the solid starts at `front` exactly and
-       ends `depth + 2 * bevel` behind it. */
-    function backward(shape, depth, bevel, front) {
+       ends `depth + 2 * bevel` behind it. `plain` is for a part a few
+       millimetres across, seen from two metres. */
+    function backward(shape, depth, bevel, front, plain) {
         var geo = new THREE.ExtrudeGeometry(shape, {
-            depth: depth, curveSegments: 14, bevelEnabled: bevel > 0,
-            bevelSegments: 3, bevelSize: bevel, bevelThickness: bevel
+            depth: depth, curveSegments: plain ? 3 : 14, bevelEnabled: bevel > 0,
+            bevelSegments: plain ? 1 : 3, bevelSize: bevel, bevelThickness: bevel
         });
         geo.rotateY(-Math.PI / 2);           // extrusion runs to -x, outline x to +z
         geo.translate(front - bevel, 0, 0);
@@ -2147,7 +2148,7 @@
             [0, 0], [0.0083, 0], [0.0081, 0.026], [0, 0.026]
         ]));
         a.add(turned(M.white, base.clone().addScaledVector(d, 0.056 * sy + 0.0185), d, [
-            [0.00815, 0], [0.00815, 0.0016]
+            [0.0084, 0], [0.0084, 0.0016]
         ]));
         return { top: base.clone().addScaledVector(d, 0.056 * sy + 0.026), lie: lie, r: 0.0081 };
     }
@@ -2167,9 +2168,9 @@
         iron9:   { len: 0.076, heel: 0.035, toe: 0.053, neck: 0.038, sole: 0.021, cavity: true, lie: 63 },
         pitch:   { len: 0.075, heel: 0.036, toe: 0.054, neck: 0.040, sole: 0.022, cavity: true, lie: 63.5 },
         chipper: { len: 0.075, heel: 0.036, toe: 0.054, neck: 0.040, sole: 0.022, cavity: true, lie: 63.5 },
-        wedge:   { len: 0.080, heel: 0.035, toe: 0.059, neck: 0.044, sole: 0.026, drop: true, bounce: 0.14, lie: 64 },
-        lob:     { len: 0.079, heel: 0.035, toe: 0.060, neck: 0.045, sole: 0.023, drop: true, bounce: 0.08, lie: 64 },
-        checker: { len: 0.078, heel: 0.035, toe: 0.056, neck: 0.042, sole: 0.024, drop: true, bounce: 0.08, lie: 64 }
+        wedge:   { len: 0.080, heel: 0.029, toe: 0.059, neck: 0.044, sole: 0.026, drop: true, bounce: 0.14, lie: 64 },
+        lob:     { len: 0.079, heel: 0.029, toe: 0.060, neck: 0.045, sole: 0.023, drop: true, bounce: 0.08, lie: 64 },
+        checker: { len: 0.078, heel: 0.031, toe: 0.056, neck: 0.042, sole: 0.024, drop: true, bounce: 0.08, lie: 64 }
     };
 
     function bladeOutline(p, S) {
@@ -2187,141 +2188,245 @@
         ], [0.004, 0.016, 0.014, 0.010, 0.007, 0.004]);
     }
 
-    /* The blade is drawn as it always was — on the face, standing on its
-       sole at y = S in the bag's old frame — into a group of its own, and
-       then turned over into the address frame and leaned back by its loft
-       about the leading edge. Only the sole and the hosel are drawn in the
-       address frame itself, because those are the two parts that must *not*
-       lean with the face. */
-    function buildIron(a, M, club) {
-        var p = IRONS[club.id] || IRONS.iron;
-        var S = p.neck + p.heel;            // where the sole is
-        var FACE = 0.0032, B = 0.0009;
-        var g = new THREE.Group();
+    /* An iron's steel is one skin: the hosel, the heel it bends round into, the
+       blade, its back and its sole, swept from the top of the hosel to the tip
+       of the toe as a ring of points a station at a time. It used to be a
+       plate, a rim, a bar for the sole and a tube for the hosel pushed into
+       each other, and at the foot they did not meet: the bar stood out in
+       front of the face as a shelf (the owner: "the lower part is a bit
+       bad"). One skin has no joints to get wrong, and at IRON_COARSE it is a
+       quarter of the triangles the parts were ("way to many polygons …
+       please be efficient"). The shop's close-up asks for IRON_FINE.
 
-        var outline = bladeOutline(p, S);
-        g.add(new THREE.Mesh(backward(outline, FACE - 2 * B, B, 0), M.head));
+       Everything is in the address frame. A ring starts at the leading edge
+       and goes up the face, over the topline, down the back and forward along
+       the sole. */
+    var IRON_FINE = { blade: 34, heel: 9, neck: 3 }, IRON_COARSE = { blade: 13, heel: 4, neck: 1 };
+    var IRON_TOP = 0.0056;          // the topline's thickness
+    var IRON_FLOOR = 0.0034;        // the face's own, in the bottom of a cavity
+    var IRON_MUSCLE = 0.0030;       // how much more a wedge's muscle has
 
+    // How high the blade starts and ends `z` along it from the heel, measured up the face.
+    function bladeSpan(p, S) {
+        var pts = bladeOutline(p, S).getPoints(10);
+        function at(z) {
+            var lo = Infinity, hi = -Infinity;
+            for (var i = 0; i < pts.length; i++) {
+                var u = pts[i], v = pts[(i + 1) % pts.length];
+                if ((u.x - z) * (v.x - z) > 0 || u.x === v.x) continue;
+                var y = S - (u.y + (v.y - u.y) * (z - u.x) / (v.x - u.x));
+                lo = Math.min(lo, y); hi = Math.max(hi, y);
+            }
+            return [lo, hi];
+        }
+        // The heel's own corners belong to the hosel: carried straight on instead.
+        var h0 = at(0.014)[1], slope = (at(0.024)[1] - h0) / 0.010;
+        function span(z) { return z < 0.014 ? [0, h0 + slope * (z - 0.014)] : at(z); }
+        span.tip = pts.reduce(function (m, v) { return Math.max(m, v.x); }, 0);
+        return span;
+    }
+
+    // The back of the blade at `z`: how deep it is, and where the sole's bar meets it.
+    function ironBack(p, L, z, s0) {
+        var c = Math.cos(L), sn = Math.max(0.02, Math.sin(L));
+        var hollow = p.cavity ? smooth01((z - 0.0115) / 0.0028) * smooth01((p.len - 0.0080 - z) / 0.0028) : 0;
+        var n = p.cavity ? IRON_TOP + (IRON_FLOOR - IRON_TOP) * hollow : IRON_TOP + IRON_MUSCLE;
+        var bar = 0.0105;
+        return { n: n, hollow: hollow,
+            s: Math.min((p.sole - 0.0012 - n * c) / sn, (bar + n * sn) / c) + s0 };
+    }
+
+    function ironRing(p, L, z, span, depth) {
+        var c = Math.cos(L), sn = Math.sin(L);
+        var s0 = span[0], s1 = span[1], h = s1 - s0;
+        var g = Math.min(1, h / 0.024), T = IRON_TOP * depth;
+        var k = ironBack(p, L, z, s0), n = T + (k.n - IRON_TOP) * depth * smooth01(g), i;
+        // `s` up the face from the leading edge, `d` back into the head.
+        function F(s, d) { d += (IRON_TOP - T) / 2; return [-s * sn - d * c, s * c - d * sn]; }
+        var out = [];
+        for (i = 0; i < 4; i++) out.push(F(s0 + 0.0012 * g + (h - 0.0024 * g) * i / 3, 0));
+        out.push(F(s1 - 0.0002 * g, 0.0006 * depth), F(s1, T * 0.5), F(s1 - 0.0003 * g, T - 0.0006 * depth));
+        var sB = Math.min(k.s, s0 + h * 0.62), back;
         if (p.cavity) {
-            /* The perimeter: the blade's own outline with the cavity cut out
-               of it, standing proud of the back of the face — a thick
-               topline, a heavy toe and the weight low and wide. */
-            var rim = bladeOutline(p, S);
-            rim.holes.push(roundPoly([
-                [0.011, S - p.heel + 0.0065], [p.len - 0.021, S - p.toe + 0.0075],
-                [p.len - 0.0085, S - p.toe + 0.022], [p.len - 0.017, S - 0.0135],
-                [0.012, S - 0.011]
-            ], [0.004, 0.011, 0.010, 0.006, 0.005], new THREE.Path()));
-            g.add(new THREE.Mesh(backward(rim, 0.0042, 0.0011, -FACE + 0.0004), M.head));
+            var sA = s1 - 0.0058 * g;
+            back = [[s1 - 0.0016 * g, T], [sA, T], [sA - 0.0012 * g, n + (T - n) * 0.12], [sA - 0.0026 * g, n],
+                    [(sA + sB) / 2, n], [sB + 0.0022 * g, n], [sB, n + (T - n) * 0.25]];
+        } else {
+            var up = Math.min(s1 - 0.004 * g, sB + 0.016 * g);
+            back = [[s1 - 0.0016 * g, T], [(s1 + up) / 2, T + 0.0002 * g], [up, T + (n - T) * 0.12],
+                    [up + (sB - up) * 0.25, T + (n - T) * 0.62], [up + (sB - up) * 0.48, n], [up + (sB - up) * 0.75, n], [sB, n]];
+        }
+        back.forEach(function (q) { out.push(F(q[0], q[1])); });
 
+        /* The sole, on the ground rather than on the face: from the back of
+           the bar down to the trailing edge and forward over its camber to
+           the leading edge, which a wedge carries clear by its bounce. Past
+           the turn of the toe it draws in under the blade and is gone. */
+        var toe = 1 - smooth01((g - 0.3) / 0.7), y0 = s0 * c, x0 = -s0 * sn;
+        var w = -(p.sole * (1 - 0.25 * smooth01((z - p.len * 0.6) / (p.len * 0.4))));
+        w = Math.min(w, F(sB, n)[0]);
+        var hb = Math.max(0.0012, F(sB, n)[1] - y0 - 0.0008) * (1 - 0.5 * toe);
+        var lead = (p.bounce || 0.03) * p.sole * g, x1 = x0 - 0.0010 * g;
+        out.push([w + 0.0012 * g, y0 + hb], [w, y0 + hb * 0.72], [w, y0 + hb * 0.36],
+                 [w + (x1 - w) * 0.10, y0 + hb * 0.06], [w + (x1 - w) * 0.42, y0],
+                 [w + (x1 - w) * 0.78, y0 + lead * 0.55], [x1, y0 + lead + 0.0002],
+                 [x0 - 0.0002 * g, y0 + lead * 0.6 + 0.0007 * g]);
+        for (i = 14; i < 22; i++) {
+            var u = (i - 13.5) / 8, e = F(s0 + 0.0012 * g * Math.abs(2 * u - 1), T * (1 - u));
+            out[i] = [out[i][0] + (e[0] - out[i][0]) * toe, out[i][1] + (e[1] - out[i][1]) * toe];
+        }
+        return out;
+    }
+
+    function ironShell(p, L, lie, top, neck, q) {
+        var S = p.neck + p.heel, spanAt = bladeSpan(p, S);
+        var c = Math.cos(L), s = Math.sin(L);
+        var rings = [], i, j;
+
+        /* The bend: a fan of rings round a line in the crook between hosel and
+           topline, `rf` off both. A ring is held as (x, how far from that
+           line), which is what the hosel's circle and the blade's section are
+           both written in, so one melts into the other as the fan turns. */
+        var rf = p.drop ? 0.0075 : 0.0055, R = 0.0076;
+        var first = 0, heel = ironRing(p, L, first, spanAt(first), 1);
+        var yP = rf + heel.reduce(function (m, v) { return Math.max(m, v[1]); }, 0);
+        var Ay = yP - Math.cos(lie) * (rf + R);
+        var Az = top.z + (Ay - top.y) / Math.tan(lie);
+        var zP = Az - Math.sin(lie) * (rf + R);
+        var N = heel.length, d = shaftDir(lie);
+        // Where each point of a ring goes on the hosel's circle, leading edge first. Turned by the
+        // loft, so the face runs up into the front of the hosel without a twist.
+        var ang = heel.map(function (v, k) {
+            return L + (k < 4 ? -0.65 + 1.3 * k / 3 : k < 7 ? 0.65 + 0.35 * (k - 3)
+                : k < 14 ? 1.7 + 0.27 * (k - 6) : 3.59 + 0.227 * (k - 13));
+        });
+        function circle(r, k) { return [top.x + r * Math.cos(ang[k]), r * Math.sin(ang[k])]; }
+
+        // The top of the hosel, turned in under the ferrule, and down to the bend.
+        var A = v3(top.x, Ay, Az), run = top.clone().sub(A).dot(d);
+        var U = v3(0, Math.cos(lie), -Math.sin(lie));
+        function neckRing(along, r) {
+            return heel.map(function (v, k) {
+                var o = circle(r, k);
+                return v3(o[0], A.y + d.y * along + U.y * o[1], A.z + d.z * along + U.z * o[1]);
+            });
+        }
+        rings.push(neckRing(run, neck * 0.78), neckRing(run, neck - 0.0002), neckRing(run - 0.0004, neck));
+        for (i = 1; i < q.neck; i++) rings.push(neckRing(run * (1 - i / q.neck), neck + (R - neck) * i / q.neck));
+        for (i = 0; i <= q.heel; i++) {
+            var f = 1 - i / q.heel, th = lie * f, e = 1 - Math.pow(1 - f, 2.1);
+            e = e + (smooth01(f) - e) * 0.35;
+            rings.push(heel.map(function (v, k) {
+                var o = circle(R, k);
+                var x = v[0] + (o[0] - v[0]) * (e + smooth01(f)) / 2, r = (yP - v[1]) + (rf + R - o[1] - (yP - v[1])) * e;
+                return v3(x, Math.max(0, yP - Math.cos(th) * r), zP + Math.sin(th) * r);
+            }));
+        }
+
+        /* Along the blade, crowded where it changes: the walls of the cavity
+           and the turn of the toe. */
+        var z0 = -zP, len = spanAt.tip, tip = len - 0.00002, zs = [];
+        var at = p.cavity ? [0.0102, 0.0118, 0.0142, 0.024, p.len * 0.5, len - 0.022, len - 0.015, len - 0.0110, len - 0.0080, len - 0.0052, len - 0.0028, len - 0.0010, tip]
+            : [0.012, 0.020, p.len * 0.38, p.len * 0.52, p.len * 0.64, len - 0.022, len - 0.016, len - 0.0110, len - 0.0072, len - 0.0044, len - 0.0024, len - 0.0009, tip];
+        at = at.filter(function (z) { return z > z0 + 0.0008; });
+        for (i = 0; i < q.blade; i++) {
+            var u = (i + 1) / q.blade * at.length - 1, lo = Math.floor(u), prev = lo < 0 ? z0 : at[lo];
+            zs.push(prev + ((at[lo + 1] === undefined ? tip : at[lo + 1]) - prev) * (u - lo));
+        }
+        zs.forEach(function (z) {
+            // The edge at the toe is round front to back as well.
+            var m = 1 - Math.min(1, (len - z) / 0.0036), depth = 0.25 + 0.75 * Math.sqrt(1 - m * m);
+            rings.push(ironRing(p, L, z, spanAt(z), depth).map(function (v) { return v3(v[0], Math.max(0, v[1]), -z); }));
+        });
+
+        var pos = [], uv = [], idx = [];
+        rings.forEach(function (ring) {
+            ring.forEach(function (v) { pos.push(v.x, v.y, v.z); uv.push(-v.z, v.y); });
+        });
+        for (i = 0; i < rings.length - 1; i++) {
+            for (j = 0; j < N; j++) {
+                var a0 = i * N + j, a1 = i * N + (j + 1) % N, b0 = a0 + N, b1 = a1 + N;
+                idx.push(a0, b0, a1, a1, b0, b1);
+            }
+        }
+        // The tip of the toe, shut with a point in the middle of its last ring.
+        var last = rings[rings.length - 1], mid = v3(0, 0, 0), li = (rings.length - 1) * N;
+        last.forEach(function (v) { mid.addScaledVector(v, 1 / N); });
+        pos.push(mid.x, mid.y, mid.z - 0.0001); uv.push(-mid.z, mid.y);
+        for (j = 0; j < N; j++) idx.push(li + j, rings.length * N, li + (j + 1) % N);
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        geo.userData.heel = z0;       // where the blade starts and the bend is over
+        return geo;
+    }
+
+    /* The skin, and on it the three things that are not steel: the grooves on
+       the face, and the medallion in the cavity or the stripe on the muscle.
+       Those are drawn on the face, standing on its sole at y = S in the bag's
+       old frame, then turned over into the address frame and leaned back by
+       the loft about the leading edge, as the skin is. */
+    function buildIron(a, M, club) {
+        var p = IRONS[club.id] || IRONS.iron, L = club.loft || 0;
+        var S = p.neck + p.heel;            // where the sole is
+        var lie = p.lie * Math.PI / 180, neck = 0.0068;
+        /* The hosel's front stands a few millimetres ahead of the leading
+           edge: offset, which every iron has and which is half of what makes
+           one look like an iron rather than a hatchet. It rises at the club's
+           lie and does not lean with the face. */
+        var top = v3(-0.004, 0.0085, -0.003).addScaledVector(shaftDir(lie), 0.056);
+        var skin = ironShell(p, L, lie, top, neck, _show ? IRON_FINE : IRON_COARSE);
+        a.add(new THREE.Mesh(skin, M.head));
+
+        var g = new THREE.Group();
+        if (p.cavity) {
             /* The medallion, after PXG: a dark plate with the club's colour
                standing on it, in the bottom of the cavity where the eye goes
                first. It is what tells a 7 iron from a pitch from behind. */
-            var zc = p.len * 0.47, yc = S - 0.0185;
-            var slope = (p.toe - p.heel) / p.len;
+            var zc = p.len * 0.47, slope = (p.toe - p.heel) / p.len;
+            var low = ironBack(p, L, zc, 0).s, high = bladeSpan(p, S)(zc)[1] - 0.0084;
+            var yc = S - (low + high) / 2 - 0.0006, tall = Math.min(0.0062, (high - low) / 2 - 0.0012);
             function plate(w, h) {
                 return roundPoly([
                     [zc - w, yc - h + slope * w], [zc + w, yc - h - slope * w],
                     [zc + w, yc + h - slope * w * 0.4], [zc - w, yc + h + slope * w * 0.4]
                 ], Math.min(h, 0.003));
             }
-            g.add(new THREE.Mesh(backward(plate(0.019, 0.0062), 0.0008, 0.0006, -FACE + 0.0003), M.insert));
-            g.add(new THREE.Mesh(backward(plate(0.0145, 0.0034), 0.0010, 0.0005, -FACE - 0.0008), M.paint));
+            g.add(new THREE.Mesh(backward(plate(0.019, tall), 0.0006, 0.0004, -IRON_FLOOR + 0.0003, !_show), M.insert));
+            g.add(new THREE.Mesh(backward(plate(0.0145, tall * 0.55), 0.0006, 0.0003, -IRON_FLOOR - 0.0008, !_show), M.paint));
         } else {
-            /* A muscle: the lower half of the back thickened, smooth, with a
-               stripe of the club's colour across it. */
-            var muscle = roundPoly([
-                [0.008, S - p.heel * 0.62], [p.len - 0.022, S - p.toe * 0.50],
-                [p.len - 0.0095, S - p.toe * 0.28], [p.len - 0.016, S - 0.003],
-                [0.008, S - 0.0025]
-            ], [0.004, 0.016, 0.012, 0.006, 0.004]);
-            g.add(new THREE.Mesh(backward(muscle, 0.0032, 0.0018, -FACE + 0.0004), M.head));
-            var zs = p.len * 0.52, ys = S - p.toe * 0.30;
+            // The stripe across a wedge's muscle, in the club's colour.
+            var zs = p.len * 0.50, ys = S - (ironBack(p, L, zs, 0).s + 0.0052);
             var stripe = roundPoly([
-                [zs - 0.016, ys - 0.0018], [zs + 0.016, ys - 0.0034],
-                [zs + 0.016, ys + 0.0006], [zs - 0.016, ys + 0.0022]
-            ], 0.0016);
-            g.add(new THREE.Mesh(backward(stripe, 0.0006, 0.0004, -FACE - 0.0067), M.paint));
+                [zs - 0.016, ys - 0.0012], [zs + 0.016, ys - 0.0012],
+                [zs + 0.016, ys + 0.0012], [zs - 0.016, ys + 0.0012]
+            ], 0.0011);
+            g.add(new THREE.Mesh(backward(stripe, 0.0004, 0.0003, -IRON_TOP - IRON_MUSCLE + 0.0004, !_show), M.paint));
         }
 
-        // The grooves, on a plate cut to the face's own outline.
+        // The grooves, on a plate cut to the face's own outline and drawn in
+        // from the heel to where the face is flat.
         var plateGeo = facePlate(bladeOutline(p, S), p.drop ? 0.88 : 0.84);
+        plateGeo.computeBoundingBox();
+        var px0 = plateGeo.boundingBox.min.x, px1 = plateGeo.boundingBox.max.x, from = Math.max(px0, skin.userData.heel + 0.0012);
+        plateGeo.translate(-px1, 0, 0);
+        plateGeo.scale((px1 - from) / (px1 - px0), 1, 1);
+        plateGeo.translate(px1, 0, 0);
         plateGeo.rotateY(-Math.PI / 2);
-        plateGeo.translate(0.0004, 0, 0);
+        plateGeo.translate(0.0003, 0, 0);
         g.add(new THREE.Mesh(plateGeo, M.grooves));
 
-        // Turned over into the address frame and lofted about the leading edge.
         var flip = new THREE.Group();
         flip.rotation.x = Math.PI;
         flip.position.y = S;
         flip.add(g);
         var lofted = new THREE.Group();
-        lofted.rotation.z = club.loft || 0;
+        lofted.rotation.z = L;
         lofted.add(flip);
         settle(lofted, a, 0.0004);
-
-        a.add(new THREE.Mesh(ironSole(p, club.loft || 0), M.head));
-
-        /* The hosel: long, flaring into the heel, its front standing a few
-           millimetres ahead of the leading edge — offset, which every iron
-           has and which is half of what makes one look like an iron rather
-           than a hatchet. It rises at the club's lie and does not lean with
-           the face, so a wedge's hosel is as straight as a 7 iron's. It runs
-           on down into the heel and is cut off flush with the sole, so the
-           blade grows out of it rather than hanging off a rounded end. */
-        var lie = p.lie * Math.PI / 180, d = shaftDir(lie);
-        var top = v3(-0.004, 0.0085, -0.003).addScaledVector(d, 0.056);
-        var run = (top.y + 0.004) / d.y;
-        var hosel = new THREE.Group();
-        hosel.add(turned(M.head, top.clone().addScaledVector(d, -run), d, [
-            [0, 0], [0.0092, 0], [0.0090, run - 0.048], [0.0074, run - 0.022],
-            [0.0068, run], [0, run]
-        ]));
-        settle(hosel, a, 0.0004);
-        return { top: top, lie: lie, r: 0.0068 };
-    }
-
-    /* The sole, seen end on: from the leading edge back along the ground
-       to the trailing edge, up the back, and forward again to meet the back
-       of the lofted blade. On a 7 iron that is a bar a centimetre and a bit
-       tall behind a blade that barely leans; on a 58 degree wedge the blade
-       lies so far back that the back of it reaches the trailing edge only
-       16mm up, and the section is a triangle — which is the wide, flanged
-       sole a wedge is recognised by from the toe. Its leading edge stands
-       off the ground by the club's bounce, so the club rests on the back of
-       its sole the way a wedge does.
-
-       Swept heel to toe along the blade, and drawn up and in over the last
-       couple of centimetres to follow the toe's own curve rather than end in
-       a flat cut. */
-    function ironSole(p, L) {
-        var w = p.sole, lead = (p.bounce || 0.03) * w;
-        var Tb = 0.0094;                       // blade, face to back, at its foot
-        var c = Math.cos(L), sn = Math.sin(L);
-        // The back of the lofted blade: through (-Tb c, -Tb s), along (-s, c).
-        function backAt(y) { var t = (y + Tb * sn) / c; return -Tb * c - t * sn; }
-        var meet = sn > 1e-3 ? -Tb * sn + (w - Tb * c) / sn * c : 1;
-        var pts, radii;
-        if (meet <= 0.013) {
-            pts = [[0.0006, lead + 0.0012], [-w, 0], [-w, meet]];
-            radii = [0.0008, Math.min(0.006, w * 0.28), 0.002];
-        } else {
-            pts = [[0.0006, lead + 0.0012], [-w, 0], [-w, 0.013], [backAt(0.013), 0.013]];
-            radii = [0.0008, Math.min(0.006, w * 0.28), 0.002, 0.001];
-        }
-        var bev = 0.0010, run = p.len - 0.006;
-        var geo = new THREE.ExtrudeGeometry(roundPoly(pts, radii), {
-            depth: run - 2 * bev, curveSegments: 10, bevelEnabled: true,
-            bevelSegments: 2, bevelSize: bev, bevelThickness: bev
-        });
-        geo.translate(0, 0, -(run - bev));
-        var pos = geo.attributes.position;
-        for (var i = 0; i < pos.count; i++) {
-            var t = smooth01((-pos.getZ(i) - (p.len - 0.030)) / 0.024);
-            pos.setX(i, pos.getX(i) * (1 - 0.45 * t));
-            pos.setY(i, pos.getY(i) * (1 - 0.3 * t) + 0.006 * t * t);
-        }
-        return creased(geo, 40);
+        return { top: top, lie: lie, r: neck };
     }
 
     /* ── putters ────────────────────────────────────────────────────────── */
@@ -3344,24 +3449,27 @@
         });
         function spring(e) {
             // Where it hangs: the bottom, or the way it is looking.
-            var tx = 0, ty = -1;
-            if (E.look) { tx = E.look.x; ty = E.look.y; }
-            var k = 90, damp = 6;
-            e.vx += ((tx - e.x) * k - e.vx * damp) * dt;
-            e.vy += ((ty - e.y) * k - e.vy * damp) * dt;
             if (talking && Math.random() < dt * 9) {
                 e.vx += (Math.random() - 0.5) * 14;
                 e.vy += (Math.random() - 0.2) * 12;
             }
-            e.x += e.vx * dt;
-            e.y += e.vy * dt;
-            // The rim: a loose pupil bounces off it rather than leaving the eye.
-            var d = Math.sqrt(e.x * e.x + e.y * e.y);
-            if (d > 1) {
-                var nx = e.x / d, ny = e.y / d, vn = e.vx * nx + e.vy * ny;
-                e.x = nx; e.y = ny;
-                if (vn > 0) { e.vx -= 1.6 * vn * nx; e.vy -= 1.6 * vn * ny; }
-            }
+            loose(e, E.look ? E.look.x : 0, E.look ? E.look.y : -1, dt);
+        }
+    }
+    /* One step of a loose pupil, { x, y, vx, vy } in units of the room it has,
+       towards (tx, ty). The caddie companion's are the same (critter.js). */
+    function loose(e, tx, ty, dt) {
+        var k = 90, damp = 6;
+        e.vx += ((tx - e.x) * k - e.vx * damp) * dt;
+        e.vy += ((ty - e.y) * k - e.vy * damp) * dt;
+        e.x += e.vx * dt;
+        e.y += e.vy * dt;
+        // The rim: a loose pupil bounces off it rather than leaving the eye.
+        var d = Math.sqrt(e.x * e.x + e.y * e.y);
+        if (d > 1) {
+            var nx = e.x / d, ny = e.y / d, vn = e.vx * nx + e.vy * ny;
+            e.x = nx; e.y = ny;
+            if (vn > 0) { e.vx -= 1.6 * vn * nx; e.vy -= 1.6 * vn * ny; }
         }
     }
 
@@ -4182,7 +4290,6 @@
         B.rig.add(body.group);
         B.rig.add(buildEyes());
         B.pickables.push(body.hit);
-        B.bodyHit = body.hit;
         B.mono = body.mono;
 
         /* The clubs live in a rig of their own so that opening the bag can
@@ -4444,6 +4551,7 @@
         B.ndc = new THREE.Vector2();
         B.ready = true;
         setSelected(C.DEFAULT_CLUB);
+        if (PAL.id) buildCaddie();
         return B.rig;
     }
 
@@ -4546,6 +4654,80 @@
         follow(B.clubLights, B.clubRig);
     }
 
+    /* ── the caddie companion (critter.js) ──────────────────────────────
+
+       The Pro Shop's animal (balls.js → CADDIES), stood beside the shut bag on
+       the side nearer the middle: on the bag's layer, in its light and as far
+       forward in the depth range. Built when one is worn and thrown away when
+       it is not, so a player with none, which is the default, pays nothing.
+       It is not part of the bag's box (`screenBox`): the swing pad does not
+       move for it. */
+    var PAL = { it: null, id: null, say: null, box: null, ball: null, seat: null, up: 0 };
+    var PAL_OUT = 0.285, PAL_UP = 0.435;       // from the bag's foot, in its metres
+    function setCaddie(id) {
+        id = id || null;
+        if (PAL.id === id && (PAL.it || !id)) return;
+        PAL.id = id;
+        if (PAL.it) { PAL.it.root.parent.remove(PAL.it.root); PAL.it.dispose(); PAL.it = null; }
+        if (id && B.ready) buildCaddie();
+    }
+    function buildCaddie() {
+        var it = PAL.it = G3.critter.make(PAL.id);
+        it.root.traverse(function (o) { o.layers.set(LAYER); });
+        inFront(it.root);
+        it.onSay = function (what) { if (PAL.say) PAL.say(what); };
+        it.root.visible = false;
+        B.rig.parent.add(it.root);
+    }
+    function placeCaddie(dt, camera, aspect) {
+        var it = PAL.it;
+        if (!it) return;
+        var k = B.open01, on = B.rig.visible && k < 0.6;
+        it.root.visible = on;
+        PAL.box = null;
+        if (!on) return;
+        var at = bagSpot(camera, aspect), depth = B.cornerDepth || 1, S = BAG_SCALE;
+        var t = Math.tan((camera.fov || 52) * Math.PI / 360) * BAG_DEPTH;
+        /* On a phone the stroke card stands across the foot of the screen, bag
+           and all, just when there is something to have an opinion about. So
+           it hops up and sits on the card, back over the bag, and down again
+           when the card goes. */
+        var seat = PAL.seat, over = seat && Math.abs(at.x) / (t * aspect) < 1 &&
+            seat.left < (at.x - B.side * PAL_OUT * S) / (t * aspect) && seat.right > (at.x - B.side * PAL_OUT * S) / (t * aspect);
+        if (over) PAL.top = seat.top;
+        PAL.up = Math.max(0, Math.min(1, PAL.up + (over ? dt : -dt) / 0.35));
+        var up = PAL.up * PAL.up * (3 - 2 * PAL.up);
+        var x = at.x - B.side * PAL_OUT * S * (1 - 0.9 * up);
+        // Up with the bag when the controls push it up, its feet never under the
+        // edge of the screen, and down out of the way as the clubs come out.
+        var y = Math.max(at.y - (B.lift || 0) * 0.16 * S + PAL_UP * S, -t + 0.012);
+        if (up) y = Math.max(y, y + (PAL.top * t - y) * up + 0.05 * Math.sin(Math.PI * up));
+        y -= k * 0.5;
+        put(it.root, camera, x * depth, y * depth, at.z * depth, S * depth, -Math.atan2(x, BAG_DEPTH) - 0.16 * B.side, 0.06);
+        it.side = -B.side > 0 ? 1 : -1;
+        var hw = 0.13 * S, hh = G3.critter.TALL * S;
+        PAL.box = { x0: (x - hw) / (t * aspect), x1: (x + hw) / (t * aspect), y0: y / t, y1: (y + hh) / t };
+        if (PAL.ball) {
+            _head.copy(PAL.ball).project(camera);
+            var behind = _head.z > 1, dx = (behind ? 0 : _head.x) - (PAL.box.x0 + PAL.box.x1) / 2, dy = (behind ? 1 : _head.y) - PAL.box.y1, d = Math.max(0.35, Math.hypot(dx * aspect, dy));
+            it.look = { x: Math.max(-1, Math.min(1, dx * aspect / d)), y: Math.max(-1, Math.min(1, dy / d)) };
+        } else it.look = null;
+        it.tense = AD.mode === 'pull' ? Math.min(1, Math.abs(AD.want)) : 0;
+        it.tick(dt);
+    }
+    var caddie = {
+        // A ball on its way, to be watched, or null.
+        watch: function (ball) { PAL.ball = ball || null; },
+        // What stands across the foot of the screen, { left, right, top } in -1..1, or null.
+        seat: function (box) { PAL.seat = box || null; },
+        // What it thinks of that: an act (critter.js → ACTS).
+        react: function (act) { if (PAL.it) PAL.it.play(act); },
+        // Is this point of the screen (-1..1) on it? A tap there is a poke.
+        hit: function (nx, ny) { var b = PAL.box; return !!(PAL.it && b && !B.expanded && nx >= b.x0 && nx <= b.x1 && ny >= b.y0 && ny <= b.y1); },
+        onSay: function (fn) { PAL.say = fn; },
+        state: PAL
+    };
+
     // A point given in the camera's own frame, written into `out` in the world's.
     function atCamera(out, camera, x, y, z) {
         _off.set(x, y, z);
@@ -4588,8 +4770,8 @@
            on the screen as the bag. Meshes only — the rig also carries a
            sprite, a quad turned to the camera whose box says nothing about
            where the bag is. The invisible hit boxes count, on purpose: they
-           reach a little past the drawn bag, and a press on one is a press
-           on the bag, so that is the edge anything else should stay clear of. */
+           reach a little past the drawn bag, which is the room anything else
+           should leave it. A tap is judged tighter (`onShutBag`). */
         [B.rig, B.clubRig].forEach(function (rig) {
             rig.updateMatrixWorld(true);
             _inv.copy(rig.matrixWorld).invert();
@@ -4731,6 +4913,7 @@
         glowTick(dt);
         eyeTick(dt);
         fineShells(B.expanded || B.open01 > 0.002);
+        placeCaddie(dt, camera, aspect);
         if (B.settled && !B.expanded) { place(camera, aspect); return; }
 
         var moved = 0;
@@ -5147,28 +5330,9 @@
        the camera's axis crosses it — the rig is placed `openY` up and scaled
        by `openScale`, so that is -openY / openScale. */
     function poseInspect(c, k) {
-        var t = INS.t, TR = INS.r.tr;
-        var mid = -B.openY / (B.openScale || 1);
-        var H = B.insH || 0.4, D = B.insD || 0.8;
-        // Every club drawn the same length on screen, whatever its own.
-        // …and a little shorter on a screen held upright, which is half as
-        // wide as it is tall and has a twirl to fit across it.
-        var sc = trk(TR.scale, t) * 2 * H / c.len * Math.max(0.78, Math.min(1, 0.6 + 0.4 * (B.insA || 1)));
-        // The catch: a small drop and recoil, like a weight landing in a hand.
-        var jolt = INS.jolt < 0.5 ? -0.08 * Math.exp(-INS.jolt * 9) * Math.cos(INS.jolt * 26) : 0;
-
-        _iq.setFromAxisAngle(_iy, OPEN_YAW + trk(TR.spin, t));
-        _ia.setFromAxisAngle(_iy, trk(TR.yaw, t)); _iq.premultiply(_ia);
-        _ia.setFromAxisAngle(_iz, trk(TR.tilt, t)); _iq.premultiply(_ia);
-        _ia.setFromAxisAngle(_ix, trk(TR.flip, t) + 0.12 * Math.min(1, trk(TR.z, t) * 3)); _iq.premultiply(_ia);
-
-        // Where the pivot sits on the club, and where on the screen it goes.
-        _ip.set(0, c.len * (1 - trk(TR.pivot, t)), 0).multiplyScalar(sc).applyQuaternion(_iq);
-        /* Nearness is eased so the close-ups really are close: a track's 0.55
-           is nearly three quarters of the way to the lens, while the small
-           values a routine passes through between them barely move. */
-        var near = INS.near = 1 - Math.pow(1 - Math.min(0.9, trk(TR.z, t)), 1.7);
-        _iv.set(trk(TR.x, t) * H, mid + (trk(TR.y, t) + jolt) * H, near * D).sub(_ip);
+        var sc = showPose(INS.r.tr, INS.t, INS.jolt, c.len, B.insH || 0.4, B.insD || 0.8, B.insA || 1);
+        _iv.y -= B.openY / (B.openScale || 1);
+        INS.near = _near;
 
         c.group.position.lerp(_iv, k);
         _ie.copy(c.group.rotation);
@@ -5178,6 +5342,34 @@
         // The card's anchor is counter-turned against the club (`pivot`);
         // in the show that would leave it pointing anywhere, so it is hidden.
         if (c.pivot) c.pivot.rotation.y = 0;
+    }
+
+    /* A routine's pose at `t`, about the middle of a screen `H` half-heights
+       tall and `D` from the lens: turned to `_iq`, standing at `_iv`, at the
+       scale it returns. The row's show and the shop's (`showClub`) are both
+       this. */
+    var _near = 0;
+    function showPose(TR, t, since, len, H, D, A) {
+        // Every club drawn the same length on screen, whatever its own.
+        // …and a little shorter on a screen held upright, which is half as
+        // wide as it is tall and has a twirl to fit across it.
+        var sc = trk(TR.scale, t) * 2 * H / len * Math.max(0.78, Math.min(1, 0.6 + 0.4 * A));
+        // The catch: a small drop and recoil, like a weight landing in a hand.
+        var jolt = since < 0.5 ? -0.08 * Math.exp(-since * 9) * Math.cos(since * 26) : 0;
+
+        _iq.setFromAxisAngle(_iy, OPEN_YAW + trk(TR.spin, t));
+        _ia.setFromAxisAngle(_iy, trk(TR.yaw, t)); _iq.premultiply(_ia);
+        _ia.setFromAxisAngle(_iz, trk(TR.tilt, t)); _iq.premultiply(_ia);
+        _ia.setFromAxisAngle(_ix, trk(TR.flip, t) + 0.12 * Math.min(1, trk(TR.z, t) * 3)); _iq.premultiply(_ia);
+
+        // Where the pivot sits on the club, and where on the screen it goes.
+        _ip.set(0, len * (1 - trk(TR.pivot, t)), 0).multiplyScalar(sc).applyQuaternion(_iq);
+        /* Nearness is eased so the close-ups really are close: a track's 0.55
+           is nearly three quarters of the way to the lens, while the small
+           values a routine passes through between them barely move. */
+        _near = 1 - Math.pow(1 - Math.min(0.9, trk(TR.z, t)), 1.7);
+        _iv.set(trk(TR.x, t) * H, (trk(TR.y, t) + jolt) * H, _near * D).sub(_ip);
+        return sc;
     }
 
     // A point on the head of the club being shown, in the rig's frame.
@@ -5346,44 +5538,53 @@
             if (best) return best;
         }
 
+        if (!B.expanded) return onShutBag(nx, ny, camera) ? 'bag' : null;
         B.ndc.set(nx, ny);
         B.ray.setFromCamera(B.ndc, camera);
-        var hits = B.ray.intersectObjects(B.pickables, false);
-        if (hits.length) return 'bag';
-        return !B.expanded && inBagBox(nx, ny, camera) ? 'bag' : null;
+        return B.ray.intersectObjects(B.pickables, false).length ? 'bag' : null;
     }
 
-    /* The shut bag, as a finger sees it: the rectangle round the bag and the
-       heads standing in it, with a margin, rather than the meshes themselves.
+    /* The shut bag, as a finger sees it: the box each drawn part covers on the
+       screen, with a few pixels round it.
 
-       A ray only answers on leather or steel, and what shows of the bag on a
-       phone is a cuff along the bottom edge with four thin shafts above it —
-       so a thumb that came down between two shafts, or just over the cuff,
-       went to the course instead. On an iPhone it was worse again: Safari
-       keeps a band along the bottom of the screen for its own toolbar, which
-       is exactly where the cuff is. The box gives the heads' whole row and a
-       margin round it, so the bag answers wherever it looks like it should. */
-    var _box = null, _corner = null;
-    var BOX_PAD = { x: 0.07, y: 0.05 };    // in NDC: ~14 px on a 393 px phone
-    function inBagBox(nx, ny, camera) {
-        if (!B.bodyHit || (B.rig && !B.rig.visible)) return false;
-        if (!_box) { _box = new THREE.Box3(); _corner = new THREE.Vector3(); }
-        _box.makeEmpty();
-        _box.expandByObject(B.bodyHit);
-        live().forEach(function (c) { if (c.hit) _box.expandByObject(c.hit); });
-        if (_box.isEmpty()) return false;
-        var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-        for (var i = 0; i < 8; i++) {
-            _corner.set(i & 1 ? _box.max.x : _box.min.x,
-                        i & 2 ? _box.max.y : _box.min.y,
-                        i & 4 ? _box.max.z : _box.min.z).project(camera);
-            if (_corner.x < x0) x0 = _corner.x;
-            if (_corner.x > x1) x1 = _corner.x;
-            if (_corner.y < y0) y0 = _corner.y;
-            if (_corner.y > y1) y1 = _corner.y;
+       A ray only answers on leather or steel, and a thumb that came down
+       between two of the shafts went to the course instead, so the parts are
+       boxes and not meshes. It used to be one box round the lot, invisible hit
+       boxes included, with a margin on top: on a phone it reached twice as far
+       across the course as the bag did, and a drag to aim opened the picker
+       (the owner, 2026-12-22: "a bit aggressive make it smaller"). So only
+       what is drawn counts here, part by part. The bottom needs no margin: the
+       bag runs off the foot of the screen. */
+    var TAP_PAD = 0.024;    // of half the screen's height: ~10 px on a phone
+    var _tapM = null, _tapV = null;
+    function onShutBag(nx, ny, camera) {
+        if (!B.rig || !B.rig.visible) return false;
+        if (!_tapM) { _tapM = new THREE.Matrix4(); _tapV = new THREE.Vector3(); }
+        var padX = TAP_PAD / (camera.aspect || 1), found = false;
+        // The bag is round, and the corners of a round thing's box are air.
+        var k = 0.74;
+        function part(o) {
+            if (found || !o.isMesh || !o.geometry || o.userData.bag || o.userData.clubId) return;
+            if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+            var g = o.geometry.boundingBox;
+            if (!isFinite(g.min.x + g.min.y + g.min.z + g.max.x + g.max.y + g.max.z)) return;
+            _tapM.multiplyMatrices(camera.matrixWorldInverse, o.matrixWorld);
+            var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+            for (var i = 0; i < 8; i++) {
+                _tapV.set((g.max.x + g.min.x + (i & 1 ? k : -k) * (g.max.x - g.min.x)) / 2,
+                          i & 2 ? g.max.y : g.min.y,
+                          (g.max.z + g.min.z + (i & 4 ? k : -k) * (g.max.z - g.min.z)) / 2).applyMatrix4(_tapM);
+                if (_tapV.z > -0.01) continue;
+                _tapV.applyMatrix4(camera.projectionMatrix);
+                x0 = Math.min(x0, _tapV.x); x1 = Math.max(x1, _tapV.x);
+                y0 = Math.min(y0, _tapV.y); y1 = Math.max(y1, _tapV.y);
+            }
+            found = nx >= x0 - padX && nx <= x1 + padX && ny >= y0 - TAP_PAD && ny <= y1 + TAP_PAD;
         }
-        return nx >= x0 - BOX_PAD.x && nx <= x1 + BOX_PAD.x &&
-               ny >= y0 - BOX_PAD.y && ny <= y1 + BOX_PAD.y;
+        B.rig.traverseVisible(part);
+        k = 1;
+        if (!found) B.clubRig.traverseVisible(part);
+        return found;
     }
 
     /* The four things that can give the bag something to do again. Anything
@@ -5487,7 +5688,7 @@
         // What the golfer is up to (`actUpdate`): the act, the shot they have yet
         // to answer, the cheer for a ball holed, the last act out of each list,
         // and the hole they last struck one on.
-        act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null, HERE: null }, came: { hole: null, at: v3(0, 0, 0) }, struck: null,
+        act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null, HERE: null }, came: { hole: null, at: v3(0, 0, 0) }, struck: null, stood: null,
         dice: Math.random,
         idle: 0, seen: 0, hole: null
     };
@@ -5503,7 +5704,14 @@
        comes on and goes off over IN and OUT, and the moment a swing starts
        it is over (CUT): the club is what the player swings. */
     var ACT = { BAD: { fling: 25, slam: 20, facepalm: 17, tantrum: 14, dizzy: 11, topple: 8, boom: 5 },
-                GOOD: { pump: 1 }, HERE: { rise: 1, drop: 1, portal: 1, twist: 1, dust: 1, beam: 1 }, IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
+                GOOD: { pump: 1 }, HERE: { rise: 1, drop: 1, portal: 1, twist: 1, dust: 1, beam: 1 },
+                // By what the ball did for the score (game.js `cheerFor`); an ace is champagne more often than not.
+                CHEER: { ace: { champagne: 60, wheel: 15, slide: 15, flip: 10 }, great: { flip: 1, wheel: 1, slide: 1 }, good: { dance: 1, guitar: 1, disco: 1 },
+                         long: { pump: 1 }, par: { salute: 1 }, over: { shrug: 1 }, bad: { slump: 2, facepalm: 1 } },
+                IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
+                // As far as they go to the next ball on foot, metres (from further off they
+                // would start behind the camera), and backwards; and how often it is backwards.
+                WALK: 4, MOON: 3, MOONS: 0.3,
                 AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10 };
     // Asked for less movement, they are simply there.
     var STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -5626,6 +5834,7 @@
            where the ball is drawn: a range mat lifts the picture of it. */
         var under = ground ? ground(AD.root.position.x, AD.root.position.z, y0) : null;
         if (under === null) under = y0;
+        _level.under = under;
         AD.root.updateMatrixWorld(true);
         for (var i = 0; ground && i < 2; i++) {
             _foot.set(made.pivot.x + (i ? -1 : 1) * G3.golfer.STANCE * S, 0, made.pivot.z + G3.golfer.FEET * S);
@@ -5677,6 +5886,8 @@
             if ((AD.t > 0.7 && (show || !stage || !AD.manned)) ||
                 (AD.manned && AD.t > 0.3 && _cam.x > -NEAR_MAN * LIFE)) {
                 AD.mode = 'rest'; AD.away = 1; AD.want = AD.planeWant = AD.plane = 0;
+                // Straight on to the next one, if it is waiting: they may only have to walk.
+                if (AD.manned && show) { AD.away = AD.now = AD.gone = 0; AD.seen = 0; }
             }
         } else {
             if (AD.away) {
@@ -5691,8 +5902,6 @@
         var on = !!B.selected && !AD.away && (!!stage || !AD.manned) && (AD.mode === 'through' || !!show);
         AD.root.visible = on;
         if (!on) { AD.seen = 0; AD.act = null; return; }
-        if (!AD.seen && AD.manned) arriving(ball, hole);
-        AD.seen += dt;
         // The club that struck the ball stays in hand till the ball stops.
         var made = addressTake(AD.manned && AD.mode === 'through' && AD.id ? AD.id : B.selected);
         if (!made) { AD.root.visible = false; return; }
@@ -5707,6 +5916,8 @@
             if (AD.manned) footing(made, ground);
             else AD.back = backMax(camera);
         }
+        if (!AD.seen && AD.manned) arriving(ball, hole);
+        AD.seen += dt;
         if (!AD.manned) {
             AD.sh.quaternion.setFromAxisAngle(made.axis, AD.now < 0 ? AD.now * AD.back : AD.now * SWING_FINISH);
             return;
@@ -5752,18 +5963,19 @@
         AD.sh.scale.setScalar(Math.max(0.001, AD.man.wield));
     }
 
-    // The ground at a point of the golfer's frame, in it: where a thrown club lands.
-    var _level = { ground: null, at: new THREE.Vector3() }, _air = null;
+    // The ground at a point of the golfer's frame, in it, against the ground under the
+    // ball as in `footing`: where a thrown club lands, and what they walk on.
+    var _level = { ground: null, under: 0, at: new THREE.Vector3() }, _air = null;
     function levelAt(x, z) {
         var S = LIFE, v = _level.at.set(x * S, 0, z * S);
         if (!_level.ground) return 0;
         AD.root.localToWorld(v);
         var y = _level.ground(v.x, v.z, AD.root.position.y);
-        return y === null ? 0 : (y - AD.root.position.y) / (Math.abs(AD.root.scale.x) * S);
+        return y === null ? 0 : (y - _level.under) / (Math.abs(AD.root.scale.x) * S);
     }
 
     function drawn(how) {
-        var list = ACT[how], last = AD.told[how], all = 0, got = null, name;
+        var list = ACT[how] || ACT.CHEER[how], last = AD.told[how], all = 0, got = null, name;
         for (name in list) if (name !== last) all += list[name];
         var at = AD.dice() * all;
         for (name in list) if (name !== last) { got = name; if ((at -= list[name]) < 0) break; }
@@ -5778,7 +5990,16 @@
         if (AD.mode !== 'rest' || (c.hole === hole && c.at.distanceToSquared(ball) < 0.01)) return;
         c.hole = hole; c.at.copy(ball);
         AD.man.tread = null;
-        if (!STILL) startAct(drawn('HERE'), 1);
+        if (STILL) return;
+        // Where they stood for the last one, if they need only walk from there.
+        var s = AD.stood, k = Math.abs(AD.root.scale.x) * LIFE, far = s && s.hole === hole ? s.at.distanceTo(AD.root.position) / k : Infinity;
+        if (far < 0.10) return;
+        if (far > ACT.WALK) { startAct(drawn('HERE'), 1); return; }
+        startAct(far < ACT.MOON && far > 0.8 && AD.dice() < ACT.MOONS ? 'moonwalk' : 'walk', 1);
+        AD.root.updateMatrix();
+        AD.act.from = new THREE.Matrix4().copy(AD.root.matrix).invert().multiply(s.from);
+        for (var i = 12; i < 15; i++) AD.act.from.elements[i] /= LIFE;
+        AD.act.dur = G3.golfer.ACTS[AD.act.name].takes(far);
     }
     function actUpdate(dt) {
         var a = AD.act;
@@ -5796,7 +6017,7 @@
         }
         a.t += dt;
         if (AD.mode !== 'rest') a.w -= dt / ACT.CUT;
-        else if (a.t < G3.golfer.ACTS[a.name].dur) a.w = Math.min(1, a.w + dt / ACT.IN);
+        else if (a.t < (a.dur || G3.golfer.ACTS[a.name].dur)) a.w = Math.min(1, a.w + dt / ACT.IN);
         else a.w -= dt / ACT.OUT;
         if (a.w <= 0) AD.act = null;
     }
@@ -5816,7 +6037,7 @@
         }
         c.t += lap.here ? dt : 1e-6;
         var act = G3.golfer.ACTS[c.name];
-        AD.act = { name: c.name, t: act.loop ? c.t : c.t % act.dur, w: Math.min(1, c.t / ACT.IN) };
+        AD.act = { name: c.name, t: act.loop ? c.t : c.t % act.dur, w: Math.min(1, c.t / ACT.IN), v: c.v };
         manPose(dt, made, AD.root.position, camera, ground);
         AD.act = null;
     }
@@ -5859,6 +6080,8 @@
             AD.act = AD.owed = null;
             AD.struck = AD.hole;
             AD.came.hole = null;
+            AD.root.updateMatrix();
+            AD.stood = { hole: AD.hole, at: AD.root.position.clone(), from: AD.root.matrix.clone() };
         },
         // Through the air and not the ball, which is still there: they answer for it at once.
         whiff: function (frac) {
@@ -5872,7 +6095,7 @@
            them in front of the flag, or null when they never struck one here. */
         cheer: function (name) {
             if (!AD.root || !AD.manned || !AD.hole || AD.struck !== AD.hole) return null;
-            AD.cheer = { name: name, t: 0 };
+            AD.cheer = { name: ACT.CHEER[name] ? drawn(name) : name, t: 0, v: AD.dice() };
             var p = AD.root.position;
             return { x: p.x, y: p.y, z: p.z, dir: lefty ? 1 : -1 };
         },
@@ -5912,21 +6135,18 @@
        `env`, and the fine driver shell from the start.
 
        A club is stood at address, sole on the floor, as `addressClub` stands
-       one at the ball; its shaft is cut to SHOW_LEN with the grip shortened
-       to match, so the head, the ferrule and the grip all fit one frame at a
-       size where the paint can be seen. */
-    var SHOW_LEN = 0.40;
+       one at the ball. The preview frames the head and lets the shaft run out
+       of the picture; `show` is the club's own inspect routine (ROUTINES) for
+       that stage, which twirls the whole of it. */
     function showClub(id, finish, env) {
         var club = C.ALL_CLUBS.filter(function (k) { return k.id === id; })[0];
         if (!club) return null;
-        _show = { len: SHOW_LEN };
+        _show = { len: LENGTHS[id] || 0.95 };
         _envOverride = env || null;
         var c, M;
         try { M = mats(club); c = buildClub(club, M); } finally { _show = null; _envOverride = null; }
         c.group.remove(c.hit);
         c.group.remove(c.pivot);
-        c.grip.scale.y = 0.56;
-        c.grip.position.y = 0.125 * 0.56;
         var turn = -(c.at.lie + Math.PI / 2);
         var holder = new THREE.Group();
         holder.add(c.group);
@@ -5942,7 +6162,61 @@
         var set = { club: club, M: M };
         paintSet(set, finish || null);
         var t = 0;
+
+        var show = null;
+        // Where the club stands inside `root`, which the show moves.
+        c.group.updateMatrix(); holder.updateMatrix();
+        var inRoot = holder.matrix.clone().multiply(c.group.matrix), outRoot = inRoot.clone().invert();
+        var restP = v3(0, 0, 0), restQ = new THREE.Quaternion(), restS = v3(1, 1, 1);
+        var W = new THREE.Matrix4(), P = new THREE.Matrix4();
         return {
+            /* Start the show; `onBeat(name)` is told its beats. */
+            startShow: function (onBeat) {
+                show = { r: routineFor(club), t: 0, beat: 0, jolt: 9, flash: 0, onBeat: onBeat };
+            },
+            stopShow: function () { show = null; root.matrixAutoUpdate = true; root.updateMatrix(); },
+            showing: function () { return !!show; },
+            /* Turned by hand it is the head and a hand's width of shaft: the
+               whole of one, tipped toward the lens, is all there would be to see. */
+            crop: function (on) {
+                var h = on ? 0.085 : c.len;
+                if (c.cut === h) return;
+                c.cut = h;
+                if (on && !c.cutGeo) c.cutGeo = taperedShaft(c.len, h, 28);
+                c.shaft.geometry = on ? c.cutGeo : c.fullGeo;
+                c.shaft.position.y = c.len - h / 2;
+                c.grip.visible = c.cap.visible = !on;
+            },
+            /* A frame of it. `cam` looks at `at` from `D` away with half a
+               height of `H` there. Returns the glint, 0 to about 1. */
+            tickShow: function (dt, cam, at, H, D) {
+                var s = show;
+                if (!s) return 0;
+                s.t += dt; s.jolt += dt;
+                while (s.beat < s.r.beats.length && s.t >= s.r.beats[s.beat][0]) {
+                    var b = s.r.beats[s.beat++], o = b[2] || {};
+                    if (o.flash) s.flash = o.flash;
+                    if (o.jolt) s.jolt = 0;
+                    if (s.onBeat) s.onBeat(b[1]);
+                }
+                s.flash = Math.max(0, s.flash - dt * 2.6);
+                if (s.t >= s.r.dur) { this.stopShow(); return 0; }
+                var k = easeK(Math.max(0, Math.min(1, s.t / INS_IN, (s.r.dur - s.t) / INS_OUT)), 's');
+                var sc = showPose(s.r.tr, s.t, s.jolt, c.len, H, D, cam.aspect);
+                // The screen's own axes, then from where it stands on the stage to there and back.
+                _iv.applyQuaternion(cam.quaternion).add(at);
+                _iq.premultiply(cam.quaternion);
+                P.copy(root.parent.matrixWorld);
+                W.multiplyMatrices(P, inRoot).decompose(restP, restQ, restS);
+                restP.lerp(_iv, k);
+                restQ.slerp(_iq, k);
+                restS.setScalar(1 + (sc - 1) * k);
+                W.compose(restP, restQ, restS);
+                root.matrixAutoUpdate = false;
+                root.matrix.copy(P.invert()).multiply(W).multiply(outRoot);
+                root.matrixWorldNeedsUpdate = true;
+                return s.flash;
+            },
             group: root,
             head: box.translate(holder.position.clone()),
             paint: function (f) { finish = f || null; paintSet(set, finish); },
@@ -5991,6 +6265,23 @@
         };
     }
 
+    // A caddie companion, for the Caddies shelf: the same one, going through what it does.
+    function showCaddie(id) {
+        var it = G3.critter.make(id), t = 0, n = 0;
+        var list = ['foresee', 'joy', 'idle', 'wrong', 'bad', 'right', 'ace', 'splash', 'meh'].filter(it.knows);
+        it.still = false;
+        return {
+            group: it.root,
+            id: id,
+            poke: function () { it.play(list[n++ % list.length]); t = 0; },
+            tick: function (dt) {
+                if (!it.act && (t += dt) > 1.6) { it.play(list[n++ % list.length]); t = 0; }
+                it.tick(dt);
+            },
+            dispose: it.dispose
+        };
+    }
+
     /* Materials only. The geometry may be the file's shared cache (a
        driver's shell is built once and worn by every driver), and the
        textures certainly are; disposing either would pull them out from
@@ -6006,9 +6297,13 @@
         setSkin: setSkin,
         setOutfit: setOutfit,
         setBody: setBody,
+        setCaddie: setCaddie,
+        caddie: caddie,
+        loose: loose,
         showClub: showClub,
         showBag: showBag,
         showGolfer: showGolfer,
+        showCaddie: showCaddie,
         studioEnv: studioEnv,
         PRINTS: Object.keys(PRINTS),
         setFinish: setFinish,

@@ -484,6 +484,8 @@ body.bag-right .controls { padding-left: 0; padding-right: min(26%, 220px); }
 .fps:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stage:is(.flying, .replaying, .picker-open) .fps,
 body.demo .stage .fps { visibility: hidden; }
+/* Under the stroke card on a phone, where its end stuck out. */
+@media (max-width: 640px) { .stage:has(#swing-card:not([hidden])) .fps { visibility: hidden; } }
 
 /* ── the swing gate ─────────────────────────────────────────────────────── */
 
@@ -1288,15 +1290,23 @@ html.page-full body {
    itself. They used to be uppercase and letter-spaced at 0.6rem — a third
    casing and a third type scale within an inch of the bar's chips and the
    hole's figures, which is most of why the corner read as clutter. */
-.view-toggle b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 600; }
+.view-toggle { color: var(--ink); font-weight: 600; gap: 0.35rem; white-space: nowrap; }
+.view-toggle .ico { flex: none; }
+/* Walked round or locked: the icon is what says so. */
+.viewctl.off-axis .view-toggle .ico { color: var(--accent); }
 
-/* The club's own colour, the same one it wears on its collar in the bag and on
-   its card in the picker — so the pill and the bag are already saying the same
-   thing before either is read. It is set from bag.js's palette rather than
-   restated here, because a second copy of five colours is a second copy to
-   drift. */
-.club-chip b { color: var(--club, var(--ink)); font-weight: 700; }
-.club-chip:active b, .club-chip:active .club-loft { color: inherit; }
+/* The club pill: the head in hand, drawn in the club's own colour (the one it
+   wears in the bag and the picker, set from bag.js's palette), its name in
+   plain ink, and under it how far a full swing goes from here. The name used to
+   be the coloured part and a dot stood for the club; the owner asked for it
+   clearer (2026-12-22). Two lines, so the longest name fits a phone. */
+.club-chip { gap: 0.4rem; }
+.club-ico { flex: none; width: 1.55rem; height: 1.55rem; color: var(--club, var(--ink)); }
+.club-said { display: grid; min-width: 0; text-align: left; line-height: 1.1; }
+.club-chip b { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.club-sub { display: flex; gap: 0.35rem; font-size: 0.72rem; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.club-loft { color: var(--ink-dim); }
+.club-chip:active :is(b, .club-ico, .club-sub, .club-loft) { color: inherit; }
 
 /* The lie chip (game.js `syncLieChip`): out of a bunker, the share of the
    club's power and backspin that reaches the ball, read like a launch
@@ -1307,7 +1317,7 @@ html.page-full body {
    pill squeezed the club's name off it. It hangs under the row, on the
    right, across from the pin tag on the left. */
 .lie-chip {
-    position: absolute; right: 0; top: calc(100% + 0.3rem);
+    position: absolute; right: 0; top: calc(100% + 0.35rem);
     gap: 0.45rem; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none;
 }
 .lie-chip .lie-name { color: #e2c788; font-weight: 700; }
@@ -1317,10 +1327,13 @@ html.page-full body {
 .lie-chip.cut .lie-stat:first-of-type b { color: var(--over); }
 .lie-chip[hidden] { display: none; }
 
-/* Reset aim (game.js "reset aim") comes in at the left end of the row, so
-   nothing under the thumb moves when it comes and goes. A phone's row is full,
-   so there it hangs under it on the left, across from the lie chip. */
-.aim-reset { min-height: 38px; gap: 0.35rem; color: var(--ink); font-weight: 700; white-space: nowrap; }
+/* Reset aim (game.js "reset aim") hangs under the row like the lie chip, so
+   nothing under the thumb moves when it comes and goes. */
+.aim-reset {
+    position: absolute; right: 0; top: calc(100% + 0.35rem);
+    min-height: 38px; gap: 0.35rem; color: var(--ink); font-weight: 700; white-space: nowrap;
+}
+body:not(.compact-ui) .ctl-head:has(.lie-chip:not([hidden])) .aim-reset { right: 15rem; }
 .aim-reset .ico { color: var(--accent); }
 /* Anywhere wider than a phone held upright the pills are one row, growing to
    the left past the dial's width. Wrapped, which pill stood where depended on
@@ -1328,25 +1341,18 @@ html.page-full body {
 @media (min-width: 641px) {
     .ctl-head { flex-wrap: nowrap; }
     .ctl-head > * { flex: none; }
-    .aim-reset { order: -1; }
 }
-@media (max-height: 520px) and (min-width: 641px) { .aim-reset { margin: -4px 0; } }
 .aim-reset[hidden] { display: none; }
 .aim-reset.lit { background: var(--accent); border-color: var(--accent); color: var(--bg-1); }
 .aim-reset.lit .ico { color: var(--bg-1); }
-@media (max-width: 640px) {
-    body.compact-ui .ctl-head > .aim-reset { position: absolute; left: 0; top: calc(100% + 0.35rem); padding: 0 0.7rem; }
-    body.compact-ui .viewctl:not(.collapsed) .ctl-head > .aim-reset { position: static; order: 1; grid-column: 1 / -1; justify-self: start; }
-}
-
 /* The game picked the club, not the player (game.js `cueSwap`): one ring
    out from the pill in the new club's colour, the dot pops and the name rolls
    up into place. No words — the owner asked for the swap to be seen, not
    read — and it is over in well under a second. */
 .club-chip.swapped { animation: club-ring 0.75s ease-out; }
 .club-chip.swapped b,
-.club-chip.swapped .club-loft { display: inline-block; animation: club-roll 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
-.club-chip.swapped .club-dot { animation: club-pop 0.5s ease-out; }
+.club-chip.swapped .club-sub { animation: club-roll 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.club-chip.swapped .club-ico { animation: club-pop 0.5s ease-out; }
 @keyframes club-ring {
     0%   { box-shadow: 0 0 0 0 var(--club, var(--accent)); border-color: var(--club, var(--accent)); }
     100% { box-shadow: 0 0 0 9px transparent; }
@@ -1361,22 +1367,7 @@ html.page-full body {
     100% { transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .club-chip.swapped b, .club-chip.swapped .club-loft, .club-chip.swapped .club-dot { animation: none; }
-}
-
-.club-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--club, var(--ink));
-    box-shadow: 0 0 6px var(--club, transparent);
-}
-
-.club-loft {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.86em;
-    letter-spacing: 0;
-    color: var(--ink-dim);
+    .club-chip.swapped b, .club-chip.swapped .club-sub, .club-chip.swapped .club-ico { animation: none; }
 }
 
 .ctl-caret {
@@ -1388,15 +1379,25 @@ html.page-full body {
 /* Folded the caret points at the row that would come back, which is down;
    open it points at the pill the row folds into. */
 .viewctl.collapsed .ctl-caret { transform: rotate(-90deg); }
-.viewctl.collapsed .view-row { display: none; }
+.viewctl.collapsed .view-panel { display: none; }
+/* Open, what hangs under the row hangs under the panel instead: the row stops
+   being what they are placed off, and `.viewctl` is. */
+.viewctl:not(.collapsed) .ctl-head { position: static; }
 
-/* The zoom row sits under the view row and wears its clothes. Its first cell
-   is a label, not a button, so it lines up with the padlock above and does
-   not look pressable; and the lock says nothing about zoom, so its knob stays
-   lit when the view knob greys. */
-.zoom-row { margin-top: 0.3rem; }
-.view-step.zoom-ico { cursor: default; background: transparent; border-color: transparent; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; opacity: 0.75; }
-.view-step.zoom-ico:hover, .view-step.zoom-ico:active { background: transparent; color: var(--ink); }
+/* The camera panel: one plate behind both sliders and the lock, so neither the
+   course nor another plate reads through the gaps between them. */
+.view-panel {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.35rem;
+    /* The stroke card's olive, not the menus' near-black. */
+    background: rgba(46, 50, 36, 0.88);
+    border: 1px solid var(--ov-border);
+    border-radius: 6px;
+    pointer-events: auto;
+}
+.view-rows { flex: 1 1 auto; min-width: 0; display: grid; gap: 0.3rem; }
+.view-name { flex: none; width: 2.3rem; font-size: 0.8rem; font-weight: 600; line-height: 1.2; color: var(--ink); }
 
 /* The row itself, a size down from what it was. Nothing here is reached
    mid-shot, so it does not need a thumb's worth of target the way the meter
@@ -1431,7 +1432,16 @@ html.page-full body {
    beside it, it stays lit while it is on. The glyph carries the state as well
    as the colour — a padlock that is open or shut says it without needing the
    accent to be visible, which on a bright course it is not always. */
-.view-lock { font-size: 0.75rem; }
+.view-step, .view-home { display: grid; place-items: center; padding: 0; }
+.view-step .ico { width: 1.25rem; height: 1.25rem; }
+.view-home .ico { width: 72%; height: 72%; }
+/* The panel's right-hand column: the way out over the lock, a row each. */
+.view-side { flex: none; width: 4.7rem; display: grid; grid-template-rows: 1fr 1fr; gap: 0.3rem; }
+.view-side .view-step.view-step { width: auto; height: auto; }
+.view-side .view-step.view-close { justify-self: end; width: 2.75rem; }
+.view-side .view-close .ico { width: 1.45rem; height: 1.45rem; }
+.view-side .view-lock { display: flex; align-items: center; justify-content: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 600; }
+.view-side .view-lock .ico { flex: none; width: 1.1rem; height: 1.1rem; }
 .view-step.on {
     background: var(--accent);
     color: #16180f;
@@ -1528,7 +1538,7 @@ html.page-full body {
     50% { box-shadow: 0 0 0 4px rgba(214, 168, 66, 0.55); }
 }
 
-.viewctl.lock-hint .view-toggle b { color: var(--gold, #d6a842); }
+.viewctl.lock-hint .view-toggle .ico { color: var(--gold, #d6a842); }
 
 @media (prefers-reduced-motion: reduce) {
     .viewctl.lock-hint .view-lock,
@@ -1776,7 +1786,6 @@ html.page-full body {
     .power .ctl-label { font-size: 0.72rem; }
 
     .view-step { width: 46px; height: 44px; font-size: 1.15rem; border-radius: 6px; }
-    .view-lock { font-size: 1rem; }
     .view-dial { height: 44px; }
     .view-track { height: 18px; border-radius: 5px; }
     .view-knob { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
@@ -1792,122 +1801,184 @@ html.page-full body {
     .swing { padding: 0.95rem 1rem; font-size: 1.05rem; border-radius: 6px; }
 }
 
-/* ── hole-complete banner ───────────────────────────────────────────────── */
+/* ── the paper card ─────────────────────────────────────────────────────── */
 
+/* The one surface in the game that is not a dark plate: a club's scorecard, in
+   printer's ink with the scores pencilled in. The owner picked it from three
+   mock-ups (2026-12-22) and kept it to the card: "Not everything need to be in
+   that style 100%", "But the scorecard it self was great all in!". So a
+   finished hole and a round are paper, the stroke card borrows its stock and
+   its pencil, and what is over the course while you aim stays a dark plate you
+   can see the landscape through.
+
+   `data-card` (game.js `cardKind`) is the kind of game: each prints its own. */
+.paper, .swing-card {
+    --stock: #f2ebd8;
+    --print: #1f4a35;
+    --rule: #b3c4ad;
+    --pencil: #35383e;
+    --mark: #b23a2e;
+    --star: #96650f;
+    --now: #e1e6cb;
+    --good: #2f7d4b;
+    --fair: #b67a12;
+    --poor: #b8392f;
+    --hand: 'Covered By Your Grace', 'Barlow Semi Condensed', cursive;
+}
+/* The long game: blue ink. */
+:is(.paper, .swing-card)[data-card="long"] { --stock: #eeeade; --print: #23466b; --rule: #b4c0cc; --now: #dbe3ea; }
+/* Mini golf: a kiosk's yellow ticket in red. */
+:is(.paper, .swing-card)[data-card="mini"] { --stock: #f6e6b6; --print: #8a2f22; --rule: #d9bd84; --mark: #1f5f8b; --now: #f0d58f; }
+/* The Multiverse: chalk on a night card. */
+:is(.paper, .swing-card)[data-card="worlds"] {
+    --stock: #22253a; --print: #d9d3f0; --rule: #4a4f70; --pencil: #f3eedf; --mark: #f2a48c; --star: #e3bd62; --now: #343958;
+    --good: #8fcf9d; --fair: #e8bd5c; --poor: #f0907c;
+}
+
+.paper {
+    color: var(--print);
+    background: var(--stock);
+    border: 0;
+    border-radius: 4px;
+    box-shadow: 0 3px 0 rgba(20, 24, 16, 0.45);
+    text-shadow: none;
+}
+
+/* A score as a player marks it: ringed under par, boxed over, twice for two. */
+.mark {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.5em;
+    height: 1.25em;
+    font: 400 1.6rem/1 var(--hand);
+    color: var(--pencil);
+}
+.mark.ring::before, .mark.ring.two::after,
+.mark.box::before, .mark.box.two::after {
+    content: '';
+    position: absolute;
+    inset: -1px 0 1px;
+    border: 1.7px solid var(--mark);
+    border-radius: 54% 46% 51% 49% / 47% 55% 45% 53%;
+    transform: rotate(-9deg);
+}
+.mark.box::before, .mark.box.two::after { border-color: var(--pencil); border-radius: 2px 3px 1px 4px; transform: rotate(-2deg); inset: 0 2px 2px; }
+.mark.ring.two::after { inset: -4px -3px -2px; transform: rotate(14deg); }
+.mark.box.two::after { inset: -3px -1px -1px; transform: rotate(1deg); }
+
+/* ── a finished hole ────────────────────────────────────────────────────── */
+
+/* The card at the foot of the screen, and the green in full view over it. */
 .banner {
     position: absolute;
     inset: 0;
     display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 0.35rem;
-    text-align: center;
-    background: rgba(18, 20, 14, 0.55);
+    place-content: end center;
+    grid-template-columns: min(100%, 400px);
+    padding: 10px;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.4s;
-    line-height: 1.3;
+    transition: opacity 0.3s;
+    line-height: 1.25;
 }
 
 /* No Next button: the score goes on by itself, and a tap anywhere on it
    skips the wait (game.js `tickHoleEnd`). */
 .banner.show { opacity: 1; pointer-events: auto; cursor: pointer; }
+.banner.show .hole-score { animation: card-up 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes card-up { from { transform: translateY(24px); } to { transform: none; } }
 
-/* The golfer is celebrating behind it (game.js `cheerFor`): the words go
-   under their feet, and the dark with them. */
-.banner.cheer, .banner.ace.cheer {
-    place-content: end center;
-    padding-bottom: max(14vh, 3rem);
-    background: linear-gradient(to top, rgba(18, 20, 14, 0.8), rgba(18, 20, 14, 0.55) 28%, rgba(18, 20, 14, 0) 46%);
+.hole-score {
+    padding: 14px 16px 12px;
+    text-align: center;
+    /* The printer's double rule. */
+    border: 1px solid var(--print);
+    outline: 6px solid var(--stock);
+    outline-offset: 0;
+    margin: 6px;
 }
-
-/* A picture wider than it is tall has less room under them. */
-@media (min-aspect-ratio: 1 / 1) {
-    .banner.cheer, .banner.ace.cheer { padding-bottom: max(4vh, 1.2rem); }
-}
-
-.banner.ace {
-    border: 2px solid var(--gold);
-    box-shadow: none;
-    background: rgba(24, 27, 19, 0.92);
-}
-
-.banner.ace .banner-term {
-    color: var(--gold);
-    text-shadow: none;
-    letter-spacing: 0.05em;
-}
+.hs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; font-size: 0.9rem; font-weight: 600; text-align: left; }
+.hs-head span { flex: none; }
+.hs-course { font: 400 1.5rem/1.15 'Oleo Script', 'Barlow Semi Condensed', cursive; }
 
 .banner-term {
-    font-size: clamp(1.8rem, 6vw, 3rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6);
-    animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+    margin: 0.5rem 0 0.3rem;
+    font: 400 clamp(3.1rem, 15vw, 4.2rem)/0.9 var(--hand);
+    color: var(--pencil);
+    transform: rotate(-3deg);
+    animation: pencilled 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) 0.12s both;
+}
+.banner-term.ace { color: var(--mark); }
+
+@keyframes pencilled {
+    from { transform: rotate(-3deg) scale(1.35); opacity: 0; }
+    to { transform: rotate(-3deg); opacity: 1; }
 }
 
-.banner-term.ace { color: var(--gold); }
-.banner-term.great, .banner-term.good { color: var(--under); }
-.banner-term.par { color: var(--ink); }
-.banner-term.over { color: var(--over); }
-
-@keyframes pop {
-    from { transform: scale(0.7); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-}
-
-/* Three stars under the term: gold for earned, a dim outline for not. */
+/* Three stars under the term: filled for earned, an outline for not. */
 .banner-stars {
-    font-size: 1.35rem;
-    letter-spacing: 0.12em;
-    color: var(--gold);
+    margin: 0 0 0.5rem;
+    font-size: 1.3rem;
     line-height: 1.1;
-    margin: 0.1rem 0 0.25rem;
+    letter-spacing: 0.12em;
+    color: var(--star);
 }
 .banner-stars[hidden] { display: none; }
 .banner-stars .bs-new {
-    display: inline-block;
-    margin-left: 0.5rem;
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    vertical-align: 0.3em;
-    color: var(--under);
+    margin-left: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    vertical-align: 0.15em;
+    color: var(--mark);
 }
 
-.banner-detail {
-    font-size: 0.95rem;
-    color: var(--ink-dim);
-    margin-bottom: 0.5rem;
-}
+.hs-nine { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hs-nine[hidden] { display: none; }
+.hs-nine :is(th, td) { height: 25px; padding: 0; border: 1px solid var(--rule); }
+.hs-nine th { width: 2.9rem; padding-left: 6px; font-weight: 600; font-size: 0.8rem; text-align: left; }
+.hs-nine .now { background: var(--now); }
+.hs-nine tr:first-child :is(th, td) { color: var(--stock); background: var(--print); border-color: var(--print); }
+.hs-nine tr:first-child .now { background: color-mix(in srgb, var(--print) 78%, var(--stock)); }
+.hs-nine .hs-you :is(th, td) { height: 40px; }
+/* Nine columns on a phone are 32px each: a double ring has to fit one. */
+.hs-nine .mark { min-width: 1.05em; height: 1.05em; font-size: 1.45rem; }
+.hs-nine .mark.two::after { inset: -3px -2px -2px; }
+/* This hole's number goes down last. */
+.banner.show .hs-you .now .mark { animation: stamped 0.3s ease-out 0.45s both; }
+@keyframes stamped { from { transform: scale(1.8); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.banner button {
+.hs-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; margin-top: 0.5rem; font-size: 0.95rem; font-weight: 600; }
+.hs-foot b { font: 400 1.6rem/1 var(--hand); color: var(--pencil); word-spacing: -0.15em; }
+.hs-foot b:empty { display: none; }
+
+.banner button.banner-replay {
+    margin-top: 0.6rem;
+    padding: 0.5rem 1.1rem;
     font: inherit;
     font-weight: 600;
-    color: #16180f;
-    background: var(--accent);
+    color: var(--stock);
+    background: var(--print);
     border: 0;
-    border-radius: 6px;
-    padding: 0.6rem 1.3rem;
+    border-radius: 4px;
     cursor: pointer;
-    transition: transform 0.18s, box-shadow 0.18s;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
-
-.banner button:hover { transform: translateY(-2px); }
-
-/* "Watch the replay": the second way out of an ace, so it is drawn as the
-   quieter of the two — outlined in the gold the banner is already framed in. */
-.banner button.banner-replay {
-    color: var(--gold);
-    background: transparent;
-    border: 1px solid var(--gold);
-    box-shadow: none;
-    padding: 0.45rem 1.1rem;
-    font-size: 0.9rem;
-}
-
 .banner button.banner-replay[hidden] { display: none; }
+
+/* A phone on its side has half the height: the word and the head share it. */
+@media (max-height: 500px) {
+    /* To the side, clear of the cup and whoever is dancing at it. */
+    .banner { place-content: end; grid-template-columns: min(100%, 345px); }
+    .hole-score { padding: 8px 12px; }
+    .banner-term { margin: 0.1rem 0; font-size: 2.4rem; }
+    .banner-stars { margin-bottom: 0.25rem; }
+    .hs-nine .hs-you :is(th, td) { height: 34px; }
+    .hs-foot { margin-top: 0.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .banner.show .hole-score, .banner-term, .banner.show .hs-you .now .mark { animation: none; }
+}
 
 /* ── the ace replay ─────────────────────────────────────────────────────── */
 
@@ -3925,57 +3996,54 @@ kbd {
 
 /* ── scorecard ──────────────────────────────────────────────────────────── */
 
+/* The whole round, on the same paper (see "the paper card"). */
+#scorecard .modal-inner { background: var(--stock); box-shadow: inset 0 0 0 5px var(--stock), inset 0 0 0 6px var(--print), 0 3px 0 rgba(20, 24, 16, 0.45); }
+#scorecard h2 { font: 400 2rem/1.1 'Oleo Script', 'Barlow Semi Condensed', cursive; letter-spacing: 0; }
+#scorecard .sub { color: var(--print); font-size: 0.95rem; font-weight: 500; }
+
 .card-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.88rem;
+    font-size: 0.95rem;
     font-variant-numeric: tabular-nums;
 }
-
 .card-table th {
+    padding: 0.3rem 0.4rem;
     text-align: left;
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--ink-dim);
+    font-size: 0.85rem;
     font-weight: 600;
-    padding-bottom: 0.4rem;
+    color: var(--stock);
+    background: var(--print);
 }
-
-.card-table td { padding: 0.32rem 0; border-top: 1px solid rgba(255, 255, 255, 0.06); }
-.card-table td.n { color: var(--ink-dim); width: 1.8rem; }
-.card-table td.nm { font-weight: 500; }
+.card-table td { height: 2.3rem; padding: 0 0.4rem; border: 1px solid var(--rule); }
+.card-table td.n { width: 1.9rem; text-align: center; font-weight: 600; }
+.card-table td.nm { font-weight: 600; }
 .card-stars {
     margin-left: 0.45rem;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
     letter-spacing: 0.04em;
-    color: var(--gold);
+    color: var(--star);
     white-space: nowrap;
 }
 /* A showcase card says where each hole lives, under its name: it is the
    course you would go to for the other five. */
-.card-from {
-    display: block;
-    font-size: 0.72rem;
-    font-weight: 300;
-    color: var(--ink-dim);
-}
+.card-from { display: block; font-size: 0.8rem; font-weight: 400; }
 .card-table th:last-child, .card-table td:last-child,
-.card-table th:nth-child(3), .card-table td:nth-child(3) { text-align: right; width: 3rem; }
+.card-table th:nth-child(3), .card-table td:nth-child(3) { text-align: center; width: 3.2rem; }
 
-/* A shared card: every column after the par is a player's, right-aligned. */
-.card-table.shared th:nth-child(n+3), .card-table.shared td:nth-child(n+3) { text-align: right; width: 2.6rem; }
+/* A shared card: every column after the par is a player's. */
+.card-table.shared th:nth-child(n+3), .card-table.shared td:nth-child(n+3) { text-align: center; width: 2.7rem; }
 
-.card-table td.under { color: var(--under); font-weight: 700; }
-.card-table td.over { color: var(--over); }
-.card-table td.level { color: var(--accent); }
-.card-table td.ace { color: var(--gold); font-weight: 800; }
+.card-table tfoot td { font-weight: 700; }
+.card-table tfoot tr:first-child td { border-top: 2px solid var(--print); }
+.card-table tfoot td:nth-child(n+4) { font: 400 1.6rem/1 var(--hand); color: var(--pencil); }
 
-.card-table tfoot td {
-    border-top: 2px solid rgba(255, 255, 255, 0.16);
-    font-weight: 700;
-    padding-top: 0.5rem;
-}
+/* What is under the scores is printed on the card too, not laid over it. */
+#scorecard .card-shop { color: var(--print); background: none; border-color: var(--print); }
+#scorecard .card-shop.has-new { background: var(--now); }
+#scorecard .card-shop :is(.card-shop-text b, .card-shop-text span, .card-shop-go) { color: var(--print); }
+#scorecard .modal-actions button { color: var(--print); background: none; border-color: var(--print); }
+#scorecard .modal-actions button.primary { color: var(--stock); background: var(--print); }
 
 .modal-actions {
     display: flex;
@@ -4494,6 +4562,34 @@ body.picker-open .stage-hud,
 }
 .map-ink[hidden], .stage.picker-open .map-ink { display: none; }
 
+/* The map has no swing pad on it, so the way back to one stands where the pad
+   does, over the fps chip and across from the bag. */
+.map-done {
+    position: absolute;
+    right: 10px;
+    bottom: 48px;
+    z-index: 5;
+    display: none;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 46px;
+    padding: 0 1rem;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #16180f;
+    background: var(--accent);
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.map-done .ico { width: 1.25em; height: 1.25em; }
+.stage.map-up .map-done { display: inline-flex; }
+.stage.map-up:is(.flying, .replaying, .picker-open) .map-done, body.demo .map-done { display: none; }
+.stage:has(.pad-left) .map-done { right: auto; left: 10px; }
+
 /* Camera | Map: one switch, the lit half is the view you are in. */
 .view-seg {
     display: inline-flex;
@@ -4527,15 +4623,6 @@ body.picker-open .stage-hud,
 .view-seg button:hover { background: var(--ov-hot); }
 .view-seg button.on { background: var(--accent); color: #16180f; font-weight: 600; text-shadow: none; }
 .view-seg .ico { width: 1.15em; height: 1.15em; flex: none; }
-
-.grid-pill { padding: 0.3rem 0.5rem; }
-/* The word is for the phone row only (below), where the pill is a column wide. */
-.grid-word { display: none; }
-.grid-pill .ico { width: 1.15em; height: 1.15em; vertical-align: middle; }
-
-
-@media (max-width: 640px) {
-}
 
 /* ── compact chrome ─────────────────────────────────────────────────────── */
 
@@ -4914,11 +5001,10 @@ body.compact-ui .topbar-actions {
 }
 
 body.compact-ui button.chip, body.compact-ui a.chip { padding: 0.4rem 0.6rem; font-size: 0.75rem; }
-body.compact-ui .fs-prompt { top: 122px; right: 10px; }
+body.compact-ui .fs-prompt { right: var(--tb-g); }
 /* An open swing school is already the thing in that strip, and the ⛶ chip is
    in the bar above it; the banner would only be drawn on top of the lesson. */
 body.compact-ui .stage.school-open .fs-prompt { display: none; }
-body.compact-ui .viewctl { top: 52px; right: 10px; }
 
 /* The overlay it used to hang under is up in the bar now, so the card comes up
    to the corner the overlay left: still the first thing under the chrome on
@@ -4928,121 +5014,16 @@ body.compact-ui .viewctl { top: 52px; right: 10px; }
    hole from putting it up on the compact layout at all. Full width and a plan
    under the blurb is a third of a phone screen, held over the course for the
    first three and a half seconds of the hole, which is the flyover. */
-body.compact-ui .hole-card { top: 52px; left: 10px; }
-body.compact-ui .school { top: 52px; left: 10px; }
-body.compact-ui .lm { top: 52px; left: 10px; }
-body.compact-ui .picker { padding-top: 52px; }
+body.compact-ui :is(.hole-card, .school, .lm) { left: var(--tb-g); }
 
-/* Narrow enough that the view bar and the hole's figures cannot share a line:
-   the bar takes the full width under the topbar, and everything that starts at
-   the top of the stage starts under the bar instead. A phone is the one screen
-   where the dial is worth the whole width anyway — it is the only pointer that
-   cannot land on a 140px one. */
 @media (max-width: 640px) {
-    body.compact-ui .viewctl {
-        left: 10px;
-        right: 10px;
-        width: auto;
-    }
-    body.compact-ui .hole-card { top: 122px; }
-    body.compact-ui .school { top: 122px; left: 10px; right: 10px; width: auto; }
-    body.compact-ui .lm { top: 122px; left: 10px; right: 10px; width: auto; }
-
-    /* Folded, the row is not there to be cleared: everything under it comes
-       back up by exactly the height it stopped taking. */
-    body.compact-ui .stage.view-collapsed .hole-card { top: 90px; }
-    body.compact-ui .stage.view-collapsed .school { top: 90px; }
-    body.compact-ui .stage.view-collapsed .lm { top: 90px; }
+    body.compact-ui :is(.school, .lm) { right: var(--tb-g); width: auto; }
 }
 
-/* A phone's top two rows as two rows of one grid rather than two loose
-   clusters (the owner, v1.297.0: "a bit too small and not structured"). Every
-   control up here is one height — 40px in the bar, 38px under it, a thumb
-   rather than a fingertip — and both rows run the full width between the same
-   two gutters, so the back arrow, the map button and the left edge of the
-   figures share one line, and so do ☰ and the club. The figures take whatever
-   the bar leaves; ⛶ gives up its word for them. */
 @media (max-width: 640px) {
-    body.compact-ui .topbar { gap: 0.4rem; }
     body.compact-ui .home-link { flex: none; width: 40px; height: 40px; font-size: 1.1rem; }
-    body.compact-ui .stage-hud { flex: 1 1 auto; }
-    body.compact-ui .hud-line {
-        height: 38px;
-        justify-content: space-between;
-        gap: 0.3rem;
-        padding: 0 0.55rem;
-        font-size: 0.84rem;
-    }
-    body.compact-ui .hud-line span + span { padding-left: 0.45rem; }
-    body.compact-ui .topbar-actions { gap: 0.4rem; }
-    body.compact-ui .topbar-actions > button.chip {
-        min-width: 40px;
-        height: 40px;
-        padding: 0 0.7rem;
-        font-size: 0.95rem;
-    }
-    body.compact-ui #btn-full .chip-text { display: none; }
-
-    body.compact-ui .viewctl { top: 58px; }
-    /* Four near-equal columns, not four widths set by their words (the owner:
-       "Map is tiny and the view one is huge"). Map says its name so it is a
-       button the size of the others, View drops its word for the reading
-       (the dial under it says what the reading is), and the two that carry a
-       changing value get a little more than the two that never change. */
-    body.compact-ui .ctl-head {
-        display: grid;
-        grid-template-columns: minmax(0, 0.95fr) minmax(0, 0.5fr) minmax(0, 1.15fr) minmax(0, 1.95fr);
-        gap: 0.35rem;
-        margin-bottom: 0.35rem;
-    }
-    body.compact-ui .ctl-head > .pill {
-        min-width: 0;
-        height: 38px;
-        justify-content: center;
-        padding: 0 0.4rem;
-        font-size: 0.84rem;
-        overflow: hidden;
-    }
-    body.compact-ui .ctl-head > .pill > b {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-    body.compact-ui .grid-word { display: none; }
-    body.compact-ui .view-word { display: none; }
-    body.compact-ui .grid-pill .ico { width: 1.2em; height: 1.2em; }
-    body.compact-ui .view-seg { height: 38px; min-width: 0; }
-    body.compact-ui .view-seg button { padding: 0 0.2rem; font-size: 0.84rem; }
-    body.compact-ui .club-chip { font-size: 0.88rem; }
-
-    /* Everything that started under the old rows moves down by what they grew. */
-    body.compact-ui .fs-prompt,
-    body.compact-ui .hole-card,
-    body.compact-ui .school,
-    body.compact-ui .lm { top: 138px; }
-    body.compact-ui .stage.view-collapsed .hole-card,
-    body.compact-ui .stage.view-collapsed .school,
-    body.compact-ui .stage.view-collapsed .lm { top: 104px; }
-    body.compact-ui .picker { padding-top: 58px; }
-}
-@media (max-width: 399px) {
-    body.compact-ui .hud-line { font-size: 0.78rem; padding: 0 0.45rem; }
-    body.compact-ui .hud-line span + span { padding-left: 0.35rem; }
-    body.compact-ui .ctl-head > .pill { font-size: 0.8rem; padding: 0 0.3rem; }
-    body.compact-ui .club-chip { font-size: 0.82rem; }
-    /* The pill is the toggle with or without its arrow; the reading needs the room. */
-    body.compact-ui .view-toggle .ctl-caret { display: none; }
-}
-
-
-/* ── the panels below the fold ──────────────────────────────────────────── */
-
-.panel {
-    margin-top: 0.8rem;
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    overflow: hidden;
+    body.compact-ui .view-step { width: 40px; height: 36px; }
+    body.compact-ui .view-dial { height: 36px; }
 }
 
 .panel > summary {
@@ -5088,21 +5069,13 @@ body.compact-ui .picker { padding-top: 52px; }
 
 /* A phone held sideways has half the height and twice the need for it. */
 @media (max-height: 520px) {
-    body.compact-ui .topbar { padding: 0.3rem 0.5rem; }
     body.compact-ui .home-link { width: 28px; height: 28px; font-size: 0.9rem; }
-    body.compact-ui .viewctl { top: 44px; }
-    body.compact-ui .fs-prompt { top: 112px; }
-    body.compact-ui .hole-card { top: 44px; }
-    body.compact-ui .school { top: 44px; }
-    body.compact-ui .lm { top: 44px; }
     body.compact-ui button.chip { padding: 0.3rem 0.55rem; font-size: 0.75rem; }
 
     /* Sideways there is no room for a third line of it: the name and the
        numbers stay, the sentence about the hole goes. */
     .hc-blurb { display: none; }
     .hc-meta { margin-top: 0.2rem; }
-
-    body.compact-ui .picker { padding-top: 44px; }
 
     /* Sideways, height is the scarce thing and the controls are the ones
        spending it: still thumb-sized, just not luxurious. */
@@ -5129,10 +5102,6 @@ body.compact-ui .picker { padding-top: 52px; }
 /* Shorter still and the figures give up their separators before they give up a
    line: the same four readings, closer together. */
 @media (max-height: 420px) {
-    body.compact-ui .viewctl { top: 40px; }
-    body.compact-ui .hole-card { top: 40px; }
-    body.compact-ui .fs-prompt { top: 108px; }
-    body.compact-ui .picker { padding-top: 40px; }
     .hud-line { font-size: 0.7rem; gap: 0.4rem; padding: 0.25rem 0.5rem; }
     .hud-line span + span { padding-left: 0.4rem; }
 }
@@ -5636,14 +5605,13 @@ body.lane-swing .swipe-hint {
     line-height: 1.25;
     cursor: pointer;
     z-index: 2;
-    color: #f3ecd6;
+    color: var(--print);
     border-radius: 6px;
-    /* Lifted by its colour more than by its opacity (the owner: "the black
-       background for the shot info is a bit too dark"): thinner alone, and
-       the words go under on snow and sand. */
-    background: linear-gradient(to top, rgba(46, 50, 36, 0.72), rgba(46, 50, 36, 0.62));
-    box-shadow: inset 0 0 0 1px rgba(232, 225, 203, 0.18);
-    text-shadow: 0 1px 0 rgba(10, 12, 8, 0.9), 0 1px 3px rgba(10, 12, 8, 0.75);
+    /* The scorecard's stock and print (see "the paper card"), and one hand-
+       written word on it: the readings themselves stay in type. */
+    background: var(--stock);
+    box-shadow: 0 2px 0 rgba(20, 24, 16, 0.4);
+    text-shadow: none;
 }
 /* The pad's own scale, cue and idle arrow are for pulling; while the card is up
    they would be drawn through it, and a touch swaps one for the other. */
@@ -5652,8 +5620,7 @@ body.lane-swing .swipe-hint {
 /* Opacity, not visibility: drawScale sets `visibility` on the ticks, and a
    child that says visible is drawn inside a hidden parent. */
 .swipe.carded .swipe-svg { opacity: 0; }
-/* The pad wears the button's brass while the card is up, so the two read as
-   the one place to press. */
+/* The pad is edged in brass while the card is up: it is the place to press. */
 .swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); }
 /* The free part of the pad says what it is for too, with a thumb-print to aim
    at (the owner: "make it clear that you can press anywhere for the next
@@ -5713,61 +5680,30 @@ body.lane-swing .swipe-hint {
     min-height: 110px;
 }
 .sc2-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.sc2-cone { fill: rgba(14, 16, 11, 0.45); stroke: rgba(170, 205, 122, 0.95); stroke-width: 1.2; }
-.sc2-ideal {
-    stroke: rgba(255, 255, 255, 0.9);
-    stroke-width: 1.6;
-    stroke-dasharray: 2 3;
-    filter: drop-shadow(0 0 1px rgba(10, 12, 8, 0.9));
-}
-.sc2-case { fill: none; stroke: rgba(10, 12, 8, 0.82); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-.sc2-trail { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke: #a8cc78; }
-.sc2-end { fill: #a8cc78; stroke: rgba(10, 12, 8, 0.85); stroke-width: 2; }
-.sc2-svg.meh .sc2-trail { stroke: #e0b04a; }
-.sc2-svg.meh .sc2-end { fill: #e0b04a; }
-.sc2-svg.bad .sc2-trail { stroke: #e0735c; }
-.sc2-svg.bad .sc2-end { fill: #e0735c; }
+.sc2-cone { fill: var(--now); stroke: var(--rule); stroke-width: 1.2; }
+.sc2-ideal { stroke: var(--print); stroke-width: 1.4; stroke-dasharray: 2 3; }
+.sc2-case { fill: none; stroke: var(--stock); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.sc2-trail { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke: var(--good); }
+.sc2-end { fill: var(--good); stroke: var(--stock); stroke-width: 2; }
+.sc2-svg.meh .sc2-trail { stroke: var(--fair); }
+.sc2-svg.meh .sc2-end { fill: var(--fair); }
+.sc2-svg.bad .sc2-trail { stroke: var(--poor); }
+.sc2-svg.bad .sc2-end { fill: var(--poor); }
 .sc2-body { min-width: 0; flex: 1 1 auto; position: relative; }
-/* The way back to the swing, dressed as the button it is (the owner, on an
-   iPad: "make clear that you can push the swing area for next swing"). It was
-   a faint line of small capitals. Any press on the card does the same. */
-.sc2-go {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    margin-top: 0.45rem;
-    padding: 0.34rem 0.5rem;
-    border-radius: 5px;
-    background: var(--accent);
-    color: #16180f;
-    font-size: 0.82rem;
-    font-weight: 700;
-    line-height: 1.15;
-    text-align: center;
-    text-shadow: none;
-}
-.sc2-go .ico { stroke-width: 2.4; }
 .sc2-grade {
     display: block;
-    font-family: 'Barlow Semi Condensed', sans-serif;
-    font-weight: 800;
-    font-size: 1.15rem;
-    line-height: 1.1;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    font: 400 2rem/0.95 var(--hand);
+    color: var(--good);
 }
-.sc2-grade.perfect { color: #f0d98f; }
+.sc2-grade::first-letter { text-transform: uppercase; }
+.sc2-grade.off { color: var(--fair); }
+.sc2-grade.bad { color: var(--poor); }
 /* The club, the carry and the total, under the grade. */
-.sc2-shot { display: block; margin-top: 0.1rem; font-size: 0.78rem; font-weight: 600; color: #f3ecd6; }
+.sc2-shot { display: block; margin-top: 0.1rem; font-size: 0.88rem; font-weight: 600; }
 .sc2-shot-run[hidden] { display: none; }
-.sc2-shot i { font-style: normal; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+.sc2-shot i { font-style: normal; font-weight: 500; }
 .sc2-shot b { font-weight: 700; font-variant-numeric: tabular-nums; }
 .sc2-sep { opacity: 0.5; margin: 0 0.35rem; }
-.sc2-grade.great { color: #bfdc94; }
-.sc2-grade.good { color: #ecdcab; }
-.sc2-grade.off { color: #f0b27c; }
-.sc2-grade.bad { color: #f09a82; }
 /* Name, bar, words: the bar in a column of its own so the four of them line
    up and compare at a glance, before a word is read. */
 .sc2-rows {
@@ -5782,23 +5718,26 @@ body.lane-swing .swipe-hint {
    words under them at the full width of the column. */
 .sc2-rows li {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 3.1rem minmax(0, 1fr);
     column-gap: 0.45rem;
     row-gap: 0.02rem;
     align-items: center;
     font-size: 0.8rem;
 }
-.sc2-rows b { font-weight: 700; font-size: 0.8rem; color: #f3ecd6; }
+.sc2-rows b { font-weight: 700; font-size: 0.88rem; }
 /* Wrapped, not cut: the line that says why the ball curved is the point of
    the card, and on a phone it ran off the end as "Pull slice. Started l…". */
-.sc2-rows span { grid-column: 1 / -1; font-size: 0.74rem; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.sc2-rows span { grid-column: 1 / -1; font-size: 0.82rem; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+/* Solid and thick, in a frame as long as a full mark, so how much is missing
+   reads at a glance (the owner on the mock-up's pencil strokes, 2026-12-22:
+   "bars are a bit hard to read"). */
 .sc2-bar {
     position: relative;
     display: block;
-    height: 8px;
+    height: 11px;
     border-radius: 2px;
-    background: rgba(14, 16, 11, 0.62);
-    box-shadow: inset 0 0 0 1px rgba(243, 236, 214, 0.28), 0 1px 0 rgba(10, 12, 8, 0.6);
+    background: color-mix(in srgb, var(--print) 14%, var(--stock));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--print) 45%, var(--stock));
     overflow: hidden;
 }
 .sc2-bar.none { visibility: hidden; }
@@ -5808,14 +5747,13 @@ body.lane-swing .swipe-hint {
     top: 0;
     bottom: 0;
     border-radius: 2px;
-    background: #9cbf6e;
+    background: var(--good);
     transform-origin: left;
     animation: barIn 0.45s ease-out;
 }
 @keyframes barIn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.sc2-rows li.meh .sc2-bar > i { background: #d6a842; }
-.sc2-rows li.bad .sc2-bar > i { background: #d06a55; }
-.sc2-rows li.hot .sc2-bar > i { background: #d98a4a; }
+.sc2-rows li:is(.meh, .hot) .sc2-bar > i { background: var(--fair); }
+.sc2-rows li.bad .sc2-bar > i { background: var(--poor); }
 @media (prefers-reduced-motion: reduce) {
     .sc2-bar > i { animation: none; }
 }
@@ -5938,6 +5876,32 @@ body.lane-swing .swipe-hint {
 .coach-tail path { fill: var(--ov-bg-open); stroke: none; }
 .coach-tail .coach-tail-line { fill: none; stroke: var(--accent); stroke-width: 1; }
 
+/* The Oracle of Balls speaking (game.js `tickOracle`): a small bubble over
+   its turban, in its own purple. A drag goes straight through it. */
+.oracle-says {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+    max-width: 150px;
+    box-sizing: border-box;
+    padding: 0.35rem 0.65rem 0.4rem;
+    background: #35225c;
+    border: 1px solid #e2b545;
+    border-radius: 12px;
+    color: #f7f1ff;
+    font-size: 0.82rem;
+    font-style: italic;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    z-index: 3;
+    pointer-events: none;
+}
+.oracle-says[hidden], .stage.picker-open .oracle-says, body.demo .oracle-says, .stage.replaying .oracle-says { display: none; }
+.oracle-tail { position: absolute; top: 100%; margin-top: -1px; overflow: visible; }
+.oracle-tail path { fill: #35225c; stroke: #e2b545; stroke-width: 1; }
+
 /* The ghost swing (game.js `playSwingDemo`): a chalk thumb-print with a
    brass ring, walked down and up the pad by the Web Animations API, and a
    word beside it saying which part of the swing this is. */
@@ -6043,22 +6007,9 @@ body.lane-swing .swipe-hint {
     /* Full width at the foot of the screen (game.js `placeSwingCard` sets
        the offsets), so it can breathe: the rows have the width to sit on one
        line or two rather than three. */
-    body.compact-ui .swing-card { gap: 0.7rem; padding: 0.6rem 0.8rem 0.5rem; border-radius: 10px; }
-    body.compact-ui .sc2-grade { font-size: 1.2rem; }
+    body.compact-ui .swing-card { gap: 0.7rem; padding: 0.6rem 0.8rem 0.5rem; border-radius: 4px; }
     body.compact-ui .sc2-rows { gap: 0.35rem; margin-top: 0.4rem; }
-    body.compact-ui .sc2-rows li,
-    body.compact-ui .sc2-rows b { font-size: 0.78rem; }
-    body.compact-ui .sc2-rows span { font-size: 0.74rem; }
-    body.compact-ui .sc2-bar { height: 6px; }
 }
-
-/* The View row, opened on a phone, was a 44px-tall band of five controls
-   right across the top of the course. It is set once a hole and nudged
-   rarely, so it does not need the shot row's thumb sizes: a size down here,
-   still past the 32px a fingertip lands on cleanly. */
-@media (pointer: coarse) {
-    body.compact-ui .view-step { width: 40px; height: 36px; font-size: 1rem; }
-    body.compact-ui .view-lock { font-size: 0.9rem; }
     body.compact-ui .view-dial { height: 36px; }
     body.compact-ui .view-track { height: 14px; }
     body.compact-ui .view-knob { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
@@ -7472,10 +7423,10 @@ body.flight-mode .controls { display: none; }
 .shop-x .ico { width: 1.2em; height: 1.2em; color: var(--accent); }
 .shop-x:hover { background: #282e20; }
 
-/* The six shelves, one row on every screen. */
+/* The seven shelves, one row on every screen. */
 .shop-tabs {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, auto);
     border: 1px solid var(--panel-border);
     border-radius: 6px;
     overflow: hidden;
@@ -7546,6 +7497,44 @@ body.flight-mode .controls { display: none; }
     pointer-events: none;
 }
 .shop-tap[hidden] { display: none; }
+
+/* Inspect: the picture takes the whole panel, and a finger turns the thing
+   instead of the shelf (game.js → openShopInspect). */
+.shop-look {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    right: 8px;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: #20251a;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    cursor: pointer;
+}
+.shop-look:hover { border-color: var(--accent); }
+.shop-look[hidden], .shop-hands[hidden] { display: none; }
+.shop-hands {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+.shop-hands-tip { flex: 1 0 100%; text-align: center; font-size: 0.9rem; color: var(--ink-dim); pointer-events: none; }
+.shop-hands .shop-look { position: static; flex: 1 1 0; max-width: 220px; min-height: 48px; }
+.shop-hands .done { background: var(--accent); color: #16180f; border-color: transparent; }
+#ball-shop .modal-inner.inspecting > :not(.shop-stage),
+.inspecting .shop-nav, .inspecting .shop-tap, .inspecting #shop-look { display: none; }
+#ball-shop .modal-inner.inspecting .shop-stage, .inspecting .shop-preview-wrap canvas { touch-action: none; }
+#ball-shop .modal-inner.inspecting .shop-stage { grid-column: 1 / -1; grid-row: 1 / -1; margin: 0; }
 .shop-nav {
     position: absolute;
     top: 0;
@@ -7876,7 +7865,8 @@ body.flight-mode .controls { display: none; }
 .tm-dev .tm-dev-sub { margin-left: auto; font-size: 0.78rem; font-weight: 500; opacity: 0.8; }
 .tm-dev .tm-dev-sub[hidden] { display: none; }
 #forge-form .modal-inner, #dev-menu .modal-inner { max-width: 34rem; }
-.forge-actions { display: flex; gap: 0.6rem; margin-bottom: 0.8rem; }
+.forge-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.8rem; }
+#review-play { flex: 1 0 100%; order: -1; }
 .forge-actions button, .ff-row button, .ff-chips button {
     font: inherit; font-weight: 600; border-radius: 6px; cursor: pointer;
     border: 1px solid var(--panel-border); background: rgba(255, 255, 255, 0.05); color: var(--ink);
@@ -7931,8 +7921,8 @@ body.flight-mode .controls { display: none; }
 .forge-all.on .forge-all-pip::after { transform: translateX(1.1rem); background: var(--accent); }
 
 /* Played maps (dev mode): one compact line a map, opened out a line at a time. */
-.maps-filter { display: flex; gap: 0.35rem; margin: 0.2rem 0 0.6rem; }
-.maps-filter button { flex: 1; min-width: 0; padding: 0.5rem 0.2rem; font-family: inherit; font-weight: 600; font-size: 0.82rem; line-height: 1.1; color: var(--ink); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--panel-border); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.maps-filter { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.2rem 0 0.6rem; }
+.maps-filter button { flex: 1 0 auto; padding: 0.5rem 0.2rem; font-family: inherit; font-weight: 600; font-size: 0.76rem; line-height: 1.1; color: var(--ink); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--panel-border); border-radius: 6px; cursor: pointer; white-space: nowrap; }
 .maps-filter button i { font-style: normal; font-weight: 400; opacity: 0.7; margin-left: 0.15rem; font-variant-numeric: tabular-nums; }
 .maps-filter button.on { background: var(--accent); color: #16180f; border-color: transparent; }
 .maps-list { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
@@ -8424,7 +8414,18 @@ body.compact-ui .inspect-hud { top: 60px; }
 .rm-club-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.06rem 0.5rem; align-items: baseline; }
 .rm-club-head b { font-size: 1.02rem; }
 .rm-club-head > i { font-size: 0.8rem; font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
-.rm-club-head span { grid-column: 1 / -1; font-size: 0.78rem; color: var(--ink-dim); }
+.rm-club-head span:not(.rq) { grid-column: 1; font-size: 0.78rem; color: var(--ink-dim); }
+.rm-club-head em { grid-column: 2; grid-row: 2; justify-self: end; font-size: 0.8rem; font-style: normal; color: var(--cg-tint); }
+button.rm-club-head { width: 100%; padding: 0; font: inherit; text-align: left; color: inherit; background: none; border: 0; cursor: pointer; }
+button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 3px; border-radius: 3px; }
+/* A club's own page. */
+.rm-about { margin: 0; line-height: 1.5; }
+.rm-site { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
+.rm-blurb { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-dim); }
+.rm-play-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.6rem; }
+.rm-play-list .rm-club { grid-template-rows: auto 1fr auto; }
+.rm-course.quiet { background: transparent; border-color: var(--panel-border); }
+.rm-play-list .rm-course { align-content: center; }
 .rm-courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.4rem; }
 .rm-course {
     display: grid;
@@ -8572,11 +8573,6 @@ body.compact-ui .inspect-hud { top: 60px; }
     .sw-tick-label, .sw-spin-label, .sw-low { font-size: 14px; }
     .sw-contact { font-size: 21px; }
     .sb-word { font-size: 12px; }
-    body.compact-ui .viewctl { top: 64px; width: min(400px, calc(100% - 24px)); }
-    body.compact-ui .hole-card,
-    body.compact-ui .school,
-    body.compact-ui .lm { top: 64px; }
-    body.compact-ui .picker { padding-top: 64px; }
     body.compact-ui .view-step { width: 48px; height: 44px; }
     body.compact-ui .view-dial { height: 44px; }
     body.compact-ui .view-home { width: 40px; height: 40px; }
@@ -8592,18 +8588,192 @@ body.compact-ui .inspect-hud { top: 60px; }
     .swing-card { padding: 0.5rem 0.55rem; }
 }
 
-/* Ball stats start where the hole card does, which is gone by the first
-   shot. On a phone "Reset aim" hangs in that corner, so the plate makes room
-   under it while it is there. */
-body.compact-ui .shot-stats { top: 52px; left: 10px; }
+/* Off the compact layout the row is one height, the Stats plate at the other
+   end of it included. */
+.stage { --row-h: 34px; }
+@media (min-width: 641px) {
+    .ctl-head > .pill:not(.lie-chip), .view-seg, .shot-stats { min-height: var(--row-h); }
+    .ctl-head > .pill:not(.lie-chip) { padding-block: 0; }
+    .shot-stats { padding-block: 0.3rem; }
+}
+
+/* ── the pills over the course: one grid ────────────────────────────────────
+
+   The bar and the row under it are two elements (topbar and stage), so what
+   lines them up is these numbers and nothing else: one gutter, one gap, one
+   height and one text size for every pill, and columns both of them are cut
+   from (the owner, 2026-12-22: "They don't align. They don't use the space the
+   most efficient way ... make sure they get bigger on iPad").
+
+   Three shapes. Change a size here, never on one pill.
+     phone upright   bar:  figures ............ | full | menu
+                     row:  club | adjust | camera | map
+                     hangs: stats | reset | lie
+                     Map is as wide as the two buttons over it, so the figures
+                     end where Camera does.
+     up to 1159px    the same, with Stats a column of its own in front of the
+                     club, and the figures over those two.
+     wider, or a     one row: figures, then club, adjust, camera | map, full,
+     phone sideways  menu. Stats, reset and lie hang under it. */
+body.compact-ui {
+    --tb-g: 10px;
+    --tb-top: 8px;
+    --tb-gap: 6px;
+    --tb-h: 40px;
+    --tb-fs: 0.84rem;
+    --tb-full: var(--tb-h);
+    --tb-acts: calc(var(--tb-full) + var(--tb-gap) + var(--tb-h));
+    --tb-map: var(--tb-acts);
+    --tb-cam: 21vw;
+    --tb-seg: calc(var(--tb-cam) + var(--tb-gap) + var(--tb-map));
+    --tb-free: calc(100vw - 2 * var(--tb-g) - var(--tb-seg) - 2 * var(--tb-gap));
+    --tb-club: calc(var(--tb-free) * 0.53);
+    --tb-adjust: calc(var(--tb-free) * 0.47);
+    --tb-stats: var(--tb-club);
+    --tb-row2: calc(var(--tb-top) + var(--tb-h) + var(--tb-gap));
+    --tb-row3: calc(var(--tb-row2) + var(--tb-h) + var(--tb-gap));
+    --tb-row4: calc(var(--tb-row3) + var(--tb-h) + var(--tb-gap));
+    --tb-stats-top: var(--tb-row3);
+    --tb-card-top: var(--tb-row3);
+    --tb-prompt-top: var(--tb-row4);
+}
+@media (max-width: 399px) { body.compact-ui { --tb-fs: 0.8rem; } }
+@media (max-width: 359px) {
+    body.compact-ui { --tb-cam: 18.5vw; }
+    /* No room for a picture and a word: the word stays. */
+    body.compact-ui :is(.view-toggle, .view-seg, .aim-reset) .ico, body.compact-ui .club-ico { display: none; }
+    body.compact-ui .viewctl.off-axis .view-toggle { color: var(--accent); }
+}
+@media (min-width: 641px) {
+    body.compact-ui {
+        --tb-cam: 7rem;
+        --tb-free: calc(100vw - 2 * var(--tb-g) - var(--tb-seg) - 3 * var(--tb-gap));
+        --tb-club: calc(var(--tb-free) / 3);
+        --tb-adjust: var(--tb-club);
+        --tb-stats-top: var(--tb-row2);
+    }
+}
+@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) {
+    body.compact-ui { --tb-h: 54px; --tb-gap: 8px; --tb-top: 10px; --tb-fs: 0.95rem; }
+}
+@media (min-width: 1160px), (min-width: 641px) and (max-height: 520px) {
+    body.compact-ui {
+        --tb-full: 5.2rem;
+        --tb-cam: 6.4rem;
+        --tb-map: 5.2rem;
+        --tb-stats: 8rem;
+        --tb-card-top: var(--tb-row2);
+        --tb-prompt-top: var(--tb-row3);
+    }
+}
+@media (min-width: 641px) and (max-height: 520px) {
+    body.compact-ui {
+        --tb-h: 34px; --tb-top: 6px; --tb-fs: 0.8rem;
+        --tb-full: var(--tb-h); --tb-cam: 5.2rem; --tb-map: 4.2rem; --tb-stats: 5.6rem;
+    }
+}
+
+/* The bar measures from the viewport and the row from inside the stage's
+   border, which put the row a pixel low. */
+body.compact-ui .stage { border-top: 0; }
+
+/* The bar. Doubled, to beat the padding each fullscreen gives it. */
+body.compact-ui .viewport .topbar.topbar { padding: var(--tb-top) var(--tb-g); gap: var(--tb-gap); align-items: flex-start; }
+body.compact-ui .stage-hud { flex: 1 1 auto; height: var(--tb-h); }
+body.compact-ui .hud-line {
+    height: 100%;
+    justify-content: space-between;
+    gap: 0.35em;
+    padding: 0 0.65em;
+    font-size: var(--tb-fs);
+}
+body.compact-ui .hud-line span + span { padding-left: 0.5em; }
+body.compact-ui .topbar-actions { gap: var(--tb-gap); margin-left: auto; }
+body.compact-ui .topbar-actions > button.chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.3em;
+    width: var(--tb-h); height: var(--tb-h); min-width: 0; padding: 0; font-size: var(--tb-fs);
+}
+body.compact-ui .topbar-actions > button.chip .ico { width: 1.45em; height: 1.45em; }
+body.compact-ui .topbar-actions > #btn-full { width: var(--tb-full); }
+body.compact-ui .topbar-actions > #btn-full .chip-text { display: none; }
+
+/* The row. */
+body.compact-ui .viewctl { top: var(--tb-row2); left: var(--tb-g); right: var(--tb-g); width: auto; }
+body.compact-ui .ctl-head {
+    display: grid;
+    grid-template-columns: var(--tb-club) var(--tb-adjust) var(--tb-seg);
+    gap: var(--tb-gap);
+    margin-bottom: var(--tb-gap);
+}
+body.compact-ui .ctl-head > .pill {
+    min-width: 0; height: var(--tb-h); min-height: 0;
+    justify-content: center; padding: 0 0.4em; font-size: var(--tb-fs); overflow: hidden;
+}
+body.compact-ui .club-sub { font-size: 0.86em; }
+body.compact-ui .club-ico { width: 1.7em; height: 1.7em; }
+body.compact-ui .view-toggle .ctl-caret { display: none; }
+/* The distance, not the loft: there is room for one. */
+body.compact-ui .club-loft { display: none; }
+body.compact-ui .view-seg { height: var(--tb-h); min-height: 0; min-width: 0; gap: var(--tb-gap); }
+body.compact-ui .view-seg button { padding: 0; font-size: var(--tb-fs); }
+body.compact-ui #btn-map-quick { flex: 0 0 calc(var(--tb-map) - 3px); }
+
+/* What hangs under it, each in the column of the pill above. */
+body.compact-ui .ctl-head > .lie-chip { right: 0; top: calc(100% + var(--tb-gap)); width: var(--tb-seg); min-width: max-content; padding: 0 0.6em; }
+body.compact-ui .ctl-head > .aim-reset { right: calc(var(--tb-seg) + var(--tb-gap)); top: calc(100% + var(--tb-gap)); width: var(--tb-adjust); min-width: max-content; }
+body.compact-ui .shot-stats { left: var(--tb-g); top: var(--tb-stats-top); width: var(--tb-stats); min-width: 0; min-height: var(--tb-h); padding: 0.3rem 0.6em; font-size: var(--tb-fs); }
+body.compact-ui .ss-head { font-size: 1em; }
+body.compact-ui .ss-row { gap: 0.4em; }
+
+body.compact-ui :is(.hole-card, .school, .lm) { top: var(--tb-card-top); }
+body.compact-ui .fs-prompt { top: var(--tb-prompt-top); }
+body.compact-ui .picker { padding-top: var(--tb-row2); }
+
+/* The camera panel open on a phone: what starts under the row starts under it. */
 @media (max-width: 640px) {
-    body.compact-ui .shot-stats { top: 138px; }
-    body.compact-ui .stage.view-collapsed .shot-stats { top: 104px; }
-    body.compact-ui .stage.view-collapsed:has(#aim-reset:not([hidden])) .shot-stats { transform: translateY(44px); }
+    body.compact-ui .ctl-head > .pill { padding: 0 0.2em; gap: 0.3em; }
+    body.compact-ui .club-ico { width: 1.4em; height: 1.4em; }
+    body.compact-ui .ctl-head > .lie-chip { padding: 0 0.3em; gap: 0.4em; }
+    body.compact-ui .stage:not(.view-collapsed) :is(.hole-card, .school, .lm, .shot-stats) { top: calc(var(--tb-row3) + 94px); }
+    body.compact-ui .fs-prompt { top: calc(var(--tb-row3) + 94px); }
 }
-/* The narrowest phones: a full lie chip reaches the plate as well. */
-@media (max-width: 380px) {
-    body.compact-ui .stage.view-collapsed:has(#lie-chip:not([hidden])) .shot-stats { transform: translateY(44px); }
+@media (max-width: 359px) {
+    body.compact-ui .ctl-head > .lie-chip { padding: 0; font-size: 0.7rem; gap: 0.3em; }
 }
-@media (max-height: 520px) { body.compact-ui .shot-stats { top: 44px; } }
-@media (pointer: coarse) and (min-width: 700px) and (min-height: 560px) { body.compact-ui .shot-stats { top: 64px; } }
+@media (min-width: 641px) {
+    body.compact-ui .stage-hud { flex: 0 0 calc(2 * var(--tb-club) + var(--tb-gap)); }
+    body.compact-ui .viewctl { left: calc(var(--tb-g) + var(--tb-stats) + var(--tb-gap)); }
+    body.compact-ui .view-panel { max-width: 32rem; margin-left: auto; }
+}
+@media (min-width: 1160px), (min-width: 641px) and (max-height: 520px) {
+    /* Every pill has its own plate, and the scrim would lie over the row. */
+    body.compact-ui .viewport .topbar.topbar { background: none; }
+    body.compact-ui .stage-hud { flex: 0 0 auto; }
+    body.compact-ui .hud-line { gap: 0.6em; }
+    body.compact-ui .viewctl { top: var(--tb-top); left: auto; right: calc(var(--tb-g) + var(--tb-acts) + var(--tb-gap)); width: max-content; }
+    body.compact-ui .ctl-head { grid-template-columns: minmax(9.6em, max-content) max-content var(--tb-seg); font-size: var(--tb-fs); }
+    body.compact-ui .ctl-head > .pill { padding: 0 0.75em; }
+    /* Under the club: a full lie chip is wider than the switch over it. */
+    body.compact-ui .ctl-head > .aim-reset { left: 0; right: auto; width: auto; }
+}
+@media (min-width: 1160px) and (min-height: 521px) {
+    body.compact-ui .topbar-actions > #btn-full .chip-text { display: inline; }
+}
+@media (min-width: 641px) and (max-height: 520px) {
+    body.compact-ui .ctl-head > .pill { padding: 0 0.5em; }
+    /* No room under the open panel before the swing pad, so the lie goes
+       beside it. */
+    body.compact-ui .viewctl:not(.collapsed) .lie-chip { right: calc(100% + var(--tb-gap)); top: calc(var(--tb-h) + var(--tb-gap)); }
+    body.compact-ui .view-row > .view-step, body.compact-ui .view-row > .view-dial { height: 30px; }
+}
+/* The smallest phones sideways: the row still has to clear the figures. */
+@media (min-width: 641px) and (max-width: 760px) and (max-height: 520px) {
+    body.compact-ui { --tb-cam: 4.8rem; --tb-map: 3.8rem; }
+    body.compact-ui .ctl-head { grid-template-columns: minmax(0, 8.4em) max-content var(--tb-seg); }
+    body.compact-ui .view-toggle .ico, body.compact-ui .hud-caret { display: none; }
+    body.compact-ui .hud-line { gap: 0.4em; }
+}
+/* The open panel and what hangs under it reach the aim hint on a small screen. */
+@media (max-width: 640px), (max-height: 520px) {
+    body.compact-ui .stage:not(.view-collapsed) .hint-aim { visibility: hidden; }
+}

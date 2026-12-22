@@ -281,7 +281,7 @@
         eightball: 20, football: 21, bowling: 22, disco: 23,
         plasma: 24,
         volley: 25, cricket: 26, circuit: 27, lavalamp: 28, chrome: 29,
-        moon: 30, melon: 31, egg: 32, eye: 33
+        moon: 30, melon: 31, eye: 33
     };
 
     function makeBallBundle() {
@@ -396,7 +396,7 @@
             // A mirror: its own reflection is the colour; this is the sun's pin of light on it.
             bundle.phong.shininess = 320;
             bundle.phong.specular.setHex(0xffffff);
-        } else if (modeName === 'egg' || modeName === 'eye') {
+        } else if (modeName === 'eye') {
             // Wet: a small hard highlight.
             bundle.phong.shininess = 190;
             bundle.phong.specular.setHex(0xc8c8c8);
@@ -725,7 +725,8 @@
                 pos[n * 3] = p.ox; pos[n * 3 + 1] = p.oy; pos[n * 3 + 2] = p.oz;
                 tint[n * 3] = p.or; tint[n * 3 + 1] = p.og; tint[n * 3 + 2] = p.ob;
                 // A matter particle's sign says puff (soft) or drop: TRAIL_FS_MATTER.
-                al[n] = p.soft ? -p.oa : p.oa;
+                // Twice its `shape` is added on top.
+                al[n] = p.soft ? -p.oa : Math.min(1, p.oa) + 2 * (p.shape || 0);
                 sz[n] = p.os;
                 n++;
             }
@@ -987,7 +988,7 @@
             var w = half * (head ? Math.min(1, (1 - s) * 6 + 0.25) : 1);
             j = i * 6; k = i * 2;
             // Over the ball's track, not through it: at its middle the turf cut gaps in the line.
-            if (i >= roll) _trA.y += C.BALL_R * (R.look || 1);
+            if (R.tracerShort) _trA.y += C.BALL_R * (R.look || 1);
             pos[j] = _trA.x + _trT.x * w; pos[j + 1] = _trA.y + _trT.y * w; pos[j + 2] = _trA.z + _trT.z * w;
             pos[j + 3] = _trA.x - _trT.x * w; pos[j + 4] = _trA.y - _trT.y * w; pos[j + 5] = _trA.z - _trT.z * w;
             /* And it goes out near the lens: a flight that has passed over the
@@ -1237,6 +1238,37 @@
         'void main() {',
         '    vec2 q = gl_PointCoord - 0.5;',
         '    float d = length(q) * 2.0;',
+        '    float kind = floor(max(vAlpha, 0.0) * 0.5 + 0.001), al = vAlpha - kind * 2.0;',
+        '    vec2 k = q * 2.0;',
+        // A bubble: a thin wall that shades from its own colour to pink, and a glint.
+        '    if (kind > 0.5 && kind < 1.5) {',
+        '        float wall = smoothstep(0.62, 0.9, d) * (1.0 - smoothstep(0.93, 1.0, d));',
+        '        float gl = 1.0 - smoothstep(0.08, 0.2, length(k - vec2(-0.38, -0.42)));',
+        '        gl_FragColor = vec4(mix(mix(vTint, vec3(1.0, 0.62, 0.95), 0.5 + 0.5 * k.y), vec3(1.0), gl), al * max(0.1 * step(d, 0.95), max(wall, gl)));',
+        '        return;',
+        '    }',
+        // A ghost: a round head, a wavy hem, two eyes and a mouth.
+        '    if (kind > 1.5 && kind < 2.5) {',
+        '        float w = 0.68, hem = 0.80 + 0.13 * cos(k.x * 13.8);',
+        '        float body = k.y < -0.22 ? 1.0 - smoothstep(w - 0.06, w, length(k - vec2(0.0, -0.22)))',
+        '            : (1.0 - smoothstep(w - 0.06, w, abs(k.x))) * (1.0 - smoothstep(hem - 0.05, hem, k.y));',
+        '        float eye = 1.0 - smoothstep(0.8, 1.0, length((vec2(abs(k.x), k.y) - vec2(0.25, -0.26)) / vec2(0.12, 0.19)));',
+        '        eye = max(eye, 1.0 - smoothstep(0.8, 1.0, length((k - vec2(0.0, 0.14)) / vec2(0.11, 0.14))));',
+        '        gl_FragColor = vec4(mix(vTint * (1.0 - 0.22 * smoothstep(0.0, 0.9, k.y)), vec3(0.08, 0.06, 0.16), eye), al * body);',
+        '        return;',
+        '    }',
+        // A pixel, square to its edges.
+        '    if (kind > 2.5 && kind < 3.5) {',
+        '        gl_FragColor = vec4(vTint * (max(abs(k.x), abs(k.y)) > 0.8 ? 0.72 : 1.0), al);',
+        '        return;',
+        '    }',
+        // A slip of paper, caught three ways round as it tumbles.
+        '    if (kind > 3.5) {',
+        '        vec2 r = kind < 4.5 ? vec2(k.x + k.y, k.y - k.x) * 0.7071 : kind < 5.5 ? vec2(k.x * 2.6, k.y) : vec2(k.y - k.x, (k.x + k.y) * 2.0) * 0.7071;',
+        '        if (abs(r.x) > 0.62 || abs(r.y) > 0.86) discard;',
+        '        gl_FragColor = vec4(vTint * (kind < 4.5 ? 1.0 : kind < 5.5 ? 0.7 : 0.86), al);',
+        '        return;',
+        '    }',
         '    if (d > 1.0) discard;',
         '    float soft = step(vAlpha, 0.0);',
         '    float a = mix(1.0 - smoothstep(0.78, 1.0, d), pow(1.0 - d, 1.6), soft);',
@@ -1546,12 +1578,17 @@
         var sun = R.sun;
         if (!sun || !sun.castShadow || !sun.shadow || !sun.shadow.camera || !sun.target || !R.sunOff) return null;
         var a = sunAxes(), t = sun.target.position;
+        var l = R.sunOff.length() || 1, c = sun.shadow.camera;
         return { x: t.x, y: t.y, z: t.z, rx: a.rx, rz: a.rz, ux: a.ux, uy: a.uy, uz: a.uz,
-            s: (sun.shadow.camera.right || 40) + 8 };
+            dx: R.sunOff.x / l, dy: R.sunOff.y / l, dz: R.sunOff.z / l,
+            lo: l - c.far - 8, hi: l - c.near + 8, s: (c.right || 40) + 8 };
     }
 
     function inSunBox(sb, x, y, z, r) {
         var dx = x - sb.x, dy = y - sb.y, dz = z - sb.z, s = sb.s + r;
+        // How far towards the sun: past either end of the map it casts nothing.
+        var d = dx * sb.dx + dy * sb.dy + dz * sb.dz;
+        if (d < sb.lo - r || d > sb.hi + r) return false;
         return Math.abs(dx * sb.rx + dz * sb.rz) < s && Math.abs(dx * sb.ux + dy * sb.uy + dz * sb.uz) < s;
     }
 
@@ -1569,9 +1606,11 @@
        camera follows the ball"). Now it glides, always by whole texels of
        the map along the light's own axes, so a shadow standing still is drawn
        from the same texels every frame and does not crawl; and its edges fade
-       (softShadowChunk). It sits ahead of the ball, the way the camera looks,
-       rather than spending half of itself behind the camera. From overhead it
-       sits on the middle of the hole, and in the flyover under the view. */
+       (softShadowChunk). It sits ahead of the ball on the line to the cup,
+       never the way the camera looks: it used to, so aiming a drive swung
+       the map round the tee and the shade on the ground changed with every
+       turn of the camera (the owner, v1.472.3). From overhead it sits on
+       the middle of the hole, and in the flyover under the view. */
     function followSun(world, dt) {
         var sun = R.sun, hole = R.hole, span = R.sunSpan || 48, e = R.camera.matrixWorld.elements;
         var fx = -e[8], fy = -e[9], fz = -e[10], cp = R.camera.position, wx, wz, k;
@@ -1579,9 +1618,12 @@
             k = fy < -0.05 ? Math.min(span, Math.max(0, cp.y - world.ball.y) / -fy) : span;
             wx = cp.x + fx * k; wz = cp.z + fz * k;
         } else {
-            wx = world.ball.x + fx * span * 0.35;
-            wz = world.ball.z + fz * span * 0.35;
+            wx = world.ball.x;
+            wz = world.ball.z;
             if (hole.tee && hole.cup) {
+                fx = hole.cup.x - wx; fz = hole.cup.z - wz;
+                k = Math.min(0.5, span * 0.35 / (Math.hypot(fx, fz) || 1));
+                wx += fx * k; wz += fz * k;
                 k = R.lift || 0;
                 wx += ((hole.tee.x + hole.cup.x) / 2 - wx) * k;
                 wz += ((hole.tee.z + hole.cup.z) / 2 - wz) * k;
@@ -2875,9 +2917,51 @@
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         var mesh = new THREE.Mesh(geo, w.lava ? lavaMaterial(theme, { set: w.set, flow: w.flow })
             : waterMaterial(theme, { alpha: 0.8 }));
+        if (w.mud) addWetEdge(group, w);
         // A hair over the level, so it does not fight the world's ground at the shore.
         mesh.position.y = 0.01;
         group.add(mesh);
+    }
+
+    /* The wet edge of a pond the rain has filled: the ground from a little
+       under the waterline to MUD over it, darkened, most at the water and
+       fading out up the bank. Laid on the grid itself, so the pond ends in
+       mud the shape of the land and not in a line cut across it (the owner,
+       of The Rain Pond: "natural look instead of overlay"). */
+    var MUD = 0.3;
+    function addWetEdge(group, w) {
+        var G = w.grid, pos = [], col = [], idx = [], i, k, n = 3;   // n: each cell cut n × n, so the fade is smooth
+        var W = (G.nx - 1) * n + 1, D = (G.nz - 1) * n + 1;
+        for (k = 0; k < D; k++) for (i = 0; i < W; i++) {
+            var ci = Math.min(G.nx - 2, Math.floor(i / n)), ck = Math.min(G.nz - 2, Math.floor(k / n)), u = i / n - ci, v = k / n - ck, q = ck * G.nx + ci;
+            var h = (G.h[q] * (1 - u) + G.h[q + 1] * u) * (1 - v) + (G.h[q + G.nx] * (1 - u) + G.h[q + G.nx + 1] * u) * v;
+            var x = G.x0 + i / n * G.d, z = G.z0 + k / n * G.d, up = h - w.y;
+            // The edge wanders, or it is a contour line.
+            up += 0.05 * Math.sin(x * 1.7 + z * 0.6) + 0.04 * Math.sin(z * 2.3 - x * 0.9);
+            var a = up > MUD || x < w.x - 1 || x > w.x + w.w + 1 || z < w.z - 1 || z > w.z + w.d + 1 ? 0 : Math.min(1, 1 - Math.max(0, up) / MUD);
+            pos.push(x, h + 0.03, z); col.push(0.05, 0.035, 0.02, 0.62 * a * a);
+        }
+        // Only the points the wet cells use go to the mesh, not the whole grid.
+        var at = [], P3 = [], C4 = [];
+        function use(p) {
+            if (at[p] === undefined) {
+                at[p] = P3.length / 3;
+                P3.push(pos[p * 3], pos[p * 3 + 1], pos[p * 3 + 2]);
+                C4.push(col[p * 4], col[p * 4 + 1], col[p * 4 + 2], col[p * 4 + 3]);
+            }
+            return at[p];
+        }
+        for (k = 0; k < D - 1; k++) for (i = 0; i < W - 1; i++) {
+            q = k * W + i;
+            if (col[q * 4 + 3] + col[(q + 1) * 4 + 3] + col[(q + W) * 4 + 3] + col[(q + W + 1) * 4 + 3] < 0.01) continue;
+            [q, q + W, q + 1, q + 1, q + W, q + W + 1].forEach(function (p) { idx.push(use(p)); });
+        }
+        if (!idx.length) return;
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(C4, 4));
+        geo.setIndex(idx);
+        group.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false })));
     }
 
     /* The world's own water on a tour hole (`hole.wetGrid`, physics →
@@ -3067,6 +3151,13 @@
             var va = t * len, vb = (1 - t) * len;
             if (va < Math.abs(sd[a])) sd[a] = da > 0 ? va : -va;
             if (vb < Math.abs(sd[b])) sd[b] = db > 0 ? vb : -vb;
+            // The waterline itself, and which way the water lies from it
+            // (scenery.shoreStones).
+            if (R.shoreline) {
+                var ax = w.x + (a % nx) * hx, az = w.z + Math.floor(a / nx) * hz, along = b === a + 1;
+                R.shoreline.push({ x: ax + (along ? va : 0), z: az + (along ? 0 : va), y: w.y,
+                    dx: along ? (da > 0 ? -1 : 1) : 0, dz: along ? 0 : (da > 0 ? -1 : 1) });
+            }
         }
         for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
             c = k * nx + i;
@@ -3134,6 +3225,23 @@
         return geo;
     }
 
+    // A made-up long hole on a course of its own: not Home Turf, whose bake
+    // says which ponds are cut, and not a tour world.
+    function drawnLong(hole) { return G3.sizes(hole).kind === 'long' && !R.place; }
+
+    /* Which waters each pad runs down into, so its blades stop at the
+       waterline (render-grass.js, `banks`) as Home Turf's do. Rough stands
+       0.2 tall, and through solid water to the line its tips were saw teeth. */
+    function wetBanks(hole) {
+        hole.pads.forEach(function (p) {
+            if (p.banks) return;
+            var by = hole.water.filter(function (w) {
+                return w.dip && w.x < p.x + p.w && w.x + w.w > p.x && w.z < p.z + p.d && w.z + w.d > p.z;
+            });
+            if (by.length) p.banks = by;
+        });
+    }
+
     function addWater(group, w, theme, hole) {
         if (w.grid) { addPondOnGrid(group, w, theme); return; }
         if (w.lava) { addLava(group, w, theme); return; }
@@ -3169,7 +3277,8 @@
         var depthOpen = Math.min(depth * 0.7, 0.8);
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow, crisp: w.cut });
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
+                crisp: w.cut || drawnLong(hole) });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -3265,6 +3374,8 @@
         // A unit is 5.5 m on a scanned estate. Keep the reeds around
         // knee to shoulder height and out of dry stretches of the creek.
         var scanned = G3.realHole(hole);
+        // On the long courses a clump is many thin stems, not a few tall spikes.
+        var slim = drawnLong(hole);
         if (n < 2) return;
         var wet = R.weather ? (R.weather.wet || 0) : 0;
         var mud = new THREE.Color(spec.mud || 0x6a5a40).multiplyScalar(0.85 * (1 - wet * 0.25));
@@ -3295,7 +3406,7 @@
                 var gravel = DW.surNoise(px * 0.07 - 21, pz * 0.07 + side * 5) > 0.58 && reach > 0.3;
                 // The mud is a beach some metres wide on the long game; at
                 // life size that was a pale road along the creek.
-                var bw = scanned ? 0.22 : 1;
+                var bw = scanned ? 0.22 : slim ? 0.55 : 1;
                 var outs = [d0 - 0.25 * bw, d0 + (0.1 + reach * 0.5) * bw, d0 + (0.25 + reach * 1.2) * bw];
                 var al = [0.25 + 0.6 * reach, 0.1 + 0.6 * reach, 0];
                 var c = gravel ? grit : mud, base = pos.length / 3;
@@ -3310,7 +3421,7 @@
                 var reedy = DW.surNoise(px * 0.13 + side * 3, pz * 0.13 - side * 11);
                 var h1 = DW.treeHash(px * 1.7 + side, pz * 2.3);
                 if (reedy > 0.5 && h1 < 0.8) {
-                    var nb = 5 + Math.floor(h1 * 7), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
+                    var nb = (5 + Math.floor(h1 * 7)) * (slim ? 2 : 1), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
                     for (var q = 0; q < nb; q++) {
                         var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * DW.treeHash(q + rcx, rcz - q);
                         var bx = rcx + Math.cos(ra) * rq, bz = rcz + Math.sin(ra) * rq, bs = top(bx, bz);
@@ -3318,8 +3429,8 @@
                         var hgt = (0.45 + 0.75 * DW.treeHash(bx * 3.1, bz * 2.7)) * (0.7 + 0.5 * reedy);
                         DW._fe.set((DW.treeHash(bx, q) - 0.5) * 0.5, ra, (DW.treeHash(q, bz) - 0.5) * 0.5);
                         if (scanned && bs.y > w.y + 0.085) continue;
-                        var width = scanned ? 0.23 : 1;
-                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(width, scanned ? hgt * 0.25 : hgt, width));
+                        var width = scanned ? 0.23 : slim ? 0.42 : 1;
+                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(width, hgt * (scanned ? 0.25 : slim ? 0.6 : 1), width));
                         DW._fm.setPosition(bx, Math.max(bs.y, w.y) + 0.02, bz);
                         reeds.push(DW._fm.clone());
                     }
@@ -4081,6 +4192,9 @@
        "dark and weird"); the cards are all but opaque, so half is enough. */
     var BACK_DIM = 0.5;
 
+    // The tallest thing that shades a real course, and how far back to look for it.
+    var SUN_TALL = 9, SUN_REACH = 90;
+
     function lights(group, hole, theme, weather) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
         var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
@@ -4108,7 +4222,7 @@
         var pos = theme.sunPos;
         // A low sun is a long shadow: pull the height down and push the reach
         // out, keeping the bearing the hole was designed around.
-        var lift = weather.low ? 0.30 : 1;
+        var lift = weather.low ? weather.lift || 0.30 : 1;
         var reach = weather.low ? 1.9 : 1;
         var sun = new THREE.DirectionalLight(sunColour, 0.95 * weather.sun);
         sun.position.set(cx + pos[0] * reach, Math.max(2.5, pos[1] * lift), cz + pos[2] * reach);
@@ -4134,6 +4248,18 @@
         sun.shadow.camera.far = dist + span * 1.5 + 8;
         sun.shadow.mapSize.set(shadowFor().size, shadowFor().size);
         sun.shadow.bias = -0.0009;
+        /* On a real course what shades the tee can stand far behind it: under
+           a low sun a tree's shade is nine times its height. The map used to
+           start 31 units from its middle, so whole trees were cut out of it,
+           and came and went as it moved. It now starts behind the last tree
+           that can reach it (SUN_TALL high). The bias is a share of the depth,
+           so it shrinks as the depth grows and stays the same on the ground. */
+        if (hole.estate) {
+            var cam = sun.shadow.camera, was = cam.far - cam.near;
+            var up = Math.max(2.5, pos[1] * lift) / Math.hypot(pos[0] * reach, pos[2] * reach);
+            cam.near = Math.min(cam.near, dist - span - Math.min(SUN_REACH, SUN_TALL / up));
+            sun.shadow.bias *= was / (cam.far - cam.near);
+        }
         sun.shadow.normalBias = 0.035;
         // In texels of a 2048 map: a clear sun's edge is a few centimetres of
         // penumbra, an overcast one's a soft smudge (syncShadow scales it).
@@ -4767,6 +4893,8 @@
                 });
         }
         F.camY = F.on && f.camY ? f.camY : 2.2;
+        F.side = F.on ? f.side : undefined;
+        F.look = F.on && f.look || 0;
         F.cam = null;
         F.late = 0;
         for (i = 0; i < FOLD_MAX; i++) {
@@ -5054,8 +5182,16 @@
            seat behind it swung out past faces.x0/x1 (or the net's end),
            stayed flat, and that is behind the wall — the deck drawn from
            underneath, the cup's liner sticking out of it (v1.345.2). */
-        foldThrough(foldSegAt(p.z), p.x, Math.max(camY, FOLD_FLOOR), p.z, _fA);
+        /* A putt across a wall or a ceiling puts the seat behind the ball out
+           past the side of the net, where the deck is edge-on and its rail
+           hides the ball (the owner on Upside Down: "Fun if you fix the
+           camera"). `faces.side` keeps it within that much of the net. */
+        var seatX = p.x;
+        if (F.side !== undefined && ballZ >= a0) seatX = Math.max(F.x0 - F.side, Math.min(F.x1 + F.side, seatX));
+        foldThrough(foldSegAt(p.z), seatX, Math.max(camY, FOLD_FLOOR), p.z, _fA);
         foldThrough(foldSegAt(target.z), target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
+        // From the floor the view is tipped up by `faces.look`, so a pin on the ceiling is in it.
+        if (F.look && ballZ < a0) _fB.y += F.look;
         // The carried camera, and which of the two can see the ball.
         var side = 0;
         if (F.arcs.length && F.solid.length) {
@@ -5419,6 +5555,7 @@
         var share = estateGround && hole.water.length && hole.water.every(function (w) {
             return w.dip && !w.ghost && !w.grid && !w.lava;
         });
+        R.shoreline = drawnLong(hole) && G3.sizes(hole).shoreStone ? [] : null;
         var firstMat = R.waterMats.length, firstInst = R.instCull.length;
         if (share) {
             g = new THREE.Group();
@@ -5440,6 +5577,8 @@
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         if (batchWater) flushWaterBatch(g);
+        if (R.shoreline && G3.scenery) G3.scenery.shoreStones(g, R.shoreline, hole, theme);
+        R.shoreline = null;
         if (share) estateGround.water = {
             group: g, materials: R.waterMats.slice(firstMat), instances: R.instCull.slice(firstInst)
         };
@@ -5517,6 +5656,7 @@
         DW.syncCanopy(theme);
         DW.syncFairwayEdge(hole);
         DW.setGrass(hole);
+        if (drawnLong(hole)) wetBanks(hole);
         var W = G3.weather;
         if (typeof weatherKind === 'string' && W && W.KINDS && W.KINDS[weatherKind]) weatherKind = W.KINDS[weatherKind];
         var weather = weatherKind || (W ? W.now : null) || { cloud: 0.4, fog: 1.3, sun: 1, amb: 1, sunSharp: 1, cloudTop: '#ffffff', cloudBase: '#b9c6d4', grade: {} };
@@ -5869,6 +6009,7 @@
         if (weatherGroup) dyn.add(weatherGroup);
         for (i = 0; i < (R.movers || []).length; i++) {
             if (R.movers[i].mesh) dyn.add(R.movers[i].mesh);
+            if (R.movers[i].rod) dyn.add(R.movers[i].rod);
             if (R.movers[i].rotor) dyn.add(R.movers[i].rotor);
         }
         // Unbatched shells stay live; batched estate shell chunks stay frozen
@@ -6277,6 +6418,22 @@
             });
             R.placeKeep = boxes.length > 8 ? [all] : boxes;
             R.placeSoftY = ghostHole ? -1e9 : maxPadY + 1.5;
+            /* …and ground well under the hole keeps its true distance, so
+               it covers the foot of a slab that stands in it. Pushed behind
+               like the rest, the seabed and the whirlpool never covered
+               anything of the hole, and a hole nothing touches looks as if
+               it slides over its world when the camera moves (the owner, of
+               Slack Water: "not grounded in the world … moves when you
+               change the camera"; of The Maelstrom: "like parallax"). Under
+               the lowest pad by more than a cup and any hollow in it, or
+               the ground would show inside the cup. */
+            var low = Infinity, dip = 0;
+            (hole.pads || []).forEach(function (p) {
+                if (p.inlay) return;
+                low = Math.min(low, (p.y || 0) + Math.min(0, (p.sx || 0) * (p.w || 0)) + Math.min(0, (p.sz || 0) * (p.d || 0)));
+                (p.bumps || []).forEach(function (b) { dip = Math.max(dip, -(b.a || 0)); });
+            });
+            R.placeLowY = ghostHole || place.drift || !isFinite(low) ? -1e9 : low - dip - G3.cupDepth(hole) - 0.1;
             /* Round the whole of a hole the world is set back a little
                (0.7 of a unit along the eye's line). A placed hole stands on
                the world's ground and a sculpted one's rough *is* that
@@ -6352,8 +6509,9 @@
         if (G3.backdrop && G3.backdrop.rewind) G3.backdrop.rewind();
         if (R.plate) R.plate.visible = false;
         if (G3.backdrop) G3.backdrop.want(place ? place.world : null);
+        else if (place && G3.loadBackdrop) G3.loadBackdrop();
     }
-    // backdrop.mjs is a module and arrives after the first hole is built.
+    // A late download must follow the current hole, even after a course change.
     window.addEventListener('g3-backdrop', function () {
         if (G3.backdrop && G3.backdrop.setQuality) G3.backdrop.setQuality(R.quality);
         if (R.quality === 'auto') syncLiveScale();
@@ -6718,6 +6876,7 @@
             u.camWorld.value.copy(R.camera.matrixWorld);
             u.soft.value.set(R.placeSoft[0], R.placeSoft[1], R.placeSoft[2], R.placeSoft[3]);
             u.softY.value = R.placeSoftY !== undefined ? R.placeSoftY : -1e9;
+            u.lowY.value = R.placeLowY !== undefined ? R.placeLowY : -1e9;
             var D = R.placeDecals;
             u.decalOn.value = D ? 1 : 0;
             if (D && D.dirty) {
@@ -6816,7 +6975,7 @@
                 pA: { value: -1 }, pB: { value: -0.2 },
                 invProj: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() },
                 keep: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(function () { return new THREE.Vector4(); }) },
-                soft: { value: new THREE.Vector4() }, softY: { value: -1e9 }, pushNear: { value: 0 },
+                soft: { value: new THREE.Vector4() }, softY: { value: -1e9 }, lowY: { value: -1e9 }, pushNear: { value: 0 },
                 decalOn: { value: 0 },
                 decal: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(); }) },
                 decalTint: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(); }) },
@@ -6838,7 +6997,7 @@
             fragmentShader: [
                 'uniform sampler2D map, depthMap; uniform vec2 size, dSize;',
                 'uniform float shared, hasDepth;',
-                'uniform float wNear, wFar, scale, pA, pB, softY, pushNear;',
+                'uniform float wNear, wFar, scale, pA, pB, softY, lowY, pushNear;',
                 'uniform mat4 camWorld; uniform vec4 keep[8]; uniform vec4 soft;',
                 'uniform float gOn, gExp, gSat, gCon; uniform vec3 gTint, gLift;',
                 'uniform float decalOn; uniform vec4 decal[6]; uniform vec4 decalTint[6];',
@@ -6947,7 +7106,9 @@
                 '                }',
                 '            }',
                 '        }',
-                '        if (at.x > soft.x && at.x < soft.z && at.z > soft.y && at.z < soft.w) { if (at.y < softY) ours = true; z += 0.7; }',
+                '        if (at.x > soft.x && at.x < soft.z && at.z > soft.y && at.z < soft.w) { if (at.y < softY) ours = true; if (at.y > lowY) z += 0.7; }',
+                // Ground the hole stands on, not beside: at its own distance (setPlace, `placeLowY`).
+                '        if (at.y < lowY) ours = false;',
                 '        if (!ours) depth = clamp(0.5 * (pB - pA * z) / z + 0.5, 0.0, 0.9999995);',
                 '    }',
                 /* The paint, from the world's own colour. What makes a fairway
@@ -7028,6 +7189,12 @@
             B = P.wallBox(m.wall, t, _box);
             m.mesh.position.set(B.cx, B.base + m.h / 2, B.cz);
             m.mesh.rotation.y = B.yaw;
+            // A pendulum's rod reaches from its pivot to the bob (addPendulum).
+            if (m.rod) {
+                var rx = B.cx - m.rod.position.x, ry = m.rod.position.y - m.mesh.position.y;
+                m.rod.rotation.z = m.mesh.rotation.z = Math.atan2(rx, ry);
+                m.rod.scale.y = Math.hypot(rx, ry);
+            }
             // A gear rolls along its rack by how far it has slid (addGear).
             if (m.roll) m.roll.rotation.x = (m.wall.move.axis === 'z' ? B.cz - m.z0 : B.cx - m.x0) / m.r;
             if (m.fade) {
@@ -7981,6 +8148,7 @@
             // (postfx.js `backdrop`) and the bag lit on its own layer, so the
             // course keeps its light and its water; without it, the scrim.
             G3.bag.setBackdrop(!!R.fx);
+            G3.bag.caddie.watch(world.moving ? world.ball : null);
             G3.bag.update(dt, R.camera, R.camera.aspect, G3.realHole(world.hole));
             // And the club in hand, behind the ball (bag.js `address`).
             var stage = !R.fold.on && !R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight';
@@ -8430,7 +8598,7 @@
             }
             return env;
         }
-        var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null, person = null, outfit = null;
+        var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null, person = null, outfit = null, pal = null, palId = null;
         var fit = { r: 0.1, y: 0.05, k: 2.6 };
         function showSubject(kind) {
             subject = kind;
@@ -8453,6 +8621,7 @@
             var c = clubFor(clubId);
             if (!c) return false;
             c.paint(finish);
+            if (c.showing() && spin.children[0] === c.group) return true;
             mount(c.group);
             /* Framed on the head and its face (the owner: "focus on the club
                face … ignore the shaft"): the shaft runs on out of the top of
@@ -8485,21 +8654,71 @@
             fit = { r: 1.03, y: 1.01, k: 3.5, pitch: 0.05, drop: 0, tall: true };
             return true;
         }
+        // A caddie companion; with nobody (null), the bag by itself.
+        function framePal() {
+            if (!palId) return frameBag();
+            if (pal && pal.id !== palId) { pal.dispose(); pal = null; }
+            if (!pal && G3.bag && G3.bag.showCaddie) pal = G3.bag.showCaddie(palId);
+            if (!pal) return false;
+            mount(pal.group);
+            // Room over its head to jump in.
+            fit = { r: 0.19, y: 0.175, k: 3.9, pitch: 0.10, drop: 0 };
+            return true;
+        }
         // The camera on the subject, at `k` of its bounding radius, tipped down by `pitch`.
         function aimGear(aspect) {
-            var d = fit.r * fit.k / (fit.tall ? 1 : Math.max(0.75, Math.min(1, aspect)));
+            var d = fit.r * fit.k / (fit.tall ? 1 : Math.max(0.75, Math.min(1, aspect))) / (free ? free.zoom : 1);
             // `drop` looks a little below the middle, so the club stands clear of the picker under it.
             var ly = fit.y - (fit.drop || 0) * fit.r;
             cam.position.set(0, ly + Math.sin(fit.pitch) * d, Math.cos(fit.pitch) * d);
-            cam.near = Math.max(0.005, d - fit.r * 3);
-            cam.far = d + fit.r * 4;
+            cam.near = free ? 0.004 : Math.max(0.005, d - fit.r * 3);
+            cam.far = d + fit.r * 4 + (free ? 2 : 0);
             cam.lookAt(0, ly, 0);
         }
         function aimBall() {
             // Room round it for the arrows on a tall stage; the wide one has it already.
             cam.position.set(0, 0.13, 0.78).multiplyScalar(cam.aspect < 1.2 ? 1.18 / Math.max(0.6, Math.min(1, cam.aspect)) : 1);
+            if (free) cam.position.multiplyScalar(1 / free.zoom);
             cam.near = 0.1; cam.far = 20;
-            cam.lookAt(0, -0.02, 0);
+            cam.lookAt(0, free ? 0 : -0.02, 0);
+        }
+
+        /* Inspecting (game.js → openShopInspect): the thing is in the
+           player's hands. `q` turns it about its own middle whichever way it
+           is dragged, `vx`/`vy` is the spin a flick leaves it with, and `zoom`
+           is how much nearer than the shelf's picture it is held. */
+        var free = null, _fq = new THREE.Quaternion(), _fx = new THREE.Vector3(1, 0, 0), _fy = new THREE.Vector3(0, 1, 0);
+        var _fc = new THREE.Vector3();
+        function turnFree(ax, ay) {
+            free.q.premultiply(_fq.setFromAxisAngle(_fy, ax)).premultiply(_fq.setFromAxisAngle(_fx, ay)).normalize();
+        }
+        function reaim() {
+            if (subject === 'ball') aimBall(); else aimGear(cam.aspect);
+            cam.updateProjectionMatrix();
+        }
+        function tickFree(dt, dragging) {
+            if (!dragging) {
+                turnFree(free.vx * dt, free.vy * dt);
+                var slow = Math.exp(-1.6 * dt);
+                free.vx *= slow; free.vy *= slow;
+                // Left alone it turns by itself, slowly.
+                if (Math.abs(free.vx) < 0.3 && Math.abs(free.vy) < 0.3) turnFree(dt * 0.3, 0);
+            }
+            if (subject === 'ball') { ballMesh.quaternion.copy(free.q); return; }
+            _fc.set(0, fit.y, 0);
+            gear.quaternion.copy(free.q);
+            gear.position.copy(_fc).sub(_fc.clone().applyQuaternion(free.q));
+            spin.rotation.set(0, gearY, 0);
+            var c = subject === 'club' && clubs[clubId];
+            if (!c) return;
+            c.crop(!c.showing());
+            if (!c.showing()) return;
+            // Played level: the show ends on the shelf's own pose.
+            gear.quaternion.identity(); gear.position.set(0, 0, 0);
+            gear.updateMatrixWorld(true);
+            var at = _fc.set(0, fit.y - (fit.drop || 0) * fit.r, 0), D = cam.position.distanceTo(at);
+            var glint = c.tickShow(dt, cam, at, Math.tan(cam.fov * Math.PI / 360) * D, D);
+            sun.intensity = 1.15 * (1 + 0.8 * Math.min(1, glint));
         }
 
         var clock = 0, rotY = 0.4, rotX = 0.15, gearY = 0.9, gearX = 0;
@@ -8543,6 +8762,56 @@
                 cam.updateProjectionMatrix();
                 return true;
             },
+            /* A caddie companion (balls.js → CADDIES), or null for nobody. */
+            setCaddie: function (animal) {
+                if (subject !== 'caddie' || palId !== (animal || null)) { gearY = 0; gearX = 0; }
+                palId = animal || null;
+                if (!framePal()) return false;
+                showSubject('caddie');
+                aimGear(cam.aspect);
+                cam.updateProjectionMatrix();
+                return true;
+            },
+            poke: function () { if (subject === 'caddie' && palId && pal) pal.poke(); },
+            /* Pick it up, or put it back (`on` false). */
+            inspect: function (on) {
+                var c = clubs[clubId];
+                if (c && c.showing()) c.stopShow();
+                if (c && !on) c.crop(false);
+                sun.intensity = 1.15;
+                free = on ? { q: new THREE.Quaternion(), vx: 0, vy: 0, zoom: 1 } : null;
+                if (on && subject === 'ball') free.q.setFromEuler(new THREE.Euler(rotX, rotY, 0));
+                gear.position.set(0, 0, 0);
+                gear.rotation.set(gearX, 0, 0);
+                reaim();
+            },
+            // The club's own show (bag.js → ROUTINES), from the top. False for anything but a club.
+            play: function (onBeat) {
+                var c = subject === 'club' && clubs[clubId];
+                if (!free || !c) return false;
+                free.q.identity(); free.vx = free.vy = 0; free.zoom = 1;
+                gearY = -1.05;
+                reaim();
+                c.startShow(onBeat);
+                return true;
+            },
+            playing: function () { return !!(free && subject === 'club' && clubs[clubId] && clubs[clubId].showing()); },
+            // Dragged by (dx, dy) radians over `dt` seconds; taking hold of it ends the show.
+            turn: function (dx, dy, dt) {
+                if (!free) return;
+                if (api.playing()) { clubs[clubId].stopShow(); sun.intensity = 1.15; }
+                turnFree(dx, dy);
+                if (dt > 0) {
+                    free.vx += (dx / dt - free.vx) * 0.4;
+                    free.vy += (dy / dt - free.vy) * 0.4;
+                }
+            },
+            hold: function () { if (free) free.vx = free.vy = 0; },
+            zoom: function (k) {
+                if (!free || api.playing()) return;
+                free.zoom = Math.max(0.45, Math.min(2.4, free.zoom * k));
+                reaim();
+            },
             get subject() { return subject; },
             get clubId() { return clubId; },
             rotate: function (dx, dy) {
@@ -8570,16 +8839,25 @@
                 clock += dt;
                 if (sized) { sized = false; api.resize(); }
                 if (subject !== 'ball') {
-                    if (!dragging) gearY += dt * (subject === 'club' ? 0.35 : 0.5);
-                    spin.rotation.set(0, gearY, 0);
-                    gear.rotation.x = gearX;
+                    // An animal faces you, and sways to show its sides.
+                    var faces = subject === 'caddie' && palId;
+                    if (free) tickFree(dt, dragging);
+                    else {
+                        if (!dragging) gearY += dt * (subject === 'club' ? 0.35 : 0.5);
+                        spin.rotation.set(0, faces ? 0.55 * Math.sin(gearY * 1.1) : gearY, 0);
+                        gear.rotation.set(gearX, 0, 0);
+                    }
                     if (subject === 'club' && clubs[clubId]) clubs[clubId].tick(dt);
                     if (subject === 'golfer') person.tick(dt);
+                    if (faces && pal) pal.tick(dt);
                     gl.render(sc, cam);
                     return;
                 }
-                if (!dragging) rotY += dt * 0.65;
-                ballMesh.rotation.set(rotX, rotY, 0);
+                if (free) tickFree(dt, dragging);
+                else {
+                    if (!dragging) rotY += dt * 0.65;
+                    ballMesh.rotation.set(rotX, rotY, 0);
+                }
                 bundle.uniforms.uGbTime.value = clock;
                 bundle.uniforms.time.value = clock;
                 gl.render(sc, cam);

@@ -3384,7 +3384,7 @@
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
                                'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'shrine',
                                'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge',
-                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost', 'turbine'];
+                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost', 'turbine', 'dialface'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
                     decorCount++;
@@ -7845,6 +7845,25 @@
                 again.text.indexOf('sent already') > 0 && every.keys.length === 2 && every.text.indexOf('released note') > 0);
             F.noteKey(rk, { verdict: 'fix', fun: 3, difficulty: 4, look: 4, issues: [], note: 'second look' });
             assert('…and a re-rated note is new again', F.unsent().length === 1 && F.exportFor({}).text.indexOf('second look') > 0);
+            /* A reworked hole's old score is set aside, not lost: the form asks
+               again (noteAt), the hole is on the To review list, and the old
+               score rides along as `was` once there is a new one. */
+            var gone = Object.keys(F.REWORKED).filter(function (k) { return !F.entry('released:' + k); });
+            assert('every reworked hole on the list is a hole there is', gone.length === 0, gone.join(' '));
+            var wk = 'released:halfmoon:3', wk2 = 'released:halfmoon:1', all0 = F.notes();
+            all0[wk] = { score: 3, verdict: 'drop', note: 'old gate', at: '2026-12-08T00:00:00Z' };
+            all0[wk2] = { score: 8, verdict: 'keep', note: 'since', at: '2026-12-20T00:00:00Z' };
+            localStorage.setItem('loftLinks.forgeNotes', JSON.stringify(all0));
+            function waiting(k) { return F.toReview().some(function (e) { return e.key === k; }); }
+            assert('a score from before a rework is set aside and the hole is up for review; one from after stands',
+                !F.noteAt(wk) && F.staleAt(wk).score === 3 && waiting(wk) && F.noteAt(wk2).score === 8 && !waiting(wk2) &&
+                F.exportFor({}).text.indexOf('rated before the rework in v') > 0);
+            F.noteKey(wk, { score: 7, verdict: 'keep', note: 'new gate' });
+            assert('…and a new score stands, with the old one kept beside it',
+                F.noteAt(wk).score === 7 && !waiting(wk) && F.noteAt(wk).was[0].score === 3 && F.noteAt(wk).was[0].note === 'old gate');
+            assert('one draw can use its snapshot while the next sees the new score',
+                F.staleAt(wk, all0) === all0[wk] && !F.noteAt(wk, all0) &&
+                F.toReview(all0).some(function (e) { return e.key === wk; }) && !waiting(wk));
             // Play stats: kept per map under the notes' key, folded into the export.
             var keptLog = null;
             try { keptLog = localStorage.getItem('loftLinks.playLog'); } catch (e) { /* none */ }
@@ -8438,10 +8457,17 @@
             /* What a shelf stocks may change without shutting a tier on
                anybody: an extra or a retired ball that is owned stands in for
                one passed over, and one that is not is never asked for. */
-            var egg2 = S.unlockBallFree(allBut(SKIP + 1), 'fried-egg').save, old2 = S.unlockBallFree(allBut(SKIP + 1), 'coral-matte').save;
+            var old2 = S.unlockBallFree(allBut(SKIP + 1), 'coral-matte').save;
             assert('an extra or a retired ball counts towards the tiers above if owned, and is never one of those asked for',
-                G3.ballById('fried-egg').extra && G3.ballById('coral-matte').retired &&
-                !S.tierStatus(egg2, proId, opts).locked && !S.tierStatus(old2, proId, opts).locked);
+                G3.ballById('coral-matte').retired && !S.tierStatus(old2, proId, opts).locked &&
+                (function () {
+                    var asked = G3.TRAILS.filter(function (t) { return t.tier < 5 && t.cost && !t.extra && !t.retired; });
+                    var spare = G3.TRAILS.filter(function (t) { return t.tier < 5 && t.extra; })[0];
+                    var v = S.emptySave();
+                    asked.slice(SKIP + 1).forEach(function (t) { v = S.unlockBallFree(v, t.id).save; });
+                    var shut = S.tierStatus(v, 'trail-haunted').locked;
+                    return shut && !S.tierStatus(S.unlockBallFree(v, spare.id).save, 'trail-haunted').locked;
+                })());
             var gone = S.buyBall(ballsUpTo(sv, 3), 'tour-divide', opts), kept = S.emptySave();
             kept.balls.push('tour-divide');
             assert('a retired ball cannot be bought and is off the shelf, except for whoever owns it, who can still play it',
@@ -8668,8 +8694,8 @@
                trail? … Standard is the white line"): the fifth shelf, the
                same wallet, its own slot, and its looks in trails.js. */
             var trls = G3.TRAILS || [];
-            var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + (b.retired ? 0 : b.cost); }, 0);
-            assert('trails exist, ship with the White Line free, and everything on all six shelves costs between 60% and 80% of the stars there are',
+            var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + (b.retired || b.kind === 'caddie' ? 0 : b.cost); }, 0);
+            assert('trails exist, ship with the White Line free, and everything on the six shelves before the caddies costs between 60% and 80% of the stars there are',
                 trls.length >= 6 && trls[0].id === 'trail-classic' && trls[0].cost === 0 &&
                 trls.every(function (t) { return t.kind === 'trail' && S.slotOf(t) === 'trail'; }) &&
                 allCost >= maxStars * 0.6 && allCost <= maxStars * 0.8, allCost + ' / ' + maxStars);
@@ -8709,6 +8735,24 @@
             assert('a save naming an outfit it does not own wears Clubhouse Red',
                 S.equippedOutfit(badFit) === 'fit-club' && S.equippedOutfit(S.emptySave()) === 'fit-club' &&
                 S.resetFreeBalls(S.unlockBallFree(S.emptySave(), 'fit-king').save).save.outfit === 'fit-club');
+
+            /* Caddies (the owner: "Make it expensive to buy and default is to
+               have none"): the seventh shelf. No ladder and no achievement,
+               only a price above everything else in the shop. */
+            var pals = G3.CADDIES || [], dearest = 0;
+            var palCost = pals.reduce(function (t, b) { return t + b.cost; }, 0);
+            assert('and with every caddie as well it can still all be had', allCost + palCost <= maxStars * 0.97, (allCost + palCost) + ' / ' + maxStars);
+            G3.SHOP_ITEMS.forEach(function (b) { if (b.kind !== 'caddie') dearest = Math.max(dearest, b.cost); });
+            assert('there are caddies, none is free and what everybody starts with, and each costs more than anything else in the shop',
+                pals.length >= 3 && pals[0].id === 'cad-none' && pals[0].cost === 0 && !pals[0].animal &&
+                S.equippedCaddie(S.emptySave()) === 'cad-none' &&
+                pals.slice(1).every(function (b, k) { return b.animal && b.cost > dearest && b.cost > pals[k].cost && !b.lock && S.slotOf(b) === 'caddie' && !S.tierStatus(S.emptySave(), b.id).locked; }),
+                'dearest elsewhere ' + dearest);
+            var poor = S.buyBall(S.emptySave(), 'cad-frog', opts), hired = S.unlockBallFree(S.emptySave(), 'cad-frog').save;
+            S.save(hired);
+            assert('a caddie has to be paid for, comes back with the save, and can be sent home',
+                !poor.ok && S.equippedCaddie(S.load()) === 'cad-frog' && S.equippedOutfit(hired) === 'fit-club' &&
+                S.equippedCaddie(S.equipBall(hired, 'cad-none').save) === 'cad-none' && S.resetFreeBalls(hired).save.caddie === 'cad-none');
 
             /* …and each one pours what it should off a ball: nothing for the
                White Line, a sensible number of particles for the rest, none
@@ -8943,7 +8987,7 @@
                         w0 = w;
                     }
                     q0 = q;
-                    if (tr.hold && i / 60 * rate <= tr.hold) {
+                    if (tr.go && i / 60 * rate <= tr.go) {
                         // Along the line to where the ball stops: how far the eye has gone back, and how far in all.
                         var go = ((o.ex - A.ex) * (b1.x - A.ex) + (o.ez - A.ez) * (b1.z - A.ez)) / Math.hypot(b1.x - A.ex, b1.z - A.ez);
                         back = Math.max(back, most - go); most = Math.max(most, go);
@@ -8955,8 +8999,8 @@
                 assert(say + ': the view never jolts (its turn changes pace by under 260 degrees a second, a second)', acc * 180 / Math.PI < 260, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
                 if (t[2] === 'lob') {
-                    assert(say + ' ' + t[3] + ': watched standing still, never forward and back again', back < 0.001 && most < 0.4, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');
-                    assert(say + ' ' + t[3] + ': and held on where it finished before the walk to it', tr.hold > e / 60 + 0.4 * rate && T * rate > tr.hold, (tr.hold - e / 60).toFixed(2));
+                    assert(say + ' ' + t[3] + ': it goes along after the ball, and never back again', back < 0.001 && most > 0.3, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');
+                    assert(say + ' ' + t[3] + ': it sets off as the ball comes down, and is there within two and a half seconds of it stopping', tr.go > p.land / 120 && tr.go <= p.land / 60 && T - e / 60 / rate < 2.5, (T - e / 60 / rate).toFixed(2));
                 }
             });
         })();
@@ -9108,6 +9152,12 @@
                 clubsOk && (G3.REAL_CLUBS || []).length >= 2, clubFails.join(', '));
             assert('a club that is part of another (`of`) names a club that is on the map itself, and which part it is',
                 G3.REAL_CLUBS.every(function (cl) { var h = cl.of && G3.realClub(cl.of); return !cl.of || !!(h && !h.of && h.part && cl.part); }));
+            var untold = G3.REAL_CLUBS.filter(function (cl) {
+                var n = G3.CLUB_NOTES[cl.id];
+                return !cl.of && realCourses.some(function (c) { return c.club === cl.id && c.quality > 1; }) &&
+                    !(n && n.facts && n.text && /^https?:\/\/[^/]+\/$/.test(n.site));
+            }).map(function (cl) { return cl.id; });
+            assert('every club on the picker has its story and its website (G3.CLUB_NOTES)', untold.length === 0, untold.join(', '));
             var stray = realCourses.filter(function (c) { return !clubIds[c.club]; }).map(function (c) { return c.id; });
             assert('every real course names its club in G3.REAL_CLUBS', stray.length === 0, stray.join(', '));
             /* Quality (the owner, v1.410.0): 1 automated, 2 extra passes, 3
@@ -9389,8 +9439,8 @@
                     G3.sizes({}).kind === 'mini' && G3.sizes({ longGame: true }).kind === 'long' &&
                     G3.sizes({ longGame: true, estate: { real: true } }).kind === 'real' && G3.sizes(null).kind === 'mini');
             })();
-            assert('Home Turf cheats the cup to 150 mm and plays at 48% speed',
-                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.48) < 1e-6);
+            assert('Home Turf cheats the cup to 150 mm and plays at 42% speed',
+                Math.abs(C.REAL_M.CUP - 0.075) < 1e-6 && Math.abs(C.REAL_PLAYBACK - 0.42) < 1e-6);
             // Home Turf's short putts use more of the lane. The tick, pin
             // and grip must map back to the very same pull.
             (function () {

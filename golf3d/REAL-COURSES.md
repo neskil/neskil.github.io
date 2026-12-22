@@ -197,6 +197,18 @@ their own `part`. The picker then lists them all under the first (Landeryd).
 Separate entries hid them: the owner opened "Landeryds GK", found only Masters
 and thought the rest was missing.
 
+**The club's page.** A club on the picker needs an entry in `G3.CLUB_NOTES`
+(`courses.js`): one line of facts, a few sentences in our own words, and its
+website. `tests.html` fails without one. Use only what a source says, copy no
+text, and use no logos. Checked 2026-12-22 against the clubs' own sites
+(Tyresö, Vårdsberg, Landeryd, Falsterbo, Sönnertorp, Äppelgården), Svensk Golf
+2018-08-30 (Sveg), visitlinkoping.se (Vreta Kloster, Linköping),
+Wikipedia (Linköping), top100golfcourses.com (Vesterby, Båstad), bastad.com
+(Båstad), sustainable.golf (Omberg) and UDisc (Äppelgården's closing). Most of
+these were read through search results, because the cloud network blocks the
+sites. "Hosted the Nordea Masters" was struck from Landeryd: no list of the
+tournament's venues has it.
+
 ## 7. Quality: how far a course has been taken
 
 The owner (v1.410.0): "give quality numbers for the different maps, like we
@@ -286,8 +298,13 @@ for an eighteen), the theme and `quality: 1`. `ground` is in
 you make that standard … so we can reuse when mass producing new maps with
 laser data"). A course keeps its own theme and gets all of this for nothing:
 
-- the fairway feathered into the rough, for any `fairwayPaint` disc
-  (`render-grass.js → syncFairwayEdge`);
+- the fairway's outline rounded, with most of the change to rough within about
+  4 m of it, for any `fairwayPaint` disc (`render-grass.js → syncFairwayEdge`,
+  `FWY_CUT`). Smooth means the line, not a blur: it was a 14 m fade until
+  v1.473.0 (the owner: "perhaps not all fairway and rough need to be Smooth?");
+- rough that varies, lush to dry, with tussocks (`shaders.js → REAL_ROUGH`).
+  Pick a theme's `rough` a duller, darker green than its `grass`, with some blue
+  left in it: an olive one (`#6f8442`) came out brown in evening light;
 - a mown collar round each green (`courses.js → greenCollar`). Do not bake one;
 - creeks that run unbroken at a level read off the scan (`creekLobes`,
   `layLaserWater`, `levelLaserWater`, tuned in `CREEK`). Before, 60–90% of the
@@ -778,7 +795,8 @@ size, ball too"): a 42.7 mm ball, the club at address, and a 2.15 m flagstick
 with a 0.53 x 0.30 m cloth over the playing surface. The cup is cheated up from
 108 mm to 150 mm (3.5 balls across, 4 inches deep; owner, 2026-12-16) so firm
 putts drop fairly on a phone screen. The putter is calibrated for 22 m
-before the extra drag on slow rolls. Shot playback runs at 48% (`CONFIG.REAL_PLAYBACK`).
+before the extra drag on slow rolls. Shot playback runs at 42% (`CONFIG.REAL_PLAYBACK`), and slower
+still for putts and shots near the green (`REAL_NEAR_PACE`).
 `CONFIG.REAL_M` holds the dimensions in metres. Course distances stay in
 surveyed metres. A rolling ball crossing the lip must enter free fall even when
 the cup is shallower than the ordinary step-down threshold. Test a 1.5 m putt
@@ -1057,7 +1075,7 @@ What was new about it, for the next club:
 ## Landeryds GK, Masters (quality 2)
 
 Bogestad, south-east of Linköping (58.3617, 15.7101). Masters was Norra until
-it was renamed; opened 1990, par 72, has hosted the Nordea Masters. OSM maps a
+it was renamed; opened 1990, par 72. OSM maps a
 line from each tee; the recipe takes the yellow ones. Laser 21c011
 (2021-03-26), photo 2025-06-22, card and hole drawings from Caddee.
 

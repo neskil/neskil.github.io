@@ -54,6 +54,18 @@ point at them.
   makes the short game harder, on bigger greens (the owner, the same day:
   "Short game in general is too easy" and "It's nice with bigger greens in
   general"; RATINGS → meta analysis, point 2).
+- **Fun comes first, looks second (the owner, 2026-12-22): "I think the fun
+  factor is important. Like the trick shot course was very fun! A new way to
+  play golf."** Judge and rework mini and long holes by whether they give the
+  player something new to do. Hoodoo Bend is the example: each hole asks for
+  one shot that no other hole asks for. The owner is playing through all the
+  maps and will send new ratings and comments; those come first, and until they
+  arrive the queue is worked from the old ones (RATINGS.md → "Where it stands").
+- **A reworked hole resets its rating (the owner, 2026-12-22): "Keep track of
+  what is fixed and reset what we can review as you fix".** Add or update its
+  line in `REWORKED` (`js/forge.js`) in the commit that ships it: the version,
+  the time, and one plain sentence on what changed. The Dev menu then lists it
+  under To review and asks for a new score; the old one is kept beside it.
 - **Finish on `master`, without being asked** — the ship loop in the root
   [CLAUDE.md](../CLAUDE.md) (commit, then `tools/ship.mjs`). Don't open a PR unless
   the owner asks, or landing it needs a call that isn't yours — a conflict
@@ -89,6 +101,11 @@ point at them.
 ## Verification
 
 ### During development
+
+When editing the first hole of a made-up Long course, adding one or
+changing how its minimap looks, run `node golf3d/tools/bake-course-cards.mjs`
+and commit changed previews in `golf3d/assets/course-cards/`. See
+[the picker timings](REFACTOR.md#long-course-pictures).
 
 Always check the holes you changed. Skip unrelated styles for local edits.
 For example, changing Parkland 2 alone needs no Mini run. Run these examples from the repo root.
@@ -485,7 +502,7 @@ looks like one hole on a big lawn.
   `G3.longHole(hole)`** (the owner, 2026-12-16: "I only wanted the changes for
   real maps … default should mean different camera settings as well for the
   different styles"). Home Turf runs at life size (real ball/cup/flagstick/cloth,
-  48% playback, closer address seat, smooth steady follow) while non-real
+  42% playback, closer address seat, smooth steady follow) while non-real
   long-game courses (Parkland, Links, Coral Keys, Ashdown Park, Whinstone,
   Lyngvik, World Tour fairways, Forged) keep their own scale — original unscaled
   flagstick and cloth (`pin.scale = 1`, `swivel.scale = 1`), `LONG_BALL`
