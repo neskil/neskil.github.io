@@ -291,8 +291,8 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   neighbour's bed. A few steep or misplaced stretches still run dry.
 
 Every pipeline club has been baked with `fairway-discs.mjs`. It can only fill
-the outlines the map has: OSM draws no fairway on about half of Falsterbo's
-longer holes, so those play from rough until they are traced off the photo.
+the outlines it is given: where OSM draws no fairway the hole plays from rough,
+so trace the club's fairways off the photo (Falsterbo and Vreta Kloster were).
 
 `courses.js → autoGround` builds it the way `tyresoGround` builds Tyresö,
 with nothing club-specific, so **a new club is a recipe and a data file,
@@ -978,6 +978,23 @@ OSM sits 2 to 3 m north of the photo all over, 5 m on the fourteenth.
   be drawn straight across the course.
 - 18's tee is on the spit between the ponds, 50 m short of the card.
 - The public road through the course and the village are not in.
+
+## Falsterbo GK (quality 2)
+
+Links on the tip of the Falsterbo peninsula (55.38, 12.82), par 71. OSM has
+the holes, greens, sand and water, but fairways on fewer than half the holes.
+Laser 25a001 (2025-02-16), photo 2026-04-22.
+
+- All the fairways are traced off the photo (`trace-kit/falsterbo/make-trace.py`)
+  and OSM's own are skipped. The par 3s have none but 14, which has an apron.
+- OSM sits 1.1 m east and 1.3 m north of the photo everywhere; the sand now
+  comes out within about a metre on every hole. 9's tee was on a mound beside it.
+- The public road crosses 1, 9, 10 and 13, so their fairways break there.
+- Tee lengths are OSM's and not checked against the card.
+- Not in: the lighthouse and its wood's buildings, the road, the reed marsh
+  (it plays as rough), the heather on 14 and 18.
+- Bot with hands, 5 rounds: 12 and 13 are the hard ones, two over (465 m par 4,
+  and a par 5 round the wood).
 
 ## Vreta Kloster GK (quality 2)
 
