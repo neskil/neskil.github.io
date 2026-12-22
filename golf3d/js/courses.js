@@ -11807,8 +11807,9 @@
                 // Each stream reach has its own level. Break up the long diagonal
                 // bounds so a dry crossing or a tee cannot inherit the water box.
                 var stream = burn(s.pts, Math.max(1.02, s.w) * 1.15, 0.2, 7211 + si * 7);
-                // Split the tight turn round tees 4 and 10 into shorter reaches.
-                var step = si >= 7 && si <= 9 ? 5 : 12;
+                // Split the tight turns round tees 4, 10 and 11 into shorter
+                // reaches, so that no water box lies over a tee.
+                var step = si === 4 ? 3 : si >= 7 && si <= 9 ? 5 : 12;
                 for (var j = 0; j < stream.length; j += step) {
                     // One lobe is shared, so the creek runs on between reaches.
                     var part = stream.slice(j, j + step + 1);
@@ -11847,7 +11848,7 @@
             var bank = lb.filter(function (l) {
                 return H.every(function (h) {
                     return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + (l[1] > 215 ? 2.2 : 1.45) &&
-                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + 2.9;
+                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.35;
                 });
             });
             if (!bank.length) return;

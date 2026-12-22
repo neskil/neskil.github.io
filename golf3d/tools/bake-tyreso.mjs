@@ -13,9 +13,9 @@
 //     all 18 greens & tees levelled, valley waterways seated cleanly, slopes
 //     eased, outer 20 units faded smoothly to 0 to meet the surround.
 //   - canopy:   2-unit canopy-cover grid (base64 Uint8) for woodland ground tint.
-//   - fairways: smooth overlapping discs [[cx, cz, r], ...] tracing all 18
-//               surveyed fairways, a fourth number where a collar is oval.
-//   - bunkers:  [[holeIdx, cx, cz, rx, rz], ...] all 25 surveyed bunkers.
+//   - fairways: smooth overlapping discs [[cx, cz, r], ...] filling the 18
+//               fairway outlines of traces/tyreso.json, a fourth number where a collar is oval.
+//   - bunkers:  [[holeIdx, cx, cz, rx, rz], ...] the 28 traced bunkers.
 //   - trees:    packed [x, z, h, species(0=pine,1=birch,2=spruce)] from the
 //               real 2-tile scan, true height (no EXAG), clear of pads/lanes.
 //   - holes:    all 18 surveyed holes in game coordinates.
@@ -72,13 +72,13 @@ const HOLES = [
     { n: 7, par: 4,
         blurb: '275 m par 4 hugging the north bank of Fnyskbäcken all the way down the left to an unbunkered green tucked beside the creek.' },
     { n: 8, par: 3,
-        blurb: '95 m par 3 threading north-northeast through parkland trees to a circular green defended by twin crescent front bunkers.' },
+        blurb: '95 m par 3 threading north-northeast through parkland trees to a circular green with two bunkers in front and two more down its right side.' },
     { n: 9, par: 4,
-        blurb: '210 m par 4 heading south back toward Fnyskbäcken, finishing at the signature green guarded squarely in front by a U-shaped horseshoe bunker.' },
+        blurb: '210 m par 4 heading south back toward Fnyskbäcken, finishing at the signature green behind a horseshoe of three bunkers across the front.' },
     { n: 10, par: 5,
-        blurb: '414 m par 5 stretching east-northeast along the full south bank of Fnyskbäcken, with stream all down the left and a long boomerang bunker guarding the right of the green.' },
+        blurb: '414 m par 5 stretching east-northeast along the full south bank of Fnyskbäcken, with the stream down the left and a run of three bunkers round the right of the green.' },
     { n: 11, par: 4,
-        blurb: '361 m par 4 sweeping east-northeast past a bold left fairway bunker and curving left around the dark C-shaped pond to a green perched beyond the water.' },
+        blurb: '361 m par 4 sweeping east-northeast past a bunker on the right of the fairway and curving left around the dark C-shaped pond to a green perched beyond the water.' },
     { n: 12, par: 4,
         blurb: '301 m par 4 returning west-southwest through a narrow tree-lined central alley between Holes 11 and 14 to a round green above the crossroads.' },
     { n: 13, par: 3,
@@ -88,9 +88,9 @@ const HOLES = [
     { n: 15, par: 3,
         blurb: '118 m par 3 dropping east-southeast below Skogsvägen to a green framed diagonally by a front-left and back-right bunker.' },
     { n: 16, par: 4,
-        blurb: '292 m par 4 heading east into the far wing along Fnyskbäcken: steer left of the right fairway bunker before attacking a green flanked by twin bunkers.' },
+        blurb: '292 m par 4 heading east into the far wing along Fnyskbäcken: steer right of the left fairway bunker before attacking a green flanked by twin bunkers.' },
     { n: 17, par: 3,
-        blurb: '178 m par 3 playing west along the driving range: Fnyskbäcken borders the right, six evenly spaced parkland trees line the left, and a bunker guards front-left.' },
+        blurb: '178 m par 3 playing west along the driving range: Fnyskbäcken slants across in front of the tee and then borders the right, six evenly spaced parkland trees line the left, and a bunker guards front-left.' },
     { n: 18, par: 3,
         blurb: '146 m signature finishing par 3 along the north bank of Fnyskbäcken onto a peninsula green wrapped on the right and back by the dark C-shaped pond.' }
 ];

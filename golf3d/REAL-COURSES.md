@@ -122,7 +122,9 @@ views at the same zoom. Record heights separately from plan distances.
   sculpted crown. At five metres the player may need to aim uphill.
 - **Tees**: `bake-sveg.mjs` levels a teeing ground `TEE_FLAT` (1.0, 11 m
   across), and the tee inlay (0.85) and `teeSpan` (0.55, markers 6 m apart)
-  are sized to it. The bake is reproducible: run it unchanged and
+  are sized to it. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
+  worn patches: the owner disliked the pale checkerboard it had before, so do
+  not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
 
 ## 5. Check and ship
@@ -720,7 +722,18 @@ The two stitched tiles 65700_6825_25 and 65725_6825_25 are derived from
 Laserdata Nedladdning, skog © Lantmäteriet, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 The survey combined Golf Pad, Caddee, and waterways and power lines from
 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
-Use `node golf3d/tools/bake-tyreso.mjs --bin <local-stitched-model> --report`.
+
+Tees, greens, mown outlines, bunkers, streams and ponds are traced in
+`tools/traces/tyreso.json` off Lantmäteriet's 2025-05-31 aerial (tees 7, 11
+and 13 off the 2021 and 2023 flights). The owner found the fairways, rough and
+greens off; the older positions sat 5–20 m out and the fairways were straight
+bands of one width. To change the ground, edit the trace, then run:
+
+```sh
+node tools/bake-byvallen.mjs <65700>.laz <65725>.laz --box 683550,6572000,1500 --out <private>.bin
+node golf3d/tools/bake-tyreso.mjs --bin <private>.bin --report
+```
+
 The private input remains outside this repository. The generated course
 module is sufficient for play. The origin is N 6572720, E 684990, with
 +x south and +z west. The horizontal scale matches Sveg, with 2× relief
@@ -729,7 +742,9 @@ and a 4.125 m grid interval. The baked grid has a level patch of radius
 estimates the interior from the surrounding heights. Remove that
 interpolation when a future bake preserves those samples.
 
-There are 312 fairway discs and 25 sand inlays. Neighbouring tees and
+There are 246 fairway discs and 28 sand inlays. The baker packs each traced
+outline with as few discs as cover it, and lays an oval collar round each
+green. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
 mown radius when viewed from any hole. The stream runs in level reaches
@@ -738,8 +753,15 @@ the fairway into the creek. The bake smooths the narrow banks, then the course
 builder carves channels and checks each bank against its neighbours.
 Sample each pond centre against the rendered bed. Keep grass below the
 water and use 16-bit or wider inlay indices when cutting the rough.
-A few sections near elevated approaches and crossings run dry. The
-short par 4 on 9 is reachable from the tee. The opening and closing holes
+The creek is split into pieces that share a lobe, so it runs unbroken, and
+every piece of a reach lies at one level. Read that level off the scan before
+anything is carved: read afterwards, a piece takes its neighbour's bed for a
+bank and the water sinks to a thread. The brook's white water (FLOW) and wide
+mud banks are drawn for a 5.5 times smaller world and turn a life-size creek
+milky, so both are off or narrowed on real holes.
+
+The theme is `tyreso`: Nordic with a cooler, darker rough and `meadow`, which
+gives Sveg's patches at under half strength and no lichen. The short par 4 on 9 is reachable from the tee. The opening and closing holes
 share the row of deciduous trees along Fnyskbäcken. The baker uses nearby
 crown heights and offsets the trunks onto the bank.
 

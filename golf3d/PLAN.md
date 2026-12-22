@@ -228,7 +228,7 @@ first:
 | Båstad Gamla | 1, OSM | OSM's greens and bunkers against the photo; fairway edges |
 | Falsterbo | 1, OSM | the same, and the links' sand and water edges |
 | Halmstad Norra | 1, OSM | the same |
-| Tyresö Front and Back 9 | 2 | a check: greens, bunkers and ponds that moved since the trace |
+| Tyresö Front and Back 9 | 2 | done: everything retraced off the 2025-05-31 flight |
 | Svegs GK | 3 | a check only: it was hand-tuned with the owner |
 
 A pass that moves nothing still says so in the club's section, with the

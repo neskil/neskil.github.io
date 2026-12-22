@@ -2994,7 +2994,11 @@
            a few centimetres proud of the sea plane and drew a black line
            ruled across the ocean where the rectangle stopped. The sea needs
            no sides; it gets the top alone. */
-        if (sheet) {
+        if (sheet && w.reach) {
+            // One piece of a creek that runs on into the next (`reach`): its
+            // own sides would stand as dark bars across the water, and the
+            // carved ground is the bed.
+        } else if (sheet) {
             // Top face is drawn by shoreSheet; emit a single-material open-top
             // box (1 draw call instead of 5 multi-material box groups), batched
             // spatially on large estates.

@@ -3593,7 +3593,7 @@ for how the stream, terraces and sand were fitted to the scan.
 | 5 · Across Fnyskdiket | 156 | 3 | 14 · Northern woodland | 334 | 4 |
 | 6 · Open green by the crossroads | 104 | 3 | 15 · Diagonal sand | 118 | 3 |
 | 7 · Creek on the left | 275 | 4 | 16 · East along Fnyskbäcken | 292 | 4 |
-| 8 · Two front traps | 95 | 3 | 17 · West past the range | 178 | 3 |
+| 8 · Four traps, two in front | 95 | 3 | 17 · West past the range | 178 | 3 |
 | 9 · Short par 4 to the horseshoe | 210 | 4 | 18 · Peninsula green | 146 | 3 |
 
 ### The map of Sweden (v1.409.0)
