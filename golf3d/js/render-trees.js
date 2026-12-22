@@ -1165,7 +1165,7 @@
     function addWoods(group, hole, theme, plan) {
         var spec = theme.woods;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
-        var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30;
+        var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30, land = DW.landRound(hole);
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
         var buildings = (hole.decor || []).filter(function (d) { return d.kind === 'farmhouse'; });
         var mix = woodsMix(hole);
@@ -1211,6 +1211,11 @@
                    no glade is a circle. */
                 n = DW.surNoise(x * 0.045 - 21, z * 0.045 + 37) * 0.75 + DW.surNoise(x * 0.16 + 3, z * 0.16 - 11) * 0.25;
                 want = density * Math.min(1, Math.max(0, (n - 0.3) * 3.2));
+                // Real land round the course is wooded where it really is.
+                if (land && (x < 0 || z < 0 || x > land.w || z > land.d)) {
+                    var lw = land.at(x, z, 0);
+                    want = lw.kind === 0 ? 0 : 0.03 + lw.wood * (lw.gap < 16 ? 0.75 : 0.12);
+                }
                 h3 = treeHash(x * 3.11 + 1.7, z * 2.29 - 7.3);
                 if (h3 >= want) continue;
                 // Keep the added woodland clear of roofs and their yards.

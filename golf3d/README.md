@@ -96,6 +96,7 @@ them.
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
+| `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
 | `js/render-figure.js` | The shade of the golfer and the ball on a real course. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |

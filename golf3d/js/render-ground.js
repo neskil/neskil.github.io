@@ -1435,6 +1435,7 @@
 
         if (wild) {
             var landMat = DW.groundMaterial(theme);
+            if (R.country.horizon) landMat.color.copy(DW.LAND_TINT);
             if (R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
                 wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
                 var wbKey = landMat.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);

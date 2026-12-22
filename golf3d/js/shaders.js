@@ -1324,6 +1324,25 @@
         '		smoothstep(0.30, 0.76, sBig * 0.7 + sMid * 0.3));'
     ].join('\n');
 
+    /* The real land past a real course (render-horizon.js): the surround's own
+       noise, crowns on what is wooded, and air by how far off a thing really
+       is, since it is drawn much nearer. `vLand` is wood, water, air. Far
+       hills go blue before they go pale. */
+    var LAND_FS_BODY = [
+        '	float lBig = surNoise(vSur.xz * 0.05);',
+        '	float lMid = surNoise(vSur.xz * 0.23 + vSur.y * 0.4);',
+        '	float lFine = surNoise(vec2(vSur.x + vSur.z, vSur.y * 1.6 + vSur.x - vSur.z) * 0.9);',
+        '	float lLeaf = surNoise(vec2(vSur.x - vSur.z, vSur.y * 1.6 + vSur.x + vSur.z) * 2.1);',
+        '	diffuseColor.rgb *= mix(0.80 + 0.26 * lBig + 0.16 * lMid, 0.52 + 0.22 * lBig + 0.42 * lFine + 0.36 * lLeaf, vLand.x);',
+        '	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.46, 0.58), vLand.y * 0.6);'
+    ].join('\n');
+    var LAND_FS_FOG = [
+        '#ifdef USE_FOG',
+        '	float lAir = max(vLand.z, smoothstep(fogNear, fogFar, fogDepth));',
+        '	gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * mix(vec3(0.74, 0.86, 0.98), vec3(1.0), smoothstep(0.35, 0.95, lAir)), lAir);',
+        '#endif'
+    ].join('\n');
+
     /* ── the black hole ─────────────────────────────────────────────────
 
        One shader for the three things in the game that eat a ball (v1.129.0):
@@ -2878,6 +2897,8 @@
         SUR_VS_BODY: SUR_VS_BODY,
         SUR_FS_HEAD: SUR_FS_HEAD,
         SUR_FS_BODY: SUR_FS_BODY,
+        LAND_FS_BODY: LAND_FS_BODY,
+        LAND_FS_FOG: LAND_FS_FOG,
         RIDGE_VS: RIDGE_VS,
         RIDGE_FS: RIDGE_FS,
         BALL_VS_HEAD: BALL_VS_HEAD,

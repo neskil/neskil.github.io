@@ -12467,7 +12467,9 @@
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
-            padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines, scenery: scenery
+            padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines, scenery: scenery,
+            // The land round it (tools/bake-horizon.py; render-horizon.js).
+            horizon: TG.horizon ? Object.assign({}, TG.horizon, { w: x1, d: z1, m: TG.frame.m, exag: TG.exag }) : null
         };
         return autoMemo[id];
     }
@@ -12489,6 +12491,7 @@
             }).concat(G.turbines)
         });
         h.treeRows = G.treeRows;
+        if (G.horizon) h.horizon = G.horizon;
         if (G.scenery) {
             h.scenery = G.scenery;
             // A field with a crop on it is over the fence: out of bounds.
