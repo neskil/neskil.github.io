@@ -1458,7 +1458,7 @@ G3.CONFIG = {
     // The golfer on the real courses: '0' is off, anything else is on (game.js `toggleGolfer`).
     GOLFER_KEY: 'loftLinks.golfer',
     /* Which of the two golfers: the order this device dealt them in, 'mf' or
-       'fm' (type A, then type B), and the one picked, as 'fm:B'. Nothing after
+       'fm' (left, then right), and the one picked, A or B, as 'fm:B'. Nothing after
        the colon is a player who has not been asked (game.js `askGolfer`). */
     GOLFER_TYPE_KEY: 'loftLinks.golferType',
     /* Green slope/incline lines: on by default so players can read breaks on

@@ -513,15 +513,16 @@ and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
-  You should pick that once in the beginning. But just call it type A and B and
-  random which one is the female model", and "you can always change the model in
-  the menu". Same joints, same height, so every swing, mood and outfit is the
+  You should pick that once in the beginning", "you can always change the model in
+  the menu", then "you don't have to name the different types actually. Just a
+  picker". Same joints, same height, so every swing, mood and outfit is the
   one thing for both; a body is only the widths the clothes are cut to, and the
   second has long hair, tied back into a ponytail on a spring of its own. **A new
   shape in golfer.js has to fit both** (`k.body`). `askGolfer` (game.js) asks on
   the first real hole, before the flyover, and never under `?fly=`; after that
-  it is **Type** beside the Golfer switch. Which letter is which is dealt once a
-  device and kept with the answer (`GOLFER_TYPE_KEY`), and **no text says which**.
+  it is **Pick golfer** beside the Golfer switch. Which is on the left is dealt
+  once a device and kept with the answer (`GOLFER_TYPE_KEY`), and **nothing names
+  them**: two pictures, no labels.
 - **Straight arms at address.** "you dont have crooked arms right while you take
   stance." `stand` leans the back until the arms hang down to the grip, sets the
   hips an arm's length behind it, and tips the shoulders until the trail arm,
