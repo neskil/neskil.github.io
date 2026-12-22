@@ -17,7 +17,7 @@
     var S = G3.scenery = {}, P = G3.physics;
     var NEAR = { rail: 110, house: 95, tee: 40, pond: 55, bush: 17, crop: 75, fence: 60, shore: 80 };
     var MAX_BUSHES = 110;
-    var train = null;
+    var train = null, fountains = [];
 
     function seeded(seed) {
         var s = (seed >>> 0) || 1;
@@ -477,6 +477,7 @@
         return [p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k];
     }
     S.update = function (t) {
+        fountains.forEach(function (m) { spray(m, t); });
         if (!train) return;
         if (train.t0 === null) train.t0 = t;
         var span = train.len + 2 * CAR + GAP, run = (t - train.t0 + EVERY - 12) % (EVERY + span / SPEED) - EVERY, turn = Math.floor((t - train.t0 + EVERY - 12) / (EVERY + span / SPEED)) % 2;
@@ -585,11 +586,67 @@
         }
     }
 
+    /* Stones along a pond's shore, in runs with bare bank between: `share` of
+       the way round, or all of it as a low wall when that is 1. */
+    function edging(t, lobes, share, hole, lineDist) {
+        var rnd = seeded(Math.round(lobes[0][0] * 17 + lobes[0][1] * 5)), wall = share >= 1, made = 0;
+        lobes.forEach(function (l) {
+            var n = Math.max(6, Math.ceil(l[2] * 6.283 / 0.16));
+            for (var k = 0; k < n; k++) {
+                var a = k / n * 6.283, ux = Math.sin(a), uz = Math.cos(a), x = l[0] + ux * l[2], z = l[1] + uz * l[2];
+                if (made > 700 || lineDist(x, z) > NEAR.tee) continue;
+                if (lobes.some(function (o) { return o !== l && Math.hypot(o[0] - x, o[1] - z) < o[2] - 0.01; })) continue;
+                if (!wall && smooth(x * 0.45, z * 0.45) > 0.25 + share * 0.6) continue;
+                var w = P.waterAt(hole, x - ux * 0.12, z - uz * 0.12);
+                if (!w) continue;
+                made++;
+                if (wall) {
+                    stone(t, x, w.y + 0.01, z, 0.105 + rnd() * 0.02, 0.9, rnd);
+                    stone(t, x + ux * 0.03, w.y + 0.11, z + uz * 0.03, 0.09 + rnd() * 0.03, 0.7, rnd, rnd() < 0.3);
+                } else if (rnd() < 0.62) {
+                    var r = 0.07 + rnd() * rnd() * 0.2;
+                    stone(t, x + (rnd() - 0.3) * ux * 0.2, w.y + 0.02, z + (rnd() - 0.3) * uz * 0.2, r, 0.75, rnd, rnd() < 0.35);
+                }
+            }
+        });
+    }
+
+    /* A pond's fountain: drops thrown in arcs from the middle, moved along
+       them on the clock. Opaque, like everything here. */
+    var DROPS = 260, JET = 0.62, FLING = 0.6;
+    function fountain(group, x, y, z) {
+        var g = new THREE.BufferGeometry(), m;
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DROPS * 9), 3));
+        g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), 1.2);
+        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xe3ebee, side: THREE.DoubleSide }));
+        m.name = 'scenery-fountain';
+        m.position.set(x, y, z);
+        var top = new THREE.Group();
+        top.userData.moves = true;
+        top.add(m);
+        group.add(top);
+        fountains.push(m);
+        spray(m, 0);
+    }
+    function spray(m, t) {
+        var a = m.geometry.attributes.position, p = a.array;
+        for (var i = 0; i < DROPS; i++) {
+            var k = (hash(i, 3) + t * 0.55) % 1, b = (i % 20) / 20 * 6.283 + hash(i, 7) * 0.12, f = FLING * (i % 3 ? 1 : 0.55), h = JET * (i % 3 ? 0.8 : 1);
+            var r = f * k, y = 4 * h * k * (1 - k), s = 0.006 + 0.012 * k, ux = Math.sin(b), uz = Math.cos(b), o = i * 9;
+            p[o] = ux * r - uz * s; p[o + 1] = y; p[o + 2] = uz * r + ux * s;
+            p[o + 3] = ux * r + uz * s; p[o + 4] = y; p[o + 5] = uz * r - ux * s;
+            p[o + 6] = ux * r; p[o + 7] = y + s * 3.6; p[o + 8] = uz * r;
+        }
+        a.needsUpdate = true;
+    }
+
     /* A plank bridge from bank to bank: [x, z, x, z, width]. The planks lie
-       across it, each its own shade. For the eye alone, as a path is. */
+       across it, each its own shade. For the eye alone, as a path is. An
+       end that is out in the water stands over it: that is a jetty. */
     var PLANK = [0x8f8271, 0x9c8f7d, 0x857867, 0xa39785];
-    function bridge(t, q, y) {
-        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), a = y(q[0], q[1]), b = y(q[2], q[3]), n = Math.round(L / 0.055), i, k;
+    function bridge(t, q, y, hole) {
+        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), a = end(q[0], q[1]), b = end(q[2], q[3]), n = Math.round(L / 0.055), i, k;
+        function end(x, z) { var w = P.waterAt(hole, x, z); return w ? w.y + 0.1 : y(x, z); }
         if (a === null || b === null) return;
         var top = Math.max(a, b) + 0.03;
         for (i = 0; i < n; i++) {
@@ -643,6 +700,7 @@
 
     S.build = function (group, hole, theme) {
         train = null;
+        fountains = [];
         var sc = hole && hole.scenery;
         if (!sc) return;
         _c = _c || new THREE.Color();
@@ -664,12 +722,20 @@
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
         (sc.houses || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) house(walls, q, y, sc.tileRoofs); });
         (sc.decks || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) deck(walls, q, y); });
-        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) bridge(walls, q, y); });
+        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) bridge(walls, q, y, hole); });
         (sc.boulders || []).forEach(function (q) {
             var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;
             if (g !== null) stone(stones, q[0], g + q[2] * 0.25, q[1], q[2], 0.8, seeded(Math.round(q[0] * 41)), false, true);
         });
         (sc.tees || []).forEach(function (q) { if (q.stone && lineDist(q.x, q.z) < NEAR.tee) teeWall(stones, q, y); });
+        // A channel laid with stone: [x, z, x, z, width], bigger along its sides.
+        (sc.beds || []).forEach(function (q) {
+            var rnd = seeded(Math.round(q[0] * 29)), dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), n = Math.ceil(L * q[4] * 80);
+            for (var k = 0; k < n; k++) {
+                var a = rnd(), side = (rnd() + rnd() * 0.4 - 0.7) * 1.4, rim = Math.abs(side) > 0.6, x = q[0] + dx * a - dz / L * side * q[4] / 2, z = q[1] + dz * a + dx / L * side * q[4] / 2, g = y(x, z);
+                if (g !== null && lineDist(x, z) < NEAR.house) stone(stones, x, g + 0.03, z, (rim ? 0.09 : 0.05) + rnd() * 0.07, 0.6, rnd, rim && rnd() < 0.2);
+            }
+        });
         (sc.stones || []).forEach(function (l) {
             var rnd = seeded(Math.round(l[0] * 41));
             for (var i = 0; i + 3 < l.length; i += 2) {
@@ -682,6 +748,11 @@
         });
         (sc.ponds || []).forEach(function (q) {
             if (q.some(function (l) { return lineDist(l[0], l[1]) < NEAR.pond; })) pond(wet, q, hole, y);
+        });
+        (sc.edging || []).forEach(function (share, k) { if (share && sc.ponds && sc.ponds[k]) edging(stones, sc.ponds[k], share, hole, lineDist); });
+        (sc.fountains || []).forEach(function (q) {
+            var w = lineDist(q[0], q[1]) < NEAR.rail ? P.waterAt(hole, q[0], q[1]) : null;
+            if (w) fountain(group, q[0], w.y, q[1]);
         });
         undergrowth(stones, bushes, sc.trees || [], lineDist, y);
         // Boulders where the land breaks off to the water.

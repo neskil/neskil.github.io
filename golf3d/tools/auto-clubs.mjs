@@ -191,7 +191,8 @@ export const CLUBS = {
                 7: [-0.7, -1.9], 8: [-1.8, -2.8], 9: [-2.9, 0.4], 10: [-1, -1], 11: [-1, -1], 12: [-1.4, -2.6],
                 13: [-1.3, -2.3], 14: [-4.7, 0.3], 15: [-5.4, 0.7], 16: [-4.3, -0.6], 17: [-5.5, 2.3], 18: [-6.1, 0.3] },
             tee: { 2: [-6, 0], 7: [8, -1], 15: [-22, -9] },
-            skip: [1547245312]      // a third bunker on 11
+            skip: [1547245312],     // a third bunker on 11
+            level: true, cutBanks: true
         },
         courses: [
             { id: 'landeryd', name: 'Landeryd Masters Front 9', holes: [1, 9],
@@ -219,7 +220,7 @@ export const CLUBS = {
         // has its ponds only; the rest is read off the 2025 photo
         // (tools/trace-kit/landeryd-classic), so there is nothing to shift.
         trace: 'landeryd-classic',
-        photo: { shift: {}, tee: {}, skip: [463268847, 463268852, 1547245312] },   // two ponds the 2025 photo shows as grass, and a bunker on Masters
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [463268847, 463268852, 1547245312] },   // two ponds the 2025 photo shows as grass, and a bunker on Masters
         courses: [
             { id: 'landeryd-classic', name: 'Landeryd Classic Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Classic at Landeryds GK outside Linköping: clover-leaf bunkers, and a par 5 seventh to a green on an island.' },
@@ -251,7 +252,7 @@ export const CLUBS = {
         photo: {
             shift: { all: [0, -2.5], 1: [-0.7, -3.3], 2: [0.6, -2.3], 5: [0, -1.7], 11: [-1.9, -1.8], 12: [-1.6, -2.6],
                 14: [-1.4, -5], 15: [0, -3.5], 17: [-0.9, -2.9] },
-            tee: { 8: [28, 8], 10: [42, -85], 17: [20, 5] }, skip: []
+            tee: { 8: [28, 8], 10: [42, -85], 17: [20, 5] }, skip: [], level: true, cutBanks: true
         },
         courses: [
             { id: 'vesterby', name: 'Landeryd Vesterby Front 9', holes: [1, 9],

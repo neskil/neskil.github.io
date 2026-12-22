@@ -372,8 +372,11 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
 ```
 
 - **What is baked** is OSM's paths, roads, railway, buildings and farm fields,
-  plus what the script holds itself: paths traced off the aerial (`TRACED`)
-  and loose stonework (`STONES`).
+  plus what the script holds itself: paths traced off the aerial (`TRACED`),
+  loose stonework (`STONES`), and bridges, jetties, decks, boulders, fountains,
+  stone channels and the stones along the ponds (`EXTRAS`, v1.461.0). A
+  bridge with an end out in the water is a jetty. `edging` is the share of
+  each pond's shore that is set with stones; 1 is a wall all the way round.
 - **Paths and fields are paint, not meshes.** They sit in the two spare
   channels of the fairway map the turf already reads (B is where, A is
   asphalt, gravel or field), so they cost no draw call and no texture read.
@@ -958,14 +961,19 @@ and its tee is on the only mat the photo shows.
   one box of water at the lowest ground round the box, so the pond by 9 and 11
   was three puddles and 18's moat was dry. With `level`, the bake raises the low
   ground round each pond to the height of its banks, and joins ponds that touch.
-  Falsterbo, Landeryd and the others do not have it yet: turn it on, rebake and
+  Falsterbo and the others do not have it yet: turn it on, rebake and
   look at the water if a pond of theirs lies half empty.
 - **Ponds with a sharp edge: `photo: { cutBanks: true }`** (v1.459.0; the
   owner: "the water … to have a bit of a sharper edge"). The bank drops steeply
   to water half a metre down, the water is dark and solid to its line
   (`CRISP` in `WATER_FS`), the shoreline is packed finer, and the ground under
   it is drawn at 0.25 units, or the line comes out as saw teeth. Needs `level`.
-  Only this course has it so far.
+  Landeryd's three have it too (v1.461.0: "similar improvements"). What that
+  taught: the game takes the level from the bake (`pondY`), because a pond cut
+  next to it dragged Vesterby 17's two metres down; ponds near enough for one's
+  box to reach the other are baked as one; a burn stops at the dam, or its bed
+  is a notch the water stands over; and a pond in the outermost 12 units keeps
+  the old way, since the ground there is eased to the border's level.
 - **18 is built from the owner's photos**: the footbridge from the east, the
   boulders by it and by the pond at 9 and 11, the gravel path and the decks on
   the three cabins are `EXTRAS` and `TRACED` in `bake-scenery.mjs`. The grass
@@ -1065,8 +1073,11 @@ line from each tee; the recipe takes the yellow ones. Laser 21c011
 - Bot with hands, 8 rounds: 44.6 out and 45.3 in. 10 is the hard one (6.0): a
   dogleg over the pond that takes three shots at bogey length.
 - The railway east of 6 and 13 has a railcar pass about every two minutes.
-- Not in: the waterfall on 7, the stone walls round the ponds. Classic's holes
-  are rough in between.
+- Off the photo (v1.461.0, `LANDERYD` in `bake-scenery.mjs`): seven fountains,
+  the stone walls round the ponds by 1, 13 and 17, the stone chute and weir at
+  13, the jetty at 14 and three plank bridges. Classic shares them.
+- Not in: the waterfall on 7 (reviews mention it; the photo does not show it).
+  Classic's holes are rough in between.
 
 ## Landeryds GK, Classic (quality 2)
 
@@ -1102,6 +1113,8 @@ OSM sits 2 to 3 m north of the photo all over, 5 m on the fourteenth.
   700 KB. The canal's line through it left the grid and came back, and used to
   be drawn straight across the course.
 - 18's tee is on the spit between the ponds, 50 m short of the card.
+- 17 plays over water all the way (v1.461.0; the pond had lain in a pit). The
+  marsh behind it and the pond in front are baked as one.
 - The road and the village come from OSM (section 8, "Scenery").
 
 ## Båstads GK, Gamla banan (quality 2)

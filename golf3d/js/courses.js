@@ -11569,6 +11569,8 @@
             if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
             var wet = pond(ground, bank, { freeboard: lb.cut ? 0.09 : 0.021 });
             wet.cut = !!lb.cut;
+            wet.full = lb.full !== undefined;
+            if (wet.full) { wet.y = lb.full - 0.09; wet.brim = wet.y - 0.12; }
             wet.reach = lb.reach || 0;
             if (wet.reach) wet.y = lb.level - 0.021;
             lb.wet = wet;
@@ -11608,7 +11610,9 @@
         for (pass = 0; pass < 12 && (pass === 0 || moved); pass++) {
             moved = false;
             edges.forEach(function (e) {
-                if (e.y >= e.w.y || e.by.some(function (o) { return o.y >= e.w.y - CREEK.mouth; })) return;
+                // A pond on a level of its own gives way to a neighbour's rim a
+                // little, never to its bed.
+                if (e.y >= e.w.y || (e.w.full && e.y < e.w.brim) || e.by.some(function (o) { return o.y >= e.w.y - CREEK.mouth; })) return;
                 e.w.y = e.y;
                 moved = true;
             });
@@ -12274,10 +12278,14 @@
         // Water: streams as burns in short reaches (each finds its own
         // level down a slope), ponds as the lobes packed into their outline.
         var lobes = creekLobes(ground, TG.streams, H.map(function (h) { return h.tee; }), 7411);
-        (TG.ponds || []).forEach(function (q) {
+        (TG.ponds || []).forEach(function (q, qi) {
             // A cut bank (`cutBanks`) drops steeply to water lying half a metre down.
-            var lb = q.map(function (l) { return [l[0], l[1], l[2], TG.cutBanks ? 0.5 : 0.22]; });
-            lb.cut = !!TG.cutBanks;
+            var cut = !!TG.cutBanks && qi < TG.pondY.length;
+            var lb = q.map(function (l) { return [l[0], l[1], l[2], cut ? 0.5 : 0.22]; });
+            lb.cut = cut;
+            // Its level is the bake's, which raised the banks to hold it. One
+            // out at the ground's edge has none and lies as it always did.
+            if (cut) lb.full = TG.pondY[qi] * TG.exag / G3.AUTO_GROUNDS[id].exag;
             // Its line is where two slopes meet: drawn at the ground's usual
             // spacing it came out as saw teeth.
             if (lb.cut) ground.forEach(function (p) {

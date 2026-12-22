@@ -40,7 +40,9 @@ TRACED.landeryd = TRACED['landeryd-classic'];      // the same ground, next door
 const STONES = {
     'landeryd-classic': [
         [[541825, 6468718], [541830, 6468722], [541835, 6468724]],
-        [[541827, 6468714], [541832, 6468718], [541843, 6468722]]
+        [[541827, 6468714], [541832, 6468718], [541843, 6468722]],
+        // The weir below Masters 13.
+        [[542494.8, 6468832.3], [542507.1, 6468839.6]]
     ]
 };
 STONES.landeryd = STONES['landeryd-classic'];
@@ -124,14 +126,60 @@ const SPLITS = {
     697125590: { line: [[477831, 6457165], [478301, 6457130]], kinds: ['beet', 'stubble'] }     // Omberg, right of 2 and of 12
 };
 
+// Landeryd's own ground, Masters' and Classic's alike, off the 2025-06-22
+// aerial: planks over the burns, the jetty in the big pond at Masters 14, the
+// boulders set by the water, the fountains, and the ponds walled in stone.
+const LANDERYD = {
+    bridges: [[[541859.5, 6469370.2], [541864.2, 6469363.5], 2],
+        [[542373.5, 6469031.4], [542380.1, 6469034.5], 2.2],
+        [[542488.4, 6468845.4], [542497.9, 6468852.1], 2.2],
+        [[542332.1, 6469167.8], [542320.1, 6469174.0], 1.8],
+        [[542316.6, 6469175.8], [542321.6, 6469173.2], 4.5]],
+    boulders: [[542167.0, 6468333.8, 1],
+        [542167.5, 6468330.5, 0.9],
+        [542168.6, 6468342.9, 1],
+        [542174.9, 6468343.5, 1.1],
+        [542172.1, 6468348.1, 0.8],
+        [542194.6, 6468351.1, 1],
+        [542324.1, 6468294.8, 1.2],
+        [542327.6, 6468296.3, 0.8],
+        [542364.4, 6468330.8, 1.1],
+        [542378.7, 6469028.6, 1.1],
+        [542381.7, 6469029.6, 1],
+        [542042.5, 6468591.1, 1.4],
+        [542162.7, 6468288.8, 1.2]],
+    fountains: [[542304.4, 6469263.9],
+        [541599.8, 6469189.0],
+        [541893.7, 6468849.8],
+        [541547.1, 6469559.2],
+        [541561.3, 6469527.9],
+        [541213.1, 6469023.4],
+        [542336.7, 6468735.0]],
+    // The stone chute from the pond at Masters 13 down to the weir.
+    beds: [[[542476.4, 6468872.6], [542491.3, 6468849.3], 3.4]],
+    edging: { all: 0.12, at: [[541598.1, 6469211.8, 1], [541554.1, 6469546.8, 1], [542465.1, 6468890.8, 1], [542519.1, 6468809.8, 0.35]] }
+};
+
 // Off the owner's photos of 18 and the 2020-06-02 aerial, in SWEREF metres.
 // `bridges`: [from, to, width]; `decks`: [E, N, width], a railed deck along the
-// wall of the nearest building that faces the point; `boulders`: [E, N, radius].
+// wall of the nearest building that faces the point; `boulders`: [E, N, radius];
+// `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
+// stone; `edging`: how much of a pond's shore is set with stones,
+// `all` for any pond and `at` [E, N, share] for the one there (1: a wall).
 const EXTRAS = {
     appelgarden: {
         bridges: [[[372112.5, 6255226], [372121.5, 6255225.5], 3]],
         decks: [[372117, 6255205, 1.7], [372128, 6255236, 1.7], [372138, 6255263, 1.7]],
-        boulders: [[372119.2, 6255219.5, 1.4], [371747, 6255266, 1.6]]
+        boulders: [[372119.2, 6255219.5, 1.4], [371747, 6255266, 1.6]],
+        edging: { all: 0.3, at: [] }
+    },
+    landeryd: LANDERYD,
+    'landeryd-classic': LANDERYD,
+    vesterby: {
+        // The boardwalk behind the seventeenth's green.
+        bridges: [[[539339.1, 6455360.8], [539375.6, 6455387.6], 2]],
+        fountains: [[539234.8, 6455742.1]],
+        edging: { all: 0.1, at: [[539234.1, 6455742.1, 0.5]] }
     }
 };
 TRACED.appelgarden = [
@@ -287,13 +335,25 @@ function bake(id) {
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
     const X = EXTRAS[id] || {};
-    if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2));
+    if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
     if (X.decks) raw.scenery.decks = X.decks.map(([e, n, w]) => {
         const [x, z] = game(e, n), [hx, hz, L, W, yaw] = houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
         // The wall's two ends, the outside on the right of the way between them.
         const k = Math.sign((x - hx) * Math.cos(yaw) - (z - hz) * Math.sin(yaw)), s = Math.sin(yaw), c = Math.cos(yaw), ox = hx + k * c * W / 2, oz = hz - k * s * W / 2;
         return [ox + k * s * L / 2, oz + k * c * L / 2, ox - k * s * L / 2, oz - k * c * L / 2, w / F.m].map(r2);
     });
+    const on = ([x, z]) => x > 0 && x < W && z > 0 && z < H;
+    if (X.fountains) raw.scenery.fountains = X.fountains.map(([e, n]) => game(e, n).map(r2)).filter(on);
+    // Shares in the order of raw.ponds; `at` goes to the nearest one.
+    if (X.edging) {
+        const share = (raw.ponds || []).map(() => X.edging.all), far = (p, x, z) => Math.min(...p.map((l) => Math.hypot(l[0] - x, l[1] - z) - l[2]));
+        for (const [e, n, v] of X.edging.at) {
+            const [x, z] = game(e, n), d = raw.ponds.map((p) => far(p, x, z)), k = d.indexOf(Math.min(...d));
+            if (d[k] < 2) share[k] = v;
+        }
+        raw.scenery.edging = share;
+    }
+    if (X.beds) raw.scenery.beds = X.beds.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.boulders) raw.scenery.boulders = X.boulders.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
     if (crops.length) raw.scenery.crops = crops;
     if (rocks.length) raw.scenery.rocks = rocks;

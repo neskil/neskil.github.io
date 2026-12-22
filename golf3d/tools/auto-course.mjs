@@ -565,7 +565,11 @@ rivers.forEach((q) => {
 const boxes = [];
 if (PHOTO.level) {
     const at = (x, z) => h[Math.round(z / STEP) * nx + Math.round(x / STEP)];
+    // One at the ground's edge, where all of it is eased to the border's level,
+    // is left for the game to lay as before.
+    const inner = (p) => p.every((l) => Math.min(l[0], l[1], W - l[0], H - l[1]) - l[2] - 0.7 > FADE), edge = [];
     ponds.filter((p) => !rivers.some((q) => q.lobes === p)).forEach((p) => {
+        if (!inner(p)) { edge.push(p); return; }
         const banks = [];
         p.forEach((l) => { for (let k = 0; k < 8; k++) {
             const a = k * Math.PI / 4, x = l[0] + Math.cos(a) * (l[2] + 0.7), z = l[1] + Math.sin(a) * (l[2] + 0.7);
@@ -576,14 +580,18 @@ if (PHOTO.level) {
         boxes.push({ p, y: banks[Math.floor(banks.length / 4)], x0: side(0, -1), x1: side(0, 1), z0: side(1, -1), z1: side(1, 1) });
     });
     // Two that run into each other are baked as one: the game carves them in
-    // turn, and the second would take its level from the first one's bed.
+    // turn, and the second would take its level from the first one's bed. So
+    // are two near enough for one's box of water to stand over the other
+    // (Vesterby 17's lay two metres down), unless one is well above it.
+    const under = (A, B) => A.p.some((l) => l[0] + l[2] + 0.4 > B.x0 && l[0] - l[2] - 0.4 < B.x1 && l[1] + l[2] + 0.4 > B.z0 && l[1] - l[2] - 0.4 < B.z1);
     for (let a = 0; a < boxes.length; a++) for (let b = boxes.length - 1; b > a; b--) {
         const A = boxes[a], B = boxes[b];
-        if (!A.p.some((l) => B.p.some((m) => Math.hypot(l[0] - m[0], l[1] - m[1]) < l[2] + m[2]))) continue;
+        if (!A.p.some((l) => B.p.some((m) => Math.hypot(l[0] - m[0], l[1] - m[1]) < l[2] + m[2])) &&
+            !(Math.abs(A.y - B.y) < 0.4 && (under(A, B) || under(B, A)))) continue;
         boxes[a] = { p: A.p.concat(B.p), y: Math.min(A.y, B.y), x0: Math.min(A.x0, B.x0), x1: Math.max(A.x1, B.x1), z0: Math.min(A.z0, B.z0), z1: Math.max(A.z1, B.z1) };
         boxes.splice(b, 1); b = boxes.length;
     }
-    ponds.splice(0, ponds.length, ...rivers.map((q) => q.lobes), ...boxes.map((b) => b.p));
+    ponds.splice(0, ponds.length, ...rivers.map((q) => q.lobes), ...boxes.map((b) => b.p), ...edge);
     const DAM = 0.3;            // the fall of the raised ground outside the box
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const x = i * STEP, z = j * STEP, k = j * nx + i;
@@ -594,6 +602,24 @@ if (PHOTO.level) {
             else if (!boxes.some((c) => c.p.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 0.3))) h[k] = Math.max(h[k], b.y - Math.max(0, out - STEP) * DAM);
         }
     }
+    // A burn that runs in or out stops at the dam: its bed cut through the bank
+    // was a notch the pond's level sheet stood over, up to half a unit. What is
+    // left between two ponds close together would lie as a puddle, so it goes.
+    const DRY = 1.3, held = (x, z) => boxes.some((b) => x > b.x0 - DRY && x < b.x1 + DRY && z > b.z0 - DRY && z < b.z1 + DRY);
+    streams.splice(0, streams.length, ...streams.flatMap((s) => {
+        const runs = [[]];
+        for (let i = 0; i + 1 < s.pts.length; i++) {
+            const [a, b] = [s.pts[i], s.pts[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+            for (let k = i ? 1 : 0; k <= n; k++) {
+                const x = r2(a[0] + (b[0] - a[0]) * k / n), z = r2(a[1] + (b[1] - a[1]) * k / n), run = runs[runs.length - 1];
+                if (held(x, z)) { if (run.length) runs.push([]); continue; }
+                // Every quarter unit only where it is cut; else the line's own points.
+                if (run.length > 1 && run.mid) run.pop();
+                run.push([x, z]); run.mid = k < n;
+            }
+        }
+        return runs.filter((r) => r.length > 1 && (runs.length === 1 || Math.hypot(r[0][0] - r[r.length - 1][0], r[0][1] - r[r.length - 1][1]) > 6)).map((r) => ({ ...s, pts: [...r] }));
+    }));
     boxes.forEach((b) => console.log(`  pond at ${r2(b.x0)}, ${r2(b.z0)} level ${r2(b.y)}`));
 }
 // The border eased to zero over FADE units.
@@ -807,7 +833,7 @@ const payload = {
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
     fairways, bunkers, ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
-    ...(PHOTO.cutBanks ? { cutBanks: true } : {}),
+    ...(PHOTO.cutBanks ? { cutBanks: true, pondY: boxes.map((b) => r2(b.y)) } : {}),
     ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : {}) })) } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
