@@ -720,7 +720,7 @@ window.G3 = window.G3 || {};
 
     // Local dimensions in metres. Convert around each prop's foot so
     // surveyed positions and spacing stay in course coordinates.
-    var LIFE_SIZE = { cart: 1.1, washer: 1, bin: 1.3, bench: 1, shelter: 1, rake: 1, teemarker: 1 };
+    var LIFE_SIZE = { cart: 1.1, washer: 1, bin: 1.3, bench: 1, shelter: 1, rake: 1, teemarker: 1, wall: 1 };
     function lifeSize(b, k, ox, oy, oz, lift) {
         return {
             bushes: b.bushes,
@@ -737,6 +737,13 @@ window.G3 = window.G3 || {};
     };
 
     /* ── the life ──────────────────────────────────────────────────────── */
+
+    /* The birds, ducks and butterflies are modelled in metres too, which a
+       long hole draws at a metre to the unit. A real course has LONG_M of
+       them to the unit, and there a duck came out three metres long. */
+    function lifeScale(hole) {
+        return G3.realHole && G3.realHole(hole) ? 1 / G3.CONFIG.LONG_M : 1;
+    }
 
     function wingGeo(span, chord) {
         // One wing as a flat triangle, root at the origin, reaching out +x.
@@ -786,19 +793,36 @@ window.G3 = window.G3 || {};
                 ph: rnd() * 6.28, beat: (look.gull ? 6 : 10) + rnd() * 2
             });
         }
+        /* Life size, a flock circling the whole estate would be specks doing
+           180 km/h. Over a real hole it circles the hole being played, some
+           twenty-five metres up, at a bird's own pace. */
+        var k = lifeScale(hole);
+        if (k < 1) {
+            var hx = hole.cup.x - hole.tee.x, hz = hole.cup.z - hole.tee.z;
+            f.cx = hole.tee.x + hx * 0.5;
+            f.cz = hole.tee.z + hz * 0.5;
+            f.R = Math.max(10, Math.hypot(hx, hz) * 0.35);
+            f.y = top + 4 + rnd() * 1.5;
+            f.w = (f.w < 0 ? -1 : 1) * (look.gull ? 9 : 11) * k / f.R;
+            f.loose = 0.4;
+            f.birds.forEach(function (bd) {
+                bd.g.scale.setScalar(k);
+                bd.dx *= f.loose; bd.dy *= f.loose; bd.dz *= f.loose;
+            });
+        }
         live.birds.push(f);
     }
 
     function stepFlock(f, t) {
-        var i, k, bd, a, ox, oz, beat, glide;
+        var i, k, bd, a, ox, oz, beat, glide, loose = f.loose || 1;
         for (i = 0; i < f.birds.length; i++) {
             bd = f.birds[i];
             a = f.a0 + f.w * t + Math.sin(t * 0.21 + bd.ph) * 0.05;
             // Each bird keeps its own loose station on the circle and drifts
             // about it, so the flock breathes rather than flying in formation.
-            ox = Math.cos(a) * (f.R + bd.dx + Math.sin(t * 0.37 + bd.ph) * 1.2);
-            oz = Math.sin(a) * (f.R + bd.dz + Math.cos(t * 0.29 + bd.ph) * 1.2);
-            bd.g.position.set(f.cx + ox, f.y + bd.dy + Math.sin(t * 0.5 + bd.ph) * 0.6, f.cz + oz);
+            ox = Math.cos(a) * (f.R + bd.dx + Math.sin(t * 0.37 + bd.ph) * 1.2 * loose);
+            oz = Math.sin(a) * (f.R + bd.dz + Math.cos(t * 0.29 + bd.ph) * 1.2 * loose);
+            bd.g.position.set(f.cx + ox, f.y + bd.dy + Math.sin(t * 0.5 + bd.ph) * 0.6 * loose, f.cz + oz);
             // Facing along the circle, and banked into it.
             k = f.w > 0 ? 1 : -1;
             bd.g.rotation.set(0, -a - (k > 0 ? 0 : Math.PI), 0.32 * k, 'YXZ');
@@ -833,13 +857,32 @@ window.G3 = window.G3 || {};
         return g;
     }
 
+    /* How much of a pond's box a figure of eight may use on a real course,
+       where the water is a traced shape and the box round it is half lawn:
+       the widest that stays afloat all the way round, or 0 for none. */
+    function afloat(hole, p) {
+        var tries = [1, 0.75, 0.5, 0.3], ax = Math.max(0.4, p.w / 2 - 0.9), az = Math.max(0.4, p.d / 2 - 0.9), i, j, a, g;
+        for (i = 0; i < tries.length; i++) {
+            for (j = 0; j < 24; j++) {
+                a = j / 24 * Math.PI * 2;
+                g = groundAt(hole, p.x + p.w / 2 + Math.sin(a) * ax * tries[i],
+                    p.z + p.d / 2 + Math.sin(a * 2) * az * 0.6 * tries[i]);
+                if (g && g.y > p.y - 0.03) break;
+            }
+            if (j === 24) return tries[i];
+        }
+        return 0;
+    }
+
     function ducks(group, hole, sea) {
         if (sea) return;
+        var size = lifeScale(hole);
         var w = hole.water || [], ponds = [], i, k;
         for (i = 0; i < w.length; i++) {
             var p = w[i];
             if (p.w < 3 || p.d < 3 || p.grid) continue;
-            ponds.push({ p: p, idx: i });
+            var room = size < 1 ? afloat(hole, p) : 1;
+            if (room) ponds.push({ p: p, idx: i, room: room });
         }
         if (!ponds.length) return;
         if (ponds.length > 6) {
@@ -856,14 +899,18 @@ window.G3 = window.G3 || {};
         var drakeTpl = duckGeo(true), henTpl = duckGeo(false);
         for (i = 0; i < ponds.length; i++) {
             var p = ponds[i].p, pi = ponds[i].idx;
+            var ax = Math.max(0.4, p.w / 2 - 0.9) * ponds[i].room, az = Math.max(0.4, p.d / 2 - 0.9) * ponds[i].room;
+            // A life-size duck paddles at 0.7 m/s at most.
+            var slow = size < 1 ? Math.min(1, 0.7 * size / (0.09 * Math.hypot(ax, az * 1.2))) : 1;
             for (k = 0; k < 2; k++) {
                 var d = new THREE.Mesh((k === 0 ? drakeTpl : henTpl).clone(), duckMat);
                 d.castShadow = true;
+                d.scale.setScalar(size);
                 group.add(d);
                 live.ducks.push({
                     g: d, cx: p.x + p.w / 2, cz: p.z + p.d / 2, y: p.y,
-                    ax: Math.max(0.4, p.w / 2 - 0.9), az: Math.max(0.4, p.d / 2 - 0.9),
-                    w: 0.09 + k * 0.012, ph: k * 0.9 + pi, lx: 0, lz: 0
+                    ax: ax, az: az, size: size,
+                    w: (0.09 + k * 0.012) * slow, ph: k * 0.9 + pi, lx: 0, lz: 0
                 });
             }
         }
@@ -875,8 +922,8 @@ window.G3 = window.G3 || {};
         var a = d.ph + d.w * t;
         var x = d.cx + Math.sin(a) * d.ax, z = d.cz + Math.sin(a * 2) * d.az * 0.6;
         var vx = x - d.lx, vz = z - d.lz;
-        d.g.position.set(x, d.y + Math.sin(t * 1.7 + d.ph) * 0.012, z);
-        if (vx * vx + vz * vz > 1e-8) d.g.rotation.y = Math.atan2(vx, vz);
+        d.g.position.set(x, d.y + Math.sin(t * 1.7 + d.ph) * 0.012 * d.size, z);
+        if (vx * vx + vz * vz > 1e-8 * d.size * d.size) d.g.rotation.y = Math.atan2(vx, vz);
         d.g.rotation.z = Math.sin(t * 1.3 + d.ph) * 0.04;
         d.lx = x;
         d.lz = z;
@@ -888,6 +935,9 @@ window.G3 = window.G3 || {};
     function butterflies(group, hole, dressing) {
         var patches = (dressing || []).filter(function (it) { return it.kind === 'flowers'; });
         var cols = [0xfdfbf3, 0xf6d743, 0xf0913a, 0x7fb3f0], i, k, n = 0;
+        // The wings are 22 cm across in metres, so half that is still a big one.
+        var size = lifeScale(hole), real = size < 1;
+        var turf = real && G3.render && G3.render.grassHeight ? G3.render.grassHeight('rough') : MAT.rough;
         for (i = 0; i < patches.length && n < 6; i += 2) {
             var it = patches[i], g = groundAt(hole, it.x, it.z);
             if (!g) continue;
@@ -899,10 +949,11 @@ window.G3 = window.G3 || {};
             r.scale.x = -1;
             bf.add(l);
             bf.add(r);
+            bf.scale.setScalar(real ? size * 0.5 : 1);
             group.add(bf);
             live.flies.push({
-                g: bf, l: l, r: r, x: it.x, z: it.z, y: g.y + MAT.rough + 0.25,
-                rr: it.r + 0.4, ph: n * 1.7 + it.r, lx: it.x, lz: it.z
+                g: bf, l: l, r: r, x: it.x, z: it.z, y: g.y + turf + 0.25 * size, size: size,
+                rr: real ? it.r * 0.32 : it.r + 0.4, ph: n * 1.7 + it.r, lx: it.x, lz: it.z
             });
             n++;
         }
@@ -913,10 +964,10 @@ window.G3 = window.G3 || {};
         var a = t * 0.9 + f.ph;
         var x = f.x + Math.sin(a) * f.rr * Math.cos(a * 0.37 + f.ph);
         var z = f.z + Math.cos(a * 1.13) * f.rr * Math.sin(a * 0.29 + 1);
-        var y = f.y + 0.35 * (0.5 + 0.5 * Math.sin(a * 1.9 + f.ph)) + 0.12 * Math.sin(t * 7 + f.ph);
+        var y = f.y + (0.35 * (0.5 + 0.5 * Math.sin(a * 1.9 + f.ph)) + 0.12 * Math.sin(t * 7 + f.ph)) * f.size;
         var vx = x - f.lx, vz = z - f.lz;
         f.g.position.set(x, y, z);
-        if (vx * vx + vz * vz > 1e-8) f.g.rotation.y = Math.atan2(vx, vz) + Math.PI / 2;
+        if (vx * vx + vz * vz > 1e-8 * f.size * f.size) f.g.rotation.y = Math.atan2(vx, vz) + Math.PI / 2;
         var flap = 0.25 + 1.0 * Math.abs(Math.sin(t * 16 + f.ph));
         f.l.rotation.z = flap;
         f.r.rotation.z = -flap;
@@ -3141,6 +3192,8 @@ window.G3 = window.G3 || {};
     L.peek = function () {
         return {
             bird: live.birds.length && live.birds[0].birds.length ? live.birds[0].birds[0].g : null,
+            duck: live.ducks.length ? live.ducks[0].g : null,
+            fly: live.flies.length ? live.flies[0].g : null,
             // The props a drawn hole's world was built into, for the tests to
             // check where every vertex of them stands.
             world: built.meshes
