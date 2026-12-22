@@ -8168,8 +8168,8 @@
     }
     function drawMaps() {
         var F = G3.forge, save = state && state.save, all = F.notes(), host = $('maps-list');
-        var here = playKeyHere();
-        var rows = F.catalogue().map(function (e) { return { e: e, s: F.stats(e.key, save), n: all[e.key] || null }; });
+        var here = playKeyHere(), log = F.playLog();
+        var rows = F.catalogue().map(function (e) { return { e: e, s: F.stats(e.key, save, log), n: all[e.key] || null }; });
         var played = rows.filter(function (r) { return r.s.plays > 0; });
         var batch = rows.filter(function (r) { return r.e.kind === 'forge'; });
         var counts = { batch: batch.length, played: played.length, rated: 0, unsent: 0, all: rows.length };
@@ -8286,17 +8286,29 @@
         acts.appendChild(play); acts.appendChild(rate);
         info.appendChild(acts);
         d.appendChild(info);
-        // The plan, drawn once the box has a size (minimap.js samples the real ground).
-        setTimeout(function () {
+        // Only the expanded row needs terrain. A response may arrive after
+        // another row replaced this one or the player left the Dev menu.
+        function drawPlan(ok) {
+            if (!cv.isConnected || !$('dev-menu').classList.contains('show')) return;
+            if (!ok) {
+                cv.replaceWith(document.createTextNode('Plan unavailable. Reopen to retry.'));
+                return;
+            }
             try {
-                cv.style.aspectRatio = G3.minimap.aspect(e.hole, 0.5, 1.4).toFixed(3);
+                var hole = e.hole;
+                cv.style.aspectRatio = G3.minimap.aspect(hole, 0.5, 1.4).toFixed(3);
                 var dpr = Math.min(window.devicePixelRatio || 1, 2);
                 var w = Math.max(48, Math.round((cv.clientWidth || 140) * dpr)), h = Math.max(48, Math.round((cv.clientHeight || 140) * dpr));
                 var k = e.key + '/' + w + 'x' + h;
-                var src = mapsPlans[k] || (mapsPlans[k] = G3.minimap.render(e.hole, w, h, e.theme));
+                var src = mapsPlans[k] || (mapsPlans[k] = G3.minimap.render(hole, w, h, e.theme));
                 cv.width = w; cv.height = h;
                 if (src) cv.getContext('2d').drawImage(src, 0, 0);
             } catch (err) { /* a plan is a nicety; the list still works without one */ }
+        }
+        setTimeout(function () {
+            if (!cv.isConnected || !$('dev-menu').classList.contains('show')) return;
+            if (e.course && !G3.clubReady(e.course)) G3.loadClub(e.course, drawPlan);
+            else drawPlan(true);
         }, 0);
         return d;
     }

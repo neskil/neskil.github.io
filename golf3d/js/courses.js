@@ -6024,7 +6024,7 @@
             spine(3.5, D.gz - D.rz + 0.9, 16.5, D.gz - D.rz + 0.7, 3.0, -0.24),
             knob(14.5, D.gz + D.rz + 4.4, 4.0, -0.55)
         ]; } };
-    var parkland = [
+    var parkland = function () { return [
         (function () {
             /* Downhill off a bluff, along the floor of the park, over a burn
                and back up on to a shelf the green sits on. The crest is still
@@ -6521,7 +6521,7 @@
                 tee: { x: 8.5, z: -24 }, cup: { x: 12.6, z: 48.0 }
             });
         })()
-    ];
+    ]; };
 
     /* ── the long game, the second of three: Whinstone Links ──────────────
 
@@ -6599,7 +6599,7 @@
     var BURNSIDE_BURN = [[53.5, 18], [45, 21.5], [37, 19.5], [30.5, 23], [27.2, 30], [28.2, 37],
                          [32.5, 41.2], [40, 42.6], [47, 41], [53.5, 43.5]];
 
-    var whinstone = [
+    var whinstone = function () { return [
         build({
             /* The opener, and the one hole out here with no water on it — the
                ground and the sand are the whole of it. Three pots sit in the
@@ -6921,7 +6921,7 @@
             tee: { x: 60, z: 8 }, cup: { x: 26, z: 67.5 }
           });
         })()
-    ];
+    ]; };
 
 
     /* ── crazy golf, the second of three: Pinball Parlour ─────────────────
@@ -8582,7 +8582,7 @@
        the difference between the rough and the boundary is a couple of units
        of run. */
 
-    var dunmore = [
+    var dunmore = function () { return [
         (function () {
             /* A crest across the driving line, and the bells beyond it: two
                pot bunkers seven units deep lying exactly where a full drive
@@ -8958,7 +8958,7 @@
                 tee: { x: 9.5, z: 2.5 }, cup: { x: 14, z: 60 }
             });
         })()
-    ];
+    ]; };
 
 
     /* ── the long game, the fourth of four: Redstone Canyon ────────────────
@@ -9110,7 +9110,7 @@
         });
     }
 
-    var redstone = [
+    var redstone = function () { return [
         (function () {
             /* The introduction, and it says the one thing the player has to
                understand before any of the other five make sense: the canyon
@@ -9376,7 +9376,7 @@
                 tee: { x: 27, z: 3 }, cup: { x: 6.5, z: 76.5 }
             });
         })()
-    ];
+    ]; };
 
     /* ── the long game's trick shots: Hoodoo Bend ─────────────────────────
 
@@ -9427,7 +9427,7 @@
         return b;
     }
 
-    var hoodoos = [
+    var hoodoos = function () { return [
         (function () {
             var tee = butte(0, -1, 7, 6, 1.0);
             var shelf = butte(-2.5, 37, 5.6, 7.4, 0.6);
@@ -9562,7 +9562,7 @@
                     land: { x: 0, z: 35.5, rx: 5.5, rz: 7 } }]
             });
         })()
-    ];
+    ]; };
 
     /* Eighteen courses is far too long a list to read as one list, and the
        four kinds of golf on it are not variations of each other — a mini golf hole
@@ -9704,7 +9704,7 @@
         });
     }
 
-    var coral = [
+    var coral = function () { return [
         (function () {
             var land = island(13, 18, 15, 17, { bays: [[32, 13.5, 0.85, 0.55]] });
             var head = cliff(9, 1, 4.4, 3.6, 2.6, { sheer: true });
@@ -9796,7 +9796,7 @@
                 lay(land, 24, 26, 3, 4, 'rough', { wild: 0.14 })
             ], [[15, 63], [24, 25.5], [24.5, 27.5]], { x: 14, z: 2.8 }, { x: 30, z: 66.5 });
         })()
-    ];
+    ]; };
 
     /* ── the long game, the sixth: Alpenglow Pass ─────────────────────────
 
@@ -9861,7 +9861,7 @@
         return build(Object.assign({ long: true, shaped: true, open: true }, h));
     }
 
-    var alpine = [
+    var alpine = function () { return [
         (function () {
             /* The perch. The tee is on a granite crag seven and a half units
                over the meadow, and the green is down there twenty-eight units
@@ -10156,7 +10156,7 @@
                 tee: { x: 20, z: 2 }, cup: { x: 9.5, z: 56.5 }
             });
         })()
-    ];
+    ]; };
 
     /* ── the long game, the seventh: Emberwood Vale ───────────────────────
 
@@ -10173,7 +10173,7 @@
         return build(h);
     }
 
-    var emberwood = [
+    var emberwood = function () { return [
         (function () {
             /* Two fairways. Off a low bluff the hole splits round a spinney
                of oaks: the left fairway is the straight line at a green that
@@ -10496,7 +10496,7 @@
                 decor: [sign(10, 2.5, { yaw: 0.2 })]
             });
         })()
-    ];
+    ]; };
 
     /* Curio Hall's measured numbers, one row a hole, set with the hole lab
        (tools/hole-lab.mjs curio): where the mallet's head and the cup sit on
@@ -10796,7 +10796,7 @@
         return build(h);
     }
 
-    var blossom = [
+    var blossom = function () { return [
         (function () {
             /* Two brooks. One crosses where a full drive off the bluff comes
                down, so the drive is the club that stops short of it; the
@@ -11043,7 +11043,7 @@
                 decor: [sign(9, 2.6, { yaw: 0.2 })]
             });
         })()
-    ];
+    ]; };
 
     /* ── the long game, the ninth: Lyngvik Links ─────────────────────────
 
@@ -13125,9 +13125,8 @@
         blurb: 'Let the picker choose. Say what it is allowed to draw from, and whether it keeps drawing at the end of every round.'
     };
 
-    /* Defer building heavy courses (SDF freeform courses, Lyngvik, Hakone)
-       until their `holes` array is first read, so script evaluation at boot
-       doesn't pay ~700 ms for courses the player hasn't opened yet. */
+    /* Build Curio Hall and the long courses once, on first use. Reading
+       the catalogue or dealing a demo should not build the other courses. */
     function lazyCourse(c, buildHoles) {
         // Reading .holes.length also built the entire terrain. The demo,
         // score totals and draws only need the size of each scorecard.
@@ -13180,10 +13179,13 @@
         el.src = 'js/' + file + '?v=' + G3.VERSION;
         document.head.appendChild(el);
     };
-    // A course's par, which for a real one must not need its ground.
+    // Names and pars without materializing the course. Tools that already
+    // have the ground can use the holes directly without loading clubs.js.
+    G3.courseCard = function (course) {
+        return G3.COURSE_CARDS && G3.COURSE_CARDS[course.id] || course.holes;
+    };
     G3.coursePar = function (course) {
-        var pars = G3.REAL_PARS && G3.REAL_PARS[course.id] || course.holes.map(function (h) { return h.par; });
-        return pars.reduce(function (a, p) { return a + p; }, 0);
+        return G3.courseCard(course).reduce(function (total, h) { return total + h.par; }, 0);
     };
 
     G3.holeCount = function (course) {
@@ -13300,78 +13302,69 @@
             theme: 'stage',
             themes: ['stage', 'stage', 'prism', 'prism', 'dream', 'dream']
         }, curio),
-        {
+        lazyCourse({
             id: 'parkland',
             group: 'long',
             name: 'Ashdown Park',
             blurb: 'The long game: fairway, rough, sand and trees. No fence anywhere — the country carries on past the stakes.',
-            theme: 'parkland',
-            holes: parkland
-        },
-        {
+            theme: 'parkland'
+        }, parkland),
+        lazyCourse({
             id: 'whinstone',
             group: 'long',
             name: 'Whinstone Links',
             blurb: 'Open country, no fences, rolling ground. Aim at the flat parts.',
-            theme: 'links',
-            holes: whinstone
-        },
-        {
+            theme: 'links'
+        }, whinstone),
+        lazyCourse({
             id: 'dunmore',
             group: 'long',
             name: 'Dunmore Heath',
             blurb: 'Narrow fairways on an open hillside. Miss one and the heather has you; miss it badly and the heath does.',
-            theme: 'heath',
-            holes: dunmore
-        },
-        {
+            theme: 'heath'
+        }, dunmore),
+        lazyCourse({
             id: 'redstone',
             group: 'long',
             name: 'Redstone Canyon',
             blurb: 'Six holes stood on the canyon\'s own walls, with the floor far below them out of play. Carry the drop, play along the rim, climb the benches — a different question on every one.',
-            theme: 'canyon',
-            holes: redstone
-        },
-        {
+            theme: 'canyon'
+        }, redstone),
+        lazyCourse({
             id: 'hoodoo',
             group: 'long',
             name: 'Hoodoo Bend',
             blurb: 'The trick shot course. Every hole asks for a shot that is not straight: bend it round the rock, stop it dead, or take the long way.',
-            theme: 'hoodoo',
-            holes: hoodoos
-        },
-        {
+            theme: 'hoodoo'
+        }, hoodoos),
+        lazyCourse({
             id: 'keys',
             group: 'long',
             name: 'Coral Keys',
             blurb: 'Six holes across a lagoon, and no fairway between the islands — only the next island. Every shot is a carry.',
-            theme: 'lagoon',
-            holes: coral
-        },
-        {
+            theme: 'lagoon'
+        }, coral),
+        lazyCourse({
             id: 'alpine',
             group: 'long',
             name: 'Alpenglow Pass',
             blurb: 'Six holes on a mountainside: off granite crags, up to a shelf under the snow, down a valley over the glacier stream, across a tarn and along a ridge.',
-            theme: 'alpine',
-            holes: alpine
-        },
-        {
+            theme: 'alpine'
+        }, alpine),
+        lazyCourse({
             id: 'emberwood',
             group: 'long',
             name: 'Emberwood Vale',
             blurb: 'The park in October, and the longest course on the shelf: three par fives, two fairways, a switchback round the woods and a lake to drive over from the top of the hill.',
-            theme: 'autumn',
-            holes: emberwood
-        },
-        {
+            theme: 'autumn'
+        }, emberwood),
+        lazyCourse({
             id: 'blossom',
             group: 'long',
             name: 'Blossom Brook',
             blurb: 'Spring, and the cherry trees out. Two brooks to stop short of, four terraces to climb, a green on a peninsula, a long downhill slide into a pond, two lakes to zigzag between and a green in a bowl.',
-            theme: 'spring',
-            holes: blossom
-        },
+            theme: 'spring'
+        }, blossom),
         lazyCourse({
             id: 'lyngvik',
             group: 'long',

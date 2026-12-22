@@ -30,6 +30,18 @@
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
     <script src="js/clubs.js"></script>
+    <script src="js/portals.js"></script>
+    <script src="js/portal-worlds.js"></script>
+    <script src="js/endless.js"></script>
+    <script src="js/forge-maps.js"></script>
+    <script src="js/forge.js"></script>
+    <!-- The Dev menu sees only the scorecards on a fresh page. Exercise
+         the same cached rows again below after the terrain arrives. -->
+    <script>
+        var coldCatalogue = G3.forge.catalogue();
+        var coldRealRows = coldCatalogue.filter(function (e) { return e.course && e.course.real; });
+        var coldPlansDeferred = coldRealRows.every(function (e) { return !e.hole && e.label && e.par; });
+    </script>
     <script src="js/sveg-ground.js"></script>
     <script src="js/tyreso-ground.js"></script>
     <script src="js/club-bastad.js"></script>
@@ -44,11 +56,6 @@
     <script src="js/club-vreta.js"></script>
     <script src="js/club-vardsberg.js"></script>
     <script src="js/club-omberg.js"></script>
-    <script src="js/portals.js"></script>
-    <script src="js/portal-worlds.js"></script>
-    <script src="js/endless.js"></script>
-    <script src="js/forge-maps.js"></script>
-    <script src="js/forge.js"></script>
     <script src="js/quest.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
@@ -156,8 +163,12 @@
         });
         G3.demoDraw([], { rng: function () { return 0; } });
         S.totalStars({}, G3.COURSES);
-        assert('drawing a demo hole and counting stars leave unopened terrain alone',
-            coldCourses.length > 0 && coldCourses.every(function (c) {
+        G3.COURSES.forEach(G3.coursePar);
+        assert('the Dev catalogue lists every real hole before the ground arrives',
+            coldPlansDeferred && coldRealRows.length > 0 && coldRealRows.length ===
+            G3.COURSES.reduce(function (n, c) { return n + (c.real ? G3.holeCount(c) : 0); }, 0));
+        assert('listing maps, drawing a demo and counting stars and pars leave deferred terrain alone',
+            coldCourses.length === Object.keys(G3.COURSE_CARDS).length && coldCourses.every(function (c) {
                 return Object.getOwnPropertyDescriptor(c, 'holes').get;
             }));
 
@@ -9189,13 +9200,15 @@
                ground is fetched (tools/club-index.mjs writes it). */
             (function () {
                 var stale = [];
-                G3.COURSES.forEach(function (c) {
+                coldCourses.forEach(function (c) {
+                    var card = G3.COURSE_CARDS[c.id] || [];
+                    if (card.length !== c.holes.length || card.some(function (h, i) {
+                        return h.name !== c.holes[i].name || h.par !== c.holes[i].par;
+                    })) stale.push(c.id + ' scorecard');
                     if (!c.real) return;
-                    var pars = G3.REAL_PARS[c.id] || [];
-                    if (pars.join() !== c.holes.map(function (h) { return h.par; }).join()) stale.push(c.id + ' pars');
                     if (!document.querySelector('script[src="js/' + G3.CLUB_FILES[c.club] + '"]')) stale.push(c.id + ' file');
                 });
-                assert('clubs.js matches the real courses (else run tools/club-index.mjs)', stale.length === 0, stale.join(', '));
+                assert('clubs.js matches the deferred courses (else run tools/club-index.mjs)', stale.length === 0, stale.join(', '));
                 assert('a course without its ground is not ready, and every other is',
                     !G3.clubReady({ real: true, club: 'nowhere' }) && G3.COURSES.every(G3.clubReady));
             })();

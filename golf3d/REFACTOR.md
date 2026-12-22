@@ -5,7 +5,7 @@ working tree for overlapping work. Update the checkbox, handoff and evidence
 in this file in the same commit as each completed step. Keep completed rows
 here so later sessions can see what changed and what was measured.
 
-**Next up** — Make the Dev map catalogue safe before terrain loads.
+**Next up** — Reduce the pause between holes at the same real club.
 
 Keep course IDs, hole order, saved games, shot physics and visuals stable.
 Keep the static site runnable without a build step. Follow
@@ -15,7 +15,7 @@ current architecture.
 
 ## 1. Startup and course loading
 
-- [ ] **Dev map catalogue.** Reproduce opening Dev with only the club index
+- [x] **Dev map catalogue.** Reproduce opening Dev with only the club index
   loaded. List every hole from metadata, fetch terrain for the selected
   plan or game, and handle a failed download or a late response. Add a test
   that uses the loading order from the game. The main logic suite preloads
@@ -23,10 +23,14 @@ current architecture.
 - [x] **Bunker generation.** Stop sampling a candidate depth once a point
   exceeds the slope limit. Compare the resulting pits, terrain and surface
   query counts on identical inputs. Check a real course as well.
-- [ ] **Long courses.** Extend the existing lazy course builder to the nine
+- [x] **Long courses.** Extend the existing lazy course builder to the nine
   eagerly built long courses. Confirm the picker, scores and demo can count
   holes without building them. Measure initialization and first selection
   separately. Check geometry and bot play on representative holes.
+- [ ] **Real course transitions.** Profile successive holes at the same club.
+  Reuse unchanged ground and grass while moving the cup and rebuilding
+  hole-specific objects. Verify switching clubs, weather and quality, plus
+  disposal of old geometry.
 - [ ] **Optional downloads.** Measure script bytes and time to a playable
   hole on a direct Mini link and a normal demo launch. Investigate deferring
   optional code only where it helps. Keep live worlds enabled by default,
@@ -80,3 +84,17 @@ during course initialization fell from 358,720 to 68,204 with the same
 and Sveg (63 holes, skipping repeated references and private cache fields).
 `check-holes.mjs parkland:2 sveg:2` passed. Counts measure terrain work,
 not frames per second.
+
+### Deferred courses and Dev maps
+
+On Node 24 the same startup probe now built 11 courses instead of 20.
+Evaluating `courses.js` took 93 ms in one run, then 312 ms for the first
+Ashdown selection. The 63 hole hashes still matched. Focused bot and
+geometry checks passed on Ashdown 2, Blossom 5 and Tyresö 1.
+
+Listing 402 maps (228 real holes), counting stars and pars, and drawing
+a demo left all 38 deferred courses unopened. A phone-width Chromium check
+aborted the Tyresö request, retried and closed the row before the response.
+The closed row stayed unbuilt. Reopening drew the plan from the downloaded
+ground. The logic suite now lists maps before loading real terrain, then
+checks the cached entries against the playable holes.

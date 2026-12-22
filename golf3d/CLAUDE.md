@@ -419,6 +419,9 @@ looks like one hole on a big lawn.
 
 ## Things that will bite
 
+- **Curio Hall and all long courses build on first use.** For changes to
+  names or pars, follow the `js/clubs.js` regeneration note in [README.md](README.md).
+
 - **A phone does not always say a finger was lifted.** Anything that holds a
   gesture (`swipe`, `look`, `pointers`) must be able to recover from a missing
   `pointerup`. The swing pad could not until v1.452.3: one lost release and it
