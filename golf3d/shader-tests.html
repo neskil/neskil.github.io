@@ -863,26 +863,31 @@
                 wFrames(1);
                 assert('the club at the ball is alone off the real courses',
                     AD.root.visible && !AD.man.root.visible, AD.root.visible + ', ' + AD.man.root.visible);
-                var gHole = { estate: { real: true } }, gWas = G3.CONFIG.GOLFER;
+                var gHole = { estate: { real: true } }, gWas = G3.CONFIG.GOLFER, LONG_M = G3.CONFIG.LONG_M;
+                // As Home Turf draws its ball, which the whole frame is scaled by.
+                var gLook = G3.SIZES.real.ballR * G3.SIZES.real.ballLook / G3.CONFIG.BALL_R;
                 var gFrame = function () {
-                    G3.bag.addressUpdate(0.016, true, wWorld.ball, 0, R.state.camera, 1, true, null, gHole);
+                    G3.bag.addressUpdate(0.016, true, wWorld.ball, 0, R.state.camera, gLook, true, null, gHole);
                 };
-                // The switch decides (config.js GOLFER), whichever way it is set…
+                // The switch decides (config.js GOLFER), whichever way it is set.
                 [false, true].forEach(function (want) {
                     G3.CONFIG.GOLFER = want;
                     gFrame();
                     assert('the golfer is on a real course only when switched on: ' + want,
                         AD.root.visible && AD.man.root.visible === want, AD.root.visible + ', ' + AD.man.root.visible);
                 });
-                // …and while the figure is in the code it is held to the rest.
                 G3.bag.addressWarm(G3.CONFIG.ALL_CLUBS, gHole);
+                var gMetre = 0, gClub = [], gStretch = 0, gEyes = 0;
                 [false, true].forEach(function (left) {
                     G3.bag.address.setHand(left);
                     ['driver', 'iron', 'wedge', 'putter'].forEach(function (id) {
                         G3.bag.setSelected(id);
                         AD.mode = 'rest'; AD.away = 0; AD.want = AD.now = 0;
                         gFrame();
-                        var made = AD.built[id + ':man'], putt = id === 'putter';
+                        var made = AD.built[id + ':man'], putt = id === 'putter', S = AD.man.root.scale.x;
+                        // Units of the course to one of the golfer's metres, and the club's length in them.
+                        gMetre = S * Math.abs(AD.root.scale.x);
+                        gClub.push(made.pivot.length() / S);
                         gHome = Math.max(gHome, AD.sh.position.distanceTo(made.pivot),
                             Math.abs(1 - Math.abs(AD.sh.quaternion.w)));
                         for (var tn = -10; tn <= 10; tn++) {
@@ -890,29 +895,41 @@
                             gFrame();
                             if (AD.root.visible && AD.man.root.visible) gSeen++;
                             AD.root.updateMatrixWorld(true);
-                            var J = AD.man.J, S = AD.man.root.scale.x;
+                            gStretch = Math.max(gStretch, AD.man.stretch);
                             ['lead', 'trail'].forEach(function (n) {
-                                gv.set(0, 0, 0).applyMatrix4(J[n + 'Hand'].matrix).multiplyScalar(S);
+                                G3.golfer.joint(AD.man, n, 'Hand', gv).multiplyScalar(S);
                                 gw.copy(made.up).applyQuaternion(AD.sh.quaternion);
                                 gv.sub(AD.sh.position);
                                 gFar = Math.max(gFar, gv.addScaledVector(gw, -gv.dot(gw)).length() / S);
-                                // …and the forearm ends at the hand.
-                                gv.set(0, -0.15, 0).applyMatrix4(J[n + 'Fore'].matrix);
-                                gFar = Math.max(gFar, gv.distanceTo(J[n + 'Hand'].position) - 0.024);
+                                // …and the forearm ends inside the fist.
+                                G3.golfer.joint(AD.man, n, 'Wrist', gv);
+                                gFar = Math.max(gFar, gv.distanceTo(G3.golfer.joint(AD.man, n, 'Hand', gw)) - 0.05);
                             });
-                            AD.man.root.traverse(function (o) { if (!(Math.abs(o.matrixWorld.determinant()) > 0)) gNaN++; });
+                            AD.man.eyes.forEach(function (e) { gEyes = Math.max(gEyes, Math.sqrt(e.x * e.x + e.y * e.y)); });
+                            AD.man.bones.forEach(function (b) { if (!(Math.abs(b.matrixWorld.determinant()) > 0)) gNaN++; });
                             gBox.setFromObject(AD.slot);
-                            gLow = Math.min(gLow, (gBox.min.y - AD.root.position.y) / Math.abs(AD.root.scale.x));
+                            gLow = Math.min(gLow, (gBox.min.y - AD.root.position.y) / gMetre);
                         }
                     });
                 });
                 AD.want = AD.now = 0;
                 G3.CONFIG.GOLFER = gWas;
                 G3.bag.address.setHand(false);
+                /* The owner, on a golfer cut to fit the phone: "the scale is so
+                   weird when you zoom". They, and their clubs, are life size. */
+                assert('the golfer is life size: a metre of them is a metre of the course',
+                    Math.abs(gMetre * LONG_M - 1) < 1e-6 && G3.golfer.HEIGHT > 1.6 && G3.golfer.HEIGHT < 1.9,
+                    (gMetre * LONG_M).toFixed(4) + ', ' + G3.golfer.HEIGHT);
+                assert('…and so are their clubs, a driver longer than a putter',
+                    gClub[0] > 0.95 && gClub[0] < 1.15 && gClub[3] > 0.65 && gClub[3] < 0.85,
+                    gClub.map(function (c) { return c.toFixed(2); }).join(', '));
                 assert('the golfer stands at the ball and starts from the club at address',
                     gSeen === 168 && gHome < 1e-6 && !gNaN, [gSeen, gHome, gNaN].join(', '));
-                assert('both hands stay on the grip all the way round, and the club never digs into the ground',
-                    gFar < 0.002 && gLow > -0.012, gFar.toFixed(4) + ' off the grip, lowest ' + gLow.toFixed(4));
+                assert('both hands stay on the grip all the way round, on arms and legs of their own length',
+                    gFar < 0.002 && gStretch < 1.03, gFar.toFixed(4) + ' off the grip, stretched ' + gStretch.toFixed(3));
+                assert('the golfer\'s club never digs into the ground',
+                    gLow > -0.02, 'lowest ' + gLow.toFixed(4));
+                assert('a loose pupil never leaves its eye', gEyes <= 1.0001, gEyes.toFixed(3));
                 G3.bag.setSelected(wasHeld);
                 G3.bag.setBag(G3.CONFIG.CLUBS);
 
