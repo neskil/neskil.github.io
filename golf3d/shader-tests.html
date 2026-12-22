@@ -82,6 +82,7 @@
     <script src="js/render-props.js"></script>
     <script src="js/render-machines.js"></script>
     <script src="js/render-land.js"></script>
+    <script src="js/render-figure.js"></script>
     <script src="js/render-bunkers.js"></script>
     <script src="js/render-camera.js"></script>
     <script src="js/render.js"></script>
@@ -1064,7 +1065,7 @@
                 /* The Pro Shop's outfits (balls.js → OUTFITS): everything a look
                    asks for exists, and wearing one is new clothes on the same
                    mesh, bones and program. */
-                var fBad = [], fMost = 0, fProgs = renderer.info.programs.length;
+                var fBad = [], fMost = 0, fDull = 0, fWet = 9, fProgs = renderer.info.programs.length;
                 // On both of the people there are (golfer.js → BODIES).
                 G3.golfer.BODIES.forEach(function (body) { G3.bag.setBody(body); G3.OUTFITS.forEach(function (f) {
                     var L = f.look, k;
@@ -1078,6 +1079,12 @@
                     var g = AD.man.mesh.geometry, p = g.attributes.position.array;
                     if (AD.man.wearing !== f.id + ':' + body) fBad.push(f.id + ' not worn by ' + body);
                     for (k = 0; k < p.length; k++) if (!isFinite(p[k])) { fBad.push(f.id + ' has a hole'); break; }
+                    // [gloss, skin, cloth, sky] a corner, and the eyes are 17 in the shader's own count (EYES).
+                    var gs = g.attributes.stuff, gw = g.attributes.slack;
+                    for (k = 0; k < gs.count; k++) {
+                        if (gs.getY(k) + gs.getZ(k) > 0) fDull = Math.max(fDull, gs.getX(k));
+                        else if (gw.getX(k) === 17) fWet = Math.min(fWet, gs.getX(k));
+                    }
                     if (g.attributes.position.count > fMost) fMost = g.attributes.position.count;
                     // The first is the one they came in: it is what the rest are counted against.
                     if (body === 'm' && f === G3.OUTFITS[0]) fProgs = renderer.info.programs.length;
@@ -1086,6 +1093,8 @@
                 assert('there are two golfers to choose from', G3.golfer.BODIES.join() === 'm,f', G3.golfer.BODIES.join());
                 assert('every outfit is cut from clothes there are, and stays a small mesh', !fBad.length && fMost < 20000,
                     fMost + ' vertices at most ' + fBad.join(', '));
+                // "The glossiness can be selective. Like the eyes for example. But not the fabric or skin."
+                assert('no skin or cloth shines in any outfit, and the eyes do', fDull === 0 && fWet > 0.9 && fWet < 9, fDull + ', ' + fWet);
                 assert('changing outfit compiles nothing', renderer.info.programs.length === fProgs,
                     fProgs + ' to ' + renderer.info.programs.length);
                 G3.bag.setOutfit(null);
@@ -2953,15 +2962,29 @@
                    (the owner: "the shadows move depending on the camera
                    angle"), and it reaches back past its own middle for the
                    trees behind the tee that a low sun throws across it. */
-                var yawWas = R.state.cam.yaw, sunAts = [0, 0.8, 1.6].map(function (turn) {
+                var turnCast = [], yawWas = R.state.cam.yaw, sunAts = [0, 0.8, 1.6].map(function (turn) {
                     R.setCam({ yaw: yawWas + turn });
                     for (var ti = 0; ti < 40; ti++) R.frame(1 / 15, wGo, null);
+                    turnCast.push(pL.sC.count + '/' + bL.sC.count);
                     return sunT.clone();
                 });
                 R.setCam({ yaw: yawWas });
                 assert('turning the camera does not move the shadow map',
                     sunAts[0].distanceTo(sunAts[1]) < 0.1 && sunAts[0].distanceTo(sunAts[2]) < 0.1,
                     sunAts.map(function (v) { return v.x.toFixed(2) + ',' + v.z.toFixed(2); }).join(' '));
+                assert('…nor drop a tree from it for being out of sight',
+                    pL.sC.count > 0 && turnCast[0] === turnCast[1] && turnCast[0] === turnCast[2], turnCast.join(' '));
+                /* The golfer is too thin for that map and has a shade of
+                   their own (render-figure.js), as has the ball. */
+                var wFig = P.createWorld(sh0, sh0.tee, 0), figAim = { show: true, yaw: yawWas, power: 0, loft: 0, bite: 0, over: 0, bend: 0, spin: 0, topped: false };
+                for (var fi = 0; fi < 120; fi++) R.frame(1 / 30, wFig, figAim);
+                var FG = R.state.figure, figPx = new Uint8Array(256 * 256 * 4), figLit = 0;
+                if (FG.rt) renderer.readRenderTargetPixels(FG.rt, 0, 0, 256, 256, figPx);
+                for (var fp = 0; fp < figPx.length; fp += 4) if (figPx[fp] > 128) figLit++;
+                assert('the golfer and the ball each lay a shade on a real course',
+                    FG.man.visible && FG.ball.visible && figLit > 300 && figLit < 20000 && FG.man.material.uniforms.uDark.value > 0.2,
+                    'man ' + FG.man.visible + ' ball ' + FG.ball.visible + ' texels ' + figLit);
+                assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
                     R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,
                     'near ' + R.state.sun.shadow.camera.near.toFixed(1));
