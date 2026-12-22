@@ -122,16 +122,19 @@ export const CLUBS = {
         flag: { cloth: '#b5212e', ink: '#ffffff', accent: '#7cb342', motif: 'pennant' },
         theme: 'skane',
         south: true,
+        quality: 2,
         exag: 1.5,               // Båstad's, on the same ridge
-        // OSM has the outline and three ponds but no holes: the trace is
-        // the 2019 course guide's holes on the 2025 laser scan.
+        // OSM has the outline and three ponds but no holes, and the course is
+        // a disc golf park since 2025: everything is read off the 2020 photo
+        // (tools/trace-kit/appelgarden), so there is nothing to shift.
         bbox: [12.905, 56.417, 12.937, 56.433],
         trace: 'appelgarden',
+        photo: { shift: {}, tee: {}, level: true, skip: [1070276613, 1070276614, 1070276615] },   // the ponds, traced again
         courses: [
             { id: 'appelgarden', name: 'Äppelgården Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in its 2019 guide, before it became a disc golf park. Traced from the guide onto Lantmäteriet\'s laser scan, where the greens and ponds still show.' },
+              blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in 2020, before it became a disc golf park: up and down the avenues, then out along the wood.' },
             { id: 'appelgarden-back', name: 'Äppelgården Back 9', holes: [10, 18],
-              blurb: 'Holes 10–18 of Äppelgårdens GK, ending at the island green by the clubhouse. Traced from the 2019 guide onto the laser-scanned ground; nothing moved by hand yet.' }
+              blurb: 'Holes 10–18 of Äppelgårdens GK, as it was in 2020: round the ponds, over the burn, and home to the island green by the clubhouse.' }
         ]
     },
     sonnertorp: {
