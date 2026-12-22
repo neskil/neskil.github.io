@@ -8752,38 +8752,12 @@ body.compact-ui .inspect-hud { top: 60px; }
     .menu-featured .real-meta { grid-column: 1 / -1; font-size: 0.7rem; }
 }
 
-/* The club picker stays over its pin, including on narrow phones. */
-#rm-choice, #tee-trip {
+#tee-trip {
     margin: auto;
     color: var(--ink);
     background: var(--panel);
     --cg-tint: #b7ef50;
 }
-#rm-choice::backdrop { background: #080b05cc; }
-#rm-choice {
-    width: min(92vw, 25rem);
-    max-height: 86dvh;
-    border: 1px solid var(--panel-border);
-    border-radius: 12px;
-    padding: 1.25rem;
-    overscroll-behavior: contain;
-}
-#rm-choice h2 { margin: .25rem 0 1rem; }
-#rm-choice button {
-    width: 100%;
-    border: 1px solid var(--panel-border);
-    border-radius: 8px;
-    padding: .9rem;
-    font: inherit;
-    font-weight: 700;
-    color: inherit;
-    background: #303626;
-    cursor: pointer;
-}
-#rm-options button { text-align: left; margin-bottom: .6rem; }
-#rm-options small { display: block; margin-top: .25rem; font-weight: 400; color: var(--gold); }
-#rm-choice form button { background: transparent; }
-#rm-choice button:is(:hover, :focus-visible) { outline: 2px solid var(--cg-tint); }
 
 /* The course comes out of a black hole. Only transform and opacity move
    while the main thread is building terrain. */
@@ -8923,9 +8897,7 @@ body.compact-ui .inspect-hud { top: 60px; }
     padding: 0.1rem 0 0.1rem 0.75rem;
     border-left: 3px solid var(--cg-tint);
 }
-.rm-kicker { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--cg-tint); }
 .rm-title { font-size: 1.5rem; line-height: 1.15; }
-.rm-lede { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--ink-dim); }
 .rm-sum { font-size: 0.8rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 .rm-sum b { color: var(--gold); font-weight: 600; }
 
@@ -8935,38 +8907,42 @@ body.compact-ui .inspect-hud { top: 60px; }
     gap: 0.7rem;
     align-items: start;
 }
-/* The map is centred in a plate wider than it, and its SVG overflows into
-   that margin: the neighbours carry on to the plate's edge, and the tags
-   have room beside the country. */
+/* realmap.js places the map and the tags in the plate, and grows it if the
+   tags need more height. The SVG overflows, so the neighbours carry on to
+   the plate's edge. */
 .rm-panel {
     position: relative;
     overflow: hidden;
     display: flex;
-    justify-content: center;
+    align-items: center;
     padding: 0.6rem 0;
     background: #171a12;
     border: 1px solid var(--panel-border);
     border-radius: 6px;
+    container-type: inline-size;
 }
-.rm-map { position: relative; flex: none; height: min(31rem, 66vh); }
+/* Sized off the plate, so the country and its tags fit side by side in a
+   narrow column (a tablet), and the baked neighbours reach both edges of a
+   wide one (a phone). */
+.rm-map { position: relative; flex: none; height: min(31rem, 60vh, 280cqw - 28rem); }
 .rm-map .rm-svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .rm-over { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-/* A pin is where the club is and nothing else: a dot and a little flag.
-   The line runs from it to the tag, which is what is pressed. */
+/* A pin is where a club is and nothing else. The lines run from an area's
+   pins to its tag, which is what is pressed. */
 .rm-lead { fill: none; stroke: rgba(232, 225, 203, 0.42); stroke-width: 1.2; stroke-linejoin: round; }
 .rm-dot { fill: var(--gold); stroke: #171a12; stroke-width: 1.5; }
-.rm-flag { fill: var(--gold); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
-.rm-ring { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0; }
 .rm-pin.on .rm-lead { stroke: var(--gold); stroke-width: 1.7; }
-.rm-pin.on .rm-ring { transform-box: fill-box; transform-origin: center; animation: rm-ping 1.8s ease-out infinite; }
+.rm-pin.on .rm-dot { stroke: var(--ink); }
 .rm-tag {
     position: absolute;
     left: 0;
     top: 0;
     display: grid;
+    align-content: center;
     gap: 0.02rem;
-    max-width: 9.5rem;
-    padding: 0.3rem 0.55rem;
+    min-height: 44px;
+    max-width: 11rem;
+    padding: 0.3rem 0.65rem;
     font: inherit;
     text-align: left;
     white-space: nowrap;
@@ -8974,19 +8950,21 @@ body.compact-ui .inspect-hud { top: 60px; }
     background: #23201a;
     border: 1px solid color-mix(in srgb, var(--cg-tint) 50%, transparent);
     border-radius: 5px;
-    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
     cursor: pointer;
-    transition: background 0.18s, border-color 0.18s;
 }
-.rm-tag.west { text-align: right; }
-.rm-tag b { font-size: 0.84rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-.rm-tag span { font-size: 0.68rem; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; }
+.rm-tag b { font-size: 0.9rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.rm-tag span { font-size: 0.74rem; color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; }
 .rm-tag:hover { background: #2c281f; border-color: var(--cg-tint); }
 .rm-tag:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 2px; }
 .rm-tag.on { background: #2c281f; border-color: var(--gold); }
 .rm-tag.on b { color: var(--gold); }
 
-.rm-list { display: grid; gap: 0.55rem; }
+.rm-list { display: grid; gap: 0.45rem; }
+.rm-list-head { display: flex; align-items: baseline; gap: 0.5rem; min-height: 1.9rem; }
+.rm-list-name { font-size: 1.05rem; }
+.rm-list-count { font-size: 0.8rem; color: var(--ink-dim); }
+.rm-all { margin-left: auto; }
+.rm-area { margin: 0.35rem 0 0; font-size: 0.8rem; font-weight: 700; color: var(--cg-tint); }
 .rm-club {
     display: grid;
     gap: 0.45rem;
@@ -8994,36 +8972,38 @@ body.compact-ui .inspect-hud { top: 60px; }
     background: var(--panel);
     border: 1px solid var(--panel-border);
     border-radius: 6px;
-    transition: border-color 0.18s;
-    scroll-margin: 0.5rem;
 }
-.rm-club.on { border-color: var(--gold); }
-.rm-club-head {
+.rm-club[hidden], .rm-area[hidden], .rm-all[hidden] { display: none; }
+.rm-club-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.06rem 0.5rem; align-items: baseline; }
+.rm-club-head b { font-size: 1.02rem; }
+.rm-club-head > i { font-size: 0.8rem; font-style: normal; color: var(--gold); font-variant-numeric: tabular-nums; }
+.rm-club-head span { grid-column: 1 / -1; font-size: 0.78rem; color: var(--ink-dim); }
+.rm-courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: 0.4rem; }
+.rm-course {
     display: grid;
-    gap: 0.06rem;
-    padding: 0;
+    gap: 0.05rem;
+    min-height: 46px;
+    padding: 0.4rem 0.6rem;
     font: inherit;
     text-align: left;
     color: var(--ink);
-    background: none;
-    border: 0;
+    background: color-mix(in srgb, var(--cg-tint) 12%, #1c1a15);
+    border: 1px solid color-mix(in srgb, var(--cg-tint) 45%, transparent);
+    border-radius: 5px;
     cursor: pointer;
 }
-button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 3px; border-radius: 3px; }
-.rm-club-head b { font-size: 1.02rem; }
-.rm-club.on .rm-club-head b { color: var(--gold); }
-.rm-club-head span { font-size: 0.76rem; color: var(--ink-dim); }
-.rm-club-head .rm-club-meta i:not(.rq) { font-style: normal; color: var(--gold); }
-.rm-list .rm-courses { grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr)); gap: 0.45rem; }
-@media (max-width: 40rem) {
-    .rm-body { grid-template-columns: 1fr; }
-    .rm-map { height: min(25rem, 60vh); }
+.rm-course b { font-size: 0.92rem; font-weight: 700; }
+.rm-course small { font-size: 0.76rem; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.rm-course i { font-style: normal; color: var(--gold); }
+.rm-course:hover { border-color: var(--cg-tint); }
+.rm-course:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 2px; }
+/* Side by side, the map stays put while the clubs scroll past it. */
+@media (min-width: 34.01rem) { .rm-panel { position: sticky; top: 0; } }
+@media (max-width: 34rem) {
+    .rm-body { grid-template-columns: minmax(0, 1fr); }
+    .rm-map { height: max(16.5rem, 74cqw); }
 }
-@media (max-width: 520px) { .rm-list .rm-courses { grid-template-columns: 1fr 1fr; } }
-@media (prefers-reduced-motion: reduce) {
-    .rm-mini-ring, .rm-pin.on .rm-ring { animation: none; }
-    .rm-pin.on .rm-ring { opacity: 0.8; }
-}
+@media (prefers-reduced-motion: reduce) { .rm-mini-ring { animation: none; } }
 
 /* A real course's quality: an icon chip, 1 Raw scan (amber warning),
    2 Refined (lime), 3 Hand-tuned (gold) (G3.REAL_QUALITY). */
@@ -9045,7 +9025,7 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
 }
 .rq svg { display: block; width: 100%; height: 100%; }
 /* Doubled classes: the chip sits inside rules that colour every <i> (the
-   club head's star count is one). */
+   club card's star count is one). */
 .rq.rq-1 { color: #f59e0b; border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.12); }
 .rq.rq-2 { color: #1a1712; background: var(--cg-tint, #a3e635); border-color: transparent; }
 .rq.rq-3 { color: #1a1712; background: var(--gold); border-color: transparent; }
@@ -9057,8 +9037,6 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
 .world-sky .rq-3 { background: var(--gold); }
 .rm-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.15rem; }
 .rm-legend > span { display: inline-flex; align-items: center; }
-.rm-tag .rq { font-size: 0.68rem; margin-right: 0.3em; vertical-align: -0.15em; }
-.rm-club-meta .rq-name { color: inherit; font-size: inherit; }
 .md-quality { display: flex; align-items: baseline; gap: 0.1rem; margin: -0.2rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--ink-dim); }
 .md-quality .rq-name { color: var(--ink); font-weight: 600; margin-right: 0.45em; white-space: nowrap; }
 

@@ -149,9 +149,9 @@ from two pieces of data in `js/courses.js`:
      lat: 59.2503, lon: 18.2348 }
    ```
 
-   - `id` is short and new. `name` is the club's own name, which goes on
-     its map tag. `place` is the course and town, and `region` is what a
-     player calls the area. The tag reads "region · N holes".
+   - `id` is short and new. `name` is the club's own name, which heads its
+     card in the list. `place` is the course and town, and `region` is what a
+     player calls the area. The region is the map's tag.
    - `lat`/`lon` are WGS 84 degrees for the clubhouse or tee 1, which are
      one point at this scale. Min Karta gives SWEREF 99 TM on a
      right-click; convert it with
@@ -159,7 +159,7 @@ from two pieces of data in `js/courses.js`:
 2. **The course**, in `G3.COURSES` as in section 3, with `real: true`,
    `group: 'long'`, `club: '<id>'` and `quality` (section 7). Give a second course at the same
    club (a back nine, a second loop) the same `club`. It becomes another
-   card under the same pin rather than a second pin.
+   button on the club's card rather than a second pin.
 
 Then run `tests.html`. In the Home Turf section, "every real club has a
 name, a region and a pin inside the map of Sweden, and a course" and
@@ -167,14 +167,12 @@ name, a region and a pin inside the map of Sweden, and a course" and
 field, a typo in `club`, a pin outside Sweden, or a club with no course.
 
 **Clubs close together are expected.** A pin is only a mark on the true
-spot. What the player presses is the club's **tag**, which is tied to its
-pin by a line. Tags go in a column on either side of the map. East of
-the middle they go right, into the Baltic, and west of it they go left,
-over Norway. `realmap.js → spread` stacks them without overlap and centres
-each stack on its pins. Five clubs round Stockholm are five pins on one
-spot and five tags in a stack in the Baltic, each with its own line. Sveg
-keeps its own tag up north. A tag too wide for its side moves to the
-other side. The clubs are listed north to south, as the map reads.
+spot. What the player presses is the **area's** tag (`region`), tied to each
+of its pins by a line, and the area's clubs are listed under the map. So a new
+club in an area that is already there adds a pin and a card, and only a new
+region adds a tag. Spell `region` exactly as the other clubs there do. Tags
+stand in one column, `realmap.js → spread` keeps them apart, and the panel
+grows to hold them. Areas and clubs are listed north to south.
 
 **Look at it before shipping.** Open
 `index.html?demo=0&live=0&fly=0` headless (golf3d/CLAUDE.md →
@@ -193,10 +191,10 @@ detail or frame. The tool's header gives the two downloads. A club
 outside Sweden is a new map, not a new pin. The test keeps every pin
 inside this one.
 
-**A club with several eighteens is one tag.** Each eighteen is its own recipe
+**A club with several eighteens is one card.** Each eighteen is its own recipe
 and file; the first has `part: 'Masters'`, the others `of: '<first id>'` and
 their own `part`. The picker then lists them all under the first (Landeryd).
-Separate tags hid them: the owner opened "Landeryds GK", found only Masters
+Separate entries hid them: the owner opened "Landeryds GK", found only Masters
 and thought the rest was missing.
 
 ## 7. Quality: how far a course has been taken

@@ -7656,7 +7656,7 @@
     }
 
     function onKey(e) {
-        if (!state || $('tee-trip').open || $('rm-choice').open) return;
+        if (!state || $('tee-trip').open) return;
         var fine = e.shiftKey;
         var k = e.key;
         var focus = document.activeElement;
@@ -8976,7 +8976,7 @@
     var menuPick = null;       // the card whose page is open, or null for the grid
     /* The Real courses page (the map of Sweden) is open. A card's page opened
        from it sits on top of it — menuPick wins — so that page's Back comes
-       back to the map. realSel is the club lit on the map. */
+       back to the map. realSel is the area picked on the map, null for all. */
     var menuReal = false;
     var realSel = null;
     /* A course has been picked and the round is being built. Loading one is the
@@ -9428,7 +9428,7 @@
        first hole over its own sky, a tag in its kind's colour, its name and
        three pips. Pressing it opens its page. */
     // `onPick`, when given, replaces opening the card's page (the Real courses map plays at once).
-    function pickCard(o, onPick) {
+    function pickCard(o) {
         var el = document.createElement('button');
         el.type = 'button';
         el.className = 'world' + (o.played ? '' : ' unfound') + (o.key === menuSuggest ? ' up-next' : '');
@@ -9442,7 +9442,7 @@
             '<span class="world-text"><span class="world-name">' + o.name + '</span>' +
             '<span class="world-meta">' + (o.holes === 1 ? 'Par ' + o.par : o.holes + ' holes') +
             starPips(o.got, o.max) + '</span></span>';
-        el.addEventListener('click', onPick || function () {
+        el.addEventListener('click', function () {
             menuPick = o.key;
             drawCourses();
             drawPlans();
@@ -9540,6 +9540,7 @@
 
     function openRealMap() {
         menuReal = true;
+        realSel = null;
         menuPick = null;
         if (menuGroup === G3.SHUFFLE_GROUP.id) menuGroup = ALL_GROUP.id;
         var focus = drawCourses();
@@ -9556,37 +9557,39 @@
 
     var realMapApi = null;
     function selectReal(id) {
+        var host = $('menu-real'), clubs = 0;
         realSel = id;
         if (realMapApi) realMapApi.select(id);
-        var list = $('menu-real').querySelectorAll('.rm-club');
-        for (var i = 0; i < list.length; i++) {
-            var on = list[i].getAttribute('data-club') === id;
-            list[i].classList.toggle('on', on);
-        }
-    }
-
-    function chooseRealCourse(entry) {
-        var dialog = $('rm-choice'), options = $('rm-options');
-        $('rm-location').textContent = entry.club.name;
-        options.replaceChildren();
-        entry.courses.forEach(function (o) {
-            var button = document.createElement('button'), meta = document.createElement('small');
-            button.type = 'button';
-            button.textContent = o.name;
-            meta.textContent = o.holes + ' holes · Par ' + o.par;
-            button.appendChild(meta);
-            button.onclick = function () {
-                dialog.close();
-                takeCourse(o.key, 0);
-            };
-            options.appendChild(button);
+        [].forEach.call(host.querySelectorAll('.rm-club'), function (el) {
+            el.hidden = id !== null && el.getAttribute('data-area') !== id;
+            if (!el.hidden) clubs++;
         });
-        dialog.showModal();
+        [].forEach.call(host.querySelectorAll('.rm-area'), function (el) { el.hidden = id !== null; });
+        host.querySelector('.rm-list-name').textContent = id === null ? 'All clubs' : id;
+        host.querySelector('.rm-list-count').textContent = id === null ? '' : clubs + (clubs === 1 ? ' club' : ' clubs');
+        host.querySelector('.rm-all').hidden = id === null;
     }
 
-    /* The page: Back, a head, the map with a pin and a tag for every club,
-       and beside it (under it, on a phone) each club with its courses as
-       the grid's own cards. Returns what focus should land on. */
+    /* What a course is called under its own club's name: "Tyresö Front 9" is
+       "Front 9" there, "Sönnertorp 1–6" is "Holes 1–6", and a club's only
+       course is "All 9 holes". `part` tells a club's eighteens apart. */
+    function realCourseLabel(entry, o) {
+        if (entry.courses.length === 1) return 'All ' + o.holes + ' holes';
+        var m = /(Front|Back) \d+$/.exec(o.name), n = /\d+\u2013\d+$/.exec(o.name);
+        var short = m ? m[0] : n ? 'Holes ' + n[0] : o.name;
+        var club = entry.parts.length > 1 && G3.realClub(o.course.club);
+        return (club && club.part && short !== o.name ? club.part + ' ' : '') + short;
+    }
+
+    /* The page: Back, a head, the map with a pin for every club and a tag for
+       every area, and beside it (under it, on a phone) the clubs, each with a
+       button for every course of it. An area's tag narrows the list to its
+       clubs. A course starts at once, on its first tee (the owner, v1.422.1:
+       "many clicks to go into a real course map, perhaps skip one klick").
+
+       No hole plans here: a plan is drawn from the club's ground, so
+       scrolling the list fetched and built every club in the country (13
+       files, stalls of seconds). Returns what focus should land on. */
     function drawRealMap() {
         var host = $('menu-real'), clubs = realClubs();
         host.innerHTML = '';
@@ -9604,14 +9607,18 @@
         });
         host.appendChild(back);
 
-        var holes = 0, got = 0, max = 0, pinned = 0;
-        clubs.forEach(function (e) { holes += e.holes; got += e.got; max += e.max; if (e.club.id) pinned++; });
+        // The areas, in the clubs' order: north first.
+        var areas = [], byName = {}, holes = 0, got = 0, max = 0, pinned = 0;
+        clubs.forEach(function (e) {
+            var name = e.club.region || e.club.name;
+            if (!byName[name]) areas.push(byName[name] = { id: name, clubs: [] });
+            byName[name].clubs.push(e);
+            holes += e.holes; got += e.got; max += e.max;
+            if (e.club.id) pinned++;
+        });
         var head = document.createElement('div');
         head.className = 'rm-head';
-        head.innerHTML = '<span class="rm-kicker">Real courses \u00b7 Sweden</span>' +
-            '<b class="rm-title">Play the real thing</b>' +
-            '<p class="rm-lede">Real clubs on their real ground, from laser scans. The icon on each says how far it has been ' +
-            'taken, from refined to hand-tuned. Tap a club to play. If it has several courses, choose one to tee off.</p>' +
+        head.innerHTML = '<b class="rm-title">Real courses</b>' +
             '<span class="rm-sum">' + pinned + (pinned === 1 ? ' club' : ' clubs') + ' \u00b7 ' + holes + ' holes \u00b7 ' +
             '<b>\u2605 ' + got + '/' + max + '</b></span>' +
             '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
@@ -9624,51 +9631,51 @@
         body.appendChild(panel);
         var list = document.createElement('div');
         list.className = 'rm-list';
+        list.innerHTML = '<div class="rm-list-head"><b class="rm-list-name"></b><span class="rm-list-count"></span>' +
+            '<button type="button" class="linkish rm-all">Show all</button></div>';
+        list.querySelector('.rm-all').addEventListener('click', function () { selectReal(null); });
         body.appendChild(list);
         host.appendChild(body);
 
-        clubs.forEach(function (e) {
-            var cl = e.club, sec = document.createElement('section');
-            sec.className = 'rm-club';
-            sec.setAttribute('data-club', cl.id);
-            var h = document.createElement(cl.id ? 'button' : 'div');
-            h.className = 'rm-club-head';
-            if (cl.id) h.type = 'button';
-            h.innerHTML = '<b>' + cl.name + '</b>' +
-                '<span>' + [cl.place, cl.region].filter(Boolean).join(' \u00b7 ') + '</span>' +
-                '<span class="rm-club-meta">' + (e.quality ? qualityChip(e.quality, true) + ' \u00b7 ' : '') +
-                e.holes + ' holes \u00b7 <i>\u2605 ' + e.got + '/' + e.max + '</i></span>';
-            if (cl.id) h.addEventListener('click', function () { selectReal(cl.id); });
-            sec.appendChild(h);
-            var grid = document.createElement('div');
-            grid.className = 'world-grid rm-courses';
-            grid.setAttribute('role', 'list');
-            e.courses.forEach(function (o) {
-                /* A course here starts at once, on its first tee: the map
-                   already says what the course's page would (the owner,
-                   v1.422.1: "many clicks to go into a real course map, perhaps
-                   skip one klick"). The Long game shelf still opens the page,
-                   for starting on a later hole. */
-                grid.appendChild(pickCard(o, function () { takeCourse(o.key, 0); }));
-            });
-            sec.appendChild(grid);
-            list.appendChild(sec);
+        areas.forEach(function (a) {
+            var title = document.createElement('p');
+            title.className = 'rm-area';
+            title.textContent = a.id;
+            list.appendChild(title);
+            a.clubs.forEach(function (e) { list.appendChild(realClubCard(e, a.id)); });
         });
 
-        realMapApi = G3.realMap ? G3.realMap.mount(panel, clubs.filter(function (e) { return e.club.id; }).map(function (e) {
-            return { id: e.club.id, name: e.club.name, lat: e.club.lat, lon: e.club.lon,
-                badge: qualityChip(e.quality),
-                sub: e.parts.length > 1 ? e.parts.join(' \u00b7 ') : (e.club.region || e.club.place) + ' \u00b7 ' +
-                    (e.courses.length > 1 ? e.courses.length + ' courses' : e.holes + ' holes') };
-        }), { selected: realSel, onSelect: function (id) {
-            var entry = clubs.find(function (e) { return e.club.id === id; });
-            if (!entry) return;
-            selectReal(id);
-            if (entry.courses.length === 1) takeCourse(entry.courses[0].key, 0);
-            else chooseRealCourse(entry);
-        } }) : null;
+        realMapApi = G3.realMap ? G3.realMap.mount(panel, areas.map(function (a) {
+            return { id: a.id, name: a.id, sub: a.clubs.length === 1 ? a.clubs[0].club.name : a.clubs.length + ' clubs',
+                pins: a.clubs.map(function (e) { return e.club; }).filter(function (c) { return isFinite(c.lat); }) };
+        }).filter(function (a) { return a.pins.length; }), {
+            onSelect: function (id) { selectReal(id === realSel ? null : id); }
+        }) : null;
         selectReal(realSel);
         return host.querySelector('.rm-tag') || back;
+    }
+
+    function realClubCard(e, area) {
+        var sec = document.createElement('section');
+        sec.className = 'rm-club';
+        sec.setAttribute('data-area', area);
+        sec.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(e.quality) + e.club.name + '</b>' +
+            '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span></div>';
+        var row = document.createElement('div');
+        row.className = 'rm-courses';
+        e.courses.forEach(function (o) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'rm-course';
+            b.setAttribute('data-course', o.key);
+            b.setAttribute('aria-label', 'Play ' + o.name + ', par ' + o.par + ', ' + o.got + ' of ' + o.max + ' stars');
+            b.innerHTML = '<b>' + realCourseLabel(e, o) + '</b><small>Par ' + o.par +
+                (e.courses.length > 1 ? ' \u00b7 <i>\u2605 ' + o.got + '/' + o.max + '</i>' : '') + '</small>';
+            b.addEventListener('click', function () { takeCourse(o.key, 0); });
+            row.appendChild(b);
+        });
+        sec.appendChild(row);
+        return sec;
     }
 
     /* One card's page. What it is and where, how you have done on it, every
@@ -11564,6 +11571,19 @@
     var simAcc = 0;
     var prevBall = { x: 0, y: 0, z: 0, on: false };
 
+    /* The Real courses page covers the world, so the world holds its last
+       picture while the page is up and the phone's time goes to scrolling.
+       It is drawn again when the window changes, because resizing the canvas
+       clears it. */
+    var heldAt = '';
+    function behindRealMap() {
+        if (!menuReal || menuTaking || !loaderGone || !$('menu').classList.contains('show')) { heldAt = ''; return false; }
+        var at = [canvas.clientWidth, canvas.clientHeight, canvas.width, canvas.height].join();
+        if (heldAt === at) return true;
+        heldAt = at;
+        return false;
+    }
+
     function loop(now) {
         raf = requestAnimationFrame(loop);
         if (fpsCap > 0) {
@@ -11747,7 +11767,7 @@
             }
         }
         try {
-            R.frame(dt, state.world, intent);
+            if (!behindRealMap()) R.frame(dt, state.world, intent);
         } finally {
             if (interp) { ib.x = ix; ib.y = iy; ib.z = iz; }
         }
@@ -13656,6 +13676,7 @@
         });
         window.addEventListener('resize', function () {
             R.resize();
+            heldAt = '';
             syncCompact();
             measurePickerBand();
             if (state) drawPowerTicks(state.club);

@@ -3777,18 +3777,26 @@ out the clickable area while still being true on the location". And last:
   and stars (`game.js → drawRealDoor`).
 - **The page**: `#menu-real` takes over the dialog the way a course's page
   does (`menuReal`; `game.js → drawRealMap`). It has a head, the map, and
-  each club with its courses as the grid's own cards (`pickCard`). A
-  card opens the course's page, whose Back returns to the map.
+  the clubs under their areas. Each club has one button per course, which
+  tees off at once. Pressing an area on the map narrows the list to it.
+- **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
+  on a phone: "This is a mess and laggy selector"). The tags ran off the
+  plate, their lines crossed the country, and every club was listed again
+  underneath. An area is a club's `region`.
+- **No hole plans on it, and the world holds still behind it**. A plan needs
+  the club's ground, so scrolling the list fetched 13 club files and built
+  each one. `game.js → behindRealMap` keeps the last picture of the world
+  while the page is up.
 - **The map** (`js/realmap.js`): a flat SVG in the clubhouse's matte
   colours, from a Natural Earth outline baked by
   `tools/bake-sweden-map.mjs`. It uses a transverse Mercator on 15°E,
-  SWEREF 99 TM's own meridian. Each club is a pin on its true spot and a
-  tag tied to it by a line. Tags are spread in a column to the east or
-  west so that close clubs never share a press target.
+  SWEREF 99 TM's own meridian. Each club is a pin on its true spot. Each
+  area is a tag in a column east of the pins, with a line to each of its
+  pins, and the panel grows if the column needs more height than the map.
 - **Quality** (v1.410.0, updated to icon chips): every real course carries `quality`, 1
   Raw scan (amber warning triangle), 2 Refined (lime diamond) or 3 Hand-tuned
-  (gold star) (`G3.REAL_QUALITY`). It is an icon chip on the course's card, its
-  club's tag and heading, and a line on its page, with a legend under the map's
+  (gold star) (`G3.REAL_QUALITY`). It is an icon chip on the course's card and its
+  club's heading, and a line on its page, with a legend under the map's
   head. The map has no words on it any more; the owner struck the country, sea
   and Arctic Circle names off it.
 

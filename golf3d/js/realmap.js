@@ -7,15 +7,14 @@
    true on the location" — imagining more clubs round Tyresö, with Sveg
    alone further north.
 
-   So every club is two things here. A pin, which is only a mark and stands
-   exactly where the club is. And a tag — its name, the thing that is
-   pressed — out in a column down one side of the map, tied to its pin by a
-   leader line. The tags are spread along their column so that none overlaps
-   another, however close the pins are: five clubs round Stockholm are five
-   pins on top of one another and five tags in a neat stack in the Baltic,
-   each with its own line back to its own pin. On a plate too narrow for a
-   column each side (a phone), a tag never lies over another club's pin:
-   layout() slides the country left and stacks every tag on its right.
+   One tag for each club did that until there were eleven of them, five round
+   Linköping: on a phone the column ran off the plate and the lines crossed
+   half the country (the owner, 2026-12-22: "a mess and laggy selector"). So
+   a tag is an area now, and the clubs are listed under the map. Every club
+   is still a pin, a mark that stands exactly where the club is. The tags
+   stand in one column east of the pins, spread so that none overlaps
+   another, with a line from each to every pin of its own. The panel grows
+   when the column needs more height than the map has.
 
    What is drawn, and where it comes from:
 
@@ -26,8 +25,8 @@
      own central meridian, so the country stands upright the way Lantmäteriet
      draws it. `project` is the same arithmetic the bake used, which is all a
      pin needs: a club is placed from its latitude and longitude alone.
-   - A club is `G3.REAL_CLUBS` in courses.js; game.js → drawRealMap builds
-     the page round this and REAL-COURSES.md → "Putting a club on the map"
+   - A club is `G3.REAL_CLUBS` in courses.js, and its `region` is its area;
+     game.js → drawRealMap builds the page round this and REAL-COURSES.md → "Putting a club on the map"
      says how a new one is added.
 
    The map is an SVG in the frame's own units (1000 tall) with its overflow
@@ -127,14 +126,13 @@
 
     var live = null;
 
-    /* The picker's map in `panel`. `clubs` are { id, name, sub, lat, lon };
-       pressing a tag (or a pin) calls opts.onSelect(id). Returns
-       { select(id), layout() }. Only one is ever live: a new one disconnects
-       the last one's watcher. */
-    function mount(panel, clubs, opts) {
+    /* The picker's map in `panel`. `areas` are { id, name, sub, pins }, the
+       pins { lat, lon }; pressing a tag calls opts.onSelect(id). Returns
+       { select(id), layout() }, where select(null) lights none. Only one is
+       ever live: a new one disconnects the last one's watcher. */
+    function mount(panel, areas, opts) {
         opts = opts || {};
-        if (live && live.ro) live.ro.disconnect();
-        live = null;
+        unmount();
         if (!panel || !GEO) return null;
         panel.innerHTML = '';
         panel.classList.add('rm-panel');
@@ -151,106 +149,76 @@
         over.setAttribute('aria-hidden', 'true');
         panel.appendChild(over);
 
-        var selected = opts.selected || null;
-        var items = clubs.map(function (c) {
-            var q = project(c.lat, c.lon);
+        var items = areas.map(function (a) {
             var tag = document.createElement('button');
             tag.type = 'button';
             tag.className = 'rm-tag';
-            tag.setAttribute('data-club', c.id);
-            tag.setAttribute('aria-pressed', 'false');
-            tag.innerHTML = '<b>' + c.name + '</b>' + (c.sub || c.badge ? '<span>' + (c.badge || '') + (c.sub || '') + '</span>' : '');
-            tag.addEventListener('click', function () { if (opts.onSelect) opts.onSelect(c.id); });
+            tag.setAttribute('data-area', a.id);
+            tag.innerHTML = '<b>' + a.name + '</b><span>' + a.sub + '</span>';
+            tag.addEventListener('click', function () { if (opts.onSelect) opts.onSelect(a.id); });
             panel.appendChild(tag);
             var g = document.createElementNS(NS, 'g');
             g.setAttribute('class', 'rm-pin');
-            g.innerHTML = '<path class="rm-lead"/><circle class="rm-ring" r="9"/>' +
-                '<path class="rm-flag" d="M0 0V-15l8 3-8 3"/><circle class="rm-dot" r="3.6"/>';
+            g.innerHTML = '<path class="rm-lead"/>' + a.pins.map(function () { return '<circle class="rm-dot" r="4"/>'; }).join('');
             over.appendChild(g);
-            return { club: c, fx: q[0], fy: q[1], tag: tag, g: g };
+            return { id: a.id, at: a.pins.map(function (c) { return project(c.lat, c.lon); }), tag: tag, g: g };
         });
 
         function select(id) {
-            selected = id;
             items.forEach(function (it) {
-                var on = it.club.id === id;
+                var on = it.id === id;
                 it.tag.classList.toggle('on', on);
                 it.tag.setAttribute('aria-pressed', on ? 'true' : 'false');
                 it.g.classList.toggle('on', on);
-                // The lit pin is drawn last, over its neighbours.
+                // The lit pins are drawn last, over their neighbours.
                 if (on) over.appendChild(it.g);
             });
         }
 
         function layout() {
-            var P = panel.clientWidth, PH = panel.clientHeight;
-            if (!P || !PH) return;
-            map.style.marginLeft = map.style.marginRight = '';
-            if (!place(P, PH, false)) return;
-            /* A tag lies over another club's pin: on a narrow plate, with
-               no room for a column each side, a west-coast club's tag went
-               east and an east-coast club's went west (Halmstad over
-               Tyresö, on a phone). Then slide the country left and put every
-               tag in one column on its right, if that fits. */
-            var mW = map.offsetWidth, reach = 18, pad = 6, wR = 0, far = 0.74;
-            items.forEach(function (it) { wR = Math.max(wR, it.tag.offsetWidth); far = Math.max(far, it.fx / GEO.w + reach / mW); });
-            var s = (P - far * mW - wR) / 2;
-            if (s < pad) { place(P, PH, false); return; }
-            map.style.marginLeft = s.toFixed(1) + 'px';
-            map.style.marginRight = 'auto';
-            place(P, PH, true);
-        }
-
-        // Lay the tags out; true if one ends up over a pin that is not its own.
-        function place(P, PH, east) {
-            var mW = map.offsetWidth, mH = map.offsetHeight, mL = map.offsetLeft, mT = map.offsetTop;
+            var P = panel.clientWidth;
+            if (!P || !items.length) return;
+            var pad = 8, gap = 6, reach = 26, knee = 12, need = pad * 2 - gap, wide = 0, far = 0;
+            items.forEach(function (it) {
+                it.w = it.tag.offsetWidth;
+                it.h = it.tag.offsetHeight;
+                need += it.h + gap;
+                wide = Math.max(wide, it.w);
+                it.at.forEach(function (q) { far = Math.max(far, q[0] / GEO.w); });
+            });
+            panel.style.minHeight = Math.ceil(need + 2) + 'px';   // and its border
+            var PH = panel.clientHeight, mW = map.offsetWidth, mH = map.offsetHeight, mT = map.offsetTop;
+            /* The country and the column beside its eastmost pin, centred as
+               one, but no further west than the baked neighbours reach: they
+               stop at x 960, and past that the plate would show an edge. */
+            var mL = Math.max(0, P - 958 / GEO.w * mW, (P - far * mW - reach - wide) / 2);
+            map.style.left = mL.toFixed(1) + 'px';
+            var edge = Math.min(mL + far * mW + reach, P - pad - wide);
             over.setAttribute('viewBox', '0 0 ' + P + ' ' + PH);
             over.setAttribute('width', P);
             over.setAttribute('height', PH);
-            var pad = 6, reach = 18, knee = 10;
-            var left = [], right = [];
             items.forEach(function (it) {
-                it.px = mL + it.fx / GEO.w * mW;
-                it.py = mT + it.fy / GEO.h * mH;
-                it.w = it.tag.offsetWidth;
-                it.h = it.tag.offsetHeight;
-                it.want = it.py;
-                /* West of the middle the tag goes out to the left, east of
-                   it to the right — unless there is no room that way. */
-                var west = !east && it.fx < GEO.w * 0.5;
-                if (west && it.px - reach - it.w < pad) west = false;
-                if (!east && !west && it.px + reach + it.w > P - pad && it.px - reach - it.w >= pad) west = true;
-                (west ? left : right).push(it);
-                it.west = west;
+                it.px = it.at.map(function (q) { return [mL + q[0] / GEO.w * mW, mT + q[1] / GEO.h * mH]; });
+                it.want = it.px.reduce(function (sum, q) { return sum + q[1]; }, 0) / it.px.length;
             });
-            /* Each column is one straight edge, as near the map as its pins
-               allow: the left one stops short of its westmost pin, the right
-               one starts past its eastmost. */
-            var wL = 0, wR = 0, edgeL = mL + mW * 0.3, edgeR = mL + mW * 0.74;
-            left.forEach(function (it) { wL = Math.max(wL, it.w); edgeL = Math.min(edgeL, it.px - reach); });
-            right.forEach(function (it) { wR = Math.max(wR, it.w); edgeR = Math.max(edgeR, it.px + reach); });
-            edgeL = Math.max(edgeL, pad + wL);
-            edgeR = Math.min(edgeR, P - pad - wR);
-            spread(left, pad, PH - pad, 6);
-            spread(right, pad, PH - pad, 6);
-            var clash = false;
+            // A copy: spread sorts what it is given.
+            spread(items.slice(), pad, PH - pad, gap);
             items.forEach(function (it) {
-                var x = it.west ? edgeL - it.w : edgeR;
-                it.tag.style.left = x.toFixed(1) + 'px';
+                var y = (it.top + it.h / 2).toFixed(1), kx = (edge - knee).toFixed(1);
+                it.tag.style.left = edge.toFixed(1) + 'px';
                 it.tag.style.top = it.top.toFixed(1) + 'px';
-                it.tag.classList.toggle('west', it.west);
-                var ty = it.top + it.h / 2, ex = it.west ? edgeL : edgeR, kx = it.west ? ex + knee : ex - knee;
-                it.g.setAttribute('transform', 'translate(' + it.px.toFixed(1) + ' ' + it.py.toFixed(1) + ')');
-                it.g.firstChild.setAttribute('d', 'M0 0L' + (kx - it.px).toFixed(1) + ' ' + (ty - it.py).toFixed(1) +
-                    'L' + (ex - it.px).toFixed(1) + ' ' + (ty - it.py).toFixed(1));
-                items.forEach(function (o) {
-                    if (o !== it && o.px > x - 14 && o.px < x + it.w + 14 && o.py > it.top - 8 && o.py < it.top + it.h + 8) clash = true;
+                it.g.firstChild.setAttribute('d', 'M' + edge.toFixed(1) + ' ' + y + 'H' + kx + it.px.map(function (q) {
+                    return 'M' + kx + ' ' + y + 'L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+                }).join(''));
+                var dots = it.g.querySelectorAll('circle');
+                it.px.forEach(function (q, i) {
+                    dots[i].setAttribute('cx', q[0].toFixed(1));
+                    dots[i].setAttribute('cy', q[1].toFixed(1));
                 });
             });
-            return clash;
         }
 
-        select(selected);
+        select(opts.selected || null);
         layout();
         var api = { select: select, layout: layout, ro: null };
         if (window.ResizeObserver) {
