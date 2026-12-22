@@ -504,7 +504,9 @@ Would like more like a Mii. Some color. Googley eyes." Of the Mii (v1.438.0):
 "something in between? Real life body Dimensions but s bit goof head?" So: a
 grown man's proportions, joint for joint, under simple smooth shapes; bright
 clothes; and a head half as big again as a real one ("can be a bit bigger"), with the bag's own googly eyes and
-loose pupils that fall, swing and rattle (`pupils`). Waiting, they look over at
+loose pupils that fall, swing and rattle (`pupils`). **Two eyes and a smile is
+the whole face**: "the face is too detailed. Don't like the nose" (it had one,
+and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
 - **Straight arms at address.** "you dont have crooked arms right while you take
@@ -532,14 +534,23 @@ the camera every few seconds (`GLANCE`, bag.js).
   "Does something funny sometimes. Throws the club when you duff or do a bad
   swing", and "celebrate if he does a good shot as well. Like a long putt or
   birde or better". `golferFeels` (game.js) judges a shot that stayed out: a
-  duff, a shank, a strike graded bad or a ball lost gets a thrown club, a
-  beating for the turf or a hand over the eyes, and an approach from over 60 m
-  left inside 4 m gets a fist pump. **They answer at the next ball, not the old
-  one**, which the camera leaves inside a second. Left waiting 13 seconds they
-  wave, twirl the club or settle in too much. A hole that is worth a replay is
-  worth a cheer at the cup (`cheerFor`): a pump for a long one, a dance for a
-  birdie, a backflip for an eagle or better, with the victory lap close enough
-  to see it (`LAP.NEAR`) and the score under their feet (`.banner.cheer`).
+  duff, a shank, a strike graded bad or a ball lost gets one of seven answers,
+  and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
+  at the next ball, not the old one**, which the camera leaves inside a second.
+  Left waiting 13 seconds they find something to do.
+- **Which one is drawn at random** (`ACT` in bag.js, a weight for each, never
+  the same twice running). "He can also do weird stuff ... like falling over. Or
+  exploding", then "just do random stuff, have 5 or more animations", the rarest
+  with a lower chance. Throwing the club is the commonest; going off with a bang
+  the rarest, about one in twenty. That one is `bang` (golfer.js): the bones are
+  thrown about in groups after the pose is made, and the smoke and the flash are
+  shapes in the golfer's own mesh, on two bones of no size the rest of the time.
+- **They celebrate where they stand**, the owner's words for it, which is where
+  the shot was played from and not beside the cup. A hole that is worth a replay
+  is worth a cheer (`cheerFor`): a pump for a long one, a dance for a birdie, a
+  backflip for an eagle or better. The camera sees the ball drop, cuts to them
+  from behind the ball with the flag beyond (`lapNear`, `LAP.NEAR`), and the
+  score goes under their feet (`.banner.cheer`).
 - **An act never costs a swing.** The moment the thumb pulls, it is over in a
   tenth of a second and the club is in their hands, wherever it was thrown. An
   act is a function from its own clock to a whole figure, blended with the
@@ -9495,16 +9506,30 @@ the draw, stored as the ones excluded so that an empty value is every kind and
 a new group of courses arrives ticked rather than hidden. All these writes are wrapped — a browser with storage
 disabled should cost you your records, not your round.
 
-## The Pro Shop: balls, club finishes, bags, celebrations, trails and what they cost
+## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails and what they cost
 
-Five shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
+Six shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
 finished round's card). `js/balls.js` is the catalog — `BALLS`,
-`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `TIERS` and `LOCKS` —
+`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `TIERS` and `LOCKS` —
 and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
 stars spent, every purchase lives in `save.balls`, and what is worn is one
-slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
+slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`; `slotOf`).
 
-- **The economy.** 456 stars exist (378 on the courses, 78 on the World Tour).
+- **Outfits** (the owner: "We should have differen outfits for him in the pro
+  shop!"). What the golfer on the real courses wears, on `save.outfit`;
+  Clubhouse Red is free and is what they always wore. An item's `look`
+  (`balls.js → OUTFITS`) is data: colours by name (`ink`), what a cloth is made
+  of (`stuff`), a cut of `legs` and `sleeve`, a `hat`, `extras`, and a `print`.
+  `golfer.js → shapes(look)` cuts the clothes on the same bones, and `dress`
+  swaps them in. The prints (argyle, tartan, mail…) are branches of one
+  fragment function, `PRINT_FS`, picked by a uniform, so changing clothes
+  compiles nothing. Adding one is an entry in `OUTFITS`, with a new `HATS`,
+  `EXTRAS` or `PRINTS` entry only if it needs one. Keep it under 20,000
+  vertices, look at it mid-swing, and keep a hat above the brows: the eyes are
+  the character.
+- **The economy.** The real courses have since taken the stars well past what
+  everything costs (`tests.html` checks the sum); the outfits' 51 came after
+  that. What follows is how the rest was priced: 456 stars existed (378 on the courses, 78 on the World Tour).
   Balls cost 231, club finishes 101, bags 52, celebrations 45 and trails 25,
   so a completionist can own everything with two to spare. `tests.html` holds
   the sum under the cap; add an item and re-price rather than loosen it (the
@@ -9528,7 +9553,7 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`; `slotOf`).
   three a tier; on the small shelves the first tier or two are open from the
   start, and every shelf's Legend tier is shut on a fresh save. Each shelf's
   catalog runs in tier order and rising price, and the top of one tier never
-  costs more than the bottom of the next (`tests.html` checks all five
+  costs more than the bottom of the next (`tests.html` checks all six
   shelves). Owning an item is never undone, so a save from before the tiers
   keeps everything it bought, and dev unlocks count as owned. The shop shows
   the ladder as a strip of five plates over the shelf (owned / total, a lock

@@ -31,14 +31,15 @@
     var INK = {
         skin: 0xf2bb90, shirt: 0xe8432e, trim: 0xffffff, trousers: 0x3c4c72,
         shoe: 0xf6f6f2, sole: 0xe8432e, lace: 0xb9bcc4, cap: 0xffffff, brim: 0xe8432e, hair: 0x4b2a18,
-        glove: 0xffffff, white: 0xffffff, black: 0x08080a, mouth: 0x7c2a26, cheek: 0xf09a80, nose: 0xeaa27e,
-        button: 0xffffff, strap: 0xe8432e, sock: 0xffffff, extra: 0xffffff, jewel: 0xe8432e, cape: 0xe8432e
+        glove: 0xfdfdfd, white: 0xfefefe, black: 0x08080a, mouth: 0x5a2420,
+        smoke: 0xf1efe9, soot: 0xa9a49b, fire: 0xff9a1f, spark: 0xffe27a,
+        button: 0xffffff, strap: 0xe8432e, sock: 0xffffff, extra: 0xffffff, jewel: 0xe8432e, cape: 0xe8432e, belt: 0x5b3d25
     };
 
     /* What each colour is made of: [gloss, skin, cloth]. Gloss is how sharp and
        bright the sun is in it, skin lets a little light through at the edge of
        the shade, cloth has a nap that catches light where it turns away. */
-    var STUFF = { skin: [0.16, 1, 0], nose: [0.22, 1, 0], cheek: [0.12, 1, 0], mouth: [0.5, 0, 0], hair: [0.25, 0, 0.6],
+    var STUFF = { skin: [0.16, 1, 0], mouth: [0.5, 0, 0], hair: [0.25, 0, 0.6],
         shoe: [0.42, 0, 0], sole: [0.2, 0, 0], white: [1, 0, 0], black: [1, 0, 0], glove: [0.14, 0, 0.5] };
     var CLOTH = [0.03, 0, 1];
     var MADE = {};
@@ -60,10 +61,12 @@
     var ARM_BACK = 2.3, ARM_ON = 2.4, WRIST_BACK = 1.95, WRIST_ON = 2.1,
         TURN_BACK = 1.5, TURN_ON = 1.7, HIPS_BACK = 0.75, HIPS_ON = 1.4;
 
+    var PUFF_Y = -3;             // where the smoke is modelled, clear of everybody
     var BONES = ['pelvis', 'belly', 'chest', 'head', 'eyeL', 'eyeR'];
     ['lead', 'trail'].forEach(function (n) {
         ['Upper', 'Fore', 'Hand', 'Thigh', 'Shin', 'Foot'].forEach(function (p) { BONES.push(n + p); });
     });
+    BONES.push('smoke', 'fire');              // nothing, until something goes bang (ACTS.boom)
     var B = {};
     BONES.forEach(function (n, i) { B[n] = i; });
     var SIDE = { lead: 1, trail: -1 };
@@ -79,7 +82,8 @@
     // the second], or a bone's index for a part that does not bend.
     /* Which cloth a point is of, 0..4, and how loose it hangs there: a shirt
        and a sleeve from nothing at the chest and the shoulder to all of it at
-       the hem, a trouser leg from the knee to the shoe (`drape`). */
+       the hem, a trouser leg from the knee to the shoe (`drape`). A sock is 5 or
+       6 and the seat of the trousers 7: they only need to know their print. */
     var SLACK = [
         function (y) { return ease((1.18 - y) / (1.18 - HIP_Y)); },
         function (y) { return ease((SHOULDER_Y - y) / 0.17); }, null,
@@ -100,7 +104,7 @@
     };
     Kit.prototype.of = function (ink) {
         if (typeof ink !== 'string') return MADE[ink] || CLOTH;
-        return (this.look.stuff && this.look.stuff[ink]) || MADE[INK[ink]] || CLOTH;
+        return (this.look.stuff && this.look.stuff[ink]) || STUFF[ink] || CLOTH;
     };
     Kit.prototype.add = function (geo, hex, skin, m, stuff) {
         if (m) geo.applyMatrix4(m);
@@ -212,6 +216,7 @@
         var k = new Kit(look), L = k.look, legs = L.legs || 'long', long = L.sleeve === 'long';
 
         // The trousers' seat, and the shirt hanging out over it.
+        k.zone = 7;
         k.add(turned([[0, HIP_Y - 0.115], [0.080, HIP_Y - 0.105], [0.130, HIP_Y - 0.055], [0.143, HIP_Y + 0.00], [0.132, HIP_Y + 0.05], [0, HIP_Y + 0.07]]),
             'trousers', B.pelvis, at(0, 0, 0, 1, 1, 0.76));
         k.zone = 0;
@@ -234,7 +239,8 @@
         SIDEs(function (n, s) {
             // Arms straight down from the shoulder; a sleeve over the top of each.
             var X = s * SHOULDER_X, el = SHOULDER_Y - UPPER, up = B[n + 'Upper'], fo = B[n + 'Fore'];
-            k.add(turned([[0, el - FORE - 0.02], [0.025, el - FORE - 0.010], [0.028, el - FORE + 0.03], [0.038, el - 0.075], [0.037, el], [0.043, el + 0.10], [0.046, SHOULDER_Y - 0.03], [0, SHOULDER_Y + 0.03]], 18),
+            // …and nothing under a long one.
+            if (!long) k.add(turned([[0, el - FORE - 0.02], [0.025, el - FORE - 0.010], [0.028, el - FORE + 0.03], [0.038, el - 0.075], [0.037, el], [0.043, el + 0.10], [0.046, SHOULDER_Y - 0.03], [0, SHOULDER_Y + 0.03]], 18),
                 INK.skin, bend(up, fo, el, 0.045), at(X, 0, 0));
             k.zone = s > 0 ? 1 : 2;
             if (long) longSleeve(k, X, el, up, fo, s);
@@ -252,7 +258,7 @@
             // Legs, a little wider at the cuff than the shin inside it.
             var hx = s * HIP_X, ax = s * ANKLE_X, th = B[n + 'Thigh'], sh = B[n + 'Shin'];
             if (legs === 'shorts' || legs === 'plus') bareLeg(k, legs, s, hx, ax, th, sh);
-            var leg = folded(turned(LEG[legs] || [[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.083, 0.79], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]], 24, 6), function (a, y) {
+            var leg = folded(turned(LEG[legs] || [[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.083, 0.79], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]], 24, LEG[legs] ? 4 : 6), function (a, y) {
                 // Behind the knee, stacked on the shoe, drawn from the crotch, and a pressed crease.
                 return 0.0042 * Math.sin((y - KNEE_Y) * 120 + 2.2 * Math.cos(a)) * hump(y, KNEE_Y, 0.075) +
                     0.0050 * Math.sin(y * 150 + 2.4 * Math.cos(a + s)) * hump(y, 0.135, 0.045) +
@@ -265,7 +271,7 @@
             k.loose = legs === 'long' ? 1 : 0;
             k.add(along(leg, ax, hx), 'trousers', bend(th, sh, KNEE_Y, 0.06));
             k.zone = -1; k.loose = 1;
-            if (legs === 'boots') k.add(along(turned([[0.050, 0.055], [0.062, 0.06], [0.065, 0.14], [0.067, 0.25], [0.071, 0.325], [0.074, 0.333], [0.071, 0.341], [0.058, 0.338]], 24), ax, hx), 'shoe', sh);
+            if (legs === 'boots') k.add(along(turned([[0.050, 0.055], [0.062, 0.06], [0.065, 0.14], [0.067, 0.25], [0.071, 0.325], [0.074, 0.333], [0.071, 0.341], [0.058, 0.338]], 18, 3), ax, hx), 'shoe', sh);
             // Shoes: a round toe on a bright sole, turned out a little.
             var ft = B[n + 'Foot'], out = -s * 0.22;
             k.add(ball(0.054, 22, 14), 'shoe', ft, at(ax + s * 0.012, 0.050, -0.058, 0.92, 0.76, 2.25, 0, out));
@@ -278,6 +284,19 @@
 
         (L.extras || []).forEach(function (n) { EXTRAS[n](k); });
         head(k);
+        k.zone = -1;
+        // A bang, modelled well out of the way: a flash with points, in a ball of smoke.
+        for (var i = 0; i < 8; i++) {
+            var u = i / 7 * 2 - 1, w = Math.sqrt(1 - u * u * 0.8), a = i * 2.4, r = 0.30 + 0.09 * Math.sin(i * 5.1);
+            k.add(ball(r, 14, 10), i % 3 ? INK.smoke : INK.soot, B.smoke, at(Math.cos(a) * w * 0.40, PUFF_Y + u * 0.44, Math.sin(a) * w * 0.40));
+        }
+        for (i = 0; i < 12; i++) {
+            u = 1 - (i + 0.5) / 6; w = Math.sqrt(1 - u * u); a = i * 2.4;
+            var d = V(Math.cos(a) * w, u, Math.sin(a) * w);
+            k.add(new THREE.ConeBufferGeometry(0.17, 0.62, 6), i % 2 ? INK.fire : INK.spark, B.fire,
+                new THREE.Matrix4().compose(d.clone().multiplyScalar(0.62).add(V(0, PUFF_Y, 0)), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d), V(1, 1, 1)));
+        }
+        k.add(ball(0.42, 12, 9), INK.spark, B.fire, at(0, PUFF_Y, 0));
         return k.geometry();
     }
     // A leg turned about its own middle, moved out to where the leg is.
@@ -300,22 +319,22 @@
     var LEG = {
         shorts: [[0.066, 0.553], [0.084, 0.548], [0.089, 0.556], [0.088, 0.65], [0.088, 0.79], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]],
         // Plus fours: gathered under the knee and hanging over the band.
-        plus: [[0.050, 0.392], [0.058, 0.394], [0.061, 0.412], [0.082, 0.432], [0.093, 0.480], [0.092, 0.560], [0.089, 0.680], [0.087, 0.790], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]]
+        plus: [[0.056, 0.392], [0.062, 0.394], [0.064, 0.412], [0.082, 0.432], [0.093, 0.480], [0.092, 0.560], [0.089, 0.680], [0.087, 0.790], [0.070, HIP_Y - 0.01], [0, HIP_Y + 0.03]]
     };
     // What shows below them: a shin and a knee, and a sock some way up it.
     function bareLeg(k, legs, s, hx, ax, th, sh) {
         var top = legs === 'plus' ? 0.43 : 0.235;
-        if (legs === 'shorts') k.add(along(turned([[0, 0.07], [0.036, 0.075], [0.037, 0.13], [0.051, 0.32], [0.045, 0.43], [0.050, KNEE_Y], [0.056, 0.56], [0.070, 0.70], [0, 0.72]], 20, 5), ax, hx), INK.skin, bend(th, sh, KNEE_Y, 0.06));
+        if (legs === 'shorts') k.add(along(turned([[0, 0.07], [0.036, 0.075], [0.037, 0.13], [0.051, 0.32], [0.045, 0.43], [0.050, KNEE_Y], [0.056, 0.56], [0.070, 0.70], [0, 0.72]], 14, 2), ax, hx), INK.skin, bend(th, sh, KNEE_Y, 0.06));
         k.zone = s > 0 ? 5 : 6;
         k.add(along(turned(legs === 'plus' ? [[0, 0.06], [0.040, 0.065], [0.041, 0.13], [0.055, 0.32], [0.052, top], [0, top + 0.005]]
-            : [[0, 0.06], [0.040, 0.065], [0.041, 0.13], [0.048, top - 0.02], [0.051, top], [0.042, top + 0.004]], 22, 5), ax, hx), 'sock', sh);
+            : [[0, 0.06], [0.040, 0.065], [0.041, 0.13], [0.048, top - 0.02], [0.051, top], [0.042, top + 0.004]], 16, 3), ax, hx), 'sock', sh);
         k.zone = -1;
     }
     function longSleeve(k, X, el, up, fo, s) {
         var w = el - FORE;
         k.loose = 0.35;
         k.add(folded(turned([[0.028, w + 0.004], [0.039, w + 0.003], [0.041, w + 0.02], [0.046, w + 0.07], [0.051, el - 0.06], [0.051, el], [0.056, el + 0.10], [0.061, SHOULDER_Y - 0.07],
-            [0.061, SHOULDER_Y - 0.015], [0.044, SHOULDER_Y + 0.024], [0.020, SHOULDER_Y + 0.038], [0, SHOULDER_Y + 0.041]], 28, 5), function (a, y) {
+            [0.061, SHOULDER_Y - 0.015], [0.044, SHOULDER_Y + 0.024], [0.020, SHOULDER_Y + 0.038], [0, SHOULDER_Y + 0.041]], 24, 3), function (a, y) {
             return 0.0035 * Math.sin((y - el) * 130 + 2.0 * Math.cos(a)) * hump(y, el, 0.06) + 0.0030 * Math.sin(a * 5 + y * 40 + s) * hump(y, SHOULDER_Y - 0.10, 0.06) +
                 0.0030 * Math.sin(y * 170 + Math.cos(a)) * hump(y, w + 0.07, 0.035);
         }, [w + 0.032]), function (x, y) { return y < w + 0.032 ? 'trim' : 'shirt'; }, bend(up, fo, el, 0.045), at(X, 0, 0));
@@ -327,20 +346,20 @@
             k.add(ball(0.012, 12, 8), 'extra', B.chest, at(0, 1.446, -0.102));
         },
         belt: function (k) {
-            k.add(new THREE.TorusBufferGeometry(0.162, 0.017, 8, 40), 'extra', B.belly, at(0, 1.045, 0, 1, 0.77, 1.5, Math.PI / 2));
+            k.add(new THREE.TorusBufferGeometry(0.162, 0.017, 6, 28), 'belt', B.belly, at(0, 1.045, 0, 1, 0.77, 1.5, Math.PI / 2));
             k.add(new THREE.BoxBufferGeometry(0.056, 0.050, 0.014), 'jewel', B.belly, at(0, 1.045, -0.139));
         },
         // Something thick round the shoulders.
         fur: function (k) {
             for (var i = 0; i < 18; i++) {
                 var a = i / 18 * Math.PI * 2, r = 1 + 0.14 * Math.sin(i * 2.4);
-                k.add(ball(0.040, 10, 8), 'extra', B.chest, at(Math.sin(a) * 0.118, 1.442 + 0.007 * Math.sin(i * 1.7), Math.cos(a) * 0.082, r, 0.80, r, 0, i));
+                k.add(ball(0.040, 7, 5), 'extra', B.chest, at(Math.sin(a) * 0.118, 1.442 + 0.007 * Math.sin(i * 1.7), Math.cos(a) * 0.082, r, 0.80, r, 0, i));
             }
         },
         // Hung from the shoulders, down the back and no further than the hips.
         cape: function (k) {
             var pts = [[0.100, 1.465], [0.150, 1.425], [0.192, 1.34], [0.200, 1.20], [0.206, 1.05], [0.222, HIP_Y], [0.236, 0.80]].map(function (p) { return V(p[0], p[1], 0); });
-            var g = new THREE.LatheBufferGeometry(new THREE.CatmullRomCurve3(pts).getPoints(26).map(function (p) { return new THREE.Vector2(p.x, p.y); }), 30, -1.45, 2.9);
+            var g = new THREE.LatheBufferGeometry(new THREE.CatmullRomCurve3(pts).getPoints(16).map(function (p) { return new THREE.Vector2(p.x, p.y); }), 24, -1.45, 2.9);
             var p = g.attributes.position;
             for (var i = 0; i < p.count; i++) {
                 var x = p.getX(i), z = p.getZ(i), f = 1 + 0.05 * Math.sin(Math.atan2(x, z) * 9) * ease((1.35 - p.getY(i)) / 0.4);
@@ -376,6 +395,8 @@
        pupil. They bulge, and face well apart, so that one of them is always
        seen from behind the ball, where the camera stands. */
     var EYE = { yaw: 0.52, up: 0.0, r: hr(0.34), pupil: 0.54, travel: 0.40, bulge: 0.30 };
+    /* No nose, no brows, no cheeks: the owner, of a face with all three, "the
+       face is too detailed. Don't like the nose". Two eyes and a smile. */
     function head(k) {
         k.add(ball(HEAD_R, 32, 22), INK.skin, B.head, at(0, HEAD_Y, 0, HX, HYS, HZ));
         k.add(turned([[0.052, NECK_Y - 0.03], [0.049, NECK_Y + 0.02], [0.052, NECK_Y + 0.09]], 18, 3), INK.skin, B.head);
@@ -396,15 +417,11 @@
             k.add(ball(EYE.r * EYE.pupil, 20, 8), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
             k.add(ball(EYE.r * 0.15, 10, 8), INK.white, b, stuck(yaw, EYE.up, d - hr(0.02), 1, 1, 1)
                 .multiply(new THREE.Matrix4().makeTranslation(-EYE.r * 0.18, EYE.r * 0.20, EYE.r * EYE.pupil * 0.10)));
-            // Brows and cheeks.
-            k.add(ball(hr(0.18), 16, 10), INK.hair, B.head, stuck(yaw * 0.98, EYE.up + 0.43, hr(0.02), 1, 0.28, 0.25).multiply(new THREE.Matrix4().makeRotationZ(s * 0.18)));
-            k.add(ball(hr(0.14), 16, 10), INK.cheek, B.head, stuck(s * 0.62, -0.38, hr(-0.02), 1, 0.75, 0.25));
         });
-        k.add(ball(hr(0.17), 16, 12), INK.nose, B.head, stuck(0, -0.16, hr(0.09), 1, 0.95, 1.1));
         // The smile: a bent tube laid on the face.
         var pts = [];
-        for (var j = -6; j <= 6; j++) pts.push(onHead(j / 6 * 0.36, -0.55 + 0.13 * (j / 6) * (j / 6), hr(0.005)));
-        k.add(new THREE.TubeBufferGeometry(new THREE.CatmullRomCurve3(pts), 24, hr(0.036), 8), INK.mouth, B.head);
+        for (var j = -6; j <= 6; j++) pts.push(onHead(j / 6 * 0.30, -0.52 + 0.12 * (j / 6) * (j / 6), hr(0.005)));
+        k.add(new THREE.TubeBufferGeometry(new THREE.CatmullRomCurve3(pts), 20, hr(0.045), 6), INK.mouth, B.head);
         (HATS[k.look.hat] || cap)(k);
     }
     // The cap: a dome, its band, a button, and a peak that bends down at the sides.
@@ -443,7 +460,7 @@
 
     // A brim all the way round: [radius, height] in head radii from the hat's line.
     function brim(k, pts, ink) {
-        k.add(turned(pts.map(function (p) { return [hr(p[0]), hr(p[1])]; }), 40, 4), ink, B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
+        k.add(turned(pts.map(function (p) { return [hr(p[0]), hr(p[1])]; }), 32, 2), ink, B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
     }
     function band(k, ink, low, high, out) {
         k.add(new THREE.CylinderBufferGeometry(hr(out), hr(out), hr(high - low), 40, 1, true), ink, B.head, at(0, HAT_LINE + hr((low + high) / 2), 0, HX, 1, HZ));
@@ -455,14 +472,14 @@
         visor: function (k) { crown(k, 0.255); peak(k); },
         // The flat cap: a pancake pulled forward over a stub of a peak.
         flat: function (k) {
-            k.add(ball(HAT_R, 32, 18), 'cap', B.head, at(0, HAT_LINE + hr(0.16), hr(-0.10), 1.06, 0.40, 1.20, 0.16));
+            k.add(ball(HAT_R, 28, 14), 'cap', B.head, at(0, HAT_LINE + hr(0.16), hr(-0.10), 1.06, 0.40, 1.20, 0.16));
             k.add(ball(hr(0.07), 12, 8), 'cap', B.head, at(0, HAT_LINE + hr(0.60), hr(-0.06), 1, 0.6, 1));
             k.add(ball(hr(0.80), 24, 10), 'brim', B.head, at(0, HAT_LINE - hr(0.05), hr(-0.72), 0.95, 0.07, 0.78, 0.16));
         },
         // The sou'wester: short in front, long down the neck.
         rain: function (k) {
             crown(k, 0);
-            var g = turned([[0.86, 0.05], [1.02, -0.03], [1.30, -0.16], [1.36, -0.21], [1.28, -0.21], [0.90, -0.06]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 40, 4), p = g.attributes.position;
+            var g = turned([[0.86, 0.05], [1.02, -0.03], [1.30, -0.16], [1.36, -0.21], [1.28, -0.21], [0.90, -0.06]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 32, 2), p = g.attributes.position;
             for (var i = 0; i < p.count; i++) {
                 var x = p.getX(i), z = p.getZ(i), r = Math.sqrt(x * x + z * z), out = clamp((r / hr(1) - 0.9) / 0.45, 0, 1), rear = ease(z / r * 0.5 + 0.5);
                 p.setZ(i, z + hr(0.42) * out * rear); p.setY(i, p.getY(i) + hr(mix(0.07, -0.42, rear)) * out);
@@ -471,14 +488,14 @@
             k.add(g, 'brim', B.head, at(0, HAT_LINE, 0, HX, 1, HZ));
         },
         straw: function (k) {
-            k.add(turned([[0.93, -0.04], [0.91, 0.20], [0.85, 0.48], [0.74, 0.60], [0.40, 0.62], [0, 0.57]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 40), 'cap', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
+            k.add(turned([[0.93, -0.04], [0.91, 0.20], [0.85, 0.48], [0.74, 0.60], [0.40, 0.62], [0, 0.57]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 32, 2), 'cap', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
             brim(k, [[0.88, 0.02], [1.20, -0.01], [1.62, 0.05], [1.68, 0.03], [1.62, -0.01], [1.20, -0.06], [0.88, -0.04]], 'cap');
-            k.add(turned([[0.945, 0.01], [0.955, 0.04], [0.925, 0.22], [0.89, 0.24]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 40), 'brim', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
+            k.add(turned([[0.945, 0.01], [0.955, 0.04], [0.925, 0.22], [0.89, 0.24]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 32, 2), 'brim', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
         },
         // The tomte's: a cone with a mind of its own, a fur band and a bobble.
         tomte: function (k) {
             var pts = [[0.95, 0], [0.94, 0.15], [0.80, 0.52], [0.58, 0.95], [0.36, 1.35], [0.17, 1.68], [0, 1.80]];
-            var g = turned(pts.map(function (p) { return [hr(p[0]), hr(p[1])]; }), 36, 5), p = g.attributes.position, i;
+            var g = turned(pts.map(function (p) { return [hr(p[0]), hr(p[1])]; }), 28, 4), p = g.attributes.position, i;
             function flop(y) { var v = Math.max(0, y / hr(1.8) - 0.25); return v * v; }
             for (i = 0; i < p.count; i++) { var y = p.getY(i), f = flop(y); p.setX(i, p.getX(i) + hr(0.85) * f); p.setZ(i, p.getZ(i) + hr(0.95) * f); p.setY(i, y - hr(0.75) * f); }
             g.computeVertexNormals();
@@ -494,7 +511,7 @@
             k.add(new THREE.TorusBufferGeometry(HAT_R * 1.01, hr(0.055), 8, 24, Math.PI * 0.62), 'brim', B.head, at(0, HEAD_Y, 0, HZ, HYS * 1.02, HX, 0, Math.PI / 2, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI * 0.19)));
             [-1, 1].forEach(function (s) {
                 var c = new THREE.CatmullRomCurve3([V(s * hr(0.80), hr(0.22), 0), V(s * hr(1.25), hr(0.32), 0), V(s * hr(1.56), hr(0.68), hr(-0.04)), V(s * hr(1.50), hr(1.22), hr(-0.12))]);
-                var n = 18, seg = 14, g = new THREE.TubeBufferGeometry(c, n, 1, seg), p = g.attributes.position;
+                var n = 14, seg = 10, g = new THREE.TubeBufferGeometry(c, n, 1, seg), p = g.attributes.position;
                 for (var i = 0; i <= n; i++) {
                     var m = c.getPointAt(i / n), r = hr(0.21) * Math.pow(1 - i / n, 0.7) + 0.0008;
                     for (var j = 0; j <= seg; j++) { var q = i * (seg + 1) + j; p.setXYZ(q, m.x + (p.getX(q) - m.x) * r, m.y + (p.getY(q) - m.y) * r, m.z + (p.getZ(q) - m.z) * r); }
@@ -505,9 +522,9 @@
             });
         },
         top: function (k) {
-            k.add(turned([[0.90, -0.02], [0.875, 0.30], [0.86, 0.80], [0.92, 1.30], [0.915, 1.335], [0.86, 1.34], [0, 1.34]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 40, 5), 'cap', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
+            k.add(turned([[0.90, -0.02], [0.875, 0.30], [0.86, 0.80], [0.92, 1.30], [0.915, 1.335], [0.86, 1.34], [0, 1.34]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 32, 2), 'cap', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
             brim(k, [[0.88, 0.03], [1.15, 0.00], [1.36, 0.09], [1.39, 0.07], [1.34, 0.02], [1.15, -0.05], [0.88, -0.03]], 'cap');
-            k.add(turned([[0.905, 0.02], [0.915, 0.05], [0.895, 0.30], [0.87, 0.32]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 40), 'brim', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
+            k.add(turned([[0.905, 0.02], [0.915, 0.05], [0.895, 0.30], [0.87, 0.32]].map(function (p) { return [hr(p[0]), hr(p[1])]; }), 32, 2), 'brim', B.head, at(0, HAT_LINE, 0, HX, 1, HZ * 1.03));
         },
         // Eight points, a ball on each, and stones round the band.
         crown: function (k) {
@@ -519,8 +536,8 @@
             k.add(new THREE.TorusBufferGeometry(hr(0.975), hr(0.05), 8, 40), 'cap', B.head, at(0, HAT_LINE, 0, HX, HZ, 1, Math.PI / 2));
             for (i = 0; i < 8; i++) {
                 var b = i / 8 * Math.PI * 2, r = hr(1.08), c = b + Math.PI / 8;
-                k.add(ball(hr(0.075), 12, 10), 'cap', B.head, at(Math.sin(b) * r * HX, HAT_LINE + hr(0.70), Math.cos(b) * r * HZ));
-                k.add(ball(hr(0.075), 12, 8), 'jewel', B.head, at(Math.sin(c) * hr(1.0) * HX, HAT_LINE + hr(0.14), Math.cos(c) * hr(1.0) * HZ), STUFF.black);
+                k.add(ball(hr(0.075), 8, 6), 'cap', B.head, at(Math.sin(b) * r * HX, HAT_LINE + hr(0.70), Math.cos(b) * r * HZ));
+                k.add(ball(hr(0.075), 8, 6), 'jewel', B.head, at(Math.sin(c) * hr(1.0) * HX, HAT_LINE + hr(0.14), Math.cos(c) * hr(1.0) * HZ), STUFF.black);
             }
         }
     };
@@ -542,12 +559,12 @@
         'float gIn(float d, float w, float e) { return 1.0 - smoothstep(w - e, w + e, abs(d)); }',
         'float gSaw(float x) { return abs(fract(x) - 0.5); }',
         'vec3 gPrinted(vec3 c) {',
-        '  float z = floor(vWear.w + 0.5), m = z < 2.5 ? gPrint.x : z < 4.5 ? gPrint.y : gPrint.z;',
+        '  float z = floor(vWear.w + 0.5), m = z < 2.5 ? gPrint.x : z < 4.5 || z > 6.5 ? gPrint.y : gPrint.z;',
         '  if (m < 0.5) return c;',
-        '  vec3 A = z < 2.5 ? gInkA[0] : z < 4.5 ? gInkA[1] : gInkA[2], B = z < 2.5 ? gInkB[0] : z < 4.5 ? gInkB[1] : gInkB[2];',
+        '  vec3 A = z < 2.5 ? gInkA[0] : z < 4.5 || z > 6.5 ? gInkA[1] : gInkA[2], B = z < 2.5 ? gInkB[0] : z < 4.5 || z > 6.5 ? gInkB[1] : gInkB[2];',
         '  vec3 p = vWear.xyz;',
         '  float n = 10.0;',
-        '  if (z > 0.5) {',
+        '  if (z > 0.5 && z < 6.5) {',
         '    float s = mod(z, 2.0) > 0.5 ? 1.0 : -1.0;',
         '    p.x -= s * (z < 2.5 ? ' + SHOULDER_X.toFixed(3) + ' : mix(' + ANKLE_X.toFixed(3) + ', ' + HIP_X.toFixed(3) + ', clamp((p.y - 0.08) / 0.82, 0.0, 1.0)));',
         '    n = z < 4.5 && z > 2.5 ? 6.0 : 4.0;',
@@ -720,8 +737,8 @@
 
     var X = null, Y = null, Z = null;
     function Q(axis, a) { return new THREE.Quaternion().setFromAxisAngle(axis, a); }
-    function setBone(P, name, pos, quat, rest, restQuat, stretch) {
-        var m = P.bones[B[name]].matrix.compose(pos, quat, V(1, stretch || 1, 1));
+    function setBone(P, name, pos, quat, rest, restQuat, stretch, size) {
+        var g = size === undefined ? 1 : Math.max(size, 0.001), m = P.bones[B[name]].matrix.compose(pos, quat, V(g, g * (stretch || 1), g));
         var r = new THREE.Matrix4().compose(rest, restQuat || new THREE.Quaternion(), V(1, 1, 1));
         m.multiply(r.invert());
         P.bones[B[name]].matrixWorldNeedsUpdate = true;
@@ -800,6 +817,7 @@
         var K = swing(P, o), a = o.act;
         if (a && a.w > 0 && ACTS[a.name]) K = fitted(mixed(K, ACTS[a.name].run(a.t, new Actor(K, o)), ease(a.w)));
         rig(P, K);
+        bang(P, K, o);
         drape(P, o.air);
         out.pos.copy(K.hold); out.quat.copy(K.club);
         P.board.visible = !!o.board;
@@ -908,7 +926,7 @@
             ['fist', 'along', 'elbow', 'foot', 'knee'].forEach(function (f) { a[f][n].lerp(b[f][n], k); });
             a.sole[n].slerp(b.sole[n], k);
         });
-        if (k > 0.5) a.up = b.up;
+        if (k > 0.5) { a.up = b.up; a.bang = b.bang; }
         torso(a);
         return a;
     }
@@ -934,6 +952,64 @@
     }
 
     // The bones where a figure says.
+    /* ACTS.boom taken to pieces, after the pose has put the bones where they
+       belong: what goes where from the middle of each (metres a second and
+       turns), landing on its own thickness, lying about until BACK and then
+       the way it came. The smoke is part of the golfer's own mesh, on a bone
+       that is no size at all the rest of the time. */
+    var BANG = { AT: 1.0, BACK: 1.75, HOME: 2.2 };
+    var BITS = null;
+    function bits() {
+        if (BITS) return BITS;
+        var all = BITS = [{ of: ['head', 'eyeL', 'eyeR'], at: V(0, HEAD_Y, 0), v: [0.25, 5.4, -0.5], turn: [1, 0.2, 0.1], by: 1, r: HEAD_R },
+            { of: ['pelvis', 'belly', 'chest'], at: V(0, 1.18, 0), v: [0, 1.6, 0.5], turn: [1, 0, 0.2], by: 0.25, r: 0.13 }];
+        SIDEs(function (n, s) {
+            all.push({ of: [n + 'Upper', n + 'Fore', n + 'Hand'], at: V(s * SHOULDER_X, 1.14, 0), v: [s * 1.5, 3.7 - s * 0.4, -0.5], turn: [0.3, 0, s], by: 1.25, r: 0.06 });
+            all.push({ of: [n + 'Thigh', n + 'Shin', n + 'Foot'], at: V(s * 0.09, 0.45, 0), v: [s * 1.1, 2.5 + s * 0.4, s * 0.6], turn: [1, 0, s * 0.4], by: 0.75, r: 0.08 });
+        });
+        return all;
+    }
+    function bang(P, K, o) {
+        var b = K.bang, t = b ? b.t : -1, puff = 0, fire = 0, at = K.hip.clone();
+        if (b && b.swell) {
+            // The head goes up like a balloon.
+            var neck = onChest(K, 0, NECK_Y, 0), g = 1 + 0.38 * b.swell;
+            moved(P, bits()[0].of, about(neck, V(0, 0, 0), new THREE.Quaternion(), g));
+        }
+        if (b && b.wrong) moved(P, bits()[0].of, about(onChest(K, 0, NECK_Y, 0), V(0, 0, 0), Q(Y, Math.PI * b.wrong), 1));
+        if (t >= 0 && t < BANG.HOME) {
+            var home = 1 - ease((t - BANG.BACK) / (BANG.HOME - BANG.BACK));
+            bits().forEach(function (p) {
+                var c = p.at.clone().applyMatrix4(P.bones[B[p.of[0]]].matrix), f = flown(c, b.R(p.v[0], p.v[1], p.v[2]), t, p.r, K, o);
+                moved(P, p.of, about(c, f.by.multiplyScalar(home), Q(b.R(p.turn[0], p.turn[1], p.turn[2]).normalize(), Math.PI * 2 * p.by * f.k * home), 1));
+            });
+            // The club goes highest, end over end, and lies down flat.
+            var fly = flown(K.hold, b.R(0.5, 4.9, -0.4), t, 0.05, K, o), a = Math.PI * (0.25 + 2.25 * fly.k), dir = b.R(Math.sin(a), Math.cos(a), 0);
+            fly.by.y += Math.max(0, dir.y) * fly.k * o.grip.length();
+            K.hold.addScaledVector(fly.by, home);
+            K.club.slerp(new THREE.Quaternion().setFromUnitVectors(o.shaft, dir), Math.min(1, t / 0.12) * home);
+            fire = t < 0.22 ? Math.sin(Math.PI * Math.min(1, (t + 0.04) / 0.26)) * 1.05 : 0;
+            puff = 0.95 * ease((t + 0.03) / 0.16) * (1 - ease((t - 0.30) / 0.55));
+            at.y += 0.15 + 0.55 * t;
+        } else if (b && b.cough > 0.02) {
+            puff = 0.13 * Math.min(1, b.cough); at = onChest(K, 0, NECK_Y, 0).add(V(0, 0.10, 0)).add(b.R(0, 0, -0.27 - 0.05 * b.cough));
+        }
+        setBone(P, 'smoke', at, Q(Y, 2.2 * Math.max(0, t)), V(0, PUFF_Y, 0), null, null, puff);
+        setBone(P, 'fire', at, Q(Y, 5 * Math.max(0, t)), V(0, PUFF_Y, 0), null, null, fire);
+    }
+    // Thrown from `c` at `v`: how far it has got (`by`), and how much of the way (`k`).
+    function flown(c, v, t, r, K, o) {
+        var floor = (o.level ? o.level(c.x + v.x * 0.7, c.z + v.z * 0.7) : K.at.y) + r, hop = 0.26;
+        var land = (v.y + Math.sqrt(v.y * v.y + 19.6 * Math.max(0, c.y - floor))) / 9.8, f = Math.min(t, land + hop);
+        var y = t < land ? c.y + v.y * t - 4.9 * t * t : floor + Math.max(0, 4.9 * (t - land) * (land + hop - t));
+        return { by: V(v.x * f, y - c.y, v.z * f), k: f / (land + hop) };
+    }
+    // Turned by `q` and grown by `g` about the point `c`, and moved by `by`.
+    function about(c, by, q, g) {
+        return new THREE.Matrix4().compose(c.clone().add(by), q, V(g, g, g)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+    }
+    function moved(P, names, m) { names.forEach(function (n) { P.bones[B[n]].matrix.premultiply(m); }); }
+
     function rig(P, K) {
         setBone(P, 'pelvis', K.hip, K.hips, V(0, HIP_Y, 0));
         setBone(P, 'belly', K.pBelly, K.belly, V(0, BELLY_Y, 0));
@@ -1113,6 +1189,20 @@
         F.hold = hold; F.club = this.club(d);
         SIDEs(function (n, s) { F.fist[n] = hold.clone().addScaledVector(d, s * FIST); F.along[n] = d.clone(); });
     };
+    // The whole figure turned by `q` about the point `c`, stiff as a board, and up by `lift`.
+    Actor.prototype.spun = function (F, c, q, lift) {
+        function turned(v) { v.sub(c).applyQuaternion(q).add(c); v.y += lift || 0; }
+        [F.hip, F.hold].forEach(turned);
+        [F.hips, F.chest, F.club].forEach(function (g) { g.premultiply(q); });
+        F.look.applyQuaternion(q);
+        F.up = V(0, 1, 0).applyQuaternion(q);
+        SIDEs(function (n) {
+            turned(F.fist[n]); turned(F.foot[n]); F.sole[n].premultiply(q);
+            [F.along[n], F.elbow[n], F.knee[n]].forEach(function (v) { v.applyQuaternion(q); });
+        });
+        torso(F);
+        return F;
+    };
     // Looking at the camera from this figure's own head.
     Actor.prototype.stare = function (F, k, shake) {
         var g = this.o.glance;
@@ -1194,6 +1284,79 @@
             A.stare(F, span(t, 2.3, 2.6));
             return F;
         } },
+        // Up and down on the spot with both fists, and then nothing to see here.
+        tantrum: { dur: 3.0, run: function (t, A) {
+            var on = span(t, 0.05, 0.25) * (1 - span(t, 1.95, 2.25)), n = t * 3.4, hop = Math.abs(Math.sin(n * Math.PI)) * on, s = (Math.floor(n) % 2 ? 1 : -1);
+            var F = A.stood(A.camera() * 0.8 + 0.12 * wave(t, 1.7) * on, { jump: 0.13 * hop, crouch: 0.10 * (on - hop), lean: 0.16 * on, twist: 0.15 * s * hop });
+            SIDEs(function (m, sd) {
+                var up = 0.5 + 0.5 * Math.cos(n * Math.PI * 2 + (sd > 0 ? 0 : Math.PI));
+                F.fist[m].lerp(F.W(sd * 0.30, mix(1.02, 1.62, up), -0.30), on);
+                F.elbow[m].lerp(F.R(sd, -0.5, 0.3), on);
+                // Knees up, one and then the other.
+                F.foot[m].y += 0.16 * hop * (sd === s ? 1 : 0);
+            });
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30));
+            A.stare(F, 1, 0.20 * wave(t, 3.4) * on);
+            return F;
+        } },
+        // Round and round with the club out, and then the world goes on turning.
+        dizzy: { dur: 4.2, run: function (t, A) {
+            var k = span(t, 0.05, 0.4), go = clamp((t - 0.2) / 1.75, 0, 1), sick = span(t, 1.8, 2.1) * (1 - span(t, 3.6, 4.0)), fade = Math.exp(-Math.max(0, t - 2.1) * 0.8);
+            var out = k * (1 - span(t, 1.85, 2.4)), roll = wave(t, 0.75) * sick * fade, pitch = Math.cos(t * 0.75 * Math.PI * 2) * sick * fade;
+            var F = A.stood(A.camera() + Math.PI * 6 * go * go * (3 - 2 * go), { sway: 0.13 * roll, lean: 0.10 * sick + 0.16 * pitch, twist: 0.2 * roll, crouch: 0.05 * sick });
+            SIDEs(function (n, s) {
+                F.fist[n].lerp(F.W(s * 0.66, 1.34, -0.08), out);
+                F.fist[n].lerp(F.W(s * 0.48, 1.06 + 0.14 * s * roll, -0.12), sick * 0.9);
+                F.elbow[n].lerp(F.R(s * 0.4, -1, 0.2), Math.max(out, sick));
+            });
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30).lerp(F.R(-1, 0.08, 0), out));
+            F.look = F.R(0.35 * roll, -0.08 + 0.2 * pitch, -1);
+            A.stare(F, span(t, 3.4, 3.8));
+            return F;
+        } },
+        /* The rare ones. "He can also do werid stuff if you duff ... like
+           falling over. Or exploding etc." Over backwards like a plank, a
+           moment to think about it, and up again the same way. */
+        topple: { dur: 4.3, run: function (t, A) {
+            var DOWN = 1.42, UP = 2.75, wob = span(t, 0.1, 0.5) * (1 - span(t, 0.8, 1.05)), s = wave(t, 1.5), yaw = mix(A.camera() * 0.7, 2.35, span(t, 0, 0.4));
+            yaw = mix(yaw, A.camera(), span(t, 3.25, 3.7));
+            var F = A.stood(yaw, { lean: 0.10 * s * wob, sway: 0.04 * wave(t, 1.1) * wob }), end = span(t, 3.3, 3.7);
+            SIDEs(function (n, sd) {
+                // Windmills, then flat out to the sides, then a shrug.
+                var a = t * 13 * sd + (sd > 0 ? 0 : 2), out = span(t, 0.95, 1.3) * (1 - end), sh = onChest(F, sd * SHOULDER_X, SHOULDER_Y, 0);
+                F.fist[n].lerp(sh.clone().add(F.R(sd * 0.36, 0.34 * Math.sin(a), 0.34 * Math.cos(a))), wob);
+                F.fist[n].lerp(sh.clone().add(F.R(sd * 0.46, 0.10, 0.02)), out);
+                F.fist[n].lerp(F.W(sd * 0.42, 1.14, -0.24), end * (1 - span(t, 3.95, 4.25)));
+                F.elbow[n].lerp(F.R(sd * 0.3, -1, 0.2), Math.max(wob, end));
+            });
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30));
+            A.stare(F, Math.max(wob * 0.6, end), 0.12 * wave(t, 1.3) * end);
+            // How far over: down on the ground there, with a bounce, and up past straight.
+            var back = F.W(0, 0, 1.6), dy = A.o.level ? clamp(A.o.level(back.x, back.z) - A.at.y, -0.5, 0.7) : 0;
+            var flat = Math.PI / 2 - Math.atan2(dy, 1.6), fall = clamp((t - 0.9) / (DOWN - 0.9), 0, 1), lie = t - DOWN, up = t - UP, a;
+            if (lie < 0) a = flat * Math.pow(fall, 2.3);
+            else if (up < 0) a = flat - 0.13 * Math.abs(Math.sin(lie * 9)) * Math.exp(-lie * 5);
+            else a = up < 0.42 ? flat * (1 - ease(up / 0.42)) - 0.16 * ease((up - 0.2) / 0.22) : -0.16 * Math.cos((up - 0.42) * 11) * Math.exp(-(up - 0.42) * 4);
+            return A.spun(F, F.W(0, 0, mix(0, 0.13, clamp(a / flat, 0, 1))), Q(F.R(1, 0, 0), a), 0);
+        } },
+        /* Swelling, and shaking, and then all over the place. They come back
+           together by themselves (`bang`), with the head on back to front,
+           cough, and put it right. */
+        boom: { dur: 4.7, run: function (t, A) {
+            var hot = clamp((t - 0.15) / (BANG.AT - 0.15), 0, 1), off = t - BANG.AT, on = off < 0 ? hot : 0, buzz = on * on * 0.016;
+            var cough = off > 2.3 ? hump(off, 3.05, 0.09) + hump(off, 3.33, 0.08) : 0;
+            var F = A.stood(A.camera() * 0.9, { crouch: 0.05 * on + 0.04 * cough, lean: 0.05 * on + 0.30 * cough });
+            F.hip.x += buzz * Math.sin(t * 83); F.hip.z += buzz * Math.sin(t * 71);
+            torso(F);
+            SIDEs(function (n, s) {
+                F.fist[n].lerp(F.W(s * 0.36, 1.02 + buzz * Math.sin(t * 77 + s), -0.12), on);
+                F.elbow[n].lerp(F.R(s, 0, 0.2), on);
+            });
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30));
+            A.stare(F, 1);
+            F.bang = { t: off, swell: on * on, cough: cough, wrong: span(off, BANG.BACK, BANG.HOME - 0.1) * (1 - span(off, 2.62, 2.82)), R: F.R };
+            return F;
+        } },
         // Yes. Twice.
         pump: { dur: 2.4, run: function (t, A) {
             var n = t < 0.25 ? 0 : (t - 0.25) / 0.62, b = n >= 2 ? 0 : Math.pow(Math.sin((n % 1) * Math.PI), 2), on = span(t, 0, 0.25) * (1 - span(t, 1.7, 2.1));
@@ -1229,18 +1392,7 @@
             });
             A.carry(F, 'lead', F.R(0.9, 0.35, 0.2));
             // Head over heels about the hips.
-            var q = Q(F.R(1, 0, 0), Math.PI * 2 * ease(air) * -1), c = F.hip.clone(), lift = V(0, 0.85 * 4 * air * (1 - air), 0);
-            function turned(v) { return v.sub(c).applyQuaternion(q).add(c).add(lift); }
-            [F.hip, F.hold].forEach(turned);
-            [F.hips, F.chest, F.club].forEach(function (g) { g.premultiply(q); });
-            F.look.applyQuaternion(q);
-            F.up = V(0, 1, 0).applyQuaternion(q);
-            SIDEs(function (n) {
-                turned(F.fist[n]); turned(F.foot[n]); F.sole[n].premultiply(q);
-                [F.along[n], F.elbow[n], F.knee[n]].forEach(function (v) { v.applyQuaternion(q); });
-            });
-            torso(F);
-            return F;
+            return A.spun(F, F.hip.clone(), Q(F.R(1, 0, 0), Math.PI * 2 * ease(air)), 0.85 * 4 * air * (1 - air));
         } },
         // Oh, hello.
         hello: { dur: 2.6, run: function (t, A) {
@@ -1284,11 +1436,12 @@
         F.fist.lead.y += 0.006 * w;
         F.look = F.R(0.10 * Math.sin(P.t * 0.6), -0.03, -1);
         rig(P, fitted(F));
+        bang(P, F, {});
         drape(P, { x: 0.7, z: 0.5 });
     }
 
     G3.golfer = {
-        build: build, pose: pose, dress: dress, idle: idle, PRINTS: PRINTS, HATS: Object.keys(HATS), EXTRAS: Object.keys(EXTRAS), ACTS: ACTS, HEIGHT: H, STANCE: STANCE,
+        build: build, pose: pose, dress: dress, idle: idle, PRINTS: PRINTS, INKS: Object.keys(INK), HATS: Object.keys(HATS), EXTRAS: Object.keys(EXTRAS), ACTS: ACTS, HEIGHT: H, STANCE: STANCE,
         /* Where a joint is now, from where it was modelled and its own bone:
            'Hand' the middle of the fist, 'Wrist' the forearm's end. */
         joint: function (P, side, name, out) {

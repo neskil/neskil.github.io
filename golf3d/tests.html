@@ -8167,7 +8167,7 @@
                climbs all of them from its free item, in catalog order, rising
                in price inside a tier and never undercutting the tier below. */
             var tierFaults = [];
-            [['balls', G3.BALLS], ['clubs', G3.CLUB_FINISHES], ['bags', G3.BAG_SKINS], ['celebrations', G3.CELEBRATIONS], ['trails', G3.TRAILS]].forEach(function (sh) {
+            [['balls', G3.BALLS], ['clubs', G3.CLUB_FINISHES], ['bags', G3.BAG_SKINS], ['celebrations', G3.CELEBRATIONS], ['trails', G3.TRAILS], ['outfits', G3.OUTFITS]].forEach(function (sh) {
                 var list = sh[1].filter(function (b) { return !b.secret; }), top = 0;
                 list.forEach(function (b, k) {
                     var prev = list[k - 1];
@@ -8180,7 +8180,7 @@
                 if (list[0].tier !== 1 || list[0].cost !== 0) tierFaults.push(sh[0] + ' does not start with its free item in tier I');
                 if (top !== G3.SHOP_TIERS.length) tierFaults.push(sh[0] + ' stops at tier ' + top);
             });
-            assert('all five shelves climb all five tiers in order from their free item, rising in price and never undercutting the tier below',
+            assert('all six shelves climb all five tiers in order from their free item, rising in price and never undercutting the tier below',
                 G3.SHOP_TIERS.length === 5 && !tierFaults.length, tierFaults.join('; '));
 
             // Build a save with ~50 earned stars across mock holes + worlds and test buying in ANY order.
@@ -8454,7 +8454,7 @@
                same wallet, its own slot, and its looks in trails.js. */
             var trls = G3.TRAILS || [];
             var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + b.cost; }, 0);
-            assert('trails exist, ship with the White Line free, and everything on all five shelves fits inside earnable stars',
+            assert('trails exist, ship with the White Line free, and everything on all six shelves fits inside earnable stars',
                 trls.length >= 6 && trls[0].id === 'trail-classic' && trls[0].cost === 0 &&
                 trls.every(function (t) { return t.kind === 'trail' && S.slotOf(t) === 'trail'; }) &&
                 allCost <= maxStars, allCost + ' / ' + maxStars);
@@ -8475,6 +8475,25 @@
             assert('a save naming a trail it does not own wears the White Line',
                 S.equippedTrail(badTrail) === 'trail-classic' &&
                 S.resetFreeBalls(S.unlockBallFree(S.emptySave(), 'trail-fire').save).save.trail === 'trail-classic');
+
+            /* Outfits (the owner: "We should have differen outfits for him in
+               the pro shop!"): the sixth shelf, the same wallet, its own slot. */
+            var fits = G3.OUTFITS || [];
+            assert('outfits exist, ship with Clubhouse Red free, and the top ones are behind achievements',
+                fits.length >= 6 && fits[0].id === 'fit-club' && fits[0].cost === 0 &&
+                fits.every(function (f) { return f.kind === 'outfit' && f.look && f.colors.length === 3 && S.slotOf(f) === 'outfit'; }) &&
+                fits.filter(function (f) { return f.tier === 5 && f.lock && G3.SHOP_LOCKS[f.lock]; }).length >= 1);
+            var buyFit = S.buyBall(buyCheap.save, 'fit-breton', opts);
+            assert('an outfit is bought with stars and worn on its own slot, leaving the ball and trail alone',
+                buyFit.ok && S.equippedOutfit(buyFit.save) === 'fit-breton' &&
+                S.equippedBall(buyFit.save) === cheapId && S.equippedTrail(buyFit.save) === 'trail-classic');
+            S.save(buyFit.save);
+            assert('save and load round-trip the outfit', S.equippedOutfit(S.load()) === 'fit-breton');
+            var badFit = S.emptySave();
+            badFit.outfit = 'fit-king';
+            assert('a save naming an outfit it does not own wears Clubhouse Red',
+                S.equippedOutfit(badFit) === 'fit-club' && S.equippedOutfit(S.emptySave()) === 'fit-club' &&
+                S.resetFreeBalls(S.unlockBallFree(S.emptySave(), 'fit-king').save).save.outfit === 'fit-club');
 
             /* …and each one pours what it should off a ball: nothing for the
                White Line, a sensible number of particles for the rest, none

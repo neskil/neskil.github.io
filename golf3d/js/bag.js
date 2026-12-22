@@ -5383,19 +5383,25 @@
         want: 0, now: 0, from: 0,        // turns (swing.js `clubPose`)
         t: 0, frac: 0, away: 0, gone: 0, back: SWING_BACK,
         // What the golfer is up to (`actUpdate`): the act, the shot they have yet
-        // to answer, the cheer at the cup, and how far down each list they are.
-        act: null, owed: null, cheer: null, told: { BAD: 0, GOOD: 0, IDLE: 0 },
+        // to answer, the cheer for a ball holed, the last act out of each list,
+        // and the hole they last struck one on.
+        act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null }, struck: null,
+        dice: Math.random,
         idle: 0, seen: 0, hole: null
     };
     var NEAR_MAN = 1.0;          // the camera this close behind them, metres, and they go
     var GLANCE = { EVERY: 7, FOR: 1.6 };             // seconds
-    /* What they get up to (golfer.js ACTS), taken in turn. A bad shot or a
-       good one is answered at the next ball, where the camera has come to
+    /* What they get up to (golfer.js ACTS), drawn at random by these weights,
+       the silliest least often, and never the same one twice running (the
+       owner: "just do random stuff, have 5 or more animations", the rarest
+       with a lower chance). A bad shot or a good
+       one is answered at the next ball, where the camera has come to
        rest behind them: at the old one it is gone inside a second. Left
-       waiting they find something to do every IDLE.EVERY seconds. An act
+       waiting they find something to do every EVERY seconds. An act
        comes on and goes off over IN and OUT, and the moment a swing starts
        it is over (CUT): the club is what the player swings. */
-    var ACT = { BAD: ['fling', 'slam', 'fling', 'facepalm'], GOOD: ['pump'], IDLE: ['hello', 'twirl', 'wiggle'],
+    var ACT = { BAD: { fling: 25, slam: 20, facepalm: 17, tantrum: 14, dizzy: 11, topple: 8, boom: 5 },
+                GOOD: { pump: 1 }, IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
                 AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10 };
     var _held = { pos: null, quat: null }, _stance = null;
     var _cam = new THREE.Vector3();
@@ -5472,7 +5478,7 @@
         AD.slot = new THREE.Group();
         AD.root.add(AD.sh);
         AD.sh.add(AD.slot);
-        AD.man = G3.golfer.build();
+        AD.man = G3.golfer.build(_outfit);
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
         _stance = { turn: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
@@ -5544,7 +5550,7 @@
        finish its swing. `stage` is "this is a view the golfer belongs in", which stays true
        while the ball is away: they hold their finish and watch it go, until
        the camera has walked past them. `lap` is the camera's way round
-       the cup (render-camera.js), or null, and that is where a cheer is seen.
+       them (render-camera.js), or null, and that is when a cheer is seen.
        `air` is the wind, { x, z } in metres a second. */
     function addressUpdate(dt, show, ball, yaw, camera, look, stage, ground, hole, lap, air) {
         if (!AD.root) return;
@@ -5554,7 +5560,7 @@
         _air = air || null;
         if (hole !== AD.hole) { AD.hole = hole; AD.act = AD.owed = AD.cheer = null; }
         if (show) AD.cheer = null;                       // the same hole again
-        if (AD.cheer && AD.manned) { cheerUpdate(dt, lap, camera, look, ground); return; }
+        if (AD.cheer && AD.manned) { cheerUpdate(dt, lap, camera, ground); return; }
         if (AD.mode === 'through') {
             AD.t += dt;
             AD.now = G3.swing.clubThrough(AD.from, AD.t, AD.frac, isPutter(AD.id));
@@ -5644,6 +5650,13 @@
         return y === null ? 0 : (y - AD.root.position.y) / (Math.abs(AD.root.scale.x) * S);
     }
 
+    function drawn(how) {
+        var list = ACT[how], last = AD.told[how], all = 0, got = null, name;
+        for (name in list) if (name !== last) all += list[name];
+        var at = AD.dice() * all;
+        for (name in list) if (name !== last) { got = name; if ((at -= list[name]) < 0) break; }
+        return (AD.told[how] = got || last);
+    }
     function startAct(name) { AD.act = { name: name, t: 0, w: 0 }; AD.idle = 0; }
     function actUpdate(dt) {
         var a = AD.act;
@@ -5651,13 +5664,11 @@
             if (AD.mode !== 'rest') return;
             AD.idle += dt;
             if (AD.owed && AD.seen > ACT.AFTER) {
-                var list = ACT[AD.owed], n = AD.told[AD.owed] || 0;
-                AD.told[AD.owed] = n + 1;
+                var how = AD.owed;
                 AD.owed = null;
-                startAct(list[n % list.length]);
+                startAct(drawn(how));
             } else if (AD.idle > ACT.EVERY && AD.seen > ACT.SETTLED) {
-                startAct(ACT.IDLE[AD.told.IDLE % ACT.IDLE.length]);
-                AD.told.IDLE++;
+                startAct(drawn('IDLE'));
             }
             return;
         }
@@ -5668,25 +5679,22 @@
         if (a.w <= 0) AD.act = null;
     }
 
-    /* A good one holed: they are beside the cup, on the side of it they stand
-       at the ball, while the camera goes round. From the top each time they
-       come into the picture, since a replay may come first. */
-    function cheerUpdate(dt, lap, camera, look, ground) {
+    /* A good one holed: they celebrate where they stand, which is where they
+       played it from (AD.root has not moved since the strike), and the camera
+       comes to them. From the top each time it does, since a replay may come
+       first, and not before it is there (`lap.here`). */
+    function cheerUpdate(dt, lap, camera, ground) {
         var c = AD.cheer, made = lap && addressTake(B.selected || AD.id);
         AD.root.visible = !!made;
         AD.act = null;
         if (!made) { c.t = 0; return; }
         if (!c.t) {
-            var k = C.BALL_R * (look || 1) / BALL_M;
-            AD.root.scale.set(k, k, lefty ? k : -k);
-            AD.root.position.set(c.x, c.y, c.z);
-            AD.root.rotation.y = lap.th + Math.PI / 2;           // beside the cup as the lap sees it
             AD.mode = 'rest'; AD.now = AD.want = AD.gone = 0;
             footing(made, ground);
         }
-        c.t += dt;
+        c.t += lap.here ? dt : 1e-6;
         var act = G3.golfer.ACTS[c.name];
-        AD.act = { name: c.name, t: act.loop ? c.t : c.t % act.dur, w: 1 };
+        AD.act = { name: c.name, t: act.loop ? c.t : c.t % act.dur, w: Math.min(1, c.t / ACT.IN) };
         manPose(dt, made, AD.root.position, camera, ground);
         AD.act = null;
     }
@@ -5726,14 +5734,18 @@
             AD.frac = frac;
             AD.away = 0;
             AD.act = AD.owed = null;
+            AD.struck = AD.hole;
         },
         // How the last shot went, 'BAD' or 'GOOD': they answer at the next ball.
         react: function (how) { AD.owed = how; },
-        // Holed, and worth a cheer: `name` is an act, (x, y, z) the lip of the cup.
-        // Answers which way round the camera should go to keep them in front of the flag.
-        cheer: function (name, x, y, z) {
-            AD.cheer = { name: name, x: x, y: y, z: z, t: 0 };
-            return lefty ? 1 : -1;
+        /* Holed, and worth a cheer: `name` is an act. Answers the spot they
+           struck it from and which way round it the camera should go to keep
+           them in front of the flag, or null when they never struck one here. */
+        cheer: function (name) {
+            if (!AD.root || !AD.manned || !AD.hole || AD.struck !== AD.hole) return null;
+            AD.cheer = { name: name, t: 0 };
+            var p = AD.root.position;
+            return { x: p.x, y: p.y, z: p.z, dir: lefty ? 1 : -1 };
         },
         state: AD
     };
@@ -5744,6 +5756,13 @@
     function setSkin(skin) {
         _skin = skin || null;
         if (B.bagMats) paintBag(B.bagMats, _skin);
+    }
+
+    /* The Pro Shop's outfit (balls.js → OUTFITS), on the golfer at the ball. */
+    var _outfit = null;
+    function setOutfit(fit) {
+        _outfit = fit || null;
+        if (AD.man) G3.golfer.dress(AD.man, _outfit);
     }
 
     /* ── the shop's showcase ────────────────────────────────────────────
@@ -5818,6 +5837,23 @@
         };
     }
 
+    /* The golfer, for the Outfits shelf: another of the same person, facing
+       +z, holding their glove on the hand the player's own golfer does. */
+    function showGolfer(fit) {
+        var man = G3.golfer.build(fit), holder = new THREE.Group();
+        man.root.rotation.y = Math.PI;
+        man.mesh.castShadow = false;
+        holder.add(man.root);
+        return {
+            group: holder,
+            wear: function (f) { G3.golfer.dress(man, f); },
+            tick: function (dt) {
+                man.root.scale.x = lefty ? 1 : -1;
+                G3.golfer.idle(man, dt);
+            }
+        };
+    }
+
     /* Materials only. The geometry may be the file's shared cache (a
        driver's shell is built once and worn by every driver), and the
        textures certainly are; disposing either would pull them out from
@@ -5831,8 +5867,10 @@
 
     G3.bag = {
         setSkin: setSkin,
+        setOutfit: setOutfit,
         showClub: showClub,
         showBag: showBag,
+        showGolfer: showGolfer,
         studioEnv: studioEnv,
         PRINTS: Object.keys(PRINTS),
         setFinish: setFinish,
