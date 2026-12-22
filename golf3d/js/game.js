@@ -765,6 +765,7 @@
         document.body.classList.remove('diving');
         closeGate();
         endReplay(true);
+        dropSwipe();
         hideSwingCard();
         tape = null;
         saidLocked = false;
@@ -2415,6 +2416,13 @@
 
     function onSwipeDown(e) {
         var live = styleLive();
+        /* A swing whose release never arrived must not lock the pad: until
+           v1.452.3 it stayed "held", and every later press was turned away
+           here, through a restart and all (an iPhone, after its first shot).
+           A primary press means the glass was empty an instant ago (`onDown`),
+           and one that has been silent this long is no finger mid-swing. */
+        if (swipe && swipe.id !== e.pointerId &&
+            (e.isPrimary || performance.now() - swipe.heard > SWIPE_LOST)) dropSwipe();
         if (swipe || (live !== 'swipe' && live !== 'needle') || !styleOpen() || needle) return;
         if (e.button !== undefined && e.button > 0) return;
         /* The lane is a box over the canvas, and on a short phone screen (an
@@ -2445,7 +2453,7 @@
             id: e.pointerId, x0: e.clientX, y0: base, press: e.clientY, len: swipeLength(), base: base,
             low: { x: e.clientX, y: e.clientY, t: now }, through: false, full: false,
             last: { x: e.clientX, y: e.clientY, t: now }, pts: [[e.clientX, e.clientY, now]],
-            up: [], needle: live === 'needle'
+            up: [], needle: live === 'needle', heard: performance.now()
         };
         setPower(0);
         hideSwingCard();
@@ -2457,6 +2465,7 @@
     function onSwipeMove(e) {
         if (!swipe || e.pointerId !== swipe.id) return;
         e.preventDefault();
+        swipe.heard = performance.now();
         /* Every sample the browser has, not one per frame: the timing and the
            bow are read off them, and a fast swipe is three frames long. The
            event's own timestamps are on the same clock as performance.now. */
@@ -2552,6 +2561,15 @@
                 ? 'No shot. Swipe up past the top line, or let go at ¾ for backspin.'
                 : 'No shot. Swipe up past the top line.');
         }
+    }
+
+    /* The pull is off with no shot played: the finger is gone and nobody said
+       so, or the page or the hole went away under it. */
+    var SWIPE_LOST = 1500;
+    function dropSwipe() {
+        if (!swipe) return;
+        endSwipe();
+        setPower(0);
     }
 
     function endSwipe() {
@@ -6587,6 +6605,13 @@
         bagGesture = null;
         cancelLook();
         look = null;
+    }
+
+    // …and the swing pad with it, when the page itself has gone away. Not in
+    // `clearPointers`, which every press on the course runs.
+    function clearGlass() {
+        clearPointers();
+        dropSwipe();
     }
 
     function pinchSpread() {
@@ -13279,13 +13304,13 @@
         window.addEventListener('pointerup', onRelease);
         window.addEventListener('pointercancel', onRelease);
         window.addEventListener('blur', function () {
-            clearPointers();
+            clearGlass();
             flightKeys = {};
             flightPad.fwd = flightPad.back = flightPad.up = flightPad.down = false;
         });
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) return;
-            clearPointers();
+            clearGlass();
             flightKeys = {};
             flightPad.fwd = flightPad.back = flightPad.up = flightPad.down = false;
             /* And throw away the half-measured frame-rate window with it. A
@@ -13496,9 +13521,21 @@
         $('btn-pad').addEventListener('click', function () { movePad(); });
         syncPadNow();
         $('swipe').addEventListener('pointerdown', onSwipeDown);
-        $('swipe').addEventListener('pointermove', onSwipeMove);
-        $('swipe').addEventListener('pointerup', onSwipeUp);
-        $('swipe').addEventListener('pointercancel', onSwipeUp);
+        /* The rest of the swing is heard on the window, not the lane: the
+           capture can be refused or taken away, and then the moves and the
+           release go to whatever is under the finger. Each checks the id. */
+        window.addEventListener('pointermove', onSwipeMove, { passive: false });
+        window.addEventListener('pointerup', onSwipeUp);
+        window.addEventListener('pointercancel', onSwipeUp);
+        /* And the touch list as a second witness: no finger on the glass, no
+           swing. A beat later, so an ordinary release is read first. */
+        ['touchend', 'touchcancel'].forEach(function (t) {
+            window.addEventListener(t, function (e) {
+                var was = swipe;
+                if (!was || (e.touches && e.touches.length)) return;
+                setTimeout(function () { if (swipe === was) dropSwipe(); }, 60);
+            }, { capture: true, passive: true });
+        });
         /* The lane is laid out (`placeLane`) whenever the style changes, which
            can be while the stylesheet has it put away — the flyover, the
            portal, the wipe — and a box under display:none measures 0×0. The
