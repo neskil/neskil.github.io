@@ -1176,6 +1176,42 @@
             });
             if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
 
+            /* The map of a real hole (render-camera.js → mapSeat). It used to
+               be framed on the fence round the whole club. */
+            ranSeats = attempt('the map frames one real hole and can be aimed on', function () {
+                var course = G3.courseById('sveg'), h = course.holes[0];
+                R.buildHole(h, course.theme, null);
+                var world = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0);
+                var yaw = Math.atan2(h.cup.x - h.tee.x, h.cup.z - h.tee.z);
+                R.setCam({ mode: 'follow', view: 0, lock: false, yaw: yaw });
+                R.setMapRect(0.06, 0.16, 0.94, 0.88);
+                R.frame(0.016, world, { yaw: yaw, power: 0 });
+                assert('a long hole has no side-on seat: V goes from the camera to the map',
+                    R.cycleView() === 'over');
+                // Long enough for the lens to ease from the last hole's to this one's.
+                for (var n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
+                R.state.camera.updateMatrixWorld();
+                var tee = R.screenAt(h.tee.x, h.tee.y, h.tee.z), cup = R.screenAt(h.cup.x, h.cup.y, h.cup.z);
+                [['tee', tee], ['cup', cup]].forEach(function (q) {
+                    var x = q[1].x / q[1].w, y = q[1].y / q[1].h;
+                    assert('the ' + q[0] + ' is on the map, clear of the bars',
+                        x > 0.06 && x < 0.94 && y > 0.16 && y < 0.88, x.toFixed(2) + ', ' + y.toFixed(2));
+                });
+                assert('the map lies tee to cup up the screen', cup.y < tee.y - tee.h * 0.4);
+                var L = Math.hypot(h.cup.x - h.tee.x, h.cup.z - h.tee.z);
+                var up = R.state.camera.position.y - h.tee.y;
+                assert('the map stands no higher than the hole asks for', up < L * 2.2, (up / L).toFixed(2) + ' hole lengths');
+                var g = R.groundAt(cup.x / cup.w * 2 - 1, 1 - cup.y / cup.h * 2);
+                assert('a press on the cup finds the cup', !!g && Math.hypot(g.x - h.cup.x, g.z - h.cup.z) < L * 0.02);
+                var was = R.state.camera.position.clone();
+                R.setCam({ yaw: yaw + 0.6 });
+                R.frame(0.5, world, { yaw: yaw + 0.6, power: 0 });
+                assert('turning the shot does not turn the map', R.state.camera.position.distanceTo(was) < 0.05,
+                    [was, R.state.camera.position].map(function (v) { return v.toArray().map(function (n) { return n.toFixed(2); }).join(' '); }).join(' → '));
+                R.setCam({ mode: 'follow', yaw: 0 });
+            });
+            if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
+
             var ranShort = attempt('long-game short-game camera stays planted and does not centre-lock the ball', function () {
                 var longCourse = G3.courseById('parkland');
                 var lh = longCourse.holes[0], cup = lh.cup, scale = G3.distance.scale(lh);
