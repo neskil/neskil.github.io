@@ -9864,14 +9864,45 @@
        rather than after a screen of plans has been rasterised. Only what is
        on screen has canvases at all: the grid or one card's page. */
     var drawPlansGen = 0;
-    /* A real course's card fetches the club's ground to draw its plan, but only
-       once the card is on screen: the shelf has more of them than fit. */
+    /* A real or unbuilt lazy course's card fetches/builds its ground to draw
+       its plan only once the card approaches the viewport, and drains through
+       an 8 ms per-frame queue so scrolling fast never stalls on several cards
+       at once. */
     var planEyes = null;
+    var planQueue = [];
+    var planDraining = false;
+    function drainPlanQueue() {
+        if (planDraining) return;
+        planDraining = true;
+        requestAnimationFrame(function () {
+            planDraining = false;
+            var t0 = performance.now();
+            while (planQueue.length) {
+                var c = planQueue.shift();
+                if (!c.isConnected || !c.clientWidth) continue;
+                var id = c.getAttribute('data-course');
+                G3.minimap.into(c, id, parseInt(c.getAttribute('data-hole'), 10));
+                if (performance.now() - t0 > 8) {
+                    drainPlanQueue();
+                    return;
+                }
+            }
+        });
+    }
     function drawFetched(c) {
         var id = c.getAttribute('data-course');
-        G3.loadClub(G3.courseById(id), function (ok) {
-            if (ok && c.isConnected && c.clientWidth) G3.minimap.into(c, id, parseInt(c.getAttribute('data-hole'), 10));
-        });
+        var course = G3.courseById(id);
+        if (!G3.clubReady(course)) {
+            G3.loadClub(course, function (ok) {
+                if (ok && c.isConnected && c.clientWidth) {
+                    planQueue.push(c);
+                    drainPlanQueue();
+                }
+            });
+            return;
+        }
+        planQueue.push(c);
+        drainPlanQueue();
     }
     function planWhenSeen(c) {
         if (!window.IntersectionObserver) { drawFetched(c); return; }
@@ -9881,12 +9912,13 @@
                 planEyes.unobserve(e.target);
                 drawFetched(e.target);
             });
-        });
+        }, { rootMargin: '220px' });
         planEyes.observe(c);
     }
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
+        planQueue.length = 0;
         requestAnimationFrame(function () {
             if (gen !== drawPlansGen) return;
             var cells = $('menu').querySelectorAll('canvas[data-course]'), k = 0;
@@ -9896,9 +9928,13 @@
                 while (k < cells.length) {
                     var c = cells[k++];
                     if (!c.clientWidth) continue;
-                    if (!G3.clubReady(G3.courseById(c.getAttribute('data-course')))) { planWhenSeen(c); continue; }
-                    G3.minimap.into(c, c.getAttribute('data-course'),
-                        parseInt(c.getAttribute('data-hole'), 10));
+                    var id = c.getAttribute('data-course');
+                    var course = G3.courseById(id);
+                    if (!G3.clubReady(course) || (G3.courseBuilt && !G3.courseBuilt(course))) {
+                        planWhenSeen(c);
+                        continue;
+                    }
+                    G3.minimap.into(c, id, parseInt(c.getAttribute('data-hole'), 10));
                     if (performance.now() - t0 > 8) {
                         requestAnimationFrame(step);
                         return;
@@ -14179,6 +14215,7 @@
         // The idle clock starts at the door, not at zero: a page that has just
         // loaded has been sitting there for no time at all.
         noteActivity();
+        startIdlePreload();
         // Preserve the escape hatch for a first frame that throws. A
         // slow shader compile alone must never expose a half-built hole.
         loaderTimer = setTimeout(function () {
@@ -14186,6 +14223,63 @@
             hideLoader();
         }, 20000);
         raf = requestAnimationFrame(loop);
+    }
+
+    /* Warm unbuilt lazy courses in the background during quiet idle moments
+       (between shots, after the first frame is live) so switching courses or
+       scrolling the picker rarely pays a first-access build pause. Never runs
+       while a shot is moving, a flyover is running, or a finger is down. */
+    var idlePreloadTimer = 0;
+    function pickNextPreload() {
+        if (!G3.courseBuilt || !G3.COURSES) return null;
+        var cur = state && state.course;
+        if (cur && !cur.isShowcase && !cur.isPortals && !cur.isEndless && !cur.isRange) {
+            var nextId = G3.nextCourseId(cur.id);
+            var nextC = G3.courseById(nextId);
+            if (nextC && nextC.real && !G3.clubReady(nextC) &&
+                state.holeIndex >= G3.holeCount(cur) - 1) {
+                G3.loadClub(nextC, function () {});
+            }
+            if (nextC && !nextC.real && !nextC.playtest && !G3.courseBuilt(nextC)) return nextC;
+        }
+        var curGroup = cur && cur.group, i, c;
+        if (curGroup) {
+            for (i = 0; i < G3.COURSES.length; i++) {
+                c = G3.COURSES[i];
+                if (c.group === curGroup && !c.real && !c.playtest && !G3.courseBuilt(c)) return c;
+            }
+        }
+        for (i = 0; i < G3.COURSES.length; i++) {
+            c = G3.COURSES[i];
+            if (!c.real && !c.playtest && !G3.courseBuilt(c)) return c;
+        }
+        return null;
+    }
+    function startIdlePreload() {
+        if (idlePreloadTimer || !G3.courseBuilt) return;
+        function schedule(delay) {
+            idlePreloadTimer = setTimeout(function () {
+                idlePreloadTimer = 0;
+                var run = function () {
+                    if (!booted || !state) return;
+                    if (buildHeld(performance.now()) || R.flying() || curtain.up ||
+                        state.phase !== 'aim' || (G3.backdrop && G3.backdrop.building)) {
+                        schedule(2500);
+                        return;
+                    }
+                    var target = pickNextPreload();
+                    if (!target) return;
+                    void target.holes;
+                    schedule(1400);
+                };
+                if (typeof requestIdleCallback === 'function') {
+                    requestIdleCallback(run, { timeout: 3000 });
+                } else {
+                    run();
+                }
+            }, delay);
+        }
+        schedule(2200);
     }
 
     // The optional world module follows the classic deferred scripts.

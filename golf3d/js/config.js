@@ -2187,11 +2187,24 @@ G3.SIZES = (function (C) {
 // the player can turn off (game.js `toggleGolfer`).
 G3.CONFIG.GOLFER = true;
 G3.sizes = function (hole) {
-    return G3.realHole(hole) ? G3.SIZES.real : G3.longHole(hole) ? G3.SIZES.long : G3.SIZES.mini;
+    return (hole && hole.estate && hole.estate.real) ? G3.SIZES.real
+        : (hole && (hole.longGame || hole.long)) ? G3.SIZES.long : G3.SIZES.mini;
 };
-G3.ballR = function (hole) { return G3.sizes(hole).ballR; };
-G3.holeR = function (hole) { return G3.sizes(hole).holeR; };
-G3.cupDepth = function (hole) { return G3.sizes(hole).cupDepth; };
+G3.ballR = function (hole) {
+    var C = G3.CONFIG;
+    return (hole && hole.estate && hole.estate.real) ? C.REAL_M.BALL / C.LONG_M
+        : (hole && (hole.longGame || hole.long)) ? C.BALL_R * C.LONG_BALL.BALL : C.BALL_R;
+};
+G3.holeR = function (hole) {
+    var C = G3.CONFIG;
+    return (hole && hole.estate && hole.estate.real) ? C.REAL_M.CUP / C.LONG_M
+        : (hole && (hole.longGame || hole.long)) ? C.HOLE_R * C.LONG_BALL.CUP : C.HOLE_R;
+};
+G3.cupDepth = function (hole) {
+    var C = G3.CONFIG;
+    return (hole && hole.estate && hole.estate.real) ? C.REAL_M.DEPTH / C.LONG_M
+        : (hole && (hole.longGame || hole.long)) ? C.CUP_DEPTH * C.LONG_BALL.CUP : C.CUP_DEPTH;
+};
 
 /* The wind on Home Turf, which pushes the ball there and nowhere else (the
    owner, 2026-12-21). It is part of the course, not of the sky: each club has

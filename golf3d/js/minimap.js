@@ -264,59 +264,68 @@
         var code = new Uint8Array(w * h);
         var CODE = { green: 2, fairway: 3, rough: 4, sand: 5 };
 
-        var px, py, i, x, z, surf, col, lit, pond, outside, k0, n0;
+        var hasWater = (hole.water && hole.water.length > 0) || !!hole.wetGrid;
+        var hasFence = !!hole.fence;
+        var tableCream = [238, 230, 214];
+        var glassGridCol = pal.grid ? mixRgb(pal.glass, pal.grid, 0.38) : null;
+        var invScale = 1 / scale, invBand = 1 / band, invGreenBand = 1 / (band * 0.45);
+        var isTable = pal.key === 'table';
+
+        var px, py, i, x, z, surf, col, lit, pond, outside, k0, n0, rowOff;
         for (py = 0; py < h; py++) {
-            z = oz + (py + 0.5) / scale;
+            z = oz + (py + 0.5) * invScale;
+            rowOff = py * w;
             for (px = 0; px < w; px++) {
-                x = ox + (px + 0.5) / scale;
-                i = (py * w + px) * 4;
+                x = ox + (px + 0.5) * invScale;
+                i = (rowOff + px) * 4;
 
                 surf = P.surfaceUnder(hole, x, z, Infinity);
-                pond = P.waterAt(hole, x, z);
+                pond = hasWater ? P.waterAt(hole, x, z) : null;
                 if (surf && pond && surf.y <= pond.y + 0.01) surf = null;
 
                 if (!surf) {
                     if (!pond) continue;                  // nothing here: transparent
                     col = pal.water; lit = 1;
-                    code[py * w + px] = 1;
+                    code[rowOff + px] = 1;
                 } else {
-                    if (surf.pad.push || surf.pad.spring || surf.pad.turn || surf.pad.boost) {
+                    var sp = surf.pad;
+                    if (sp.push || sp.spring || sp.turn || sp.boost) {
                         col = pal.machine;
-                    } else if (surf.pad.ghost || (surf.pad.inlay && surf.pad.kind !== 'green' && sculpted)) {
+                    } else if (sp.ghost || (sp.inlay && sp.kind !== 'green' && sculpted)) {
                         // Sculpted world ground (turtle, ironriver, nave, table).
                         // On The Sugar Gate (`table`), baked objects standing up
                         // off the cloth (sugar cubes, plate, teapot) read as cream.
-                        col = (pal.key === 'table' && surf.y > 0.36) ? [238, 230, 214] : pal.ghost;
+                        col = (isTable && surf.y > 0.36) ? tableCream : pal.ghost;
                     } else {
-                        col = pal[surf.pad.kind] || pal.green;
+                        col = pal[sp.kind] || pal.green;
                     }
-                    lit = shade(surf.pad, x, z) *
+                    lit = shade(sp, x, z) *
                         (1 + Math.max(-0.10, Math.min(0.16, (surf.y - baseY) * 0.024)));
-                    if (surf.pad.ghost && Math.abs(surf.y - Math.round(surf.y / 1.25) * 1.25) < 0.07) {
+                    if (sp.ghost && Math.abs(surf.y - Math.round(surf.y / 1.25) * 1.25) < 0.07) {
                         lit *= 0.88;
                     }
-                    k0 = surf.pad.kind;
-                    if (!surf.pad.ghost && !surf.pad.push && !surf.pad.spring && !surf.pad.turn && !surf.pad.boost) {
-                        code[py * w + px] = CODE[k0] || 6;
+                    k0 = sp.kind;
+                    if (!sp.ghost && !sp.push && !sp.spring && !sp.turn && !sp.boost) {
+                        code[rowOff + px] = CODE[k0] || 6;
                         if (k0 === 'fairway') {
-                            lit *= (Math.floor((x * -uz + z * ux) / band) & 1) ? 1.045 : 0.96;
+                            lit *= (Math.floor((x * -uz + z * ux) * invBand) & 1) ? 1.045 : 0.96;
                         } else if (k0 === 'green') {
-                            lit *= (Math.floor((x * ux + z * uz) / (band * 0.45)) & 1) ? 1.03 : 0.975;
+                            lit *= (Math.floor((x * ux + z * uz) * invGreenBand) & 1) ? 1.03 : 0.975;
                         } else if (k0 === 'rough') {
                             n0 = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
                             lit *= 0.95 + 0.1 * (n0 - Math.floor(n0));
                         }
                     }
-                    if (surf.pad.kind === 'glass' && pal.grid &&
+                    if (k0 === 'glass' && glassGridCol &&
                         (Math.abs(x - Math.round(x)) < 0.07 || Math.abs(z - Math.round(z)) < 0.07)) {
-                        col = mixRgb(col, pal.grid, 0.38);
+                        col = glassGridCol;
                     }
                 }
 
                 // Beyond the stakes the ground is still ground, and still has
                 // to be legible — it is where your ball goes. It just is not
                 // the golf course, so it loses its colour rather than its light.
-                outside = P.outOfBounds(hole, x, z);
+                outside = hasFence && P.outOfBounds(hole, x, z);
                 if (outside) {
                     d[i] = (col[0] * 0.35 + pal.beyond[0] * 0.65) * lit;
                     d[i + 1] = (col[1] * 0.35 + pal.beyond[1] * 0.65) * lit;
