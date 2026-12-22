@@ -2,11 +2,13 @@
    (`G3.realHole`; the owner: "only enable the human for real golf course
    type").
 
-   A Mii, more or less. The owner, 2026-12-22, on two mock-ups, one a real
-   person and one a grey faceted figure: "Abstract i like more, but a bit too
-   much. Would like more like a Mii. Some color. Googley eyes." So: a big round
-   head on a simple body, no fingers, bright clothes, and the eyes the bag has
-   (bag.js → "the googly eyes"), loose pupils and all.
+   A real body with a goofy head. The owner, 2026-12-22, on a grey faceted
+   figure: "Abstract i like more, but a bit too much. Would like more like a
+   Mii. Some color. Googley eyes."; and on the Mii that made: "something in
+   between? Real life body Dimensions but s bit goof head?" So: a grown man's
+   joints under simple smooth shapes, no fingers, bright clothes, and a head a
+   size too big with the eyes the bag has (bag.js → "the googly eyes"), loose
+   pupils and all.
 
    **They are life size.** The first golfer was cut to fit a phone at the
    address seat, under half of a person beside a flagstick that is life size,
@@ -29,20 +31,23 @@
     var INK = {
         skin: 0xf0b98d, shirt: 0xe8432e, trim: 0xffffff, trousers: 0x2b3a5e, belt: 0x15171c,
         shoe: 0xffffff, sole: 0xe8432e, cap: 0xffffff, brim: 0xe8432e, hair: 0x4b2a18,
-        glove: 0xffffff, white: 0xffffff, black: 0x08080a, mouth: 0x7c2a26, cheek: 0xf09a80
+        glove: 0xffffff, white: 0xffffff, black: 0x08080a, mouth: 0x7c2a26, cheek: 0xf09a80, nose: 0xeaa27e
     };
 
-    /* The body, in metres. Joints first; the shapes are built round them. */
-    var H = 1.72;
-    var HIP_Y = 0.80, HIP_X = 0.082, KNEE_Y = 0.43, ANKLE_Y = 0.075, ANKLE_X = 0.10,
-        BELLY_Y = 0.88, CHEST_Y = 0.99, SHOULDER_Y = 1.185, SHOULDER_X = 0.172, NECK_Y = 1.225,
-        HEAD_Y = 1.445, HEAD_R = 0.212,
-        UPPER = 0.265, FORE = 0.255, HAND = 0.052;
+    /* The body, in metres: a grown man's, joint for joint, so that a club of
+       real length is held the way one is, with the arms hanging. Only the head
+       is a size and a quarter too big. Joints first; the shapes are built
+       round them. */
+    var H = 1.81;
+    var HIP_Y = 0.90, HIP_X = 0.088, KNEE_Y = 0.485, ANKLE_Y = 0.08, ANKLE_X = 0.10,
+        BELLY_Y = 1.03, CHEST_Y = 1.17, SHOULDER_Y = 1.42, SHOULDER_X = 0.182, NECK_Y = 1.475,
+        HEAD_Y = 1.655, HEAD_R = 0.142,
+        UPPER = 0.295, FORE = 0.262, HAND = 0.049, PALM = 0.045;
     var SPINE = SHOULDER_Y - HIP_Y;
 
     /* How they stand and how far each part goes, radians for a whole turn. */
-    var STANCE = 0.225, STANCE_PUTT = 0.15;
-    var ARM_BACK = 2.3, ARM_ON = 2.4, WRIST_BACK = 1.7, WRIST_ON = 1.8,
+    var STANCE = 0.235, STANCE_PUTT = 0.16;
+    var ARM_BACK = 2.3, ARM_ON = 2.4, WRIST_BACK = 1.95, WRIST_ON = 2.1,
         TURN_BACK = 1.5, TURN_ON = 1.7, HIPS_BACK = 0.75, HIPS_ON = 1.4;
 
     var BONES = ['pelvis', 'belly', 'chest', 'head', 'eyeL', 'eyeR'];
@@ -113,43 +118,44 @@
     function shapes() {
         var k = new Kit();
 
-        // The trousers' seat, and the shirt over it down to a loose hem.
-        k.add(turned([[0, HIP_Y - 0.10], [0.075, HIP_Y - 0.092], [0.128, HIP_Y - 0.05], [0.140, HIP_Y + 0.01], [0.128, HIP_Y + 0.05], [0, HIP_Y + 0.055]]),
-            INK.trousers, B.pelvis, at(0, 0, 0, 1, 1, 0.82));
-        k.add(turned([[0.142, HIP_Y + 0.012], [0.150, HIP_Y + 0.004], [0.152, HIP_Y + 0.02], [0.143, 0.90], [0.146, 1.00], [0.150, 1.09],
-            [0.136, 1.165], [0.098, 1.212], [0.052, 1.236], [0, 1.24]], 32),
+        // The trousers' seat, a belt, and the shirt tucked into it.
+        k.add(turned([[0, HIP_Y - 0.115], [0.080, HIP_Y - 0.105], [0.130, HIP_Y - 0.055], [0.147, HIP_Y + 0.01], [0.146, HIP_Y + 0.075], [0, HIP_Y + 0.08]]),
+            INK.trousers, B.pelvis, at(0, 0, 0, 1, 1, 0.76));
+        k.add(new THREE.CylinderBufferGeometry(0.149, 0.150, 0.034, 32), INK.belt, B.pelvis, at(0, HIP_Y + 0.066, 0, 1, 1, 0.76));
+        k.add(turned([[0.140, HIP_Y + 0.074], [0.149, HIP_Y + 0.082], [0.150, HIP_Y + 0.11], [0.146, 1.08], [0.158, 1.20], [0.172, 1.30],
+            [0.176, 1.37], [0.156, 1.42], [0.100, 1.460], [0.056, 1.486], [0, 1.49]], 36),
             INK.shirt, function (x, y) {
-                return y < BELLY_Y + 0.04 ? [B.pelvis, B.belly, ease((y - HIP_Y) / (BELLY_Y + 0.04 - HIP_Y))] :
+                return y < BELLY_Y + 0.04 ? [B.pelvis, B.belly, ease((y - HIP_Y - 0.06) / (BELLY_Y - 0.02 - HIP_Y))] :
                     [B.belly, B.chest, ease((y - BELLY_Y - 0.04) / (CHEST_Y + 0.05 - BELLY_Y - 0.04))];
-            }, at(0, 0, 0, 1, 1, 0.78));
+            }, at(0, 0, 0, 1, 1, 0.70));
         // The collar, and the shirt front with its two buttons.
-        k.add(new THREE.TorusBufferGeometry(0.062, 0.017, 10, 28), INK.trim, B.chest, at(0, 1.226, -0.004, 1, 0.92, 1, Math.PI / 2 + 0.12));
-        [1.165, 1.115].forEach(function (y) { k.add(ball(0.0085, 10, 8), INK.trim, B.chest, at(0, y, -0.1125 - (1.165 - y) * 0.09, 1, 1, 0.5)); });
+        k.add(new THREE.TorusBufferGeometry(0.060, 0.015, 10, 28), INK.trim, B.chest, at(0, 1.474, -0.004, 1, 0.92, 1, Math.PI / 2 + 0.14));
+        [1.40, 1.35].forEach(function (y) { k.add(ball(0.008, 10, 8), INK.trim, B.chest, at(0, y, -0.1165 - (1.40 - y) * 0.12, 1, 1, 0.5)); });
 
         SIDEs(function (n, s) {
             // Arms straight down from the shoulder; a sleeve over the top of each.
             var X = s * SHOULDER_X, el = SHOULDER_Y - UPPER, up = B[n + 'Upper'], fo = B[n + 'Fore'];
-            k.add(turned([[0, el - FORE - 0.02], [0.027, el - FORE - 0.008], [0.031, el - FORE + 0.03], [0.035, el - 0.08], [0.037, el], [0.040, el + 0.09], [0.040, SHOULDER_Y], [0, SHOULDER_Y + 0.04]], 18),
+            k.add(turned([[0, el - FORE - 0.02], [0.025, el - FORE - 0.010], [0.028, el - FORE + 0.03], [0.038, el - 0.075], [0.037, el], [0.043, el + 0.10], [0.046, SHOULDER_Y - 0.03], [0, SHOULDER_Y + 0.03]], 18),
                 INK.skin, bend(up, fo, el, 0.045), at(X, 0, 0));
-            k.add(turned([[0.049, SHOULDER_Y - 0.150], [0.058, SHOULDER_Y - 0.152], [0.060, SHOULDER_Y - 0.12], [0.059, SHOULDER_Y - 0.05], [0.056, SHOULDER_Y], [0.040, SHOULDER_Y + 0.036], [0, SHOULDER_Y + 0.052]], 22),
-                function (x, y) { return y < SHOULDER_Y - 0.128 ? INK.trim : INK.shirt; }, up, at(X, 0, 0));
+            k.add(turned([[0.050, SHOULDER_Y - 0.170], [0.059, SHOULDER_Y - 0.172], [0.061, SHOULDER_Y - 0.14], [0.063, SHOULDER_Y - 0.07], [0.061, SHOULDER_Y - 0.015], [0.044, SHOULDER_Y + 0.024], [0.020, SHOULDER_Y + 0.038], [0, SHOULDER_Y + 0.041]], 22),
+                function (x, y) { return y < SHOULDER_Y - 0.150 ? INK.trim : INK.shirt; }, up, at(X, 0, 0));
             // A round fist and a thumb; the grip runs along y through it.
-            var hy = el - FORE - 0.045, ink = n === 'lead' ? INK.glove : INK.skin;
+            var hy = el - FORE - PALM, ink = n === 'lead' ? INK.glove : INK.skin;
             k.add(ball(HAND, 22, 16), ink, B[n + 'Hand'], at(X, hy, 0, 1, 0.96, 1.05));
             k.add(ball(0.02, 14, 10), ink, B[n + 'Hand'], at(X - s * 0.026, hy - 0.030, -0.034, 0.9, 1.6, 0.9, 0.35));
             if (n === 'lead') k.add(new THREE.TorusBufferGeometry(0.036, 0.0085, 8, 20), INK.brim, fo, at(X, el - FORE + 0.004, 0, 1, 1, 1, Math.PI / 2));
 
             // Legs, a little wider at the cuff than the shin inside it.
             var hx = s * HIP_X, ax = s * ANKLE_X, th = B[n + 'Thigh'], sh = B[n + 'Shin'];
-            var leg = turned([[0, ANKLE_Y - 0.01], [0.050, ANKLE_Y - 0.008], [0.056, ANKLE_Y + 0.01], [0.054, 0.20], [0.057, KNEE_Y], [0.069, 0.62], [0.078, 0.74], [0.066, HIP_Y + 0.02], [0, HIP_Y + 0.05]], 22);
+            var leg = turned([[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.085, 0.80], [0.078, HIP_Y + 0.02], [0, HIP_Y + 0.05]], 22);
             var p = leg.attributes.position;
             for (var j = 0; j < p.count; j++) p.setX(j, p.getX(j) + mix(ax, hx, clamp((p.getY(j) - ANKLE_Y) / (HIP_Y - ANKLE_Y), 0, 1)));
             k.add(leg, INK.trousers, bend(th, sh, KNEE_Y, 0.06));
             // Shoes: a round toe on a bright sole, turned out a little.
             var ft = B[n + 'Foot'], out = -s * 0.22;
-            k.add(ball(0.062, 22, 14), INK.shoe, ft, at(ax + s * 0.010, 0.050, -0.048, 0.92, 0.70, 1.72, 0, out));
-            k.add(ball(0.050, 18, 12), INK.shoe, ft, at(ax, 0.062, 0.014, 1, 0.9, 1));
-            k.add(new THREE.CylinderBufferGeometry(0.062, 0.062, 0.022, 28), INK.sole, ft, at(ax + s * 0.009, 0.012, -0.046, 0.96, 1, 1.74, 0, out));
+            k.add(ball(0.054, 22, 14), INK.shoe, ft, at(ax + s * 0.012, 0.050, -0.058, 0.92, 0.76, 2.25, 0, out));
+            k.add(ball(0.046, 18, 12), INK.shoe, ft, at(ax, 0.060, 0.020, 1, 0.95, 1.1));
+            k.add(new THREE.CylinderBufferGeometry(0.054, 0.054, 0.022, 28), INK.sole, ft, at(ax + s * 0.011, 0.012, -0.054, 0.98, 1, 2.30, 0, out));
         });
 
         head(k);
@@ -157,9 +163,11 @@
     }
     function SIDEs(f) { f('lead', 1); f('trail', -1); }
 
-    /* The head: a ball a little wider than it is deep, and everything that is
-       stuck on it found by where its surface is. */
-    var HX = 1.02, HYS = 1.0, HZ = 0.97;
+    /* The head: an egg, and everything that is stuck on it found by where its
+       surface is. Every size on it is in head radii (`hr`), so the head is one
+       number, HEAD_R. */
+    var HX = 0.94, HYS = 1.08, HZ = 0.98;
+    function hr(x) { return x * HEAD_R; }
     // A point of the skull `yaw` round from the nose and `up` from its middle.
     function onHead(yaw, up, out) {
         var c = Math.cos(up), r = HEAD_R + (out || 0);
@@ -174,47 +182,47 @@
     /* The eyes are the bag's: a white back with a black rim and a loose black
        pupil. They bulge, and face well apart, so that one of them is always
        seen from behind the ball, where the camera stands. */
-    var EYE = { yaw: 0.56, up: -0.02, r: 0.068, pupil: 0.56, travel: 0.38, bulge: 0.17 };
+    var EYE = { yaw: 0.52, up: 0.0, r: hr(0.34), pupil: 0.54, travel: 0.40, bulge: 0.30 };
     function head(k) {
         k.add(ball(HEAD_R, 36, 28), INK.skin, B.head, at(0, HEAD_Y, 0, HX, HYS, HZ));
-        k.add(turned([[0.05, NECK_Y - 0.03], [0.047, NECK_Y + 0.02], [0.05, NECK_Y + 0.07]], 18, 3), INK.skin, B.head);
+        k.add(turned([[0.052, NECK_Y - 0.03], [0.049, NECK_Y + 0.02], [0.052, NECK_Y + 0.09]], 18, 3), INK.skin, B.head);
         // Hair: a cap of it round the back and the sides, clear of the face.
         var hair = ball(HEAD_R * 1.035, 36, 28), hp = hair.attributes.position;
         for (var i = 0; i < hp.count; i++) {
-            var x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), edge = z < -0.02 ? 1 : 0;
-            if (y < -0.075 || (edge && y < 0.10)) { var q = 0.90; hp.setXYZ(i, x * q, y * q, z * q); }
+            var x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i), edge = z < hr(-0.09) ? 1 : 0;
+            if (y < hr(-0.35) || (edge && y < hr(0.47))) { var q = 0.90; hp.setXYZ(i, x * q, y * q, z * q); }
         }
         hair.computeVertexNormals();
-        k.add(hair, INK.hair, B.head, at(0, HEAD_Y, 0.004, HX, HYS, HZ));
+        k.add(hair, INK.hair, B.head, at(0, HEAD_Y, hr(0.02), HX, HYS, HZ));
         [-1, 1].forEach(function (s) {
-            k.add(ball(0.038, 16, 12), INK.skin, B.head, at(s * (HEAD_R + 0.006) * HX, HEAD_Y - 0.03, 0.012, 0.55, 1.05, 0.85));
+            k.add(ball(hr(0.23), 16, 12), INK.skin, B.head, at(s * hr(1.05) * HX, HEAD_Y - hr(0.12), hr(0.06), 0.55, 1.1, 0.85));
             var yaw = s * EYE.yaw;
-            k.add(ball(EYE.r, 26, 16), INK.white, B.head, stuck(yaw, EYE.up, 0.002, 1, 1.08, EYE.bulge));
-            k.add(new THREE.TorusBufferGeometry(EYE.r, 0.0062, 8, 32), INK.black, B.head, stuck(yaw, EYE.up, 0.002, 1, 1.08));
-            var b = s > 0 ? B.eyeR : B.eyeL, d = 0.002 + EYE.r * EYE.bulge;
+            k.add(ball(EYE.r, 26, 16), INK.white, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08, EYE.bulge));
+            k.add(new THREE.TorusBufferGeometry(EYE.r, hr(0.03), 8, 32), INK.black, B.head, stuck(yaw, EYE.up, hr(0.01), 1, 1.08));
+            var b = s > 0 ? B.eyeR : B.eyeL, d = hr(0.01) + EYE.r * EYE.bulge;
             k.add(ball(EYE.r * EYE.pupil, 22, 10), INK.black, b, stuck(yaw, EYE.up, d, 1, 1, 0.12));
-            k.add(ball(EYE.r * 0.15, 10, 8), INK.white, b, stuck(yaw, EYE.up, d - 0.004, 1, 1, 1)
+            k.add(ball(EYE.r * 0.15, 10, 8), INK.white, b, stuck(yaw, EYE.up, d - hr(0.02), 1, 1, 1)
                 .multiply(new THREE.Matrix4().makeTranslation(-EYE.r * 0.18, EYE.r * 0.20, EYE.r * EYE.pupil * 0.10)));
             // Brows and cheeks.
-            k.add(ball(0.034, 16, 10), INK.hair, B.head, stuck(yaw * 0.98, EYE.up + 0.40, 0.004, 1, 0.26, 0.25).multiply(new THREE.Matrix4().makeRotationZ(s * 0.18)));
-            k.add(ball(0.030, 16, 10), INK.cheek, B.head, stuck(s * 0.62, -0.36, -0.004, 1, 0.75, 0.25));
+            k.add(ball(hr(0.18), 16, 10), INK.hair, B.head, stuck(yaw * 0.98, EYE.up + 0.43, hr(0.02), 1, 0.28, 0.25).multiply(new THREE.Matrix4().makeRotationZ(s * 0.18)));
+            k.add(ball(hr(0.14), 16, 10), INK.cheek, B.head, stuck(s * 0.62, -0.38, hr(-0.02), 1, 0.75, 0.25));
         });
-        k.add(ball(0.027, 16, 12), INK.skin, B.head, stuck(0, -0.13, 0.010, 1, 0.9, 1));
+        k.add(ball(hr(0.17), 16, 12), INK.nose, B.head, stuck(0, -0.16, hr(0.09), 1, 0.95, 1.1));
         // The smile: a bent tube laid on the face.
         var pts = [];
-        for (var j = -6; j <= 6; j++) pts.push(onHead(j / 6 * 0.36, -0.46 + 0.10 * (j / 6) * (j / 6), 0.001));
-        k.add(new THREE.TubeBufferGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0075, 8), INK.mouth, B.head);
+        for (var j = -6; j <= 6; j++) pts.push(onHead(j / 6 * 0.36, -0.55 + 0.13 * (j / 6) * (j / 6), hr(0.005)));
+        k.add(new THREE.TubeBufferGeometry(new THREE.CatmullRomCurve3(pts), 24, hr(0.036), 8), INK.mouth, B.head);
         cap(k);
     }
     // The cap: a dome, its band, a button, and a peak that bends down at the sides.
     function cap(k) {
-        var R = HEAD_R * 1.075, line = HEAD_Y + 0.118, i, j;
+        var R = HEAD_R * 1.075, line = HEAD_Y + hr(0.556) * HYS, i, j;
         k.add(new THREE.SphereBufferGeometry(R, 36, 14, 0, Math.PI * 2, 0, Math.PI * 0.325), INK.cap, B.head, at(0, HEAD_Y, 0, HX, HYS * 1.02, HZ));
-        k.add(ball(0.016, 12, 8), INK.brim, B.head, at(0, HEAD_Y + R * 1.02, 0, 1, 0.5, 1));
+        k.add(ball(hr(0.075), 12, 8), INK.brim, B.head, at(0, HEAD_Y + R * 1.02 * HYS, 0, 1, 0.5, 1));
         var r = R * Math.sin(Math.PI * 0.325), p = [], ix = [], nu = 20, nv = 5, top;
         for (var side = 0; side < 2; side++) for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
-            var u = i / nu * 2 - 1, v = j / nv, a = u * 1.0, reach = Math.pow(Math.max(0, 1 - u * u), 0.55) * 0.100 * v;
-            top = line - 0.004 - 0.022 * u * u * v + 0.006 * v - side * 0.009;
+            var u = i / nu * 2 - 1, v = j / nv, a = u * 1.0, reach = Math.pow(Math.max(0, 1 - u * u), 0.55) * hr(0.52) * v;
+            top = line - hr(0.02 + 0.104 * u * u * v - 0.028 * v + side * 0.042);
             p.push(Math.sin(a) * r * HX * (1 + 0.02 * v), top, -Math.cos(a) * r * HZ - reach);
         }
         var row = nu + 1, half = row * (nv + 1);
@@ -279,7 +287,39 @@
 
     // Each fist on the grip, and the wrist behind it, toward its own shoulder.
     var FIST = 0.046;                       // each hand's middle from the hold point
-    var WRIST = HAND * 0.86;
+    /* Arms at address hang from the shoulders, all but straight: "you dont have
+       crooked arms right while you take stance" (the owner). This is how much
+       of an arm's length is used. */
+    var STRAIGHT = 0.996;
+
+    /* The stance for one club: how far over the back is, how far the shoulders
+       tip (the trail hand is the lower on the grip, so its shoulder drops until
+       that arm is as straight as the other), and how far behind the hands the
+       hips are. `C0` is the middle of the shoulders from the hips. */
+    function stand(o, hipY) {
+        var putt = !!o.putt, grip = o.grip, arms = (UPPER + FORE) * STRAIGHT + PALM;
+        // Over from the hips until the arms hang down to the club, as far as a back goes.
+        var lean = Math.acos(clamp((grip.y + arms * 0.86 - hipY) / SPINE, 0.72, 0.86));
+        var qa = Q(X, -lean), qh = Q(X, -lean * 0.55), up = V(0, SHOULDER_Y - CHEST_Y, 0);
+        var low = V(0, BELLY_Y - HIP_Y, 0).applyQuaternion(qh).add(V(0, CHEST_Y - BELLY_Y, 0).applyQuaternion(qh.clone().slerp(qa, 0.5)));
+        // They tip square to the arms, so all of a tip is reach.
+        var out = Math.acos(clamp((hipY + up.clone().applyQuaternion(qa).add(low).y - grip.y) / arms, 0.5, 1));
+        var S = { lean: lean, tip: 0, over: V(0, -Math.sin(out), Math.cos(out)), C0: null, back: 0 }, a = 0, b = 0.5;
+        for (var i = 0; i < 9; i++) {
+            S.tip = (a + b) / 2;
+            var q = Q(S.over, S.tip).multiply(qa), far = [];
+            S.C0 = up.clone().applyQuaternion(q).add(low);
+            SIDEs(function (n, s) {
+                // This fist to its own shoulder: how far back an arm's length puts the hips.
+                var sh = V(s * SHOULDER_X, 0, 0).applyQuaternion(q).add(S.C0);
+                var x = sh.x - s * FIST * o.shaft.x - (putt ? 0 : 0.02), y = hipY + sh.y - grip.y - s * FIST * o.shaft.y;
+                far.push(s * FIST * o.shaft.z - sh.z + Math.sqrt(Math.max(0.0025, arms * arms - y * y - x * x)));
+            });
+            S.back = Math.min(far[0], far[1]);
+            if (far[0] > far[1]) a = S.tip; else b = S.tip;
+        }
+        return S;
+    }
 
     /* The whole person, for one moment of the swing.
 
@@ -296,22 +336,9 @@
         if (!X) { X = V(1, 0, 0); Y = V(0, 1, 0); Z = V(0, 0, 1); }
         var t = o.turn, u = Math.abs(t), back = t < 0, on = back ? 0 : u, putt = !!o.putt, grip = o.grip;
         var arm, wrist = 0, turn, hips, lean, rad = 1;
-        /* Over from the hips far enough that the hands reach the club, and as
-           far from it as the arms are long. */
-        var ground = clamp((o.lead + o.trail) / 2, -0.2, 0.2), hang = putt ? 0.36 : 0.33;
-        var hipY = HIP_Y - 0.035 + ground;
-        var lean0 = Math.acos(clamp((grip.y + hang - hipY) / SPINE, 0.70, 0.92));
-        // The middle of the shoulders at address, up the bent spine from the hips.
-        var qa = Q(X, -lean0), qh = Q(X, -lean0 * 0.55), C0 = V(0, BELLY_Y - HIP_Y, 0).applyQuaternion(qh)
-            .add(V(0, CHEST_Y - BELLY_Y, 0).applyQuaternion(qh.clone().slerp(qa, 0.5)))
-            .add(V(0, SHOULDER_Y - CHEST_Y, 0).applyQuaternion(qa));
-        var c0y = hipY + C0.y, out0 = 9;
-        var arms = (UPPER + FORE) * (putt ? 0.90 : 0.95) + WRIST;
-        SIDEs(function (n, s) {
-            var y = c0y - grip.y - s * FIST * o.shaft.y, z = s * FIST * o.shaft.z;
-            out0 = Math.min(out0, z + Math.sqrt(Math.max(0.0025, arms * arms - y * y - Math.pow(SHOULDER_X + 0.02, 2))));
-        });
-        var hipZ = grip.z + out0 - C0.z, footX = grip.x - (putt ? 0 : 0.02), footZ = hipZ - 0.06;
+        var ground = clamp((o.lead + o.trail) / 2, -0.2, 0.2), hipY = HIP_Y - 0.035 + ground;
+        var S = stand(o, hipY), lean0 = S.lean, C0 = S.C0;
+        var hipZ = grip.z + S.back, footX = grip.x - (putt ? 0 : 0.02), footZ = hipZ - 0.06;
         if (putt) {
             // A stroke: the shoulders rock and the wrists do nothing.
             arm = t * 0.62; turn = -t * 0.32; hips = -t * 0.04; lean = lean0;
@@ -319,15 +346,17 @@
             arm = t * (back ? ARM_BACK : ARM_ON);
             // The wrists set late going back and let go late coming through.
             wrist = u * ease(u * 1.35) * (back ? -WRIST_BACK : WRIST_ON);
-            turn = back ? u * TURN_BACK : -u * TURN_ON;
+            // The shoulders lead, so that the arms stay in front of the chest.
+            turn = Math.pow(Math.sin(u * Math.PI / 2), back ? 1 : 0.75) * (back ? TURN_BACK : -TURN_ON);
             hips = back ? u * HIPS_BACK : -u * HIPS_ON;
             lean = back ? lean0 : mix(lean0, 0.06, ease(u * u));
-            rad = back ? 1 - 0.10 * ease(u) : 1 - 0.20 * ease(u);
+            // Long arms through the ball, folded over the shoulder at the end.
+            rad = back ? 1 - 0.10 * ease(u) : 1 - 0.42 * ease((u - 0.35) / 0.65);
         }
         var breath = Math.sin(P.t * 1.9) * 0.004 * (1 - ease(u * 6));
 
         var hip = V(footX + (putt ? 0 : back ? -0.03 * u : 0.14 * ease(on)), hipY + (putt ? 0 : 0.018 * ease(on) - 0.012 * u), hipZ - (putt ? 0 : 0.07 * ease(on)));
-        var qChest = Q(X, -lean + breath).multiply(Q(Y, turn)), qHips = Q(X, -lean * 0.55).multiply(Q(Y, hips));
+        var qChest = Q(S.over, S.tip * (putt ? 1 : 1 - ease(u * 1.2))).multiply(Q(X, -lean + breath)).multiply(Q(Y, turn)), qHips = Q(X, -lean * 0.55).multiply(Q(Y, hips));
         var qBelly = qHips.clone().slerp(qChest, 0.5);
         var restHip = V(0, HIP_Y, 0), restBelly = V(0, BELLY_Y, 0), restChest = V(0, CHEST_Y, 0);
         setBone(P, 'pelvis', hip, qHips, restHip);
@@ -343,14 +372,14 @@
         var hang0 = grip.clone().sub(C0), plane = V(0, hang0.z, -hang0.y).normalize();
         var hold = hang0.clone().applyQuaternion(Q(plane, arm)).multiplyScalar(rad);
         hold.add(u ? onChest(0, SHOULDER_Y, 0).lerp(C0, 1 - ease(u * 5)) : C0);
-        // At the finish the big head is in the way of the hands.
-        if (!putt) hold.add(V(back ? -0.05 * ease(u) : 0.16 * ease(on), 0.02 * ease(on), back ? 0 : -0.05 * ease(on)));
+        // Round the head at either end, rather than through it.
+        if (!putt) hold.add(V(back ? -0.05 * ease(u) : 0.10 * ease(on), 0, back ? 0 : -0.03 * ease(on)));
         var qClub = Q(o.axis.clone().lerp(plane, putt ? 0 : ease(u * 2) * 0.85).normalize(), arm + wrist);
         var shaft = o.shaft.clone().applyQuaternion(qClub);
 
         function wristAt(n) {
             var fist = hold.clone().addScaledVector(shaft, SIDE[n] * FIST), sh = onChest(SIDE[n] * SHOULDER_X, SHOULDER_Y, 0);
-            return { fist: fist, sh: sh, wr: sh.clone().sub(fist).normalize().multiplyScalar(WRIST).add(fist) };
+            return { fist: fist, sh: sh, wr: sh.clone().sub(fist).normalize().multiplyScalar(PALM).add(fist) };
         }
         // Too far for an arm: the hands come in, and the club with them.
         if (u) for (var it = 0; it < 5; it++) SIDEs(function (n) {
@@ -359,7 +388,7 @@
         });
         out.pos.copy(hold); out.quat.copy(qClub);
 
-        P.stretch = 0;
+        P.stretch = 0; P.straight = 1;
         SIDEs(function (n, s) {
             var w = wristAt(n), down = V(0, -1, 0), fwd = V(0, 0, 1);
             // Elbows down and a little out; folded under the club at either end.
@@ -367,13 +396,14 @@
             if (!putt && (back ? n === 'trail' : n === 'lead')) pole.lerp(V(0, -1, back ? 0.1 : -0.1), u);
             var r = reachTo(w.sh, w.wr, UPPER, FORE, pole);
             P.stretch = Math.max(P.stretch, r.k);
+            P.straight = Math.min(P.straight, w.sh.distanceTo(w.wr) / (UPPER + FORE));
             var X0 = s * SHOULDER_X, rest = limb(down, fwd);
             setBone(P, n + 'Upper', w.sh, limb(r.mid.clone().sub(w.sh), r.side), V(X0, SHOULDER_Y, 0), rest, r.k);
             setBone(P, n + 'Fore', r.mid, limb(w.wr.clone().sub(r.mid), r.side), V(X0, SHOULDER_Y - UPPER, 0), rest, r.k);
             // Knuckles away from the body, the grip through the fist.
             var fz = w.fist.clone().sub(w.sh); fz.addScaledVector(shaft, -fz.dot(shaft)).normalize().negate();
             var qf = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(shaft.clone().cross(fz), shaft, fz));
-            setBone(P, n + 'Hand', w.fist, qf, V(X0, SHOULDER_Y - UPPER - FORE - 0.045, 0));
+            setBone(P, n + 'Hand', w.fist, qf, V(X0, SHOULDER_Y - UPPER - FORE - PALM, 0));
 
             // The trailing heel comes up as the weight goes across.
             var lift = !back && !putt && s < 0 ? ease(u) : 0;
@@ -390,13 +420,13 @@
 
         /* The head stays on the ball until it has gone, then follows it, and
            looks over at the camera now and then while it waits. */
-        var neck = onChest(0, NECK_Y, 0), eyes = neck.clone().add(V(0, 0.2, 0));
+        var neck = onChest(0, NECK_Y, 0), eyes = neck.clone().add(V(0, HEAD_Y - NECK_Y, 0));
         function toward(p, low, high) {
             var d = p.clone().sub(eyes).normalize();
             d.y = clamp(d.y, low, high);
             return d.normalize();
         }
-        var look = toward(V(0, 0, 0), -0.52, 0), far = toward(o.eye, -0.2, 0.35);
+        var look = toward(V(0, 0, 0), -0.74, 0), far = toward(o.eye, -0.2, 0.35);
         far.z = Math.min(far.z, -0.12);                                  // never round the back
         look.lerp(far, ease(o.gone || 0));
         if (o.glance) {
@@ -458,10 +488,10 @@
         /* Where a joint is now, from where it was modelled and its own bone:
            'Hand' the middle of the fist, 'Wrist' the forearm's end. */
         joint: function (P, side, name, out) {
-            var hand = name === 'Hand', y = SHOULDER_Y - UPPER - FORE - (hand ? 0.045 : 0);
+            var hand = name === 'Hand', y = SHOULDER_Y - UPPER - FORE - (hand ? PALM : 0);
             return (out || V(0, 0, 0)).set(SIDE[side] * SHOULDER_X, y, 0).applyMatrix4(P.bones[B[side + (hand ? 'Hand' : 'Fore')]].matrix);
         },
         // How far behind the hands the feet are, near enough to find the ground.
-        FEET: 0.55
+        FEET: 0.22
     };
 })(window.G3);
