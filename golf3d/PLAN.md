@@ -209,6 +209,8 @@ Swedish ones.
 | Vårdsbergs GK | Östergötland | the same, nine holes | hole lines split at the doglegs: joined | **2** |
 | Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern; asked for again 2026-12-22 | 23 greens, 57 tees, 30 bunkers, 9 fairways, no hole lines: traced | **2** |
 | Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | hole by hole | **2** |
+| Loftahammars GK | Småland | the owner's ask (2026-12-22) | outline only: traced | **2** |
+| Åtvidabergs GK (Villa Baro) | Östergötland | the owner's ask (2026-12-22) | outline and one pond: traced | **2** |
 | Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | nothing in OSM (59.2019, 17.4406): a hand trace off the photo | next batch |
 | Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | next batch |
 | Rättviks GK | Dalarna | by Lake Siljan, between Stockholm and Sveg | outline only: a hand trace | next batch |

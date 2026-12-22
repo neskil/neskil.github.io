@@ -204,7 +204,7 @@ text, and use no logos. Checked 2026-12-22 against the clubs' own sites
 (Tyresö, Vårdsberg, Landeryd, Falsterbo, Sönnertorp, Äppelgården), Svensk Golf
 2018-08-30 (Sveg), visitlinkoping.se (Vreta Kloster, Linköping),
 Wikipedia (Linköping), top100golfcourses.com (Vesterby, Båstad), bastad.com
-(Båstad), sustainable.golf (Omberg) and UDisc (Äppelgården's closing). Most of
+(Båstad), 1golf.eu (Loftahammar, Åtvidaberg), sustainable.golf (Omberg) and UDisc (Äppelgården's closing). Most of
 these were read through search results, because the cloud network blocks the
 sites. "Hosted the Nordea Masters" was struck from Landeryd: no list of the
 tournament's venues has it.
@@ -452,8 +452,10 @@ would show. The wire fence and the white stakes follow the field's edge and
 stop where the next thing is another field. The stalks are two one-sided faces:
 a double-sided one turns its normal behind and draws black.
 
-**A lake off the ground** (`openWest`, in the recipe; the game's x grows to the
-west, and only that side is built). The bake leaves the border unfaded there
+**A lake off the ground** (`openWest`, in the recipe, as the game's x grows to the
+west; or `openSouth`, Åtvidaberg's Bysjön, where z starts). Without it a lake at
+the ground's edge gets a grass bank between it and the land's own water, and
+its tiles show as steps. North and east are not built. The bake leaves the border unfaded there
 and lays the lake to the ground's edge; the game draws one sheet to the horizon
 in place of the tiles, and `render-land.js` sinks the country, the bank and the
 hills under it. It reflects the sky only: the baked surroundings drew one
@@ -1297,3 +1299,39 @@ Laser 26f036, photo 2024-08-27.
 - 2, 5 and 13 are the hard ones: narrow lanes and water (bot with hands, 5
   rounds: about two over each).
 - No rating was found: `handicap.js` has an estimate.
+
+## Loftahammars GK (quality 2)
+
+Nine holes among bare rock and pine by the coast north of Västervik (57.909,
+16.698), par 36. OSM has the property's outline and nothing in it, so all of it
+is `trace-kit/loftahammar/make-trace.py`, off the 2025-06-03 photo. Laser 20c005
+(2020-03-09).
+
+- Built against the card (tee 58, metres): 406/420, 357/360, 291/300, 492/495, 338/345, 146/145, 317/315, 146/145, 378/380.
+- The routing was settled with the drawings on Caddee. The green by the range,
+  beside 9's pond, is a practice green.
+- 6's big bunker is red in the photo; a course has one sand colour, so it is
+  drawn like the rest.
+- OSM's farmland is one way over the whole valley, holes and all, so the two
+  fields by 6 and 7 are in `FIELDS`. The crops are picks.
+- Not in: the solar panels behind 7's green, the bare rock, the 63 tees that
+  make the second time round a different nine.
+
+## Åtvidabergs golfbana, Villa Baro (quality 2)
+
+Park with big oaks round the old manor, down to Bysjön (58.195, 15.976), par 71.
+OSM has the outline and the pond at 4; the rest is
+`trace-kit/atvidaberg/make-trace.py`, off the 2025-07-01 photo. Laser 20c012
+(2020-02-03).
+
+- Built against the card (yellow, metres): 330/330, 444/445, 357/363, 138/143, 258/268, 315/311, 138/137, 293/293, 349/352, 297/296, 237/245, 463/457, 309/311, 288/279, 142/140, 343/338, 108/111, 454/457.
+- **18's tee is on the spit in the lake**, and 15 is over the bay. Bysjön is
+  open to the south (`openSouth`). OSM's outline of it is skipped for the
+  traced shore: both at once lay at two levels.
+- The mown lane and green between 10 and 14 belong to no hole on the card. The
+  lane is drawn, the green is not. The short course by 1's green is left out.
+- 15's green and the shore beside it were moved a few metres apart: the bank
+  between them was steeper than the collar holds.
+- The rating is Hole19's yellow (70.3 / 124); 1golf has a slope of 117.
+- Not in: the manor and the hotel as they look (OSM's roofs stand there), the
+  jetties.
