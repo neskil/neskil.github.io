@@ -792,6 +792,47 @@
         return { ratio: ratio, turns: turns, junk: ratio > J.RATIO || turns > J.TURNS };
     }
 
+    // The path with everything smaller than `tol` px taken out of it
+    // (Douglas–Peucker): the corners a drawing of the swipe would need.
+    function corners(pts, tol) {
+        var keep = [0], stack = [[0, pts.length - 1]];
+        while (stack.length) {
+            var s = stack.pop(), a = pts[s[0]], b = pts[s[1]], far = tol, at = -1;
+            var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+            for (var i = s[0] + 1; i < s[1]; i++) {
+                var px = pts[i][0] - a[0], py = pts[i][1] - a[1];
+                var u = l2 > 0 ? Math.max(0, Math.min(1, (px * dx + py * dy) / l2)) : 0;
+                var d = Math.sqrt((px - u * dx) * (px - u * dx) + (py - u * dy) * (py - u * dy));
+                if (d > far) { far = d; at = i; }
+            }
+            if (at < 0) keep.push(s[1]);
+            else stack.push([at, s[1]], [s[0], at]);     // the first half comes off first
+        }
+        return keep.map(function (k) { return pts[k]; });
+    }
+
+    /* How much of a loop or a kink the swipe had in it, 0 (none) to 1 (not a
+       swing): all its turning past the one turn a swing has, on SWIPE.KINK's
+       scale. Line and Path cannot see it — one reads the two ends of the
+       swipe up, the other the gesture's width — so a loop drawn on the way
+       down cost nothing. Doubling straight back up or down is not turning:
+       a pull checked and pulled on again is a second thought, not a loop
+       (`swipeMess` counts those). */
+    function swipeKink(pts, depth) {
+        var K = C.SWIPE.KINK, all = 0, bottom = false;
+        if (!pts || pts.length < 3) return 0;
+        var c = corners(pts, Math.max(K.WOBBLE_PX, K.WOBBLE * (depth || 0)));
+        function upright(x, y) { return Math.abs(x) < 0.35 * Math.abs(y); }
+        for (var i = 1; i < c.length - 1; i++) {
+            var ax = c[i][0] - c[i - 1][0], ay = c[i][1] - c[i - 1][1];
+            var bx = c[i + 1][0] - c[i][0], by = c[i + 1][1] - c[i][1];
+            if (ay * by < 0 && upright(ax, ay) && upright(bx, by)) { bottom = true; continue; }
+            all += Math.abs(Math.atan2(ax * by - ay * bx, ax * bx + ay * by));
+        }
+        var extra = all - (bottom ? 0 : Math.PI);
+        return Math.max(0, Math.min(1, (extra - K.FREE) / K.SPAN)) * (assist ? K.EASY : 1);
+    }
+
     /* Where the club meets the ball, off where the swing was started: `press`
        against the strike line `y0`, over `full`, a full swing's pull (all in
        px, down the screen). 'clean', 'topped' (started low), 'duff' (started
@@ -902,6 +943,12 @@
         var amp = tempo.amp || (1 + Math.max(0, -tempo.amount) * C.SWIPE.TIMING.AMP);
         var off = Math.max(-1, Math.min(1, (line + loop) * amp + tempo.amount * C.SWIPE.TIMING.LINE));
         curve = Math.max(-1.5, Math.min(1.5, (curve + lean) * amp));
+        var depth = g.low.y - g.y0 + Math.max(0, g.y0 - (g.press === undefined ? g.y0 : g.press));
+        var kink = swipeKink(g.pts, depth);
+        if (kink) {
+            off = Math.max(-1, Math.min(1, off * (1 + kink * C.SWIPE.KINK.AMP)));
+            curve = Math.max(-1.5, Math.min(1.5, curve * (1 + kink * C.SWIPE.KINK.AMP)));
+        }
         /* Timing is distance. Too slow loses some (more past a full swing,
            and more on a decelerated chip), too quick catches it thin; on a
            putt (and a rushed chip) a snatch runs long instead. Inside the
@@ -912,11 +959,11 @@
         var weight = 1 - Math.min(0.7, loss * mult * cost);
         if (putt && !assist) weight += Math.max(0, -tempo.amount) * (longGame ? C.SWIPE.LONG_PUTT.JAB : C.SWIPE.PUTT.JAB);
         else if (chip && longGame && !assist) weight += Math.max(0, -tempo.amount) * C.SWIPE.CHIP.JAB;
-        var gain = flightMode && line === 0 && !curve ? (tempo.gain || 0) : 0;
-        weight += gain;
+        var gain = flightMode && line === 0 && !curve && !kink ? (tempo.gain || 0) : 0;
+        weight = (weight + gain) * (1 - kink * C.SWIPE.KINK.LOSS);
         // A pull from above the line is that much longer without being a scribble.
-        var mess = swipeMess(g.pts, g.y0, g.low.y - g.y0 + Math.max(0, g.y0 - (g.press === undefined ? g.y0 : g.press)));
-        var junk = mess.junk ? swipeJunk(opt.rand) : putt ? null : contactJunk(opt.contact);
+        var mess = swipeMess(g.pts, g.y0, depth);
+        var junk = mess.junk || kink >= 1 ? swipeJunk(opt.rand) : putt ? null : contactJunk(opt.contact);
         // Started low, the ball is topped, whatever else was drawn or let go.
         if (!junk && !putt && opt.contact && opt.contact.kind === 'topped') {
             shape = { name: 'topped', off: 0, cook: 0 };
@@ -932,8 +979,8 @@
             spin: junk ? null : spin, straight: straight, gain: junk ? 0 : gain, loss: loss, amp: amp,
             curve: junk ? 0 : curve, lean: junk ? 0 : lean * amp, flight: flight,
             bow: bow, shape: junk ? null : shape, off: off, weight: weight, over: over, feel: opt.feel, deck: !!opt.deck, tolMult: tolMult,
-            mess: mess, junk: junk,
-            perfect: !junk && off === 0 && !curve && tempo.amount === 0 && (!shape || shape.cook === 0)
+            mess: mess, kink: kink, junk: junk,
+            perfect: !junk && !kink && off === 0 && !curve && tempo.amount === 0 && (!shape || shape.cook === 0)
         };
     }
 
@@ -992,12 +1039,17 @@
         if (read.junk) {
             out.push({ what: 'Swing', says: 'Not a swing. Ball ' +
                 (read.junk.kind === 'duff' ? 'duffed.' : 'shanked.'), tier: 'bad', score: 0 });
-            out.push({ what: 'Path', says: 'Too long and not straight.', tier: 'bad', score: 0 });
+            out.push({ what: 'Path', says: read.kink ? 'Loops and kinks. One pull, one swipe.' : 'Too long and not straight.', tier: 'bad', score: 0 });
             return out;
         }
         var deg = Math.round(Math.abs(read.angle) * 180 / Math.PI);
         var side = read.angle > 0 ? 'right' : 'left';
         var loop = read.loop || 0;
+        if (read.kink) {
+            out.push({ what: 'Swing', tier: read.kink < 0.4 ? 'meh' : 'bad', score: score(read.kink),
+                says: 'Kink in the swipe. Lost ' + Math.round(read.kink * C.SWIPE.KINK.LOSS * 100) + '%, any miss ×' +
+                    (1 + read.kink * C.SWIPE.KINK.AMP).toFixed(1) + '.' });
+        }
         if (loop) {
             // The loop is the bigger story: say it, and which way it sent it.
             var both = Math.max(-1, Math.min(1, read.line + loop));
@@ -1069,7 +1121,7 @@
             var pc = Math.round(power.frac * 100);
             var lost = Math.round((1 - (read.weight - (read.gain || 0))) * 100);
             var said = pc + '%.';
-            if (lost > 0) said += ' Lost ' + lost + '%' + (read.tempo && read.tempo.amount ? ' (tempo)' : '') + '.';
+            if (lost > 0) said += ' Lost ' + lost + '%' + (read.kink ? ' (kink)' : read.tempo && read.tempo.amount ? ' (tempo)' : '') + '.';
             else if (lost < 0) said += ' ' + (-lost) + '% too hard.';
             if (read.gain > 0.005) said += ' Speed +' + Math.round(read.gain * 100) + '%.';
             if (read.flush) said += ' Pure strike, +' + Math.round(read.flush * 100) + '%.';
@@ -1224,6 +1276,7 @@
         whiff: ['Whiff', 'Air shot', 'Fresh air'],
         duff:  ['Duffed', 'Chunked', 'Fat one', 'Dug in'],
         shank: ['Shanked', 'Shank!', 'Sideways?!'],
+        kink:  ['Messy', 'Loose', 'All over it'],
         slow:  ['Short', 'No snap', 'Came up short']
     };
 
@@ -1249,6 +1302,9 @@
         var t = g.read && g.read.tempo;
         var lost = g.read ? Math.max(0, 1 - (g.read.weight - (g.read.gain || 0))) * 2.5 : 0;
         var dirSev = Math.max(a, Math.abs(g.curve || 0) * 0.9);
+        // A kink is named before a side: it is why the shot went wrong.
+        var kink = (g.read && g.read.kink) || 0;
+        if (kink > 0.15 && kink * 1.5 > dirSev) return { word: wordFor(WORDS.kink, g), tier: kink < 0.4 ? 'off' : 'bad' };
         if (t && t.amount && lost > dirSev && lost >= 0.3) {
             return { word: wordFor(WORDS.slow, g), tier: lost < 0.7 ? 'off' : 'bad' };
         }
@@ -1324,6 +1380,7 @@
         spinBite: spinBite,
         swipeSpin: swipeSpin,
         swipeMult: swipeMult,
+        swipeKink: swipeKink,
         SHAPES: SHAPES,
         trickLeg: trickLeg,
         trickPath: trickPath,

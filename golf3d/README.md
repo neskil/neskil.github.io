@@ -651,6 +651,16 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
     was heading — a thumb finishing across the line to the left pulls it
     left. A shape drawn on purpose has its own bow taken off the width
     first, so a draw is not charged twice. The card says "Too wide a loop".
+
+    Neither sees a loop or a kink drawn *on the way*: the line reads two
+    points and the width one number, so a swipe that looped, doubled back and
+    came up straight was a green line, 99% and "Fade" (the owner: "How is that
+    not a bad shot?"). `swipeKink` (`SWIPE.KINK`) takes the thumb's shake out
+    of the path and adds up what turning is left past a swing's one turn. An
+    oval, a bow and a gentle S stay inside `FREE`. Past it the shot loses
+    distance, any miss grows, and at the top of the scale it is a duff or a
+    shank like any scribble, which is also what sets off the golfer's bad-shot
+    reaction. The card opens with a *Swing* row saying so.
   - **Timing** (off / tempo / even / snap, `swipeTimes`, `swipeTempoFlight`,
     `swipeTempo`). **Tempo is the default** (v1.333.0, reworked v1.336.0 on
     the owner's word: "speed should not affect right and left … it's a
