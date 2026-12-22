@@ -2010,6 +2010,43 @@ body.demo .stage .replay-tag { display: none; }
 .pin-tag-wind[hidden] { display: none; }
 .pin-tag-wind i { font-style: normal; color: var(--accent); transform: rotate(var(--wind-turn, 0deg)); }
 .pin-tag-wind b { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Finding the flag (game.js): the same tag in solid brass and a size up,
+   breathing, with a matte button beside it that turns the aim. */
+#pin-tag.finding { background: var(--accent); border-color: var(--accent); color: var(--bg-1);
+    font-size: 0.9rem; padding: 0.22rem 0.6rem; gap: 0.3rem; }
+#pin-tag.finding .pin-tag-flag { display: inline; }
+#pin-tag.finding .pin-tag-dist, #pin-tag.finding .pin-tag-rise, #pin-tag.finding .pin-tag-wind,
+#pin-tag.finding .pin-tag-wind i { color: var(--bg-1); opacity: 1; }
+#pin-tag.finding .pin-tag-rise, #pin-tag.finding .pin-tag-wind { font-size: 0.78rem; }
+#pin-tag.finding .pin-tag-wind { border-left-color: var(--bg-1); }
+#pin-tag.finding::after { bottom: -7px; margin-left: -6px; border-width: 7px 6px 0; transform-origin: 50% -8px; }
+/* At the side of the screen its point is on the side, not under it. */
+#pin-tag.to-left::after, #pin-tag.to-right::after { bottom: auto; top: 50%; margin: -7px 0 0;
+    border-width: 7px 0; transform: none; border-color: transparent; }
+#pin-tag.to-left::after { left: -8px; border-right: 9px solid var(--accent); }
+#pin-tag.to-right::after { left: auto; right: -8px; border-left: 9px solid var(--accent); }
+#pin-tag.finding { animation: pin-tag-find 1.5s ease-in-out infinite; }
+@keyframes pin-tag-find { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+@media (prefers-reduced-motion: reduce) { #pin-tag.finding { animation: none; } }
+.find-flag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    background: var(--ov-bg-open);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.find-flag[hidden] { display: none; }
+body.picker-open .find-flag, body.demo .find-flag { display: none; }
 /* …and, once the green is near enough for the line to be longer than the
    tag's point, a thread from the tag down to the hole with a ring on it. */
 .pin-lead {
