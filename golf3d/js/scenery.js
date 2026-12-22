@@ -729,14 +729,33 @@
             t.box(q[0] + dx * k, w.y - 0.1, q[1] + dz * k, 0.05, 0.1 + q[4] * Math.min(1, 0.4 + Math.min(k, 1 - k) * 5), L / n * 0.94, Math.atan2(dx, dz), PLANK[Math.floor(hash(q[0] + i, q[1]) * 4)]);
         }
     }
-    function edging(t, wood, lobes, share, hole, lineDist, y) {
-        var rnd = seeded(Math.round(lobes[0][0] * 17 + lobes[0][1] * 5)), wall = share >= 1, made = 0;
-        lobes.forEach(function (l) {
-            var n = Math.max(6, Math.ceil(l[2] * 6.283 / 0.16));
+    // The points on the outside of a pond's lobes, by lobe: the same on every
+    // hole of the club, and most of what the edging cost to lay again.
+    var outlines = new WeakMap();
+    function outline(lobes) {
+        var out = outlines.get(lobes);
+        if (out) return out;
+        out = lobes.map(function (l) {
+            var n = Math.max(6, Math.ceil(l[2] * 6.283 / 0.16)), on = [];
             for (var k = 0; k < n; k++) {
+                var a = k / n * 6.283, x = l[0] + Math.sin(a) * l[2], z = l[1] + Math.cos(a) * l[2];
+                if (!lobes.some(function (o) { return o !== l && Math.hypot(o[0] - x, o[1] - z) < o[2] - 0.01; })) on.push(k);
+            }
+            return on;
+        });
+        outlines.set(lobes, out);
+        return out;
+    }
+    function edging(t, wood, lobes, share, hole, lineDist, y) {
+        // None of it in reach of this hole: a quick no for most ponds.
+        if (!lobes.some(function (l) { return lineDist(l[0], l[1]) <= NEAR.tee + l[2]; })) return;
+        var rnd = seeded(Math.round(lobes[0][0] * 17 + lobes[0][1] * 5)), wall = share >= 1, made = 0, rim = outline(lobes);
+        lobes.forEach(function (l, li) {
+            var n = Math.max(6, Math.ceil(l[2] * 6.283 / 0.16));
+            for (var ri = 0; ri < rim[li].length; ri++) {
+                var k = rim[li][ri];
                 var a = k / n * 6.283, ux = Math.sin(a), uz = Math.cos(a), x = l[0] + ux * l[2], z = l[1] + uz * l[2];
                 if (made > 700 || lineDist(x, z) > NEAR.tee) continue;
-                if (lobes.some(function (o) { return o !== l && Math.hypot(o[0] - x, o[1] - z) < o[2] - 0.01; })) continue;
                 if (!wall && smooth(x * 0.45, z * 0.45) > 0.25 + share * 0.6) continue;
                 var w = P.waterAt(hole, x - ux * 0.12, z - uz * 0.12);
                 if (!w) continue;

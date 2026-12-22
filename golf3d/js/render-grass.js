@@ -1280,6 +1280,8 @@
                 shape.userData._shellCache = { growth: growth, grown: grown, rooted: rooted };
             }
         }
+        // For flushPadBatch: which of this ground a far lawn covers.
+        if (shape) shape.userData.growth = growth || true;
         var tile = TX.SHELL_SCALE[cutKind] * (DW.grassStyle.tile ? DW.grassStyle.tile[cutKind] : 1);
         var sway = SHELL_SWAY[cutKind];
         // A phase per pad, off its own corner, so the ripple crosses the hole

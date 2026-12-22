@@ -1899,7 +1899,7 @@
 
     function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
-        var cx = camPos.x, cz = camPos.z;
+        var cx = camPos.x, cy = camPos.y, cz = camPos.z;
         var want = DW.shellCountFor();
         var prof = lodProfile();
         farKeep = [0.25, 0.5, 1][prof.tier];
@@ -1971,9 +1971,11 @@
         //    top performance tiers and during non-Low flyovers (sNear = 1e6),
         //    stepping down only on Medium/Low well past TURF_LOD.far so cell
         //    boundaries never show as pale rectangular seams.
-        var sh = R.shells, i;
+        var sh = R.shells, i, map = (R.lift || 0) > 0.3, solid = solidFrom(cam);
+        // Looking down from higher than that, all of it is a mat.
+        if (map && solid < 1e5 && cy - R.ball.position.y > solid / 1.5) solid = -1e6;
         if (sh && sh.length > 24 && want > 0) {
-            var top = want - 1, sNear = Math.min(prof.sNear, solidFrom(cam));
+            var top = want - 1, sNear = Math.min(prof.sNear, solid);
             for (i = 0; i < sh.length; i++) {
                 var s = sh[i];
                 // A tour hole's strips and ghosts are put away while its live
@@ -1984,11 +1986,28 @@
                 if (DW.keptOff(s.mesh)) { s.mesh.visible = false; continue; }
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
                 if (s.layer >= want) { s.mesh.visible = false; continue; }
-                if (over) { s.mesh.visible = s.layer === top; continue; }
-                if (sNear >= 1e5) { s.mesh.visible = true; continue; }
                 var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
+                // The map wants the tips alone, but zoomed in on a sharp
+                // screen they are not a mat yet, and the soil showed pale
+                // between them in bands (v1.482.0).
+                if (over) { s.mesh.visible = s.layer === top || sd < solid; continue; }
+                if (sNear >= 1e5) { s.mesh.visible = true; continue; }
                 s.mesh.visible = sd < sNear ? true : (s.layer === top);
             }
+        }
+
+        /* …and the ground under a mat that solid is not drawn at all, bar what
+           grows nothing. From overhead it was also what shimmered: the grass
+           stands a few thousandths of a unit over it, less than the depth
+           buffer can tell apart up there, and the two came through each other
+           as pale flakes (the owner's iPad, 2026-12-22). Where a sharper
+           screen still sees between the blades from the map, the ground is
+           pushed back instead (`polygonOffset`). */
+        var gr = R.grounds || [], back = map && solid > 0;
+        for (i = 0; i < gr.length; i++) {
+            var gd = gr[i], gm = gd.mesh.material;
+            gd.mesh.geometry.setDrawRange(0, Math.hypot(gd.x - cx, gd.z - cz) - gd.r > solid ? gd.bare : Infinity);
+            if (gm.polygonOffset !== back) { gm.polygonOffset = back; gm.polygonOffsetFactor = 1; gm.polygonOffsetUnits = 12; }
         }
 
         // 4. Spatial chunk frustum culling (estate decor).
