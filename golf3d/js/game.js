@@ -2834,7 +2834,7 @@
         var tol = SW.swipeTol(read.over, read.feel, read.putt, read.tolMult, read.longGame, read.chip), half = Math.tan(tol) * tall;
         $('sc2-cone').setAttribute('points', [X(sw.low.x), pad + tall, mid - half, pad, mid + half, pad].join(' '));
         attrs('sc2-ideal', { x1: X(sw.low.x), y1: pad + tall, x2: mid, y2: pad });
-        $('sc2-svg').setAttribute('class', 'sc2-svg ' + (read.perfect ? 'good' : !read.junk && Math.abs(read.off) < 0.5 ? 'meh' : 'bad'));
+        $('sc2-svg').setAttribute('class', 'sc2-svg ' + (read.perfect ? 'good' : !read.junk && !(read.kink >= 0.4) && Math.abs(read.off) < 0.5 ? 'meh' : 'bad'));
     }
 
     /* What starting a swing at height `y` does to it (swing.js
@@ -3073,6 +3073,7 @@
         var n = { start: 0, junk: 0, loop: 0, rushed: 0, lazy: 0, left: 0, right: 0 };
         reads.forEach(function (r) {
             if (r.junk) { n[r.junk.contact ? 'start' : 'junk']++; return; }
+            if (r.kink) { n.junk++; return; }
             if (r.loop || r.curve) n.loop++;
             if (r.tempo && r.tempo.said === 'rushed' && r.tempo.amount) n.rushed++;
             if (r.tempo && r.tempo.said === 'lazy' && r.tempo.amount) n.lazy++;

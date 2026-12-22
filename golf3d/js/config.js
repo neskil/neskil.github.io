@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.455.1';
+G3.VERSION = '1.455.3';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -465,6 +465,18 @@ G3.CONFIG = {
             DUFF: 0.5, DUFF_POWER: [0.12, 0.25], DUFF_YAW: 6 * Math.PI / 180,
             SHANK_POWER: [0.15, 0.3], SHANK_YAW: [35 * Math.PI / 180, 65 * Math.PI / 180], SHANK_RIGHT: 0.75
         },
+        /* A loop or a kink in an otherwise swing-sized swipe (swing.js
+           `swipeKink`; the owner, on one that looped, doubled back and still
+           read "Fade", line green, 99%: "How is that not a bad shot?"). The
+           path is first straightened to within WOBBLE of its depth (WOBBLE_PX
+           at least), so a thumb's shake is not in it, then every turn is
+           added up. Up to FREE more than the one turn a swing has costs
+           nothing: a round pull or a bowed shape stays under it. Over SPAN
+           past that it takes up to LOSS of the shot and multiplies any miss
+           by up to 1 + AMP, and at the end of SPAN it was no swing at all
+           (`swipeJunk`). EASY is the share of it Easy strike counts. */
+        KINK: { WOBBLE: 0.08, WOBBLE_PX: 14, FREE: 150 * Math.PI / 180, SPAN: 170 * Math.PI / 180,
+                LOSS: 0.45, AMP: 0.8, EASY: 0.5 },
         TURN_PX: 14,
         /* Where the swing starts, against the strike line, as a share of a
            full swing's pull (swing.js `swipeContact`; the owner: "if you
