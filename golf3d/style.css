@@ -1299,7 +1299,7 @@ html.page-full body {
    phone's row, so it is label then figure, the figure in the sand's own
    colour when the sand has taken some of it. */
 /* Off the row rather than in it: on a phone the row is full, and a fifth
-   pill squeezed the club's name off it. It hangs under the club, on the
+   pill squeezed the club's name off it. It hangs under the row, on the
    right, across from the pin tag on the left. */
 .lie-chip {
     position: absolute; right: 0; top: calc(100% + 0.3rem);
@@ -1312,19 +1312,19 @@ html.page-full body {
 .lie-chip.cut .lie-stat:first-of-type b { color: var(--over); }
 .lie-chip[hidden] { display: none; }
 
-/* Reset aim (game.js "reset aim") sits beside the club, on the row the club
-   already takes; a phone's row is full, so there it hangs under it on the
+/* Reset aim (game.js "reset aim") sits beside the Camera | Map switch, on the
+   row the switch already takes; a phone's row is full, so there it hangs under it on the
    left, across from the lie chip. Lit while the player is looking for the flag. */
 .aim-reset { min-height: 38px; gap: 0.35rem; color: var(--ink); font-weight: 700; white-space: nowrap; }
 .aim-reset .ico { color: var(--accent); }
-/* Sideways the club beside it is shorter: no nudge as this comes and goes. */
+/* Sideways the switch beside it is shorter: no nudge as this comes and goes. */
 @media (max-height: 520px) and (min-width: 641px) { .aim-reset { margin: -4px 0; } }
 .aim-reset[hidden] { display: none; }
 .aim-reset.lit { background: var(--accent); border-color: var(--accent); color: var(--bg-1); }
 .aim-reset.lit .ico { color: var(--bg-1); }
 @media (max-width: 640px) {
     body.compact-ui .ctl-head > .aim-reset { position: absolute; left: 0; top: calc(100% + 0.35rem); padding: 0 0.7rem; }
-    body.compact-ui .viewctl:not(.collapsed) .ctl-head > .aim-reset { position: static; grid-column: 1 / -1; justify-self: start; }
+    body.compact-ui .viewctl:not(.collapsed) .ctl-head > .aim-reset { position: static; order: 1; grid-column: 1 / -1; justify-self: start; }
 }
 
 /* The game picked the club, not the player (game.js `cueSwap`): one ring
@@ -4885,7 +4885,7 @@ body.compact-ui .picker { padding-top: 52px; }
        changing value get a little more than the two that never change. */
     body.compact-ui .ctl-head {
         display: grid;
-        grid-template-columns: minmax(0, 1.95fr) minmax(0, 0.5fr) minmax(0, 0.95fr) minmax(0, 1.15fr);
+        grid-template-columns: minmax(0, 0.95fr) minmax(0, 0.5fr) minmax(0, 1.15fr) minmax(0, 1.95fr);
         gap: 0.35rem;
         margin-bottom: 0.35rem;
     }
@@ -4913,10 +4913,10 @@ body.compact-ui .picker { padding-top: 52px; }
     body.compact-ui .fs-prompt,
     body.compact-ui .hole-card,
     body.compact-ui .school,
-    body.compact-ui .lm,
+    body.compact-ui .lm { top: 138px; }
     body.compact-ui .stage.view-collapsed .hole-card,
     body.compact-ui .stage.view-collapsed .school,
-    body.compact-ui .stage.view-collapsed .lm,
+    body.compact-ui .stage.view-collapsed .lm { top: 104px; }
     body.compact-ui .picker { padding-top: 58px; }
 }
 @media (max-width: 399px) {

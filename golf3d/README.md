@@ -5157,9 +5157,12 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   you are. It replaced a Map pill that opened a plan and a seat pill that
   cycled Follow, Side on, Overview. Side on is left on mini golf only, where
   the camera half pressed again goes to it and says so.
-- **The row is ordered by rising frequency, left to right**, so the club — the
-  one pill a round presses on nearly every shot — is hard against the right-hand
-  edge, which is the easiest thing on the row to hit with a thumb.
+- **The row is ordered by rising frequency, left to right** (the owner,
+  2026-12-22: "What do you use most? Should be on right"): the view reading,
+  the slope lines, the club, and Camera | Map hard against the right-hand edge,
+  the easiest thing on the row to hit with a thumb. The club held that end until
+  the map could be aimed on. The switch is now the pill a shot asks for, while
+  the club is picked for you and the bag in the corner opens the picker as well.
 - **Compact chrome** is on wherever the immersive layout is — a narrow window, a
   touch screen, or fullscreen on anything — and `game.js` decides it in one
   place (`syncCompact`) so the bar's two modes cannot disagree with the

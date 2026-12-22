@@ -438,36 +438,41 @@
                      is a pill; open, it is the row it always was, a size down.
                      On a phone it starts folded, because a phone is where the
                      course has the least room to spare. -->
-                <!-- One line of pills above the row: what is in your hand,
-                     then where you are standing. The club used to be readable
+                <!-- One line of pills above the row: where you are standing,
+                     then what is in your hand. The club used to be readable
                      only off the modelled bag in the corner — which says it,
                      but not at a glance and not at all once the bag is behind
                      the meter. It is a button, and it opens the picker, so the
                      thing that names the club is also the thing that changes
                      it. -->
                 <div class="ctl-head">
-                    <div class="view-seg" role="group" aria-label="Camera or map">
-                        <button type="button" class="on" id="btn-view" aria-pressed="true"
-                                title="The camera behind the ball (V)"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span id="view-word">Camera</span></button>
-                        <button type="button" id="btn-map-quick" aria-pressed="false"
-                                title="The whole hole from above: tap it to aim (N)"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></button>
-                    </div>
-                    <button type="button" class="pill pill-sm grid-pill on" id="btn-grid"
-                            title="Show or hide green slope lines (G)" aria-label="Green slope lines"
-                            aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg><span class="grid-word">Slope</span></button>
+                    <!-- Least pressed first, most pressed last, so what a
+                         round uses most is by the thumb on the right (the owner,
+                         2026-12-22: "What do you use most? Should be on right").
+                         The switch outranks the club: the game picks a club for
+                         you and the bag opens the picker too. -->
                     <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
                             aria-expanded="true" aria-controls="view-row"
                             title="Show or hide the view controls"><span class="view-word">View </span><b id="view-val">Straight</b><span class="ctl-caret" aria-hidden="true">▾</span></button>
-                    <!-- Only once the aim is off the line the game picked
-                         (game.js "reset aim"). -->
-                    <button type="button" class="pill pill-sm aim-reset" id="aim-reset" hidden
-                            title="Turn the aim back to where the game put it"><svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg><span>Reset aim</span></button>
+                    <button type="button" class="pill pill-sm grid-pill on" id="btn-grid"
+                            title="Show or hide green slope lines (G)" aria-label="Green slope lines"
+                            aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg><span class="grid-word">Slope</span></button>
                     <button type="button" class="pill pill-lg club-chip" id="club-chip"
                             title="The club in hand — press to pick another (B)">
                         <i class="club-dot" id="club-dot" aria-hidden="true"></i>
                         <b id="club-name">Driver</b>
                         <span class="club-loft" id="club-loft">6°</span>
                     </button>
+                    <!-- Only once the aim is off the line the game picked
+                         (game.js "reset aim"). -->
+                    <button type="button" class="pill pill-sm aim-reset" id="aim-reset" hidden
+                            title="Turn the aim back to where the game put it"><svg class="ico" aria-hidden="true"><use href="#i-restart"/></svg><span>Reset aim</span></button>
+                    <div class="view-seg" role="group" aria-label="Camera or map">
+                        <button type="button" class="on" id="btn-view" aria-pressed="true"
+                                title="The camera behind the ball (V)"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span id="view-word">Camera</span></button>
+                        <button type="button" id="btn-map-quick" aria-pressed="false"
+                                title="The whole hole from above: tap it to aim (N)"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></button>
+                    </div>
                     <!-- What the lie leaves the strike, read like a launch
                          monitor: power and backspin as a share of the club's
                          own. Only while the ball sits in a bunker, the rough or on a beach
