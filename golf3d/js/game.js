@@ -194,6 +194,8 @@
         var course = G3.courseById(courseId), ask = ++roundAsk;
         if (!G3.clubReady(course)) { fetchClub(course, courseId, startAt, ask); return; }
         var at = Math.max(0, Math.min(course.holes.length - 1, startAt || 0));
+        // A real round gets a sky of its own (weather.js → roll).
+        if (G3.weather) G3.weather.roll(course.id, course.theme, !!state && state.course === course && !state.scores.length);
         var defaultClubId = course.isRange ? 'driver' : (state && state.club ? state.club.id : C.DEFAULT_CLUB);
         state = {
             course: course,

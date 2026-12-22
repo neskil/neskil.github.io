@@ -4167,7 +4167,7 @@
         var pos = theme.sunPos;
         // A low sun is a long shadow: pull the height down and push the reach
         // out, keeping the bearing the hole was designed around.
-        var lift = weather.low ? 0.30 : 1;
+        var lift = weather.low ? weather.lift || 0.30 : 1;
         var reach = weather.low ? 1.9 : 1;
         var sun = new THREE.DirectionalLight(sunColour, 0.95 * weather.sun);
         sun.position.set(cx + pos[0] * reach, Math.max(2.5, pos[1] * lift), cz + pos[2] * reach);

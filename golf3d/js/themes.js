@@ -1005,7 +1005,7 @@
     // to the hedges, with the Hallandsås ridge behind.
     G3.THEMES.skane = from('nordic', {
         sky: [0x6aa2d6, 0xe2ecee], fog: 0xe2ecee,
-        grass: ['#73b04f', '#65a144'], rough: '#5f8a3e',
+        grass: ['#76a54b', '#699840'], rough: '#5a7c42',
         leaf: [0x3f6b31, 0x51803a, 0x679146],
         floor: '#5f8a40', side: '#7d6a48',
         ridge: { colour: '#4c7040', cap: '#7f9c62', peak: 13, rough: 0.35 },
@@ -1049,7 +1049,7 @@
     G3.THEMES.ostgota = from('nordic', {
         fullCrown: true,
         sky: [0x5f9bd6, 0xdfeaf0], fog: 0xdfeaf0,
-        grass: ['#6fa84c', '#619a42'], rough: '#6f8442',
+        grass: ['#76a24a', '#6a9540'], rough: '#5a7546',
         leaf: [0x365f30, 0x477338, 0x5c8743],
         floor: '#567a3c', side: '#7d7050',
         ridge: { colour: '#466a42', cap: '#7f9668', peak: 8, rough: 0.4 },
@@ -1071,7 +1071,7 @@
     G3.THEMES.bjare = from('nordic', {
         air: 1.5,
         sky: [0x6797c6, 0xe6e9e4], fog: 0xe6e9e4,
-        grass: ['#86ab57', '#799e4c'], rough: '#7d8248',
+        grass: ['#82a552', '#759847'], rough: '#687a4a',
         leaf: [0x4f7038, 0x648344, 0x7b9450],
         floor: '#7c8648', side: '#8a7a55',
         ridge: { colour: '#6d7f4a', cap: '#a09c68', peak: 7, rough: 0.4 },

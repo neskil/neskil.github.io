@@ -7791,6 +7791,15 @@ top of the deal — **hole one always gets a sky you can see it in**, because it
 is what is behind the course picker on a first visit and opening a round in the
 rain is a poor advertisement.
 
+**The real courses roll theirs** (v1.473.0). Each round on one gets one sky for
+all its holes (`weather.js → roll`, odds in `REAL_ODDS`), never the one just
+played. The back nine after the front, or a restart before a hole is done, keeps
+it, and the built ground with it. They also wear a calmer grade (`REAL_LOOK`):
+the ordinary contrast and saturation crush the blue out of real grass, which
+turned it acid at noon and brown in the golden hour. Look at a real course under
+`golden` as well as `clear` before calling its colours done. Wind and play are
+the same under every sky (`G3.windOf`).
+
 `?weather=rain` fixes it for a whole round, and `W` cycles through what the
 current course can plausibly do. Changing it rebuilds the hole rather than
 tweening, because half of the weather is uniforms and would tween beautifully

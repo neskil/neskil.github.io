@@ -16,7 +16,9 @@
    same thing whatever the sky was doing. `physics.js` has never heard of this
    file and never will.
 
-   **The weather is chosen, not rolled.** It comes out of a hash of the course
+   **The weather is chosen, not rolled**, except on the real courses, where
+   each round gets a sky of its own (`roll`; the owner, 2026-12-22: "perhaps
+   the weather should be random and not always this variant"). Elsewhere it comes out of a hash of the course
    id and the hole number, so hole 4 at Windmill Works is misty for everybody
    and misty again tomorrow — a hole you remember is a hole with a sky you
    remember. `?weather=rain` overrides it for the whole round, and `W` cycles
@@ -143,6 +145,45 @@
         }
     };
 
+    /* The same skies over a real course (Home Turf). The grades above were
+       made on felt and painted rails, and they push: their contrast and
+       saturation take the last blue out of a green that has little of it, so
+       real grass came out acid at noon and brown in the golden hour (the
+       owner, 2026-12-22: "The colors are a bit off"). Here the grade steps
+       back, and an evening is a low, honey-coloured sun rather than an
+       orange filter. `lift` is how high that low sun stands (render.js →
+       lights): long shadows, but not a whole fairway in the dark. Built once
+       each, because the renderer keeps a club's ground while the weather is
+       the same object. */
+    var REAL_LOOK = {
+        clear: { grade: { contrast: 1.0, saturation: 1.10, tint: [1.01, 1.00, 0.985], vignette: 0.22 } },
+        fair: { grade: { contrast: 1.0, saturation: 1.07, vignette: 0.24 } },
+        overcast: { sun: 0.42, fog: 0.95, grade: { contrast: 1.0, saturation: 1.0, tint: [0.985, 0.995, 1.02], vignette: 0.26 } },
+        drizzle: { fog: 0.85, haze: 0, grade: { contrast: 1.0, saturation: 0.98, tint: [0.98, 0.995, 1.03], vignette: 0.30 } },
+        // No banks of mist (haze 0): they are flat sheets, and rolling ground
+        // cut them off in hard-edged ovals. The air alone does it.
+        mist: { label: 'Morning mist', haze: 0, fog: 0.55, sun: 0.75, warm: '#ffe9c8', tintAmt: 0.42, low: 1, lift: 0.55,
+            grade: { contrast: 1.0, exposure: 0.76, saturation: 1.02, tint: [1.02, 1.00, 0.98], vignette: 0.22 } },
+        golden: { label: 'Evening sun', warm: '#ffd9ac', tintSky: '#ffc48a', tintAmt: 0.30, sun: 1.22, amb: 1.18, lift: 0.46,
+            grade: { exposure: 0.78, contrast: 1.0, saturation: 1.08, tint: [1.05, 1.00, 0.945], vignette: 0.26, rays: 0.24, bloom: 0.34,
+                lift: [0.004, 0.003, 0.003] } }
+    };
+    var realKind = {};
+    function forReal(kind) {
+        var own = REAL_LOOK[kind.id];
+        if (!own) return kind;
+        if (!realKind[kind.id]) {
+            var k = realKind[kind.id] = Object.assign({}, kind, own);
+            k.grade = Object.assign({}, kind.grade, own.grade);
+        }
+        return realKind[kind.id];
+    }
+
+    /* And how often each comes up there. A real round has one sky for all of
+       it, rolled at the first tee (`roll`): mostly fine, now and then grey, a
+       misty morning, an evening or a shower. */
+    var REAL_ODDS = { clear: 3, fair: 3, overcast: 2, golden: 1.5, mist: 1, drizzle: 1 };
+
     /* What each course can plausibly do. A quarry does not get sea mist and the
        works, which is already after dark, does not get a golden hour. */
     var BY_THEME = {
@@ -243,6 +284,8 @@
     var W = {
         now: KINDS.fair,
         theme: 'seaside',
+        rolled: null,            // a real round's own sky (roll)
+        last: null,
         override: null,          // ?weather= or the W key, kept for the round
         wind: { dir: 0.8, speed: 0.5, x: 0, z: 0, gust: 0 },
         // How much of the weather is actually in front of the camera, 1 all of
@@ -339,7 +382,42 @@
     /* Deterministic, so a hole's weather is part of what the hole is. The
        override — a query parameter or the W key — wins for the whole round. */
     function pick(courseId, holeIndex, theme) {
+        var kind = pickKind(courseId, holeIndex, theme);
+        return isReal(courseId) ? forReal(kind) : kind;
+    }
+
+    function isReal(courseId) {
+        var c = G3.courseById && G3.courseById(courseId);
+        return !!(c && c.real);
+    }
+
+    /* A new round on a real course: a new sky, never the one just played
+       under. The back nine straight after the front, or the same tee again
+       before a hole is done (`keep`), is the same day and the same sky, and
+       the ground already built for it is used again. Anywhere else there is nothing to roll. The dealt sky stays the
+       answer to `pick` until the next round, so every hole of the round (and
+       a reload of one) has it. */
+    function roll(courseId, theme, keep, random) {
+        if (!isReal(courseId)) { W.rolled = null; return null; }
+        var was = W.rolled;
+        if (was && (keep && was.course === courseId || was.course + '-back' === courseId)) {
+            W.rolled = { course: courseId, id: was.id };
+            return was.id;
+        }
+        var list = listFor(theme).filter(function (id, i, all) {
+            return REAL_ODDS[id] && id !== W.last && all.indexOf(id) === i;
+        });
+        var total = list.reduce(function (n, id) { return n + REAL_ODDS[id]; }, 0);
+        var at = (random === undefined ? Math.random() : random) * total, i = 0;
+        while (i < list.length - 1 && (at -= REAL_ODDS[list[i]]) >= 0) i++;
+        W.last = list[i];
+        W.rolled = { course: courseId, id: list[i] };
+        return list[i];
+    }
+
+    function pickKind(courseId, holeIndex, theme) {
         if (W.override && KINDS[W.override]) return KINDS[W.override];
+        if (W.rolled && W.rolled.course === courseId) return KINDS[W.rolled.id];
         // The range is a simulator bay indoors (render.js addBay): what is on
         // its screen is always a fine day. W still changes it, for a look.
         if (courseId === 'range') return KINDS.clear;
@@ -702,6 +780,8 @@
         KINDS: KINDS,
         listFor: listFor,
         pick: pick,
+        roll: roll,
+        forReal: forReal,
         build: build,
         update: update,
         cycle: cycle,

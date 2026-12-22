@@ -2162,6 +2162,20 @@
                 renderOnce();
             });
             assert('Tyresö 1 builds', tyrRun.ok, tyrRun.err ? tyrRun.err.message : '');
+            (function () {
+                var W = G3.weather, seen = {}, last = null, repeat = false, i, id;
+                for (i = 0; i < 60; i++) {
+                    id = W.roll('tyreso', 'tyreso', false, (i * 0.37) % 1);
+                    if (id === last) repeat = true;
+                    seen[id] = 1; last = id;
+                }
+                assert('a real course gets a new sky each round, never the same twice running', !repeat && Object.keys(seen).length >= 5, Object.keys(seen).join(' '));
+                assert('one sky for the whole round, and the back nine has it too',
+                    W.pick('tyreso', 0, 'tyreso') === W.pick('tyreso', 7, 'tyreso') && W.roll('tyreso-back', 'tyreso') === last &&
+                    W.pick('tyreso-back', 0, 'tyreso').id === last);
+                assert('the same tee again keeps its sky', W.roll('tyreso-back', 'tyreso', true) === last);
+                assert('a made-up course is not rolled', W.roll('seaside', 'seaside') === null && W.pick('seaside', 0, 'seaside') === W.KINDS[W.pick('seaside', 0, 'seaside').id]);
+            }());
             if (tyrRun.ok) {
                 var M1 = G3.CONFIG.LONG_M, sizeOf = function (g) {
                     if (!g) return 0;

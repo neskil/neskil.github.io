@@ -78,6 +78,14 @@ your task. Don’t start a second copy of the refactor.
   523 → 521 and 141 → 157, Lyngvik 1 381 → 374 and 290 → 288. Scene triangles
   moved by under 1% (Redstone 2 and Hakone 3, with the longest shores, 3–4%).
   Not timed on a phone.
+- **Weather on real courses (v1.473.0)** — `newRound` calls
+  `weather.roll`, once a round, before `loadHole`. `pick` then returns the same
+  object for every hole of it (`forReal` builds each once), which the ground
+  reuse compares by identity: do not clone it per hole. Playing the same club
+  again usually means a new sky and so one full build. Front to back nine keeps
+  the sky. The rough shader has three more noise lookups. Software WebGL,
+  390 × 700, Landeryd 1 from the rough, median of nine frames, three runs each:
+  337, 298, 356 ms before and 342, 277, 363 after. Not timed on a phone.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
