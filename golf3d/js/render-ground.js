@@ -267,58 +267,78 @@
     function cutUnder(geo, cover, cx, cz, any, pad, cy) {
         var pos = geo.attributes.position, idx = geo.index;
         if (!idx || !cover.length) return geo;
+        var pa = pos.array, ia = idx.array, vCount = pos.count, iCount = idx.count;
+        var cLen = cover.length;
         // One-based inlay indices. A surveyed estate can exceed 255 discs.
         // Wrapping them pulls bank vertices towards a different fairway.
-        var inside = new Uint16Array(pos.count), i, j;
-        for (i = 0; i < pos.count; i++) {
-            for (j = 0; j < cover.length; j++) {
-                if (P.padContains(cover[j], cx + pos.getX(i), cz + pos.getZ(i))) {
+        var inside = new Uint16Array(vCount), i, j, wx, wz;
+        for (i = 0; i < vCount; i++) {
+            wx = cx + pa[i * 3]; wz = cz + pa[i * 3 + 2];
+            for (j = 0; j < cLen; j++) {
+                var cj = cover[j];
+                if (wx < cj.x || wx > cj.x + cj.w || wz < cj.z || wz > cj.z + cj.d) continue;
+                if (P.padContains(cj, wx, wz)) {
                     inside[i] = j + 1;
                     break;
                 }
             }
         }
-        var keep = [], stays = new Uint8Array(pos.count), a, b, c, n;
+        var keep = [], stays = new Uint8Array(vCount), a, b, c, n;
         // Under a disc and clear of its rim: the disc is drawn as a polygon,
         // whose sides fall a little inside the curve physics uses.
         function inCover(x, z) {
-            for (var k = 0; k < cover.length; k++) {
-                var d = cover[k], wx = cx + x, wz = cz + z;
+            var bx = cx + x, bz = cz + z;
+            for (var k = 0; k < cLen; k++) {
+                var d = cover[k];
+                if (bx < d.x || bx > d.x + d.w || bz < d.z || bz > d.z + d.d) continue;
+                var qx = bx, qz = bz;
                 if (d.r) {
-                    var dx = wx - d.x - d.w / 2, dz = wz - d.z - d.d / 2, l = Math.sqrt(dx * dx + dz * dz) || 1;
-                    wx += dx / l * COVER_INSET; wz += dz / l * COVER_INSET;
+                    var dx = qx - d.x - d.w * 0.5, dz = qz - d.z - d.d * 0.5;
+                    var q2 = dx * dx + dz * dz;
+                    if (q2 > d.r * d.r) continue;
+                    var l = Math.sqrt(q2) || 1;
+                    qx += dx / l * COVER_INSET; qz += dz / l * COVER_INSET;
                 }
-                if (P.padContains(d, wx, wz)) return true;
+                if (P.padContains(d, qx, qz)) return true;
             }
             return false;
         }
         // Every point of a fine lattice over the triangle under some disc.
         // The middle and the edge midpoints alone missed the notch where two
         // discs meet, which left slits of open sky beside fairways.
+        var invSteps = 1 / COVER_STEPS;
         function covered(a, b, c) {
-            var ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b), bz = pos.getZ(b);
-            var qx = pos.getX(c), qz = pos.getZ(c), n = COVER_STEPS, u, v, w;
-            for (u = 0; u <= n; u++) {
-                for (v = 0; v <= n - u; v++) {
-                    w = n - u - v;
-                    if (!inCover((ax * u + bx * v + qx * w) / n, (az * u + bz * v + qz * w) / n)) return false;
+            var ax = pa[a * 3], az = pa[a * 3 + 2];
+            var bx = pa[b * 3], bz = pa[b * 3 + 2];
+            var qx = pa[c * 3], qz = pa[c * 3 + 2];
+            var st = COVER_STEPS, u, v, w;
+            for (u = 0; u <= st; u++) {
+                for (v = 0; v <= st - u; v++) {
+                    w = st - u - v;
+                    if (!inCover((ax * u + bx * v + qx * w) * invSteps, (az * u + bz * v + qz * w) * invSteps)) return false;
                 }
             }
             return true;
         }
         // All of it inside one disc's inner circle: no lattice needed.
         function deep(a, b, c) {
-            var d = cover[inside[a] - 1];
-            if (!d.r || inside[a] !== inside[b] || inside[b] !== inside[c]) return false;
-            var r = Math.min(d.rIn || 0, d.r) - COVER_INSET, ox = d.x + d.w / 2 - cx, oz = d.z + d.d / 2 - cz;
-            return [a, b, c].every(function (i) {
-                var dx = pos.getX(i) - ox, dz = pos.getZ(i) - oz;
-                return r > 0 && dx * dx + dz * dz <= r * r;
-            });
+            var ia0 = inside[a];
+            if (ia0 !== inside[b] || ia0 !== inside[c]) return false;
+            var d = cover[ia0 - 1];
+            if (!d.r) return false;
+            var r = Math.min(d.rIn || 0, d.r) - COVER_INSET;
+            if (r <= 0) return false;
+            var r2 = r * r, ox = d.x + d.w * 0.5 - cx, oz = d.z + d.d * 0.5 - cz;
+            var dx = pa[a * 3] - ox, dz = pa[a * 3 + 2] - oz;
+            if (dx * dx + dz * dz > r2) return false;
+            dx = pa[b * 3] - ox; dz = pa[b * 3 + 2] - oz;
+            if (dx * dx + dz * dz > r2) return false;
+            dx = pa[c * 3] - ox; dz = pa[c * 3 + 2] - oz;
+            return dx * dx + dz * dz <= r2;
         }
-        for (i = 0; i < idx.count; i += 3) {
-            a = idx.getX(i); b = idx.getX(i + 1); c = idx.getX(i + 2);
-            n = !!inside[a] + !!inside[b] + !!inside[c];
+        for (i = 0; i < iCount; i += 3) {
+            a = ia[i]; b = ia[i + 1]; c = ia[i + 2];
+            n = (inside[a] ? 1 : 0) + (inside[b] ? 1 : 0) + (inside[c] ? 1 : 0);
             // Three corners inside different mowing discs can still span
             // uncovered rough between them. Keep the solid ground underneath
             // only where the triangle really reaches past the discs. Kept
@@ -336,7 +356,7 @@
            triangles is walked first, and so that the walk above sees every
            triangle in the shape it was built with. */
         if (any) {
-            for (i = 0; i < pos.count; i++) {
+            for (i = 0; i < vCount; i++) {
                 if (inside[i] && stays[i]) {
                     conform(pos, i, cover[inside[i] - 1], cx, cz, pad, cy);
                 }
@@ -649,16 +669,24 @@
                 Math.min(res, pad.wave ? 0.3 : 0.6)));
         }
         var pos = [], idx = [], i, j, rr, a, px, pz;
+        var rads = new Float32Array(sect), cosA = new Float32Array(sect), sinA = new Float32Array(sect);
+        var stepA = Math.PI * 2 / sect;
+        for (j = 0; j < sect; j++) {
+            a = j * stepA;
+            rads[j] = P.padRadius(pad, a);
+            cosA[j] = Math.cos(a);
+            sinA[j] = Math.sin(a);
+        }
 
         pos.push(0, P.padHeight(pad, cx, cz) - cy, 0);          // the middle
         for (i = 1; i <= rings; i++) {
+            var frac = i / rings;
             for (j = 0; j < sect; j++) {
-                a = j / sect * Math.PI * 2;
                 // Every ring is the outline scaled down, so the rim is the
                 // outline itself and the wave on it reaches all the way in
                 // rather than being a ripple on the last ring alone.
-                rr = P.padRadius(pad, a) * i / rings;
-                px = Math.cos(a) * rr; pz = Math.sin(a) * rr;
+                rr = rads[j] * frac;
+                px = cosA[j] * rr; pz = sinA[j] * rr;
                 pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy, pz);
             }
         }
@@ -674,11 +702,11 @@
         // Sveg 4's fairway hung its lip in the cup.
         var roofs = (pad.cuts || []).filter(function (p) { return p.kind === 'green'; }), under = [];
         if (lip) {
+            var lipDrop = discLift(pad) + LIP_SINK;
             for (j = 0; j < sect; j++) {
-                a = j / sect * Math.PI * 2;
-                rr = P.padRadius(pad, a) + LIP_OUT;
-                px = Math.cos(a) * rr; pz = Math.sin(a) * rr;
-                pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy - discLift(pad) - LIP_SINK, pz);
+                rr = rads[j] + LIP_OUT;
+                px = cosA[j] * rr; pz = sinA[j] * rr;
+                pos.push(px, P.padHeight(pad, cx + px, cz + pz) - cy - lipDrop, pz);
                 under.push(roofs.some(function (g) { return P.padContains(g, cx + px, cz + pz); }));
             }
             rings++;
@@ -1267,12 +1295,14 @@
         // Whatever is laid into this pad, so the ground under it can be
         // taken away rather than left growing grass through a bunker.
         var cover = [], q;
+        var px0 = pad.west ? Math.min(pad.x, pad.west.lo) : pad.x;
+        var px1 = pad.east ? Math.max(pad.x + pad.w, pad.east.hi) : pad.x + pad.w;
+        var pz0 = pad.z, pz1 = pad.z + pad.d;
         for (q = 0; q < (pads || []).length; q++) {
             var other = pads[q];
             if (!other.inlay || other === pad) continue;
-            if (pad.field && pad.field[0].grid && !pad.lane && !pad.west && !pad.east &&
-                (other.x > pad.x + pad.w || other.x + other.w < pad.x ||
-                 other.z > pad.z + pad.d || other.z + other.d < pad.z)) continue;
+            if (other.x > px1 || other.x + other.w < px0 ||
+                other.z > pz1 || other.z + other.d < pz0) continue;
             cover.push(other);
         }
         /* And the holes in it (pad.voids): each is cut the way an inlay is,
@@ -1325,36 +1355,74 @@
             if (cut.h < R.cupR + 0.1) { cut = null; holed = false; }
         }
 
-        var res = terrainRes(pad);
-        var geo = pad.r
-            ? discTerrainGeometry(pad, res, cx, cy, cz)
-            : pad.lane
-                ? laneTerrainGeometry(pad, res, cx, cy, cz, cover, false)
-                : terrainGeometry(pad, res, cx, cy, cz, cut, cover.concat(holes), holes.length > 0);
-        /* Ground that is out of play wherever it is (courses `oob`, the floor
-           of Redstone's canyon) is the country rather than the course: the
-           surround's own rock, tiled the way the surround is, with nothing
-           growing on it — so the floor between the buttes carries straight
-           on into the plain past the stakes instead of reading as a lawn. */
-        /* …except a `lawn` (endless.js → gardens): out of play, but a lawn
-           to look at, so it is drawn as the grass it is. */
         var bareOob = pad.oob && !pad.lawn;
-        var padTile = (pad.kind === 'sand' && DW.grassStyle.tile && DW.grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
-        DW.worldUv(geo, bareOob ? DW.SUR_TILE : padTile, cx, cz);
-        if (bareOob) mat = DW.groundMaterial(theme);
-        if (holes.length) DW.addVoidRims(group, pad);
-        if (pad.hue) { DW.tintRainbow(geo, pad, cx, cy, cz, DW.RAINBOW_GLASS); mat = DW.rainbowGlass(); }
-        var rockGeo = pad.rock && !pad.r ? splitSteep(geo) : null;
-        var wild = R.country && pad.kind === 'rough' && !pad.oob && !pad.inlay && !pad.r && !pad.lane
-            ? splitCountry(geo, R.country, cx, cz) : null;
+        var skipSkirt = (pad.inlay && pad.field) ||
+            (R.padBatch && pad.field && pad.field[0] && pad.field[0].grid && !pad.hover && !pad.stands);
+        var canCache = !!(R.estateCache && !holed && !pad.ghost && !pad.hue && !pad.hover && !holes.length);
+        var cached = canCache ? R.estateCache.map.get(pad) : null;
+        var geo, rockGeo, wild, skirtGeo, grassOn, estateCover;
+
+        if (cached) {
+            geo = cached.geo;
+            rockGeo = cached.rockGeo;
+            wild = cached.wild;
+            skirtGeo = cached.skirtGeo;
+            grassOn = cached.grassOn;
+            estateCover = cached.estateCover;
+            if (bareOob) mat = DW.groundMaterial(theme);
+        } else {
+            var res = terrainRes(pad);
+            geo = pad.r
+                ? discTerrainGeometry(pad, res, cx, cy, cz)
+                : pad.lane
+                    ? laneTerrainGeometry(pad, res, cx, cy, cz, cover, false)
+                    : terrainGeometry(pad, res, cx, cy, cz, cut, cover.concat(holes), holes.length > 0);
+            /* Ground that is out of play wherever it is (courses `oob`, the floor
+               of Redstone's canyon) is the country rather than the course: the
+               surround's own rock, tiled the way the surround is, with nothing
+               growing on it — so the floor between the buttes carries straight
+               on into the plain past the stakes instead of reading as a lawn. */
+            /* …except a `lawn` (endless.js → gardens): out of play, but a lawn
+               to look at, so it is drawn as the grass it is. */
+            var padTile = (pad.kind === 'sand' && DW.grassStyle.tile && DW.grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
+            DW.worldUv(geo, bareOob ? DW.SUR_TILE : padTile, cx, cz);
+            if (bareOob) mat = DW.groundMaterial(theme);
+            if (holes.length) DW.addVoidRims(group, pad);
+            if (pad.hue) { DW.tintRainbow(geo, pad, cx, cy, cz, DW.RAINBOW_GLASS); mat = DW.rainbowGlass(); }
+            rockGeo = pad.rock && !pad.r ? splitSteep(geo) : null;
+            wild = R.country && pad.kind === 'rough' && !pad.oob && !pad.inlay && !pad.r && !pad.lane
+                ? splitCountry(geo, R.country, cx, cz) : null;
+            if (wild) DW.worldUv(wild, DW.SUR_TILE, cx, cz);
+            skirtGeo = skipSkirt ? null : skirtGeometry(pad, base, cx, cy, cz);
+            estateCover = R.estateEdges && R.estateEdges.has(pad) && cover.length ? cover : null;
+            grassOn = geo;
+            if (cover.length && pad.lane) {
+                grassOn = laneTerrainGeometry(pad, res, cx, cy, cz, cover, true);
+            } else if (cover.length && !pad.r && !estateCover) {
+                grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover, true);
+                if (rockGeo) splitSteep(grassOn);
+                if (wild) splitCountry(grassOn, R.country, cx, cz);
+            }
+            if (canCache) {
+                geo.userData._cached = true;
+                if (wild) wild.userData._cached = true;
+                if (rockGeo) rockGeo.userData._cached = true;
+                if (skirtGeo) skirtGeo.userData._cached = true;
+                if (grassOn && grassOn !== geo) grassOn.userData._cached = true;
+                R.estateCache.map.set(pad, {
+                    geo: geo, wild: wild, rockGeo: rockGeo, skirtGeo: skirtGeo,
+                    grassOn: grassOn, estateCover: estateCover
+                });
+            }
+        }
+
         if (wild) {
-            DW.worldUv(wild, DW.SUR_TILE, cx, cz);
             var landMat = DW.groundMaterial(theme);
             if (R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
                 wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
                 var wbKey = landMat.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
                 var wbLot = R.padBatch[wbKey] || (R.padBatch[wbKey] = { mat: landMat, castShadow: false, parts: [] });
-                wbLot.parts.push({ geo: wild, x: cx, y: cy + lift, z: cz });
+                wbLot.parts.push({ geo: wild, x: cx, y: cy + lift, z: cz, keep: canCache });
             } else {
                 var land = new THREE.Mesh(wild, landMat);
                 land.position.set(cx, cy + lift, cz);
@@ -1369,7 +1437,7 @@
             var baseCS = !pad.field && !pad.inlay;
             var pbKey = mat.uuid + '|' + (baseCS ? '1' : '0') + '|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
             var pbLot = R.padBatch[pbKey] || (R.padBatch[pbKey] = { mat: mat, castShadow: baseCS, parts: [] });
-            pbLot.parts.push({ geo: geo, x: cx, y: cy + lift, z: cz });
+            pbLot.parts.push({ geo: geo, x: cx, y: cy + lift, z: cz, keep: canCache });
         } else {
             var mesh = new THREE.Mesh(geo, mat);
             mesh.position.set(cx, cy + lift, cz);
@@ -1399,14 +1467,11 @@
            beside it was lower. Similarly, tiled estate host pads whose grid
            fades flush into the surround need no invisible underground skirts
            around every interior seam. */
-        var skipSkirt = (pad.inlay && pad.field) ||
-            (R.padBatch && pad.field && pad.field[0] && pad.field[0].grid && !pad.hover && !pad.stands);
-        if (!skipSkirt) {
-            var skirtGeo = skirtGeometry(pad, base, cx, cy, cz);
+        if (skirtGeo) {
             if (R.padBatch && !pad.hover && !pad.ghost && skirtGeo.attributes.position && skirtGeo.attributes.normal) {
                 var skKey = R.surf.side.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
                 var skLot = R.padBatch[skKey] || (R.padBatch[skKey] = { mat: R.surf.side, castShadow: false, parts: [] });
-                skLot.parts.push({ geo: skirtGeo, x: cx, y: cy + lift, z: cz });
+                skLot.parts.push({ geo: skirtGeo, x: cx, y: cy + lift, z: cz, keep: canCache });
             } else {
                 var skirt = new THREE.Mesh(skirtGeo, R.surf.side);
                 skirt.position.set(cx, cy + lift, cz);
@@ -1427,17 +1492,8 @@
         // Sliding a rough vertex to one fairway rim can fold the grass
         // away from another where two mowing discs overlap (Sveg 1).
         // Keep the stitched bed and taper the blades under the inlays.
-        var estateCover = R.estateEdges && R.estateEdges.has(pad) && cover.length ? cover : null;
-        var grassOn = geo;
-        if (cover.length && pad.lane) {
-            grassOn = laneTerrainGeometry(pad, res, cx, cy, cz, cover, true);
-        } else if (cover.length && !pad.r && !estateCover) {
-            grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover, true);
-            if (rockGeo) splitSteep(grassOn);
-            if (wild) splitCountry(grassOn, R.country, cx, cz);
-        }
         if (!bareOob) DW.addShells(group, pad, cup, false, cx, cy, cz, grassOn, null, estateCover);
-        if (grassOn !== geo) grassOn.dispose();
+        if (grassOn !== geo && !canCache) grassOn.dispose();
 
         // …and the cup's patch, which is a second flat surface stitched into
         // the hole left in the grid, with its own mat of grass over it.

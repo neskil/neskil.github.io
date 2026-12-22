@@ -120,17 +120,24 @@
                 g.fill();
             }
 
-            // Blades: short strokes leaning a few degrees off vertical.
+            // Blades: short strokes leaning a few degrees off vertical, batched
+            // by tone/alpha bucket so 5,200 blades cost 6 path strokes instead
+            // of 5,200 state changes.
+            var buckets = [
+                'rgba(255,255,255,0.03)', 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.07)',
+                'rgba(0,0,0,0.03)', 'rgba(0,0,0,0.05)', 'rgba(0,0,0,0.07)'
+            ];
+            var per = Math.ceil(5200 / buckets.length), b;
             g.lineWidth = 1;
-            for (n = 0; n < 5200; n++) {
-                x = Math.random() * s; y = Math.random() * s;
-                a = (Math.random() - 0.5) * 0.5;
-                g.strokeStyle = Math.random() < 0.5
-                    ? 'rgba(255,255,255,' + (0.02 + Math.random() * 0.05) + ')'
-                    : 'rgba(0,0,0,' + (0.02 + Math.random() * 0.05) + ')';
+            for (b = 0; b < buckets.length; b++) {
+                g.strokeStyle = buckets[b];
                 g.beginPath();
-                g.moveTo(x, y);
-                g.lineTo(x + Math.sin(a) * 6, y - Math.cos(a) * 6);
+                for (n = 0; n < per; n++) {
+                    x = Math.random() * s; y = Math.random() * s;
+                    a = (Math.random() - 0.5) * 0.5;
+                    g.moveTo(x, y);
+                    g.lineTo(x + Math.sin(a) * 6, y - Math.cos(a) * 6);
+                }
                 g.stroke();
             }
         });
@@ -843,19 +850,22 @@
         }));
     }
 
-    /* The surfaces for one theme. Only the grass changes with the theme, but
-       they are built and thrown away together so there is one lifetime to
-       reason about rather than five. */
-    function surfaces(theme) {
-        if (shared.theme === theme) return shared;
-        disposeSurfaces();
-        shared = {
-            theme: theme,
-            green: dress(grassTexture(theme, SCALE.green, 0)),
-            // The same turf with the gang mower's bands drawn into it, at the
-            // tiling the fairway pads are given (SCALE) so a band comes out
-            // MOW_WIDE across on the ground.
-            fairway: dress(grassTexture(theme, SCALE.fairway, MOW_WIDE)),
+    /* Theme-independent textures (sand, wood, ice, grass bump) are built once
+       and shared across every theme. Only green, fairway and rough depend on
+       the theme, and a small LRU cache keeps recent themes warm so course
+       switches and showcases avoid regenerating 512² canvases on every swap. */
+    var baseSurfaces = null;
+    var themeCache = [];              // MRU-last array of { key, green, fairway, rough }
+    var THEME_CACHE_MAX = 6;
+
+    function surfaceKey(theme) {
+        var g = theme && theme.grass ? theme.grass : ['', ''];
+        return g[0] + '|' + g[1] + '|' + ((theme && theme.rough) || '') + '|' + (theme && theme.tallhed ? '1' : '0');
+    }
+
+    function ensureBaseSurfaces() {
+        if (baseSurfaces) return baseSurfaces;
+        baseSurfaces = {
             // The one texture that still tiles by `repeat`: the blades are
             // finer than the mow bands by a fixed ratio, and a ratio is a
             // constant rather than a pad size.
@@ -863,16 +873,67 @@
             sand: dress(sandTexture()),
             sandBump: dress(sandBump()),
             wood: dress(woodTexture()),
-            ice: dress(iceTexture()),
-            rough: dress(roughTexture(theme))
+            ice: dress(iceTexture())
+        };
+        return baseSurfaces;
+    }
+
+    function surfaces(theme) {
+        if (shared.theme === theme) return shared;
+        var base = ensureBaseSurfaces();
+        var key = surfaceKey(theme), entry = null, i;
+        for (i = 0; i < themeCache.length; i++) {
+            if (themeCache[i].key === key) {
+                entry = themeCache.splice(i, 1)[0];
+                themeCache.push(entry);
+                break;
+            }
+        }
+        if (!entry) {
+            if (themeCache.length >= THEME_CACHE_MAX) {
+                var old = themeCache.shift();
+                if (old.green && old.green.dispose) old.green.dispose();
+                if (old.fairway && old.fairway.dispose) old.fairway.dispose();
+                if (old.rough && old.rough.dispose) old.rough.dispose();
+            }
+            entry = {
+                key: key,
+                green: dress(grassTexture(theme, SCALE.green, 0)),
+                // The same turf with the gang mower's bands drawn into it, at the
+                // tiling the fairway pads are given (SCALE) so a band comes out
+                // MOW_WIDE across on the ground.
+                fairway: dress(grassTexture(theme, SCALE.fairway, MOW_WIDE)),
+                rough: dress(roughTexture(theme))
+            };
+            themeCache.push(entry);
+        }
+        shared = {
+            theme: theme,
+            green: entry.green,
+            fairway: entry.fairway,
+            greenBump: base.greenBump,
+            sand: base.sand,
+            sandBump: base.sandBump,
+            wood: base.wood,
+            ice: base.ice,
+            rough: entry.rough
         };
         return shared;
     }
 
     function disposeSurfaces() {
-        var k;
-        for (k in shared) {
-            if (k !== 'theme' && shared[k] && shared[k].dispose) shared[k].dispose();
+        var i, k;
+        for (i = 0; i < themeCache.length; i++) {
+            if (themeCache[i].green && themeCache[i].green.dispose) themeCache[i].green.dispose();
+            if (themeCache[i].fairway && themeCache[i].fairway.dispose) themeCache[i].fairway.dispose();
+            if (themeCache[i].rough && themeCache[i].rough.dispose) themeCache[i].rough.dispose();
+        }
+        themeCache = [];
+        if (baseSurfaces) {
+            for (k in baseSurfaces) {
+                if (baseSurfaces[k] && baseSurfaces[k].dispose) baseSurfaces[k].dispose();
+            }
+            baseSurfaces = null;
         }
         shared = {};
     }

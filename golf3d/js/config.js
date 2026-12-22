@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.455.2';
+G3.VERSION = '1.463.0';
 
 G3.CONFIG = {
     BALL_R: 0.16,
@@ -1458,6 +1458,8 @@ G3.CONFIG = {
     SCHOOL_KEY: 'loftLinks.school',
     // The range's launch monitor: the bag card (carry per club) and the shot being practised (monitor.js).
     MONITOR_KEY: 'loftLinks.monitor',
+    // Which ball stats are pinned to the screen, as a JSON list (monitor.js `pins`).
+    PINS_KEY: 'loftLinks.statPins',
     /* Set the first time a round is played fullscreen, and never unset: it is
        what stops the ⛶ chip reminding someone who already knows. */
     FS_SEEN_KEY: 'loftLinks.fsSeen',
@@ -1648,12 +1650,12 @@ G3.CONFIG = {
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { k: 0.88, maxW: 1440, dpr: 2,    mp: 2.8, bloom: true,  shells: 6, blades: 9500,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.74, maxW: 1240, dpr: 2,    mp: 2.1, bloom: true,  shells: 6, blades: 7000,  shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { k: 0.64, maxW: 1000, dpr: 1.6,  mp: 1.7, bloom: true,  shells: 5, blades: 5000,  shadow: 1536, shadowSoft: 0.9, ssao: 0 },
-        { k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.4, bloom: false, shells: 4, blades: 3400,  shadow: 1024, shadowSoft: 0.8, ssao: 0 },
-        { k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.2, bloom: false, shells: 3, blades: 2200,  shadow: 1024, shadowSoft: 0.7, ssao: 0 },
-        { k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400,  shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
+        { label: 'Extreme', k: 0.88, maxW: 1440, dpr: 2,    mp: 2.8, bloom: true,  shells: 6, blades: 9500, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { label: 'Ultra',   k: 0.74, maxW: 1240, dpr: 2,    mp: 2.1, bloom: true,  shells: 6, blades: 7000, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { label: 'High',    k: 0.64, maxW: 1000, dpr: 1.6,  mp: 1.7, bloom: true,  shells: 5, blades: 5000, shadow: 1536, shadowSoft: 0.9, ssao: 0 },
+        { label: 'Medium',  k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.4, bloom: false, shells: 4, blades: 3400, shadow: 1024, shadowSoft: 0.8, ssao: 0 },
+        { label: 'Low',     k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.2, bloom: false, shells: 3, blades: 2200, shadow: 1024, shadowSoft: 0.7, ssao: 0 },
+        { label: 'Potato',  k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400, shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
     ],
     QUALITY_TIERS: {
         auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, blades: 9500,  fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass, shadow detail and finally the cloth flag down when it drops and back up when there is room.' },
@@ -2148,13 +2150,15 @@ G3.SIZES = (function (C) {
             ballR: function () { return C.BALL_R; },
             holeR: function () { return C.HOLE_R; },
             cupDepth: function () { return C.CUP_DEPTH; },
-            playback: function () { return C.MINI_PLAYBACK; }
+            playback: function () { return C.MINI_PLAYBACK; },
+            water: 0.7
         }),
         long: drawn('long', {
             ballR: function () { return C.BALL_R * C.LONG_BALL.BALL; },
             holeR: function () { return C.HOLE_R * C.LONG_BALL.CUP; },
             cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
-            playback: function () { return C.LONG_PLAYBACK; }
+            playback: function () { return C.LONG_PLAYBACK; },
+            water: 0.4
         }),
         // Home Turf: life size, LONG_M metres to the unit.
         real: row('real', {
@@ -2162,6 +2166,11 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.REAL_M.CUP / C.LONG_M; },
             cupDepth: function () { return C.REAL_M.DEPTH / C.LONG_M; },
             playback: function () { return C.REAL_PLAYBACK; },
+            /* How fast the water's clock runs (render.js → waterClock). The
+               waves are drawn in units, so at LONG_M metres to the unit they
+               are 5.5 times longer than on a lane and roll at 1/sqrt(5.5) of
+               the pace; a burn at the old clock ran at four metres a second. */
+            water: 0.35,
             fx: function () { return C.GROUND_FX.REAL || 1; },
             ballLook: 1.4,
             stop: function () { return C.REAL_STOP_SPEED; },
@@ -2180,11 +2189,24 @@ G3.SIZES = (function (C) {
 // the player can turn off (game.js `toggleGolfer`).
 G3.CONFIG.GOLFER = true;
 G3.sizes = function (hole) {
-    return G3.realHole(hole) ? G3.SIZES.real : G3.longHole(hole) ? G3.SIZES.long : G3.SIZES.mini;
+    return (hole && hole.estate && hole.estate.real) ? G3.SIZES.real
+        : (hole && (hole.longGame || hole.long)) ? G3.SIZES.long : G3.SIZES.mini;
 };
-G3.ballR = function (hole) { return G3.sizes(hole).ballR; };
-G3.holeR = function (hole) { return G3.sizes(hole).holeR; };
-G3.cupDepth = function (hole) { return G3.sizes(hole).cupDepth; };
+G3.ballR = function (hole) {
+    var C = G3.CONFIG;
+    return (hole && hole.estate && hole.estate.real) ? C.REAL_M.BALL / C.LONG_M
+        : (hole && (hole.longGame || hole.long)) ? C.BALL_R * C.LONG_BALL.BALL : C.BALL_R;
+};
+G3.holeR = function (hole) {
+    var C = G3.CONFIG;
+    return (hole && hole.estate && hole.estate.real) ? C.REAL_M.CUP / C.LONG_M
+        : (hole && (hole.longGame || hole.long)) ? C.HOLE_R * C.LONG_BALL.CUP : C.HOLE_R;
+};
+G3.cupDepth = function (hole) {
+    var C = G3.CONFIG;
+    return (hole && hole.estate && hole.estate.real) ? C.REAL_M.DEPTH / C.LONG_M
+        : (hole && (hole.longGame || hole.long)) ? C.CUP_DEPTH * C.LONG_BALL.CUP : C.CUP_DEPTH;
+};
 
 /* The wind on Home Turf, which pushes the ball there and nowhere else (the
    owner, 2026-12-21). It is part of the course, not of the sky: each club has

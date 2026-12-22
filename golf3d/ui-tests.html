@@ -568,6 +568,15 @@
                 qPad.hidden = true;
             })();
             (function () {
+                var plate = doc.getElementById('shot-stats'), pad = doc.getElementById('stats-pad');
+                assert('ball stats: the plate and its panel exist and start hidden', !!plate && plate.hidden && !!pad && pad.hidden);
+                assert('ball stats: the panel is in Settings & help too', !!doc.querySelector('#tm-settings #btn-stats'));
+                plate.hidden = false;
+                var r = plate.getBoundingClientRect();
+                assert('ball stats: the plate is a thumb tall', r.height >= 38, Math.round(r.height) + 'px');
+                plate.hidden = true;
+            })();
+            (function () {
                 var bf = doc.getElementById('btn-flight'), fp = doc.getElementById('flight-pad');
                 var sw = doc.getElementById('swipe'), swWas = sw.hidden;
                 assert('#btn-flight and #flight-pad exist and start hidden',

@@ -74,7 +74,7 @@ them.
 | `js/scoring.js` | Scorecard arithmetic and the save file. |
 | `js/swing.js` | The swing gate (what a shot past a full swing costs), shot shapes, the arithmetic of the four swing styles and the strike grade. No DOM, no three.js. |
 | `js/school.js` | The range's swing school: the lessons, what passes one, and what to say while the marker moves. No DOM, no three.js. |
-| `js/monitor.js` | The range's launch monitor and coach: the numbers off one flight (ball speed, launch, spin, spin axis, height, hang time, land angle, carry, total, curve, side), the coach's lines about why it flew like that, the shots to practise with the drag that plays each, and the bag card. No DOM, no three.js. |
+| `js/monitor.js` | The launch monitor (the range, and ball stats on every long hole) and the range's coach: the numbers off one flight (ball speed, launch, spin, spin axis, height, hang time, land angle, carry, total, curve, side), the coach's lines about why it flew like that, the shots to practise with the drag that plays each, and the bag card. No DOM, no three.js. |
 | `js/audio.js` | Synthesised sound effects, the weather's sound bed, the mute and the tab-out — no audio files to ship. |
 | `js/music.js` | The house band: a smooth jazz quartet, synthesised a bar at a time. |
 | `js/themes.js` | What each course looks like: a palette per theme, and nothing else. |
@@ -112,6 +112,7 @@ them.
 | `js/lab.js`, `hole-lab.html` + `tools/hole-lab.mjs` | [The hole lab](#the-hole-lab): every line and weight from the tee out of every club in the bag — how many are aces and how wide their windows are, whether a shot aimed straight at the flag drops, and the caddie's card. The page draws the traces on the hole's plan; the tool prints the numbers. Pure, no install. |
 | `tools/par-check.mjs` | The bot plays a course and prints its card against par — a reading of each hole's shape (a par 4 it drives in one has no second shot). Plain Node, no install. PLAN.md §0 sets the line it is measured against. |
 | `tools/human-check.mjs` | The same bot with a person's hands (`CONFIG.BOT_HANDS`: every stroke off line and off weight by a normal draw, and the shot chosen knowing it), playing a course many rounds and printing the average, the spread and the balls in the water per hole. The reading of whether a hole is *fair*, which the perfect bot cannot give: it threads any gap because in its world nothing lands either side of the line. Seeded; `--rounds`, `--hole`, `--seed`. |
+| `tools/perf-profile.mjs` | Performance profiler covering cold script evaluation, lazy course materialization, aim preview & shot flight stress, minimap rasterization, caddie search, and headless Chrome boot, hole/theme/estate transitions, gameplay frame stress, and course picker UI (`--cpu-only`, `--json <file>`). |
 
 The three files above `weather.js` in that list are three of the four different
 jobs the renderer used to do in one file. Picking colours, drawing a texture,
@@ -1118,6 +1119,30 @@ shots", and then for it to be indoors. So the range is a simulator bay now:
 - It is folded to a one-line strip on a phone; tap for the rest. While it is
   open the stroke card stands down (`.stage.lm-open`): it sat on the panel. With the
   swing school up as well (the dev meter) it moves to the right-hand side.
+
+### Ball stats, out on the course
+
+The owner (2026-12-22), of the carry-and-total tag that rode on the ball: "a
+bit weird as it [twitches] as the ball is rolling". So the tag is gone, and
+the launch monitor's twelve numbers are on every long hole instead (game.js →
+"ball stats", numbers from monitor.js):
+
+- **The plate** (`#shot-stats`), at the left edge under the bars, never moves
+  with the ball. It is the button, with the pinned figures under it: a column,
+  so it grows down the empty side and leaves the flag clear. They come up at
+  the first touchdown and stay until the next strike. Total and side
+  (`AT_REST`) are a dash until the ball stops and are written once. Nothing on
+  the course may count along with a rolling ball.
+- **The panel** (`#stats-pad`), from the plate or ☰ → Settings & help: every
+  number, the flight from the side (height drawn twice over), and a tick on
+  each number that pins it. Carry and total by default, at most
+  `PIN_MAX`: three on a phone, six from 700 by 560 px up, where the plate and
+  the panel are bigger too. A list pinned on a bigger screen is cut, not lost,
+  on a small one until it is changed there.
+- **To add a number**, add it to `monitor.js → tiles()`. The panel, the pins
+  and the range all read that list.
+- Not for a putt, the caddie or the demo. On the range the monitor's own panel
+  stands in for the plate. Ball speed and spin are dressed, as on the range.
 
 ### The picker
 
@@ -3752,18 +3777,28 @@ out the clickable area while still being true on the location". And last:
   and stars (`game.js → drawRealDoor`).
 - **The page**: `#menu-real` takes over the dialog the way a course's page
   does (`menuReal`; `game.js → drawRealMap`). It has a head, the map, and
-  each club with its courses as the grid's own cards (`pickCard`). A
-  card opens the course's page, whose Back returns to the map.
+  the clubs under their areas. Each club has one button per course, which
+  tees off at once. Pressing an area on the map narrows the list to it and,
+  on a phone, scrolls down to it. The search box matches club, place, area
+  and course names, with or without å, ä and ö.
+- **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
+  on a phone: "This is a mess and laggy selector"). The tags ran off the
+  plate, their lines crossed the country, and every club was listed again
+  underneath. An area is a club's `region`.
+- **No hole plans on it, and the world holds still behind it**. A plan needs
+  the club's ground, so scrolling the list fetched 13 club files and built
+  each one. `game.js → behindRealMap` keeps the last picture of the world
+  while the page is up.
 - **The map** (`js/realmap.js`): a flat SVG in the clubhouse's matte
   colours, from a Natural Earth outline baked by
   `tools/bake-sweden-map.mjs`. It uses a transverse Mercator on 15°E,
-  SWEREF 99 TM's own meridian. Each club is a pin on its true spot and a
-  tag tied to it by a line. Tags are spread in a column to the east or
-  west so that close clubs never share a press target.
+  SWEREF 99 TM's own meridian. Each club is a pin on its true spot. Each
+  area is a tag in a column east of the pins, with a line to each of its
+  pins, and the panel grows if the column needs more height than the map.
 - **Quality** (v1.410.0, updated to icon chips): every real course carries `quality`, 1
   Raw scan (amber warning triangle), 2 Refined (lime diamond) or 3 Hand-tuned
-  (gold star) (`G3.REAL_QUALITY`). It is an icon chip on the course's card, its
-  club's tag and heading, and a line on its page, with a legend under the map's
+  (gold star) (`G3.REAL_QUALITY`). It is an icon chip on the course's card and its
+  club's heading, and a line on its page, with a legend under the map's
   head. The map has no words on it any more; the owner struck the country, sea
   and Arctic Circle names off it.
 
@@ -5167,9 +5202,12 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   you are. It replaced a Map pill that opened a plan and a seat pill that
   cycled Follow, Side on, Overview. Side on is left on mini golf only, where
   the camera half pressed again goes to it and says so.
-- **The row is ordered by rising frequency, left to right**, so the club — the
-  one pill a round presses on nearly every shot — is hard against the right-hand
-  edge, which is the easiest thing on the row to hit with a thumb.
+- **The row is ordered by rising frequency, left to right** (the owner,
+  2026-12-22: "What do you use most? Should be on right"): the view reading,
+  the slope lines, the club, and Camera | Map hard against the right-hand edge,
+  the easiest thing on the row to hit with a thumb. The club held that end until
+  the map could be aimed on. The switch is now the pill a shot asks for, while
+  the club is picked for you and the bag in the corner opens the picker as well.
 - **Compact chrome** is on wherever the immersive layout is — a narrow window, a
   touch screen, or fullscreen on anything — and `game.js` decides it in one
   place (`syncCompact`) so the bar's two modes cannot disagree with the
@@ -6050,7 +6088,8 @@ other a detour. The kind tabs remain for the hole-by-hole view of a course.
 
 **And it is a level select** (v1.155.0). Every tab is the same grid of the
 same card — the plan of the first hole over the theme's sky, a tag, the name,
-three pips for its stars — and pressing a card opens that card's page
+three pips for its stars (a real course shows its flag instead of a plan,
+since a plan needs the club's whole ground, `flag.js → card`) — and pressing a card opens that card's page
 (`drawDetail`): what it is, holes/par/best/stars, one large **Play**, and
 every hole as a plan to start on. Two presses for anything, worlds and
 courses alike; the detailed list the kind tabs used to show is gone, and so
@@ -8510,6 +8549,18 @@ that adds the four things that cost real fill rate:
   sheen. Faded out with the same footprint as everything else, for the same
   reason and more urgently: unresolved glitter is white noise, and a bright
   highlight is the worst place in the frame to put any.
+- **A pond is a mirror** (v1.462.0; the owner: "nice if water also was more
+  reflective"). A pond or a sea reflects a cubemap of the hole baked once per
+  hole (`bakeWaterEnv`), over the water nearest the line of play. On long-game
+  ponds the ray is followed to a ring 45 units out before the lookup
+  (`envAt`), so the far bank stands upside down under itself; the waves are
+  held to a fifth in light air and grow with the wind; and the mirror term is
+  stronger than Fresnel's. Burns keep their own look. On a shared estate,
+  `stepWaterEnv` lets the new tee draw first with sky in the water. Each
+  of the next six frames draws one cube face with trees selected from
+  that view. Only the finished reflection fades in. A new hole cancels any
+  unfinished capture. First builds and the turntable's still frames capture
+  all six faces at once.
 - **An honest alpha.** A pond's surface goes opaque at a grazing angle and
   clear looking down. Fresnel already knows that ratio, so the pretty path
   spends it instead of sitting at one hardcoded 0.86, and foam — which is air —
@@ -8552,6 +8603,14 @@ water never sets either and draws exactly as before (`shader-tests.html` →
   second line further out, caustics (two ridged noises drifting against each
   other) on the shallow bed in sun, and flecks of foam carried downstream on a
   burn, long along the line and thin across it.
+
+**Its pace** (2026-12-22, the owner: "the water here is moving way to quick").
+The shader's clock is `R.waterClock`, not the game's: each scale runs it at
+its own rate (`SIZES.water` in config.js: 0.7 on a lane, 0.4 on the long game,
+0.35 on a real course, where a unit is 5.5 m and the old rate sent a brook past
+at four metres a second), and wind hurries it only a little. Rain divides that
+rate back out, so its rings keep their own time. The rings off a splash are
+`groundfx.ring`, spread over about five seconds and nearly evenly (`ease`).
 
 ### Light
 

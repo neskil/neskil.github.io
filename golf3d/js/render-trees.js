@@ -21,6 +21,7 @@
     DW.buildPineLOD = buildPineLOD;
     DW.buildBirchLOD = buildBirchLOD;
     DW.updateLOD = updateLOD;
+    DW.reflectionTrees = reflectionTrees;
     DW.swayTrees = swayTrees;
 
     /* ── the fringe: gorse, heather and the odd tree where the hole ends ──
@@ -814,6 +815,7 @@
             var s = P.surfaceTop(hole, x, z);
             if (!s || s.pad.kind !== 'rough' || s.pad.oob || s.pad.inlay || s.pad.stands) return null;
             if (P.waterAt(hole, x, z)) return null;
+            if (hole.outFields && P.inField(hole.outFields, x, z)) return null;
             return s;
         }
         function edgeNear(x, z, r) {
@@ -1201,6 +1203,8 @@
                 if (d < DW.countryLine(x, z) + WOODS_IN + LEAN_REACH + ((hole.woods && hole.woods.back) || 0)) continue;
                 if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE + LEAN_REACH) continue;
                 if (P.waterAt(hole, x, z)) continue;
+                if (hole.scenery && hole.scenery.lake && x > hole.scenery.lake.x - 6) continue;
+                if (hole.outFields && P.inField(hole.outFields, x, z)) continue;
                 if (R.creekAt && R.creekAt(x, z, 1.4)) continue;
                 /* Stands and glades: a slow noise decides how thick the wood
                    is here, and a faster one breaks the edge of each stand so
@@ -1819,6 +1823,23 @@
         return dx * dx + dz * dz;
     }
 
+    // Keep the same detail bands as the main view, but choose trees
+    // against the current cube face. The far bank can be behind the player.
+    function reflectionTrees(cam) {
+        DW._cullProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+        DW._cullFrust.setFromProjectionMatrix(DW._cullProj);
+        packTrees(true, null);
+        DW.updateInstCull(0, 0, true, true, null);
+    }
+
+    function packTrees(hasFrust, sb) {
+        var a = LOD_U.a.value, b = LOD_U.b.value, band = LOD_U.band.value;
+        var over = !!LOD_U.over.value;
+        var inner = Math.max(0, band.x - 5), outer = band.y + 5;
+        updateTreeLOD(R.pineLOD, a.x, a.y, b.x, b.y, inner * inner, outer * outer, over, hasFrust, sb, true);
+        updateTreeLOD(R.birchLOD, a.x, a.y, b.x, b.y, inner * inner, outer * outer, over, hasFrust, sb, false);
+    }
+
     function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
         var cx = camPos.x, cz = camPos.z;
@@ -1857,10 +1878,9 @@
             R.lodEnd.x += (tbx - R.lodEnd.x) * 0.18;
             R.lodEnd.z += (tbz - R.lodEnd.z) * 0.18;
         }
-        var rIn = prof.rIn, rOut = prof.rOut;
         LOD_U.a.value.set(cx, cz);
         LOD_U.b.value.set(R.lodEnd.x, R.lodEnd.z);
-        LOD_U.band.value.set(rIn, rOut);
+        LOD_U.band.value.set(prof.rIn, prof.rOut);
         LOD_U.over.value = over ? 1 : 0;
 
         if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over &&
@@ -1884,10 +1904,7 @@
         // 1. 2-tier camera-frustum-culled Scots pine & silver birch LOD with
         //    ±5 u buffer padding around the GPU fade band (> 3 u repack step)
         //    so instances never appear/vanish while their fade opacity is non-zero.
-        var rInPad = Math.max(0, rIn - 5), rOutPad = rOut + 5;
-        var rInPad2 = rInPad * rInPad, rOutPad2 = rOutPad * rOutPad;
-        updateTreeLOD(R.pineLOD, cx, cz, R.lodEnd.x, R.lodEnd.z, rInPad2, rOutPad2, over, hasFrust, sb, true);
-        updateTreeLOD(R.birchLOD, cx, cz, R.lodEnd.x, R.lodEnd.z, rInPad2, rOutPad2, over, hasFrust, sb, false);
+        packTrees(hasFrust, sb);
 
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
         DW.updateInstCull(cx, cz, over, hasFrust, sb);

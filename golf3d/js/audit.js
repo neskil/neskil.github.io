@@ -276,6 +276,11 @@
                         if (wr.river && hole.water.some(function (o) {
                             return o !== wr && q[0] >= o.x && q[0] <= o.x + o.w && q[1] >= o.z && q[1] <= o.z + o.d;
                         })) return;
+                        // A lake that runs off the ground's own edge is one sheet to the
+                        // horizon there (scenery.js), so it has no bank to spill over.
+                        if (wr.lake && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (o) {
+                            return !P.surfaceTop(hole, q[0] + o[0], q[1] + o[1]);
+                        })) return;
                         e++;
                         s = P.surfaceTop(hole, q[0], q[1]);
                         // Where a creek meets higher water, or runs on no more than

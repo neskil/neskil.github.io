@@ -263,9 +263,11 @@
 
     var WATER_FS = [
         'uniform vec3 deep, shallow, skyColour, skyTop, sunColour, fogColour, sunDir;',
-        'uniform float time, gloss, rain, fogNear, fogFar, alpha, chop, envMix;',
+        'uniform float time, pace, gloss, rain, fogNear, fogFar, alpha, chop, envMix;',
         'uniform vec2 wind;',
         'uniform samplerCube envMap;',
+        // Where the cubemap was baked, and how far off the woods round it stand.
+        'uniform vec4 envAt;',
         // The cup's mouth (render.js → openCup): a sea or a pond under a
         // raised green reaches into the shaft of a cup cut deeper than the
         // deck it stands on, and showed as a puddle at the bottom of the hole.
@@ -384,9 +386,9 @@
         '  float cAmp = chop;',
         '#ifdef SHORE',
         '#ifndef FLOW',
-        // Sheltered inland ponds stay glassy in light air and roughen up once
-        // strong wind builds across the banks.
-        '  cAmp *= mix(0.58, 0.96, smoothstep(0.35, 1.5, chop));',
+        // Sheltered inland ponds lie like a mirror in light air and roughen up
+        // once strong wind builds across the banks.
+        '  cAmp *= mix(0.20, 0.90, smoothstep(0.45, 1.7, chop));',
         '#endif',
         '#endif',
         // Large-scale organic warp so wave crests meander instead of tiling.
@@ -463,11 +465,13 @@
            second is turned by about 37 degrees, the third by about 68 the
            other way, so no two lattices ever agree on where a row is. */
         '  if (rain > 0.001) {',
+        // Rain falls at its own pace, however slowly the waves roll.
+        '    float rt = t / pace;',
         '    mat2 rotA = mat2(0.80, -0.60, 0.60, 0.80);',
         '    mat2 rotB = mat2(0.37, 0.93, -0.93, 0.37);',
-        '    g += drops(p, 2.30, t, 0.75) * 0.42 * rain;',
-        '    g += drops(rotA * p + vec2(11.3, 4.7), 1.55, t + 3.1, 0.55) * 0.46 * rain;',
-        '    g += drops(rotB * p - vec2(6.1, 19.4), 3.40, t + 7.7, 0.95) * 0.30 * rain;',
+        '    g += drops(p, 2.30, rt, 0.75) * 0.42 * rain;',
+        '    g += drops(rotA * p + vec2(11.3, 4.7), 1.55, rt + 3.1, 0.55) * 0.46 * rain;',
+        '    g += drops(rotB * p - vec2(6.1, 19.4), 3.40, rt + 7.7, 0.95) * 0.30 * rain;',
         '  }',
 
         '#ifdef PRETTY',
@@ -522,13 +526,30 @@
         '  vec3 refl = mix(skyColour * 0.85, skyTop, smoothstep(0.0, 0.50, max(rs.y, 0.0)));',
         '#endif',
         '  if (envMix > 0.001) {',
-        '    vec3 envC = textureCube(envMap, rs).rgb;',
+        '    vec3 er = rs;',
+        '#ifdef SHORE',
+        /* The cube was taken over one pond, so a plain lookup hangs the same
+           trees at the same bearing wherever the ray leaves the water. The ray
+           is followed out to a ring at the woods' distance instead, and looked
+           up from the middle: the far bank then lies upside down under itself. */
+        '    vec3 eo = vWorld - envAt.xyz;',
+        '    float ec = dot(eo, eo) - envAt.w * envAt.w;',
+        '    if (ec < 0.0) { float eb = dot(eo, rs); er = eo + rs * (sqrt(eb * eb - ec) - eb); }',
+        '#endif',
+        '    vec3 envC = textureCube(envMap, er).rgb;',
         '    envC = envC / (vec3(1.0) + envC * 0.55);',
         '    refl = mix(refl, envC, envMix);',
         '  }',
         '#ifdef SHORE',
         '  refl *= mix(vec3(0.76, 0.84, 0.92), vec3(1.0), smoothstep(0.0, 0.35, rs.y));',
+        '#ifdef FLOW',
         '  vec3 col = mix(body, refl, clamp(fres * 0.82, 0.0, 0.72));',
+        '#else',
+        // More of a mirror than Schlick allows from a golfer's height: the
+        // owner asked for it, and still water in a photo shows its far bank.
+        '  float mirror = 0.05 + 0.95 * pow(1.0 - ndv, 3.0);',
+        '  vec3 col = mix(body, refl, clamp(mirror, 0.0, 0.90));',
+        '#endif',
         '#else',
         '  refl *= mix(vec3(0.86, 0.91, 0.96), vec3(1.0), smoothstep(0.0, 0.30, rs.y));',
         '  vec3 col = mix(body, refl, clamp(fres * 0.92, 0.0, 0.88));',
@@ -584,6 +605,9 @@
         '  {',
         '    float sd = vShore.x, dep = max(vShore.y, 0.0);',
         '    float shal = 1.0 - smoothstep(0.04, 0.85, dep);',
+        '#ifdef CRISP',
+        '    shal *= 0.3;',
+        '#endif',
         '    float seen = 1.0 - clamp(fres, 0.0, 0.88);',
         // Subtle warm-olive tint over a near bed plus wet-bank darkening right
         // at the waterline so pond/stream edges read as genuinely wet ground.
@@ -635,7 +659,15 @@
         '    foam = max(foam, sf);',
         // Clear towards the bank so the submerged earth/grass shows through
         // cleanly instead of stopping at a hard opaque line.
+        '#ifdef CRISP',
+        // A pond with a cut bank (raw.cutBanks): full water to the line, and
+        // the line itself dark, as the wet foot of the bank is.
+        '    shoreA = 1.12;',
+        '    col *= 0.78;',
+        '    col *= 1.0 - 0.45 * (1.0 - smoothstep(0.05, 0.20, sd));',
+        '#else',
         '    shoreA = mix(0.20, 1.0, smoothstep(0.0, 0.55, dep));',
+        '#endif',
         '  }',
         '#endif',
 
@@ -2293,12 +2325,15 @@
         'varying float vEdge;',
         '#ifdef REAL_GREEN',
         'attribute vec2 aFlow;',
+        'attribute vec2 aOrigin;',
         'varying vec2 vFlow;',
+        'varying vec2 vOrigin;',
         '#endif',
         'void main() {',
         '  vec4 wp = modelMatrix * vec4(position, 1.0);',
         '#ifdef REAL_GREEN',
         '  vFlow = aFlow;',
+        '  vOrigin = aOrigin;',
         '#endif',
         '  vWorldPos = wp.xyz;',
         '  vSlope = aSlope;',
@@ -2406,6 +2441,7 @@
         '#ifdef REAL_GREEN',
         'uniform vec4 uDots;',
         'varying vec2 vFlow;',
+        'varying vec2 vOrigin;',
         // One dot: metres ahead of it along the line, metres off the line, and its radius each way.
         'float ggDot(float ahead, float off, float ra, float ro) {',
         '  float head = 1.0 - smoothstep(0.6, 1.1, length(vec2(ahead / ra, off / ro)));',
@@ -2420,7 +2456,7 @@
         '  vec2 dn = -vSlope / max(slopeMag, 1e-4);',
         '#endif',
         '#ifdef REAL_GREEN',
-        '  vec2 aCoord = (vWorldPos.xz - uCup.xy) / uStep;',
+        '  vec2 aCoord = (vWorldPos.xz - vOrigin) / uStep;',
         '  vec2 aDeriv = max(fwidth(aCoord), vec2(1e-4));',
         '  vec2 lineId = floor(aCoord + 0.5);',
         '  vec2 off = abs(aCoord - lineId);',

@@ -1481,11 +1481,13 @@
                     var at = R.state.greenGrid.geometry.attributes, D = R.state.greenGridMat.uniforms.uDots.value;
                     var rows = {}, i, checked = 0, worst = 0, across = 0;
                     for (i = 0; i < at.position.count; i++) {
-                        var mx = Math.round((at.position.getX(i) - rh.cup.x) * L * 3), mz = Math.round((at.position.getZ(i) - rh.cup.z) * L * 3);
-                        rows[mx + ',' + mz] = i;
+                        var ox = at.aOrigin.getX(i), oz = at.aOrigin.getY(i);
+                        var mx = Math.round((at.position.getX(i) - ox) * L * 3), mz = Math.round((at.position.getZ(i) - oz) * L * 3);
+                        rows[ox + ',' + oz + ',' + mx + ',' + mz] = i;
                     }
                     Object.keys(rows).forEach(function (k) {
-                        var c = k.split(','), x = +c[0], z = +c[1], a = rows[k], b = rows[(x + 1) + ',' + z], u = rows[x + ',' + (z + 1)];
+                        var c = k.split(','), pin = c[0] + ',' + c[1] + ',', x = +c[2], z = +c[3];
+                        var a = rows[k], b = rows[pin + (x + 1) + ',' + z], u = rows[pin + x + ',' + (z + 1)];
                         if (z % 3 || b === undefined || u === undefined) return;
                         var sa = at.aSlope.getX(a), sb = at.aSlope.getX(b);
                         across = Math.max(across, Math.abs(at.aFlow.getX(a) - at.aFlow.getX(u)));
@@ -2804,19 +2806,71 @@
                 R.frame(1 / 60, wSveg, null);
                 var wasTurning = R.state.turning;
                 var sh1 = svegC.holes[1], cup2 = sh1.cup;
+                var ditch = R.state.holeGroup.getObjectByName('pond-water'), ditchDisposed = false;
+                if (ditch) {
+                    ditch.geometry.addEventListener('dispose', function () { ditchDisposed = true; });
+                    ditch.visible = false;    // as when the bag covers the water
+                }
+                var grid = R.state.greenGrid, gridDisposed = false;
+                grid.geometry.addEventListener('dispose', function () { gridDisposed = true; });
                 var lawn = lawnOrder[0].mesh, lawnDisposed = false;
                 lawn.geometry.addEventListener('dispose', function () { lawnDisposed = true; });
                 R.buildHole(sh1, G3.themeOf(svegC, 1), G3.weather.KINDS.clear);
+                assert('Sveg 2 keeps its ditch visible with one water clock and a fresh reflection pending',
+                    ditch && !ditchDisposed && R.state.holeGroup.getObjectById(ditch.id) === ditch && ditch.visible &&
+                    !ditch.geometry.attributes.flow && R.state.waterMats.filter(function (m) { return m === ditch.material; }).length === 1 &&
+                    R.state.waterEnvDirty && ditch.material.uniforms.envMix.value === 0 && ditch.material.uniforms.time.value === 0);
                 assert('Sveg 2 keeps the batched lawn, moves the cup and lists each shell once',
                     !lawnDisposed && R.state.holeGroup.getObjectById(lawn.id) === lawn &&
                     R.state.shells.filter(function (s) { return s.mesh === lawn; }).length === 1 &&
                     R.state.cupHole.value.x === cup2.x && R.state.cupHole.value.z === cup2.z);
+                var gu = R.state.greenGridMat.uniforms, gridAt = grid.geometry.attributes;
+                var aligned = false;
+                for (var gi = 0; gi < gridAt.position.count; gi++) {
+                    if (Math.abs(gridAt.position.getX(gi) - cup2.x) < 1e-4 && Math.abs(gridAt.position.getZ(gi) - cup2.z) < 1e-4) {
+                        aligned = gridAt.aOrigin.getX(gi) === Math.fround(cup2.x) && gridAt.aOrigin.getY(gi) === Math.fround(cup2.z);
+                        break;
+                    }
+                }
+                assert('Sveg 2 keeps its metre lines through the new pin and starts with the read hidden',
+                    !gridDisposed && grid === R.state.greenGrid && R.state.holeGroup.getObjectById(grid.id) === grid &&
+                    aligned && gu.uCup.value.x === cup2.x && gu.uCup.value.y === cup2.z && !grid.visible && gu.uAlpha.value === 0);
                 var nextTee = P.createWorld(sh1, sh1.tee, 0);
                 R.cam.yaw = Math.atan2(cup2.x - sh1.tee.x, cup2.z - sh1.tee.z);
                 R.frame(1 / 60, nextTee, null);
+                assert('the retained water animates on the new hole',
+                    ditch && ditch.material.uniforms.time.value > 0);
                 var teeBall = new THREE.Vector3().copy(nextTee.ball).project(R.state.camera);
                 assert('Sveg 2 opens with the ball centred even after a turn on the first green',
                     wasTurning && !R.state.turning && Math.abs(teeBall.x) < 0.001, 'x = ' + teeBall.x);
+
+                // No face on the first tee frame, one per frame thereafter.
+                // Never sample a cube containing faces from two holes.
+                var cube = R.state.waterCubeCam, target = R.state.waterEnvRT;
+                var origin = R.state.waterEnvAt, drawScene = renderer.render, faces = [];
+                var clean = R.state.waterEnvDirty && R.state.waterCapture && R.state.waterCapture.face === 0;
+                renderer.render = function (scene, cam) {
+                    var face = cube.children.indexOf(cam);
+                    if (face >= 0) {
+                        faces.push(face);
+                        clean = clean && renderer.getRenderTarget() === target && renderer.getActiveCubeFace() === face &&
+                            target.texture.generateMipmaps === (face === 5) && !R.state.pin.visible;
+                    }
+                    return drawScene.apply(this, arguments);
+                };
+                try {
+                    for (var fi2 = 0; fi2 < 8; fi2++) {
+                        R.frame(0.05, nextTee, null);
+                        clean = clean && faces.length === Math.min(fi2 + 1, 6) && target.texture.generateMipmaps &&
+                            renderer.getRenderTarget() !== target && (fi2 >= 5 || ditch.material.uniforms.envMix.value === 0);
+                    }
+                } finally {
+                    renderer.render = drawScene;
+                }
+                assert('Sveg 2 captures each reflection face once and reveals only the completed cube',
+                    clean && faces.join() === '0,1,2,3,4,5' && !R.state.waterEnvDirty &&
+                    ditch.material.uniforms.envAt.value === origin && ditch.material.uniforms.envMix.value === 1,
+                    'faces ' + faces.join());
 
                 R.startReplay(sh1, nextTee.ball);
                 R.cutReplay(sh1, cup2);

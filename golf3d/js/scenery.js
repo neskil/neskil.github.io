@@ -15,9 +15,9 @@
 (function (G3) {
     'use strict';
     var S = G3.scenery = {}, P = G3.physics;
-    var NEAR = { rail: 110, house: 95, tee: 40, pond: 55, bush: 17 };
+    var NEAR = { rail: 110, house: 95, tee: 40, pond: 55, bush: 17, crop: 75, fence: 60, shore: 80 };
     var MAX_BUSHES = 110;
-    var train = null;
+    var train = null, fountains = [];
 
     function seeded(seed) {
         var s = (seed >>> 0) || 1;
@@ -32,12 +32,18 @@
 
     /* ── paint: what syncFairwayEdge writes in the B and A channels ─────── */
 
-    var EDGE = 0.3, FIELD = 0.3;
+    var EDGE = 0.3, FIELD = 0.3, ROCK = 0.95;      // half the width of the bare rock along a cliff
+    function smooth(x, z) {
+        var i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j;
+        u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+        var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    }
     /* `at(i, j)` is a texel's place; `keepOff(n)` says the texel is mown and
        stays so: a path OSM draws over a fairway or a tee stops at its edge. */
     S.paint = function (sc, rgba, nx, nz, x0, z0, cx, cz, keepOff) {
         var i, j, n, k;
-        (sc.fields || []).forEach(function (f) {
+        function fill(f, b, a) {
             var m = f.length / 2, lo = Infinity, hi = -Infinity;
             for (k = 0; k < m; k++) { lo = Math.min(lo, f[k * 2 + 1]); hi = Math.max(hi, f[k * 2 + 1]); }
             for (j = Math.max(0, Math.ceil((lo - z0) / cz)); j < nz && z0 + j * cz <= hi; j++) {
@@ -50,13 +56,18 @@
                 for (k = 0; k + 1 < xs.length; k += 2) {
                     for (i = Math.max(0, Math.ceil((xs[k] - x0) / cx)); i < nx && x0 + i * cx <= xs[k + 1]; i++) {
                         n = j * nx + i;
-                        if (!keepOff(n)) rgba[n * 4 + 2] = Math.round(FIELD * 255);
+                        if (keepOff(n)) continue;
+                        rgba[n * 4 + 2] = b;
+                        rgba[n * 4 + 3] = a;
                     }
                 }
             }
-        });
-        (sc.paths || []).forEach(function (p) {
-            var hw = p[0] / 2, a = p[1] ? 128 : 0, l = p[2], m = hw + EDGE + 0.3;
+        }
+        (sc.fields || []).forEach(function (f) { fill(f, Math.round(FIELD * 255), 255); });
+        // Under a crop the ground is bare earth, with no turf on it.
+        (sc.crops || []).forEach(function (c) { fill(inset(c.p, VERGE), 255, 128); });
+        (sc.paths || []).concat((sc.rocks || []).map(function (l) { return [ROCK * 2, 2, l]; })).forEach(function (p) {
+            var rock = p[1] === 2, hw = p[0] / 2, a = rock ? 64 : p[1] ? 128 : 0, l = p[2], m = hw + EDGE + (rock ? 1.6 : 0.3);
             for (k = 0; k + 3 < l.length; k += 2) {
                 var ax = l[k], az = l[k + 1], dx = l[k + 2] - ax, dz = l[k + 3] - az, L2 = dx * dx + dz * dz || 1e-6;
                 var i0 = Math.max(0, Math.floor((Math.min(ax, ax + dx) - m - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, ax + dx) + m - x0) / cx));
@@ -64,6 +75,8 @@
                 for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
                     var px = x0 + i * cx - ax, pz = z0 + j * cz - az, t = Math.max(0, Math.min(1, (px * dx + pz * dz) / L2));
                     var d = Math.hypot(px - dx * t, pz - dz * t) - hw;
+                    // Rock shows through in tongues, not as a strip.
+                    if (rock) d -= 3 * smooth((x0 + i * cx) * 0.7, (z0 + j * cz) * 0.7) + smooth((x0 + i * cx) * 2.3, (z0 + j * cz) * 2.3) - 1.9;
                     if (d > EDGE + 0.3) continue;
                     n = j * nx + i;
                     if (keepOff(n)) continue;
@@ -74,6 +87,216 @@
             }
         });
     };
+
+    /* ── farmland ───────────────────────────────────────────────────────
+
+       A field next to the course with something standing on it (`crops` in the
+       recipe). The crop is one opaque sheet laid over the ground at its own
+       height, with the drill rows and the tractor's tramlines in its texture,
+       and a ragged row of stalks round the edge, which is where a sheet would
+       give itself away. All of a course's fields are two or three draw calls,
+       whatever stands on them. The ball never lies in one: it is out of
+       bounds (physics.js, inField), behind a wire fence and white stakes. */
+    var VERGE = 0.5;        // from the fence to the first row
+    var CROPS = {
+        wheat: { h: 0.155, stalk: ['#d3ad5c', '#b98f42', '#e2c47c'], gap: '#8d6c33', wheel: '#7b5e30' },
+        oats: { h: 0.165, stalk: ['#a9b063', '#8d9c4c', '#c4c280'], gap: '#64743a', wheel: '#5b5a30' },
+        beet: { h: 0.085, stalk: ['#47702f', '#3b6127', '#588040'], gap: '#3c4a26', wheel: '#4f4129', rows: 10, leafy: true },
+        stubble: { h: 0.06, cell: 1.3, stalk: ['#cfb377', '#b99a5e', '#dcc48d'], gap: '#8f7445', wheel: '#9c8250', rows: 26, bales: true },
+        // Ploughed, or sown and not up yet. A sheet this low wants the finer
+        // `cell`: at 2.6 the ground came up through it on a slope.
+        soil: { h: 0.055, cell: 1.3, stalk: ['#79603f', '#644d33', '#8a6f4d'], gap: '#523e2a', wheel: '#493826', rows: 18 }
+    };
+    // A ring drawn in by `m`, corner by corner.
+    function inset(f, m) {
+        var n = f.length / 2, area = 0, i, out = [];
+        for (i = 0; i < n; i++) { var q = (i + 1) % n; area += f[i * 2] * f[q * 2 + 1] - f[q * 2] * f[i * 2 + 1]; }
+        var sg = area > 0 ? 1 : -1;
+        for (i = 0; i < n; i++) {
+            var a = (i + n - 1) % n, b = (i + 1) % n, x = f[i * 2], z = f[i * 2 + 1];
+            var ux = x - f[a * 2], uz = z - f[a * 2 + 1], vx = f[b * 2] - x, vz = f[b * 2 + 1] - z;
+            var ul = Math.hypot(ux, uz) || 1, vl = Math.hypot(vx, vz) || 1;
+            var nx = -uz / ul - vz / vl, nz = ux / ul + vx / vl, nl = Math.hypot(nx, nz) || 1;
+            var k = m * sg / Math.max(0.5, nl / 2);
+            out.push(x + nx / nl * k, z + nz / nl * k);
+        }
+        return out;
+    }
+    // A ring cut to a square cell, as a flat ring.
+    function cutTo(f, x0, z0, x1, z1) {
+        [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]].forEach(function (c) {
+            var out = [], n = f.length / 2;
+            for (var i = 0; i < n; i++) {
+                var q = (i + 1) % n, a = (f[i * 2 + c[0]] - c[1]) * c[2], b = (f[q * 2 + c[0]] - c[1]) * c[2];
+                if (a >= 0) out.push(f[i * 2], f[i * 2 + 1]);
+                if ((a >= 0) !== (b >= 0)) {
+                    var t = a / (a - b);
+                    out.push(f[i * 2] + (f[q * 2] - f[i * 2]) * t, f[i * 2 + 1] + (f[q * 2 + 1] - f[i * 2 + 1]) * t);
+                }
+            }
+            f = out;
+        });
+        return f;
+    }
+    var TRAM = 4.36, cropTex = {};      // tramlines 24 m apart
+    function cropTops(kind) {
+        if (cropTex[kind]) return cropTex[kind];
+        var K = CROPS[kind], W = 512, cv = document.createElement('canvas'), g, i, rnd = seeded(97), rows = K.rows ? Math.round(TRAM * K.rows / 2) : 0;
+        cv.width = cv.height = W;
+        g = cv.getContext('2d');
+        g.fillStyle = K.gap;
+        g.fillRect(0, 0, W, W);
+        for (i = 0; i < (rows ? 9000 : 14000); i++) {
+            g.fillStyle = K.stalk[Math.floor(rnd() * 3)];
+            g.globalAlpha = 0.55 + rnd() * 0.45;
+            var x = rows ? (Math.floor(rnd() * rows) + 0.5 + (rnd() - 0.5) * (K.leafy ? 0.95 : 0.55)) * W / rows : rnd() * W;
+            g.fillRect(x, rnd() * W, (K.leafy ? 5 : 2) + rnd() * 2, 4 + rnd() * 7);
+        }
+        g.globalAlpha = 0.75;
+        g.fillStyle = K.wheel;
+        // A pair of wheelings 1.9 m apart, 0.45 m wide.
+        [-1, 1].forEach(function (s) { g.fillRect(W / 2 + s * W * 0.04 - 5, 0, 10, W); });
+        var t = new THREE.CanvasTexture(cv);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 8;
+        t.userData = { keep: true };
+        return (cropTex[kind] = t);
+    }
+    function cropEdge(kind) {
+        var key = kind + '-edge';
+        if (cropTex[key]) return cropTex[key];
+        var K = CROPS[kind], W = 256, H = 64, cv = document.createElement('canvas'), g, i, rnd = seeded(53);
+        cv.width = W; cv.height = H;
+        g = cv.getContext('2d');
+        // Solid at the foot, single ears at the top.
+        for (i = 0; i < 420; i++) {
+            var x = rnd() * W, top = 2 + rnd() * rnd() * 26, lean = (rnd() - 0.5) * 7;
+            g.strokeStyle = g.fillStyle = K.stalk[Math.floor(rnd() * 3)];
+            g.lineWidth = K.rows ? 3 : 1.6;
+            g.beginPath(); g.moveTo(x, H); g.lineTo(x + lean, top); g.stroke();
+            g.beginPath(); g.ellipse(x + lean, top + 5, K.rows ? 5 : 2, 5, 0, 0, 7); g.fill();
+        }
+        var t = new THREE.CanvasTexture(cv);
+        t.wrapS = THREE.RepeatWrapping;
+        t.userData = { keep: true };
+        return (cropTex[key] = t);
+    }
+    var CELL = 2.6;
+    function farmland(group, crops, hole, lineDist, y) {
+        var kinds = {}, wood = new Tris(), bales = new Tris();
+        crops.forEach(function (c) {
+            var K = CROPS[c.kind], L = kinds[c.kind] || (kinds[c.kind] = { p: [], u: [], c: [], n: [], ep: [], eu: [], ec: [] });
+            var f = inset(c.p, VERGE), n = f.length / 2, best = 0, dx = 1, dz = 0, i, k;
+            // Drilled along the longest side.
+            for (i = 0; i < n; i++) {
+                var q = (i + 1) % n, ex = f[q * 2] - f[i * 2], ez = f[q * 2 + 1] - f[i * 2 + 1], el = Math.hypot(ex, ez);
+                if (el > best) { best = el; dx = ex / el; dz = ez / el; }
+            }
+            function tone(x, z) { return 0.82 + 0.3 * smooth(x * 0.09 + 7, z * 0.09) + 0.08 * smooth(x * 0.6, z * 0.6); }
+            function vert(x, z) {
+                var g = y(x, z), v = tone(x, z);
+                L.p.push(x, (g === null ? 0 : g) + K.h, z);
+                L.u.push((x * dz - z * dx) / TRAM, (x * dx + z * dz) / TRAM);
+                L.c.push(v, v, v);
+                L.n.push(0, 1, 0);
+            }
+            var b = c.box, cell = K.cell || CELL;
+            for (var gx = b[0]; gx < b[2]; gx += cell) for (var gz = b[1]; gz < b[3]; gz += cell) {
+                var r = cutTo(f, gx, gz, gx + cell, gz + cell), m = r.length / 2;
+                if (m < 3) continue;
+                var tris = m === 4 && Math.abs((r[4] - r[0]) * (r[5] - r[1])) > cell * cell * 0.99 ? [[0, 1, 2], [0, 2, 3]]
+                    : THREE.ShapeUtils.triangulateShape(r.reduce(function (o, v, a) { if (a % 2) o.push(new THREE.Vector2(r[a - 1], v)); return o; }, []), []);
+                tris.forEach(function (t) {
+                    // Face up, whichever way the ring runs.
+                    var up = (r[t[1] * 2] - r[t[0] * 2]) * (r[t[2] * 2 + 1] - r[t[0] * 2 + 1]) - (r[t[2] * 2] - r[t[0] * 2]) * (r[t[1] * 2 + 1] - r[t[0] * 2 + 1]);
+                    (up > 0 ? [t[0], t[2], t[1]] : t).forEach(function (a) { vert(r[a * 2], r[a * 2 + 1]); });
+                });
+            }
+            // Stalks round the edge, two deep, near the hole.
+            if (K.h > 0.05) [0, 0.09].forEach(function (into, row) {
+                var e = row ? inset(f, into) : f, s = 0;
+                for (i = 0; i < n; i++) {
+                    var q = (i + 1) % n, ax = e[i * 2], az = e[i * 2 + 1], X = e[q * 2] - ax, Z = e[q * 2 + 1] - az, len = Math.hypot(X, Z), st = Math.max(1, Math.round(len / 0.9));
+                    for (k = 0; k < st; k++) {
+                        var x0 = ax + X * k / st, z0 = az + Z * k / st, x1 = ax + X * (k + 1) / st, z1 = az + Z * (k + 1) / st;
+                        var s0 = s, s1 = s += len / st;
+                        if (lineDist(x0, z0) > NEAR.crop) continue;
+                        var y0 = y(x0, z0), y1 = y(x1, z1);
+                        if (y0 === null || y1 === null) continue;
+                        var hh = K.h * (1.22 + row * 0.1), v = tone(x0, z0) * (row ? 0.95 : 0.85);
+                        // Both ways round, as two faces: a double-sided one
+                        // turns its normal over behind and goes dark.
+                        var A = [x0, y0, z0, s0, 0], B = [x1, y1, z1, s1, 0], C = [x1, y1 + hh, z1, s1, 1], D = [x0, y0 + hh, z0, s0, 1];
+                        [A, B, C, A, C, D, A, C, B, A, D, C].forEach(function (w) {
+                            L.ep.push(w[0], w[1], w[2]);
+                            L.eu.push(w[3] / 0.8 + row * 0.37, w[4]);
+                            L.ec.push(v, v, v);
+                        });
+                    }
+                }
+            });
+            // Round bales left on the stubble.
+            if (K.bales) for (var bx = b[0] + 5; bx < b[2]; bx += 11) for (var bz = b[1] + 5; bz < b[3]; bz += 11) {
+                var px = bx + (hash(bx, bz) - 0.5) * 7, pz = bz + (hash(bz, bx) - 0.5) * 7, by = y(px, pz);
+                if (by !== null && P.inField([{ p: f, box: b }], px, pz)) bale(bales, px, by, pz, hash(px, pz) * 6.283);
+            }
+            // The fence: wire on grey posts, and the club's white stakes. Not
+            // where the next thing over is another field or the ground's edge.
+            var pp = c.p, N = pp.length / 2, run = 0, stake = 1.5;
+            for (i = 0; i < N; i++) {
+                var j = (i + 1) % N, fx = pp[i * 2], fz = pp[i * 2 + 1], FX = pp[j * 2] - fx, FZ = pp[j * 2 + 1] - fz, FL = Math.hypot(FX, FZ);
+                if (FL < 0.05) continue;
+                var steps = Math.max(1, Math.round(FL / 0.75)), prev = null;
+                for (k = 0; k <= steps; k++) {
+                    var wx = fx + FX * k / steps, wz = fz + FZ * k / steps, ok = lineDist(wx, wz) < NEAR.fence;
+                    if (ok) for (var sd = -1; sd <= 1; sd += 2) {
+                        var ox = wx - FZ / FL * 0.8 * sd, oz = wz + FX / FL * 0.8 * sd;
+                        if (P.inField([c], ox, oz)) continue;
+                        if (P.inField(crops, ox, oz) || y(ox, oz) === null) ok = false;
+                    }
+                    var wy = ok ? y(wx, wz) : null;
+                    if (wy === null || P.waterAt(hole, wx, wz)) { prev = null; continue; }
+                    if (k) wood.box(wx, wy, wz, 0.02, 0.21, 0.02, 0, 0x8b8476);
+                    if (prev) [0.1, 0.18].forEach(function (up) {
+                        wood.quad([prev[0], prev[1] + up, prev[2]], [wx, wy + up, wz], [wx, wy + up + 0.006, wz], [prev[0], prev[1] + up + 0.006, prev[2]], 0x9a978f);
+                    });
+                    prev = [wx, wy, wz];
+                    run += FL / steps;
+                    if (k && run > stake) { stake = run + 4.5; wood.box(wx + 0.05, wy, wz + 0.05, 0.034, 0.27, 0.034, 0, 0xf1efe6); }
+                }
+            }
+        });
+        Object.keys(kinds).forEach(function (kind) {
+            var L = kinds[kind];
+            [[L.p, L.u, L.c, L.n, cropTops(kind), 0], [L.ep, L.eu, L.ec, null, cropEdge(kind), 0.4]].forEach(function (q, e) {
+                if (!q[0].length) return;
+                var g = new THREE.BufferGeometry();
+                g.setAttribute('position', new THREE.Float32BufferAttribute(q[0], 3));
+                g.setAttribute('uv', new THREE.Float32BufferAttribute(q[1], 2));
+                g.setAttribute('color', new THREE.Float32BufferAttribute(q[2], 3));
+                // The stalks take the light the sheet behind them takes.
+                g.setAttribute('normal', new THREE.Float32BufferAttribute(q[3] || q[0].map(function (v, a) { return a % 3 === 1 ? 1 : 0; }), 3));
+                g.computeBoundingSphere();
+                var mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: q[4], vertexColors: true, alphaTest: q[5] }));
+                mesh.name = e ? 'scenery-crop-edge' : 'scenery-crop';
+                mesh.receiveShadow = !e;
+                mesh.renderOrder = 1.5;     // after the grass, like the ground
+                group.add(mesh);
+            });
+        });
+        wood.mesh(group, 'scenery-fence', false, true);
+        bales.mesh(group, 'scenery-bales', true);
+    }
+    function bale(t, x, y, z, yaw) {
+        var R = 0.125, L = 0.11, s = Math.sin(yaw), c = Math.cos(yaw), n = 12;
+        function at(a, u) { var w = Math.cos(a) * R; return [x + u * s + w * c, y + R * 0.95 + Math.sin(a) * R, z + u * c - w * s]; }
+        for (var i = 0; i < n; i++) {
+            var a = i / n * 6.2832, b = (i + 1) / n * 6.2832;
+            t.quad(at(a, -L), at(b, -L), at(b, L), at(a, L), i % 2 ? 0xc3a662 : 0xb89a57);
+            t.tri(at(b, -L), at(a, -L), [x - L * s, y + R * 0.95, z - L * c], 0xd2b878);
+            t.tri(at(a, L), at(b, L), [x + L * s, y + R * 0.95, z + L * c], 0xd2b878);
+        }
+    }
 
     /* ── one mesh of flat-shaded, painted triangles ─────────────────────── */
 
@@ -254,6 +477,7 @@
         return [p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k];
     }
     S.update = function (t) {
+        fountains.forEach(function (m) { spray(m, t); });
         if (!train) return;
         if (train.t0 === null) train.t0 = t;
         var span = train.len + 2 * CAR + GAP, run = (t - train.t0 + EVERY - 12) % (EVERY + span / SPEED) - EVERY, turn = Math.floor((t - train.t0 + EVERY - 12) / (EVERY + span / SPEED)) % 2;
@@ -271,7 +495,7 @@
         }
     };
 
-    function house(t, q, y) {
+    function house(t, q, y, tiles) {
         var x = q[0], z = q[1], L = q[2], W = q[3], yaw = q[4], home = q[5], s = Math.sin(yaw), c = Math.cos(yaw), i, k;
         function at(u, w, up) { return [x + u * s + w * c, up, z + u * c - w * s]; }
         var lo = Infinity, hi = -Infinity;
@@ -280,8 +504,8 @@
             if (g !== null) { lo = Math.min(lo, g); hi = Math.max(hi, g); }
         });
         if (lo === Infinity) return;
-        var pick = hash(x, z), red = !home || pick < 0.35;
-        var wall = red ? 0x7a2418 : pick < 0.7 ? 0xb8ad95 : 0xb9a468, roof = red && !home ? 0x34363a : pick < 0.6 ? 0x7b4330 : 0x3a3c40;
+        var pick = hash(x, z), red = !home || tiles || pick < 0.35;
+        var wall = red ? 0x7a2418 : pick < 0.7 ? 0xb8ad95 : 0xb9a468, roof = tiles && W > 0.8 ? 0x9c5230 : red && !home ? 0x34363a : pick < 0.6 ? 0x7b4330 : 0x3a3c40;
         var top = (lo + hi) / 2 + Math.min(1.05, 0.34 + 0.11 * W + (home ? 0.14 : 0)), rise = Math.min(1.1, W * 0.3), o = 0.07;
         // Walls, gables, roof.
         for (i = -1; i <= 1; i += 2) {
@@ -290,6 +514,11 @@
             t.tri(at(i * L / 2, -W / 2, top), at(i * L / 2, W / 2, top), at(i * L / 2, 0, top + rise), wall);
             var ey = top - o * rise / (W / 2);
             t.quad(at(-L / 2 - o, i * (W / 2 + o), ey), at(L / 2 + o, i * (W / 2 + o), ey), at(L / 2 + o, 0, top + rise + 0.01), at(-L / 2 - o, 0, top + rise + 0.01), roof);
+            // Solar panels on the big barns' sunny side.
+            if (tiles && L > 4 && i > 0 && pick < 0.6) {
+                var e0 = W * 0.42, e1 = W * 0.12, r0 = top + rise * (1 - e0 / (W / 2)) + 0.03, r1 = top + rise * (1 - e1 / (W / 2)) + 0.03;
+                t.quad(at(-L * 0.4, e0, r0), at(L * 0.4, e0, r0), at(L * 0.4, e1, r1), at(-L * 0.4, e1, r1), 0x1b2740);
+            }
             // White boards at the corners, windows down the long sides.
             for (k = -1; k <= 1; k += 2) {
                 t.quad(at(k * L / 2, i * (W / 2 + 0.006), lo), at(k * (L / 2 - 0.035), i * (W / 2 + 0.006), lo), at(k * (L / 2 - 0.035), i * (W / 2 + 0.006), top), at(k * L / 2, i * (W / 2 + 0.006), top), 0xbdb9ae);
@@ -357,6 +586,114 @@
         }
     }
 
+    /* Stones along a pond's shore, in runs with bare bank between: `share` of
+       the way round, or all of it as a low wall when that is 1. At 2 the edge
+       is dark sleepers instead, set level along the water. */
+    var SLEEPER = [0x1d1a17, 0x221f1a, 0x191714];
+    /* A retaining wall of upright boards out of the water: [x, z, x, z, height]. */
+    function boards(t, q, hole) {
+        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), n = Math.ceil(L / 0.05), i, k, w = null;
+        for (i = 0; i < 9 && !w; i++) w = P.waterAt(hole, (q[0] + q[2]) / 2 - dz / L * (i - 4) * 0.2, (q[1] + q[3]) / 2 + dx / L * (i - 4) * 0.2);
+        if (!w) return;
+        for (i = 0; i < n; i++) {
+            k = (i + 0.5) / n;
+            // Cut down to the bank at both ends.
+            t.box(q[0] + dx * k, w.y - 0.1, q[1] + dz * k, 0.05, 0.1 + q[4] * Math.min(1, 0.4 + Math.min(k, 1 - k) * 5), L / n * 0.94, Math.atan2(dx, dz), PLANK[Math.floor(hash(q[0] + i, q[1]) * 4)]);
+        }
+    }
+    function edging(t, wood, lobes, share, hole, lineDist, y) {
+        var rnd = seeded(Math.round(lobes[0][0] * 17 + lobes[0][1] * 5)), wall = share >= 1, made = 0;
+        lobes.forEach(function (l) {
+            var n = Math.max(6, Math.ceil(l[2] * 6.283 / 0.16));
+            for (var k = 0; k < n; k++) {
+                var a = k / n * 6.283, ux = Math.sin(a), uz = Math.cos(a), x = l[0] + ux * l[2], z = l[1] + uz * l[2];
+                if (made > 700 || lineDist(x, z) > NEAR.tee) continue;
+                if (lobes.some(function (o) { return o !== l && Math.hypot(o[0] - x, o[1] - z) < o[2] - 0.01; })) continue;
+                if (!wall && smooth(x * 0.45, z * 0.45) > 0.25 + share * 0.6) continue;
+                var w = P.waterAt(hole, x - ux * 0.12, z - uz * 0.12);
+                if (!w) continue;
+                made++;
+                if (share === 2) {
+                    // Where the bank comes up out of the water, a little inside the line.
+                    for (var d = 0; d < 0.45 && y(x - ux * d, z - uz * d) > w.y - 0.02; d += 0.05) ;
+                    wood.box(x - ux * d, w.y - 0.1, z - uz * d, 0.09, 0.19, l[2] * 6.283 / n * 1.25, a + Math.PI / 2, SLEEPER[k % 3]);
+                } else if (wall) {
+                    stone(t, x, w.y + 0.01, z, 0.105 + rnd() * 0.02, 0.9, rnd);
+                    stone(t, x + ux * 0.03, w.y + 0.11, z + uz * 0.03, 0.09 + rnd() * 0.03, 0.7, rnd, rnd() < 0.3);
+                } else if (rnd() < 0.62) {
+                    var r = 0.07 + rnd() * rnd() * 0.2;
+                    stone(t, x + (rnd() - 0.3) * ux * 0.2, w.y + 0.02, z + (rnd() - 0.3) * uz * 0.2, r, 0.75, rnd, rnd() < 0.35);
+                }
+            }
+        });
+    }
+
+    /* A pond's fountain: drops thrown in arcs from the middle, moved along
+       them on the clock. Opaque, like everything here. */
+    var DROPS = 260, JET = 0.62, FLING = 0.6;
+    function fountain(group, x, y, z) {
+        var g = new THREE.BufferGeometry(), m;
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DROPS * 9), 3));
+        g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), 1.2);
+        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xe3ebee, side: THREE.DoubleSide }));
+        m.name = 'scenery-fountain';
+        m.position.set(x, y, z);
+        var top = new THREE.Group();
+        top.userData.moves = true;
+        top.add(m);
+        group.add(top);
+        fountains.push(m);
+        spray(m, 0);
+    }
+    function spray(m, t) {
+        var a = m.geometry.attributes.position, p = a.array;
+        for (var i = 0; i < DROPS; i++) {
+            var k = (hash(i, 3) + t * 0.55) % 1, b = (i % 20) / 20 * 6.283 + hash(i, 7) * 0.12, f = FLING * (i % 3 ? 1 : 0.55), h = JET * (i % 3 ? 0.8 : 1);
+            var r = f * k, y = 4 * h * k * (1 - k), s = 0.006 + 0.012 * k, ux = Math.sin(b), uz = Math.cos(b), o = i * 9;
+            p[o] = ux * r - uz * s; p[o + 1] = y; p[o + 2] = uz * r + ux * s;
+            p[o + 3] = ux * r + uz * s; p[o + 4] = y; p[o + 5] = uz * r - ux * s;
+            p[o + 6] = ux * r; p[o + 7] = y + s * 3.6; p[o + 8] = uz * r;
+        }
+        a.needsUpdate = true;
+    }
+
+    /* A plank bridge from bank to bank: [x, z, x, z, width]. The planks lie
+       across it, each its own shade. For the eye alone, as a path is. An
+       end that is out in the water stands over it: that is a jetty. */
+    var PLANK = [0x8f8271, 0x9c8f7d, 0x857867, 0xa39785];
+    function bridge(t, q, y, hole) {
+        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), a = end(q[0], q[1]), b = end(q[2], q[3]), n = Math.round(L / 0.055), i, k;
+        function end(x, z) { var w = P.waterAt(hole, x, z); return w ? w.y + 0.1 : y(x, z); }
+        if (a === null || b === null) return;
+        var top = Math.max(a, b) + 0.03;
+        for (i = 0; i < n; i++) {
+            k = (i + 0.5) / n;
+            t.box(q[0] + dx * k, top, q[1] + dz * k, q[4], 0.03, L / n * 0.86, yaw, PLANK[Math.floor(hash(q[0] + i, q[1]) * 4)]);
+        }
+        for (i = -1; i <= 1; i += 2) {
+            t.box((q[0] + q[2]) / 2 + Math.cos(yaw) * i * q[4] * 0.42, top - 0.07, (q[1] + q[3]) / 2 - Math.sin(yaw) * i * q[4] * 0.42, 0.05, 0.07, L * 0.98, yaw, 0x5a4c3d);
+        }
+    }
+
+    // A railed deck along a cabin's wall, on the right of [x, z] → [x, z] as seen on a map.
+    function deck(t, q, y) {
+        var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), sx = -Math.cos(yaw), sz = Math.sin(yaw), w = q[4], i, k, hi = -Infinity, lo = Infinity;
+        for (k = 0; k <= 4; k++) {
+            var g = y(q[0] + dx * k / 4 + sx * w / 2, q[1] + dz * k / 4 + sz * w / 2);
+            if (g !== null) { hi = Math.max(hi, g); lo = Math.min(lo, g); }
+        }
+        if (hi === -Infinity) return;
+        var top = hi + 0.05, mx = (q[0] + q[2]) / 2, mz = (q[1] + q[3]) / 2, n = Math.max(2, Math.round(L / 0.5));
+        t.box(mx + sx * w / 2, lo - 0.05, mz + sz * w / 2, w, top - lo + 0.05, L, yaw, 0x4b2a20);
+        t.box(mx + sx * w / 2, top, mz + sz * w / 2, w, 0.015, L, yaw, 0x6b5a49);
+        t.box(mx + sx * w, top + 0.03, mz + sz * w, 0.02, 0.1, L, yaw, 0x6e2318);
+        t.box(mx + sx * w, top + 0.16, mz + sz * w, 0.035, 0.025, L, yaw, 0x3a2620);
+        for (i = 0; i <= n; i++) {
+            k = i / n;
+            t.box(q[0] + dx * k + sx * w, top, q[1] + dz * k + sz * w, 0.03, 0.17, 0.03, yaw, 0x3a2620);
+        }
+    }
+
     // Bushes and bracken at the foot of the trees along the hole, and a
     // boulder here and there; hugging the trunk, which is what stops a ball.
     var LEAF = [0x47682f, 0x55773a, 0x3c5a2b, 0x6d7d38, 0x8a7434];
@@ -378,8 +715,9 @@
         });
     }
 
-    S.build = function (group, hole) {
+    S.build = function (group, hole, theme) {
         train = null;
+        fountains = [];
         var sc = hole && hole.scenery;
         if (!sc) return;
         _c = _c || new THREE.Color();
@@ -399,8 +737,22 @@
             }
         });
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
-        (sc.houses || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) house(walls, q, y); });
+        (sc.houses || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) house(walls, q, y, sc.tileRoofs); });
+        (sc.decks || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) deck(walls, q, y); });
+        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) bridge(walls, q, y, hole); });
+        (sc.boulders || []).forEach(function (q) {
+            var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;
+            if (g !== null) stone(stones, q[0], g + q[2] * 0.25, q[1], q[2], 0.8, seeded(Math.round(q[0] * 41)), false, true);
+        });
         (sc.tees || []).forEach(function (q) { if (q.stone && lineDist(q.x, q.z) < NEAR.tee) teeWall(stones, q, y); });
+        // A channel laid with stone: [x, z, x, z, width], bigger along its sides.
+        (sc.beds || []).forEach(function (q) {
+            var rnd = seeded(Math.round(q[0] * 29)), dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), n = Math.ceil(L * q[4] * 80);
+            for (var k = 0; k < n; k++) {
+                var a = rnd(), side = (rnd() + rnd() * 0.4 - 0.7) * 1.4, rim = Math.abs(side) > 0.6, x = q[0] + dx * a - dz / L * side * q[4] / 2, z = q[1] + dz * a + dx / L * side * q[4] / 2, g = y(x, z);
+                if (g !== null && lineDist(x, z) < NEAR.house) stone(stones, x, g + 0.03, z, (rim ? 0.09 : 0.05) + rnd() * 0.07, 0.6, rnd, rim && rnd() < 0.2);
+            }
+        });
         (sc.stones || []).forEach(function (l) {
             var rnd = seeded(Math.round(l[0] * 41));
             for (var i = 0; i + 3 < l.length; i += 2) {
@@ -414,7 +766,45 @@
         (sc.ponds || []).forEach(function (q) {
             if (q.some(function (l) { return lineDist(l[0], l[1]) < NEAR.pond; })) pond(wet, q, hole, y);
         });
+        (sc.edging || []).forEach(function (share, k) { if (share && sc.ponds && sc.ponds[k]) edging(stones, walls, sc.ponds[k], share, hole, lineDist, y); });
+        (sc.boards || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) boards(walls, q, hole); });
+        (sc.fountains || []).forEach(function (q) {
+            var w = lineDist(q[0], q[1]) < NEAR.rail ? P.waterAt(hole, q[0], q[1]) : null;
+            if (w) fountain(group, q[0], w.y, q[1]);
+        });
         undergrowth(stones, bushes, sc.trees || [], lineDist, y);
+        // Boulders where the land breaks off to the water.
+        var shore = 0;
+        (sc.rocks || []).forEach(function (l) {
+            var rnd = seeded(Math.round(l[0] * 53 + l[1]));
+            for (var i = 0; i + 3 < l.length; i += 2) {
+                var L = Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]);
+                for (var s = rnd() * 1.6; s < L; s += 0.7 + rnd() * 1.8) {
+                    var x = l[i] + (l[i + 2] - l[i]) * s / L + (rnd() - 0.5) * 3.4, z = l[i + 1] + (l[i + 3] - l[i + 1]) * s / L + (rnd() - 0.5) * 2.4;
+                    var d = lineDist(x, z), g = d < NEAR.shore && shore < 150 ? y(x, z) : null;
+                    if (g === null) continue;
+                    shore++;
+                    stone(stones, x, g - 0.04, z, 0.18 + rnd() * rnd() * 0.75, 0.5, rnd, rnd() < 0.4, d < 30);
+                }
+            }
+        });
+        if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
+        // The lake, one level sheet out to where the air takes it.
+        if (sc.lake && G3.render.waterMaterial) {
+            var sea = new THREE.Mesh(new THREE.PlaneGeometry(460, 900), G3.render.waterMaterial(theme, { skyOnly: true }));
+            sea.rotation.x = -Math.PI / 2;
+            sea.position.set(sc.lake.x0 + 230, sc.lake.y, sc.d / 2);
+            sea.name = 'scenery-lake';
+            group.add(sea);
+        }
+        (sc.turbines || []).forEach(function (q) {
+            var tg = new THREE.Group(), gy = y(q[0], q[1]);
+            tg.position.set(q[0], gy !== null ? gy : G3.render.groundY ? G3.render.groundY(q[0], q[1]) : -0.6, q[1]);
+            tg.rotation.y = 4.2;
+            G3.render.addTurbine(tg, { x: q[0], z: q[1], h: q[2], w: q[3] });
+            tg.traverse(function (m) { m.castShadow = false; });
+            group.add(tg);
+        });
         walls.mesh(group, 'scenery-houses', true, true);
         stones.mesh(group, 'scenery-stones', true);
         wet.mesh(group, 'scenery-reeds', false, true);

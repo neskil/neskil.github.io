@@ -40,10 +40,158 @@ TRACED.landeryd = TRACED['landeryd-classic'];      // the same ground, next door
 const STONES = {
     'landeryd-classic': [
         [[541825, 6468718], [541830, 6468722], [541835, 6468724]],
-        [[541827, 6468714], [541832, 6468718], [541843, 6468722]]
+        [[541827, 6468714], [541832, 6468718], [541843, 6468722]],
+        // The weir below Masters 13.
+        [[542494.8, 6468832.3], [542507.1, 6468839.6]]
     ]
 };
 STONES.landeryd = STONES['landeryd-classic'];
+
+// Fields OSM has not got, in SWEREF 99 TM metres [E, N], read by eye off
+// Lantmäteriet's aerials (2025-06-22 round Linköping, 2026-04-23 at Båstad).
+// Good to about three metres. `kind` as in `crops`.
+const FIELDS = {
+    landeryd: [
+        // West of Classic's first two.
+        { kind: 'beet', p: [[541535, 6468707], [541644, 6468613], [541669, 6468565], [541699, 6468489], [541715, 6468436], [541740, 6468403], [541764, 6468382], [541760, 6468351], [541720, 6468337], [541669, 6468314], [541603, 6468313], [541590, 6468324], [541575, 6468380], [541641, 6468376], [541680, 6468431], [541669, 6468456], [541608, 6468498], [541535, 6468497], [541575, 6468542], [541537, 6468613], [541498, 6468629], [541509, 6468651], [541504, 6468669], [541527, 6468666], [541536, 6468681], [541527, 6468699]] },
+        // Beyond it to the road, cut round the woods that stand in it.
+        { kind: 'wheat', p: [[541403, 6468930], [541481, 6468935], [541489, 6468841], [541526, 6468735], [541532, 6468712], [541499, 6468676], [541469, 6468666], [541451, 6468633], [541484, 6468583], [541456, 6468570], [541395, 6468547], [541403, 6468496], [541416, 6468476], [541451, 6468496], [541484, 6468461], [541532, 6468496], [541540, 6468461], [541560, 6468390], [541588, 6468324], [541552, 6468327], [541507, 6468306], [541449, 6468296], [541409, 6468380], [541342, 6468502], [541248, 6468632], [541325, 6468735], [541414, 6468735], [541418, 6468863], [541335, 6468868], [541300, 6468957], [541348, 6468957]] },
+        // The same field's far end.
+        { kind: 'wheat', p: [[541120, 6469030], [541276, 6468990], [541300, 6468957], [541335, 6468868], [541325, 6468735], [541248, 6468632], [541252, 6468852], [541120, 6468856]] },
+        // Over the railway.
+        { kind: 'stubble', p: [[542663, 6468707], [542708, 6468723], [542783, 6468588], [542759, 6468476], [542742, 6468418], [542697, 6468437], [542669, 6468532]] },
+        // Over the railway, further south.
+        { kind: 'stubble', p: [[542770, 6468409], [542813, 6468454], [542813, 6467684], [542753, 6467959], [542759, 6468105], [542764, 6468274]] }
+    ],
+    vesterby: [
+        // All down the left of the twelfth: newly sown in the photo.
+        { kind: 'soil', p: [[539924, 6455392], [540170, 6455397], [540154, 6455311], [540151, 6455272], [540189, 6455263], [540186, 6455107], [540151, 6455101], [540173, 6455039], [540105, 6455091], [540073, 6455124], [540083, 6455227], [540105, 6455234], [540115, 6455331], [539998, 6455341], [539972, 6455321], [539959, 6455285], [539992, 6455253], [539976, 6455217], [539974, 6455156], [539937, 6455156], [539934, 6455124], [539891, 6455130], [539895, 6455104], [539911, 6455059], [539929, 6455013], [539924, 6455002], [539864, 6455094], [539874, 6455214], [539883, 6455285], [539902, 6455350]] },
+        // Behind the thirteenth's tee.
+        { kind: 'stubble', p: [[539545, 6454962], [539662, 6454906], [539616, 6454844], [539524, 6454885], [539509, 6454911]] }
+    ],
+    bastad: [
+        // West of 16.
+        { kind: 'stubble', p: [[363440, 6255850], [363540, 6255930], [363550, 6255895], [363575, 6255787], [363524, 6255766], [363440, 6255703]] },
+        // West of 16's green and 17.
+        { kind: 'soil', p: [[363589, 6255720], [363636, 6255475], [363449, 6255421], [363440, 6255428], [363440, 6255535], [363480, 6255568], [363461, 6255605], [363456, 6255678]] },
+        // Over the road.
+        { kind: 'soil', p: [[363440, 6256072], [363480, 6256074], [363536, 6255944], [363440, 6255862]] },
+        // Behind the first's green.
+        { kind: 'wheat', p: [[363834, 6256546], [363932, 6256546], [363961, 6256441], [363861, 6256374], [363893, 6256323], [363787, 6256242], [363768, 6256291], [363763, 6256409], [363802, 6256423], [363839, 6256492]] },
+        // All down the left of the fifth.
+        { kind: 'oats', p: [[364133, 6256421], [364258, 6256450], [364332, 6256308], [364283, 6256286], [364337, 6256168], [364288, 6256129], [364251, 6256168], [364216, 6256232], [364165, 6256357]] },
+        // The next one out.
+        { kind: 'beet', p: [[364265, 6256453], [364386, 6256531], [364386, 6256306], [364337, 6256311]] },
+        // South-east.
+        { kind: 'soil', p: [[364170, 6255921], [364386, 6255964], [364386, 6255791], [364292, 6255829]] }
+    ],
+    sonnertorp: [
+        // Behind 7's green.
+        { kind: 'wheat', p: [[362027, 6256265], [362255, 6256208], [362306, 6256175], [362288, 6256077], [362205, 6256098], [362030, 6256121], [362020, 6256158], [361923, 6256245]] },
+        // North of the top corner.
+        { kind: 'soil', p: [[362265, 6256285], [362611, 6256285], [362580, 6256098], [362406, 6256155], [362258, 6256205]] },
+        // Behind the tees of 5 and 7, and left of 4.
+        { kind: 'stubble', p: [[361903, 6255856], [362037, 6255829], [362154, 6255809], [362127, 6255641], [362067, 6255578], [361883, 6255779], [361883, 6255816]] },
+        // Behind the second's tee.
+        { kind: 'oats', p: [[362131, 6255635], [362339, 6255514], [362285, 6255447], [362184, 6255356], [362013, 6255490], [362067, 6255574]] },
+        // Left of the eighth.
+        { kind: 'stubble', p: [[362406, 6256141], [362580, 6256091], [362537, 6255859], [362516, 6255864], [362523, 6255930], [362492, 6255997], [362408, 6256090]] },
+        // Right of the eleventh.
+        { kind: 'soil', p: [[362748, 6255698], [362835, 6255682], [362852, 6255621], [362711, 6255531], [362698, 6255574]] },
+        // Over the road.
+        { kind: 'soil', p: [[362651, 6255420], [362745, 6255527], [362862, 6255407], [362849, 6255353], [362654, 6255370]] },
+        // South of the wood.
+        { kind: 'stubble', p: [[362298, 6255420], [362446, 6255494], [362533, 6255400], [362466, 6255335], [362366, 6255335]] },
+        // South-west.
+        { kind: 'soil', p: [[362010, 6255487], [362184, 6255353], [362171, 6255335], [361896, 6255335]] }
+    ],
+    appelgarden: [
+        // The four along the sixteenth, from the west, up to the twelfth's green.
+        { kind: 'beet', p: [[371428, 6255684], [371596, 6255711], [371602, 6255640], [371419, 6255563]] },
+        { kind: 'wheat', p: [[371599, 6255711], [371778, 6255727], [371853, 6255576], [371670, 6255503], [371606, 6255638]] },
+        { kind: 'soil', p: [[371791, 6255728], [371864, 6255721], [371935, 6255612], [371859, 6255583]] },
+        { kind: 'soil', p: [[371882, 6255720], [372009, 6255708], [371990, 6255686], [372015, 6255648], [371946, 6255618]] },
+        // Left of them, off the sixteenth's tee.
+        { kind: 'oats', p: [[371435, 6255559], [371605, 6255637], [371666, 6255503], [371542, 6255446], [371435, 6255490]] },
+        // Over the main road.
+        { kind: 'oats', p: [[371400, 6255777], [371608, 6255777], [371608, 6255730], [371400, 6255698]] },
+        { kind: 'wheat', p: [[371633, 6255777], [371841, 6255777], [371841, 6255752], [371633, 6255742]] },
+        { kind: 'soil', p: [[372308, 6255392], [372346, 6255405], [372346, 6254926], [372245, 6254970]] }
+    ]
+};
+FIELDS['landeryd-classic'] = FIELDS.landeryd;      // the same ground, next door
+// OSM's one field where the photo shows two crops: way id → the line [E, N]
+// between them, and what grows on its left and on its right.
+const SPLITS = {
+    697125590: { line: [[477831, 6457165], [478301, 6457130]], kinds: ['beet', 'stubble'] }     // Omberg, right of 2 and of 12
+};
+
+// Landeryd's own ground, Masters' and Classic's alike, off the 2025-06-22
+// aerial: planks over the burns, the jetty in the big pond at Masters 14, the
+// boulders set by the water, the fountains, and the ponds edged in dark timber (that and the
+// board wall are off photos of the club on GolfPass and Hole19).
+const LANDERYD = {
+    bridges: [[[541859.5, 6469370.2], [541864.2, 6469363.5], 2],
+        [[542373.5, 6469031.4], [542380.1, 6469034.5], 2.2],
+        [[542488.4, 6468845.4], [542497.9, 6468852.1], 2.2],
+        [[542332.1, 6469167.8], [542320.1, 6469174.0], 1.8],
+        [[542316.6, 6469175.8], [542321.6, 6469173.2], 4.5]],
+    boulders: [[542167.0, 6468333.8, 1],
+        [542167.5, 6468330.5, 0.9],
+        [542168.6, 6468342.9, 1],
+        [542174.9, 6468343.5, 1.1],
+        [542172.1, 6468348.1, 0.8],
+        [542194.6, 6468351.1, 1],
+        [542324.1, 6468294.8, 1.2],
+        [542327.6, 6468296.3, 0.8],
+        [542364.4, 6468330.8, 1.1],
+        [542378.7, 6469028.6, 1.1],
+        [542381.7, 6469029.6, 1],
+        [542042.5, 6468591.1, 1.4],
+        [542162.7, 6468288.8, 1.2]],
+    fountains: [[542304.4, 6469263.9],
+        [541599.8, 6469189.0],
+        [541893.7, 6468849.8],
+        [541547.1, 6469559.2],
+        [541561.3, 6469527.9],
+        [541213.1, 6469023.4],
+        [542336.7, 6468735.0]],
+    // The stone chute from the pond at Masters 13 down to the weir.
+    beds: [[[542476.4, 6468872.6], [542491.3, 6468849.3], 3.4]],
+    // The board wall under Masters 2's green, seen from the seventeenth's.
+    boards: [[[541534.8, 6469570.1], [541560.5, 6469568.7], 2]],
+    edging: { all: 0.12, at: [[541598.1, 6469211.8, 2], [541554.1, 6469546.8, 2], [542465.1, 6468890.8, 2], [542519.1, 6468809.8, 0.35]] }
+};
+
+// Off the owner's photos of 18 and the 2020-06-02 aerial, in SWEREF metres.
+// `bridges`: [from, to, width]; `decks`: [E, N, width], a railed deck along the
+// wall of the nearest building that faces the point; `boulders`: [E, N, radius];
+// `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
+// stone; `edging`: how much of a pond's shore is set with stones,
+// `all` for any pond and `at` [E, N, share] for the one there (1: a stone
+// wall, 2: dark sleepers); `boards`: [from, to, height], a wall of upright boards.
+const EXTRAS = {
+    appelgarden: {
+        bridges: [[[372112.5, 6255226], [372121.5, 6255225.5], 3]],
+        decks: [[372117, 6255205, 1.7], [372128, 6255236, 1.7], [372138, 6255263, 1.7]],
+        boulders: [[372119.2, 6255219.5, 1.4], [371747, 6255266, 1.6]],
+        edging: { all: 0.3, at: [] }
+    },
+    landeryd: LANDERYD,
+    'landeryd-classic': LANDERYD,
+    vesterby: {
+        // The boardwalk behind the seventeenth's green.
+        bridges: [[[539339.1, 6455360.8], [539375.6, 6455387.6], 2]],
+        fountains: [[539234.8, 6455742.1]],
+        edging: { all: 0.1, at: [[539234.1, 6455742.1, 0.5]] }
+    }
+};
+TRACED.appelgarden = [
+    // Past the moat and along the cabins to the clubhouse.
+    [2, 1, [[372108, 6255263], [372114, 6255249], [372120.5, 6255240], [372122.5, 6255231], [372121, 6255220], [372116.5, 6255207], [372112, 6255194], [372114, 6255185], [372124, 6255180]]],
+    // From the third green to the fourth tee.
+    [2, 1, [[372058, 6255279], [372059, 6255230], [372059, 6255212], [372052, 6255192], [372045, 6255170], [372038, 6255140]]]
+];
 
 const WIDTH = { tertiary: 6.5, secondary: 7, primary: 7.5, residential: 5.5, unclassified: 4.5, service: 3.6, track: 3, footway: 2.2, cycleway: 2.6, path: 1.8 };
 const HARD = /^(asphalt|paved|concrete|paving_stones|sett)$/;
@@ -85,6 +233,14 @@ function clip(line, W, H) {
     if (run.length > 1) out.push(run);
     return out;
 }
+// Whether a flat ring [x, z, …] holds a point.
+function within(f, x, z) {
+    let on = false;
+    for (let k = 0, q = f.length - 2; k < f.length; q = k, k += 2) {
+        if ((f[k + 1] > z) !== (f[q + 1] > z) && x < f[k] + (z - f[k + 1]) / (f[q + 1] - f[k + 1]) * (f[q] - f[k])) on = !on;
+    }
+    return on;
+}
 // A polygon cut to the ground (Sutherland-Hodgman).
 function clipRing(ring, W, H) {
     const cut = (r, side, at, keep) => r.flatMap((p, i) => {
@@ -98,6 +254,13 @@ function clipRing(ring, W, H) {
     if (r.length) r = cut(r, 1, 0, (v) => v >= 0);
     if (r.length) r = cut(r, 1, H, (v) => v <= H);
     return r;
+}
+// The part of a ring where `side` is not negative.
+function half(ring, side) {
+    return ring.flatMap((p, i) => {
+        const q = ring[(i + 1) % ring.length], a = side(p), b = side(q), t = a / (a - b);
+        return (a >= 0 ? [p] : []).concat(a >= 0 !== b >= 0 ? [[p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]] : []);
+    });
 }
 // The smallest box round a footprint: middle, length, width, yaw.
 function box(p) {
@@ -121,8 +284,17 @@ function bake(id) {
     const W = (raw.nx - 1) * raw.d, H = (raw.nz - 1) * raw.d;
     const game = (e, n) => [(F.e - e) / F.m, (n - F.n) / F.m];
     const gx = (ll) => { const [n, e] = Places.toSweref(ll[0], ll[1]); return game(e, n); };
-    const paths = [], rails = [], fields = [], houses = [], ways = osm(id, CLUBS[id].bbox);
+    const paths = [], rails = [], fields = [], houses = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
     const flat = (l, r) => l.flatMap((p) => [r(p[0]), r(p[1])]);
+    // A field that something stands on (REAL-COURSES.md → "Farmland") is out
+    // of bounds: nothing that is played may lie in it.
+    const sow = (kind, r, what) => {
+        const p = flat(r, r2), hit = (x, z) => within(p, x, z);
+        raw.holes.forEach((h) => { if (hit(...h.tee) || hit(...h.green)) throw new Error(`field ${what} covers a tee or green of ${h.n}`); });
+        const mown = (raw.fairways || []).filter((d) => hit(d[0], d[1])).length;
+        if (mown) console.log(`  field ${what}: ${mown} fairway discs have their middle in it`);
+        crops.push({ kind, p });
+    };
     for (const w of ways) {
         const t = w.tags, line = w.ll.map(gx);
         if (t.tunnel) continue;
@@ -132,7 +304,17 @@ function bake(id) {
             for (const l of clip(line, W, H)) paths.push([r2((+t.width || WIDTH[t.highway]) / F.m), kind, flat(l, r2)]);
         } else if (t.landuse === 'farmland') {
             const r = clipRing(line.slice(0, -1), W, H);
-            if (r.length > 2) fields.push(flat(r, r1));
+            if (r.length < 3) continue;
+            const kind = (CLUBS[id].crops || {})[w.id];
+            if (!kind) { fields.push(flat(r, r1)); continue; }
+            const split = SPLITS[w.id];
+            if (!split) { sow(kind, r, w.id); continue; }
+            const [A, B] = split.line.map((q) => game(...q)), side = (q) => (B[0] - A[0]) * (q[1] - A[1]) - (B[1] - A[1]) * (q[0] - A[0]);
+            // The game's x runs west, so left on the map is the negative side.
+            [-1, 1].forEach((sg, k) => sow(split.kinds[k], half(r, (q) => side(q) * sg), w.id));
+        } else if (CLUBS[id].openWest && /^(cliff|rock)$/.test(t.natural || '')) {
+            // Bare rock where the land goes down to the lake.
+            for (const l of clip(line, W, H)) rocks.push(flat(l, r2));
         } else if (t.building && t.building !== 'roof' && line.length > 3) {
             const b = box(line.slice(0, -1));
             if (b.x < 3 || b.x > W - 3 || b.z < 3 || b.z > H - 3 || b.len * b.wid * F.m * F.m < 12) continue;
@@ -141,6 +323,10 @@ function bake(id) {
             houses.push([r2(b.x), r2(b.z), r2(b.len), r2(b.wid), r2(b.yaw), home ? 1 : 0]);
         }
     }
+    (FIELDS[id] || []).forEach((f, i) => {
+        const r = clipRing(f.p.map((p) => game(...p)), W, H);
+        if (r.length > 2) sow(f.kind, r, `FIELDS ${i}`);
+    });
     for (const [w, kind, l] of TRACED[id] || []) for (const q of clip(l.map((p) => game(...p)), W, H)) paths.push([r2(w / F.m), kind, flat(q, r2)]);
     // OSM cuts a railway where a bridge starts: put it back together.
     for (let i = 0; i < rails.length; i++) for (let j = 0; j < rails.length; j++) {
@@ -152,8 +338,35 @@ function bake(id) {
     }
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
+    const X = EXTRAS[id] || {};
+    if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
+    if (X.decks) raw.scenery.decks = X.decks.map(([e, n, w]) => {
+        const [x, z] = game(e, n), [hx, hz, L, W, yaw] = houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a));
+        // The wall's two ends, the outside on the right of the way between them.
+        const k = Math.sign((x - hx) * Math.cos(yaw) - (z - hz) * Math.sin(yaw)), s = Math.sin(yaw), c = Math.cos(yaw), ox = hx + k * c * W / 2, oz = hz - k * s * W / 2;
+        return [ox + k * s * L / 2, oz + k * c * L / 2, ox - k * s * L / 2, oz - k * c * L / 2, w / F.m].map(r2);
+    });
+    const on = ([x, z]) => x > 0 && x < W && z > 0 && z < H;
+    if (X.fountains) raw.scenery.fountains = X.fountains.map(([e, n]) => game(e, n).map(r2)).filter(on);
+    // Shares in the order of raw.ponds; `at` goes to the nearest one.
+    if (X.edging) {
+        const share = (raw.ponds || []).map(() => X.edging.all), far = (p, x, z) => Math.min(...p.map((l) => Math.hypot(l[0] - x, l[1] - z) - l[2]));
+        for (const [e, n, v] of X.edging.at) {
+            const [x, z] = game(e, n), d = raw.ponds.map((p) => far(p, x, z)), k = d.indexOf(Math.min(...d));
+            if (d[k] < 2) share[k] = v;
+        }
+        raw.scenery.edging = share;
+    }
+    if (X.boards) raw.scenery.boards = X.boards.map(([a, b, h]) => [...game(...a), ...game(...b), h / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
+    if (X.beds) raw.scenery.beds = X.beds.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
+    if (X.boulders) raw.scenery.boulders = X.boulders.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
+    if (crops.length) raw.scenery.crops = crops;
+    if (rocks.length) raw.scenery.rocks = rocks;
+    if (CLUBS[id].tileRoofs) raw.scenery.tileRoofs = true;
+    // Turbines too far out for the ground (`turbines` in the recipe): [x, z, hub, rotor].
+    if (CLUBS[id].turbines) raw.scenery.turbines = CLUBS[id].turbines.map(([lat, lon, hub, rotor]) => [...gx([lat, lon]).map(r2), r2(hub / F.m), r2(rotor / 2 / F.m)]);
     writeFileSync(file, text.slice(0, at) + JSON.stringify(raw) + ';' + text.slice(end));
-    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${houses.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
+    console.log(`${id}: ${paths.length} paths, ${rails.length} rail lines, ${fields.length} fields, ${crops.length} with a crop, ${houses.length} buildings (${(JSON.stringify(raw.scenery).length / 1024).toFixed(1)} KB)`);
 }
 
 const ids = process.argv.slice(2);

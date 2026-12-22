@@ -1,8 +1,0 @@
-[
- {"name": "kidney pond", "map": [358, 632], "laser": [557, 650]},
- {"name": "hook pond", "map": [365, 500], "laser": [533, 525]},
- {"name": "top pond", "map": [360, 432], "laser": [547, 451]},
- {"name": "lens pond", "map": [547, 545], "laser": [747, 582]},
- {"name": "round pond", "map": [650, 652], "laser": [862, 680]},
- {"name": "NE corner", "map": [772, 262], "laser": [978, 268]}
-]

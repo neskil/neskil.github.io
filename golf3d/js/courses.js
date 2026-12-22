@@ -3138,10 +3138,11 @@
         }
         function roughDisc(x, z, R) {
             if (!rough(x, z)) return false;
+            var R2 = R * 0.55;
             for (var k = 0; k < 16; k++) {
-                var t = k / 16 * Math.PI * 2;
-                if (!rough(x + Math.cos(t) * R, z + Math.sin(t) * R)) return false;
-                if (!rough(x + Math.cos(t) * R * 0.55, z + Math.sin(t) * R * 0.55)) return false;
+                var c = RING16_C[k], s = RING16_S[k];
+                if (!rough(x + c * R, z + s * R)) return false;
+                if (!rough(x + c * R2, z + s * R2)) return false;
             }
             return true;
         }
@@ -3150,10 +3151,13 @@
             r = HUMMOCK.r + (HUMMOCK.rMax - HUMMOCK.r) * rnd();
             cx = ax + aw * rnd();
             cz = az + ad * rnd();
-            if (Math.hypot(cx - h.tee.x, cz - h.tee.z) < r + TEE_FLAT + 1) continue;
-            if (Math.hypot(cx - h.cup.x, cz - h.cup.z) < r + CUP_FLAT + 1) continue;
-            for (i = 0, ok = true; i < made.length && ok; i++) {
-                if (Math.hypot(cx - made[i].cx, cz - made[i].cz) < (r + made[i].r) * 0.7) ok = false;
+            var tdx = cx - h.tee.x, tdz = cz - h.tee.z, tr = r + TEE_FLAT + 1;
+            if (tdx * tdx + tdz * tdz < tr * tr) continue;
+            var cdx = cx - h.cup.x, cdz = cz - h.cup.z, cr = r + CUP_FLAT + 1;
+            if (cdx * cdx + cdz * cdz < cr * cr) continue;
+            for (i = 0, ok = true; i < made.length; i++) {
+                var mdx = cx - made[i].cx, mdz = cz - made[i].cz, mr = (r + made[i].r) * 0.7;
+                if (mdx * mdx + mdz * mdz < mr * mr) { ok = false; break; }
             }
             if (!ok || !roughDisc(cx, cz, r + HUMMOCK.clear)) continue;
             a = HUMMOCK.grad * 2 * r / Math.PI * (0.55 + 0.45 * rnd());
@@ -3175,6 +3179,14 @@
         }
         h.hummocks = made.length;
     }
+
+    var RING16_C = [], RING16_S = [], RING24_C = [], RING24_S = [], RING32_C = [], RING32_S = [];
+    (function () {
+        var k, a;
+        for (k = 0; k < 16; k++) { a = k / 16 * Math.PI * 2; RING16_C.push(Math.cos(a)); RING16_S.push(Math.sin(a)); }
+        for (k = 0; k < 24; k++) { a = k / 24 * Math.PI * 2; RING24_C.push(Math.cos(a)); RING24_S.push(Math.sin(a)); }
+        for (k = 0; k < 32; k++) { a = k / 32 * Math.PI * 2; RING32_C.push(Math.cos(a)); RING32_S.push(Math.sin(a)); }
+    })();
 
 
     /* ── a bunker's lip (v1.310.0) ───────────────────────────────────────
@@ -3227,6 +3239,8 @@
            does. */
         var paint = inlays.filter(function (p) { return p.fairwayPaint; });
         var others = inlays.filter(function (p) { return p.kind !== 'sand' && !p.fairwayPaint; });
+        var hosts = ground.concat(bunkers, paint);
+        var sandHold = PIT.face * P.holdOf('sand', h) / C.HOLD.sand;
         function clear(x, z) {
             var k, p, any = false;
             if (P.waterAt(h, x, z)) return false;
@@ -3275,34 +3289,45 @@
         function sum(hs, x, z) {
             var f = 0;
             for (var i = 0; i < hs.length; i++) {
-                var dx = x - hs[i].cx, dz = z - hs[i].cz, r = Math.sqrt(dx * dx + dz * dz);
-                if (r < hs[i].r) f += hs[i].a * 0.5 * (1 + Math.cos(Math.PI * r / hs[i].r));
+                var dx = x - hs[i].cx, dz = z - hs[i].cz, r2 = dx * dx + dz * dz;
+                if (r2 < hs[i].r * hs[i].r) f += hs[i].a * 0.5 * (1 + Math.cos(Math.PI * Math.sqrt(r2) / hs[i].r));
             }
             return f;
         }
         function fits(hs) {
-            return hs.every(function (q) {
-                if (flat.some(function (k) { return Math.hypot(q.cx - k.x, q.cz - k.z) < q.r + k.r + 0.5; })) return false;
-                if (!clear(q.cx, q.cz)) return false;
-                for (var k = 0; k < 24; k++) {
-                    var t = k / 24 * Math.PI * 2;
-                    if (!clear(q.cx + Math.cos(t) * q.r, q.cz + Math.sin(t) * q.r)) return false;
-                    if (!clear(q.cx + Math.cos(t) * q.r * 0.6, q.cz + Math.sin(t) * q.r * 0.6)) return false;
+            for (var qi = 0; qi < hs.length; qi++) {
+                var q = hs[qi];
+                for (var fi = 0; fi < flat.length; fi++) {
+                    var fk = flat[fi], fdx = q.cx - fk.x, fdz = q.cz - fk.z, fr = q.r + fk.r + 0.5;
+                    if (fdx * fdx + fdz * fdz < fr * fr) return false;
                 }
-                return true;
-            });
+                if (!clear(q.cx, q.cz)) return false;
+                var r6 = q.r * 0.6;
+                for (var k = 0; k < 24; k++) {
+                    var c = RING24_C[k], s = RING24_S[k];
+                    if (!clear(q.cx + c * q.r, q.cz + s * q.r)) return false;
+                    if (!clear(q.cx + c * r6, q.cz + s * r6)) return false;
+                }
+            }
+            return true;
         }
         function owners(hs) {
             var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-            hs.forEach(function (q) {
-                x0 = Math.min(x0, q.cx - q.r); x1 = Math.max(x1, q.cx + q.r);
-                z0 = Math.min(z0, q.cz - q.r); z1 = Math.max(z1, q.cz + q.r);
-            });
-            return ground.concat(bunkers, paint).filter(function (p) {
-                if (p.stands || p.oob) return false;
+            for (var i = 0; i < hs.length; i++) {
+                var q = hs[i];
+                if (q.cx - q.r < x0) x0 = q.cx - q.r;
+                if (q.cx + q.r > x1) x1 = q.cx + q.r;
+                if (q.cz - q.r < z0) z0 = q.cz - q.r;
+                if (q.cz + q.r > z1) z1 = q.cz + q.r;
+            }
+            var out = [];
+            for (var j = 0; j < hosts.length; j++) {
+                var p = hosts[j];
+                if (p.stands || p.oob) continue;
                 var a = p.west ? p.west.lo : p.x, c = p.east ? p.east.hi : p.x + p.w;
-                return a < x1 && c > x0 && p.z < z1 && p.z + p.d > z0;
-            });
+                if (a < x1 && c > x0 && p.z < z1 && p.z + p.d > z0) out.push(p);
+            }
+            return out;
         }
         // A single sample over the limit rejects this depth. Keep the same
         // sample points and order for every candidate that passes.
@@ -3310,9 +3335,11 @@
             for (var i = 0; i < hs.length; i++) {
                 var q = hs[i];
                 for (var k = 0; k < 32; k++) {
-                    for (var t = 0.1; t <= 1.001; t += 0.1) {
-                        var x = q.cx + Math.cos(k / 32 * Math.PI * 2) * q.r * t;
-                        var z = q.cz + Math.sin(k / 32 * Math.PI * 2) * q.r * t;
+                    var c = RING32_C[k], sn = RING32_S[k];
+                    for (var ti = 1; ti <= 10; ti++) {
+                        var rt = q.r * (ti * 0.1);
+                        var x = q.cx + c * rt;
+                        var z = q.cz + sn * rt;
                         var s = P.surfaceUnder(h, x, z, Infinity);
                         if (!s) continue;
                         // Turf a little under what it holds: a lip may yet
@@ -3323,8 +3350,7 @@
                         // already too steep to dig fourteen bunkers of
                         // eighteen into (the owner, v1.423.0: "they don't have
                         // the proper depth yet").
-                        var limit = s.pad.kind === 'sand' ? PIT.face *
-                            P.holdOf('sand', h) / C.HOLD.sand : 0.88 * P.holdOf(s.pad.kind, h);
+                        var limit = s.pad.kind === 'sand' ? sandHold : 0.88 * P.holdOf(s.pad.kind, h);
                         if (!(P.slopeAt(s.pad, x, z) / limit <= 0.9)) return false;
                     }
                 }
@@ -3347,17 +3373,24 @@
                35 cm scoop: down to that rather than left flush, as thirteen
                of Sveg's were at the long game's 66 cm floor. */
             var least = h.estate && h.estate.real ? PIT.realMin : PIT.min;
+            // Attach hs once as a fresh array so bumpGrid(p) stays valid across
+            // all depth tries (only q.a changes) and restore originals on fail.
+            var prevBumps = new Array(mine.length), pi, qi;
+            for (pi = 0; pi < mine.length; pi++) {
+                prevBumps[pi] = mine[pi].bumps;
+                mine[pi].bumps = (mine[pi].bumps || []).concat(hs);
+            }
             for (var tries = 0; tries < 16 && depth >= least; tries++, depth *= 0.88) {
-                hs.forEach(function (q) { q.a = -depth / unit; q.pit = true; });
-                mine.forEach(function (p) { p.bumps = (p.bumps || []).concat(hs); });
+                var amp = -depth / unit;
+                for (qi = 0; qi < hs.length; qi++) { hs[qi].a = amp; hs[qi].pit = true; }
                 if (holdsSlope(hs)) {
                     dug++;
                     b.pitM = Math.max(0, hs[0].r + Math.hypot(hs.mid.x - bx, hs.mid.z - bz) - Math.min(b.rx, b.rz));
                     b.pit = { x: hs.mid.x, z: hs.mid.z, depth: depth };
                     return;
                 }
-                mine.forEach(function (p) { p.bumps = p.bumps.filter(function (q) { return hs.indexOf(q) < 0; }); });
             }
+            for (pi = 0; pi < mine.length; pi++) mine[pi].bumps = prevBumps[pi];
         });
         h.pits = dug;
     }
@@ -3410,10 +3443,11 @@
         }
         function discOk(x, z, r, grad) {
             if (!ok(x, z, grad)) return false;
+            var rh = r * 0.5;
             for (var k = 0; k < 16; k++) {
-                var t = k / 16 * Math.PI * 2;
-                if (!ok(x + Math.cos(t) * r, z + Math.sin(t) * r, grad)) return false;
-                if (!ok(x + Math.cos(t) * r * 0.5, z + Math.sin(t) * r * 0.5, grad)) return false;
+                var c = RING16_C[k], s = RING16_S[k];
+                if (!ok(x + c * r, z + s * r, grad)) return false;
+                if (!ok(x + c * rh, z + s * rh, grad)) return false;
             }
             return true;
         }
@@ -3424,20 +3458,28 @@
             var back = Math.atan2(bz - from.z, bx - from.x);
             var rl = Math.max(LIP.r, Math.min(LIP.rMax, b.r * 0.6));
             var n = Math.max(LIP.n, Math.round(2 * Math.PI * (b.r + rl) / (rl * 1.1)));
+            var scales = [1, 0.7, 0.5];
             for (var i = 0; i < n; i++) {
                 var t = i / n * Math.PI * 2;
+                var ct = Math.cos(t), st = Math.sin(t);
                 var f = 0.5 + 0.5 * Math.cos(t - back), grad = LIP.grad * (1 + (LIP.back - 1) * f) / LIP.back;
+                var br = P.padRadius(b, t);
                 // The broadest lip that fits on this bearing, then narrower:
                 // a lip squeezed between the sand and a green is still a lip.
                 for (var s2 = 0; s2 < 3; s2++) {
-                    var rs = rl * [1, 0.7, 0.5][s2];
+                    var rs = rl * scales[s2];
                     if (rs < 0.6) break;
                     // The whole disc outside the sand on every bearing, an
                     // oval's waves included (discOk samples it).
                     // Round a pit, on its rim rather than down its face.
-                    var rr = P.padRadius(b, t) + (b.pitM ? b.pitM + rs : rs) + LIP.gap;
-                    var cx = bx + Math.cos(t) * rr, cz = bz + Math.sin(t) * rr;
-                    if (flat.some(function (q) { return Math.hypot(cx - q.x, cz - q.z) < rs + q.r + 1; })) continue;
+                    var rr = br + (b.pitM ? b.pitM + rs : rs) + LIP.gap;
+                    var cx = bx + ct * rr, cz = bz + st * rr;
+                    var hitFlat = false;
+                    for (var fi = 0; fi < flat.length; fi++) {
+                        var fq = flat[fi], fdx = cx - fq.x, fdz = cz - fq.z, fr = rs + fq.r + 1;
+                        if (fdx * fdx + fdz * fdz < fr * fr) { hitFlat = true; break; }
+                    }
+                    if (hitFlat) continue;
                     // Two neighbours overlapping add: allow for it in the slope.
                     if (!discOk(cx, cz, rs, grad * 1.35)) continue;
                     var m = hill(cx, cz, rs, grad * 2 * rs / Math.PI);
@@ -3464,9 +3506,11 @@
         function tooSteep(m) {
             var useGrid = !!(h.padRows && P.holePadsAt);
             for (var k = 0; k < 24; k++) {
-                for (var t = 0; t <= 1.001; t += 0.25) {
-                    var x = m.cx + Math.cos(k / 24 * Math.PI * 2) * m.r * t;
-                    var z = m.cz + Math.sin(k / 24 * Math.PI * 2) * m.r * t;
+                var c = RING24_C[k], sn = RING24_S[k];
+                for (var ti = 0; ti <= 4; ti++) {
+                    var rt = m.r * (ti * 0.25);
+                    var x = m.cx + c * rt;
+                    var z = m.cz + sn * rt;
                     var list = useGrid ? P.holePadsAt(h, x, z) : ground;
                     for (var j = 0; j < list.length; j++) {
                         var g = list[j];
@@ -4155,7 +4199,7 @@
     function allRound(r) { return { sw: r, se: r, nw: r, ne: r }; }
 
     var JT = { y1: -Math.PI / 4 + 0.12, y2: -Math.PI / 4 - 0.12, dz: -2, cz: 17.4 };
-    var seaside = [
+    var seaside = function () { return [
         build({
             /* The opener, and the oldest hole there is: a straight lane with
                a block standing on the line. The tee and the pin are both on
@@ -4398,7 +4442,7 @@
                 boat(9.6, 5.0, -0.7, { yaw: -0.6 })
             ]
         })
-    ];
+    ]; };
 
     /* ── mini golf, the second of four: Half Moon Park ────────────────────
 
@@ -4527,7 +4571,7 @@
         return p;
     }
 
-    var halfmoon = [
+    var halfmoon = function () { return [
         build({
             /* The cup on the incline (the owner, v1.347: "Almost. But the
                total course has too many similar styled holes … The hole
@@ -4757,7 +4801,7 @@
                 boat(1.2, 18.4, { yaw: 2.1, variant: 1 })
             ]
         })
-    ];
+    ]; };
 
     /* ── crazy golf, the first of three: Windmill Works ──────────────── */
 
@@ -4772,7 +4816,7 @@
                  tx: 3.3, cx: 4.6, cz: 10.0 };
 
     var LN = { d: 4, a: 18, gx: 3, cx: 4.5, cz: 12.5 };
-    var works = [
+    var works = function () { return [
         build({
             /* The opener, and it says one thing: there is a gate, it has a
                gap, and the gap does not wait for you. For a hundred and forty
@@ -5086,7 +5130,7 @@
                 barrel(4.8, 2.6)
             ]
         }; })())
-    ];
+    ]; };
 
     /* ── mini golf, the last of four: Tidewater Reach ─────────────────────
 
@@ -5121,7 +5165,7 @@
     // Ducks and Drakes' second stone and pin (tidewater 6).
     var DUCK = { x: 2.2, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.3, flank: 0.7 };
 
-    var tidewater = [
+    var tidewater = function () { return [
         build({
             /* Two stones and a green across a bay, and the green is the one
                thing on the hole you can carry to from the tee — just. It lies
@@ -5459,7 +5503,7 @@
                 palm(9.2, 18.0, { yaw: 1.4 })
             ]
         })
-    ];
+    ]; };
 
     /* ── mini golf, the third of four: Quarry Ridge ───────────────────────
 
@@ -5506,7 +5550,7 @@
         return p;
     }
 
-    var quarry = [
+    var quarry = function () { return [
         build({
             /* The front door is bricked up, so the ball goes round the end of
                the wall and the curved backboard behind the pin hands it back.
@@ -5942,7 +5986,7 @@
                 cart(12.6, 12.4)
             ]
         })
-    ];
+    ]; };
 
     /* ── the long game, the first of three: Ashdown Park ──────────────────
 
@@ -6963,7 +7007,7 @@
         return out;
     }
 
-    var parlour = [
+    var parlour = function () { return [
         build({
             /* The opener, and the course's first lesson: on a pinball table
                the table gives the ball its pace. A green ramp climbs to the
@@ -7260,7 +7304,7 @@
                 tee: { x: cx, z: 1.5 }, cup: { x: cx, z: cz }
             });
         })()
-    ];
+    ]; };
 
     /* ── crazy golf, the last of three: Clockwork Court ────────────────────
 
@@ -7288,7 +7332,7 @@
        rates are small whole numbers a player can hear, because a pattern
        nobody can count reads as random. */
 
-    var clockwork = [
+    var clockwork = function () { return [
         build({
             /* One plank and one bar across it, and a bank at the end of the
                plank that turns a ball coming off it west, to a pin tucked by
@@ -7520,7 +7564,7 @@
             ],
             tee: { x: 1.0, z: 1.6 }, cup: { x: 3.0, z: 12.0 }
         })
-    ];
+    ]; };
 
     /* ── adventure golf, the first of three: Icehouse Yard ────────────────
 
@@ -7548,7 +7592,7 @@
 
     var ice = 'ice';
 
-    var icehouse = [
+    var icehouse = function () { return [
         build({
             /* The opener, and it teaches the one number the course is built
                on — a putter runs thirty-odd units on ice — by pointing you
@@ -7773,7 +7817,7 @@
             ],
             tee: { x: 1, z: 1.5 }, cup: { x: 4.8, z: 8.85 }
         })
-    ];
+    ]; };
 
     /* ── adventure golf, the second of three: Cinder Cone ──────────────────
 
@@ -7816,7 +7860,7 @@
     var LAKE = { x: 1.0, w: 1.8, period: 6, open: 2.8, step: 0.4,
         cup: { x: 3.4, z: 17.6 }, crater: { R: 1.27, r: 2.2, a: -0.3 } };
 
-    var cinder = [
+    var cinder = function () { return [
         build({
             /* Launch pads, introduced the only honest way: a wall with no way
                round it, a pad in front of the wall, and a bag with no loft in
@@ -8135,7 +8179,7 @@
             warps: [pipe(15.7, 12.75, 7.5, 17, Math.atan2(10 - 7.5, 19.5 - 17), 0.95)],
             tee: { x: 4, z: 2 }, cup: { x: 10, z: 19.5 }
         })
-    ];
+    ]; };
 
     /* ── adventure golf, the last of three: Apogee Yard ────────────────────
 
@@ -8204,7 +8248,7 @@
        units on a level green at any gravity. Only slopes and
        the air are different, which is why every hole here is one or the
        other. */
-    var apogee = [
+    var apogee = function () { return [
         build({
             /* The introduction, and it is still one number said out loud:
                half a g. But it is said with a choice now. Three round stones
@@ -8382,7 +8426,7 @@
             gaps: [{ x: -1, z: 7.6, w: 10, d: 1 }],
             tee: { x: 4, z: 2 }, cup: { x: 14.14, z: 23.71 }
         })
-    ];
+    ]; };
 
     /* ── adventure golf, the seventh: Every Way Up ──────────────────────
 
@@ -8404,7 +8448,7 @@
 
        Putter and mallet only (CONFIG.MINI_BAG): a lofted ball would fly
        straight across a fold. */
-    var orbital = [
+    var orbital = function () { return [
         build({
             /* The opener: one fold, and the cup is in it. An L of floor, the
                tee at its west end, and the bulkhead rising off its east half
@@ -8534,7 +8578,7 @@
             extra: aperture(0, 11.6, 7, 0.4, { gap: 1.6, at: 1.15, h: 0.6 }),
             tee: { x: 3.5, z: 1.6 }, cup: { x: 2.9, z: 16.0 }
         })
-    ];
+    ]; };
 
     /* ── the long game, the last of three: Dunmore Heath ──────────────────
 
@@ -11523,7 +11567,10 @@
             var bank = lb.filter(clear);
             if (!bank.length) return;
             if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
-            var wet = pond(ground, bank, { freeboard: 0.021 });
+            var wet = pond(ground, bank, { freeboard: lb.cut ? 0.09 : 0.021 });
+            wet.cut = !!lb.cut;
+            wet.full = lb.full !== undefined;
+            if (wet.full) { wet.y = lb.full - 0.09; wet.brim = wet.y - 0.12; }
             wet.reach = lb.reach || 0;
             if (wet.reach) wet.y = lb.level - 0.021;
             lb.wet = wet;
@@ -11563,7 +11610,9 @@
         for (pass = 0; pass < 12 && (pass === 0 || moved); pass++) {
             moved = false;
             edges.forEach(function (e) {
-                if (e.y >= e.w.y || e.by.some(function (o) { return o.y >= e.w.y - CREEK.mouth; })) return;
+                // A pond on a level of its own gives way to a neighbour's rim a
+                // little, never to its bed.
+                if (e.y >= e.w.y || (e.w.full && e.y < e.w.brim) || e.by.some(function (o) { return o.y >= e.w.y - CREEK.mouth; })) return;
                 e.w.y = e.y;
                 moved = true;
             });
@@ -11696,6 +11745,7 @@
     // of trees even for a putt. Keep insertion order for surface ties, and
     // include the full static footprint plus ball clearance in every cell.
     function laserCells(items, margin) {
+        if (G3.physics && G3.physics.makeGrid) return G3.physics.makeGrid(items, 6, margin);
         var rows = { step: 6 };
         items.forEach(function (p) {
             var x0 = Math.floor((p.x - margin) / rows.step), x1 = Math.floor((p.x + p.w + margin) / rows.step);
@@ -12190,6 +12240,12 @@
             return false;
         });
     }
+    // A lake that runs off the ground to the west: where its shore is, about,
+    // and how high it stands (scenery.js, render-land.js).
+    function lakeOf(water, x1) {
+        var l = water.filter(function (w) { return w.lake; });
+        return l.length ? { x: x1 - 10, x0: Math.min.apply(null, l.map(function (w) { return w.x; })), y: l[0].y } : null;
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
@@ -12222,8 +12278,20 @@
         // Water: streams as burns in short reaches (each finds its own
         // level down a slope), ponds as the lobes packed into their outline.
         var lobes = creekLobes(ground, TG.streams, H.map(function (h) { return h.tee; }), 7411);
-        (TG.ponds || []).forEach(function (q) {
-            lobes.push(q.map(function (l) { return [l[0], l[1], l[2], 0.22]; }));
+        (TG.ponds || []).forEach(function (q, qi) {
+            // A cut bank (`cutBanks`) drops steeply to water lying half a metre down.
+            var cut = !!TG.cutBanks && qi < TG.pondY.length;
+            var lb = q.map(function (l) { return [l[0], l[1], l[2], cut ? 0.5 : 0.22]; });
+            lb.cut = cut;
+            // Its level is the bake's, which raised the banks to hold it. One
+            // out at the ground's edge has none and lies as it always did.
+            if (cut) lb.full = TG.pondY[qi] * TG.exag / G3.AUTO_GROUNDS[id].exag;
+            // Its line is where two slopes meet: drawn at the ground's usual
+            // spacing it came out as saw teeth.
+            if (lb.cut) ground.forEach(function (p) {
+                if (lb.some(function (l) { return l[0] + l[2] > p.x && l[0] - l[2] < p.x + p.w && l[1] + l[2] > p.z && l[1] - l[2] < p.z + p.d; })) p.res = Math.min(p.res, 0.25);
+            });
+            lobes.push(lb);
         });
         var water = layLaserWater(ground, lobes, function (l) {
             return H.every(function (h) {
@@ -12239,6 +12307,7 @@
             q.tiles.forEach(function (t) {
                 var w = rect(t[0], t[1], q.d, q.d, y);
                 w.dip = true; w.river = true;
+                if (q.lake) w.lake = true;     // one sheet to the horizon (scenery.js)
                 water.push(w);
             });
         });
@@ -12305,6 +12374,12 @@
            props: nothing in it changes how the ground plays. */
         var scenery = TG.scenery ? Object.assign({}, TG.scenery, {
             w: x1, d: z1, ponds: TG.ponds || [], trees: trees,
+            crops: TG.scenery.crops && TG.scenery.crops.map(function (c) {
+                var b = [Infinity, Infinity, -Infinity, -Infinity];
+                c.p.forEach(function (v, k) { b[k % 2] = Math.min(b[k % 2], v); b[2 + k % 2] = Math.max(b[2 + k % 2], v); });
+                return { kind: c.kind, p: c.p, box: b };
+            }),
+            lake: lakeOf(water, x1),
             tees: holes.map(function (h, i) {
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
                 return { x: h.tee.x, z: h.tee.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
@@ -12341,6 +12416,11 @@
         h.treeRows = G.treeRows;
         if (G.scenery) {
             h.scenery = G.scenery;
+            // A field with a crop on it is over the fence: out of bounds.
+            if (G.scenery.crops) {
+                h.outFields = G.scenery.crops;
+                h.dressing = (h.dressing || []).filter(function (d) { return !P.inField(h.outFields, d.x, d.z); });
+            }
             // Nothing is parked on the railway.
             var bed = G.scenery.rails.map(function (l) { return [0, 0, l]; });
             h.dressing = (h.dressing || []).filter(function (d) { return d.kind !== 'cart' || !onTrack(bed, d.x, d.z, 1); });
@@ -13223,8 +13303,16 @@
     G3.courseCard = function (course) {
         return G3.COURSE_CARDS && G3.COURSE_CARDS[course.id] || course.holes;
     };
+    // A course's par, without forcing lazy courses or real grounds to build.
     G3.coursePar = function (course) {
+        if (typeof course.par === 'number') return course.par;
         return G3.courseCard(course).reduce(function (total, h) { return total + h.par; }, 0);
+    };
+
+    G3.courseBuilt = function (course) {
+        if (!course) return false;
+        var desc = Object.getOwnPropertyDescriptor(course, 'holes');
+        return !!(desc && desc.value);
     };
 
     G3.holeCount = function (course) {
@@ -13232,94 +13320,94 @@
     };
 
     G3.COURSES = [
-        {
+        lazyCourse({
             id: 'seaside',
             group: 'mini',
             name: 'Seaside Green',
             blurb: 'Six flat, classic holes by the sea, each one harder than the last. Learn the pace here.',
             theme: 'seaside',
-            holes: seaside
-        },
-        {
+            par: 19
+        }, seaside),
+        lazyCourse({
             id: 'halfmoon',
             group: 'mini',
             name: 'Half Moon Park',
             blurb: 'Six holes, each with a half moon at the top of a slope and a cup at its foot you cannot putt straight at. Judge the weight, ride the curve, and let it fall back down.',
             theme: 'park',
-            holes: halfmoon
-        },
-        {
+            par: 18
+        }, halfmoon),
+        lazyCourse({
             id: 'quarry',
             group: 'mini',
             name: 'Quarry Ridge',
             blurb: 'Ramps, ledges, banks and walls, and a long way down off most of them. Height, both ways.',
             theme: 'quarry',
-            holes: quarry
-        },
-        {
+            par: 18
+        }, quarry),
+        lazyCourse({
             id: 'tidewater',
             group: 'mini',
             name: 'Tidewater Reach',
             blurb: 'Water where the fairway should be. Six holes you have to fly.',
             theme: 'lagoon',
-            holes: tidewater
-        },
-        {
+            par: 18
+        }, tidewater),
+        lazyCourse({
             id: 'works',
             group: 'adventure',
             name: 'Windmill Works',
             blurb: 'Everything moves. Nothing waits.',
             theme: 'works',
-            holes: works
-        },
-        {
+            par: 18
+        }, works),
+        lazyCourse({
             id: 'parlour',
             group: 'adventure',
             name: 'Pinball Parlour',
             blurb: 'A table, not a course. Play off the posts, because there is no line past them.',
             theme: 'arcade',
-            holes: parlour
-        },
-        {
+            par: 18
+        }, parlour),
+        lazyCourse({
             id: 'clockwork',
             group: 'adventure',
             name: 'Clockwork Court',
             blurb: 'Bars, bells and a mill race, each machine running at its own rate. Timing is the whole of it.',
             theme: 'clockwork',
-            holes: clockwork
-        },
-        {
+            par: 18
+        }, clockwork),
+        lazyCourse({
             id: 'icehouse',
             group: 'adventure',
             name: 'Icehouse Yard',
             blurb: 'Nothing stops. Six holes where the only question is where you want to run out of speed.',
             theme: 'icehouse',
-            holes: icehouse
-        },
-        {
+            par: 18
+        }, icehouse),
+        lazyCourse({
             id: 'cinder',
             group: 'adventure',
             name: 'Cinder Cone',
             blurb: 'Launch pads, belts, a pipe, a loop and a crust of lava on the side of a mountain. The floor decides; you only decide how hard, and when.',
             theme: 'volcano',
-            holes: cinder
-        },
-        {
+            par: 18
+        }, cinder),
+        lazyCourse({
             id: 'apogee',
             group: 'adventure',
             name: 'Apogee Yard',
             blurb: 'Six holes on the moon, at seven tenths of the weight. The ball flies further and hangs longer; the ground is the same ground.',
             theme: 'lunar',
-            holes: apogee
-        },
-        {
+            par: 18
+        }, apogee),
+        lazyCourse({
             id: 'orbital',
             group: 'adventure',
             name: 'Every Way Up',
             blurb: 'Six holes on a station in orbit, where every face is a floor. Up the walls, across the ceilings and round the outside of things.',
             theme: 'station',
-            holes: orbital
-        },
+            par: 18
+        }, orbital),
         /* The best six of the three Freeform courses (the owner, v1.356.0:
            "from prism, fractal and encore, combine into the best 6 course
            ones (and you can archive the rest)"; "I don't think any of the
@@ -13339,84 +13427,96 @@
             name: 'Curio Hall',
             blurb: 'Six curiosities in three halls: a record and a xylophone in the music room, a prism and a lighthouse in the hall of light, a pipe and a vanishing bridge in the water garden. A bold line and a safe one on every hole.',
             theme: 'stage',
-            themes: ['stage', 'stage', 'prism', 'prism', 'dream', 'dream']
+            themes: ['stage', 'stage', 'prism', 'prism', 'dream', 'dream'],
+            par: 17
         }, curio),
         lazyCourse({
             id: 'parkland',
             group: 'long',
             name: 'Ashdown Park',
             blurb: 'The long game: fairway, rough, sand and trees. No fence anywhere — the country carries on past the stakes.',
-            theme: 'parkland'
+            theme: 'parkland',
+            par: 23
         }, parkland),
         lazyCourse({
             id: 'whinstone',
             group: 'long',
             name: 'Whinstone Links',
             blurb: 'Open country, no fences, rolling ground. Aim at the flat parts.',
-            theme: 'links'
+            theme: 'links',
+            par: 24
         }, whinstone),
         lazyCourse({
             id: 'dunmore',
             group: 'long',
             name: 'Dunmore Heath',
             blurb: 'Narrow fairways on an open hillside. Miss one and the heather has you; miss it badly and the heath does.',
-            theme: 'heath'
+            theme: 'heath',
+            par: 24
         }, dunmore),
         lazyCourse({
             id: 'redstone',
             group: 'long',
             name: 'Redstone Canyon',
             blurb: 'Six holes stood on the canyon\'s own walls, with the floor far below them out of play. Carry the drop, play along the rim, climb the benches — a different question on every one.',
-            theme: 'canyon'
+            theme: 'canyon',
+            par: 25
         }, redstone),
         lazyCourse({
             id: 'hoodoo',
             group: 'long',
             name: 'Hoodoo Bend',
             blurb: 'The trick shot course. Every hole asks for a shot that is not straight: bend it round the rock, stop it dead, or take the long way.',
-            theme: 'hoodoo'
+            theme: 'hoodoo',
+            par: 23
         }, hoodoos),
         lazyCourse({
             id: 'keys',
             group: 'long',
             name: 'Coral Keys',
             blurb: 'Six holes across a lagoon, and no fairway between the islands — only the next island. Every shot is a carry.',
-            theme: 'lagoon'
+            theme: 'lagoon',
+            par: 24
         }, coral),
         lazyCourse({
             id: 'alpine',
             group: 'long',
             name: 'Alpenglow Pass',
             blurb: 'Six holes on a mountainside: off granite crags, up to a shelf under the snow, down a valley over the glacier stream, across a tarn and along a ridge.',
-            theme: 'alpine'
+            theme: 'alpine',
+            par: 24
         }, alpine),
         lazyCourse({
             id: 'emberwood',
             group: 'long',
             name: 'Emberwood Vale',
             blurb: 'The park in October, and the longest course on the shelf: three par fives, two fairways, a switchback round the woods and a lake to drive over from the top of the hill.',
-            theme: 'autumn'
+            theme: 'autumn',
+            par: 26
         }, emberwood),
         lazyCourse({
             id: 'blossom',
             group: 'long',
             name: 'Blossom Brook',
             blurb: 'Spring, and the cherry trees out. Two brooks to stop short of, four terraces to climb, a green on a peninsula, a long downhill slide into a pond, two lakes to zigzag between and a green in a bowl.',
-            theme: 'spring'
+            theme: 'spring',
+            par: 25
         }, blossom),
         lazyCourse({
             id: 'lyngvik',
             group: 'long',
             name: 'Lyngvik Links',
             blurb: 'Six holes on one piece of links, side by side the way a real course is. You can see the next hole from this one, and a wild drive finishes on it — out of bounds is only the edge of the property.',
-            theme: 'nordic'
+            theme: 'nordic',
+            par: 23
         }, lyngvik),
         lazyCourse({
             id: 'hakone',
             group: 'long',
             name: 'Hakone Peaks',
             blurb: 'Six sweeping Japanese highland holes across volcanic ridges, basalt gorges and caldera lakes — with split fairways, island shortcuts and mountain shrines on every hole.',
-            theme: 'hakone'
+            theme: 'hakone',
+            par: 26
         }, hakone),
         /* Real courses, traced from the ground and the clubs' own guides.
            `real` lets each hold its own hole count. README → "Home Turf". */
@@ -14503,43 +14603,47 @@
         { dist: 250, x: 4, z: 47.5, w: 12, d: 6 }
     ];
 
-    var rangeHole = build({
-        name: 'Driving Range',
-        par: 0,
-        open: true,
-        blurb: 'An indoor simulator bay: a launch monitor on every ball, a coach, and targets at 50 to 250 m.',
-        bag: ['driver', 'wood3', 'iron5', 'iron', 'iron9', 'pitch', 'wedge', 'lob', 'chipper', 'putter', 'mallet', 'checker'],
-        pads: [
-            pad(7, 2, 6, 6, 0.1, 'wood'),                         // elevated tee deck
-            pad(8.5, 3.5, 3, 3, 0.14, 'green'),                   // tee mat
-            pad(-15, 0, 50, 80, 0, 'fairway'),                    // wide main fairway
-            pad(-25, -5, 10, 90, 0, 'rough'),                     // west rough
-            pad(35, -5, 10, 90, 0, 'rough'),                      // east rough
-            pad(-15, 80, 50, 15, 0, 'rough')                      // back rough
-        ].concat(RANGE_TARGETS.map(function (t) {
-            return pad(t.x, t.z, t.w, t.d, 0.05, 'green');
-        })).concat([
-            // Practice bunkers
-            pad(18, 22, 6, 7, -0.15, 'sand'),
-            pad(-6, 32, 6, 7, -0.15, 'sand'),
-            pad(19, 44, 6, 7, -0.15, 'sand')
-        ]),
-        tee: RANGE_TEE,
-        cup: { x: 10, z: 41.4 }                                // on the 200
-    });
-    rangeHole.targets = RANGE_TARGETS.map(function (t) {
-        return { dist: t.dist, x0: t.x, z0: t.z, x1: t.x + t.w, z1: t.z + t.d };
-    });
+    var buildRange = function () {
+        var rangeHole = build({
+            name: 'Driving Range',
+            par: 0,
+            open: true,
+            blurb: 'An indoor simulator bay: a launch monitor on every ball, a coach, and targets at 50 to 250 m.',
+            bag: ['driver', 'wood3', 'iron5', 'iron', 'iron9', 'pitch', 'wedge', 'lob', 'chipper', 'putter', 'mallet', 'checker'],
+            pads: [
+                pad(7, 2, 6, 6, 0.1, 'wood'),                         // elevated tee deck
+                pad(8.5, 3.5, 3, 3, 0.14, 'green'),                   // tee mat
+                pad(-15, 0, 50, 80, 0, 'fairway'),                    // wide main fairway
+                pad(-25, -5, 10, 90, 0, 'rough'),                     // west rough
+                pad(35, -5, 10, 90, 0, 'rough'),                      // east rough
+                pad(-15, 80, 50, 15, 0, 'rough')                      // back rough
+            ].concat(RANGE_TARGETS.map(function (t) {
+                return pad(t.x, t.z, t.w, t.d, 0.05, 'green');
+            })).concat([
+                // Practice bunkers
+                pad(18, 22, 6, 7, -0.15, 'sand'),
+                pad(-6, 32, 6, 7, -0.15, 'sand'),
+                pad(19, 44, 6, 7, -0.15, 'sand')
+            ]),
+            tee: RANGE_TEE,
+            cup: { x: 10, z: 41.4 }                                // on the 200
+        });
+        rangeHole.targets = RANGE_TARGETS.map(function (t) {
+            return { dist: t.dist, x0: t.x, z0: t.z, x1: t.x + t.w, z1: t.z + t.d };
+        });
+        return [rangeHole];
+    };
 
-    var rangeCourse = {
+    var rangeCourse = lazyCourse({
         id: 'range',
         group: 'practice',
         name: 'Driving Range',
         blurb: 'An indoor simulator bay: a launch monitor on every ball, a coach, and targets at 50 to 250 m.',
         theme: 'parkland',
         isRange: true,
-        holes: [rangeHole]
-    };
+        holeCount: 1,
+        par: 0
+    }, buildRange);
     G3.RANGE_COURSE = rangeCourse;
 
     /* The theme hole i of a course is drawn in. Most courses are one world

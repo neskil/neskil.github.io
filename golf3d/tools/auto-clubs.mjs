@@ -27,6 +27,7 @@
 //   flag     the club's colours for flag.js: cloth, ink, accent and a motif
 export const CLUBS = {
     bastad: {
+        scenery: true,
         name: 'Båstads GK',
         short: 'Båstad',
         place: 'Gamla banan, Boarp',
@@ -50,7 +51,7 @@ export const CLUBS = {
             shift: { 1: [2.1, -2.8], 2: [0.8, -1], 3: [1.2, -1.5], 4: [0.1, -0.7], 5: [0.6, -1.3], 6: [1.8, -1.3],
                 7: [0.2, 0.8], 8: [1.4, -1.1], 9: [1.9, -3.3], 10: [1, -0.8], 11: [1.5, -2.1], 12: [2.4, -3.1],
                 13: [0, 1.8], 14: [1.8, -1.9], 15: [1.6, -2.9], 16: [1.6, -2.8], 17: [-0.8, 0], 18: [1, -3.5] },
-            tee: { 1: [-37, -26], 2: [55, 69], 7: [24, -20], 8: [5, -4], 10: [-6, -5], 11: [-4, -14], 12: [-15, -10], 18: [1, -51] },
+            tee: { 1: [-37, -26], 2: [55, 69], 4: [0, 2], 7: [24, -20], 8: [5, -4], 10: [-6, -5], 11: [-4, -14], 12: [-15, -10], 18: [1, -51] },
             lane: { 18: 90 },
             skip: [1155071834, 1569523769]      // that tee, and a bunker by 12 that is grass now
         },
@@ -122,40 +123,49 @@ export const CLUBS = {
         flag: { cloth: '#b5212e', ink: '#ffffff', accent: '#7cb342', motif: 'pennant' },
         theme: 'skane',
         south: true,
+        quality: 2,
         exag: 1.5,               // Båstad's, on the same ridge
-        // OSM has the outline and three ponds but no holes: the trace is
-        // the 2019 course guide's holes on the 2025 laser scan.
+        // OSM has the outline and three ponds but no holes, and the course is
+        // a disc golf park since 2025: everything is read off the 2020 photo
+        // (tools/trace-kit/appelgarden), so there is nothing to shift.
         bbox: [12.905, 56.417, 12.937, 56.433],
         trace: 'appelgarden',
+        scenery: true,
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [1070276613, 1070276614, 1070276615] },   // the ponds, traced again
         courses: [
             { id: 'appelgarden', name: 'Äppelgården Front 9', holes: [1, 9],
-              blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in its 2019 guide, before it became a disc golf park. Traced from the guide onto Lantmäteriet\'s laser scan, where the greens and ponds still show.' },
+              blurb: 'Holes 1–9 of Äppelgårdens GK, the pay-and-play course by Båstad as it was in 2020, before it became a disc golf park: up and down the avenues, then out along the wood.' },
             { id: 'appelgarden-back', name: 'Äppelgården Back 9', holes: [10, 18],
-              blurb: 'Holes 10–18 of Äppelgårdens GK, ending at the island green by the clubhouse. Traced from the 2019 guide onto the laser-scanned ground; nothing moved by hand yet.' }
+              blurb: 'Holes 10–18 of Äppelgårdens GK, as it was in 2020: round the ponds, over the burn, and home to the island green by the clubhouse.' }
         ]
     },
     sonnertorp: {
+        scenery: true,
         name: 'Sönnertorps GK',
         short: 'Sönnertorp',
         place: 'Karpa, Båstad',
         region: 'Skåne',
         flag: { cloth: '#1f4e3d', ink: '#ffffff', accent: '#d4a017', motif: 'pennant' },
         theme: 'bjare',
+        quality: 2,
         south: true,
         exag: 1.5,               // Båstad's, on the same peninsula
-        // Twelve holes, not in OSM at all: the trace is the club's course
-        // map fitted to the 2025 laser scan (tools/trace-kit/sonnertorp).
+        // Twelve holes, not in OSM at all: read off the 2026 aerial photo
+        // (tools/trace-kit/sonnertorp).
+        // The skipped bunkers guard a green of the course next door.
+        photo: { level: true, skip: [1570148036, 1570148037, 1570148038] },
         bbox: [12.758, 56.421, 12.780, 56.432],
         trace: 'sonnertorp',
         courses: [
             { id: 'sonnertorp', name: 'Sönnertorp 1–6', holes: [1, 6],
-              blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and up to the long par 5 at 3. Traced from the club\'s course map onto Lantmäteriet\'s laser scan.' },
+              blurb: 'Holes 1–6 of Sönnertorps GK, Tommy Nordström\'s twelve-hole course on the Bjäre peninsula: out from the clubhouse between the old stone walls and down the long par 5 at 3. Every hole is traced from the 2026 aerial photo, on laser-scanned ground.' },
             { id: 'sonnertorp-back', name: 'Sönnertorp 7–12', holes: [7, 12],
-              blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Traced from the club\'s course map onto the laser-scanned ground.' }
+              blurb: 'Holes 7–12 of Sönnertorps GK: the arc round the ditch at 7, the 457 m par 5 from the top corner, and the two ponds on the way home. Every hole is traced from the 2026 aerial photo, on laser-scanned ground.' }
         ]
     },
     landeryd: {
         scenery: true, stoneTees: [8, 11],      // walled with fieldstone and a step up; a pick, not a survey
+        crops: { 463268968: 'wheat', 229353115: 'oats', 229353118: 'wheat' },
         name: 'Landeryds GK',
         short: 'Landeryd',
         part: 'Masters',
@@ -181,7 +191,8 @@ export const CLUBS = {
                 7: [-0.7, -1.9], 8: [-1.8, -2.8], 9: [-2.9, 0.4], 10: [-1, -1], 11: [-1, -1], 12: [-1.4, -2.6],
                 13: [-1.3, -2.3], 14: [-4.7, 0.3], 15: [-5.4, 0.7], 16: [-4.3, -0.6], 17: [-5.5, 2.3], 18: [-6.1, 0.3] },
             tee: { 2: [-6, 0], 7: [8, -1], 15: [-22, -9] },
-            skip: [1547245312]      // a third bunker on 11
+            skip: [1547245312],     // a third bunker on 11
+            level: true, cutBanks: true
         },
         courses: [
             { id: 'landeryd', name: 'Landeryd Masters Front 9', holes: [1, 9],
@@ -192,6 +203,7 @@ export const CLUBS = {
     },
     'landeryd-classic': {
         scenery: true, stoneTees: [17],         // in the owner's photo
+        crops: { 940580238: 'stubble', 940580239: 'stubble', 940580240: 'stubble' },
         name: 'Landeryds GK Classic',
         of: 'landeryd',
         part: 'Classic',
@@ -208,7 +220,7 @@ export const CLUBS = {
         // has its ponds only; the rest is read off the 2025 photo
         // (tools/trace-kit/landeryd-classic), so there is nothing to shift.
         trace: 'landeryd-classic',
-        photo: { shift: {}, tee: {}, skip: [463268847, 463268852, 1547245312] },   // two ponds the 2025 photo shows as grass, and a bunker on Masters
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [463268847, 463268852, 1547245312] },   // two ponds the 2025 photo shows as grass, and a bunker on Masters
         courses: [
             { id: 'landeryd-classic', name: 'Landeryd Classic Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Classic at Landeryds GK outside Linköping: clover-leaf bunkers, and a par 5 seventh to a green on an island.' },
@@ -218,6 +230,7 @@ export const CLUBS = {
     },
     vesterby: {
         scenery: true,
+        crops: { 941069941: 'stubble' },
         name: 'Landeryds GK Vesterby',
         of: 'landeryd',
         part: 'Vesterby',
@@ -239,7 +252,7 @@ export const CLUBS = {
         photo: {
             shift: { all: [0, -2.5], 1: [-0.7, -3.3], 2: [0.6, -2.3], 5: [0, -1.7], 11: [-1.9, -1.8], 12: [-1.6, -2.6],
                 14: [-1.4, -5], 15: [0, -3.5], 17: [-0.9, -2.9] },
-            tee: { 8: [28, 8], 10: [42, -85], 17: [20, 5] }, skip: []
+            tee: { 8: [28, 8], 10: [42, -85], 17: [20, 5] }, skip: [], level: true, cutBanks: true
         },
         courses: [
             { id: 'vesterby', name: 'Landeryd Vesterby Front 9', holes: [1, 9],
@@ -273,6 +286,8 @@ export const CLUBS = {
         ]
     },
     vreta: {
+        scenery: true,
+        crops: { 545786295: 'wheat', 545786293: 'stubble', 545786296: 'stubble', 545786298: 'stubble', 545786300: 'oats', 545735126: 'stubble', 545735128: 'stubble' },
         name: 'Vreta Kloster GK',
         short: 'Vreta Kloster',
         place: 'Ljungsbro, Linköping',
@@ -305,6 +320,8 @@ export const CLUBS = {
         ]
     },
     vardsberg: {
+        scenery: true,
+        crops: { 463110112: 'wheat', 500524909: 'oats', 500524900: 'wheat', 523476379: 'beet', 510876174: 'oats', 510876149: 'wheat', 499611661: 'wheat' },
         name: 'Vårdsbergs GK',
         short: 'Vårdsberg',
         place: 'Vårdsberg, Linköping',
@@ -333,6 +350,18 @@ export const CLUBS = {
         theme: 'ostgota',
         quality: 2,
         south: true,
+        openWest: true,                 // Vättern: no border on that side, open water to the horizon
+        scenery: true,
+        // What stands on each field, by OSM way (bake-scenery.mjs → CROPS).
+        crops: {
+            1431573547: 'wheat',        // along the third, behind the out-of-bounds fence
+            697125590: 'beet', 697125592: 'oats',           // right of 2 and 12 (in two, SPLITS), behind 12
+            697125591: 'wheat',         // left of 14
+            697114479: 'stubble', 1431573548: 'oats', 1431573549: 'beet', 697125593: 'wheat', 697125599: 'oats'
+        },
+        tileRoofs: true,
+        // OSM's, north and north-east of the ground: [lat, lon, hub m, rotor m]
+        turbines: [[58.2656358, 14.6256067, 65, 52], [58.2653919, 14.6314824, 65, 52], [58.265204, 14.636955, 65, 52]],
         exag: 1.5,
         bbox: [14.608, 58.249, 14.635, 58.267],
         // OSM has no hole lines and little of the back nine's grass or sand

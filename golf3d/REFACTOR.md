@@ -1,11 +1,71 @@
 # Rift Golf refactoring plan and progress
 
-Start with the first open item in the queue. Check recent commits and the
-working tree for overlapping work. Update the checkbox, handoff and evidence
-in this file in the same commit as each completed step. Keep completed rows
-here so later sessions can see what changed and what was measured.
+For an open-ended refactoring session, start with the first feasible open
+item. For a specific assignment, keep that scope and check for overlap
+below. Update the checkbox, handoff and evidence in the same commit as
+each completed step. Keep completed rows for later sessions.
 
-**Next up** — Profile the remaining real-course transition time, then optional downloads.
+**Next up** — Measure how long the next tee takes to become playable on
+a hardware GPU. Include the first six frames after the tee appears so a
+delay moved out of the first frame is still counted. On software WebGL, compare
+optional downloads on a direct Mini link and a normal demo launch.
+
+## Prompt for other sessions
+
+```text
+Please continue your current Rift Golf task. Check your working tree,
+run git fetch origin master and read golf3d/REFACTOR.md before editing.
+We’re reducing next-hole pauses on real courses while preserving the
+look and shot physics. Shared terrain, putting grids and water can survive
+a hole change. The cup, grid fade, camera and reflections still need to
+follow the new hole.
+
+If your work touches loading, courses or rendering, flag overlapping files
+and explain what you’re changing and why. Preserve other sessions’ edits.
+Check the affected behavior and record relevant results or remaining risks
+in golf3d/REFACTOR.md with your commit. If your work is unrelated, stay on
+your task. Don’t start a second copy of the refactor.
+```
+
+## Coordination notes
+
+- **Rendering and scenery** — In `js/render.js`, `buildHoleWater` retains
+  meshes with `estateGround`. The v1.462.0 reflection point near the
+  tee-to-cup line now comes from `reflectionPoint`. On a reused estate,
+  `stepWaterEnv` schedules `bakeWaterEnv` one face per frame. See the
+  [measurements](#staged-reflections) before changing the timing.
+  Keep the per-hole refresh, mirrored ponds and Landeryd timber edges.
+  The six cube faces grew from 128 to 256 pixels per side. That quadruples
+  the pixel count; see [Pond reflections](#pond-reflections-v14620) for what
+  that costs. The effect on a phone's first frame is still unmeasured.
+- **Pond and scenery hand-off (v1.461.0 and v1.462.0)** — Every water material
+  holds the one `R.waterEnvAt` vector, which `stepWaterEnv` writes in place.
+  Keep that object or retained water mirrors the last
+  hole's surroundings. `raw.pondY` and `raw.scenery.edging` are matched to
+  `raw.ponds` by index, so that list must not be sorted or filtered.
+  `scenery.build` runs per hole: it empties its fountain list, then adds the
+  ones near the new hole. Anyone retaining scenery has to keep that list too.
+- **Courses and transitions** — `js/courses.js` shares pad and water arrays
+  across real holes. Cloning them defeats reuse. When changing shared data,
+  check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
+- **Real courses picker** — Since v1.462.1 `js/game.js` → `loop` skips
+  `R.frame` while the picker's page (`menuReal`) covers the world
+  (`behindRealMap`). It draws again on a resize and as soon as a course is
+  chosen, so `nextHole` and the score banner never meet it. Work queued
+  inside `R.frame` waits while that page is open. The page no longer fetches
+  or builds club grounds, so a first pick there starts with a cold ground.
+  Software WebGL, 393 × 760, one run each: scrolling the page end to end
+  fetched 13 club files with a worst frame of 4,294 ms before, and none
+  with a worst frame of 26 ms after. The new page is also 44% shorter.
+  The Long game and Everything tabs draw a real course's flag on its card
+  (`flag.js` → `card`), so they fetch no grounds either. Long game tab with
+  the 3D draw stubbed out: 13 files and a worst frame of 4,319 ms before,
+  none and 514 ms after. The rest is the made-up long courses, still built
+  for their plans as they come into view.
+- **Profiling** — [`perf-profile.mjs`](tools/perf-profile.mjs) starts on
+  Parkland 2 with demo and live worlds off. It calls `newRound` and a
+  manual `frame` for Sveg 1 and 2. It does not exercise Landeryd or the
+  score banner path. Keep those timings separate from actual play.
 
 Keep course IDs, hole order, saved games, shot physics and visuals stable.
 Keep the static site runnable without a build step. Follow
@@ -31,13 +91,33 @@ current architecture.
   Reuse unchanged ground and grass while moving the cup and rebuilding
   hole-specific objects. Verify switching clubs, weather and quality, plus
   disposal of old geometry.
-- [ ] **Remaining transition work.** Time the rest of `buildHole` (life,
-  water, scenery and shader warmup) separately on Sveg and Landeryd. Capture
-  tap-to-play time on a hardware GPU. Keep any reuse scoped to the current
-  estate and verify switching away and back.
+- [x] **Transition breakdown.** Time the green grid, life, water, scenery
+  and shader warmup separately on Sveg and Landeryd. Verify switching away
+  and back and disposal of the previous estate.
+- [x] **Putting grid.** Retain the grid with the estate. Keep the metre
+  lines through each green’s own flag, move the cup mask and reset the fade.
+  Rebuild when a pin moves.
+- [x] **Vegetation buffers.** Size each cell before expanding the props.
+  Verify the resulting attributes against the previous renderer.
+- [x] **Staged reflections.** Let a reused estate draw the tee before
+  capturing its six new views. Check interrupted captures, tree visibility,
+  turntable stills and retained water on Sveg and Landeryd.
+- [ ] **Hardware timing.** On Sveg and Landeryd 1 → 2, measure from
+  the score banner tap or automatic advance (`nextHole` in `js/game.js`)
+  to the first frame accepting input. Report the intentional score hold
+  separately. Split scene build, shader warmup, reflection capture and
+  first draw without counting nested timers twice. Record the slowest
+  frame through the end of the reflection fade. Record device, GPU,
+  viewport, quality and repeated timings. Compare the same pond views
+  before changing reflection quality.
+- [x] **Landeryd water.** Split the water pass timing between shore geometry,
+  bank dressing and material setup. Check which inputs are shared before
+  retaining any more meshes. Verify water animation, quality changes and
+  disposal when leaving the club.
 - [ ] **Optional downloads.** Measure script bytes and time to a playable
-  hole on a direct Mini link and a normal demo launch. Investigate deferring
-  optional code only where it helps. Keep live worlds enabled by default,
+  hole on `index.html?course=seaside&hole=1` and a fresh `index.html`
+  demo launch. Record the demo course and cache state. Investigate
+  deferring optional code only where it helps. Keep live worlds enabled by default,
   prewarming for the Tour and the fallback for failed loads.
 
 ## 2. Easier course editing
@@ -117,3 +197,119 @@ Verified mesh identity and the new cup on Sveg 1 → 2 → 3 → 1. Checked
 visible grass at the tee, cleanup on weather and course changes, and a
 rendered view of Sveg 2. The shader suite now checks reuse on the turn from
 Sveg 1 to 2. The old lawn is released when leaving the estate.
+
+### Putting grid and vegetation
+
+Sampled in headless Chromium with a 390 × 844 viewport, Low, clear weather
+and SwiftShader. The harness loaded the shader test scripts, called
+`buildHole(hole, course.theme, G3.weather.KINDS.clear, true)` in play
+order and timed each section with `performance.now()`. Times below are
+single samples in ms, before (42dbaaf5) and after. They exclude downloads,
+shader warmup, drawing and UI. Timings vary with machine load.
+
+| Transition | Scene build | Green grid | Life | Water | Scenery |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sveg 1 → 2 | 868 → 364 | 354 → <1 | 383 → 123 | 5 → 1 | 0 → 0 |
+| Sveg 2 → 3 | 1,028 → 338 | 213 → <1 | 682 → 140 | 1 → 1 | 0 → 0 |
+| Landeryd 1 → 2 | 852 → 674 | 314 → <1 | 51 → 23 | 180 → 214 | 9 → 11 |
+| Landeryd 2 → 3 | 685 → 608 | 309 → 1 | 37 → 123 | 96 → 174 | 11 → 21 |
+
+In a separate baseline run, awaiting `warmPrograms()` took 76 ms on
+Sveg 2 and 46 ms on Landeryd 2. The first grid still costs a full build.
+Each real grid vertex now carries two extra floats for the flag position.
+Neighbouring greens used to shift their lines to match the active hole.
+Their lines now stay fixed to their own pins.
+
+Checked pin alignment and hidden state on Sveg 1–3, Landeryd 1–3 and back
+to Sveg 1–2. Both previous grids were disposed. The slope check passed
+25,312 steps. The full scene timed out during image capture after returning
+to Sveg. Inspected the Sveg 2 overlay separately at 300 × 450 with no GL
+errors. The shader suite now checks grid reuse and alignment on Sveg 2.
+
+In an isolated Node 24 comparison of `G3.life.build`, hashes of geometry
+attributes matched on Sveg 2 and 3, Landeryd 2 and Ashdown 2. The harness
+stubbed grass height, inlay lift and the separate leaf instance renderer.
+Sveg 3 alone had 1,053,450 vertices. Its forest floor now writes directly
+to typed arrays, avoiding a temporary JS array per attribute and a copy.
+
+### Landeryd water and river seams
+
+Profiled again after 4e458e49 changed the ponds. Used the same Chromium
+setup as the putting grid check. On Landeryd 1 → 2 and 2 → 3 the renderer
+called `shoreSheet` 117 times per hole (137 and 113 ms). Bank dressing
+took about 2 ms each, water material setup under 1 ms and batching 4–5 ms.
+Now the water meshes and reed instances travel with the lawn. The same
+water array, pads, walls, theme and weather are required. The new tee
+still gets its own reflection. Scenery continues to own the horizon lake.
+
+| Landeryd | Water setup before | Water setup after | Scene build before | Scene build after |
+| --- | ---: | ---: | ---: | ---: |
+| 1 → 2 | 148 ms | <1 ms | 771 ms | 596 ms |
+| 2 → 3 | 122 ms | <1 ms | 624 ms | 467 ms |
+
+Single CPU samples with warmup deferred. The first hole still constructs
+all the water. Measure the six reflection views in `bakeWaterEnv` as part
+of the first draw on hardware.
+
+All 81,457 water surface vertices remain. Omitting unused whitewater data
+and grouping by material reduced the surface meshes from 29 to 27.
+Compared the old and new shaders' inputs in an isolated 320 × 470 river
+view at (29.6, 216). The dark stripe at the tile join disappeared. Checked
+the water clock, reflection refresh request, quality toggle, reed registration
+and disposal after switching to Sveg. The harness skipped the full scene
+draw and cubemap render. On Sveg, changing weather released the old ditch.
+The shader suite now checks reuse and animation on Sveg 1 → 2.
+
+### Pond reflections (v1.462.0)
+
+**Software rendering only** (headless Chromium, SwiftShader, 390 × 700,
+Landeryd 1, clear). One full capture of the six faces, ended by a pixel read,
+from the same spot, two runs each:
+
+| Face size | First run | Second run |
+| --- | ---: | ---: |
+| 128 | 2,602 ms (cold, discard) | 654 ms |
+| 256 | 759 ms | 732 ms |
+
+So the larger faces cost about 80 ms of some 730 here; most of the capture is
+drawing the scene six times. If it has to be cheaper on a phone, draw less in
+it (or fewer faces a frame) before giving up face size, which is what keeps the
+trees in the water readable. A GPU may split this differently.
+
+`scenery.build` with the edges, stones and fountains took 42–57 ms a hole on
+Landeryd 1 to 3 (23,000 to 54,000 triangles, 17 to 19 meshes).
+
+On Landeryd 1 → 2 through `buildHole` and `frame`, all three water materials
+were kept, the capture ran again, and `envAt` moved from the pond by 1 to the
+one by 2's green on every material. This skips the score banner, so it says
+nothing about the pause a player sees.
+
+### Staged reflections
+
+The tee now draws with the sky reflection. Over the next six rendered
+frames the game draws one 256 × 256 face at a time, culling trees and
+other instances against that face. It then fades in the finished cube over
+120 ms of game time. A new build discards a partial capture. Pausing the
+render loop also pauses the capture. Cold builds and turntable stills keep
+the immediate path. No changes to the golfer, menu, score timer or scenery.
+
+On the same hole 2, compared the immediate path with the staged path after
+switching from hole 1. These are single headless Chromium samples at Low,
+clear, SwiftShader, 390 × 844 viewport. The harness timed the reflection
+step with a blocking pixel read **after every face** and skipped main
+draws during timing. These waits make the numbers much larger than the
+single read in the v1.462.0 probe above. Compare within this table only.
+
+| Course | Immediate capture | Staged total | Slowest staged face | Triangles across all faces |
+| --- | ---: | ---: | ---: | ---: |
+| Sveg | 7,927 ms | 2,712 ms | 1,140 ms | 4,986,943 → 2,249,891 |
+| Landeryd | 3,771 ms | 2,326 ms | 735 ms | 4,695,764 → 2,976,695 |
+
+Both first tee frames submitted zero cube faces. A single face can still
+stall software rendering. The score banner and phone timings remain open.
+Verified that a hole change after face zero restarts the capture, the new
+cube stays hidden until complete and the final position matches immediate
+capture. Sveg uses the same ditch on both holes. Landeryd changes ponds.
+Inspected the two tees and the Landeryd 2 pond, including its timber edge,
+fountain and reflections, at 300 × 450. The shader suite checks face order,
+mipmap generation and the fade on Sveg 2.

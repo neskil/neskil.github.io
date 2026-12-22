@@ -1450,7 +1450,7 @@
             m.dispose();
         }
         g.traverse(function (o) {
-            if (o.geometry) o.geometry.dispose();
+            if (o.geometry && !(o.geometry.userData && o.geometry.userData._cached)) o.geometry.dispose();
             if (Array.isArray(o.material)) o.material.forEach(drop);
             else drop(o.material);
         });
@@ -1897,29 +1897,28 @@
         for (i = 0; i < parts.length; i++) {
             p = parts[i]; g = p.geo;
             pos = g.attributes.position; nor = g.attributes.normal; uv = g.attributes.uv; ix = g.index;
+            var cnt = pos.count, pa = pos.array;
             if (g.attributes.fwyRim) {
                 if (!rim) rim = new Uint8Array(verts);
                 rim.set(g.attributes.fwyRim.array, at);
             }
-            var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz;
-            for (k = 0; k < pos.count; k++) {
-                P3[(at + k) * 3] = pos.getX(k) + dx;
-                P3[(at + k) * 3 + 1] = pos.getY(k) + dy;
-                P3[(at + k) * 3 + 2] = pos.getZ(k) + dz;
-                if (nor) {
-                    N3[(at + k) * 3] = nor.getX(k);
-                    N3[(at + k) * 3 + 1] = nor.getY(k);
-                    N3[(at + k) * 3 + 2] = nor.getZ(k);
-                }
-                if (uv) {
-                    U2[(at + k) * 2] = uv.getX(k);
-                    U2[(at + k) * 2 + 1] = uv.getY(k);
-                }
+            var dx = p.x - sx, dy = p.y - sy, dz = p.z - sz, o3 = at * 3;
+            for (k = 0; k < cnt; k++) {
+                var k3 = k * 3;
+                P3[o3 + k3] = pa[k3] + dx;
+                P3[o3 + k3 + 1] = pa[k3 + 1] + dy;
+                P3[o3 + k3 + 2] = pa[k3 + 2] + dz;
             }
-            if (ix) for (k = 0; k < ix.count; k++) I[ia++] = ix.getX(k) + at;
-            else for (k = 0; k < pos.count; k++) I[ia++] = at + k;
-            at += pos.count;
-            g.dispose();
+            if (nor) N3.set(nor.array, o3);
+            if (uv) U2.set(uv.array, at * 2);
+            if (ix) {
+                var iarr = ix.array, ic = ix.count;
+                for (k = 0; k < ic; k++) I[ia++] = iarr[k] + at;
+            } else {
+                for (k = 0; k < cnt; k++) I[ia++] = at + k;
+            }
+            at += cnt;
+            if (!p.keep) g.dispose();
         }
         var out = new THREE.BufferGeometry();
         out.setAttribute('position', new THREE.BufferAttribute(P3, 3));
@@ -2506,7 +2505,7 @@
        dome, clouds, trees, banks and clubhouse at zero per-frame render cost. */
     function waterEnvTarget() {
         if (!R.waterEnvRT && THREE.WebGLCubeRenderTarget) {
-            R.waterEnvRT = new THREE.WebGLCubeRenderTarget(128, {
+            R.waterEnvRT = new THREE.WebGLCubeRenderTarget(256, {
                 format: THREE.RGBAFormat,
                 generateMipmaps: true,
                 minFilter: THREE.LinearMipmapLinearFilter
@@ -2518,8 +2517,8 @@
 
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
-        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + '|' + (R.prettyWater ? 1 : 0);
+        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp);
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         var shallow = deep.clone().lerp(DW.lin(0xffffff), 0.18);
@@ -2528,6 +2527,7 @@
         // data; mini golf water never does and compiles without it.
         if (shore) defs.SHORE = '';
         if (flow) defs.FLOW = '';
+        if (crisp) defs.CRISP = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -2542,6 +2542,7 @@
                 fogColour: { value: new THREE.Color(theme.fog) },   // see skyDome
                 sunDir: { value: new THREE.Vector3(0, 1, 0) },
                 time: { value: 0 },
+                pace: { value: 1 },
                 gloss: { value: 1 },
                 chop: { value: 1 },
                 rain: { value: 0 },
@@ -2551,30 +2552,69 @@
                 wind: { value: new THREE.Vector2(0.4, 0.9) },
                 envMap: { value: envRT ? envRT.texture : null },
                 envMix: { value: 0 },
+                envAt: { value: R.waterEnvAt || (R.waterEnvAt = new THREE.Vector4(0, 0, 0, 45)) },
                 cupHole: R.cupHole
             },
             vertexShader: SH.WATER_VS,
             fragmentShader: SH.WATER_FS,
             transparent: alpha < 1
         });
+        // A lake to the horizon reflects the sky alone: the baked surroundings
+        // are one spot's, and drew that spot's trees kilometres long on it.
+        mat.userData.skyOnly = !!(opts && opts.skyOnly);
         R.waterMats.push(mat);
         if (R.waterMatCache) R.waterMatCache[wKey] = mat;
         return mat;
     }
 
-    function bakeWaterEnv(hole, theme) {
-        if (!R.renderer || !R.waterMats.length || !R.holeGroup) return;
-        // Live World Tour portals replace the sky dome with a screen-space
-        // plate that a CubeCamera cannot see; fall back to the linear sky.
-        if (R.place) return;
-        var rt = waterEnvTarget();
-        if (!rt || !R.waterCubeCam) return;
+    // On a shared estate let the tee draw first. Then render one face per
+    // game frame. Water sees only the sky until the last face has mipmaps.
+    // A new build replaces the job, even if the picker paused it mid-cube.
+    function stepWaterEnv(dt, still) {
+        if (!R.waterEnvDirty) return;
+        var job = still ? null : R.waterCapture;
+        // A portal's screen-space backdrop cannot be seen by a cube camera.
+        if (!R.renderer || !R.waterMats.length || !R.holeGroup || R.place || !waterEnvTarget()) {
+            R.waterEnvDirty = false;
+            R.waterCapture = null;
+            return;
+        }
+        if (job && !job.at) {
+            job.at = reflectionPoint(R.hole, R.theme);
+            return;
+        }
+        var at = job ? job.at : reflectionPoint(R.hole, R.theme);
+        if (!job || job.face < 6) {
+            bakeWaterEnv(at, job ? job.face : null);
+            if (job && ++job.face < 6) return;
+            // Retained materials all hold this same vector.
+            R.waterEnvAt.set(at.x, at.y, at.z, 45);
+        }
+        // Ease from sky to pond to avoid a flash on still water.
+        var mix = job ? Math.min(1, job.mix + dt / 0.12) : 1;
+        for (var i = 0; i < R.waterMats.length; i++) {
+            var mat = R.waterMats[i];
+            if (!mat.userData.skyOnly) mat.uniforms.envMix.value = mix;
+        }
+        if (mix < 1) job.mix = mix;
+        else {
+            R.waterEnvDirty = false;
+            R.waterCapture = null;
+        }
+    }
 
+    function reflectionPoint(hole, theme) {
         var seaOnly = !!(theme && theme.surround === 'water');
         var px = 0, py = (theme && theme.surroundY !== undefined ? theme.surroundY : -0.9) + 2.5, pz = 0;
         var teeX = hole && hole.tee ? hole.tee.x : 0;
         var teeZ = hole && hole.tee ? hole.tee.z : 0;
         var best = null, bestD2 = Infinity, i;
+        // The water nearest the line of play is the one that is looked at.
+        var cupX = hole && hole.cup ? hole.cup.x : teeX, cupZ = hole && hole.cup ? hole.cup.z : teeZ;
+        function offLine(x, z) {
+            var lx = cupX - teeX, lz = cupZ - teeZ, k = Math.max(0, Math.min(1, ((x - teeX) * lx + (z - teeZ) * lz) / (lx * lx + lz * lz || 1)));
+            return Math.pow(teeX + lx * k - x, 2) + Math.pow(teeZ + lz * k - z, 2);
+        }
         var waters = !seaOnly && hole && hole.water ? hole.water : [];
         for (i = 0; i < waters.length; i++) {
             var w = waters[i];
@@ -2586,7 +2626,7 @@
             } else {
                 wx = w.x + w.w * 0.5; wz = w.z + w.d * 0.5;
             }
-            var dx = wx - teeX, dz = wz - teeZ, d2 = dx * dx + dz * dz;
+            var d2 = offLine(wx, wz);
             if (d2 < bestD2) { bestD2 = d2; best = { x: wx, y: w.y + 0.45, z: wz }; }
         }
         if (best) {
@@ -2596,8 +2636,13 @@
             pz = (hole.tee.z + hole.cup.z) * 0.5;
         }
 
+        return { x: px, y: py, z: pz, seaOnly: seaOnly };
+    }
+
+    function bakeWaterEnv(at, face) {
+        var rt = R.waterEnvRT, cube = R.waterCubeCam, i;
         // Hide water meshes (avoid self-reflection feedback) and transient HUD
-        // elements during the 1-shot cubemap capture. On open-sea courses,
+        // elements during the capture. On open-sea courses,
         // capture only the outer environment (sky, clouds, distant islands and
         // coast) so a close-up lighthouse or rail does not stretch across the
         // whole ocean.
@@ -2605,7 +2650,7 @@
         function hide(o) {
             if (o && o.visible) { o.visible = false; hidden.push(o); }
         }
-        if (seaOnly && R.outer) {
+        if (at.seaOnly && R.outer) {
             for (i = 0; i < R.holeGroup.children.length; i++) {
                 var ch = R.holeGroup.children[i];
                 if (ch !== R.outer) hide(ch);
@@ -2619,6 +2664,8 @@
                 : R.waterMats.indexOf(m) >= 0;
             if (isWater) hide(o);
         });
+        // An island green has the pin beside the camera: a smear across the pond.
+        hide(R.pin);
         // Hide transient gameplay objects directly on R.scene (ball, aim,
         // address club, bag, trails, FX) while keeping every light visible so
         // the scene's light count — and compiled programs — never change.
@@ -2634,7 +2681,7 @@
             if (cm && !cm.visible) { cm.visible = true; shownCull.push(cm); }
         }
         var hadInstCull = !!(R.instCull && R.instCull.length);
-        if (hadInstCull) updateInstCull(0, 0, true, false, null);
+        if (face === null && hadInstCull) updateInstCull(0, 0, true, false, null);
         // Turf shells are stacked alpha-tested grass layers; the solid grass
         // pad underneath is the same green, so skipping them cuts bake fill
         // rate sharply on phones and SwiftShader with no visible difference.
@@ -2643,22 +2690,32 @@
         var skyMesh = R.skyMesh, prevSkyPos = null;
         if (skyMesh) {
             prevSkyPos = skyMesh.position.clone();
-            skyMesh.position.set(px, py, pz);
+            skyMesh.position.copy(at);
             skyMesh.updateMatrixWorld(true);
         }
 
         var prevShadowAuto = R.renderer.shadowMap.autoUpdate;
         var prevRT = R.renderer.getRenderTarget();
+        var prevXR = R.renderer.xr.enabled, mipmaps = rt.texture.generateMipmaps;
         rt.texture.encoding = R.renderer.outputEncoding;
         R.renderer.shadowMap.autoUpdate = false;
         try {
-            R.waterCubeCam.position.set(px, py, pz);
-            R.waterCubeCam.updateMatrixWorld(true);
-            R.waterCubeCam.update(R.renderer, R.scene);
-            for (i = 0; i < R.waterMats.length; i++) {
-                R.waterMats[i].uniforms.envMix.value = 1.0;
+            cube.position.copy(at);
+            cube.updateMatrixWorld(true);
+            if (face === null) {
+                cube.update(R.renderer, R.scene);
+            } else {
+                // Same face order and mipmap policy as three r128 CubeCamera.update.
+                var cam = cube.children[face];
+                R.renderer.xr.enabled = false;
+                rt.texture.generateMipmaps = mipmaps && face === 5;
+                DW.reflectionTrees(cam);
+                R.renderer.setRenderTarget(rt, face);
+                R.renderer.render(R.scene, cam);
             }
         } finally {
+            rt.texture.generateMipmaps = mipmaps;
+            R.renderer.xr.enabled = prevXR;
             R.renderer.setRenderTarget(prevRT);
             R.renderer.shadowMap.autoUpdate = prevShadowAuto;
             if (skyMesh && prevSkyPos) {
@@ -2667,7 +2724,7 @@
             }
             for (i = 0; i < hidden.length; i++) hidden[i].visible = true;
             for (i = 0; i < shownCull.length; i++) shownCull[i].visible = false;
-            if (hadInstCull && R.camera) {
+            if ((face !== null || hadInstCull) && R.camera) {
                 if (R.lodCam) R.lodCam.noFrust = true;
                 DW.updateLOD(R.camera.position, true);
             }
@@ -2944,9 +3001,10 @@
        distance to the waterline, seeded where the depth crosses zero along
        a grid edge and swept out both ways, so the fringe the shader draws
        lands on the line where the ground actually cuts the water. The
-       rectangle's own edge counts as shore too: there the water meets its
-       kerb. A burn (`w.line`) also gets its distance down and across the
-       line and the direction downstream, which is what makes it run. */
+       rectangle's own edge counts as shore where water meets its kerb.
+       Tiles of an open river have no such kerb. A whitewater burn also
+       gets its distance down and across the line and the direction
+       downstream, which is what makes it run. */
     function shoreSheet(w, hole, openDepth) {
         var h = Math.max(0.3, Math.sqrt(w.w * w.d / 14000));
         var nx = Math.max(2, Math.ceil(w.w / h) + 1), nz = Math.max(2, Math.ceil(w.d / h) + 1);
@@ -2986,7 +3044,10 @@
             if (i + 1 < nx) relax(c, c + 1, hx);
             if (k + 1 < nz) { relax(c, c + nx, hz); if (i + 1 < nx) relax(c, c + nx + 1, dd); if (i > 0) relax(c, c + nx - 1, dd); }
         }
-        var line = w.line && w.line.length > 1 ? w.line : null, cum = [0];
+        // Only whitewater reads distance and direction along the burn.
+        // At life size its foam met in the middle and turned creeks white,
+        // so real courses use the quiet pond shader.
+        var line = !G3.realHole(hole) && w.line && w.line.length > 1 ? w.line : null, cum = [0];
         if (line) for (c = 1; c < line.length; c++) {
             cum.push(cum[c - 1] + Math.hypot(line[c][0] - line[c - 1][0], line[c][1] - line[c - 1][1]));
         }
@@ -2995,7 +3056,9 @@
             c = k * nx + i;
             var x = w.x + i * hx, z = w.z + k * hz;
             var edge = Math.min(i * hx, (nx - 1 - i) * hx, k * hz, (nz - 1 - k) * hz);
-            var m = dep[c] > 0 ? Math.min(mag[c], edge) : -mag[c];
+            // A river tile ends in open water. Only the terrain crossing
+            // makes a bank there, or the shader paints dark seams across it.
+            var m = dep[c] > 0 ? (w.river ? mag[c] : Math.min(mag[c], edge)) : -mag[c];
             pos[c * 3] = x; pos[c * 3 + 1] = w.y; pos[c * 3 + 2] = z;
             sh[c * 4] = m; sh[c * 4 + 1] = dep[c];
             if (line) {
@@ -3063,11 +3126,9 @@
         var depthOpen = Math.min(depth * 0.7, 0.8);
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
-            // Whitewater is drawn for burns 5–10× wider: at life size its
-            // fringe met in the middle and a quiet creek ran milk-white.
-            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow && !G3.realHole(hole) });
+            var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow, crisp: w.cut });
             if (R.waterSheetBatch && !w.ghost) {
-                var wsKey = (sheet.attributes.flow ? 'f|' : 's|') + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
+                var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
                 wsLot.parts.push(sheet);
             } else {
@@ -3665,7 +3726,7 @@
         });
         for (var b = 0; b < DW.RIDGE_BANDS.length; b++) {
             var mesh = new THREE.Mesh(
-                DW.ridgeBand(DW.RIDGE_BANDS[b], ridge, theme, weather, cx, cz), mat);
+                DW.ridgeBand(DW.RIDGE_BANDS[b], ridge, theme, weather, cx, cz, hole.scenery && hole.scenery.lake), mat);
             mesh.position.set(cx, theme.surroundY - DW.RIDGE_SINK, cz);
             // Drawn after the dome and before everything near, and it neither
             // casts nor catches a shadow: the shadow camera is 120 units deep
@@ -5047,7 +5108,49 @@
             if (p.kind === 'green' && !p.ghost) greens.push(p);
         }
         if (!greens.length) return;
-        var pos = [], slp = [], edg = [], flow = [], idx = [], vCount = 0, maxSlope = 0;
+        // An estate shows the read on neighbouring greens too. Give each
+        // one its own flag as the lattice origin, so changing which flag
+        // is live only moves the cup mask. Check the actual coordinates in
+        // case a pin moves or two holes share a green.
+        var origins = null, mesh;
+        if (estateGround) {
+            var pins = (hole.decor || []).filter(function (d) { return d.kind === 'pin'; });
+            pins.unshift(hole.cup);
+            origins = greens.map(function (pad) {
+                var pin = pins.find(function (q) { return P.padContains(pad, q.x, q.z); });
+                return pin ? { x: pin.x, z: pin.z } : { x: pad.x + pad.w / 2, z: pad.z + pad.d / 2 };
+            });
+            mesh = estateGround.grid;
+            if (mesh && !origins.every(function (q, j) {
+                var old = estateGround.origins[j];
+                return old.x === q.x && old.z === q.z;
+            })) {
+                estateGround.group.remove(mesh);
+                mesh.geometry.dispose();
+                mesh.material.dispose();
+                mesh = estateGround.grid = null;
+            }
+        }
+        if (!mesh) {
+            mesh = makeGreenGrid(hole, greens, origins);
+            if (!mesh) return;
+            if (estateGround) {
+                estateGround.grid = mesh;
+                estateGround.origins = origins;
+                estateGround.group.add(mesh);
+            } else g.add(mesh);
+        }
+        var uniforms = mesh.material.uniforms;
+        uniforms.uCup.value.set(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole));
+        uniforms.uAlpha.value = 0;
+        mesh.visible = false;
+        R.greenGrid = mesh;
+        R.greenGridMat = mesh.material;
+        R.greenGridAlpha = 0;
+    }
+
+    function makeGreenGrid(hole, greens, origins) {
+        var pos = [], slp = [], edg = [], flow = [], origin = [], idx = [], vCount = 0, maxSlope = 0, i, p;
         /* Home Turf's greens are life size, a few units across, and its seat
            is a dozen times closer to the ball: the long game's lattice (an
            arrow every 3.45 units) left one arrow on a real green or none,
@@ -5070,11 +5173,12 @@
             var nz = Math.max(2, Math.min(54, Math.ceil(p.d / ds)));
             var dx = p.w / nx, dz = p.d / nz, ox = p.x, oz = p.z, kx = 0, kz = 0;
             if (real) {
+                var pin = origins ? origins[i] : hole.cup;
                 dx = dz = 1 / (C.LONG_M * GREEN_SUB);
-                kx = Math.floor((p.x - hole.cup.x) / dx);
-                kz = Math.floor((p.z - hole.cup.z) / dz);
-                ox = hole.cup.x + kx * dx;
-                oz = hole.cup.z + kz * dz;
+                kx = Math.floor((p.x - pin.x) / dx);
+                kz = Math.floor((p.z - pin.z) / dz);
+                ox = pin.x + kx * dx;
+                oz = pin.z + kz * dz;
                 nx = Math.ceil((p.x + p.w - ox) / dx);
                 nz = Math.ceil((p.z + p.d - oz) / dz);
             }
@@ -5119,6 +5223,7 @@
                         }
                         pos.push(cx, cy, cz);
                         slp.push(sx, sz);
+                        if (real) origin.push(pin.x, pin.z);
                         edg.push(ef);
                         vmap[ck] = vCount++;
                     }
@@ -5132,7 +5237,10 @@
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(slp, 2));
         geo.setAttribute('aEdge', new THREE.Float32BufferAttribute(edg, 1));
-        if (real) geo.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2));
+        if (real) {
+            geo.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2));
+            geo.setAttribute('aOrigin', new THREE.Float32BufferAttribute(origin, 2));
+        }
         geo.setIndex(idx);
         var longH = G3.longHole(hole);
         var GD = C.GREEN_DOTS;
@@ -5143,7 +5251,7 @@
             uniforms: {
                 uTime: { value: R.clock || 0 },
                 uStep: { value: real ? 1 / C.LONG_M : longH ? 1.15 : 0.95 },
-                uCup: { value: new THREE.Vector3(hole.cup.x, hole.cup.z, R.cupR || G3.holeR(hole)) },
+                uCup: { value: new THREE.Vector3() },
                 uMaxDist: { value: longH ? 58.0 : 28.0 },
                 uDots: { value: new THREE.Vector4(GD.MIN, GD.GAIN, GD.MAX, GD.PERIOD) },
                 uAlpha: { value: 0 }
@@ -5158,11 +5266,7 @@
         });
         var mesh = new THREE.Mesh(geo, mat);
         mesh.renderOrder = 3;
-        mesh.visible = false;
-        g.add(mesh);
-        R.greenGrid = mesh;
-        R.greenGridMat = mat;
-        R.greenGridAlpha = 0;
+        return mesh;
     }
 
     function setGreenGrid(on) {
@@ -5187,6 +5291,44 @@
             if (p.inlay && p.kind === 'green' && P.padContains(p, hole.cup.x, hole.cup.z)) covered = true;
         }
         return covered;
+    }
+
+    function clearEstateCache() {
+        if (!R.estateCache) return;
+        R.estateCache.map.forEach(function (ent) {
+            if (ent.geo) ent.geo.dispose();
+            if (ent.wild) ent.wild.dispose();
+            if (ent.rockGeo) ent.rockGeo.dispose();
+            if (ent.skirtGeo) ent.skirtGeo.dispose();
+            if (ent.grassOn && ent.grassOn !== ent.geo) ent.grassOn.dispose();
+        });
+        R.estateCache = null;
+    }
+
+    function prepareEstateCache(hole, themeName, sculpted) {
+        var estateKey = hole.estate && !sculpted && !R.fold.on ? hole.pads : null;
+        var estateFence = R.country ? R.country.fence : null;
+        var estateReal = G3.realHole(hole);
+        var estateTraced = !!(R.surf && R.surf.traced);
+        if (estateKey && R.estateCache &&
+            R.estateCache.pads === estateKey &&
+            R.estateCache.themeName === themeName &&
+            R.estateCache.fence === estateFence &&
+            R.estateCache.real === estateReal &&
+            R.estateCache.traced === estateTraced) {
+            return;
+        }
+        clearEstateCache();
+        if (estateKey) {
+            R.estateCache = {
+                pads: estateKey,
+                themeName: themeName,
+                fence: estateFence,
+                real: estateReal,
+                traced: estateTraced,
+                map: new Map()
+            };
+        }
     }
 
     function buildGround(g, hole, theme, sculpted) {
@@ -5215,6 +5357,51 @@
         DW.addFins(g, hole);
     }
 
+    // The estate's ponds, beds and reeds share the lawn's lifetime. The
+    // reflection is still baked from the new tee, and scenery owns lakes.
+    function buildHoleWater(g, hole, theme, sculpted) {
+        var saved = estateGround && estateGround.water;
+        if (saved) {
+            // The bag may have hidden the water before the hole changed.
+            saved.group.children.forEach(function (mesh) { mesh.visible = true; });
+            saved.materials.forEach(function (mat) {
+                mat.uniforms.envMix.value = 0;
+                mat.uniforms.time.value = 0;
+                R.waterMats.push(mat);
+            });
+            // updateLOD repacks these from the full reed list at the new tee.
+            R.instCull.push.apply(R.instCull, saved.instances);
+            return;
+        }
+        var share = estateGround && hole.water.length && hole.water.every(function (w) {
+            return w.dip && !w.ghost && !w.grid && !w.lava;
+        });
+        var firstMat = R.waterMats.length, firstInst = R.instCull.length;
+        if (share) {
+            g = new THREE.Group();
+            estateGround.group.add(g);
+            // A pond's bounding box can include a green. Sample the intact
+            // terrain so this hole's cup floor never enters the shared mesh.
+            hole = Object.assign({}, hole, { cup: null });
+        }
+        var i, n0, batchWater = !!(hole.open && !sculpted && !R.fold.on && hole.water.length > 3);
+        R.waterBatch = batchWater ? {} : null;
+        R.waterSheetBatch = batchWater ? {} : null;
+        R.burnShores = batchWater ? {} : null;
+        R.burnReeds = batchWater ? [] : null;
+        for (i = 0; i < hole.water.length; i++) {
+            if (hole.water[i].lake) continue;       // scenery.js lays it, in one sheet
+            n0 = g.children.length;
+            addWater(g, hole.water[i], theme, hole);
+            if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
+            if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
+        }
+        if (batchWater) flushWaterBatch(g);
+        if (share) estateGround.water = {
+            group: g, materials: R.waterMats.slice(firstMat), instances: R.instCull.slice(firstInst)
+        };
+    }
+
     function buildHole(hole, themeName, weatherKind, deferWarm) {
         setFold(hole);          // first: addPad reads it for the depth of a slab
         stopCelebration();
@@ -5235,7 +5422,7 @@
         var sculpted = hole.pads.some(function (p) { return p.ghost; });
         var share = shareableGround(hole);
         var old = R.hole;
-        var reuse = share && estateGround && old && old.pads === hole.pads &&
+        var reuse = share && estateGround && old && old.pads === hole.pads && old.water === hole.water &&
             old.fence === hole.fence && old.stakes === hole.stakes &&
             R.theme === theme && R.weather === weather &&
             old.walls.length === hole.walls.length &&
@@ -5354,6 +5541,7 @@
         R.veils = [];
         var n0;
         if (reuse) {
+            clearEstateCache();
             g.add(estateGround.group);
             // Only these layers belong to the ground. Bunker fringes and
             // other per-hole layers will be appended again below.
@@ -5365,11 +5553,13 @@
             });
             syncShellLayers();
         } else if (share) {
+            clearEstateCache();
             var lawn = new THREE.Group();
             g.add(lawn);
             buildGround(lawn, hole, theme, sculpted);
             estateGround = { group: lawn, shells: R.shells.slice() };
         } else {
+            prepareEstateCache(hole, themeName, sculpted);
             buildGround(g, hole, theme, sculpted);
         }
         DW.addBunkerShade(g, hole, theme);
@@ -5409,8 +5599,14 @@
         R.birchPool = [];
         R.birchLOD = null;
         R.lodCam = null;
-        var jl = railJoins(hole.walls);
-        R.joins = { get: function (w) { var ix = hole.walls.indexOf(w); return ix < 0 ? null : jl[ix]; } };
+        var jl = railJoins(hole.walls), jMap = null;
+        for (i = 0; i < jl.length; i++) {
+            if (jl[i]) {
+                if (!jMap) jMap = new Map();
+                jMap.set(hole.walls[i], jl[i]);
+            }
+        }
+        R.joins = jMap ? { get: function (w) { return jMap.get(w) || null; } } : null;
         for (i = 0; i < hole.walls.length; i++) {
             if (!hole.walls[i].bend) { DW.addWall(g, hole.walls[i]); continue; }
             if (bends.indexOf(hole.walls[i].bend) < 0) {
@@ -5425,18 +5621,7 @@
         DW.addRailShade(g, hole);
         DW.addMoverShade(hole);
         DW.addWear(g, hole);
-        var batchWater = !!(hole.open && !sculpted && !R.fold.on && hole.water.length > 3);
-        R.waterBatch = batchWater ? {} : null;
-        R.waterSheetBatch = batchWater ? {} : null;
-        R.burnShores = batchWater ? {} : null;
-        R.burnReeds = batchWater ? [] : null;
-        for (i = 0; i < hole.water.length; i++) {
-            n0 = g.children.length;
-            addWater(g, hole.water[i], theme, hole);
-            if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
-            if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
-        }
-        if (batchWater) flushWaterBatch(g);
+        buildHoleWater(g, hole, theme, sculpted);
         if (sculpted && hole.wetGrid) {
             n0 = g.children.length;
             addWetOnGrid(g, hole, theme);
@@ -5485,7 +5670,7 @@
         if (G3.scenery) {
             var sceneryGroup = new THREE.Group();
             g.add(sceneryGroup);
-            G3.scenery.build(sceneryGroup, hole);
+            G3.scenery.build(sceneryGroup, hole, theme);
         }
         R.bay = null;
         if (hole.targets) { addBoards(g, hole); addBay(g, hole); }
@@ -5592,6 +5777,7 @@
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
         DW.updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
         if (!deferWarm) warmPrograms();
+        R.waterCapture = reuse ? { at: null, face: 0, mix: 0 } : null;
         R.waterEnvDirty = true;
     }
 
@@ -7459,7 +7645,7 @@
         R.markCupHalo.material.opacity = 0.36 * R.lift * (1.44 - pulse);
     }
 
-    function frame(dt, world, aim) {
+    function frame(dt, world, aim, still) {
         if (!R.ready || !R.holeGroup) return;
         R.clock += dt;
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
@@ -7665,13 +7851,17 @@
         // breathes lazily; a gale drives brisk chop. Accumulated incrementally
         // so gusts speed the waves smoothly without phase-jumping.
         var ws = Math.min(1.4, Math.max(0, wind.speed || 0));
-        var wRate = 0.22 + ws * 0.92;
+        // Wind hurries it only a little, and each scale has its own pace
+        // (config.js → SIZES `water`).
+        var pace = G3.sizes(R.hole).water;
+        var wRate = (0.3 + ws * 0.6) * pace;
         R.waterClock = (R.waterClock || 0) + dt * wRate;
         var chop = 0.16 + ws * 0.85 + ws * ws * 0.55;
         var i;
         for (i = 0; i < R.waterMats.length; i++) {
             var u = R.waterMats[i].uniforms;
             u.time.value = R.waterClock;
+            u.pace.value = pace;
             // The same fog the lit materials are under, lifted and all: the
             // sea going grey while the greens beside it stay clear is the one
             // seam the whole trick would show through.
@@ -7750,10 +7940,7 @@
            the switch goes back on behind it, so anything else that draws
            the scene (the turntable, the suites) still gets its shadows. */
         claimGL('golf', R.renderer);
-        if (R.waterEnvDirty) {
-            R.waterEnvDirty = false;
-            bakeWaterEnv(R.hole, R.theme);
-        }
+        stepWaterEnv(dt, still);
         if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
@@ -8516,6 +8703,9 @@
         // for life.js's wildflowers, fescue and heather.
         leafBushes: function (group, list) { return R.leafBushes(group, list); },
         addWorldSway: DW.addWorldSway,
+        // For scenery.js: a lake to the horizon, and turbines past the ground.
+        waterMaterial: waterMaterial,
+        addTurbine: DW.addTurbine,
         grassLift: DW.grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
         discLift: DW.discLift,
