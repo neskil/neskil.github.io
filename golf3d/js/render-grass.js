@@ -137,24 +137,25 @@
         R.cupHole.value.set(c.x, c.y, c.z, G3.holeR(hole));
     }
 
-    // Laser canopy cover texture (G3.SVEG_GROUND.canopy) for tallhed shading.
-    var svegCanopyTex = null;
+    // Laser canopy cover texture (the baked ground's `canopy`), which says
+    // where the rough is forest floor: Sveg's tallhed, Tyresö's woods.
     function syncCanopy(theme) {
-        var Cg = theme && theme.tallhed && G3.SVEG_GROUND && G3.SVEG_GROUND.canopy;
+        var ground = theme && (theme.tallhed ? G3.SVEG_GROUND : theme.meadow ? G3.TYRESO_GROUND : null);
+        var Cg = ground && ground.canopy;
         if (!Cg || !Cg.v) { R.canopyBox.value.set(0, 0, 0, 0); return; }
-        if (!svegCanopyTex) {
+        if (!Cg.tex) {
             var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i;
             for (i = 0; i < n; i++) {
                 var v = Cg.v[i];
                 rgba[i * 4] = v; rgba[i * 4 + 1] = v; rgba[i * 4 + 2] = v; rgba[i * 4 + 3] = 255;
             }
-            svegCanopyTex = new THREE.DataTexture(rgba, Cg.nx, Cg.nz, THREE.RGBAFormat);
+            var svegCanopyTex = Cg.tex = new THREE.DataTexture(rgba, Cg.nx, Cg.nz, THREE.RGBAFormat);
             svegCanopyTex.minFilter = THREE.LinearFilter;
             svegCanopyTex.magFilter = THREE.LinearFilter;
             svegCanopyTex.wrapS = svegCanopyTex.wrapT = THREE.ClampToEdgeWrapping;
             svegCanopyTex.needsUpdate = true;
         }
-        R.canopyMap.value = svegCanopyTex;
+        R.canopyMap.value = Cg.tex;
         R.canopyBox.value.set(Cg.x0 - Cg.d / 2, Cg.z0 - Cg.d / 2, 1 / (Cg.nx * Cg.d), 1 / (Cg.nz * Cg.d));
     }
 
@@ -248,6 +249,16 @@
         }
         R.fwyMap.value = DW.fwyEdge.tex;
         R.fwyBox.value.set(DW.fwyEdge.box[0], DW.fwyEdge.box[1], DW.fwyEdge.box[2], DW.fwyEdge.box[3]);
+    }
+
+    // The colour a blade sheet averages to, which is what its small mips draw.
+    function sheetMean(tex) {
+        if (tex.userData && tex.userData.mean) return tex.userData.mean;
+        var c = tex.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, m = [0, 0, 0], n = 0, i;
+        for (i = 0; i < d.length; i += 4 * 37) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; n++; }
+        m = m.map(function (v) { return Math.max(1, v / n); });
+        (tex.userData || (tex.userData = {})).mean = m;
+        return m;
     }
 
     // Bake the inner ramp once on the bed. Its shell clones inherit a byte
@@ -695,12 +706,12 @@
                 // fairway's cut, and a green that carries them is a green
                 // wearing a fairway's coat (textures.js, SCALE).
                 green: shells('green', TX.shellFor('green'), theme.grass[1],
-                    SHELL_LAYERS, 0, 0, theme.tallhed ? 1 : 0),
+                    SHELL_LAYERS, 0, 0, theme.tallhed ? 1 : theme.meadow ? 1.25 : 0),
                 // The same blades, darker, and striped at the width the
                 // fairway's own map is banded at so the two patterns agree.
                 fairway: shells('fairway', TX.shellFor('fairway'),
                     new THREE.Color(theme.grass[1]).multiplyScalar(0.84).getStyle(),
-                    SHELL_LAYERS, TX.MOW_WIDE, 0, theme.tallhed ? 1 : 0),
+                    SHELL_LAYERS, TX.MOW_WIDE, 0, theme.tallhed ? 1 : theme.meadow ? 1.25 : 0),
                 /* Only the feathered first cut takes any stripe on the rough.
                    It was mown in the same stripes as
                    the fairway until v1.134.1, which on the long game striped
@@ -709,7 +720,7 @@
                    wandering through the rough (courses `mow`) — was the one
                    shape you could not see from anywhere. */
                 rough: shells('rough', TX.shellFor('rough', DW.grassStyle === GRASS.real), theme.rough || '#3c6b34',
-                    SHELL_LAYERS, traced ? TX.MOW_WIDE : 0, 0.6, theme.tallhed ? 2 : 0)
+                    SHELL_LAYERS, traced ? TX.MOW_WIDE : 0, 0.6, theme.tallhed ? 2 : theme.meadow ? 3 : 0)
             },
             fins: {},
             walls: {
@@ -829,7 +840,17 @@
             }
         };
         if (DW.grassStyle === GRASS.real) {
-            var tee = shells('green', TX.shellFor('green'), theme.grass[1], SHELL_LAYERS, 1 / C.LONG_M, 0.45, 0);
+            /* A tee is the fairway's own turf cut a little closer, with no
+               pattern in it. From v1.434.3 it was a mint chequerboard with
+               pale flecks (the owner, 2026-12-22: "dont like the grass style
+               on the tee"): the checks and the tint are gone, and the blades
+               run at TEE_CALM of the green's contrast, because the camera
+               stands closer to this grass than to any other. */
+            var calmed = GRASS.real.contrast.green;
+            GRASS.real.contrast.green = calmed * TEE_CALM;
+            var tee = shells('green', TX.shellFor('green'),
+                new THREE.Color(theme.grass[1]).multiplyScalar(0.88).getStyle(), SHELL_LAYERS, 0, 0, 0);
+            GRASS.real.contrast.green = calmed;
             tee.forEach(function (m) { m.defines.TEE_GRASS = ''; });
             R.surf.shells.tee = tee;
         }
@@ -842,7 +863,10 @@
         if (traced) {
             var fw = R.surf.shells.fairway, rg = R.surf.shells.rough;
             var a = rg.mean, b = fw.mean;
-            var ratio = new THREE.Vector3(b.r / a.r, b.g / a.g, b.b / a.b).clampScalar(0.4, 2.5);
+            // …and at the mean shade of the two blade sheets: the rough's is
+            // painted darker, which left a hard line along every fairway.
+            var sa = sheetMean(TX.shellFor('rough', DW.grassStyle === GRASS.real)), sb = sheetMean(TX.shellFor('fairway'));
+            var ratio = new THREE.Vector3(b.r / a.r * sb[0] / sa[0], b.g / a.g * sb[1] / sa[1], b.b / a.b * sb[2] / sa[2]).clampScalar(0.4, 2.5);
             var inverse = new THREE.Vector3(1, 1, 1).divide(ratio);
             rg.forEach(function (m) { m.userData.fwyTint = ratio; });
             fw.forEach(function (m) { m.userData.fwyTint = inverse; });
@@ -989,6 +1013,7 @@
     // uniform per kind so a change of scale reaches every layer at once.
     var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
     DW.grassStyle = GRASS.mini;
+    var TEE_CALM = 0.45;
     function setGrass(hole) {
         var g = GRASS[G3.sizes(hole).kind], k;
         DW.grassStyle = g;

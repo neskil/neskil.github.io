@@ -274,7 +274,12 @@
                      [wr.x, wr.z + wr.d * t], [wr.x + wr.w, wr.z + wr.d * t]].forEach(function (q) {
                         e++;
                         s = P.surfaceTop(hole, q[0], q[1]);
-                        if (s && s.y < wr.y) spill++;
+                        // Where a creek runs on into its next piece, at the
+                        // same level, there is water past the edge, not a bank.
+                        if (s && s.y < wr.y && !hole.water.some(function (o) {
+                            return o !== wr && Math.abs(o.y - wr.y) < 1e-6 && q[0] > o.x && q[0] < o.x + o.w &&
+                                q[1] > o.z && q[1] < o.z + o.d;
+                        })) spill++;
                     });
                 }
                 if (spill) out.push({
