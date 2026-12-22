@@ -3778,7 +3778,9 @@ out the clickable area while still being true on the location". And last:
 - **The page**: `#menu-real` takes over the dialog the way a course's page
   does (`menuReal`; `game.js → drawRealMap`). It has a head, the map, and
   the clubs under their areas. Each club has one button per course, which
-  tees off at once. Pressing an area on the map narrows the list to it.
+  tees off at once. Pressing an area on the map narrows the list to it and,
+  on a phone, scrolls down to it. The search box matches club, place, area
+  and course names, with or without å, ä and ö.
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again

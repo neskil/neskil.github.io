@@ -8959,7 +8959,23 @@ body.compact-ui .inspect-hud { top: 60px; }
 .rm-tag.on { background: #2c281f; border-color: var(--gold); }
 .rm-tag.on b { color: var(--gold); }
 
-.rm-list { display: grid; gap: 0.45rem; }
+/* 16px at least: iOS zooms the page in on a smaller box. */
+.rm-search {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.4rem 0.75rem;
+    font: inherit;
+    font-size: max(16px, 0.95rem);
+    color: var(--ink);
+    background: #171a12;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    color-scheme: dark;
+}
+.rm-search::placeholder { color: var(--ink-dim); opacity: 1; }
+.rm-search:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 1px; }
+
+.rm-list { display: grid; align-content: start; gap: 0.45rem; }
 .rm-list-head { display: flex; align-items: baseline; gap: 0.5rem; min-height: 1.9rem; }
 .rm-list-name { font-size: 1.05rem; }
 .rm-list-count { font-size: 0.8rem; color: var(--ink-dim); }
@@ -9002,6 +9018,10 @@ body.compact-ui .inspect-hud { top: 60px; }
 @media (max-width: 34rem) {
     .rm-body { grid-template-columns: minmax(0, 1fr); }
     .rm-map { height: max(16.5rem, 74cqw); }
+    /* Matches come up right under the box, clear of the keyboard. */
+    .searching .rm-panel { display: none; }
+    /* Room to scroll one club to the top like any other number of them. */
+    .narrowed .rm-list { min-height: 90vh; }
 }
 @media (prefers-reduced-motion: reduce) { .rm-mini-ring { animation: none; } }
 

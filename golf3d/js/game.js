@@ -9557,18 +9557,48 @@
     }
 
     var realMapApi = null;
-    function selectReal(id) {
-        var host = $('menu-real'), clubs = 0;
+    // Typed without its dots and rings, "bastad" still finds Båstad.
+    function plainText(t) {
+        t = t.toLowerCase();
+        return t.normalize ? t.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : t;
+    }
+
+    /* Which clubs the list shows: all, one area's, or the ones that match the
+       search box. An area and a search never apply together: each clears the
+       other. */
+    function filterReal(id, query) {
+        var host = $('menu-real'), clubs = 0, words = plainText(query).split(/\s+/).filter(Boolean);
+        var all = id === null && !words.length;
         realSel = id;
         if (realMapApi) realMapApi.select(id);
         [].forEach.call(host.querySelectorAll('.rm-club'), function (el) {
-            el.hidden = id !== null && el.getAttribute('data-area') !== id;
+            var text = el.getAttribute('data-find');
+            el.hidden = id !== null ? el.getAttribute('data-area') !== id
+                : !words.every(function (w) { return text.indexOf(w) >= 0; });
             if (!el.hidden) clubs++;
         });
-        [].forEach.call(host.querySelectorAll('.rm-area'), function (el) { el.hidden = id !== null; });
-        host.querySelector('.rm-list-name').textContent = id === null ? 'All clubs' : id;
-        host.querySelector('.rm-list-count').textContent = id === null ? '' : clubs + (clubs === 1 ? ' club' : ' clubs');
-        host.querySelector('.rm-all').hidden = id === null;
+        [].forEach.call(host.querySelectorAll('.rm-area'), function (el) { el.hidden = !all; });
+        host.classList.toggle('narrowed', !all);
+        host.classList.toggle('searching', !!words.length);
+        host.querySelector('.rm-list-name').textContent = id !== null ? id : all ? 'All clubs' : clubs ? 'Found' : 'No club found';
+        host.querySelector('.rm-list-count').textContent = all || !clubs ? '' : clubs + (clubs === 1 ? ' club' : ' clubs');
+        host.querySelector('.rm-all').hidden = all;
+    }
+
+    // Scrolls the dialog until `el` stands at its top.
+    function menuScrollTo(el) {
+        var inner = $('menu').querySelector('.modal-inner');
+        var top = inner.scrollTop + el.getBoundingClientRect().top - inner.getBoundingClientRect().top - 10;
+        inner.scrollTo({ top: Math.max(0, top), behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
+
+    function selectReal(id) {
+        var host = $('menu-real'), list = host.querySelector('.rm-list'), panel = host.querySelector('.rm-panel');
+        host.querySelector('.rm-search').value = '';
+        filterReal(id, '');
+        /* On a phone the clubs are under the map, so picking an area goes down
+           to them (the owner, 2026-12-22). Beside the map they are in view. */
+        if (id !== null && list.offsetTop >= panel.offsetTop + panel.offsetHeight) menuScrollTo(list);
     }
 
     /* What a course is called under its own club's name: "Tyresö Front 9" is
@@ -9585,7 +9615,7 @@
     /* The page: Back, a head, the map with a pin for every club and a tag for
        every area, and beside it (under it, on a phone) the clubs, each with a
        button for every course of it. An area's tag narrows the list to its
-       clubs. A course starts at once, on its first tee (the owner, v1.422.1:
+       clubs, and the search box to the ones that match. A course starts at once, on its first tee (the owner, v1.422.1:
        "many clicks to go into a real course map, perhaps skip one klick").
 
        No hole plans here: a plan is drawn from the club's ground, so
@@ -9625,6 +9655,25 @@
             '<span class="rm-legend">' + [2, 3].map(function (q) { return '<span>' + qualityChip(q, true) + '</span>'; }).join('') + '</span>';
         host.appendChild(head);
 
+        var search = document.createElement('input');
+        search.type = 'search';
+        search.className = 'rm-search';
+        search.placeholder = 'Search club, town or area';
+        search.setAttribute('aria-label', 'Search club, town or area');
+        search.setAttribute('enterkeyhint', 'search');
+        search.autocomplete = 'off';
+        search.spellcheck = false;
+        search.addEventListener('input', function () {
+            filterReal(null, search.value);
+            if (search.value.trim()) menuScrollTo(search);
+        });
+        search.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') search.blur();     // puts a phone's keyboard away
+            // The letters are for the box, not the game's own keys.
+            if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation();
+        });
+        host.appendChild(search);
+
         var body = document.createElement('div');
         body.className = 'rm-body';
         var panel = document.createElement('div');
@@ -9652,7 +9701,7 @@
         }).filter(function (a) { return a.pins.length; }), {
             onSelect: function (id) { selectReal(id === realSel ? null : id); }
         }) : null;
-        selectReal(realSel);
+        filterReal(realSel, '');
         return host.querySelector('.rm-tag') || back;
     }
 
@@ -9660,6 +9709,7 @@
         var sec = document.createElement('section');
         sec.className = 'rm-club';
         sec.setAttribute('data-area', area);
+        sec.setAttribute('data-find', plainText([e.club.name, e.club.place, area].concat(e.courses.map(function (o) { return o.name; })).join(' ')));
         sec.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(e.quality) + e.club.name + '</b>' +
             '<i>\u2605 ' + e.got + '/' + e.max + '</i><span>' + e.club.place + '</span></div>';
         var row = document.createElement('div');
