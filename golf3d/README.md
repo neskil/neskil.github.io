@@ -63,7 +63,7 @@ them.
 | `js/courses.js` | The ninety holes, as data, plus the rail generator, the band layout the long-game courses are written in — rows that tilt and carry their level into the next one, and a cross-fall that puts a whole hole on the side of a hill — the dune fields the links is made of, the landforms the two parkland courses are shaped by, the bag each hole is played out of, and the [draw](#the-draw) behind the picker's die. |
 | `js/physics.js` | The simulation. No three.js, no DOM, pure. |
 | `js/forge.js`, `js/forge-maps.js` | [The forge](#the-forge-new-tour-holes-made-by-a-tool-and-rated-in-dev-mode): new tour holes made by `tools/forge.mjs` from Portals worlds' own ground (`forge-maps.js`, generated), built and kept here with the owner's verdicts on them (localStorage, dev mode). Loaded after `endless.js`. |
-| `js/quest.js` | The main quest: every course, a leg of worlds and a Challenge in turn (classic, adventure, long game, worlds, challenge, and round again) as one road of 38 stages, a line of story a stage, then Mastery (fewest stars first). Progress in `CONFIG.QUEST_KEY`. Loaded after `forge.js`, by `index.html` and `tests.html` only; `game.js → drawQuestMain` draws the road. Released holes rated in dev mode take a 1–10 score and a comment (`forge.js`), copied out lowest first. |
+| `js/quest.js` | The main quest: every course the picker shows, a leg of worlds and a Challenge in turn (classic, real course, adventure, long game, another real course, worlds, challenge, and round again: `LAP`) as one road, then Mastery (fewest stars first). Progress in `CONFIG.QUEST_KEY`. Loaded after `forge.js`, by `index.html` and `tests.html` only; `game.js → drawQuestMain` draws the road. Released holes rated in dev mode take a 1–10 score and a comment (`forge.js`), copied out lowest first. |
 | `js/portals.js` | [The World Tour](#the-world-tour-every-hole-in-a-world): the twenty-six holes — hole, palette, shelf, caption and the Portals world each is played in — the tour's deal, and `courseById` taught to answer `portals`, `portal-library` and `world-<id>`. Written with `G3.authoring`; loaded straight after `courses.js` on every page that loads that. |
 | `js/worlds.js` | The tour holes' stand-in set pieces, for when the live world is not drawn. three.js primitives only. Loaded before `render.js`. |
 | `js/backdrop.mjs`, `vendor/portals/` | The live worlds: Portals' own engine, kit, twelve worlds and three.js r170 (vendored unmodified, CC BY-NC-SA 4.0), and the module that builds one behind a hole and fits the hole into it. |
@@ -512,6 +512,16 @@ the whole face**: "the face is too detailed. Don't like the nose" (it had one,
 and brows and cheeks). Waiting, they look over at
 the camera every few seconds (`GLANCE`, bag.js).
 
+- **There are two of them** (`BODIES`, golfer.js). "Also need a female golfer.
+  You should pick that once in the beginning. But just call it type A and B and
+  random which one is the female model", and "you can always change the model in
+  the menu". Same joints, same height, so every swing, mood and outfit is the
+  one thing for both; a body is only the widths the clothes are cut to, and the
+  second has long hair, tied back into a ponytail on a spring of its own. **A new
+  shape in golfer.js has to fit both** (`k.body`). `askGolfer` (game.js) asks on
+  the first real hole, before the flyover, and never under `?fly=`; after that
+  it is **Type** beside the Golfer switch. Which letter is which is dealt once a
+  device and kept with the answer (`GOLFER_TYPE_KEY`), and **no text says which**.
 - **Straight arms at address.** "you dont have crooked arms right while you take
   stance." `stand` leans the back until the arms hang down to the grip, sets the
   hips an arm's length behind it, and tips the shoulders until the trail arm,
@@ -3668,8 +3678,12 @@ future". Then: "a line and a pin on the actual location so you can spread
 out the clickable area while still being true on the location". And last:
 "close to rest of UI feel … a bit less detailed and stylized".
 
-- **The card**: `#menu-real-door` is a full-width door under Multiverse and
-  Endless, in the real courses' tint, with a **New** badge. Its eye is the
+- **The card**: `.real-cell` sits straight under the main quest, above
+  Multiverse and Endless (the owner, 2026-12-22: "promote the real courses to
+  be the main game mode directly under the main quest"). It is one plate with
+  two presses. The button at its foot, `#menu-quest-real`, plays the next real
+  course without a finished round ("The main quest", below). The rest of it is
+  the door to the map, `#menu-real-door`, in the real courses' tint. Its eye is the
   map in a disc with a light on each club. Its lines come from
   `G3.REAL_CLUBS`: the clubs' names, then a count of clubs, courses, holes
   and stars (`game.js → drawRealDoor`).
@@ -7310,7 +7324,18 @@ the top (`game.js → drawQuest`, `takeQuest`).
 A finished drawn course's card now says **Next in line: …** and a press
 starts it (`G3.nextInLine`: the next course of its kind, the next kind's
 first after a line's last, round to the start after the very last). It used
-to open the list with the next course picked, one press short. Shuffle,
+to open the list with the next course picked, one press short. The real
+courses are a fourth line, `questLine('real')`: only those at quality 2 or
+more, single-course clubs first, played from the button on the Real courses
+card, and going round among themselves. They are not in the Long game's line.
+
+**The road** (`js/quest.js`, the card at the top of the picker) deals all the
+lines in turn, and since 2026-12-22 the real courses come up twice a lap (the
+owner: "the real courses should be part of the main quest as well"). Before
+that they were 26 long-game stages in a row at the very end, raw scans
+included. Progress is kept by stage key, so a road re-dealt round a new course
+keeps every finished stage, and only sends the player back for the ones not
+played yet. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 
 ## Challenge mode: maths in a grid world

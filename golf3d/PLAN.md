@@ -197,7 +197,7 @@ Swedish ones.
 | Club | Region | Why | OSM | Status |
 | --- | --- | --- | --- | --- |
 | Båstads GK (Gamla, Nya) | Skåne | Sweden's classic heathland by the Bjäre peninsula | both eighteens, hole by hole | Gamla at 1 (v1.411.2); Nya later |
-| Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 1 (v1.411.2) |
+| Falsterbo GK | Skåne | links on the tip of the peninsula, lighthouse and sea | 18, hole by hole, tee lengths in the names | 2 (v1.451.0) |
 | Halmstad GK (Tylösand) | Halland | often ranked Sweden's best, two eighteens | both eighteens | Norra at 1 (v1.411.2); Södra later |
 | Äppelgårdens GK | Skåne | pay and play on the Bjäre peninsula by Båstad, the owner's ask (v1.411.2); a former course, disc golf since 2025 | outline and 3 ponds, no holes: traced from the 2019 course guide | 1, traced, shipped v1.414.0 (`tools/traces/appelgarden.json`; REAL-COURSES.md §8 → "A club OSM has not mapped") |
 | Sönnertorps GK (the owner wrote Sönnerstorp) | Skåne | the owner's ask, after Äppelgården. 12 holes, par 72, Tommy Nordström 2001; Karpa Gada 198, Båstad (56.4225, 12.7728) | nothing in OSM; the club's course map and scorecard from sonnertorpgolf.se | **1, traced, shipped** as Sönnertorp 1–6 and 7–12 (REAL-COURSES.md → "Sönnertorps GK"). Aerial photo pass done (v1.427.0): greens, bunkers, ponds and fairways off the 2026 flight. To raise to 2: `par-check.mjs` and `human-check.mjs` on every hole, then play it in the Map tester. The photo's extra green at the top corner waits for a newer card. Its two wind turbines are in since v1.425.0; other OSM landmarks (a church spire, a water tower, a lighthouse) would go through the same door |
@@ -230,7 +230,7 @@ first:
 | --- | --- | --- |
 | Äppelgårdens GK | 1, traced from the 2019 guide | greens, bunkers and fairways as they were before the disc golf (take the newest flight from before 2025 if the 2026 one shows the course grown over) |
 | Båstad Gamla | 1, OSM | OSM's greens and bunkers against the photo; fairway edges |
-| Falsterbo | 1, OSM | the same, the links' sand and water edges, and the fairways OSM lacks (1, 3, 4, 5, 9, 10, 15, 16, 17) |
+| Falsterbo | 2 | done: lined up with the 2026-04-22 photo, all fairways traced. The lighthouse, road and reed marsh are still missing |
 | Halmstad Norra | 1, OSM | the same |
 | Tyresö Front and Back 9 | 2 | done: everything retraced off the 2025-05-31 flight |
 | Svegs GK | 3 | a check only: it was hand-tuned with the owner |

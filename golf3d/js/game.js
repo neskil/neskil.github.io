@@ -945,6 +945,7 @@
         return curtain.up || $('menu').classList.contains('show') ||
                $('howto').classList.contains('show') ||
                ($('about') && $('about').classList.contains('show')) ||
+               $('golfer-pick').classList.contains('show') ||
                $('scorecard').classList.contains('show') ||
                ($('ball-shop') && $('ball-shop').classList.contains('show')) ||
                ($('handicap') && $('handicap').classList.contains('show')) ||
@@ -954,6 +955,7 @@
 
     function maybeFly() {
         if (!booted || !state || !state.world) return;
+        if (askGolfer()) return;
         if (!state.flyPending) return;
         // The range has no sweep: you are in the bay at the mat (the owner:
         // "no need for intro sequence").
@@ -1097,7 +1099,64 @@
         syncGolfer();
         toast(C.GOLFER ? 'Golfer on, on the real courses' : 'Golfer off, just the club');
     }
+    /* Which of the two golfers. The owner, 2026-12-22: "need a female golfer.
+       You should pick that once in the beginning. But just call it type A and B
+       and random which one is the female model", and "you can always change the
+       model in the menu". So a device deals its own order the first time, and
+       **nothing on the screen says more than A or B**: the pictures do. */
+    var golferType = (function () {
+        var m = null;
+        try { m = /^(mf|fm):([AB]?)$/.exec(localStorage.getItem(C.GOLFER_TYPE_KEY) || ''); } catch (e) { /* no storage */ }
+        return { order: m ? m[1] : Math.random() < 0.5 ? 'mf' : 'fm', pick: m ? m[2] : '' };
+    })();
+    function golferBody(type) { return golferType.order.charAt((type || golferType.pick) === 'B' ? 1 : 0); }
+    /* Asked on the first real hole, the only kind they are on, once whatever is
+       open over it has closed and before the flyover. Never of the demo or the
+       caddie, nor under ?fly=, which is a page set up for a picture. */
+    function askGolfer() {
+        if (golferType.pick || !C.GOLFER || flyOverride !== null || demo || sim || auto ||
+            !G3.realHole(state.world.hole) || modalUp()) return false;
+        openGolferPick();
+        return true;
+    }
+    function openGolferPick() {
+        var asked = !golferType.pick;
+        $('golfer-pick').className = 'modal show';
+        $('golfer-pick-sub').textContent = asked ? 'You can change this at any time in \u2630, under Settings & help.' : 'They wear the same outfits and swing the same way.';
+        ['A', 'B'].forEach(function (t) {
+            $('golfer-pick-' + t).setAttribute('aria-pressed', golferType.pick === t ? 'true' : 'false');
+        });
+        $('golfer-pick').querySelector('.modal-inner').focus();
+        // A frame later, so that the box is up while the two are cut and dressed.
+        requestAnimationFrame(function () { setTimeout(drawGolferPick, 0); });
+    }
+    function drawGolferPick() {
+        if (!shopPreview && R.createBallPreview) shopPreview = R.createBallPreview($('shop-preview'));
+        var worn = G3.outfitById && S.equippedOutfit ? G3.outfitById(S.equippedOutfit(state && state.save ? state.save : S.load())) : null;
+        ['A', 'B'].forEach(function (t) {
+            var cv = $('golfer-pick-' + t).querySelector('canvas');
+            if (shopPreview && shopPreview.portrait) shopPreview.portrait(worn, golferBody(t), cv);
+        });
+    }
+    // Opened from the menu it can be put away again; asked, it is answered.
+    function closeGolferPick() {
+        if (!golferType.pick || !$('golfer-pick').classList.contains('show')) return;
+        $('golfer-pick').className = 'modal';
+        maybeFly();
+    }
+    function pickGolfer(type) {
+        golferType.pick = type;
+        try { localStorage.setItem(C.GOLFER_TYPE_KEY, golferType.order + ':' + type); } catch (e) { /* no storage */ }
+        syncGolfer();
+        closeGolferPick();
+    }
     function syncGolfer() {
+        if (G3.bag && G3.bag.setBody && G3.bag.setBody(golferBody())) {
+            // The outfits on the shop's shelf were on the other one.
+            (G3.OUTFITS || []).forEach(function (f) { delete shopThumbs[f.id]; });
+        }
+        $('btn-golfer-type').hidden = !C.GOLFER;
+        $('golfer-type-now').textContent = golferType.pick || 'A';
         $('btn-golfer').classList.toggle('on', C.GOLFER);
         $('btn-golfer').setAttribute('aria-pressed', C.GOLFER ? 'true' : 'false');
         $('btn-golfer').setAttribute('aria-label', C.GOLFER ? 'Turn the golfer off' : 'Turn the golfer on');
@@ -7415,6 +7474,7 @@
             closeHowTo();
             closeAbout();
             closeResetConfirm();
+            closeGolferPick();
             closeShop();
             closeAchievements();
             closeHandicap();
@@ -9978,11 +10038,12 @@
         });
     }
 
-    /* The main quest's three tiles: how far along each line is and the
-       course a press plays (courses.js → questProgress). */
+    /* A kind's own line: how far along it is and the course a press plays
+       (courses.js → questProgress). A tile each under "One kind at a time",
+       and the button under the Real courses door. */
     function drawQuest() {
         var save = state && state.save ? state.save : S.load();
-        G3.COURSE_GROUPS.forEach(function (g) {
+        G3.COURSE_GROUPS.concat([G3.REAL_SHELF]).forEach(function (g) {
             var btn = $('menu-quest-' + g.id);
             if (!btn) return;
             var q = G3.questProgress(save, g.id);
@@ -10025,7 +10086,9 @@
         } else if (stage.kind === 'challenge') {
             newChallenge();
         } else {
-            newRound(stage.course);
+            // takeCourse, for the card a real course is fetched behind.
+            menuTaking = false;
+            takeCourse(stage.course);
         }
     }
     function takeQuestNext() { takeQuestStage(questNext(state && state.quest ? state.quest.key : null)); }
@@ -13515,6 +13578,9 @@
         if ($('btn-fps')) $('btn-fps').addEventListener('click', toggleFps);
         $('btn-fly').addEventListener('click', toggleFlyover);
         $('btn-golfer').addEventListener('click', toggleGolfer);
+        $('btn-golfer-type').addEventListener('click', openGolferPick);
+        ['A', 'B'].forEach(function (t) { $('golfer-pick-' + t).addEventListener('click', function () { pickGolfer(t); }); });
+        $('golfer-pick').addEventListener('click', function (e) { if (e.target === this) closeGolferPick(); });
         $('btn-sim').addEventListener('click', toggleAuto);
         if ($('btn-flight')) $('btn-flight').addEventListener('click', function () { toggleFlight(); });
         if ($('flight-land')) $('flight-land').addEventListener('click', function () { toggleFlight(false); });
@@ -13749,7 +13815,7 @@
         });
         // Something in the world happened because of the golf (render.js → stepPlace).
         window.addEventListener('g3-world-event', function (e) { toast(e.detail); });
-        G3.COURSE_GROUPS.forEach(function (g) {
+        G3.COURSE_GROUPS.concat([G3.REAL_SHELF]).forEach(function (g) {
             var qb = $('menu-quest-' + g.id);
             if (qb) qb.addEventListener('click', function () { takeQuest(g.id); });
         });
