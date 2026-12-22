@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.440.2">
+    <link rel="stylesheet" href="style.css?v=1.442.1">
     <!-- The live worlds' module (js/backdrop.mjs, at the foot of the page)
          imports Portals' engine and its three.js, which import more, four
          levels deep — and a browser only learns of each level by fetching and
@@ -161,6 +161,7 @@
         <symbol id="i-grid" viewBox="0 0 24 24"><path d="M3.5 16.5L8 7.5h12.5l-4.5 9z"/><path d="M9.8 7.5L5.3 16.5M15.2 7.5l-4.5 9M5.8 12h12.5"/></symbol>
         <symbol id="i-trail" viewBox="0 0 24 24"><circle cx="16.6" cy="7.6" r="3.3"/><path d="M14 10.3L4 18.6M16.2 11.6l-6.7 7.2M12.6 8.5L5.2 13.1"/></symbol>
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4.5a2 2 0 0 0 0 4H7M17 6h2.5a2 2 0 0 1 0 4H17"/><path d="M12 14v5.5M8.5 19.5h7"/></symbol>
+        <symbol id="i-hcp" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 7.5l4 3.5 3-1 5 6"/><circle cx="19" cy="16" r="1.5" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
         <symbol id="i-k-mini" viewBox="0 0 24 24"><path d="M9 19V5l9.2 3.6-9.2 3.6M7 19h4"/></symbol>
         <symbol id="i-k-adventure" viewBox="0 0 24 24"><path d="M12 3.5v17M3.5 12h17M6.2 6.2l11.6 11.6M17.8 6.2L6.2 17.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></symbol>
@@ -307,7 +308,7 @@
                     <div class="tm-quick">
                         <button class="chip" id="btn-restart" title="Restart this hole (R)"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-restart"/></svg></span><span class="chip-text tm-lbl"> Restart</span></button>
                         <button class="chip" id="btn-card" title="Scorecard"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-card"/></svg></span><span class="chip-text tm-lbl"> Scorecard</span></button>
-                        <button class="chip" id="btn-map" title="Show the course map" aria-pressed="false"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-map"/></svg></span><span class="chip-text tm-lbl"> Map</span></button>
+                        <button class="chip" id="btn-map" title="The hole from above: tap it to aim (N)" aria-pressed="false"><span class="tm-ico" aria-hidden="true"><svg class="ico"><use href="#i-map"/></svg></span><span class="chip-text tm-lbl"> Map</span></button>
                     </div>
                     <!-- Two settings you change mid-round, side by side: where the
                          touch swing pad stands and how the camera follows. Each
@@ -390,6 +391,8 @@
 
         <div class="stage" id="stage">
             <canvas id="board" aria-label="3D mini golf course"></canvas>
+            <!-- The map's ink: the aim line, the target and its distances, over the hole from above (game.js "the map"). -->
+            <canvas class="map-ink" id="map-ink" aria-hidden="true" hidden></canvas>
 
             <!-- The club picker's text half: the modelled clubs are drawn on
                  the canvas, but what they are for is written here. -->
@@ -443,14 +446,15 @@
                      thing that names the club is also the thing that changes
                      it. -->
                 <div class="ctl-head">
-                    <button type="button" class="pill pill-sm map-pill" id="btn-map-quick"
-                            title="The hole from above — tap it to measure (N)" aria-label="Course map"
-                            aria-pressed="false"><svg class="ico"><use href="#i-map"/></svg><span class="map-word">Map</span></button>
+                    <div class="view-seg" role="group" aria-label="Camera or map">
+                        <button type="button" class="on" id="btn-view" aria-pressed="true"
+                                title="The camera behind the ball (V)"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg><span id="view-word">Camera</span></button>
+                        <button type="button" id="btn-map-quick" aria-pressed="false"
+                                title="The whole hole from above: tap it to aim (N)"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg><span>Map</span></button>
+                    </div>
                     <button type="button" class="pill pill-sm grid-pill on" id="btn-grid"
                             title="Show or hide green slope lines (G)" aria-label="Green slope lines"
                             aria-pressed="true"><svg class="ico"><use href="#i-grid"/></svg><span class="grid-word">Slope</span></button>
-                    <button type="button" class="pill pill-sm" id="btn-view"
-                            title="Behind the ball, side on, or the whole hole (V)">Follow</button>
                     <button type="button" class="pill pill-sm view-toggle" id="view-toggle"
                             aria-expanded="true" aria-controls="view-row"
                             title="Show or hide the view controls"><span class="view-word">View </span><b id="view-val">Straight</b><span class="ctl-caret" aria-hidden="true">▾</span></button>
@@ -636,31 +640,6 @@
                     <p class="dm-sub" id="dm-sub">The caddie is playing —</p>
                     <button type="button" class="dm-start" id="dm-start">Start game</button>
                     <p class="dm-hint">or press anything at all</p>
-                </div>
-            </div>
-
-            <!-- The same plan the hole card shows, called back up on request
-                 while you play, with the one thing the card cannot show: where
-                 you are standing on it right now. -->
-            <!-- v1.280.0: a yardage book you can measure on (owner: "a way
-                 to measure distance on the map"). Tap or drag on the plan to
-                 drop a marker; the foot says ball → marker → pin, the lie
-                 there and how far up or down it is. game.js "the live map". -->
-            <div class="mini-map" id="mini-map" aria-hidden="true">
-                <div class="mm-head">
-                    <span class="mm-title" id="mm-title">Hole 1 · Par 4</span>
-                    <span class="mm-pin" id="mm-pin">⚑ —</span>
-                    <button type="button" class="mm-x" id="mm-close" title="Close the map (Esc)" aria-label="Close the map">×</button>
-                </div>
-                <div class="mm-wrap" id="mm-wrap">
-                    <canvas class="mm-canvas" id="mm-canvas" width="240" height="150"
-                            aria-label="Plan of the hole"></canvas>
-                    <canvas class="mm-ink" id="mm-ink" width="240" height="150"
-                            aria-label="Tap to measure a distance"></canvas>
-                </div>
-                <div class="mm-foot" id="mm-foot">
-                    <span class="mm-read" id="mm-read">Tap the map to measure</span>
-                    <button type="button" class="mm-clear" id="mm-clear" hidden>Clear</button>
                 </div>
             </div>
 
@@ -1063,9 +1042,9 @@
                 <p>The <b>cone</b> in front of the ball is where the shot is headed — real physics, so it
                    tells the truth about rails and ramps. Narrow means the ball goes exactly there; past
                    a full swing it flares and reddens by as much as you might miss.</p>
-                <p><b>View</b> walks between behind the ball, <b>side on</b> (see how high a lofted shot
-                   goes) and <b>overview</b> (the whole hole from above). The padlock holds the camera
-                   still while you aim.</p>
+                <p><b>Camera</b> and <b>Map</b> switch between the view behind the ball and the whole hole
+                   from above. Tap or drag on the map to aim, and swing from there if you like. On mini
+                   golf, press Camera again to stand <b>side on</b> (see how high a lofted shot goes).</p>
                 <p>The <b>flag</b> shows the wind, but the wind never moves the ball. A splash or a fall
                    off the edge costs a stroke and you play again from where you hit. Sand is slow,
                    boards are quick, and a tilted green breaks the ball downhill.</p>
@@ -1448,6 +1427,12 @@
                     <span class="card-shop-text"><b>Achievements</b><span id="menu-ach-text">See what each one unlocks</span></span>
                     <span class="card-shop-go" aria-hidden="true">›</span>
                 </button>
+                <!-- The two handicaps and their graph (game.js → openHandicap). -->
+                <button type="button" class="card-shop menu-shop menu-hcp" id="menu-btn-hcp" title="Handicap — how it has moved, round by round">
+                    <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-hcp"/></svg></span>
+                    <span class="card-shop-text"><b>Handicap</b><span id="menu-hcp-text">Golf 54.0 · Mini golf 54.0</span></span>
+                    <span class="card-shop-go" aria-hidden="true">›</span>
+                </button>
             </div>
             <!-- One tab per kind of golf. Fifteen courses shown flat is a list
                  nobody reads; shown a kind at a time it is three or four. -->
@@ -1525,6 +1510,11 @@
             <div id="card-body"></div>
             <!-- A finished round is when there are stars to spend: the way to
                  the Pro Shop goes on its card (game.js → cardShop). -->
+            <button type="button" class="card-shop card-hcp" id="card-hcp" hidden>
+                <span class="card-shop-ball ach-cup" aria-hidden="true"><svg class="ico"><use href="#i-hcp"/></svg></span>
+                <span class="card-shop-text"><b id="card-hcp-now"></b><span id="card-hcp-sub"></span></span>
+                <span class="card-shop-go" aria-hidden="true">›</span>
+            </button>
             <button type="button" class="card-shop" id="card-shop" hidden>
                 <span class="card-shop-ball" aria-hidden="true"></span>
                 <span class="card-shop-text"><b>Pro Shop</b><span id="card-shop-sub"></span></span>
@@ -1653,6 +1643,39 @@
         </div>
     </div>
 
+    <!-- Handicap: one tab for golf, one for mini golf (js/handicap.js has the
+         rules, game.js → drawHandicap fills this in). -->
+    <div class="modal" id="handicap">
+        <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="hcp-title">
+            <h2 id="hcp-title">Handicap</h2>
+            <div class="hcp-tabs" id="hcp-tabs" role="tablist" aria-label="Which handicap"></div>
+            <div id="hcp-panel" role="tabpanel">
+                <div class="hcp-now">
+                    <b id="hcp-now">54.0</b>
+                    <span><span id="hcp-move"></span><span id="hcp-kind"></span></span>
+                </div>
+                <div class="hcp-range" id="hcp-range" role="group" aria-label="Rounds shown">
+                    <button type="button" data-n="20">Last 20 rounds</button>
+                    <button type="button" data-n="0">All rounds</button>
+                </div>
+                <div class="hcp-chart" id="hcp-chart"></div>
+                <p class="hcp-legend" id="hcp-legend"><span><i class="hcp-key-line"></i>Handicap</span><span><i class="hcp-key-dot"></i>Result of each round</span></p>
+                <div class="hcp-table-wrap" id="hcp-rounds"></div>
+            </div>
+            <details class="hcp-how">
+                <summary>How it is counted</summary>
+                <p>The Swedish system, which is the World Handicap System. You start at 54. Your handicap is the average of your best 8 results in your latest 20 rounds, and fewer rounds count while you have fewer than 20. Lower is better.</p>
+                <p>A round's result is your score against the course rating, adjusted for slope. A very bad hole is capped, an exceptional round takes a little extra off, and the handicap can rise at most 5 above your lowest of the past year.</p>
+                <p>Six-hole and nine-hole rounds are filled up to 18 with the score your handicap is expected to make, so one short round moves it less. Real golf needs nine holes; here six count.</p>
+                <p>Real courses use ratings found for the club (Sveg's is estimated from its length). The game's own courses have no rating, so par and a neutral slope of 113 stand in.</p>
+                <p>Rounds that do not count: pass and play, Autoplay, the simulator, Endless, single holes, and showcases that mix mini golf with the long game.</p>
+            </details>
+            <div class="modal-actions">
+                <button type="button" id="hcp-close">Done</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal" id="ball-shop">
         <div class="modal-inner" role="dialog" aria-modal="true" aria-labelledby="shop-title">
             <div class="shop-head">
@@ -1740,11 +1763,11 @@
         <summary>Controls</summary>
         <div class="help">
             <span><b>Drag the course to aim</b>, press or drag the power meter, then hit <b>Swing</b>. Nothing you do on the course plays a shot by itself.</span>
-            <span><b>The View dial</b> along the top of the course walks the camera round the ball without moving the shot — the <b>⌖</b> in its middle puts it back behind the ball, and so does a new hole. The <b>🔓</b> beside it locks the camera where it is, so aiming stops swinging the view round; handy on the overview, where a drag to aim otherwise turns the whole hole under you.</span>
+            <span><b>The View dial</b> along the top of the course walks the camera round the ball without moving the shot — the <b>⌖</b> in its middle puts it back behind the ball, and so does a new hole. The <b>🔓</b> beside it locks the camera where it is, so aiming stops swinging the view round.</span>
             <span class="kb-help"><kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> power · <kbd>1</kbd>–<kbd>5</kbd> club
                 · <kbd>shift</kbd>+<kbd>1</kbd>–<kbd>0</kbd> tenths of a full swing · <kbd>home</kbd><kbd>end</kbd> empty or full
                 · <kbd>space</kbd> swing (<kbd>shift</kbd> for fine control)</span>
-            <span class="kb-help"><kbd>V</kbd> seat: follow, side on, overview · <kbd>,</kbd><kbd>.</kbd> walk round · <kbd>L</kbd> lock the camera · <kbd>0</kbd> straighten · <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>W</kbd> weather · <kbd>M</kbd> sound · <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate · scroll to zoom</span>
+            <span class="kb-help"><kbd>V</kbd> camera or map (and side on, on mini golf) · <kbd>N</kbd> map · <kbd>,</kbd><kbd>.</kbd> walk round · <kbd>L</kbd> lock the camera · <kbd>0</kbd> straighten · <kbd>F</kbd> fullscreen · <kbd>R</kbd> restart hole · <kbd>W</kbd> weather · <kbd>M</kbd> sound · <kbd>J</kbd> music · <kbd>O</kbd> fancy water · <kbd>P</kbd> frame rate · scroll to zoom</span>
             <span class="touch-help">Drag sideways to turn, up and down to raise and drop the camera — a tap on its own leaves the aim where it was. Drag the View dial along the top to look at the shot from the side, and hold a nudge button to keep it moving. Pinch to zoom, swipe the bag to switch clubs. Turn your phone sideways for a bigger course.</span>
             <span><button type="button" class="linkish" id="btn-help-2">How to play</button> · <button type="button" class="linkish" id="btn-about-2">About</button></span>
         </div>
@@ -1771,67 +1794,68 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script defer src="js/config.js?v=1.440.2"></script>
-    <script defer src="js/camtune.js?v=1.440.2"></script>
-    <script defer src="js/balls.js?v=1.440.2"></script>
-    <script defer src="js/celebrate.js?v=1.440.2"></script>
-    <script defer src="js/trails.js?v=1.440.2"></script>
-    <script defer src="js/themes.js?v=1.440.2"></script>
-    <script defer src="js/physics.js?v=1.440.2"></script>
-    <script defer src="js/courses.js?v=1.440.2"></script>
-    <script defer src="js/tour-ground.js?v=1.440.2"></script>
-    <script defer src="js/clubs.js?v=1.440.2"></script>
-    <script defer src="js/portals.js?v=1.440.2"></script>
-    <script defer src="js/portal-worlds.js?v=1.440.2"></script>
-    <script defer src="js/endless.js?v=1.440.2"></script>
-    <script defer src="js/forge-maps.js?v=1.440.2"></script>
-    <script defer src="js/forge.js?v=1.440.2"></script>
-    <script defer src="js/quest.js?v=1.440.2"></script>
-    <script defer src="js/audit.js?v=1.440.2"></script>
-    <script defer src="js/custom.js?v=1.440.2"></script>
-    <script defer src="js/scoring.js?v=1.440.2"></script>
-    <script defer src="js/swing.js?v=1.440.2"></script>
-    <script defer src="js/school.js?v=1.440.2"></script>
-    <script defer src="js/monitor.js?v=1.440.2"></script>
-    <script defer src="js/audio.js?v=1.440.2"></script>
-    <script defer src="js/music.js?v=1.440.2"></script>
-    <script defer src="js/golfer.js?v=1.440.2"></script>
-    <script defer src="js/bag.js?v=1.440.2"></script>
-    <script defer src="js/textures.js?v=1.440.2"></script>
-    <script defer src="js/shaders.js?v=1.440.2"></script>
-    <script defer src="js/postfx.js?v=1.440.2"></script>
-    <script defer src="js/weather.js?v=1.440.2"></script>
-    <script defer src="js/flyover.js?v=1.440.2"></script>
-    <script defer src="js/replay.js?v=1.440.2"></script>
-    <script defer src="js/bot.js?v=1.440.2"></script>
-    <script defer src="js/models.js?v=1.440.2"></script>
-    <script defer src="js/life.js?v=1.440.2"></script>
-    <script defer src="js/worlds.js?v=1.440.2"></script>
-    <script defer src="js/sandfx.js?v=1.440.2"></script>
-    <script defer src="js/groundfx.js?v=1.440.2"></script>
-    <script defer src="js/flag.js?v=1.440.2"></script>
-    <script defer src="js/director.js?v=1.440.2"></script>
-    <script defer src="js/render-state.js?v=1.440.2"></script>
-    <script defer src="js/render-grass.js?v=1.440.2"></script>
-    <script defer src="js/render-ground.js?v=1.440.2"></script>
-    <script defer src="js/render-trees.js?v=1.440.2"></script>
-    <script defer src="js/render-props.js?v=1.440.2"></script>
-    <script defer src="js/render-machines.js?v=1.440.2"></script>
-    <script defer src="js/render-land.js?v=1.440.2"></script>
-    <script defer src="js/render-bunkers.js?v=1.440.2"></script>
-    <script defer src="js/render-camera.js?v=1.440.2"></script>
-    <script defer src="js/render.js?v=1.440.2"></script>
-    <script defer src="js/minimap.js?v=1.440.2"></script>
-    <script defer src="js/realmap.js?v=1.440.2"></script>
-    <script defer src="js/debug.js?v=1.440.2"></script>
-    <script defer src="js/game.js?v=1.440.2"></script>
+    <script defer src="js/config.js?v=1.442.1"></script>
+    <script defer src="js/camtune.js?v=1.442.1"></script>
+    <script defer src="js/balls.js?v=1.442.1"></script>
+    <script defer src="js/celebrate.js?v=1.442.1"></script>
+    <script defer src="js/trails.js?v=1.442.1"></script>
+    <script defer src="js/themes.js?v=1.442.1"></script>
+    <script defer src="js/physics.js?v=1.442.1"></script>
+    <script defer src="js/courses.js?v=1.442.1"></script>
+    <script defer src="js/tour-ground.js?v=1.442.1"></script>
+    <script defer src="js/clubs.js?v=1.442.1"></script>
+    <script defer src="js/portals.js?v=1.442.1"></script>
+    <script defer src="js/portal-worlds.js?v=1.442.1"></script>
+    <script defer src="js/endless.js?v=1.442.1"></script>
+    <script defer src="js/forge-maps.js?v=1.442.1"></script>
+    <script defer src="js/forge.js?v=1.442.1"></script>
+    <script defer src="js/quest.js?v=1.442.1"></script>
+    <script defer src="js/audit.js?v=1.442.1"></script>
+    <script defer src="js/custom.js?v=1.442.1"></script>
+    <script defer src="js/handicap.js?v=1.442.1"></script>
+    <script defer src="js/scoring.js?v=1.442.1"></script>
+    <script defer src="js/swing.js?v=1.442.1"></script>
+    <script defer src="js/school.js?v=1.442.1"></script>
+    <script defer src="js/monitor.js?v=1.442.1"></script>
+    <script defer src="js/audio.js?v=1.442.1"></script>
+    <script defer src="js/music.js?v=1.442.1"></script>
+    <script defer src="js/golfer.js?v=1.442.1"></script>
+    <script defer src="js/bag.js?v=1.442.1"></script>
+    <script defer src="js/textures.js?v=1.442.1"></script>
+    <script defer src="js/shaders.js?v=1.442.1"></script>
+    <script defer src="js/postfx.js?v=1.442.1"></script>
+    <script defer src="js/weather.js?v=1.442.1"></script>
+    <script defer src="js/flyover.js?v=1.442.1"></script>
+    <script defer src="js/replay.js?v=1.442.1"></script>
+    <script defer src="js/bot.js?v=1.442.1"></script>
+    <script defer src="js/models.js?v=1.442.1"></script>
+    <script defer src="js/life.js?v=1.442.1"></script>
+    <script defer src="js/worlds.js?v=1.442.1"></script>
+    <script defer src="js/sandfx.js?v=1.442.1"></script>
+    <script defer src="js/groundfx.js?v=1.442.1"></script>
+    <script defer src="js/flag.js?v=1.442.1"></script>
+    <script defer src="js/director.js?v=1.442.1"></script>
+    <script defer src="js/render-state.js?v=1.442.1"></script>
+    <script defer src="js/render-grass.js?v=1.442.1"></script>
+    <script defer src="js/render-ground.js?v=1.442.1"></script>
+    <script defer src="js/render-trees.js?v=1.442.1"></script>
+    <script defer src="js/render-props.js?v=1.442.1"></script>
+    <script defer src="js/render-machines.js?v=1.442.1"></script>
+    <script defer src="js/render-land.js?v=1.442.1"></script>
+    <script defer src="js/render-bunkers.js?v=1.442.1"></script>
+    <script defer src="js/render-camera.js?v=1.442.1"></script>
+    <script defer src="js/render.js?v=1.442.1"></script>
+    <script defer src="js/minimap.js?v=1.442.1"></script>
+    <script defer src="js/realmap.js?v=1.442.1"></script>
+    <script defer src="js/debug.js?v=1.442.1"></script>
+    <script defer src="js/game.js?v=1.442.1"></script>
 
     <!-- The live worlds behind the tour's holes: Portals' own engine and its
          own three.js (r170, a module), drawing into a canvas render.js uses as
          the background. Last in the deferred queue. Its import
          map and the files it pulls in are named in the head, so they are on
          their way before this line is reached. -->
-    <script type="module" src="js/backdrop.mjs?v=1.440.2"></script>
+    <script type="module" src="js/backdrop.mjs?v=1.442.1"></script>
     <script>
     /* Deferred scripts run in order after this list is complete. Count them
        from the markup, including the optional world module that holds up

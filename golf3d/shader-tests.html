@@ -878,7 +878,7 @@
                         AD.root.visible && AD.man.root.visible === want, AD.root.visible + ', ' + AD.man.root.visible);
                 });
                 G3.bag.addressWarm(G3.CONFIG.ALL_CLUBS, gHole);
-                var gMetre = 0, gClub = [], gStretch = 0, gEyes = 0;
+                var gMetre = 0, gClub = [], gStretch = 0, gStraight = 1, gEyes = 0;
                 [false, true].forEach(function (left) {
                     G3.bag.address.setHand(left);
                     ['driver', 'iron', 'wedge', 'putter'].forEach(function (id) {
@@ -889,6 +889,7 @@
                         // Units of the course to one of the golfer's metres, and the club's length in them.
                         gMetre = S * Math.abs(AD.root.scale.x);
                         gClub.push(made.pivot.length() / S);
+                        gStraight = Math.min(gStraight, AD.man.straight);
                         gHome = Math.max(gHome, AD.sh.position.distanceTo(made.pivot),
                             Math.abs(1 - Math.abs(AD.sh.quaternion.w)));
                         for (var tn = -10; tn <= 10; tn++) {
@@ -928,6 +929,9 @@
                     gSeen === 168 && gHome < 1e-6 && !gNaN, [gSeen, gHome, gNaN].join(', '));
                 assert('both hands stay on the grip all the way round, on arms and legs of their own length',
                     gFar < 0.002 && gStretch < 1.03, gFar.toFixed(4) + ' off the grip, stretched ' + gStretch.toFixed(3));
+                // The owner: "you dont have crooked arms right while you take stance".
+                assert('the golfer takes their stance with straight arms, whatever the club',
+                    gStraight > 0.985, 'the more bent arm reaches ' + gStraight.toFixed(3) + ' of its length');
                 assert('the golfer\'s club never digs into the ground',
                     gLow > -0.02, 'lowest ' + gLow.toFixed(4));
                 assert('a loose pupil never leaves its eye', gEyes <= 1.0001, gEyes.toFixed(3));
@@ -1173,6 +1177,42 @@
                     sidePos.distanceTo(overPos) > 1.0);
 
                 R.cycleView(); // back to follow
+            });
+            if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
+
+            /* The map of a real hole (render-camera.js → mapSeat). It used to
+               be framed on the fence round the whole club. */
+            ranSeats = attempt('the map frames one real hole and can be aimed on', function () {
+                var course = G3.courseById('sveg'), h = course.holes[0];
+                R.buildHole(h, course.theme, null);
+                var world = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0);
+                var yaw = Math.atan2(h.cup.x - h.tee.x, h.cup.z - h.tee.z);
+                R.setCam({ mode: 'follow', view: 0, lock: false, yaw: yaw });
+                R.setMapRect(0.06, 0.16, 0.94, 0.88);
+                R.frame(0.016, world, { yaw: yaw, power: 0 });
+                assert('a long hole has no side-on seat: V goes from the camera to the map',
+                    R.cycleView() === 'over');
+                // Long enough for the lens to ease from the last hole's to this one's.
+                for (var n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
+                R.state.camera.updateMatrixWorld();
+                var tee = R.screenAt(h.tee.x, h.tee.y, h.tee.z), cup = R.screenAt(h.cup.x, h.cup.y, h.cup.z);
+                [['tee', tee], ['cup', cup]].forEach(function (q) {
+                    var x = q[1].x / q[1].w, y = q[1].y / q[1].h;
+                    assert('the ' + q[0] + ' is on the map, clear of the bars',
+                        x > 0.06 && x < 0.94 && y > 0.16 && y < 0.88, x.toFixed(2) + ', ' + y.toFixed(2));
+                });
+                assert('the map lies tee to cup up the screen', cup.y < tee.y - tee.h * 0.4);
+                var L = Math.hypot(h.cup.x - h.tee.x, h.cup.z - h.tee.z);
+                var up = R.state.camera.position.y - h.tee.y;
+                assert('the map stands no higher than the hole asks for', up < L * 2.2, (up / L).toFixed(2) + ' hole lengths');
+                var g = R.groundAt(cup.x / cup.w * 2 - 1, 1 - cup.y / cup.h * 2);
+                assert('a press on the cup finds the cup', !!g && Math.hypot(g.x - h.cup.x, g.z - h.cup.z) < L * 0.02);
+                var was = R.state.camera.position.clone();
+                R.setCam({ yaw: yaw + 0.6 });
+                R.frame(0.5, world, { yaw: yaw + 0.6, power: 0 });
+                assert('turning the shot does not turn the map', R.state.camera.position.distanceTo(was) < 0.05,
+                    [was, R.state.camera.position].map(function (v) { return v.toArray().map(function (n) { return n.toFixed(2); }).join(' '); }).join(' → '));
+                R.setCam({ mode: 'follow', yaw: 0 });
             });
             if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
 
