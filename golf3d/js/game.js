@@ -7588,6 +7588,8 @@
         if (!state || $('tee-trip').open || $('rm-choice').open) return;
         var fine = e.shiftKey;
         var k = e.key;
+        var focus = document.activeElement;
+        if ((k === ' ' || k === 'Enter') && (focus === $('fps') || $('quality-pad').contains(focus))) return;
 
         if (k === '`' || k === '~') { toggleFlight(); e.preventDefault(); return; }
         if (R.cam.mode === 'flight') {
@@ -8659,19 +8661,32 @@
                            : 'Live 3D worlds off for this visit — they are back on next time');
     }
 
-    function toggleQualityPad(open) {
+    var qualityFromFps = false;
+
+    function toggleQualityPad(open, fromFps) {
         var pad = $('quality-pad');
         if (!pad) return;
         if (open === undefined) open = pad.hidden;
         if (open && $('style-pad') && !$('style-pad').hidden) toggleStylePad(false);
+        var returnToFps = !open && qualityFromFps && pad.contains(document.activeElement);
         pad.hidden = !open;
         if ($('btn-quality')) $('btn-quality').setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open) syncQuality();
+        var fps = $('fps');
+        fps.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            qualityFromFps = !!fromFps;
+            syncQuality();
+            if (qualityFromFps) $('quality-close').focus({ preventScroll: true });
+        } else {
+            if (returnToFps && !fps.hidden) fps.focus({ preventScroll: true });
+            qualityFromFps = false;
+        }
     }
 
     function syncQuality() {
         var q = R.quality || qualityWanted();
         var tier = (C.QUALITY_TIERS && C.QUALITY_TIERS[q]) || { label: 'Auto', says: '' };
+        syncFpsQuality();
         if ($('quality-now')) $('quality-now').textContent = tier.label;
         if ($('btn-quality')) $('btn-quality').classList.toggle('on', q !== 'auto');
         if ($('quality-says')) $('quality-says').textContent = tier.says;
@@ -8775,6 +8790,13 @@
         syncQuality();
     }
 
+    function syncFpsQuality() {
+        var rung = C.QUALITY_AUTO[R.autoStep];
+        var label = rung ? 'Auto ' + rung.label : C.QUALITY_TIERS[R.quality || 'auto'].label;
+        var el = $('fps-quality');
+        if (el.textContent !== label) el.textContent = label;
+    }
+
     function tickFps(dt) {
         if ($('fps').hidden) return;
         fpsAcc += dt;
@@ -8783,13 +8805,11 @@
         var fps = Math.round(fpsFrames / fpsAcc);
         fpsAcc = 0;
         fpsFrames = 0;
-        // Under Auto the rung it is on rides along (1 = sharpest), so the
-        // player can watch it follow the frame rate.
-        var rung = R.autoStep, key = fps * 10 + (rung === null || rung === undefined ? 9 : rung);
-        if (key === fpsShown) return;
-        fpsShown = key;
+        syncFpsQuality();
+        if (fps === fpsShown) return;
+        fpsShown = fps;
         var el = $('fps');
-        el.textContent = fps + ' fps' + (rung === null || rung === undefined ? '' : ' · auto ' + (rung + 1) + '/' + C.QUALITY_AUTO.length);
+        $('fps-value').textContent = fps + ' fps';
         var target = fpsCap > 0 ? Math.min(60, fpsCap) : 60;
         var lowAt = Math.round(target * 0.75), badAt = Math.round(target * 0.5);
         el.classList.toggle('low', fps < lowAt && fps >= badAt);
@@ -13647,6 +13667,7 @@
         $('btn-style').addEventListener('click', function () { toggleStylePad(); });
         $('style-close').addEventListener('click', function () { toggleStylePad(false); });
         if ($('btn-quality')) $('btn-quality').addEventListener('click', function () { toggleQualityPad(); });
+        $('fps').addEventListener('click', function () { toggleQualityPad(undefined, true); });
         if ($('quality-close')) $('quality-close').addEventListener('click', function () { toggleQualityPad(false); });
         Array.prototype.forEach.call(document.querySelectorAll('#quality-seg button'), function (b) {
             b.addEventListener('click', function () { setQuality(b.dataset.quality); });
@@ -13716,7 +13737,7 @@
                 }
             }
             if ($('quality-pad') && !$('quality-pad').hidden) {
-                if (!(e.target.closest && (e.target.closest('#quality-pad') || e.target.closest('#btn-quality')))) {
+                if (!(e.target.closest && e.target.closest('#quality-pad, #btn-quality, #fps'))) {
                     toggleQualityPad(false);
                 }
             }

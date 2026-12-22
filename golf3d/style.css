@@ -468,17 +468,24 @@ body.bag-right .controls { padding-left: 0; padding-right: min(26%, 220px); }
        Same arithmetic as the row's centring, which is why both numbers are
        980 — change one and change the other. */
     margin-right: max(0px, calc((100% - 980px) / 2));
-    padding: 0.05rem 0.35rem;
+    min-height: 24px;
+    padding: 0.05rem 0.45rem;
     font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.6rem;
+    font-size: 0.65rem;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.04em;
-    color: rgba(235, 228, 207, 0.5);
-    background: rgba(18, 20, 14, 0.42);
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--ov-bg-open);
+    border: 1px solid rgba(235, 228, 207, 0.24);
     border-radius: 5px;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-    pointer-events: none;
+    cursor: pointer;
+    pointer-events: auto;
 }
+.fps:is(:hover, [aria-expanded="true"]) { border-color: var(--accent); }
+.fps:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stage:is(.flying, .replaying, .picker-open) .fps,
+body.demo .stage .fps { visibility: hidden; }
 
 /* ── the swing gate ─────────────────────────────────────────────────────── */
 
@@ -5284,6 +5291,7 @@ body.compact-ui.lane-swing .fs-prompt {
     left: 50%;
     transform: translate(-50%, 10px);
 }
+body.compact-ui.lane-swing .stage:has(.fps:not([hidden])) .fs-prompt { bottom: 40px; }
 body.compact-ui.lane-swing .fs-prompt.show { transform: translate(-50%, 0); }
 body.lane-swing .swipe-hint {
     display: block;
