@@ -148,6 +148,14 @@
                coordinates to guess, which is what before-after.mjs wants. */
             approach: { label: 'approach', near: parseFloat(qs.get('near')) || 20 }
         };
+        /* ?card=near,up,turn: a postcard of the green, `near` units from the
+           cup, `up` above the ground there, `turn` degrees round it from the
+           line to the tee. Several, with ; between them, are card, card2 …
+           tools/bake-share.mjs takes the link preview pictures with it. */
+        (qs.get('card') || '14,4,0').split(';').forEach(function (c, i) {
+            var n = c.split(',').map(Number);
+            VIEWS['card' + (i ? i + 1 : '')] = { label: 'card ' + c, near: n[0], up: n[1], turn: n[2] || 0 };
+        });
         /* ?eye=x,y,z&at=x,y,z: one extra view, `eye`, from a point of your
            choosing — a close-up of a shore or a bush that no orbit frames. */
         if (qs.get('eye')) {
@@ -211,10 +219,11 @@
             if (view.near) {
                 var P0 = G3.physics, tx = hole.tee.x - hole.cup.x, tz = hole.tee.z - hole.cup.z;
                 var tl = Math.hypot(tx, tz) || 1, k = Math.min(view.near, tl * 0.8) / tl;
-                var ex = hole.cup.x + tx * k, ez = hole.cup.z + tz * k;
+                var ta = (view.turn || 0) * Math.PI / 180, tc = Math.cos(ta), ts = Math.sin(ta);
+                var ex = hole.cup.x + (tx * tc - tz * ts) * k, ez = hole.cup.z + (tx * ts + tz * tc) * k;
                 var gs = P0.surfaceUnder(hole, ex, ez, Infinity);
                 var gy = gs ? P0.padHeight(gs.pad, ex, ez) : (hole.cup.y || 0);
-                view = { eye: [ex, gy + 2.3, ez], at: [hole.cup.x, (hole.cup.y || 0) + 0.4, hole.cup.z] };
+                view = { eye: [ex, gy + (view.up || 2.3), ez], at: [hole.cup.x, (hole.cup.y || 0) + 0.4, hole.cup.z] };
             }
             if (view.eye) {
                 var c0 = R.state.camera;
