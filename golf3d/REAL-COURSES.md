@@ -850,12 +850,17 @@ about 91% of the mown mask. The correction for 2 replaces four discs with
 ten, giving 161 on the same ground. Green
 tiers and sand sit above this paint in the surface lookup.
 
-**How to interpret the scan.** The 22 dark components include shadow.
-The checked set has 18 traps, in counts of 2, 3, 4, 0, 1, 2, 0, 4 and 2.
-Some outlines and places use the earlier survey where the scan is ambiguous.
-Sand moves just clear of the playing surfaces. The anchor that needs the
-most vertical adjustment is green 2, about 0.6 m in real elevation.
-Treat the individual tree species, props, bunkers and stream edges as estimates.
+**Greens and sand are traced, not read off the scan** (2026-12-23). The
+greens had been ovals of about 35 m where the real ones are 15–30 m, 6's
+stood 12 m from its place, and some "sand" in the scan's dark spots was
+shade. `tools/traces/sveg.json` holds the nine greens and 20 bunkers (2, 3, 5,
+1, 1, 2, 0, 4 and 2) as rings in SWEREF 99 TM, read off the 2020 and 2023
+aerials; two years side by side show what a shadow hides in one. The bake
+turns them into `shapes`. A bake with `--report` prints the green and pin
+numbers typed into `courses.js`. Each green gets a mown surround of two
+fairway discs. A hollow under sand in mown ground is held to what fairway
+holds (`sinkLaserSand`, `mownLip`).
+Treat the individual tree species, props and stream edges as estimates.
 
 - Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
   and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
@@ -876,12 +881,8 @@ Treat the individual tree species, props, bunkers and stream edges as estimates.
   The hand-built pairs of pines at 54 and 70 m frame 12–14 m
   openings. The baker adds estimated neighbours to the thinned scan and
   removes the false mowing on the right meadow. Keep the 41° lens.
-  The short bunker sits 87 m out, 3.2 m left of the line. The two rear
-  traps frame opposite shoulders at 123.5 and 125 m. These centres give
-  the larger game green clearance. Keep the measured locations in the survey.
   The property lines and distant boundary are invisible. The woods are playable. There are no rakes.
-- Keep both pairs of bunkers on 3 until the owner verifies the rear sand.
-  Check the trees around 150 m on 4 in the scan before placing any by hand.
+- Check the trees around 150 m on 4 in the scan before placing any by hand.
 - The crossing on 7 is dry. The only water at Sveg is the short ditch on 9.
 
 ## Equipment on real courses
@@ -1511,3 +1512,34 @@ OSM has the outline and the pond at 4; the rest is
   below the first floor.
 - OSM's roofs lie 4 m east of the photo's (`osmShift`).
 - Hole19's pictures filed under this club show other courses. Do not use them.
+
+## Vidbynäs Golf, South (quality 2, early version)
+
+The golf club in Nykvarn: two eighteens, South (par 72) and North (par 70).
+South is `vidbynas` and `vidbynas-back`; North is to come as `vidbynas-north`.
+
+- **The holes** are traced in `trace-kit/vidbynas/make-trace.py` off the 2025
+  photo, with the club's course map for which hole is which. 92 bunkers, each
+  with its own outline. Lengths are within a few metres of the yellow card.
+- **Before the rebuild.** South has been closed to have its greens redone. The
+  photo is older than that, so this is the course as it was.
+- **Live before it is finished**, because the owner wanted a link to share.
+  `CLUB_NOTES.<club>.building` is the text that says so, on the club's page,
+  both loading screens and the first tee (`game.js → realWip`). Delete that
+  line when the club is done.
+- **Picks, not measured:** stimp 10, the wind, the pale tall grass (theme).
+
+### Flyover videos as a reference
+
+Many clubs publish one short flyover per hole. They show what the photo cannot:
+the height of the grass, the kind of trees, how deep a bunker is, stone edges.
+
+- Search for the club's own channel and list its videos by hole.
+- Look at the stills YouTube keeps for every video,
+  `i.ytimg.com/vi/<id>/hq1.jpg` to `hq3.jpg` (a quarter, half and three
+  quarters through) and `maxresdefault.jpg`. The watch pages stop answering a
+  cloud session after a page or two; leave it there and use the stills.
+- **Check which course the video shows** before using it. Vidbynäs has renamed
+  and remixed its two courses, so an old "hole 1" is not today's hole 1. Match
+  the bunkers and water to the photo first.
+- Look only. No still, photo or drawing from a club goes in the repo.

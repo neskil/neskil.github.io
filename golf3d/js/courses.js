@@ -11479,23 +11479,23 @@
         return {
             red: { x: 60.47, z: 3.65 },
             holes: [
-                hole(1, 4, 3, 0, [54.69, 0, 3.2, 3.4], 1, -1.1, 0.22,
+                hole(1, 4, 3, 0, [54.81, -0.15, 1.61, 1.41], 0.49, -0.54, 0.22,
                     'Climb the blind meadow crest. Drive right of the birches to open up the approach past the hollow and the two left bunkers.'),
-                hole(2, 3, 59.17, 1.05, [68.64, 18.7, 3.1, 3.2], 0.7, 0.9, 0.10,
+                hole(2, 3, 59.17, 1.05, [68.11, 18.4, 1.2, 1.54], 0.32, 0.41, 0.10,
                     'From the mat, thread the pines and carry the shoulder hiding the green. One trap short, two behind and out of bounds on the left.'),
-                hole(3, 5, 74.32, 17.3, [70.41, 108.66, 3.5, 3.9], -1.1, 0.9, 0.22,
-                    'Down from the bluff into the hollow. Follow the S through the pines, then turn back left to a green flanked by two pairs of traps.'),
-                hole(4, 4, 59.76, 114.51, [69.43, 56.96, 3.6, 3.8], -1.1, -0.9, 0.32,
+                hole(3, 5, 74.32, 17.3, [70.25, 109.05, 1.81, 2.78], -0.74, 0.6, 0.22,
+                    'Down from the bluff into the hollow. Follow the S through the pines, then turn back left to a green ringed by five traps.'),
+                hole(4, 4, 59.76, 114.51, [67.97, 56.69, 1.77, 2.33], -0.38, -0.31, 0.32,
                     'Pick a side of the pines near 150 m. Carry the dip to a plateau that falls away to the right.'),
-                hole(5, 3, 58.59, 53.69, [58.21, 25.42, 3.2, 3.5], 0.8, -0.8, 0.21,
+                hole(5, 3, 58.59, 53.69, [58.14, 24.87, 1.39, 1.47], 0.44, -0.44, 0.21,
                     'A long iron through a window in the pines. The front-right bunker guards the flag. There is room to miss left.'),
-                hole(6, 5, 48.57, 19.7, [44.32, 96.57, 3.5, 4.1], 1.1, 1, 0.22,
+                hole(6, 5, 48.57, 19.7, [42.38, 95.71, 1.21, 1.9], 0.44, 0.4, 0.22,
                     'From the high tee down the long clearing. Follow the left bow and play between the right bunker short and the left one long.'),
-                hole(7, 4, 40.13, 77.36, [20.42, 18.36, 3.7, 3.5], -1.1, -0.8, 0.22,
+                hole(7, 4, 40.13, 77.36, [21.2, 18.44, 1.75, 1.64], -0.59, -0.43, 0.22,
                     'Keep right at the bend, then turn left through the gap beside the cabin. A dry ditch wraps round the back of the green.'),
-                hole(8, 4, 20.54, 31.97, [28.31, 82.92, 3.4, 3.8], -1.1, 1, 0.23,
+                hole(8, 4, 20.54, 31.97, [27.94, 83.27, 1.78, 2.34], -0.39, 0.35, 0.23,
                     'Thread the tee shot through the narrow opening. The fairway swings left past three traps on the left and a fourth behind the green on the right.'),
-                hole(9, 4, 15.66, 77.33, [1.39, 16.83, 3.8, 3.6], -0.9, -0.8, 0.22,
+                hole(9, 4, 15.66, 77.33, [0.84, 16.84, 1.71, 2.22], -0.7, -0.63, 0.22,
                     'Back to the red clubhouse. Pass the two left fairway traps, then keep the approach clear of the water and birches short right.')
             ],
             decor: [
@@ -11906,7 +11906,7 @@
        oval's long axis, reaching a little past the sand so the lip falls
        into it. SAND_SINK is world units (about 0.6 m at LONG_M). */
     var SAND_SINK = 0.11;
-    function sinkLaserSand(ground, inlays) {
+    function sinkLaserSand(ground, inlays, mownLip) {
         var P = G3.physics, hold = C.HOLD.sand * 0.9, hollows = [];
         inlays.forEach(function (p) {
             if (p.kind !== snd) return;
@@ -11923,7 +11923,13 @@
                     if (P.padContains(p, x, z)) steep = Math.max(steep, P.slopeAt(p, x, z));
                 }
             }
-            var sink = Math.min(SAND_SINK, Math.max(0, hold - steep) * 2 * r / Math.PI);
+            var room = hold - steep;
+            // Sand in mown ground (`mownLip`): the hollow's rim is fairway, which holds less.
+            if (mownLip) for (var a = 0; a < 24; a++) {
+                var c = Math.cos(a * Math.PI / 12), s = Math.sin(a * Math.PI / 12);
+                room = Math.min(room, C.REAL_HOLD.fairway * 0.9 - P.slopeAt(p, cx + c * (rx + 0.05), cz + s * (rz + 0.05)));
+            }
+            var sink = Math.min(SAND_SINK, Math.max(0, room) * 2 * r / Math.PI);
             if (sink < 0.02) return;
             hollows.push(rx >= rz
                 ? trough(cx - run, cz, cx + run, cz, r, -sink)
@@ -12051,10 +12057,11 @@
 
         var keeps = [], inlays = fwyInlays.slice();
         var turfHost = ground.concat(fwyInlays);
-        H.forEach(function (h) {
+        H.forEach(function (h, i) {
             var g = h.green;
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
+            if (SG) cutTo(gp, mapped(SG.shapes.greens[i]));
             gp.res = 0.15;
             gp.sculpted = true;
             gp.layer = 1;
@@ -12079,11 +12086,11 @@
             inlays.push(tp);
         });
 
-        // Bunkers traced from dark open sand ovals in the laser ground strength.
-        (SG && SG.bunkers ? SG.bunkers : []).forEach(function (b) {
-            laserSand(ground, inlays, b, H[b[0] - 1].tee);
+        // Bunkers in the outline they have on the aerials (tools/traces/sveg.json).
+        (SG && SG.bunkers ? SG.bunkers : []).forEach(function (b, i) {
+            laserSand(ground, inlays, b, H[b[0] - 1].tee, mapped(SG.shapes.bunkers[i]));
         });
-        sinkLaserSand(ground, inlays);
+        sinkLaserSand(ground, inlays, true);
         var all = ground.concat(inlays);
         if (SG) all.forEach(function (p) { if (p.field) p.field = svegField(SG, p); });
         // Draw each tee's bank at the spacing it was baked at.
@@ -12167,10 +12174,10 @@
         // The numbered sign on the right of every tee.
         S.holes.forEach(function (q, j) {
             var t = targets[j] || q.cup, a = Math.atan2(t.x - q.tee.x, t.z - q.tee.z), o = svegSpan(j) + (j === 1 ? 0.12 : 0.2);
-            h.decor.push(decor('svegpost', q.tee.x - o * Math.cos(a) + 0.3 * Math.sin(a), q.tee.z + o * Math.sin(a) + 0.3 * Math.cos(a),
+            h.decor.push(decor('svegpost', q.tee.x - o * Math.cos(a) + 0.36 * Math.sin(a), q.tee.z + o * Math.sin(a) + 0.36 * Math.cos(a),
                 { yaw: a + Math.PI, variant: 10 + j }));
         });
-        h.decor.push(decor('svegpost', S.red.x - 0.49 * Math.cos(aim) + 0.3 * Math.sin(aim), S.red.z + 0.49 * Math.sin(aim) + 0.3 * Math.cos(aim),
+        h.decor.push(decor('svegpost', S.red.x - 0.49 * Math.cos(aim) + 0.36 * Math.sin(aim), S.red.z + 0.49 * Math.sin(aim) + 0.36 * Math.cos(aim),
             { yaw: aim + Math.PI, variant: 21 }));
         h.decor.push(decor('footbridge', 14.07, 18.51, { yaw: -0.17 }),
                      decor('footbridge', 9.32, 22.69, { yaw: 1.42 }));
@@ -12496,7 +12503,8 @@
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
-        loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12]
+        loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
+        vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -13554,6 +13562,12 @@
         atvidaberg: {
             facts: 'Club formed 1954 \u00b7 Rebuilt 2000 by Peter Nordwall', site: 'http://www.villabaro.se/',
             text: 'A hilly park course among oaks at the Villa Baro hotel, on the shore of Bysj\u00f6n. The holes have names. The first and the tenth are called after barons, and the eleventh is Gruvan, the mine.'
+        },
+        vidbynas: {
+            facts: 'Opened 2004 \u00b7 Designed by Brian Curley and Lee Schmidt', site: 'https://vidbynasgolf.se/',
+            text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.',
+            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
+            building: 'Early version, still being built. All 18 holes on South can be played. The buildings and North come next.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

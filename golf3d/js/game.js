@@ -228,7 +228,7 @@
         // Keep the portal over the first render, including the shader upload.
         var portal = $('tee-trip');
         if (portal.open) requestAnimationFrame(function () {
-            requestAnimationFrame(function () { if (ask === roundAsk) portal.close(); });
+            requestAnimationFrame(function () { if (ask === roundAsk) { portal.close(); sayWip(); } });
         });
         if (booted) maybeShowFsPrompt();
     }
@@ -2207,7 +2207,7 @@
     var TUNE_ROWS = [
         { key: 'assist', label: 'Easy strike', opts: [['off', 'Off'], ['on', 'On']] },
         { key: 'hand', label: 'Golfer', opts: [['right', 'Righty'], ['left', 'Lefty']] },
-        { key: 'club', label: 'Club side', opts: [['auto', 'Golfer'], ['left', 'Left'], ['right', 'Right']] },
+        { key: 'club', label: 'Club side', opts: [['auto', 'Auto'], ['left', 'Left'], ['right', 'Right']] },
         { key: 'pad', label: 'Swing pad', opts: [['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']] },
         { key: 'where', label: 'Courses', opts: [['all', 'Every course'], ['long', 'Long game']] },
         { key: 'feel', label: 'Line', opts: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']] },
@@ -2219,9 +2219,9 @@
                   on: 'Easy rules. Misses cost less. No extra cost past 100%.' },
         hand: { right: 'A right-handed golfer: a push goes right, a draw curves left.',
                 left: 'A left-handed golfer: a push goes left, a draw curves right. The ball still goes the way your thumb goes.' },
-        club: { auto: 'The club stands where your golfer holds it: leaning left for a righty, right for a lefty.',
-                left: 'The club leans left, the way a right-hander holds it.',
-                right: 'The club leans right, the way a left-hander holds it.' },
+        club: { auto: 'Right-handed clubs, or left-handed ones for a lefty or with the swing pad on the left.',
+                left: 'Right-handed clubs: the club leans left.',
+                right: 'Left-handed clubs: the club leans right.' },
         pad: { left: 'The swing pad on the left of the screen.',
                centre: 'The swing pad in the middle, over the ball.',
                right: 'The swing pad on the right of the screen.' },
@@ -2266,7 +2266,7 @@
         if (key === 'pad') syncPadNow();
         SW.setAssist(tune.assist === 'on');
         try { localStorage.setItem(C.TUNE_KEY, JSON.stringify(tune)); } catch (e) { /* ignore */ }
-        if ((key === 'hand' || key === 'club') && G3.bag && G3.bag.address) G3.bag.address.setHand(clubRight());
+        if ((key === 'hand' || key === 'club' || key === 'pad') && G3.bag && G3.bag.address) G3.bag.address.setHand(clubRight());
         syncStyle();
         A.tick(0.4);
         $('tune-says').textContent = key === 'shapes' ? sides(TUNE_SAYS[key][value]) : TUNE_SAYS[key][value];
@@ -2286,8 +2286,11 @@
        swapped on the way out (`sides`), and push, pull, draw and fade are
        left alone because they are already the golfer's. */
     function lefty() { return tune.hand === 'left'; }
-    // Which way the club at the ball leans: the golfer's way unless picked.
-    function clubRight() { return tune.club === 'auto' ? lefty() : tune.club === 'right'; }
+    /* Which hand the clubs are made for (bag.js `setHand`). Left for a lefty,
+       and for anybody with the swing pad on the left (the owner, 2026-12-23:
+       "Make them left if you change the position of the touch swing area"),
+       unless Club side picks. Only the models: the shot is the Golfer row's. */
+    function clubRight() { return tune.club === 'auto' ? lefty() || tune.pad === 'left' : tune.club === 'right'; }
     var SIDE_SWAP = { left: 'right', right: 'left', Left: 'Right', Right: 'Left', LEFT: 'RIGHT', RIGHT: 'LEFT' };
     function sides(text) {
         if (!lefty() || !text) return text;
@@ -10239,6 +10242,12 @@
             about.className = 'rm-about';
             about.textContent = note.text;
             host.appendChild(about);
+            if (note.building) {
+                var wip = document.createElement('p');
+                wip.className = 'rm-wip';
+                wip.textContent = note.building;
+                host.appendChild(wip);
+            }
             var site = document.createElement('a');
             site.className = 'rm-site';
             site.href = note.site;
@@ -10639,6 +10648,24 @@
         });
     }
 
+    /* What a club that went live early says about itself: on its page, on both
+       loading screens and once on the first tee. '' for a finished one. */
+    function realWip(course) {
+        var note = course && course.real && (G3.CLUB_NOTES || {})[course.club];
+        return note && note.building || '';
+    }
+    function showWip(el, course) {
+        el.textContent = realWip(course);
+        el.hidden = !el.textContent;
+    }
+    var wipSaid = {};
+    function sayWip() {
+        var course = state && state.course;
+        if (!realWip(course) || wipSaid[course.club] || demo) return;
+        wipSaid[course.club] = true;
+        toast('Early version. This course is still being built.', '', 6000);
+    }
+
     /* Every way out of the course picker goes through here, so the latch is set
        in one place rather than at each of the two kinds of button. */
     function takeCourse(id, hole) {
@@ -10652,6 +10679,7 @@
         $('trip-title').textContent = course.name;
         $('trip-place').textContent = [club && club.region, G3.holeCount(course) + ' holes',
             'Par ' + G3.coursePar(course)].filter(Boolean).join(' · ');
+        showWip($('trip-wip'), course);
         tripStep(1, 'Laying the turf');
         // Not showModal: going fullscreen (above) lands after it in the top
         // layer, and the page then covers the dialog for the whole load.
@@ -12429,6 +12457,7 @@
             }
             G3.loadStage(5, 'Tee time!');
             hideLoader();
+            sayWip();
         }
 
         // The sweep can end on any frame and nothing else would notice.
@@ -14688,6 +14717,7 @@
         if (q.course === 'endless' && G3.endless) G3.ENDLESS = G3.endless.course(q.seed ? parseInt(q.seed, 10) : undefined, q.from || null);
         if (q.course) {
             var course = G3.courseById(q.course);
+            showWip($('ld-wip'), course);
             if (!G3.clubReady(course)) await new Promise(function (go) { G3.loadClub(course, go); });
             if (!G3.clubReady(course)) { q.course = 'parkland'; course = G3.courseById(q.course); }
             var at = q.hole
