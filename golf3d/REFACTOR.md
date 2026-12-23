@@ -31,6 +31,17 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Draws and device limits, 2026-12-23** — See README, "Fewer draws, and
+  each device its own limits". Draws a frame, before and after, from
+  `tools/perf-budget.mjs` (main pass, without shadows): Sveg 1 364 to 232 on
+  Android and 474 to 261 on iPad; Landeryd 5 349 to 267 and 577 to 481;
+  Parkland 2 312 to 196 and 350 to 202. The fused clubs add about 6 MB of
+  geometry on made-up courses. The sway test in `shader-tests.html` now
+  counts batched crowns, which left `R.canopies`. Nothing is measured on a
+  real device. Landeryd 5 on iPad and PC then went from 481 to 395 by leaving
+  out buried water. What is left there is mostly turf and trees, in cells
+  that are culled one by one.
+
 - **Pond motion, 2026-12-23** — `render.js` sets the prevailing wind on
   every hole build, including retained water. Keep the bearing fixed during
   gusts (see [water pace](README.md#the-water)). The capture schedule, target
@@ -236,6 +247,8 @@ current architecture.
   Ashdown 2, Blossom 5, a shared estate and a live world. Record device,
   quality, viewport and whether rendering uses a hardware GPU. Track memory
   across repeated hole changes.
+- [x] Counts per device on six holes: `node golf3d/tools/perf-budget.mjs`.
+  Timings on real hardware are still missing.
 - [ ] Use those measurements to choose the next renderer improvement. For
   trees see [the existing detail proposal](PLAN.md#4-smaller-things-and-loose-ends).
   Compare the same camera views and timings before changing quality defaults.

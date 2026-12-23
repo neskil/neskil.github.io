@@ -12437,10 +12437,23 @@
         return false;
     }
 
+    /* A phone or tablet whose screen runs at 90 or 120 draws at 60 while the
+       ball lies still and nobody touches the glass, which is most of a round:
+       half the work, a cooler phone and frames in hand for the shot. A finger
+       down, a ball moving or a flight over the hole gets every frame. The
+       player's own cap (Settings) comes first. */
+    var restCoarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+    function resting(now) {
+        return !!(restCoarse && restCoarse.matches && state && state.phase === 'aim' && !replay && !demo &&
+            heldDown <= 0 && now - lastPointerAt > 1500 && !R.flying());
+    }
+
     function loop(now) {
         raf = requestAnimationFrame(loop);
-        if (fpsCap > 0) {
-            var minMs = 1000 / fpsCap;
+        var cap = fpsCap || (resting(now) ? 60 : 0);
+        if (!cap) capNext = 0;
+        if (cap > 0) {
+            var minMs = 1000 / cap;
             // 1.2ms tolerance prevents dropping every other VSync tick when
             // e.g. a 60Hz display fires at 16.5ms against a 16.67ms 60fps cap.
             if (capNext && now < capNext - 1.2) return;

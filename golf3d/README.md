@@ -118,6 +118,7 @@ them.
 | `js/lab.js`, `hole-lab.html` + `tools/hole-lab.mjs` | [The hole lab](#the-hole-lab): every line and weight from the tee out of every club in the bag — how many are aces and how wide their windows are, whether a shot aimed straight at the flag drops, and the caddie's card. The page draws the traces on the hole's plan; the tool prints the numbers. Pure, no install. |
 | `tools/par-check.mjs` | The bot plays a course and prints its card against par — a reading of each hole's shape (a par 4 it drives in one has no second shot). Plain Node, no install. PLAN.md §0 sets the line it is measured against. |
 | `tools/human-check.mjs` | The same bot with a person's hands (`CONFIG.BOT_HANDS`: every stroke off line and off weight by a normal draw, and the shot chosen knowing it), playing a course many rounds and printing the average, the spread and the balls in the water per hole. The reading of whether a hole is *fair*, which the perfect bot cannot give: it threads any gap because in its world nothing lands either side of the line. Seeded; `--rounds`, `--hole`, `--seed`. |
+| `tools/perf-budget.mjs` + `tools/perf-baseline.json` | What a frame costs on a phone, an iPhone, an iPad and a PC: draws, triangles, memory, pixels and programs on six holes, against the saved numbers. Fails when a count is a tenth over. `--device`, `--rows`, `--save`. Counts are exact and repeatable; the milliseconds are this machine's and are never judged. |
 | `tools/perf-profile.mjs` | Performance profiler covering cold script evaluation, lazy course materialization, aim preview & shot flight stress, minimap rasterization, caddie search, and headless Chrome boot, hole/theme/estate transitions, gameplay frame stress, and course picker UI (`--cpu-only`, `--json <file>`). |
 
 The three files above `weather.js` in that list are three of the four different
@@ -9898,6 +9899,37 @@ cup and the wind speed — **compare before they write**, because writing the
 string that is already there is a layout the browser did not need to do. And
 the bag, which is a still object once it is shut, **stops easing** until one of
 the four things that can move it says otherwise.
+
+### Fewer draws, and each device its own limits
+
+About four fifths of a frame's JavaScript is three.js setting up one draw
+after another, so on every device the **number of draws** is what the CPU pays
+for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
+17 to 45% off the six holes it measures, with the same picture:
+
+- **A still club is one draw** (`bag.js → fuseBag`, `fuseHeld`). The shut
+  bag's clubs and the club at the ball are copied into one mesh, with colour
+  and finish per vertex. The parts come back the moment anything on the bag
+  moves. They are hidden with `layers.mask = 0`, never `visible`. Whatever
+  walks the bag to measure it must skip `club-fused`: a box round every club
+  takes the drags beside the bag (`onShutBag`).
+- **Props that never move** are merged in cells on the estates
+  (`render.js → mergeDecor`), the stakes are one instanced mesh, the birds
+  three (`life.js`), and bare ground shares one material per hole.
+- **Crowns are batched on made-up long holes** as on the real ones
+  (`crownsTogether`), swaying in the shader.
+- **Water that lies wholly under the ground is not drawn** (`render.js →
+  addWater`). River tiles under their own bank were each a box of six draws
+  that nobody could see: 62 on Landeryd 5. Pond beds are one draw a hole, and
+  cells of props under 300 triangles go in one together (`life.js → addTo`).
+- **Phones and tablets rest at 60** (`game.js → resting`). A 90 or 120 Hz
+  screen gets every frame while a finger is down, a ball moves or the camera
+  flies, and 60 a second while the player stands and looks. The cap in
+  Settings comes first.
+- **Auto has pixels to give up on a computer** (`config.js → desk`). A
+  monitor at 100% scaling drew the same pixels on every rung, so a slow PC
+  stepped down, gained nothing and went back up. A drop now goes on to the first
+  rung that draws fewer pixels (`render.js → dropTo`).
 
 ### Nothing compiles mid-hole, and what stands still is drawn together (v1.176.0)
 

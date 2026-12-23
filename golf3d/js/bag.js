@@ -532,6 +532,9 @@
         _finish = finish || null;
         _glowT = 0;
         for (var i = 0; i < _sets.length; i++) paintSet(_sets[i]);
+        // The colours are in the fused parts' vertices: fuse them again.
+        _painted++;
+        B.settled = false;
     }
 
     /* Fire flickers, ice breathes. Only intensities change — no colour, no
@@ -1291,6 +1294,9 @@
        every card in the grid. */
     var STUB = 0.22;
 
+    /* What a finger lands on: found by the raycaster, never drawn. At no
+       opacity it was still ten draws a frame over the corner of the screen. */
+    function unseen() { return new THREE.MeshBasicMaterial({ visible: false }); }
     function buildClub(club, M) {
         var g = new THREE.Group();
         var len = _show ? _show.len : _forBall ? ballShaft(club.id, _forBall === 'man') : (LENGTHS[club.id] || 0.95);
@@ -1354,7 +1360,7 @@
 
         var hit = new THREE.Mesh(
             new THREE.BoxGeometry(0.20, 0.20, 0.24),
-            new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+            unseen()
         );
         hit.position.set(0, len + 0.02, 0.05);
         hit.userData.clubId = club.id;
@@ -3420,7 +3426,7 @@
 
         var hit = new THREE.Mesh(
             new THREE.CylinderGeometry(0.2, 0.2, BAG_H, 12),
-            new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+            unseen()
         );
         hit.position.y = BAG_H / 2;
         hit.userData.bag = true;
@@ -4694,6 +4700,7 @@
            them a pass is lit by is said with their strength (`lightPass`). */
         bagLights().forEach(function (l) { l.layers.enable(0); l.layers.enable(LAYER); });
 
+        fuseWarm();
         buildAddress(scene);
 
         B.ray = new THREE.Raycaster();
@@ -4938,7 +4945,7 @@
             rig.updateMatrixWorld(true);
             _inv.copy(rig.matrixWorld).invert();
             rig.traverseVisible(function (o) {
-                if (!o.isMesh || !o.geometry) return;
+                if (!o.isMesh || !o.geometry || o.name === 'club-fused') return;   // its parts are here too
                 if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
                 var g = o.geometry.boundingBox;
                 // An empty geometry boxes to NaN, and one NaN poisons the rest.
@@ -5067,6 +5074,161 @@
         return true;
     }
 
+    /* ── a still club is one draw ──────────────────────────────────────
+
+       A club is eight or nine meshes, each with a material of its own so the
+       picker can light it alone. Shut in the bag that was some fifty draws a
+       frame, on every hole, for a hundred pixels in a corner, and the club at
+       the ball another ten, twice (the golfer's shade draws it too). So the
+       plain painted and metal parts are copied into one mesh, with colour,
+       roughness, metalness and share of the room written per vertex: the same
+       pixels. Anything with a picture on it or a finish's pattern (`clubFx`)
+       stays as it was.
+
+       The originals are hidden by their layers, never by `visible`, which the
+       stubs and `shownAll` read. */
+    var _fuseMats = {}, _painted = 0;
+    // Which parts can share a mesh: the same pictures, seen from the same sides.
+    function fuseKey(m) {
+        return [m.map, m.bumpMap, m.roughnessMap].map(function (t) { return t ? t.uuid : ''; })
+            .concat(m.bumpMap ? m.bumpScale : 0, m.side).join();
+    }
+    function fuseMat(like) {
+        var key = fuseKey(like);
+        if (_fuseMats[key]) return _fuseMats[key];
+        var m = _fuseMats[key] = new THREE.MeshStandardMaterial({
+            vertexColors: true, roughness: 1, metalness: 1, envMap: studioRadiance(), envMapIntensity: 1, side: like.side,
+            map: like.map, bumpMap: like.bumpMap, bumpScale: like.bumpScale, roughnessMap: like.roughnessMap
+        });
+        m.onBeforeCompile = function (sh) {
+            var CH = THREE.ShaderChunk;
+            sh.vertexShader = 'attribute vec3 aFinish;\nvarying vec3 vFinish;\n' +
+                sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFinish = aFinish;');
+            sh.fragmentShader = 'varying vec3 vFinish;\n' + sh.fragmentShader
+                .replace('#include <envmap_physical_pars_fragment>',
+                    CH.envmap_physical_pars_fragment.replace(/envMapIntensity/g, 'vFinish.z'))
+                .replace('#include <roughnessmap_fragment>', CH.roughnessmap_fragment.replace('= roughness;', '= vFinish.x;'))
+                .replace('#include <metalnessmap_fragment>', CH.metalnessmap_fragment.replace('= metalness;', '= vFinish.y;'));
+        };
+        m.customProgramCacheKey = function () { return 'club-fused-1'; };
+        return m;
+    }
+    function fusible(o) {
+        var m = o.material;
+        if (!o.isMesh || !m || m.type !== 'MeshStandardMaterial' || !o.layers.mask) return false;
+        if (m.normalMap || m.metalnessMap || m.alphaMap || m.emissiveMap || m.vertexColors || m.transparent || m.flatShading ||
+            m.envMap !== studioRadiance()) return false;
+        if (m.emissiveIntensity && m.emissive.getHex()) return false;
+        if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile && m.customProgramCacheKey()) return false;
+        var a = o.geometry.attributes;
+        return !!(a.position && a.normal && (a.uv || !(m.map || m.bumpMap || m.roughnessMap)));
+    }
+    // Everything fusible that shows under `roots`, as a mesh or a few in `into`'s own frame.
+    var _fv = new THREE.Vector3(), _fn = new THREE.Matrix3(), _fm = new THREE.Matrix4(), _fi = new THREE.Matrix4();
+    function fuse(roots, into) {
+        var lots = {}, f = { meshes: [], parts: [], mask: 0, on: false };
+        function walk(o) {
+            if (!o.visible) return;
+            if (fusible(o)) { var key = fuseKey(o.material); (lots[key] || (lots[key] = [])).push(o); }
+            o.children.forEach(walk);
+        }
+        roots.forEach(walk);
+        into.updateMatrixWorld(true);
+        _fi.copy(into.matrixWorld).invert();
+        Object.keys(lots).forEach(function (key) {
+            var parts = lots[key], a = parts[0];
+            if (parts.length < 2) return;
+            var mesh = new THREE.Mesh(fusedGeo(parts), fuseMat(a.material));
+            mesh.name = 'club-fused';
+            mesh.layers.mask = f.mask = a.layers.mask;
+            mesh.castShadow = a.castShadow; mesh.receiveShadow = a.receiveShadow;
+            mesh.onBeforeRender = a.onBeforeRender; mesh.onAfterRender = a.onAfterRender;
+            into.add(mesh);
+            f.meshes.push(mesh);
+            f.parts = f.parts.concat(parts);
+        });
+        fuseShow(f, true);
+        return f;
+    }
+    function fusedGeo(parts) {
+        var verts = 0, idx = 0, at = 0, ia = 0;
+        parts.forEach(function (o) {
+            verts += o.geometry.attributes.position.count;
+            idx += (o.geometry.index || o.geometry.attributes.position).count;
+        });
+        var P3 = new Float32Array(verts * 3), N3 = new Float32Array(verts * 3), C3 = new Float32Array(verts * 3);
+        var F3 = new Float32Array(verts * 3), U2 = new Float32Array(verts * 2);
+        var I = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
+        parts.forEach(function (o) {
+            var g = o.geometry, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, m = o.material, k, j;
+            _fm.multiplyMatrices(_fi, o.matrixWorld);
+            _fn.getNormalMatrix(_fm);
+            for (k = 0; k < p.count; k++) {
+                j = (at + k) * 3;
+                _fv.fromBufferAttribute(p, k).applyMatrix4(_fm).toArray(P3, j);
+                _fv.fromBufferAttribute(n, k).applyMatrix3(_fn).normalize().toArray(N3, j);
+                m.color.toArray(C3, j);
+                F3[j] = m.roughness; F3[j + 1] = m.metalness; F3[j + 2] = m.envMapIntensity;
+                if (uv) { U2[(at + k) * 2] = uv.getX(k); U2[(at + k) * 2 + 1] = uv.getY(k); }
+            }
+            // A mirrored part (a right-hander's head) turns its triangles inside out.
+            var flip = _fm.determinant() < 0, cnt = (g.index || p).count;
+            for (k = 0; k < cnt; k++) {
+                j = flip ? k - k % 3 + 2 - k % 3 : k;
+                I[ia++] = (g.index ? g.index.getX(j) : j) + at;
+            }
+            at += p.count;
+        });
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(P3, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+        geo.setAttribute('color', new THREE.BufferAttribute(C3, 3));
+        geo.setAttribute('aFinish', new THREE.BufferAttribute(F3, 3));
+        geo.setIndex(new THREE.BufferAttribute(I, 1));
+        return geo;
+    }
+    /* A material for each look there is, in the scene from the start and never
+       shown, so a hole compiles them behind the loading screen (render.js,
+       warmPrograms) and not when the bag first settles. */
+    function fuseWarm() {
+        var had = {}, none = new THREE.BufferGeometry();
+        none.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+        B.clubRig.traverse(function (o) {
+            if (!fusible(o)) return;
+            var m = fuseMat(o.material);
+            had[m.uuid] = m;
+        });
+        Object.keys(had).forEach(function (k) {
+            var o = new THREE.Mesh(none, had[k]);
+            o.name = 'club-fused';
+            o.visible = false;
+            B.clubRig.add(o);
+        });
+    }
+    function fuseShow(f, on) {
+        if (f.on === on) return;
+        f.on = on;
+        f.meshes.forEach(function (m) { m.visible = on; });
+        f.parts.forEach(function (o) { o.layers.mask = on ? 0 : f.mask; });
+    }
+    function unfuse(f) {
+        if (!f) return null;
+        fuseShow(f, false);
+        f.meshes.forEach(function (m) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); });
+        return null;
+    }
+    // The shut bag's, kept while the same clubs stand in it the same way.
+    function fuseBag() {
+        var on = B.clubs.filter(function (c) { return c.on && c.group.visible; });
+        var key = [_painted, B.side, lefty].concat(on.map(function (c) { return c.id; })).join();
+        if (B.fused && B.fusedKey === key) { fuseShow(B.fused, true); return; }
+        unfuse(B.fused);
+        B.fusedKey = key;
+        B.fused = fuse(on.map(function (c) { return c.group; }), B.clubRig);
+    }
+    function partBag() { if (B.fused) fuseShow(B.fused, false); }
+
     // A carrier of lights, kept on the rig it lights.
     function follow(lights, rig) {
         lights.position.copy(rig.position);
@@ -5084,6 +5246,7 @@
         fineShells(B.expanded || B.open01 > 0.002);
         placeCaddie(dt, camera, aspect);
         if (B.settled && !B.expanded) { place(camera, aspect); return; }
+        partBag();
 
         var moved = 0;
         function ease1(now, to, k) {
@@ -5221,6 +5384,7 @@
 
         // Shut, and nothing moved worth a pixel: stop until something changes.
         B.settled = !B.expanded && B.open01 === 0 && moved < 1e-5;
+        if (B.settled) fuseBag();
     }
 
     /* ── inspect ───────────────────────────────────────────────────────
@@ -5737,6 +5901,8 @@
         var k = 0.74;
         function part(o) {
             if (found || !o.isMesh || !o.geometry || o.userData.bag || o.userData.clubId) return;
+            // The parts answer for it: one box round every club takes the drags beside the bag.
+            if (o.name === 'club-fused') return;
             if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
             var g = o.geometry.boundingBox;
             if (!isFinite(g.min.x + g.min.y + g.min.z + g.max.x + g.max.y + g.max.z)) return;
@@ -5904,7 +6070,7 @@
 
     function addressClub(id, manned) {
         var key = manned ? id + ':man' : id;
-        if (AD.built[key]) return AD.built[key];
+        if (AD.built[key]) return fuseHeld(AD.built[key]);
         var club = C.ALL_CLUBS.filter(function (k) { return k.id === id; })[0];
         if (!club) return null;
         _forBall = manned ? 'man' : true;
@@ -5946,6 +6112,14 @@
         }
         holder.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !!manned; } });
         AD.built[key] = made;
+        fuseHeld(made);
+        return made;
+    }
+    function fuseHeld(made) {
+        if (made.painted === _painted) return made;
+        unfuse(made.fused);
+        made.painted = _painted;
+        made.fused = fuse([made.holder], made.holder);
         return made;
     }
 
@@ -5986,7 +6160,7 @@
 
     function addressTake(id) {
         var key = AD.manned ? id + ':man' : id;
-        if (AD.key === key) return AD.built[key];
+        if (AD.key === key) return fuseHeld(AD.built[key]);
         var made = addressClub(id, AD.manned);
         if (!made) return null;
         while (AD.slot.children.length) AD.slot.remove(AD.slot.children[0]);
