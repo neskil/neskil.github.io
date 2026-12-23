@@ -991,6 +991,15 @@
                         }
                     });
                 });
+                // Drawn left-handed for everybody until v1.489, and only in the bag.
+                [true, false].forEach(function (left) {
+                    G3.bag.address.setHand(left);
+                    var bagClubs = G3.bag.state.clubs, shelf = G3.bag.showClub('iron', null, null), way = left ? 1 : -1;
+                    assert((left ? 'a lefty' : 'a righty') + '\'s clubs are the same hand in the bag, at the ball and in the shop',
+                        bagClubs.length > 0 && bagClubs.every(function (c) { return c.head.scale.x === way; }) &&
+                        (AD.root.scale.z > 0) === left && shelf.hand === way);
+                    shelf.dispose();
+                });
                 AD.want = AD.now = 0;
                 G3.CONFIG.GOLFER = gWas;
                 G3.bag.address.setHand(false);
