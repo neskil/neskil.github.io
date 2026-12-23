@@ -22,6 +22,7 @@
     DW.buildPineLOD = buildPineLOD;
     DW.buildBirchLOD = buildBirchLOD;
     DW.updateLOD = updateLOD;
+    DW.lodProfile = lodProfile;
     DW.reflectionTrees = reflectionTrees;
     DW.swayTrees = swayTrees;
 
@@ -1455,6 +1456,9 @@
         } else {
             DW.stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, h, 7),
                 R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
+            // Its foot is drawn on a real course (render-roots.js).
+            if (R.stems && wall.still) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: [
+                { x: B.cx, y: B.base, z: B.cz, r: trunkR * 1.15 }, { x: B.cx, y: B.base + h, z: B.cz, r: trunkR * 0.7 }] });
         }
 
         var top = B.base + h;

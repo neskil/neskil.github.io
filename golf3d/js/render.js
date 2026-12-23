@@ -476,6 +476,7 @@
         applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
         R.scene.add(R.ball);
         DW.buildFigure(R.scene);
+        DW.buildRoots(R.scene);
     }
 
     function buildAim() {
@@ -5695,6 +5696,7 @@
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
         R.pinePool = [];
+        R.stems = [];            // the trunks drawn as plain columns, for their feet (render-roots.js)
         R.bushFeet = [];         // where the bushes stand, for their shade (render-figure.js)
         R.pineLOD = null;
         R.birchPool = [];

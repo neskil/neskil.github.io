@@ -12581,6 +12581,7 @@
             return false;
         });
     }
+    G3.onTrack = onTrack;
     // A lake that runs off the ground to the west, or the south: where its
     // shore is, about, and how high it stands (scenery.js, render-land.js).
     function lakeOf(water, x1, z0) {
