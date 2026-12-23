@@ -9823,6 +9823,8 @@ compiling on the frame something happened. Five changes:
   short soft shade there (`close`). An evening sun over a real course stands
   about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
+  The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
+  the owner: "The flag has no shadow?"), within 48 units of the camera.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

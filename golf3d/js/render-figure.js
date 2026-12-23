@@ -1,4 +1,4 @@
-/* The shade of the golfer and the ball on a real course. The sun's shadow map
+/* The shade of the golfer, the ball and the flag on a real course. The sun's shadow map
    covers ninety units there and a golfer is a third of one, thinner than the
    map's bias, so it never showed one. Drawing the map finer would cost every
    tree again; this draws the golfer alone, from the sun, into a small texture
@@ -50,7 +50,7 @@
         '#include <lights_pars_begin>',
         '#include <shadowmap_pars_fragment>',
         '#include <shadowmask_pars_fragment>',
-        'float at(vec2 p) { return texture2D(uMap, p / (2.0 * uHalf) + 0.5).r; }',
+        'float at(vec2 p) { vec2 q = p / (2.0 * uHalf) + 0.5, o = step(abs(q - 0.5), vec2(0.5)); return texture2D(uMap, q).r * o.x * o.y; }',
         'void main() {',
         '    float s;',
         '    if (uBall > 0.0) s = 1.0 - smoothstep(uBall * 0.7, uBall * 1.25, length(vAt));',
@@ -91,8 +91,9 @@
     // With the scene, before anything is compiled, so its program is ready with the rest.
     function buildFigure(scene) {
         if (R.figure) return;
-        R.figure = { man: patch(false), ball: patch(true), rt: null, cam: null, white: null, white2: null, in01: 0, none: null, kept: [] };
-        scene.add(R.figure.man, R.figure.ball);
+        R.figure = { man: patch(false), ball: patch(true), pin: patch(false), rt: null, cam: null, white: null, white2: null, in01: 0, none: null, kept: [] };
+        R.figure.pin.name = 'pin-shade';
+        scene.add(R.figure.man, R.figure.ball, R.figure.pin);
         // One bare strip, never seen, so the feet's program is compiled here too.
         R.feet = { mat: footMat(), group: new THREE.Group(), cells: null, hole: null, sun: new THREE.Vector3() };
         R.feet.group.name = 'tree-feet';
@@ -289,16 +290,21 @@
     }
 
     // The golfer and the club in hand, white on black, as the sun sees them.
-    function shoot(F, root) {
-        var gl = R.renderer, u = F.man.material.uniforms, S = R.sunDir;
-        if (!F.rt) {
-            F.rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
+    function shoot(F, m, root) {
+        var gl = R.renderer, u = m.material.uniforms, S = R.sunDir, rt = m.userData.rt;
+        if (!F.cam) {
             F.cam = new THREE.OrthographicCamera(-HALF, HALF, HALF, -HALF, 0.1, 8);
             F.cam.layers.enableAll();
             F.white = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false, side: THREE.DoubleSide, depthTest: false });
             F.white2 = F.white.clone(); F.white2.skinning = true;
             F.none = new THREE.MeshBasicMaterial({ visible: false });
-            u.uMap.value = F.rt.texture;
+        }
+        if (!rt) {
+            // The flagstick is a tenth as thick as an arm: twice the texels.
+            var size = m === F.pin ? SIZE * 2 : SIZE;
+            rt = m.userData.rt = new THREE.WebGLRenderTarget(size, size, { depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
+            if (m === F.man) F.rt = rt;
+            u.uMap.value = rt.texture;
         }
         F.cam.position.copy(u.uMid.value).addScaledVector(S, 4);
         F.cam.up.copy(u.uUp.value);
@@ -315,7 +321,7 @@
         try {
             gl.autoClear = true;
             gl.setClearColor(0x000000, 1);
-            gl.setRenderTarget(F.rt);
+            gl.setRenderTarget(rt);
             gl.render(root, F.cam);
         } finally {
             for (i = 0; i < n; i += 2) kept[i].material = kept[i + 1];
@@ -348,7 +354,7 @@
         var on = !!(hole && hole.estate && !R.bay && !R.live && !R.fold.on && R.sun && S.y > 0.02 && world && world.ball && DW.footGround(hole));
         var man = on && root, ball = on && R.ball && R.ball.visible && !world.sunk;
         if (root && !man) mute(root, false);
-        if (!on) { F.man.visible = F.ball.visible = false; stepFeet(false, hole, 0); DW.stepRoots(false); return; }
+        if (!on) { F.man.visible = F.ball.visible = F.pin.visible = false; if (R.pin) mute(R.pin, false); stepFeet(false, hole, 0); DW.stepRoots(false); return; }
         var ground = turf(hole), slope = Math.hypot(S.x, S.z) / S.y;
         // As much as the sun has of the light: under a cloud there is little to take.
         var dark = DARK * Math.min(1, (R.sun.userData.base || R.sun.intensity) / 0.9);
@@ -362,7 +368,7 @@
             var up01 = G3.bag.addressMan().userData.shade === false ? 0 : 1;
             F.in01 = Math.max(0, Math.min(up01, (F.man.visible ? F.in01 : 0) + (dt || 0) * 3));
             F.man.material.uniforms.uDark.value = dark * F.in01;
-            if (!rest || !F.man.visible) shoot(F, root);
+            if (!rest || !F.man.visible) shoot(F, F.man, root);
             mute(root, true);
         }
         F.man.visible = !!man;
@@ -388,5 +394,39 @@
             }
         }
         F.ball.visible = !!ball;
+        stepPin(F, hole, rest, ground, slope, dark);
+    }
+
+    /* The flagstick and the cloth, from the cup, the way the golfer is done.
+       A stick is a seventh of a texel in the sun's map (the owner: "The flag
+       has no shadow?"). The line is thin and softens on its way out, so it
+       never reads as a line to putt along, and it goes with distance before
+       it is no longer drawn. */
+    var PIN_NEAR = 34, PIN_FAR = 48;
+    function stepPin(F, hole, rest, ground, slope, dark) {
+        var pin = R.pin, m = F.pin, was = m.visible;
+        m.visible = false;
+        if (!pin || !hole.cup) return;
+        var far = pin.position.distanceTo(R.camera.position);
+        if (!pin.visible || far > PIN_FAR) return;
+        // Level with the lip across the cup, whose floor and dished edge bent the line.
+        if (F.lipOf !== ground) {
+            F.lipOf = ground;
+            F.lip = function (px, pz, y) {
+                var dx = px - hole.cup.x, dz = pz - hole.cup.z, d = Math.hypot(dx, dz), out = (R.cupR || 0.05) * 1.6;
+                if (d >= out) return ground(px, pz, y);
+                var g = ground(hole.cup.x + (d ? dx / d : 1) * out, hole.cup.z + (d ? dz / d : 0) * out, y);
+                return g === null ? null : R.cupTop + (g - R.cupTop) * d / out;
+            };
+        }
+        var x = pin.position.x, z = pin.position.z, y = R.cupTop, top = pin.userData.top * pin.scale.y;
+        // Lifted out of the cup (the celebration), it has left its shade behind.
+        if (Math.abs(pin.position.y + top - y) > top * 1.15) return;
+        lay(m, x, y, z, HALF * 0.55, 0, Math.min(FAR, top * slope) + 0.2, F.lip);
+        aim(m, x, y + top * 0.5, z);
+        m.material.uniforms.uDark.value = dark * Math.max(0, Math.min(1, (PIN_FAR - far) / (PIN_FAR - PIN_NEAR)));
+        if (!rest || !was) { pin.updateMatrixWorld(true); shoot(F, m, pin); }
+        mute(pin, true);
+        m.visible = true;
     }
 })(window.G3);
