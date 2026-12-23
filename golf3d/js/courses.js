@@ -9977,15 +9977,18 @@
                 land, head,
                 lay(head, 9, 1, 2.4, 2, 'fairway'),
                 lay(land, 5, 19, 4.5, 7.5, 'fairway'),
-                lay(land, 18.5, 28, 3.2, 2.8, 'green', { wild: 0.05 }),
+                // A turtleback: it sheds a long one off to the beach.
+                tourGreen([land], 18, 27.6, 4.7, 4.1, { seed: 9651, wild: 0.05, host: land, bumps: [terrace(18.1, 27.7, 1.6, 3.7, 0.3)] }),
                 lay(land, 14, 9, 3.5, 2.5, 'rough', { wild: 0.14 }),
                 lay(land, 10, 30, 3, 2, 'rough', { wild: 0.14 })
-            ], [[9.5, 30], [11, 30.6], [2.5, 22]], { x: 9, z: 0.8 }, { x: 19, z: 28.5 });
+            ], [[9.5, 30], [11, 30.6], [2.5, 22]], { x: 9, z: 0.8 }, { x: 18.1, z: 27.8 });
         })(),
 
         (function () {
             var land = island(15, 39.5, 13, 39);
             var head = cliff(16, 3, 4.5, 3.6, 2.6, { sheer: true });
+            // A dune across the low road: a full drive along the beach ends on it.
+            shape([land], [trough(23.5, 48, 17, 39, 3.5, 0.5)]);
             /* 1.1 high, not 1.4 (v1.224.1). In the long game's air
                (CONFIG.AIR) a low approach that meets the face comes to rest
                on the beach against it, and from under a 1.4 face no club in
@@ -9996,11 +9999,12 @@
                 land, head, shelf,
                 lay(head, 16, 3, 2.4, 2, 'fairway'),
                 lay(shelf, 8.5, 44, 4.2, 13, 'fairway'),
-                lay(shelf, 9, 65, 3.2, 3, 'green', { wild: 0.05 }),
+                // A swale across the middle, and the pin on the far side of it.
+                tourGreen([shelf], 8, 64, 4.3, 5.1, { seed: 9653, wild: 0.05, host: shelf, bumps: [spine(5.8, 63.0, 10.2, 63.0, 2.9, -0.24)] }),
                 lay(land, 20, 36.5, 5, 16, 'fairway'),
                 lay(land, 18, 13, 4, 4.5, 'rough', { wild: 0.14 }),
                 lay(land, 21, 62, 3.5, 5, 'rough', { wild: 0.14 })
-            ], [[21, 60], [22, 63.5], [18, 12]], { x: 16, z: 2.8 }, { x: 9, z: 65.5 });
+            ], [[21, 60], [22, 63.5], [18, 12]], { x: 16, z: 2.8 }, { x: 8.2, z: 67.3 });
         })(),
 
         (function () {
@@ -10013,53 +10017,63 @@
                 lay(land, 16, 12.5, 7, 3.5, 'fairway'),
                 lay(land, 5, 21.5, 3.2, 4.5, 'fairway'),
                 lay(land, 27, 21.5, 3.2, 4.5, 'fairway'),
-                lay(key, 16, 34.5, 4.2, 3.8, 'green', { wild: 0.05 }),
+                // A hump in the middle, and the pin behind it.
+                tourGreen([key], 16, 34.4, 4.7, 4.4, { seed: 9655, wild: 0.05, host: key, bumps: [knob(15.9, 33.0, 2.9, 0.23)] }),
                 lay(land, 6, 11, 3, 2.5, 'rough', { wild: 0.14 }),
                 lay(land, 26, 11, 3, 2.5, 'rough', { wild: 0.14 })
-            ], [[5.5, 11], [26.5, 11], [3, 22]], { x: 16, z: 2.4 }, { x: 16.5, z: 34.5 });
+            ], [[5.5, 11], [26.5, 11], [3, 22]], { x: 16, z: 2.4 }, { x: 16.2, z: 37.2 });
         })(),
 
         (function () {
             var land = island(15, 32, 13, 30, { bays: [[40, 69, 0.6, 0.6]] });
             var home = island(19, 83.5, 14, 14.5);
             var head = cliff(16, 3, 4.6, 3.6, 2.6, { sheer: true });
+            // A dune where the drive finishes: hold back, or take a side.
+            shape([land], [hill(15.4, 43.5, 4.6, 0.8)]);
             return keys('Two Ways Home', 5, 'Two islands and a lagoon between them. Over it at the flag in two, or up the right and across the gap in three.', [
                 land, home, head,
                 lay(head, 16, 3, 2.4, 2, 'fairway'),
                 lay(land, 14.5, 34, 5, 9.5, 'fairway'),
                 lay(land, 11.5, 50, 3.5, 4, 'fairway'),
                 lay(home, 12.5, 79, 3.5, 5.5, 'fairway'),
-                lay(home, 24, 87, 4.4, 4, 'green', { wild: 0.05 }),
+                // An amphitheatre: a bank round the back and the left.
+                tourGreen([home], 22.8, 86.4, 5.6, 5.0, { seed: 9657, wild: 0.05, host: home, bumps: [backstop(22.6, 86.2, 5.9, 3.7, 0.29, 0.1, 2.5)] }),
                 lay(land, 22.5, 22, 2.8, 4, 'rough', { wild: 0.14 }),
                 lay(home, 25, 77, 3, 3, 'rough', { wild: 0.14 })
-            ], [[22.5, 21], [22, 24], [25, 77]], { x: 16, z: 2.8 }, { x: 24.5, z: 87.5 });
+            ], [[22.5, 21], [22, 24], [25, 77]], { x: 16, z: 2.8 }, { x: 22.9, z: 87.0 });
         })(),
 
         (function () {
             var stack = cliff(14, 4, 4.2, 3.8, 2.6, { sheer: true });
             var land = island(19, 54, 20, 24.5, { bays: [[24, 26.5, 0.55, 0.55]] });
+            // A dune across the landing on the slant.
+            shape([land], [trough(5, 45, 17, 50.5, 3.6, 0.55)]);
             return keys('The Cape', 4, 'The shore runs across the line on a slant. Bite off as much water as you dare — the more you carry, the less is left.', [
                 stack, land,
                 lay(stack, 14, 4, 2.4, 2.2, 'fairway'),
                 lay(land, 11, 48.5, 5, 11, 'fairway'),
-                lay(land, 27, 66, 4.4, 4, 'green', { wild: 0.05 }),
+                // A plateau with a false front: short runs back to the sand.
+                tourGreen([land], 26, 65.2, 5.6, 5.0, { seed: 9659, wild: 0.05, host: land, bumps: [terrace(26.6, 67.0, 2.1, 4.6, 0.38)] }),
                 lay(land, 30, 54, 4, 3, 'rough', { wild: 0.14 }),
                 lay(land, 12, 70, 3, 2.5, 'rough', { wild: 0.14 })
-            ], [[30, 54], [31.5, 55], [12, 70]], { x: 14, z: 4 }, { x: 27.5, z: 67.5 });
+            ], [[30, 54], [31.5, 55], [12, 70]], { x: 14, z: 4 }, { x: 26.4, z: 66.7 });
         })(),
 
         (function () {
             var land = island(18, 39, 16, 36, { bays: [[44, 46.5, 0.78, 0.6]] });
             var head = cliff(14, 3, 4.4, 3.6, 2.6, { sheer: true });
             var point = cliff(29, 65, 7, 8, 1.1, { sheer: true });
+            // A dune down the middle of the arm: pick a side of it.
+            shape([land], [trough(13.6, 37, 12.2, 51, 3.4, 0.5)]);
             return keys('Round the Point', 4, 'Up the long arm and across to a green on the clifftop, or cut the corner over the bay. Short is the beach; long is the sea.', [
                 land, head, point,
                 lay(head, 14, 3, 2.4, 2, 'fairway'),
                 lay(land, 11, 39, 5.5, 15.5, 'fairway'),
-                lay(point, 29.5, 65.5, 4.4, 3.8, 'green', { wild: 0.05 }),
+                // A saddle: the pin in the gap between two knobs.
+                tourGreen([point], 29.2, 65.3, 5.0, 4.8, { seed: 9661, wild: 0.05, host: point, bumps: [knob(26.4, 62.8, 2.4, 0.18), knob(31.8, 68.2, 2.4, 0.18)] }),
                 lay(land, 15, 63, 4, 3, 'rough', { wild: 0.14 }),
                 lay(land, 24, 26, 3, 4, 'rough', { wild: 0.14 })
-            ], [[15, 63], [24, 25.5], [24.5, 27.5]], { x: 14, z: 2.8 }, { x: 30, z: 66.5 });
+            ], [[15, 63], [24, 25.5], [24.5, 27.5]], { x: 14, z: 2.8 }, { x: 29.1, z: 65.5 });
         })()
     ]; };
 
