@@ -572,6 +572,27 @@
     // White walls under orange tiles; a dark low hall; a white marquee.
     S.whiteTile = function (t, q, y) { S.tiled(t, q, y, 0xd5cfbf, 0xa85a35); };
     S.whiteDark = function (t, q, y) { S.tiled(t, q, y, 0xd8d4c8, 0x3d4045); };
+    // An inn of two floors, dark red under orange tiles, its tiled porch on the +w side.
+    S.inn = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i, f, n = Math.round(L / 3.6);
+        if (!g) return;
+        var floor = g.hi + 0.04, top = floor + 5.6 * M, c = at(0, W / 2 + 1.8, 0), porch = frame(c[0], c[2], q[4] + Math.PI / 2);
+        hall(t, at, L, W, g.lo - 0.1, top, W * 0.3, 0.6, 0x6a2519, 0xa8552c);
+        for (i = -1; i <= 1; i += 2) for (f = 0; f < 2; f++) {
+            windows(t, at, i, W / 2, L, n, 1, floor + (0.9 + f * 2.8) * M, floor + (2.2 + f * 2.8) * M);
+            pane(t, at, true, i, L / 2, -0.7, 0.7, floor + (0.9 + f * 2.8) * M, floor + (2.2 + f * 2.8) * M, GLASS);
+        }
+        pane(t, at, false, 1, W / 2 + 0.06, -0.8, 0.8, floor, floor + 2.2 * M, 0x2b2c2e);
+        [-1.9, 1.9].forEach(function (u) { box(t, at, q[4], u, W / 2 + 3.2, g.lo - 0.1, 0.2, (floor - g.lo + 0.1) / M + 2.5, 0.2, WHITE); });
+        hall(t, porch, 3.6, 4.4, floor + 2.45 * M, floor + 2.55 * M, 1.1, 0.3, 0x6a2519, 0xa8552c);
+    };
+    // Pale rendered walls under a roof grown over with stonecrop.
+    S.stoneHall = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
+        if (!g) return;
+        hall(t, at, L, W, g.lo - 0.1, g.hi + 4 * M, 2.4, 0.4, 0xaaa18d, 0x4b4434);
+        for (i = -1; i <= 1; i += 2) windows(t, at, i, W / 2, L, 10, 1.6, g.hi + 1 * M, g.hi + 2.8 * M);
+    };
     // A big shed in pale sheet metal.
     S.paleHall = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
