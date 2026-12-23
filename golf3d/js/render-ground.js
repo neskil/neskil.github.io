@@ -517,7 +517,7 @@
        on a shared vertex averages the faces that meet there, and on a
        non-indexed grid every triangle would get its own normal and a dune
        would come out looking like a pile of shards. */
-    /* Fine rows and columns only where the small humps are (v1.518.0).
+    /* Fine rows and columns only where the small humps are (v1.519.0).
 
        One bunker's lip in a long row asks for half-unit cells, and used to get
        them from end to end, with every layer of grass over it paying again.

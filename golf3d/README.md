@@ -8437,6 +8437,29 @@ move only to the new tree model, it looks so much better."
   thicket and with firs no crown wears a plain leaf material and the batched
   crowns keep their shade and cut-out shadow.
 
+### The grid under the grass (v1.519.0)
+
+Three things decide how a drawn long course's ground meets what is laid in it
+(a scanned estate has rules of its own, REAL-COURSES.md).
+
+- **The country is cut away under the course** (`render-land.js →
+  cutSurround`). The flat floor lies half a unit under Whinstone and Lyngvik,
+  and their dips go three and a half down, so it was drawn over the bottom of
+  each as a pale, pitted sheet, and once across half a bunker. If a dip ever
+  shows such a sheet again, look there and not at the turf.
+- **Fine only where it is small** (`render-ground.js → fineSpans`,
+  `mownSteps`). A pad's grid steps at a third of its smallest hump. One bunker
+  lip used to do that to a whole row, and every layer of grass drew it again.
+  Now only the bands with small humps or bunkers in them are fine, and pads
+  joined by a mown line share their steps, or slits open along the curve. On
+  an iPhone's screen Lyngvik draws 16 to 19% fewer triangles, The Sandhill 19%.
+- **The ground dips under a bunker's rim** (`cutUnder`, `SAND_CLEAR`), or its
+  flat triangles stand up through the dished sand as chips of grass. A mesa is
+  not lifted like an inlay (`discLift`): it lay level with its own bunkers.
+
+Mist on a long hole is fog alone: the drifting banks are flat sheets, and
+rolling ground cut them off in hard-edged ovals.
+
 ### More ground round the long game (v1.310.0)
 
 The owner: "more trees please. More geometry to the maps! Deeper bunkers,
