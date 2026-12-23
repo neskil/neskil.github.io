@@ -193,7 +193,7 @@
             ? new THREE.WebGLRenderer({ canvas: canvas, context: gl2, antialias: false, alpha: false })
             : new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
         canvas.addEventListener('webglcontextrestored', afterLoss);
-        R.renderer.setPixelRatio(DW.dprFor());
+        R.renderer.setPixelRatio(R.dprSet = DW.dprFor());
         R.renderer.shadowMap.enabled = true;
         // The soft filter (softShadowChunk) rides on the PCF branch; if the
         // chunk could not be patched, the stock soft filter as before.
@@ -260,7 +260,7 @@
         var w = el.clientWidth || el.width, h = el.clientHeight || el.height;
         R.cssW = w;
         R.cssH = h;
-        R.renderer.setPixelRatio(DW.dprFor());
+        R.renderer.setPixelRatio(R.dprSet = DW.dprFor());
         R.renderer.setSize(w, h, false);
         R.camera.aspect = w / Math.max(1, h);
         R.camera.updateProjectionMatrix();
@@ -6937,7 +6937,8 @@
 
     // A live world has pixels of its own, so a computer's share of its ratio comes and goes with one.
     function fitRatio() {
-        if (R.ready && Math.abs(R.renderer.getPixelRatio() - DW.dprFor()) > 0.001) resize();
+        // Against what the game last set, not what the renderer has: a picture in the making has a size of its own.
+        if (R.ready && Math.abs(R.dprSet - DW.dprFor()) > 0.001) resize();
     }
 
     /* A drop is judged by whether it helped, so it has to change something. Off

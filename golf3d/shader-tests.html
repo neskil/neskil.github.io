@@ -2741,9 +2741,16 @@
                     if (next) p.ends.forEach(function (e, i) { off = Math.max(off, e[1].distanceTo(next.ends[i][0])); });
                     else {
                         var last = h.decor.filter(function (d) { return d.kind === 'pylon' && !d.to; })[0];
-                        var box = new THREE.Box3();
+                        // The pole as drawn: its own meshes, or its part of the still props (render.js, mergeDecor).
+                        var box = new THREE.Box3(), pv = new THREE.Vector3();
                         R.state.scene.traverse(function (o) {
-                            if (o.isGroup && o.position.x === last.x && o.position.z === last.z) box.setFromObject(o);
+                            if (o.isGroup && o.position.x === last.x && o.position.z === last.z) box.expandByObject(o);
+                            if (o.name !== 'still-props') return;
+                            var a = o.geometry.attributes.position;
+                            for (var i = 0; i < a.count; i++) {
+                                pv.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld);
+                                if (Math.hypot(pv.x - last.x, pv.z - last.z) < 1) box.expandByPoint(pv);
+                            }
                         });
                         p.ends.forEach(function (e) { off = Math.max(off, box.distanceToPoint(e[1])); });
                     }
