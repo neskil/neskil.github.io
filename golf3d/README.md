@@ -9823,6 +9823,13 @@ compiling on the frame something happened. Five changes:
   short soft shade there (`close`). An evening sun over a real course stands
   about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
+- **Stones are worn round, not faceted** (the owner, of the plants and rocks
+  by the trees: "They are ugly", and pictures of Mariestad's pond). Every
+  stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six
+  shapes from `stoneShape`, with cheeks planed off, its own normals and a dark
+  foot, under one granite texture. The underside is left out, which pays for
+  the finer shape near play. `S.stoneGeos()` hands the same shapes to
+  `life.js`. Heather on Sveg is two dozen thin sprigs (`heatherGeo`).
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

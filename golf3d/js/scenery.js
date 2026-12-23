@@ -433,7 +433,7 @@
 
     /* ── one mesh of flat-shaded, painted triangles ─────────────────────── */
 
-    function Tris() { this.p = []; this.c = []; this.soft = []; }
+    function Tris() { this.p = []; this.c = []; this.soft = []; this.round = []; }
     // Rounds one stretch of the mesh off: corners that meet share a normal and a colour.
     function soften(at, from, to) {
         var sum = {}, P = at.position, i, k;
@@ -469,15 +469,26 @@
         }
         this.quad([q[0][0], y + h, q[0][1]], [q[3][0], y + h, q[3][1]], [q[2][0], y + h, q[2][1]], [q[1][0], y + h, q[1][1]], hex);
     };
-    Tris.prototype.mesh = function (group, name, cast, both) {
+    Tris.prototype.mesh = function (group, name, cast, both, skin) {
         if (!this.p.length) return null;
         var g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
         g.computeVertexNormals();
         this.soft.forEach(function (r) { soften(g.attributes, r[0], r[1]); });
+        // Corners that brought a normal of their own: index, x, y, z.
+        for (var i = 0, r = this.round, N = g.attributes.normal; i < r.length; i += 4) N.setXYZ(r[i], r[i + 1], r[i + 2], r[i + 3]);
+        if (skin) {
+            // Laid on slantwise, so no side of a stone is drawn out into streaks.
+            var uv = new Float32Array(this.p.length / 3 * 2);
+            for (i = 0; i < uv.length / 2; i++) {
+                uv[i * 2] = this.p[i * 3] * 2.2 + this.p[i * 3 + 1] * 1.3;
+                uv[i * 2 + 1] = this.p[i * 3 + 2] * 2.2 + this.p[i * 3 + 1] * 1.7;
+            }
+            g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        }
         g.computeBoundingSphere();
-        var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: both ? THREE.DoubleSide : THREE.FrontSide }));
+        var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: skin || null, side: both ? THREE.DoubleSide : THREE.FrontSide }));
         m.name = name;
         m.castShadow = !!cast;
         m.receiveShadow = true;
@@ -485,24 +496,109 @@
         return m;
     };
 
-    // A stone: an icosahedron pushed about and flattened underneath.
-    var stoneGeos = null;
-    function stone(t, x, y, z, r, tall, rnd, moss, big, tint) {
-        if (!stoneGeos) stoneGeos = [0, 1].map(function (d) { return new THREE.IcosahedronGeometry(1, d).attributes.position; });
-        var stoneGeo = stoneGeos[big ? 1 : 0];
-        var yaw = rnd() * 6.283, s = Math.sin(yaw), c = Math.cos(yaw), ax = 0.8 + rnd() * 0.45, az = 0.75 + rnd() * 0.4, k = rnd() * 50, v = [];
-        var tone = 0.75 + rnd() * 0.4, hex = rnd() < 0.3 ? 0x5e5a50 : 0x6a6963;
-        if (tint !== undefined) hex = tint;
-        for (var i = 0; i < stoneGeo.count; i++) {
-            var px = stoneGeo.getX(i), py = stoneGeo.getY(i), pz = stoneGeo.getZ(i), n = 0.84 + 0.32 * hash(Math.round(px * 9) + k, Math.round(py * 9) * 3 + Math.round(pz * 9));
-            px *= n * ax * r; pz *= n * az * r;
-            v.push([x + px * c + pz * s, y + py * n * tall * r, z - px * s + pz * c]);
-            if (i % 3 === 2) {
-                var up = (v[0][1] + v[1][1] + v[2][1]) / 3 - y;
-                t.tri(v[0], v[1], v[2], moss && up > 0.42 * tall * r ? 0x4c5a2c : hex, tone);
-                v = [];
-            }
+    /* A stone: worn round with a few flat cheeks, as the ice left them, dark
+       and damp at its foot, moss lying on top of some. Six shapes are worked
+       out once, coarse and fine (`big`), without the underside nobody sees;
+       each stone is one of them turned, stretched and shaded. */
+    var STONES = 6, stoneShapes = null;
+    function stoneShape(detail, seed) {
+        var at = new THREE.IcosahedronGeometry(1, detail).attributes.position, rnd = seeded(seed * 97 + 13), cuts = [], pts = [], sum = {}, i, k;
+        for (i = 0; i < 5; i++) {
+            var a = rnd() * 6.283, up = rnd() * 0.9 - 0.1, f = Math.sqrt(1 - up * up);
+            cuts.push([Math.cos(a) * f, up, Math.sin(a) * f, 0.62 + rnd() * 0.22]);
         }
+        function key(q) { return q.map(function (n) { return Math.round(n * 200); }).join(); }
+        for (i = 0; i < at.count; i++) {
+            var q = [at.getX(i), at.getY(i), at.getZ(i)];
+            // Each cheek planes off most of what stands outside it.
+            cuts.forEach(function (c) {
+                var over = q[0] * c[0] + q[1] * c[1] + q[2] * c[2] - c[3];
+                if (over > 0) for (k = 0; k < 3; k++) q[k] -= c[k] * over * 0.85;
+            });
+            k = 0.94 + 0.12 * hash(Math.round(at.getX(i) * 9) + seed * 7, Math.round(at.getY(i) * 9) * 3 + Math.round(at.getZ(i) * 9));
+            pts.push([q[0] * k, q[1] * k, q[2] * k]);
+        }
+        var tris = [];
+        for (i = 0; i < pts.length; i += 3) {
+            var p = [pts[i], pts[i + 1], pts[i + 2]];
+            if (Math.max(p[0][1], p[1][1], p[2][1]) < -0.2) continue;
+            var u = [0, 1, 2].map(function (j) { return p[1][j] - p[0][j]; }), v = [0, 1, 2].map(function (j) { return p[2][j] - p[0][j]; });
+            var n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+            p.forEach(function (q) { var s = sum[key(q)] || (sum[key(q)] = [0, 0, 0]); for (k = 0; k < 3; k++) s[k] += n[k]; });
+            tris.push([p, n]);
+        }
+        var out = [];
+        tris.forEach(function (t) {
+            var l = Math.hypot(t[1][0], t[1][1], t[1][2]) || 1;
+            t[0].forEach(function (q) {
+                // Mostly round, a little of the face left in it.
+                var s = sum[key(q)], m = Math.hypot(s[0], s[1], s[2]) || 1;
+                out.push([q[0], q[1], q[2], s[0] / m * 0.75 + t[1][0] / l * 0.25, s[1] / m * 0.75 + t[1][1] / l * 0.25, s[2] / m * 0.75 + t[1][2] / l * 0.25]);
+            });
+        });
+        return out;
+    }
+    var ROCKS = [0x57554e, 0x4f4e4b, 0x5d574c, 0x4a4b4a], MOSS = 0x3b4a1e;
+    function shapes(fine) {
+        if (!stoneShapes) stoneShapes = [0, 1].map(function (d) {
+            var all = [];
+            for (var i = 0; i < STONES; i++) all.push(stoneShape(d, i + 1));
+            return all;
+        });
+        return stoneShapes[fine ? 1 : 0];
+    }
+    // The same stones as geometry of their own, foot shaded, for life.js's batches.
+    S.stoneGeos = function () {
+        return shapes(true).map(function (shape) {
+            var p = [], n = [], c = [], g = new THREE.BufferGeometry();
+            shape.forEach(function (q) {
+                var k = 0.5 + 0.5 * Math.max(0, Math.min(1, (q[1] + 0.15) / 0.55));
+                p.push(q[0], q[1], q[2]); n.push(q[3], q[4], q[5]); c.push(k, k, k);
+            });
+            g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+            g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+            g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+            return g;
+        });
+    };
+    function stone(t, x, y, z, r, tall, rnd, moss, big, tint) {
+        if (!stone.base) { stone.base = new THREE.Color(); stone.moss = new THREE.Color(MOSS); }
+        var shape = shapes(big)[Math.floor(rnd() * STONES)], yaw = rnd() * 6.283, s = Math.sin(yaw), c = Math.cos(yaw);
+        var ax = (0.85 + rnd() * 0.45) * r, az = (0.75 + rnd() * 0.4) * r, ay = tall * r, tone = 0.75 + rnd() * 0.45, B = stone.base, M = stone.moss;
+        B.setHex(tint !== undefined ? tint : ROCKS[Math.floor(rnd() * ROCKS.length)]);
+        for (var i = 0; i < shape.length; i++) {
+            var q = shape[i], px = q[0] * ax, pz = q[2] * az, nx = q[3] / ax, ny = q[4] / ay, nz = q[5] / az, L = Math.hypot(nx, ny, nz) || 1;
+            var foot = Math.max(0, Math.min(1, (q[1] + 0.15) / 0.55)), k = tone * (0.5 + 0.5 * foot);
+            var m = moss ? Math.max(0, Math.min(1, (q[4] - 0.45) * 2.6 + hash(i >> 1, Math.round(yaw * 50)) * 0.5 - 0.25)) : 0;
+            t.p.push(x + px * c + pz * s, y + q[1] * ay, z - px * s + pz * c);
+            t.c.push((B.r * (1 - m) + M.r * m) * k, (B.g * (1 - m) + M.g * m) * k, (B.b * (1 - m) + M.b * m) * k);
+            t.round.push(t.p.length / 3 - 1, (nx * c + nz * s) / L, ny / L, (nz * c - nx * s) / L);
+        }
+    }
+    // The speckle of granite, for a mesh of stones (Tris.mesh, `skin`).
+    var granite = null;
+    function stoneSkin() {
+        if (granite) return granite;
+        var N = 128, cv = document.createElement('canvas'), rnd = seeded(77);
+        cv.width = cv.height = N;
+        var g = G3.paper(cv), i;
+        g.fillStyle = '#e2e2de';
+        g.fillRect(0, 0, N, N);
+        function dab(x, y, r, style) {
+            g.fillStyle = style;
+            for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) { g.beginPath(); g.arc(x + a * N, y + b * N, r, 0, 6.283); g.fill(); }
+        }
+        for (i = 0; i < 60; i++) dab(rnd() * N, rnd() * N, 5 + rnd() * 12, rnd() < 0.5 ? 'rgba(90,88,84,0.12)' : 'rgba(255,255,248,0.12)');
+        for (i = 0; i < 900; i++) dab(rnd() * N, rnd() * N, 0.5 + rnd() * 0.9, rnd() < 0.55 ? 'rgba(58,56,54,0.45)' : 'rgba(255,252,244,0.5)');
+        // Crusts of pale lichen.
+        for (i = 0; i < 9; i++) {
+            var x = rnd() * N, y = rnd() * N, r = 2 + rnd() * 4;
+            for (var j = 0; j < 14; j++) dab(x + (rnd() - 0.5) * r * 2, y + (rnd() - 0.5) * r * 2, 0.8 + rnd() * r * 0.4, 'rgba(236,238,218,0.5)');
+        }
+        granite = G3.paperTex(cv);
+        granite.wrapS = granite.wrapT = THREE.RepeatWrapping;
+        granite.anisotropy = 4;
+        return granite;
     }
 
     /* An old farm wall of piled stone along [x, z, x, z, …]: one lumpy strip,
@@ -895,7 +991,7 @@
                     stone(t, x + ux * 0.03, w.y + 0.11, z + uz * 0.03, 0.09 + rnd() * 0.03, 0.7, rnd, rnd() < 0.3);
                 } else if (rnd() < 0.62) {
                     var r = 0.07 + rnd() * rnd() * 0.2;
-                    stone(t, x + (rnd() - 0.3) * ux * 0.2, w.y + 0.02, z + (rnd() - 0.3) * uz * 0.2, r, 0.75, rnd, rnd() < 0.35);
+                    stone(t, x + (rnd() - 0.3) * ux * 0.2, w.y + 0.02, z + (rnd() - 0.3) * uz * 0.2, r, 0.75, rnd, rnd() < 0.35, r > 0.11 && lineDist(x, z) < 22);
                 }
             }
         });
@@ -1110,7 +1206,7 @@
             made++;
             stone(t, x, q.y + r * 0.1, z, r, 0.62, rnd, rnd() < 0.3, r > most * 0.6, tint);
         }
-        t.mesh(group, 'shore-stones', true);
+        t.mesh(group, 'shore-stones', true, false, stoneSkin());
     };
 
     S.build = function (group, hole, theme) {
@@ -1244,7 +1340,7 @@
             group.add(tg);
         });
         walls.mesh(group, 'scenery-houses', true, true);
-        stones.mesh(group, 'scenery-stones', true);
+        stones.mesh(group, 'scenery-stones', true, false, stoneSkin());
         wet.mesh(group, 'scenery-reeds', false, true);
         if (bushes.length) G3.render.leafBushes(group, bushes, { lo: true, cast: false, maxDist: 45 });
     };
