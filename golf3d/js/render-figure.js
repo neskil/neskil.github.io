@@ -64,7 +64,10 @@
         '    s *= uDark;',
         '    if (s < 0.004) discard;',
         // Nothing to take away where a tree already stands in the light.
-        '    gl_FragColor = vec4(0.0, 0.0, 0.0, s * getShadowMask());',
+        // …but right at the foot, where the sky is hidden too: in a wood's shade
+        // a figure with nothing under it floats.
+        '    float close = uBall > 0.0 ? 0.0 : 0.5 * (1.0 - smoothstep(0.0, 0.3, vAlong));',
+        '    gl_FragColor = vec4(0.0, 0.0, 0.0, s * max(getShadowMask(), close));',
         '}'].join('\n');
 
     function patch(ball) {
@@ -128,7 +131,7 @@
                 '    vFoot = foot; vBush = bush;',
                 '    vec4 mv = viewMatrix * worldPosition;',
                 '    vNear = 1.0 - smoothstep(' + FEET.near.toFixed(1) + ', ' + FEET.far.toFixed(1) + ', length(mv.xyz));',
-                '    mv.xyz *= 1.0 - min(0.5, 0.09 / max(0.001, length(mv.xyz)));',
+                '    mv.xyz *= 1.0 - min(0.5, 0.02 / max(0.001, length(mv.xyz)));',
                 '    gl_Position = projectionMatrix * mv;',
                 '}'].join('\n'),
             fragmentShader: [
@@ -146,9 +149,10 @@
                 // The edge of a shade that far from its caster, blurred evenly.
                 '    float e = 2.0 * (0.008 + 0.012 * max(0.0, t) + 0.25 * vBush * vFoot.z);',
                 '    float s = clamp((w - vFoot.x) / e + 0.5, 0.0, 1.0) - clamp((-w - vFoot.x) / e + 0.5, 0.0, 1.0);',
-                '    s *= smoothstep(-vFoot.z, 0.0, t) * (1.0 - smoothstep(0.6, 1.0, k)) * vNear * uDark;',
+                '    s *= smoothstep(-0.2 * vFoot.z, 0.3 * vFoot.z, t) * (1.0 - smoothstep(0.6, 1.0, k)) * vNear * uDark;',
                 '    if (s < 0.004) discard;',
-                '    gl_FragColor = vec4(0.0, 0.0, 0.0, s * getShadowMask());',
+                '    float close = 0.9 * (1.0 - smoothstep(0.0, 9.0 * vFoot.z + 0.4, t));',
+                '    gl_FragColor = vec4(0.0, 0.0, 0.0, s * max(getShadowMask(), close));',
                 '}'].join('\n')
         });
     }
@@ -198,6 +202,7 @@
                 if (!t.far) add(t.x, t.mT[13], t.z, Math.hypot(t.mT[0], t.mT[2]) * k[1], t.mT[5] * k[2], 0);
             });
         });
+        (R.trunkFeet || []).forEach(function (t) { add(t.x, t.y, t.z, t.r, t.h, 0); });
         (R.bushFeet || []).forEach(function (b) { add(b.x, b.y, b.z, b.r, b.h, 1); });
         return Object.keys(cells).map(function (k) { return cells[k]; });
     }
@@ -222,7 +227,7 @@
         F.cells.forEach(function (c) {
             var d = Math.hypot(c.x - cam.x, c.z - cam.z) - side;
             if (!c.mesh && d < FEET.far + FEET.longest && (F.first ? d < 6 : left-- > 0)) {
-                c.mesh = footMesh(c.list, turf(hole));
+                c.mesh = footMesh(c.list, (turf(hole), _tips));
                 c.mesh.geometry.computeBoundingSphere();
                 F.group.add(c.mesh);
             }
@@ -237,7 +242,7 @@
        ground the ball rolls on (render.js, rollBall lifts the ball by the same),
        and a low sun makes six times that of it along the ground: a shade laid
        on the ground itself lay well away from the ball and the shoes. */
-    var _topHole = null, _top = null;
+    var _topHole = null, _top = null, _tips = null;
     function turf(hole) {
         if (hole !== _topHole) {
             _topHole = hole;
@@ -245,6 +250,12 @@
             _top = function (x, z, y) {
                 var g = ground(x, z, y), t = g === null ? null : G3.physics.surfaceUnder(hole, x, z, y + 1.2 * R.look);
                 return t && t.pad.inlay ? g + (t.pad.mat ? 0.047 : DW.discLift(t.pad)) : g;
+            };
+            // …and on the tips of the grass there: seen from far off, along the
+            // ground, blades hide whatever lies between them.
+            _tips = function (x, z, y) {
+                var g = _top(x, z, y), t = g === null ? null : G3.physics.surfaceUnder(hole, x, z, y + 1.2 * R.look);
+                return t && !t.pad.mat && !t.pad.teeGrass && t.pad.kind !== 'green' ? g + (DW.SHELL_HEIGHT[t.pad.kind] || 0) : g;
             };
         }
         return _top;
@@ -337,11 +348,12 @@
         var on = !!(hole && hole.estate && !R.bay && !R.live && !R.fold.on && R.sun && S.y > 0.02 && world && world.ball && DW.footGround(hole));
         var man = on && root, ball = on && R.ball && R.ball.visible && !world.sunk;
         if (root && !man) mute(root, false);
-        if (!on) { F.man.visible = F.ball.visible = false; stepFeet(false, hole, 0); return; }
+        if (!on) { F.man.visible = F.ball.visible = false; stepFeet(false, hole, 0); DW.stepRoots(false); return; }
         var ground = turf(hole), slope = Math.hypot(S.x, S.z) / S.y;
         // As much as the sun has of the light: under a cloud there is little to take.
         var dark = DARK * Math.min(1, (R.sun.userData.base || R.sun.intensity) / 0.9);
         stepFeet(true, hole, dark);
+        DW.stepRoots(true, hole, dt, ball ? R.ball.position : null, man ? root.position : null);
         if (man) {
             var p = root.position;
             lay(F.man, p.x, p.y, p.z, HALF, 0.3, Math.min(FAR, TALL * slope) + 0.3, ground);

@@ -476,6 +476,7 @@
         applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
         R.scene.add(R.ball);
         DW.buildFigure(R.scene);
+        DW.buildRoots(R.scene);
     }
 
     function buildAim() {
@@ -5695,6 +5696,8 @@
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
         R.pinePool = [];
+        R.stems = [];            // the trunks drawn as plain columns, for their feet (render-roots.js)
+        R.trunkFeet = [];
         R.bushFeet = [];         // where the bushes stand, for their shade (render-figure.js)
         R.pineLOD = null;
         R.birchPool = [];
@@ -5955,7 +5958,8 @@
                     decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
                 var decR = decItem.kind === 'turbine' ? (decItem.h || 8) + (decItem.w || 4) :
                     decItem.kind === 'pylon' ? 6 : decItem.kind === 'farmhouse' ? 10 :
-                    decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
+                    decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) :
+                    decItem.line ? decItem.w / 2 + 1.5 : 3.5;
                 var decY = decItem.y !== undefined ? decItem.y : 1;
                 var decX = decItem.x, decZ = decItem.z;
                 if (decItem.kind === 'pylon' && decItem.to) {

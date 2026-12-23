@@ -99,6 +99,7 @@ them.
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
+| `js/render-roots.js` | The foot of near trees on a real course: flared roots, bare soil or straw, twigs and nettles. |
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
@@ -9816,7 +9817,29 @@ compiling on the frame something happened. Five changes:
   And a pine's stem is one texel of the big map, which showed as nothing: near
   stems and bushes each lay a soft strip from the foot (`footMesh`), built a
   cell at a time and faded out by 46 units. Trees are planted up to half a unit
-  deep, so a strip takes its height from the lawn and not from the tree.
+  deep, so a strip takes its height from the lawn and not from the tree, and it
+  lies on the tips of the grass: from a tee, along the ground, blades hide what
+  is under them. In a wood's shade nothing casts, so feet and trunks keep a
+  short soft shade there (`close`). An evening sun over a real course stands
+  about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
+  a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
+- **A near tree has a foot** (the owner, with two photos: "can we also improve
+  the base of the trees a bit, but of course with some kind of LOD setting").
+  Real courses only, `render-roots.js`. A trunk was a plain column set in the
+  lawn. Now it flares into six roots in furrowed bark; a broadleaf and a birch
+  stand in bare soil with chips, twigs and nettles, a pine on an island of
+  straw and needles. All of it is off one 1024 sheet painted at boot. The
+  foot reads the stem's middle and width off the tree's own model (`stemOf`),
+  so a change to a trunk needs none here. The patch keeps off greens, sand,
+  water and roads by shrinking, and leaves the grass round the ball and the
+  golfer's shoes, which would be buried in it. **Level of detail** is `LOD` at
+  the top of the file, by `lodProfile`'s tier: foot 22 / 15 / 9 units, ground
+  42 / 30 / 18, no twigs or leaves on the lowest. It fades in the shader before
+  a cell is left out. Cells are built nearest first in slices of 2.5 ms a
+  frame; whole ones took over 50 ms in Sveg's pine wood. It lays no shade: that
+  is render-figure.js's. Cost, on against off: 12 more draw calls and 4.5% more
+  triangles in Sveg 4's wood on High, at most 7 and 1.7% on Landeryd 5 (High)
+  and Tyresö 2 (Low); no difference in frame time that software GL can show.
 - **No ground under a solid lawn** (the owner: "some shimmer bugs on overview,
   and running choppy on iPad again"). Past `solidFrom` the top layer of grass
   covers every pixel, so only the ground that grows nothing (water beds, cuts)
