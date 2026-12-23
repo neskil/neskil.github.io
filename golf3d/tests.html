@@ -9209,6 +9209,15 @@
                     if (!byArea[c.region]) areas.push(byArea[c.region] = { id: c.region, name: c.region, sub: c.name, pins: [] });
                     byArea[c.region].pins.push(c);
                 });
+                // This page has no style.css: give the plate a phone's sizes, where the lines did cross.
+                var sizes = document.createElement('style');
+                sizes.textContent = '.map-test { position: relative; display: flex; align-items: center; width: 352px; padding: 10px 0; }' +
+                    '.map-test .rm-map { position: relative; flex: none; height: 264px; }' +
+                    '.map-test .rm-tag { position: absolute; box-sizing: border-box; width: 120px; height: 44px; }' +
+                    '.map-test .rm-over { position: absolute; left: 0; top: 0; }';
+                document.head.appendChild(sizes);
+                plate.style.cssText = '';
+                plate.className = 'map-test';
                 G3.realMap.mount(plate, areas, {});
                 var order = [].slice.call(plate.querySelectorAll('.rm-tag')).sort(function (a, b) {
                     return parseFloat(a.style.top) - parseFloat(b.style.top);
@@ -9233,6 +9242,7 @@
                 assert('the map\'s tags run north to south and no area\'s line crosses another\'s',
                     lines.length > areas.length && !crossed && order.every(function (y, i) { return !i || y >= order[i - 1]; }), crossed + ' crossings');
                 G3.realMap.unmount();
+                sizes.remove();
                 plate.remove();
             })();
             var park = G3.courseById('tyreso').holes.concat(G3.courseById('tyreso-back').holes);
