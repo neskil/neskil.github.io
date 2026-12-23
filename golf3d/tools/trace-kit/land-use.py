@@ -2,7 +2,7 @@
 # club whose mown rough is in OSM (`golf=rough`): what is open ground, and not
 # mown, not wood, not water, path, field or garden. Out: rings of SWEREF 99 TM
 # metres [E, N] in tools/traces/<club>-land.json, which bake-scenery.mjs reads.
-# usage: python3 -I land-use.py <club> [east=1.5] [north=0] [look=out.png]
+# usage: python3 -I land-use.py <club> [east=1.5] [north=0] [mown=9] [rock=75] [least=16] [look=out.png]
 #   mosaic.py <club> and bake-scenery.mjs <club> first: this reads their caches.
 #   east, north: how far OSM lies off the photo, taken off again here.
 # Look at look=…: the limits below fit a flight in late May, and a clearing or
@@ -22,7 +22,20 @@ club = sys.argv[1]
 opt = dict(a.split('=', 1) for a in sys.argv[2:])
 DE, DN = float(opt.get('east', 1.5)), float(opt.get('north', 0))
 NOT = {'ada': [(647437, 6535173, 25), (646263, 6535266, 40), (646243, 6535272, 25), (645946, 6534954, 90),
-               (647616, 6535087, 25), (646146, 6535139, 30), (646175, 6535149, 20), (647392, 6535149, 30)]}
+               (647616, 6535087, 25), (646146, 6535139, 30), (646175, 6535149, 20), (647392, 6535149, 30)],
+       # The recycling yard, the greenkeepers' yard, the range and the village.
+       'loftahammar': [(600192, 6420150, 62), (600342, 6420217, 26), (600690, 6420025, 20), (600360, 6420130, 22), (600545, 6419815, 105), (600450, 6419760, 60), (600665, 6419800, 45), (600685, 6419900, 40), (600775, 6419985, 70)]}
+# Long grass outlined by hand [metres in the mosaic], where the photo's dry
+# spell has bleached the mown rough to the same colour.
+HAY = {
+    'loftahammar': [[(1353, 344), (1378, 342), (1386, 356), (1384, 385), (1370, 396), (1356, 388)],     # either side of 7's tees
+                    [(1412, 328), (1432, 326), (1455, 342), (1470, 385), (1466, 412), (1448, 414), (1425, 392), (1412, 360)],
+                    # Under the solar panels.
+                    [(1471, 636), (1500, 632), (1512, 650), (1522, 668), (1533, 690), (1545, 705), (1555, 725), (1566, 742), (1545, 748), (1530, 733), (1515, 712), (1500, 690), (1488, 672), (1484, 655)]],
+    'atvidaberg': [[(361, 504), (409, 496), (425, 540), (408, 570), (380, 575), (365, 545)],     # right of 5
+                   [(140, 185), (205, 168), (300, 235), (325, 275), (375, 335), (392, 385), (340, 330), (250, 285), (165, 222)],     # behind 6's tee
+                   [(867, 1242), (880, 1240), (905, 1263), (866, 1255)], [(867, 1279), (917, 1276), (905, 1300), (900, 1318), (868, 1318)]],     # between 14 and 15
+}
 AUTO = os.path.join(tempfile.gettempdir(), 'golf3d-auto')
 J = json.load(open(f'{AUTO}/photo/{club}.json'))
 im = Image.open(f'{AUTO}/photo/{club}.png').convert('RGB')
@@ -64,6 +77,17 @@ def drawn(test, wide=0):
 
 ROAD = {'secondary': 12, 'tertiary': 10, 'residential': 8}
 mown = drawn(lambda t: 0 if t.get('golf') in ('rough', 'fairway', 'green', 'tee') else None)
+# A club traced by eye has no mown rough in OSM: what its trace holds, and the
+# strip mown round that. `mown=` is the strip's width in metres.
+TRACE = os.path.join(HERE, '..', 'traces', f'{club}.json')
+traced = not mown.any() and os.path.exists(TRACE)
+if traced:
+    doc = json.load(open(TRACE))
+    m = Image.new('L', (W, H), 0)
+    for k in ('green', 'fairway', 'tee', 'bunker'):
+        for ring in doc[k]:
+            ImageDraw.Draw(m).polygon([(e - J['E0'], J['N1'] - n) for n, e in (to_sweref(*p) for p in ring)], fill=255)
+    mown = nd.binary_dilation(np.asarray(m) > 0, iterations=int(opt.get('mown', 9)))
 wet = drawn(lambda t: 0 if t.get('natural') == 'water' or t.get('golf') == 'water_hazard' else None)
 sand = drawn(lambda t: 5 if t.get('golf') == 'bunker' or t.get('natural') == 'sand' else None)
 crop = drawn(lambda t: 0 if t.get('landuse') == 'farmland' else None)
@@ -77,7 +101,7 @@ hay = nd.binary_opening(hay, iterations=2)
 
 # Granite is grey and bright where all else is green or brown.
 grey = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
-rock = (grey < 17) & (L > 98) & (r - b < 14) & (r - g > -3) & (far < 75)
+rock = (grey < 17) & (L > 98) & (r - b < 14) & (r - g > -3) & (far < float(opt.get('rock', 75)))
 rock &= ~mown & ~wet & ~sand & ~crop & ~nd.binary_dilation(made, iterations=5)
 ys, xs = np.mgrid[0:H, 0:W]
 for e, n, m in NOT.get(club, []):
@@ -98,7 +122,13 @@ def rings(mask, least, tol):
     return out
 
 
-land = {'hay': rings(hay, 90, 0.8), 'rock': rings(rock, 16, 0.6)}
+if club in HAY:
+    m = Image.new('L', (W, H), 0)
+    for ring in HAY[club]:
+        ImageDraw.Draw(m).polygon(ring, fill=255)
+    hay = np.asarray(m) > 0
+    rock &= ~nd.binary_dilation(hay, iterations=3)
+land = {'hay': rings(hay, 90, 0.8), 'rock': rings(rock, float(opt.get('least', 16)), 0.6)}
 path = os.path.join(HERE, '..', 'traces', f'{club}-land.json')
 with open(path, 'w') as f:
     f.write('{\n' + ',\n'.join(f'"{k}": [\n' + ',\n'.join(json.dumps(p, separators=(',', ':')) for p in v) + '\n]' for k, v in land.items()) + '\n}\n')

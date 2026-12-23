@@ -182,10 +182,59 @@ const EXTRAS = {
         // Planks over the ditch between the second and the fifth.
         bridges: [[[600143, 6420312], [600147, 6420319], 1.8], [[600231, 6420314], [600235.5, 6420307], 1.8]],
         // The pond by the seventh's green is set with stone.
-        edging: { all: 0.1, at: [[600788, 6420060, 1]] }
+        edging: { all: 0.1, at: [[600788, 6420060, 1]] },
+        // OSM has two of these: the clubhouse too far east, the school as one box.
+        looks: [[600676, 6419911, 'none'], [600665, 6419762, 'none']],
+        // The clubhouse, the range's bays, the greenkeepers' yard, and the houses
+        // along the road and in the village, off the 2025-06-03 aerial.
+        buildings: [[600673.5, 6419913, 22.5, 16.5, 181, 'veranda'], [600681, 6419947.5, 21, 6, 200, 'bays'], [600631.7, 6419989.5, 8, 4, 112, 'shed'],
+            [600707.5, 6419890, 7, 3.5, 140, 'shed'], [600338.7, 6420200, 12, 8, 135, 'redDark'], [600353, 6420204.3, 11, 8, 135, 'redDark'],
+            [600352.5, 6420191, 15, 12, 45, 'redDark'], [600291, 6420143, 10, 6, 55, 'redTile'], [600303.7, 6420143.3, 11, 9, 60, 'tiled'],
+            [600302.5, 6420126.3, 12, 7, 45, 'tiled'], [600300, 6420116, 8, 6, 45, 'redTile'], [600382, 6420349, 12, 8, 30, 'tiled'],
+            [600403, 6420326, 11, 8, 110, 'tiled'], [600264, 6420422, 10, 8, 30, 'tiled'], [600520.7, 6419877.5, 13, 8, 60, 'tiled'],
+            [600498.7, 6419869, 16, 12, 100, 'tiled'], [600509.5, 6419859, 14, 6, 155, 'redTile'], [600504, 6419842.5, 12, 9, 20, 'tiled'],
+            [600529.5, 6419839, 13, 9, 20, 'tiled'], [600530, 6419856, 8, 6, 20, 'redTile'], [600561, 6419816, 11, 9, 50, 'tiled'],
+            [600561, 6419830, 9, 5, 140, 'redTile'], [600521, 6419787.5, 12, 10, 60, 'tiled'], [600539.5, 6419778, 10, 8, 60, 'redTile'],
+            [600567.5, 6419781, 25, 14, 160, 'tiled'], [600540, 6419749, 20, 9, 60, 'tiled'], [600471, 6419748, 20, 10, 20, 'tiled'],
+            [600466, 6419768, 18, 9, 30, 'redTile'], [600441, 6419754, 11, 9, 60, 'tiled'], [600641, 6419752, 28, 16, 155, 'tiled'],
+            [600665, 6419761, 30, 15, 60, 'tiled'], [600687.5, 6419774, 25, 16, 60, 'tiled']],
+        // The solar park beyond the seventh's green, and the padel court.
+        props: [['solar', 600842.9, 6420006.9, 255, 17.5], ['solar', 600849.6, 6419996.1, 255, 17.5], ['solar', 600856.7, 6419985.4, 255, 17.5],
+            ['solar', 600864.6, 6419974.7, 255, 17.5], ['solar', 600872.3, 6419964.3, 255, 17.5], ['solar', 600879.7, 6419953.9, 255, 17.5],
+            ['solar', 600886.6, 6419942.9, 255, 17.5], ['solar', 600893.6, 6419931.4, 255, 17.5], ['court', 600705, 6419862, 62, 20]],
+        cars: [[600668.5, 6419837, 160], [600673, 6419839, 160], [600676, 6419840, 160], [600679, 6419840.5, 160], [600683, 6419842, 160], [600677.5, 6419827, 160],
+            [600683, 6419826.5, 160], [600694, 6419818, 155], [600626, 6419819, 60], [600684, 6419891, 0], [600661.5, 6419881, 45]],
+        // Bare rock standing out of the pine wood, thirty metres and more off play.
+        crags: [[600565, 6420183, 4.6], [599855, 6420405, 3.5], [600467, 6420243, 3.4], [599502, 6420456, 4.1], [600432, 6420222, 4.6], [600371, 6420298, 4],
+            [599981, 6420336, 3.8], [600634, 6420121, 4.6], [600048, 6420470, 3.7], [600666, 6420297, 4.2], [600542, 6420253, 3.7], [600592, 6420263, 4.6],
+            [600225, 6420415, 3], [600014, 6420486, 4.4], [600518, 6420242, 4.6], [600364, 6419999, 3.7], [600059, 6420249, 4.5], [600059, 6420491, 4.6],
+            [600358, 6420349, 3.4], [600035, 6420250, 3.7], [600018, 6420511, 3.6]],
+        // The great oak by the clubhouse terrace.
+        oaks: [[600643, 6419895]]
     },
     atvidaberg: {
-        bridges: [[[556757.5, 6451312], [556763.5, 6451320], 2.4]]       // over the ditch across the twelfth
+        bridges: [[[556757.5, 6451312], [556763.5, 6451320], 2.4]],      // over the ditch across the twelfth
+        // Villa Baro off the 2025-07-01 aerial: the hotel wing (OSM has none), the
+        // manor, the red barns round the yard and the hut by the shore.
+        looks: [[557464.8, 6450844, 'none'], [557413, 6450906, 'none'], [557433.7, 6450882, 'tiled'], [557601, 6450846, 'tiled']],
+        buildings: [[557439.7, 6450820.2, 52, 14.5, 178, 'hotel'], [557464.8, 6450844, 33, 14.7, 90, 'manor'], [557407.5, 6450906, 22, 11, 140, 'redTile'],
+            [557416.7, 6450889, 14, 12, 70, 'redTile'], [557428, 6450896, 14, 11, 70, 'redDark'], [557383, 6450765.5, 6, 5, 90, 'redTile']],
+        // The wall between the park and the sixteenth, the range's mats, the tennis
+        // court, the terrace, and the hut on the spit by the eighteenth's tee.
+        props: [['wall', 557459.9, 6450774.8, 84.8, 78.5], ['wall', 557525, 6450782, 82.9, 40.3], ['wall', 557558, 6450785.3, 83.8, 15.6],
+            ['mats', 557498.7, 6450909.6, 69.2, 62], ['court', 557538, 6450822, 84, 20], ['parasol', 557462.2, 6450822.2, 0], ['parasol', 557464.5, 6450817.2, 0],
+            ['parasol', 557468.8, 6450817.2, 0], ['kiosk', 557809.6, 6450679.6, 40]],
+        cars: [[557503.3, 6450889.7, 75], [557508.8, 6450892.2, 75], [557504.2, 6450885, 75], [557506.2, 6450880, 75], [557508.8, 6450871.7, 75],
+            [557509.7, 6450865.8, 75], [557522.8, 6450886.7, 75], [557524.2, 6450883.3, 75], [557526, 6450878.3, 75], [557493.8, 6450886.2, 165],
+            [557492.8, 6450880, 165], [557495.3, 6450880.3, 165], [557484.2, 6450883, 165], [557488.7, 6450867.2, 165], [557485.5, 6450865.8, 165],
+            [557496.7, 6450869.2, 165], [557498.8, 6450870, 165], [557544.2, 6450885.5, 165], [557558.7, 6450889.7, 165], [557558.3, 6450875, 165],
+            [557560.8, 6450875.5, 165], [557541.3, 6450858.8, 165], [557544.2, 6450859.2, 165], [557551.7, 6450860.5, 165], [557447.5, 6450862.8, 165],
+            [557433.8, 6450888.8, 70]],
+        // The old stone pier in Bysjön, and water lilies along the eighteenth.
+        piers: [[[557553.6, 6450660.0], [557563.1, 6450634.3], 2.4]],
+        lilies: [[[557553.9, 6450670.5], [557575.7, 6450670.5], [557575.7, 6450662.5], [557561.0, 6450654.7], [557555.0, 6450663.0]],
+            [[557580.0, 6450668.0], [557588.0, 6450673.5], [557603.0, 6450676.0], [557601.0, 6450672.0], [557588.0, 6450665.0], [557581.0, 6450662.0]],
+            [[557817.0, 6450675.0], [557821.0, 6450682.0], [557833.0, 6450689.0], [557845.0, 6450693.0], [557860.0, 6450694.0], [557860.0, 6450688.0], [557843.0, 6450684.0], [557831.0, 6450678.0], [557821.0, 6450669.0]]]
     },
     appelgarden: {
         bridges: [[[372112.5, 6255226], [372121.5, 6255225.5], 3]],
@@ -217,7 +266,10 @@ const EXTRAS = {
         // The big oak in front of the first tee; every other tree is dealt its kind.
         oaks: [[646617.5, 6535218]]
     },
-    landeryd: LANDERYD,
+    landeryd: Object.assign({}, LANDERYD, {
+        // The round pair either side of the pond at 18, and how wide each is.
+        oaks: [[541593, 6469173.5, 10.5], [541634, 6469186, 10.5]]
+    }),
     'landeryd-classic': LANDERYD,
     vesterby: {
         // The boardwalk behind the seventeenth's green.
@@ -470,6 +522,9 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
         for (const k of ['hay', 'rock']) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, r2));
     }
     if (yards.length) raw.scenery.yards = yards;
+    // What OSM has not got: [E, N, length, width, the way its length runs in
+    // degrees from north, look], in metres off the photo.
+    const added = (X.buildings || []).map(([e, n, l, w, d, look]) => [...game(e, n), l / F.m, w / F.m, Math.atan2(-Math.sin(d * Math.PI / 180), Math.cos(d * Math.PI / 180))].map(r2).concat(1, look));
     // [E, N, look]: the building there is drawn as `look` (scenery-props.js).
     // A box [E, N, E, N, look] says it for every one in it.
     for (const l of X.looks || []) {
@@ -479,13 +534,17 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
             houses.forEach((h) => { if (h[5] && (h[0] - x) * (h[0] - x2) < 0 && (h[1] - z) * (h[1] - z2) < 0) h[6] = l[4]; });
         } else houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a))[6] = l[2];
     }
-    // Single things: [kind, E, N, the way it faces in degrees from north] or, for
-    // cars, [E, N, way].
+    houses.push(...added.filter((h) => h[0] > 3 && h[0] < W - 3 && h[1] > 3 && h[1] < H - 3));
+    // Single things: [kind, E, N, the way it faces in degrees from north] and, for
+    // what is laid out in a row, its length in metres; for cars, [E, N, way].
+    // `piers`: [from, to, width] of loose stone in the water; `lilies`: rings of [E, N].
+    if (X.piers) raw.scenery.piers = X.piers.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2));
+    if (X.lilies) raw.scenery.lilies = X.lilies.map((l) => flat(l.map((p) => game(...p)), r2));
     if (X.props || X.cars) {
         const turn = (d) => r2(Math.atan2(-Math.sin((d || 0) * Math.PI / 180), Math.cos((d || 0) * Math.PI / 180)));
-        raw.scenery.props = (X.props || []).concat((X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d]) => [k, ...game(e, n).map(r2), turn(d)]).filter((q) => on(q.slice(1)));
+        raw.scenery.props = (X.props || []).concat((X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d, len]) => [k, ...game(e, n).map(r2), turn(d), ...(len ? [len] : [])]).filter((q) => on(q.slice(1)));
     }
-    if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n]) => game(e, n).map(r2));
+    if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n, across]) => game(e, n).map(r2).concat(across ? [r2(across / 5.5)] : []));
     if (crops.length) raw.scenery.crops = crops;
     if (blocks.length) raw.scenery.blocks = blocks;
     if (rocks.length) raw.scenery.rocks = rocks;

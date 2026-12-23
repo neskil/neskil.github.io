@@ -1,7 +1,7 @@
 /* The buildings and things of one particular club, drawn off photographs of
    the place: what `looks` and `props` in tools/bake-scenery.mjs name. They go
    into the one merged mesh of scenery.js, so a clubhouse with its terrace,
-   eight houses and thirty cars are still one draw call. Åda is the first with
+   eight houses and thirty cars are still one draw call. Åda was the first with
    any (REAL-COURSES.md → "Åda"); nothing here knows which club it is for.
 
    Sizes are in metres and M turns them into the game's units. `t` is
@@ -155,6 +155,151 @@
             pane(t, at, false, i, W / 2 + 0.03, u - 0.52, u + 0.52, floor + 1 * M, floor + 2.18 * M, GLASS);
         }
     };
+    // A row of windows on one long wall: `n` of them, `wide` metres, with white frames.
+    function windows(t, at, side, half, L, n, wide, lo, hi) {
+        for (var k = 0; k < n; k++) {
+            var u = -L / 2 + L * (k + 0.5) / n;
+            pane(t, at, false, side, half, u - wide / 2 - 0.12, u + wide / 2 + 0.12, lo - 0.12 * M, hi + 0.12 * M, WHITE);
+            pane(t, at, false, side, half + 0.03, u - wide / 2, u + wide / 2, lo, hi, GLASS);
+        }
+    }
+    function parasol(t, x, z, g, hex) {
+        var n = 8, R = 1.9 * M, i;
+        t.box(x, g, z, 0.012, 2.5 * M, 0.012, 0, 0x8d897f);
+        for (i = 0; i < n; i++) {
+            var a = i / n * 6.2832, b = (i + 1) / n * 6.2832;
+            t.tri([x + Math.sin(a) * R, g + 2.1 * M, z + Math.cos(a) * R], [x + Math.sin(b) * R, g + 2.1 * M, z + Math.cos(b) * R], [x, g + 2.75 * M, z], hex);
+        }
+    }
+    S.parasol = function (t, x, z, yaw, y) { var g = y(x, z); if (g !== null) parasol(t, x, z, g, 0xe6e3da); };
+
+    /* Loftahammar's clubhouse: white boards under one long red tile roof, whose
+       course side is carried out over a veranda, and a timber deck round it with
+       red parasols. `u` runs along the ridge; the veranda is on the side of -w. */
+    S.veranda = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L + 8, W + 8), i, k;
+        if (!g) return;
+        var floor = Math.max(g.hi, g.lo + 0.08) + 0.03, foot = g.lo - 0.1, top = floor + 2.9 * M, ROOF = 0xa8432b, WALL = 0xd9d6cc, DECK = 0xb79f78;
+        // The house is the inland part of the width, the veranda the rest.
+        var V = 3.4, half = W / 2, r = 3 * M, over = 0.7;
+        [[-half + V, 1], [half, 1]].forEach(function (w) { t.quad(at(-L / 2, w[0], foot), at(L / 2, w[0], foot), at(L / 2, w[0], top + 0.05), at(-L / 2, w[0], top + 0.05), WALL); });
+        for (i = -1; i <= 1; i += 2) {
+            var e = i * L / 2, o = i * (L / 2 + over), up = top + r * V / half;
+            t.quad(at(e, -half + V, foot), at(e, half, foot), at(e, half, top), at(e, -half + V, top), WALL);
+            t.quad(at(e, -half + V, top), at(e, half, top), at(e, 0, top + r), at(e, -half + V, up), WALL);
+            // The verge boards.
+            [-1, 1].forEach(function (s) { t.quad(at(o, s * (half + over), top - over * r / half - 0.04), at(o, 0, top + r - 0.03), at(o, 0, top + r + 0.012), at(o, s * (half + over), top - over * r / half), WHITE); });
+            t.quad(at(-L / 2 - over, i * (half + over), top - over * r / half), at(L / 2 + over, i * (half + over), top - over * r / half), at(L / 2 + over, 0, top + r + 0.012), at(-L / 2 - over, 0, top + r + 0.012), ROOF);
+            pane(t, at, true, i, L / 2, -1.2, 1.2, floor + 0.7 * M, floor + 2.1 * M, WHITE);
+            pane(t, at, true, i, L / 2 + 0.03, -1, 1, floor + 0.85 * M, floor + 1.95 * M, GLASS);
+        }
+        windows(t, at, 1, half, L, 6, 1.1, floor + 0.9 * M, floor + 2 * M);
+        // Glass doors and red boards along the back of the veranda.
+        for (k = 0; k < 7; k++) {
+            var u = -L / 2 + L * (k + 0.5) / 7, wv = -half + V - 0.05;
+            t.quad(at(u - 1.1, wv, floor), at(u + 1.1, wv, floor), at(u + 1.1, wv, floor + 2.2 * M), at(u - 1.1, wv, floor + 2.2 * M), k % 3 === 1 ? 0xa33a2c : GLASS);
+        }
+        for (k = 0; k < 6; k++) box(t, at, yaw, -L / 2 + 0.2 + k * (L - 0.4) / 5, -half - 0.1, foot, 0.18, (top - foot) / M, 0.18, 0xcdb27f);
+        // The deck, down the course side and round the end the sun stands on.
+        var p = at(2.4, -half - 1.3, 0);
+        t.box(p[0], foot, p[2], 5.4 * M, floor - foot - 0.005, (L + 5) * M, yaw, DECK);
+        p = at(L / 2 + 2.6, 1, 0);
+        t.box(p[0], foot, p[2], (W - 1) * M, floor - foot - 0.008, 4.8 * M, yaw, 0xa99069);
+        for (k = 0; k < 4; k++) {
+            var tu = -L / 2 + 2 + k * 5.2;
+            table(t, at, yaw, tu, -half - 2.1, floor);
+            if (k % 2 === 0) { p = at(tu, -half - 2.1, 0); parasol(t, p[0], p[2], floor, 0xb02a20); }
+        }
+        for (k = 0; k < 3; k++) table(t, at, yaw, L / 2 + 2.8, -4 + k * 4.2, floor);
+        box(t, at, yaw, L * 0.1, 1.4, top + r * 0.7, 0.7, 1.5, 0.7, 0x5d5a55);
+    };
+    function table(t, at, yaw, u, w, f) {
+        box(t, at, yaw, u, w, f, 0.12, 0.7, 0.12, 0x8d897f);
+        box(t, at, yaw, u, w, f + 0.7 * M, 1, 0.06, 1, 0xd9d6cc);
+        for (var k = 0; k < 4; k++) chair(t, at, yaw, u + [1, -1, 0, 0][k] * 0.95, w + [0, 0, 1, -1][k] * 0.95, f, [1, -1, 0, 0][k], [0, 0, 1, -1][k]);
+    }
+
+    /* The open bays by a range: a dark lean-to, its high side to the balls (+w). */
+    S.bays = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), k, n = Math.round(L / 3.2);
+        if (!g) return;
+        var foot = g.lo - 0.08, lo = g.hi + 2.2 * M, hi = g.hi + 3 * M, DARK = 0x26282a;
+        t.quad(at(-L / 2, -W / 2, foot), at(L / 2, -W / 2, foot), at(L / 2, -W / 2, lo), at(-L / 2, -W / 2, lo), 0x3b372f);
+        t.quad(at(-L / 2 - 0.3, -W / 2 - 0.4, lo), at(L / 2 + 0.3, -W / 2 - 0.4, lo), at(L / 2 + 0.3, W / 2 + 0.5, hi), at(-L / 2 - 0.3, W / 2 + 0.5, hi), DARK);
+        t.quad(at(-L / 2 - 0.3, W / 2 + 0.5, hi - 0.05), at(L / 2 + 0.3, W / 2 + 0.5, hi - 0.05), at(L / 2 + 0.3, W / 2 + 0.5, hi), at(-L / 2 - 0.3, W / 2 + 0.5, hi), DARK);
+        for (k = 0; k <= n; k++) {
+            var u = -L / 2 + L * k / n;
+            box(t, at, yaw, u, W / 2, foot, 0.14, (hi - foot) / M, 0.14, 0x4a443a);
+            t.quad(at(u, -W / 2, foot), at(u, W / 2 - 1.5, foot), at(u, W / 2 - 1.5, g.hi + 1.5 * M), at(u, -W / 2, g.hi + 1.5 * M), 0x544d41);
+        }
+    };
+
+    /* The manor at Villa Baro: two storeys of pale plaster, a hipped tile roof
+       with a gabled bay in the middle of each front, and three chimneys. */
+    S.manor = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.hi + 0.5 * M, top = floor + 6 * M, r = 4 * M, o = 0.6, hip = W * 0.42, WALL = 0xd3c79f, ROOF = 0x9c4e33;
+        var low = top - o * r / (W / 2);
+        for (i = -1; i <= 1; i += 2) {
+            t.quad(at(-L / 2, i * W / 2, foot), at(L / 2, i * W / 2, foot), at(L / 2, i * W / 2, top), at(-L / 2, i * W / 2, top), WALL);
+            t.quad(at(i * L / 2, -W / 2, foot), at(i * L / 2, W / 2, foot), at(i * L / 2, W / 2, top), at(i * L / 2, -W / 2, top), WALL);
+            t.quad(at(-L / 2 - o, i * (W / 2 + o), low), at(L / 2 + o, i * (W / 2 + o), low), at(L / 2 - hip, 0, top + r), at(-L / 2 + hip, 0, top + r), ROOF);
+            t.tri(at(i * (L / 2 + o), -W / 2 - o, low), at(i * (L / 2 + o), W / 2 + o, low), at(i * (L / 2 - hip), 0, top + r), 0x8d452d);
+            // The stone foot, and two rows of windows.
+            t.quad(at(-L / 2, i * (W / 2 + 0.06), foot), at(L / 2, i * (W / 2 + 0.06), foot), at(L / 2, i * (W / 2 + 0.06), floor), at(-L / 2, i * (W / 2 + 0.06), floor), 0x8b867c);
+            for (k = 0; k < 2; k++) windows(t, at, i, W / 2, L - 1, 9, 1.05, floor + (0.8 + k * 3) * M, floor + (2.4 + k * 3) * M);
+            for (k = -1; k <= 1; k++) for (var f = 0; f < 2; f++) {
+                pane(t, at, true, i, L / 2, k * 4 - 0.65, k * 4 + 0.65, floor + (0.7 + f * 3) * M, floor + (2.5 + f * 3) * M, WHITE);
+                pane(t, at, true, i, L / 2 + 0.03, k * 4 - 0.52, k * 4 + 0.52, floor + (0.8 + f * 3) * M, floor + (2.4 + f * 3) * M, GLASS);
+            }
+            // The bay: its gable breaks the eaves.
+            var B = 3.6, w = i * (W / 2 + 0.7), gt = top + 2.6 * M, back = i * W * 0.12;
+            t.quad(at(-B, w, foot), at(B, w, foot), at(B, w, top + 0.4 * M), at(-B, w, top + 0.4 * M), WALL);
+            t.tri(at(-B, w, top + 0.4 * M), at(B, w, top + 0.4 * M), at(0, w, gt), WALL);
+            for (k = -1; k <= 1; k += 2) {
+                t.quad(at(k * B, i * W / 2, foot), at(k * B, w, foot), at(k * B, w, top + 0.4 * M), at(k * B, i * W / 2, top + 0.4 * M), WALL);
+                t.quad(at(k * (B + 0.4), w + i * 0.4, top + 0.2 * M), at(0, w + i * 0.4, gt + 0.015), at(0, back, gt + 0.015), at(k * (B + 0.4), back, top + 0.2 * M), ROOF);
+                for (f = 0; f < 2; f++) {
+                    var lo = floor + (0.8 + f * 3) * M, hi = floor + (2.4 + f * 3) * M;
+                    t.quad(at(k * 1.6 - 0.7, w + i * 0.05, lo - 0.02), at(k * 1.6 + 0.7, w + i * 0.05, lo - 0.02), at(k * 1.6 + 0.7, w + i * 0.05, hi + 0.02), at(k * 1.6 - 0.7, w + i * 0.05, hi + 0.02), WHITE);
+                    t.quad(at(k * 1.6 - 0.55, w + i * 0.09, lo), at(k * 1.6 + 0.55, w + i * 0.09, lo), at(k * 1.6 + 0.55, w + i * 0.09, hi), at(k * 1.6 - 0.55, w + i * 0.09, hi), GLASS);
+                }
+            }
+        }
+        [-0.26, 0.05, 0.27].forEach(function (u) { box(t, at, yaw, u * L, u ? 1.2 : -1.2, top + r * 0.6, 1, 2.8, 1.3, 0x7d4a38); });
+    };
+    /* The hotel wing beside it: three storeys, long and dark under a flat-pitched
+       black roof, a window and a balcony to every room. */
+    S.hotel = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k, f;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.hi + 0.03, top = floor + 8.7 * M, n = 11;
+        hall(t, at, L, W, foot, top, 1.8, 0.7, 0x5a4b3b, 0x212327);
+        for (i = -1; i <= 1; i += 2) for (f = 0; f < 3; f++) {
+            var b = floor + f * 2.9 * M;
+            windows(t, at, i, W / 2, L - 1.5, n, 1.9, b + 0.35 * M, b + 2.3 * M);
+            if (f) box(t, at, yaw, 0, i * (W / 2 + 0.65), b - 0.03, 1.3, 0.16, L - 2, 0xb6b0a3);
+            if (f) for (k = 0; k <= n; k++) box(t, at, yaw, -L / 2 + 1 + k * (L - 2) / n, i * (W / 2 + 1.25), b, 0.06, 1, 0.06, 0x2b2c2e);
+            if (f) t.quad(at(-L / 2 + 1, i * (W / 2 + 1.27), b + 0.2 * M), at(L / 2 - 1, i * (W / 2 + 1.27), b + 0.2 * M), at(L / 2 - 1, i * (W / 2 + 1.27), b + 1 * M), at(-L / 2 + 1, i * (W / 2 + 1.27), b + 1 * M), 0x59656a);
+        }
+    };
+    // Falu red boards under a dark roof, or a tiled one: a barn, a boathouse, a workshop.
+    function barn(roof) {
+        return function (t, q, y) {
+            var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
+            if (!g) return;
+            var foot = g.lo - 0.06, top = g.hi + Math.min(4.2, 1.9 + W * 0.13) * M;
+            hall(t, at, L, W, foot, top, W * 0.3, 0.4, 0x7a2418, roof);
+            for (i = -1; i <= 1; i += 2) {
+                pane(t, at, true, i, L / 2, -W * 0.2, W * 0.2, foot, foot + Math.min(3, W * 0.36) * M, 0x4a1a12);
+                if (L > 9) windows(t, at, i, W / 2, L, Math.round(L / 5), 0.9, g.hi + 1 * M, g.hi + 1.9 * M);
+            }
+        };
+    }
+    S.redDark = barn(0x2f3135);
+    S.redTile = barn(0x9a4a30);
+
     // A dark hut with a low roof.
     S.shed = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W);
@@ -220,6 +365,52 @@
                 for (var e = -1; e <= 1; e += 2) box(t, at, yaw, u, w + e * 0.52, g + (h - 0.35) * M, 0.05, 1.4, 0.09, RAW[(s + 1) % 3]);
             }
         }
+    };
+    /* Long low things, laid along the way they face: `len` metres of them. */
+    // A brick wall with a tiled top and a pier every so often.
+    S.wall = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), n = Math.ceil(len / 3.5), k, a, b, ga, gb, H = 1.25 * M;
+        for (k = 0; k < n; k++) {
+            a = at(-len / 2 + k * len / n, 0, 0); b = at(-len / 2 + (k + 1) * len / n, 0, 0); ga = y(a[0], a[2]); gb = y(b[0], b[2]);
+            if (ga === null || gb === null) continue;
+            var p = at(-len / 2 + (k + 0.5) * len / n, 0, 0), lo = Math.min(ga, gb), h = Math.max(ga, gb) - lo + H;
+            t.box(p[0], lo - 0.05, p[2], 0.45 * M, h + 0.05, len / n * M, yaw, 0x8a5a45);
+            t.box(p[0], lo + h, p[2], 0.8 * M, 0.02, len / n * M, yaw, 0x6d4433);
+            if (k % 6 === 0) t.box(a[0], ga - 0.05, a[2], 0.9 * M, h + 0.13, 0.9 * M, yaw, 0x7d4f3c);
+        }
+    };
+    // Mats side by side to hit from, with a low board between each.
+    S.mats = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), n = Math.round(len / 3.2), k, p, g;
+        for (k = 0; k < n; k++) {
+            p = at(-len / 2 + (k + 0.5) * len / n, 0, 0); g = y(p[0], p[2]);
+            if (g === null) continue;
+            t.box(p[0], g - 0.05, p[2], 5 * M, 0.066, (len / n - 0.1) * M, yaw, 0x2f5a37);
+            p = at(-len / 2 + k * len / n, -0.6, 0);
+            t.box(p[0], g, p[2], 3 * M, 0.45 * M, 0.08 * M, yaw, 0x4d463a);
+        }
+    };
+    // Solar panels in a row, leaning back on their legs, the glass towards +w.
+    S.solar = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), a = at(-len / 2, 0, 0), b = at(len / 2, 0, 0), ga = y(a[0], a[2]), gb = y(b[0], b[2]), k, n = Math.round(len / 1.1);
+        if (ga === null || gb === null) return;
+        function pt(k, w, up) { return at(-len / 2 + k * len, w, ga + (gb - ga) * k + up * M); }
+        t.quad(pt(0, 1.8, 0.7), pt(1, 1.8, 0.7), pt(1, -1.8, 2.5), pt(0, -1.8, 2.5), 0x1d2c4d);
+        t.quad(pt(0, 1.8, 0.64), pt(0, -1.8, 2.44), pt(1, -1.8, 2.44), pt(1, 1.8, 0.64), 0x70747a);
+        for (k = 0; k <= n; k++) t.quad(pt(k / n - 0.002, 1.8, 0.72), pt(k / n + 0.002, 1.8, 0.72), pt(k / n + 0.002, -1.8, 2.52), pt(k / n - 0.002, -1.8, 2.52), 0xa9b2bb);
+        t.quad(pt(0, 0.04, 1.62), pt(1, 0.04, 1.62), pt(1, -0.04, 1.67), pt(0, -0.04, 1.67), 0xa9b2bb);
+        for (k = 0; k <= 4; k++) [[1.5, 0.8], [-1.5, 2.3]].forEach(function (l) { var p = pt(k / 4, l[0], 0); t.box(p[0], p[1] - 0.05, p[2], 0.014, l[1] * M + 0.05, 0.014, yaw, 0x70747a); });
+    };
+    // A padel or tennis court in its cage.
+    S.court = function (t, x, z, yaw, y, len) {
+        var W = len / 2, at = frame(x, z, yaw), g = under(y, at, len, W), i, k;
+        if (!g) return;
+        var f = g.hi + 0.02, p = at(0, 0, 0), POST = 0x2c3a35;
+        t.box(p[0], g.lo - 0.1, p[2], W * M, f - g.lo + 0.1, len * M, yaw, 0x2f6a4d);
+        [[0, W - 0.6, 0.06], [-len * 0.35, W - 0.6, 0.06], [len * 0.35, W - 0.6, 0.06], [0, 0.06, len * 0.7]].forEach(function (l) { box(t, at, yaw, l[0], 0, f, l[1], 0.02, l[2], 0xd8d8d0); });
+        box(t, at, yaw, 0, 0, f, W, 0.9, 0.04, 0x3a4244);
+        for (k = 0; k <= 6; k++) for (i = -1; i <= 1; i += 2) box(t, at, yaw, -len / 2 + k * len / 6, i * W / 2, f, 0.07, 3, 0.07, POST);
+        for (i = -1; i <= 1; i += 2) { [1.5, 3].forEach(function (h) { box(t, at, yaw, 0, i * W / 2, f + h * M, 0.05, 0.06, len, POST); box(t, at, yaw, i * len / 2, 0, f + h * M, W, 0.06, 0.05, POST); }); }
     };
     S.bench = function (t, x, z, yaw, y) {
         var at = frame(x, z, yaw), g = y(x, z), i;

@@ -197,6 +197,7 @@ export const CLUBS = {
                 7: [-0.7, -1.9], 8: [-1.8, -2.8], 9: [-2.9, 0.4], 10: [-1, -1], 11: [-1, -1], 12: [-1.4, -2.6],
                 13: [-1.3, -2.3], 14: [-4.7, 0.3], 15: [-5.4, 0.7], 16: [-4.3, -0.6], 17: [-5.5, 2.3], 18: [-6.1, 0.3] },
             tee: { 2: [-6, 0], 7: [8, -1], 15: [-22, -9] },
+            trees: [[541634, 6469186]],       // 18: the second of the pair by the pond (the owner)
             skip: [1547245312],     // a third bunker on 11
             level: true, cutBanks: true
         },
@@ -497,6 +498,7 @@ export const CLUBS = {
         south: true,
         exag: 1.5,
         bbox: [15.956, 58.189, 15.988, 58.207],
+        osmShift: [-4, -1],             // OSM's roofs lie that far east of the photo's
         openSouth: true,                // Bysjön: open water past the ground's south edge
         // The eighteen (par 71). OSM has the outline and the pond at the
         // fourth; the rest, and the shore of Bysjön, is read off the

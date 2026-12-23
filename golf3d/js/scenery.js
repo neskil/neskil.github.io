@@ -778,6 +778,23 @@
     /* A pond's fountain: drops thrown in arcs from the middle, moved along
        them on the clock. Opaque, like everything here. */
     var DROPS = 260, JET = 0.62, FLING = 0.6;
+    // Lily pads: flat leaves lying on the water inside a ring, thinner to its edge.
+    function lilies(t, f, hole, lineDist) {
+        var b = [Infinity, Infinity, -Infinity, -Infinity], q, x, z, k;
+        f.forEach(function (v, n) { b[n % 2] = Math.min(b[n % 2], v); b[2 + n % 2] = Math.max(b[2 + n % 2], v); });
+        q = [{ p: f, box: b }];
+        if (lineDist((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) > NEAR.pond) return;
+        for (var gx = Math.floor(b[0] / 0.18); gx * 0.18 < b[2]; gx++) for (var gz = Math.floor(b[1] / 0.18); gz * 0.18 < b[3]; gz++) {
+            x = (gx + hash(gx, gz)) * 0.18; z = (gz + hash(gz, gx + 5)) * 0.18;
+            if (hash(gx * 3, gz) < 0.25 + 0.4 * smooth(x * 0.7, z * 0.7) || !P.inField(q, x, z)) continue;
+            var w = P.waterAt(hole, x, z);
+            if (!w) continue;
+            var r = 0.05 + 0.045 * hash(z, x), a = hash(x, z) * 6.28, u = w.y + 0.016 + 0.006 * hash(gz, gx), hex = [0x4c6b2c, 0x5a7a34, 0x68843e][Math.floor(hash(gx, gz + 2) * 3)], p = [];
+            for (k = 0; k < 5; k++) p.push([x + Math.sin(a + k * 1.257) * r, u, z + Math.cos(a + k * 1.257) * r]);
+            for (k = 1; k < 4; k++) t.tri(p[0], p[k], p[k + 1], hex);
+        }
+    }
+
     function fountain(group, x, y, z) {
         var g = new THREE.BufferGeometry(), m;
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DROPS * 9), 3));
@@ -918,7 +935,7 @@
             if (look) look(walls, q, y); else house(walls, q, y, sc.tileRoofs);
         });
         (sc.props || []).forEach(function (q) {
-            if (G3.sceneryProps && G3.sceneryProps[q[0]] && lineDist(q[1], q[2]) < NEAR.house) G3.sceneryProps[q[0]](walls, q[1], q[2], q[3], y);
+            if (G3.sceneryProps && G3.sceneryProps[q[0]] && lineDist(q[1], q[2]) < NEAR.house) G3.sceneryProps[q[0]](walls, q[1], q[2], q[3], y, q[4]);
         });
         // By the 64 units, so that those behind the player are not drawn.
         var town = {};
@@ -959,6 +976,16 @@
         });
         (sc.edging || []).forEach(function (share, k) { if (share && sc.ponds && sc.ponds[k]) edging(stones, walls, sc.ponds[k], share, hole, lineDist, y); });
         (sc.boards || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) boards(walls, q, hole); });
+        (sc.lilies || []).forEach(function (f) { lilies(wet, f, hole, lineDist); });
+        // A pier of loose stone, out in the water: [x, z, x, z, width].
+        (sc.piers || []).forEach(function (q) {
+            var rnd = seeded(Math.round(q[0] * 31)), L = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.ceil(L * 9);
+            if (lineDist(q[0], q[1]) > NEAR.house) return;
+            for (var k = 0; k <= n; k++) {
+                var x = q[0] + (q[2] - q[0]) * k / n + (rnd() - 0.5) * q[4], z = q[1] + (q[3] - q[1]) * k / n + (rnd() - 0.5) * q[4], w = P.waterAt(hole, x, z);
+                if (w) stone(stones, x, w.y + 0.01 - 0.03 * rnd(), z, 0.09 + rnd() * 0.1, 0.7, rnd, rnd() < 0.15);
+            }
+        });
         (sc.fountains || []).forEach(function (q) {
             var w = lineDist(q[0], q[1]) < NEAR.rail ? P.waterAt(hole, q[0], q[1]) : null;
             if (w) fountain(group, q[0], w.y, q[1]);

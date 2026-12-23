@@ -451,6 +451,20 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   `js/scenery-props.js` for the house at a point or in a box (`none` leaves it
   out), `props` stands single things, `crags` is granite and `oaks` picks a tree.
   `osmShift` in the recipe moves OSM onto the photo.
+- **What OSM lacks** goes in `buildings` in `EXTRAS` ([E, N, length, width, way,
+  look]); a prop with a fifth value is laid out over that many metres (`wall`,
+  `mats`, `solar`, `court`). `piers` is loose stone in the water, `lilies` rings
+  of lily pads. All of it goes into the meshes that are there already.
+- **A club traced by eye** (no `golf=rough` in OSM): `land-use.py` takes the
+  trace for the mown ground. In a dry summer photo the mown rough is as pale as
+  hay, so its meadows are outlined by hand (`HAY`). `trace-kit/sand.py <club>`
+  grows each oval in `BUNKERS` out to the real edge of the sand and prints the
+  outlines; look at its `look=` sheet, and `None` keeps the oval.
+- **A tree the course is known by** (the pair by the pond on Landeryd Masters
+  18, which the owner missed at once): the bake drops any tree within 3 m of
+  water, so name it in the recipe's `photo.trees` as [E, N], and in `oaks` with
+  the width of its crown in metres. The game's pond bank is wider than the real
+  one, so a trunk on it may need to move a few metres out, or it stands buried.
 - The owner's photos show people. They stay out of the repo, and their GPS
   fields were blank: match a photo by its capture time and the aerial.
 
@@ -1409,8 +1423,14 @@ is `trace-kit/loftahammar/make-trace.py`, off the 2025-06-03 photo. Laser 20c005
   drawn like the rest.
 - OSM's farmland is one way over the whole valley, holes and all, so the two
   fields by 6 and 7 are in `FIELDS`. The crops are picks.
-- Not in: the solar panels behind 7's green, the bare rock, the 63 tees that
-  make the second time round a different nine.
+- **The surroundings** ("gotten a lot of love?", the owner) are in
+  `EXTRAS.loftahammar`: the clubhouse with its veranda and red parasols (off a
+  photo on GolfPass, looked at only), the range's bays, the greenkeepers' yard,
+  village, solar park and padel court. `rock=230 least=45` for the bare rock.
+- Picks: the houses' colours, and which outcrops stand up as rock (`crags`, all
+  30 m or more off play).
+- Not in: the church (31 m past the ground's south edge), the bog in the wood,
+  the 63 tees that make the second time round a different nine.
 
 ## Åtvidabergs golfbana, Villa Baro (quality 2)
 
@@ -1428,5 +1448,9 @@ OSM has the outline and the pond at 4; the rest is
 - 15's green and the shore beside it were moved a few metres apart: the bank
   between them was steeper than the collar holds.
 - The rating is Hole19's yellow (70.3 / 124); 1golf has a slope of 117.
-- Not in: the manor and the hotel as they look (OSM's roofs stand there), the
-  jetties.
+- **The surroundings** are in `EXTRAS.atvidaberg`: the manor, the hotel wing (not
+  in OSM), the yard, the long wall above 16, the hut and stone pier by 18.
+  Sizes, roofs and places are the photo's. No photo of the fronts could be
+  reached, so the plaster, windows and balconies are picks.
+- OSM's roofs lie 4 m east of the photo's (`osmShift`).
+- Hole19's pictures filed under this club show other courses. Do not use them.

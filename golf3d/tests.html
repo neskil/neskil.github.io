@@ -9201,7 +9201,48 @@
                     tags.length === 12 && tags.every(function (t, i) {
                         return t.top >= 0 && t.end <= plate.clientHeight && (!i || t.top >= tags[i - 1].end);
                     }), JSON.stringify(tags) + ' in ' + plate.clientHeight);
+                /* The clubs there are: tags north to south, and no area's line
+                   across another's (Umeå's cut Sveg's). */
+                var byArea = {}, areas = [];
+                G3.REAL_CLUBS.forEach(function (c) {
+                    if (c.of) return;
+                    if (!byArea[c.region]) areas.push(byArea[c.region] = { id: c.region, name: c.region, sub: c.name, pins: [] });
+                    byArea[c.region].pins.push(c);
+                });
+                // This page has no style.css: give the plate a phone's sizes, where the lines did cross.
+                var sizes = document.createElement('style');
+                sizes.textContent = '.map-test { position: relative; display: flex; align-items: center; width: 352px; padding: 10px 0; }' +
+                    '.map-test .rm-map { position: relative; flex: none; height: 264px; }' +
+                    '.map-test .rm-tag { position: absolute; box-sizing: border-box; width: 120px; height: 44px; }' +
+                    '.map-test .rm-over { position: absolute; left: 0; top: 0; }';
+                document.head.appendChild(sizes);
+                plate.style.cssText = '';
+                plate.className = 'map-test';
+                G3.realMap.mount(plate, areas, {});
+                var order = [].slice.call(plate.querySelectorAll('.rm-tag')).sort(function (a, b) {
+                    return parseFloat(a.style.top) - parseFloat(b.style.top);
+                }).map(function (t) {
+                    var pins = byArea[t.getAttribute('data-area')].pins;
+                    return pins.reduce(function (sum, c) { return sum + G3.realMap.project(c.lat, c.lon)[1]; }, 0) / pins.length;
+                });
+                var lines = [], crossed = 0;
+                [].forEach.call(plate.querySelectorAll('.rm-lead'), function (path, area) {
+                    path.getAttribute('d').split('M').slice(1).forEach(function (run) {
+                        var pts = run.split('L').map(function (q) { return q.trim().split(' ').map(Number); });
+                        for (var i = 1; i < pts.length; i++) lines.push({ area: area, a: pts[i - 1], b: pts[i] });
+                    });
+                });
+                function side(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); }
+                lines.forEach(function (s, i) {
+                    lines.slice(i + 1).forEach(function (t) {
+                        if (s.area !== t.area && side(s.a, s.b, t.a) * side(s.a, s.b, t.b) < 0 &&
+                            side(t.a, t.b, s.a) * side(t.a, t.b, s.b) < 0) crossed++;
+                    });
+                });
+                assert('the map\'s tags run north to south and no area\'s line crosses another\'s',
+                    lines.length > areas.length && !crossed && order.every(function (y, i) { return !i || y >= order[i - 1]; }), crossed + ' crossings');
                 G3.realMap.unmount();
+                sizes.remove();
                 plate.remove();
             })();
             var park = G3.courseById('tyreso').holes.concat(G3.courseById('tyreso-back').holes);

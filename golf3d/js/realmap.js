@@ -178,7 +178,7 @@
         function layout() {
             var P = panel.clientWidth;
             if (!P || !items.length) return;
-            var pad = 8, gap = 6, reach = 26, knee = 12, need = pad * 2 - gap, wide = 0, far = 0;
+            var pad = 8, gap = 6, reach = 40, need = pad * 2 - gap, wide = 0, far = 0;
             items.forEach(function (it) {
                 it.w = it.tag.offsetWidth;
                 it.h = it.tag.offsetHeight;
@@ -187,6 +187,11 @@
                 it.at.forEach(function (q) { far = Math.max(far, q[0] / GEO.w); });
             });
             panel.style.minHeight = Math.ceil(need + 2) + 'px';   // and its border
+            /* The country is as tall as the column when there is width for it,
+               so that a tag stands near the level of its own pins. */
+            map.style.height = '';
+            var tall = Math.min(need - pad * 2, (P - reach - wide - pad * 2) / far * GEO.h / GEO.w);
+            if (tall > map.offsetHeight) map.style.height = Math.floor(tall) + 'px';
             var PH = panel.clientHeight, mW = map.offsetWidth, mH = map.offsetHeight, mT = map.offsetTop;
             /* The country and the column beside its eastmost pin, centred as
                one, but no further west than the baked neighbours reach: they
@@ -199,17 +204,26 @@
             over.setAttribute('height', PH);
             items.forEach(function (it) {
                 it.px = it.at.map(function (q) { return [mL + q[0] / GEO.w * mW, mT + q[1] / GEO.h * mH]; });
+                it.hx = Math.max.apply(null, it.px.map(function (q) { return q[0]; }));
                 it.want = it.px.reduce(function (sum, q) { return sum + q[1]; }, 0) / it.px.length;
             });
+            /* An area's pins meet at its hub, level with their middle. From
+               there the line runs due east until it is past every pin, and
+               only then slants to its tag. The tags stand in the hubs' own
+               order, north to south, so no two of those lines can cross. A
+               straight line from pin to tag did: Umeå's came down through
+               Sveg's (the owner, 2026-12-23). */
+            var clear = mL + far * mW + 8;
             // A copy: spread sorts what it is given.
             spread(items.slice(), pad, PH - pad, gap);
             items.forEach(function (it) {
-                var y = (it.top + it.h / 2).toFixed(1), kx = (edge - knee).toFixed(1);
+                var y = (it.top + it.h / 2).toFixed(1), hub = it.hx.toFixed(1) + ' ' + it.want.toFixed(1);
                 it.tag.style.left = edge.toFixed(1) + 'px';
                 it.tag.style.top = it.top.toFixed(1) + 'px';
-                it.g.firstChild.setAttribute('d', 'M' + edge.toFixed(1) + ' ' + y + 'H' + kx + it.px.map(function (q) {
-                    return 'M' + kx + ' ' + y + 'L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1);
-                }).join(''));
+                it.g.firstChild.setAttribute('d', it.px.map(function (q) {
+                    return 'M' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + 'L' + hub;
+                }).join('') + 'M' + hub + 'L' + clear.toFixed(1) + ' ' + it.want.toFixed(1) +
+                    'L' + (edge - 5).toFixed(1) + ' ' + y + 'L' + edge.toFixed(1) + ' ' + y);
                 var dots = it.g.querySelectorAll('circle');
                 it.px.forEach(function (q, i) {
                     dots[i].setAttribute('cx', q[0].toFixed(1));

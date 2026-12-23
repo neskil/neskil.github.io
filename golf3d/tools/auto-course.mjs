@@ -862,6 +862,14 @@ const clearOf = (x, z) => {
 let seed = 1;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const trees = [];
+// `photo.trees`: [E, N] of a tree the photo shows and `clearOf` would drop,
+// such as one on a pond's bank. As tall as the laser has it.
+for (const [e, n] of PHOTO.trees || []) {
+    const [x, z] = toGame(n, e);
+    const near = tops.filter((t) => Math.hypot(E0 + (t[0] + 0.5) * CHM_CELL - e, N0 + (t[1] + 0.5) * CHM_CELL - n) < 5)[0];
+    if (!near) console.log(`photo.trees: the laser has no tree within 5 m of ${e}, ${n}`);
+    trees.push([r2(x), r2(z), r2((near ? near[2] : 7) / LONG_M), 2]);
+}
 for (const [cx, cy, v, far] of tops) {
     if (trees.length >= MAX_TREES) break;
     const [x, z] = toGame(N0 + (cy + 0.5) * CHM_CELL, E0 + (cx + 0.5) * CHM_CELL);
