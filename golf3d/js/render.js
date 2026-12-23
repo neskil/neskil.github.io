@@ -228,7 +228,7 @@
         buildParticles();
         buildCelebration();
         if (G3.sandfx) G3.sandfx.build(R.scene);
-        if (G3.groundfx) G3.groundfx.build(R.scene);
+        if (G3.groundfx) G3.groundfx.build(R.scene, R);
         if (G3.bag) G3.bag.build(R.scene);
 
         R.ready = true;
@@ -2712,7 +2712,8 @@
                 envMap: { value: envRT ? envRT.texture : null },
                 envMix: { value: 0 },
                 envAt: { value: R.waterEnvAt || (R.waterEnvAt = new THREE.Vector4(0, 0, 0, 45)) },
-                cupHole: R.cupHole
+                cupHole: R.cupHole,
+                ripN: R.ripN, ripA: R.ripA, ripB: R.ripB
             },
             vertexShader: SH.WATER_VS,
             fragmentShader: SH.WATER_FS,
@@ -8542,7 +8543,8 @@
        (groundfx.js), and a big entry flinches the camera. */
     function splashAt(x, y, z) {
         if (!G3.groundfx || !R.holeGroup) { burst(x, y, z, 0x9fd8ff, 26, 2.6); return; }
-        var h = G3.groundfx.splash(x, y, z);
+        // A live world draws its own water, which knows nothing of our waves.
+        var h = G3.groundfx.splash(x, y, z, R.waterMats.length > 0 && !R.place ? R.hole : null);
         if (h > 0.5) R.cam.kick = Math.max(R.cam.kick, (h - 0.5) * 0.45);
     }
     // Lava's: a spit of embers, higher and hotter than a splash, and smoke.

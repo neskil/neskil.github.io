@@ -598,6 +598,17 @@ the camera every few seconds (`GLANCE`, bag.js).
   and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
   Left waiting 13 seconds they find something to do.
+- **They lie down to read a putt** (`ACTS.read`, golfer.js; `ACT.READ`, bag.js).
+  The owner: "a friend who lies down to watch the incline of the green like a
+  push up stance ... perhaps idle animation?" After 5 s with no press on a putt
+  from 2 to 25 m: two steps back, hands to the turf, feet out behind, flat on
+  the hands and one toe with the other leg out to the side, the head on one side
+  and then the other, and up again. Once a putt at most and not every putt:
+  `readChance` goes by the length and the fall of the green. They lie **beside**
+  the line (`READ`), so the ball, the line and the cup are clear at any camera
+  height. A press or key ends it in a fifth of a second (`address.still`, from
+  `hintPoke`), a swing sooner. The flag help waits until they are up, and they
+  wait for the tutorial and the flag help (`AD.may`).
 - **They come to the ball** (`arriving`, bag.js; `ACT.HERE`): "some
   cool subtle warp mechanics for the dude instead of him just popping up? Quick
   animation with some variance". Up out of the turf club first, out of the sky,
@@ -8189,7 +8200,12 @@ on.
 is one closed layer of fine nap (`textures.cutSheet`), not a stack of blades.
 At life size the blade sheet drew 7 cm leaves, and their loose pale tips made a
 rough rim that stood the green up like a slab (the owner, 2026-12-23: "this
-doesn't feel like a green?", "greens are heighten?"). The layer lies 16 mm over
+doesn't feel like a green?", "greens are heighten?"). That nap is finer than a
+phone's pixel from a putter's height, so on its own it averages out to flat
+paint (the owner, the same day: "the green has no texture now?"). The shader
+lays the sheet twice more, at 1.8 and 6 times the size, with soft drifts and
+half-metre mower passes. Judge it at phone size with the slope grid on: any
+stronger and the grid's lines sink into it. The layer lies 16 mm over
 its bed, so it needs its `polygonOffset`: without it the pale bed came through
 in specks from the air. Real fairway stripes are soft and low in contrast, and
 the fairway takes the rough's dry and lush drifts, so it does not read as
@@ -8921,8 +8937,7 @@ sweeps whole crests across the pond in a fraction of a second.
 
 `SIZES.water` in config.js sets the rate for a lane (0.7), a drawn long hole
 (0.4) and a real lake (0.26). Real ponds and creeks use `pond` (0.09).
-Rain divides that rate back out. Splash rings have their own timing in
-`groundfx.ring`. On `CALM` water, short ripples break up reflected trees in
+Rain divides that rate back out. On `CALM` water, short ripples break up reflected trees in
 patches and taper off near the bank. Leave out sea foam and backlit crests.
 Keep the dark `CRISP` edge that hides overlaps between pieces of a creek.
 
@@ -8931,6 +8946,22 @@ Photo references from [Berkeley BSDS500](https://github.com/BIDS/BSDS500)
 [trees along a sheltered bank](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/140055.jpg),
 [small waves against reeds](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/43083.jpg)
 and [broken reflections in open water](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/test/78098.jpg).
+
+**A ball going in** sends out real waves (the owner, 2026-12-23: "the ripples
+could be better and be actual physics"). They tilt the surface in `WATER_FS`,
+so the reflections and the sun bend with them; the flat white rings they
+replaced lay on top of a mirror that never moved. No simulation and no extra
+pass: deep water sorts a splash by wavelength, so the wave number at distance
+`r` after time `t` is `g t² / 4r²`, and a splash costs one sine a pixel
+(`groundfx.js` → "the waves"). `ripN` is 0 with nothing going on, and the loop
+ends at once. Gravity is the earth's on a real course. A harder entry makes
+longer, faster waves, the falling column sends a second train, and each of the
+two nearest banks throws one back, as the wave of a mirrored splash behind it.
+Eight at most; a drop or an echo never displaces a ball's own. Where a live
+world draws its own water (`R.place`) the old rings are still used. The crown
+and the jet that stand up out of it are one thin film shader (`FILM_VERT`,
+`FILM_FRAG`): clear in the middle, white at the edge, lip and streaks, torn as
+it falls. They were flat white and read as cut paper.
 
 ### Light
 
@@ -9823,6 +9854,8 @@ compiling on the frame something happened. Five changes:
   short soft shade there (`close`). An evening sun over a real course stands
   about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
+  The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
+  the owner: "The flag has no shadow?"), within 48 units of the camera.
 - **Stones are worn round, not faceted** (the owner, of the plants and rocks
   by the trees: "They are ugly", and pictures of Mariestad's pond). Every
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six
