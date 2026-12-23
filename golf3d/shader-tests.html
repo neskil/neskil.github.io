@@ -800,6 +800,29 @@
                     assert('and it advances the water clock',
                         R.state.waterMats[0].uniforms.time.value > before);
                 }
+                /* The waves of a splash (groundfx.js → "the waves"). */
+                if (G3.groundfx && G3.groundfx.state.ready) {
+                    var wx = R.state, FXS = G3.groundfx, tw = found.hole.tee, near = null, i;
+                    R.splashAt(tw.x, tw.y || 0, tw.z);
+                    for (i = 0; i < 30; i++) FXS.step(1 / 30, null);
+                    near = wx.ripA.value[0].w;
+                    assert('a splash moves the water itself, with no ring laid on it',
+                        wx.ripN.value > 0 && near > 0 && !FXS.state.rings.some(function (r) { return r.live; }));
+                    assert('…every water material shares those waves',
+                        wx.waterMats.every(function (m) { return m.uniforms.ripN === wx.ripN && m.uniforms.ripA === wx.ripA; }));
+                    for (i = 0; i < 30; i++) FXS.step(1 / 30, null);
+                    assert('…they spread, and are weaker for it', wx.ripA.value[0].w > near && wx.ripB.value[0].x < 0.6);
+                    for (i = 0; i < 12; i++) R.splashAt(tw.x, tw.y || 0, tw.z);
+                    FXS.step(1 / 30, null);
+                    assert('…no more than eight at once', wx.ripN.value <= 8);
+                    for (i = 0; i < 360; i++) FXS.step(1 / 30, null);
+                    assert('…and the water is still again afterwards', wx.ripN.value === 0);
+                    var pond = { pads: [], walls: [], water: [{ x: 0, z: 0, w: 4, d: 20, y: 0 }] };
+                    var bk = FXS.banks(pond, 1, 0, 10, 9);
+                    assert('…and the near banks throw them back',
+                        bk.length === 2 && Math.abs(bk[0].r - 1) < 0.4 && Math.cos(bk[0].an) < -0.9 && Math.cos(bk[1].an) > 0.9,
+                        JSON.stringify(bk));
+                }
                 var frameErrs = drainErrors();
                 assert('and it logs nothing', frameErrs.length === 0,
                     frameErrs.join(' | ').slice(0, 400));
@@ -3147,6 +3170,15 @@
                     var md = Math.hypot(manP.getX(mp) - manAt.x, manP.getZ(mp) - manAt.z);
                     if (md < nearFoot) { nearFoot = md; offFoot = manP.getY(mp) - manAt.y; }
                 }
+                var pinPx = new Uint8Array(512 * 512 * 4), pinLit = 0, camWas = R.state.camera.position.clone(), pinRt;
+                R.state.camera.position.copy(R.state.pin.position).add(new THREE.Vector3(2, 1, 2));
+                G3.draw.stepFigure(0.016, wFig, false);
+                R.state.camera.position.copy(camWas);
+                pinRt = FG.pin.userData.rt;
+                if (pinRt) renderer.readRenderTargetPixels(pinRt, 0, 0, 512, 512, pinPx);
+                for (var pp = 0; pp < pinPx.length; pp += 4) if (pinPx[pp] > 128) pinLit++;
+                assert('the flag lays a shade from the cup, even hanging still or seen edge on',
+                    FG.pin.visible && pinLit > 300 && pinLit < 30000, 'shown ' + FG.pin.visible + ' texels ' + pinLit);
                 assert('…on the turf they stand on, so it starts at the shoes and under the ball', Math.abs(offFoot) < 0.012, offFoot.toFixed(4));
                 /* "The trees got no shadow on sveg?" A stem is a texel of the
                    sun's map, so each lays a strip of its own from its foot. */

@@ -27,6 +27,10 @@
         bladeZone: { value: new THREE.Vector4(0, 0, 0, 0) }, // Home Turf 3D grass blade patch (cx, cz, innerR, outerR)
         bladeShow: { value: 0 },   // how much of that patch is standing, 0..1 (updateGrassBlades)
         cupHole: { value: new THREE.Vector4(0, 0, 0, 0) },   // the cup's mouth, kept open in the turf and the ground (openCup)
+        // Splash waves on the water, filled in by groundfx.js, read by every water shader.
+        ripN: { value: 0 },
+        ripA: { value: (function () { var a = [], i; for (i = 0; i < 8; i++) a.push(new THREE.Vector4()); return a; })() },
+        ripB: { value: (function () { var a = [], i; for (i = 0; i < 8; i++) a.push(new THREE.Vector4()); return a; })() },
         // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
         canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
         canopyBox: { value: new THREE.Vector4(0, 0, 0, 0) },

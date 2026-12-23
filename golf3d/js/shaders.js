@@ -272,6 +272,11 @@
         // raised green reaches into the shaft of a cup cut deeper than the
         // deck it stands on, and showed as a puddle at the bottom of the hole.
         'uniform vec4 cupHole;',
+        /* The waves of the last few splashes (groundfx.js → "the waves").
+           ripA: x, z, peak wave number k0, reach²; ripB: slope now, how far
+           the short waves have died, water level, how far off it counts. */
+        'uniform int ripN;',
+        'uniform vec4 ripA[8], ripB[8];',
         'varying vec3 vWorld;',
         '#ifdef SHORE',
         'varying vec4 vShore;',
@@ -485,6 +490,25 @@
         '  }',
         '#endif',
 
+        /* A ball went in. Deep water sorts a splash by wavelength: at a
+           distance r after a time t the wave there has the number
+           k = g t² / 4r², the long ones ahead and the short ones behind. So
+           the whole train comes from one sine per splash, and since it only
+           tilts the surface, reflections, sun and depth all bend with it.
+           Skipped outright when nothing has gone in. */
+        '  vec2 rg = vec2(0.0);',
+        '  for (int i = 0; i < 8; i++) {',
+        '    if (i >= ripN) break;',
+        '    vec4 ra = ripA[i], rb = ripB[i];',
+        '    vec2 rd = p - ra.xy;',
+        '    float r2 = max(dot(rd, rd), 1e-6), kx = ra.w / r2;',
+        '    if (kx > 0.04 && kx < 7.0 && abs(vWorld.y - rb.z) < rb.w) {',
+        '      float k = ra.z * kx, rr = sqrt(r2), env = kx * exp(1.0 - kx) * smoothstep(0.04, 0.4, kx);',
+        '      rg += rd / rr * (sin(k * rr) * rb.x * env * exp(-rb.y * kx * kx) * clamp(6.2831 / (k * fp * 5.0) - 0.4, 0.0, 1.0));',
+        '    }',
+        '  }',
+        '  g += rg;',
+
         /* Three layers, each on a grid the others are not aligned to: the
            second is turned by about 37 degrees, the third by about 68 the
            other way, so no two lattices ever agree on where a row is. */
@@ -598,6 +622,10 @@
         '  float back = pow(max(dot(v, -normalize(vec3(sunDir.x, -sunDir.y * 0.35, sunDir.z))), 0.0), 3.0);',
         '  col += mix(shallow, sunColour, 0.4) * smoothstep(0.10, 0.95, hn) * back * 0.48 * gloss;',
         '#endif',
+
+        // Under an even sky a tilt alone hardly shows, so the splash waves get a
+        // little more of water's own light side and dark side.
+        '  col *= 1.0 + clamp(dot(rg, v.xz) * 0.8, -0.35, 0.5);',
 
         // Sun glint. Two exponents: a broad sheen and the hard sparkle on the
         // crests, which is the part that makes it move.
@@ -1158,7 +1186,7 @@
         // needles: darker, and browner in drifts.
         '    if (turfBiome < 0.5 && canopyBox.z > 0.0) {',
         '      float duffK = smoothstep(0.35, 0.75, texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r) * wild;',
-        '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.80, 0.62, 0.45), rDry), duffK);',
+        '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.72, 0.62, 0.50), rDry), duffK);',
         '    }',
         '  }',
         '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',
@@ -1197,6 +1225,23 @@
         // A real course's green is one closed mat, whatever the distance.
         '#ifdef CLOSE_CUT',
         '  diffuseColor.a = 1.0;',
+        // The nap alone is finer than a phone's pixel from a putter's height,
+        // and averaged out to flat paint (the owner, 2026-12-23: "the green
+        // has no texture now?"). The same sheet again, turned and 1.8 and 6
+        // times the size: a 2 cm grain for the ball's surroundings and a soft
+        // mottle for the far half of the green. Their mipmaps fade them, so
+        // neither can shimmer.
+        '  float napA = dot(texture2D(map, mat2(0.80, 0.60, -0.60, 0.80) * vTurf.xz * 3.7).rgb, CUT_LUMA) - 1.0;',
+        '  float napB = dot(texture2D(map, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 1.15).rgb, CUT_LUMA) - 1.0;',
+        '  diffuseColor.rgb *= 1.0 + napA * 1.5 + napB * 0.75;',
+        // Drifts of drier and lusher turf, one to three metres across.
+        '  float sward = turfNoise(vTurf.xz * 2.1 + 7.7) * 0.6 + turfNoise(vTurf.xz * 6.3 + 1.9) * 0.4;',
+        '  diffuseColor.rgb *= mix(vec3(0.955, 0.975, 0.95), vec3(1.045, 1.025, 1.02), smoothstep(0.25, 0.75, sward));',
+        '#ifndef TEE_GRASS',
+        // The green mower's passes, half a metre wide, barely there.
+        '  float pass = sin(dot(vTurf.xz, vec2(0.819, 0.574)) * 31.4);',
+        '  diffuseColor.rgb *= 1.0 + 0.036 * smoothstep(-0.5, 0.5, pass) * (1.0 - smoothstep(0.02, 0.06, px)) - 0.018;',
+        '#endif',
         '#endif',
         '#ifdef REAL_FLOOR',
         '  if (shellF < 0.05) diffuseColor.a = 1.0;',

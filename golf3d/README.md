@@ -8200,7 +8200,12 @@ on.
 is one closed layer of fine nap (`textures.cutSheet`), not a stack of blades.
 At life size the blade sheet drew 7 cm leaves, and their loose pale tips made a
 rough rim that stood the green up like a slab (the owner, 2026-12-23: "this
-doesn't feel like a green?", "greens are heighten?"). The layer lies 16 mm over
+doesn't feel like a green?", "greens are heighten?"). That nap is finer than a
+phone's pixel from a putter's height, so on its own it averages out to flat
+paint (the owner, the same day: "the green has no texture now?"). The shader
+lays the sheet twice more, at 1.8 and 6 times the size, with soft drifts and
+half-metre mower passes. Judge it at phone size with the slope grid on: any
+stronger and the grid's lines sink into it. The layer lies 16 mm over
 its bed, so it needs its `polygonOffset`: without it the pale bed came through
 in specks from the air. Real fairway stripes are soft and low in contrast, and
 the fairway takes the rough's dry and lush drifts, so it does not read as
@@ -8932,8 +8937,7 @@ sweeps whole crests across the pond in a fraction of a second.
 
 `SIZES.water` in config.js sets the rate for a lane (0.7), a drawn long hole
 (0.4) and a real lake (0.26). Real ponds and creeks use `pond` (0.09).
-Rain divides that rate back out. Splash rings have their own timing in
-`groundfx.ring`. On `CALM` water, short ripples break up reflected trees in
+Rain divides that rate back out. On `CALM` water, short ripples break up reflected trees in
 patches and taper off near the bank. Leave out sea foam and backlit crests.
 Keep the dark `CRISP` edge that hides overlaps between pieces of a creek.
 
@@ -8942,6 +8946,19 @@ Photo references from [Berkeley BSDS500](https://github.com/BIDS/BSDS500)
 [trees along a sheltered bank](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/140055.jpg),
 [small waves against reeds](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/43083.jpg)
 and [broken reflections in open water](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/test/78098.jpg).
+
+**A ball going in** sends out real waves (the owner, 2026-12-23: "the ripples
+could be better and be actual physics"). They tilt the surface in `WATER_FS`,
+so the reflections and the sun bend with them; the flat white rings they
+replaced lay on top of a mirror that never moved. No simulation and no extra
+pass: deep water sorts a splash by wavelength, so the wave number at distance
+`r` after time `t` is `g t² / 4r²`, and a splash costs one sine a pixel
+(`groundfx.js` → "the waves"). `ripN` is 0 with nothing going on, and the loop
+ends at once. Gravity is the earth's on a real course. A harder entry makes
+longer, faster waves, the falling column sends a second train, and each of the
+two nearest banks throws one back, as the wave of a mirrored splash behind it.
+Eight at most; a drop or an echo never displaces a ball's own. Where a live
+world draws its own water (`R.place`) the old rings are still used.
 
 ### Light
 
@@ -9834,6 +9851,8 @@ compiling on the frame something happened. Five changes:
   short soft shade there (`close`). An evening sun over a real course stands
   about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
+  The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
+  the owner: "The flag has no shadow?"), within 48 units of the camera.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the
