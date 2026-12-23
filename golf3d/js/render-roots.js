@@ -265,10 +265,16 @@
             }
             if (!bad) break;
         }
-        // Nothing to lay it on (the edge of a green, a bank, a road): the foot alone, on the level.
+        // Nothing to lay it on (the edge of a green, a bank, a road): the foot alone, down to what is there.
         L.wide = tries < 4 && (kind === 'rough' || kind === 'fairway') ? wide : 0;
-        if (tries === 4) for (k = 0; k < SPOKES; k++) L.a[k] = L.b[k] = top.y;
-        if (!L.wide) L.wide0 = 0.3;
+        if (!L.wide) {
+            L.wide0 = Math.max(0.1, s.r * 2.4);
+            for (k = 0; k < SPOKES * 2; k++) {
+                var ak = k / SPOKES * 6.283, rk = L.wide0 * (k < SPOKES ? 0.5 : 1);
+                var g = P.surfaceUnder(hole, t.x + Math.cos(ak) * rk, t.z + Math.sin(ak) * rk, top.y + 0.3);
+                (k < SPOKES ? L.a : L.b)[k % SPOKES] = Math.max(top.y - 0.35, g ? g.y : top.y);
+            }
+        }
         L.up = (DW.grassStyle.height[kind] || 0.01) + 0.004;     // the tips of the grass
         return L;
     }
@@ -317,7 +323,7 @@
                 var q = k % n, an = turns[q] + L.yaw, rad = s.r * 1.035 + r * reach[q] * out;
                 var px = s.x + Math.cos(an) * rad, pz = s.z + Math.sin(an) * rad, base = L.y;
                 if (f > 0) base += (groundAt(L, rad, an) + mound(L, rad) - L.y) * f;
-                if (row === ys.length - 1) base -= 0.012;
+                if (row === ys.length - 1) base -= 0.03;
                 // The slope of the flare and the turn of the roots, near enough.
                 var side = (reach[(q + 1) % n] - reach[(q + n - 1) % n]) * out * 0.8, ny = 1.6 * reach[q] * Math.pow(f, 1.3);
                 var nx = Math.cos(an) + Math.sin(an) * side, nz = Math.sin(an) - Math.cos(an) * side, l = Math.hypot(nx, ny, nz);
