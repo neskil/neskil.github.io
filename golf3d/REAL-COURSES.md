@@ -1104,7 +1104,11 @@ The survey combined Golf Pad, Caddee, and waterways and power lines from
 
 Tees, greens, mown outlines, bunkers, streams and ponds are traced in
 `tools/traces/tyreso.json` off Lantmäteriet's 2025-05-31 aerial (tees 7, 11
-and 13 off the 2021 and 2023 flights). The owner found the fairways, rough and
+and 13 off the 2021 and 2023 flights). Fairway 1 is off the 2019-07-20 flight:
+in 2025 the club had a building site beside holes 1 and 2, and only the last
+65 m of a 180 m fairway was mown. The other fairways are the same in both.
+Look at an older summer flight (`mosaic.py --year`) before tracing a club that
+is being rebuilt. The owner found the fairways, rough and
 greens off; the older positions sat 5–20 m out and the fairways were straight
 bands of one width. To change the ground, edit the trace, then run:
 
@@ -1124,7 +1128,8 @@ interpolation when a future bake preserves those samples.
 The greens and bunkers have their real outlines (v1.488.0), read off the same
 photo as `greenRings` and `bunkerRings` in the trace. After changing those,
 `node golf3d/tools/bake-tyreso.mjs --shapes` writes only the shapes and needs
-no laser. Sand is easy to pick out by colour (red above green); where a tree's
+no laser. A full bake drops the `raw.horizon` line and redraws a few trees:
+copy only the fields you meant to change into the file that is there. Sand is easy to pick out by colour (red above green); where a tree's
 shadow lies over it, draw by hand. An outline must be seen whole from its
 middle point, so a bent bunker's middle is the point inside it that sees the
 most, and the horseshoe on 9 is two rings. The turf mesh is refined round
