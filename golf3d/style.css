@@ -8264,6 +8264,8 @@ body.compact-ui .inspect-hud { top: 60px; }
 #trip-place, #trip-status { font-weight: 600; letter-spacing: .05em; font-size: .85rem; color: var(--ink-dim); }
 #trip-title { font-size: clamp(1.5rem, 5vmin, 2.4rem); margin: .2em 0 .35em; }
 #trip-status { color: var(--gold); }
+/* A club that is live before it is finished says so (game.js → realWip). */
+#trip-wip, .ld-wip { max-width: 22rem; margin: 1rem auto 0; padding: 0 1rem; font-size: .85rem; line-height: 1.45; text-align: center; color: var(--ink-dim); }
 @keyframes trip-rise { from { transform: translateY(10%); opacity: 0; } }
 @keyframes trip-pop {
     0% { transform: scale(0); animation-timing-function: ease-out; }
@@ -8433,6 +8435,7 @@ button.rm-club-head { width: 100%; padding: 0; font: inherit; text-align: left; 
 button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 3px; border-radius: 3px; }
 /* A club's own page. */
 .rm-about { margin: 0; line-height: 1.5; }
+.rm-wip { margin: 0; padding: 0.55rem 0.7rem; border-left: 3px solid var(--gold); background: var(--bg-1); font-size: 0.85rem; line-height: 1.45; }
 .rm-site { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
 .rm-blurb { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-dim); }
 .rm-play-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.6rem; }
