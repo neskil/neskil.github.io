@@ -1267,7 +1267,7 @@ which. What the photo settled, and what it did not:
   with their gaps, and drawn by `drystone` in `scenery.js` as one lumpy strip
   with stones piled over it near play. They are scenery: a ball rolls through.
 - The pale tall grass between the mown strips is `traces/sonnertorp-land.json`,
-  from `trace-kit/sonnertorp/make-land.py` (by colour).
+  from `trace-kit/straw.py` (by colour).
 - The clubhouse is drawn after stills of the club's own hole films (YouTube
   TpGRv5yOQOo; 2 to 9 have one each, and they number an older layout). Those
   show a power line on wooden poles over 6; the 2026 photo has neither poles
@@ -1386,7 +1386,17 @@ all of it. Laser 25a011 (2025-03-22), photo 2026-04-23.
   OSM's lines for 1, 2 and 18 started 40, 80 and 50 m too far on.
 - OSM has 2's fairway as a tee. That and two bunkers are traced
   (`trace-kit/bastad`).
-- Not in: the mill by 12's green, the road over 1, 2 and 3, the stone walls.
+- OSM has no water here. The pond on 5, the one by 8's tee and the small one
+  on 8 are traced too, and drawn with `cutBanks`.
+- The black post mill by 1's tee is `S.mill`, its size and place off the photo
+  and the rest after films shot there. The laser takes it for a tall tree:
+  `photo.noTree` ([E, N, metres]) in the recipe keeps one from being planted.
+- The farm round the clubhouse, the car park and the paved road through the
+  course are `EXTRAS` and `TRACED` in `bake-scenery.mjs`, the walls `DRYSTONE`.
+  White walls under orange tiles are a pick for all the farm.
+- The tall grass is `trace-kit/straw.py bastad`. This rough is greener than
+  Sönnertorp's, so the script has a rule for each club; a new club needs its
+  own outline and rule. Look at its `look=` sheet.
 
 ## Falsterbo GK (quality 2)
 
