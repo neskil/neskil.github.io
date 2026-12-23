@@ -9892,6 +9892,8 @@ compiling on the frame something happened. Five changes:
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
   The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
   the owner: "The flag has no shadow?"), within 48 units of the camera.
+  The ball's has no edge at all, and a round dark right under it that stays in
+  the shade (`uTouch`; the owner: "a bit more fuzzy, like the SSAO stuff").
 - **Stones are worn round, not faceted** (the owner, of the plants and rocks
   by the trees: "They are ugly", and pictures of Mariestad's pond). Every
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six

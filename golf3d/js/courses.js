@@ -12674,7 +12674,8 @@
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
         mariestad: [0.42, 0.34]
     };
-    // `kinds`: the bake has each tree's own, off a leafless photo (trace-kit/mariestad/tree-kinds.py).
+    // `kinds`: the bake has each tree's own, off a leafless photo (tools/trace-kit/kinds.py).
+    // The shares above are for a club without.
     function clubTree(id, t, kinds) {
         var mix = CLUB_TREES[id];
         if (!mix || kinds) return t[3];
