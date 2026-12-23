@@ -2944,7 +2944,8 @@ body.demo .stage .fly-hint { display: none; }
 
 .fs-prompt button { font: inherit; cursor: pointer; }
 
-#fs-prompt-go {
+#fs-prompt-go,
+#update-go {
     background: var(--accent);
     color: #16180f;
     border: 0;
@@ -2954,7 +2955,8 @@ body.demo .stage .fly-hint { display: none; }
     white-space: nowrap;
 }
 
-#fs-prompt-dismiss {
+#fs-prompt-dismiss,
+#update-later {
     background: transparent;
     border: 0;
     color: var(--ink-dim);
@@ -2965,7 +2967,36 @@ body.demo .stage .fly-hint { display: none; }
     line-height: 1;
 }
 
-#fs-prompt-dismiss:hover { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
+/* A newer build is live (game.js → syncUpdate): the fullscreen offer's plate
+   in its place on the course, a row of its own in the menu. */
+/* The stage's line height is 0, which an icon props up on the fullscreen button. */
+.update-note { z-index: 6; line-height: 1.2; }
+.update-note button { min-height: 36px; }
+#update-later { width: 36px; }
+.stage:has(.update-note.show) #fs-prompt { display: none; }
+.menu-update {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    margin: 0.6rem 0 0.75rem;
+    padding: 0.4rem 0.5rem 0.4rem 0.9rem;
+    background: var(--ov-bg-open);
+    border: 1px solid var(--gold);
+    border-radius: 6px;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    cursor: pointer;
+}
+.menu-update[hidden] { display: none; }
+.menu-update b { background: var(--accent); color: #16180f; border-radius: 6px; padding: 0.35rem 0.8rem; }
+
+#fs-prompt-dismiss:hover,
+#update-later:hover { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
 
 @media (max-width: 560px) {
     .fs-prompt span { display: none; }

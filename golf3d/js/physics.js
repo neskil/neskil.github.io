@@ -4336,6 +4336,7 @@
     G3.physics = {
         isPost: isPost,
         isTrunk: isTrunk,
+        foliage: foliage,
         TRUNK: TRUNK,
         inSweep: inSweep,
         inOrbit: inOrbit,

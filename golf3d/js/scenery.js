@@ -547,20 +547,6 @@
         });
         return stoneShapes[fine ? 1 : 0];
     }
-    // The same stones as geometry of their own, foot shaded, for life.js's batches.
-    S.stoneGeos = function () {
-        return shapes(true).map(function (shape) {
-            var p = [], n = [], c = [], g = new THREE.BufferGeometry();
-            shape.forEach(function (q) {
-                var k = 0.5 + 0.5 * Math.max(0, Math.min(1, (q[1] + 0.15) / 0.55));
-                p.push(q[0], q[1], q[2]); n.push(q[3], q[4], q[5]); c.push(k, k, k);
-            });
-            g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-            g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-            g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-            return g;
-        });
-    };
     function stone(t, x, y, z, r, tall, rnd, moss, big, tint) {
         if (!stone.base) { stone.base = new THREE.Color(); stone.moss = new THREE.Color(MOSS); }
         var shape = shapes(big)[Math.floor(rnd() * STONES)], yaw = rnd() * 6.283, s = Math.sin(yaw), c = Math.cos(yaw);
@@ -1217,6 +1203,14 @@
             stone(t, x, q.y + r * 0.1, z, r, 0.62, rnd, rnd() < 0.3, r > most * 0.6, tint);
         }
         t.mesh(group, 'shore-stones', true, false, stoneSkin());
+    };
+
+    // Boulders of [{ x, y, z, r, tall, moss }] in one mesh (render-forest.js).
+    S.boulders = function (group, name, list) {
+        _c = _c || new THREE.Color();
+        var t = new Tris(), rnd = seeded(71);
+        list.forEach(function (q) { stone(t, q.x, q.y, q.z, q.r, q.tall, rnd, q.moss, true); });
+        return t.mesh(group, name, true, false, stoneSkin());
     };
 
     S.build = function (group, hole, theme) {

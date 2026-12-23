@@ -70,9 +70,8 @@ views at the same zoom. Record heights separately from plan distances.
   stem under a light crown. `tree(x, z, { pine: true })` (and `forest(..., { pine: true })`)
   is a tall, bare-lower-trunk Scots pine (dark lower bark, warm reddish-orange upper
   bark, high airy crown) so neighbouring fairways show through the trunks.
-  `tallhed` dressing (`life.js`) scatters bilberry scrub, purple heather
-  and mossy granite stones on the rough under pines. Lichen is only paint in the turf:
-  as a shape it read as a white slab (the owner: "What are those? They are ugly").
+  `theme.tallhed` gives the wood its floor (`render-forest.js`; README, "A pine
+  wood has a floor") and the `tallhed` dressing (`life.js`) a low bush by each pine.
   `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
   (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with two short nets protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
   yellow-and-black checkered pin flag.

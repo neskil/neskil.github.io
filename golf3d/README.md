@@ -1786,7 +1786,7 @@ being the three machine courses now first on the adventure shelf.
 | Dunmore Heath | long | `heath` | The long game again, shaped rather than furnished: crests, hollows, a punchbowl, a whorl, one dry ravine and a hillside you climb — and moorland water, a burn, a tarn and a pond. |
 | Redstone Canyon | long | `canyon` | Ground that is missing, six ways, and since v1.130.0 really missing: every piece of the course stands on its own banded walls out of a canyon floor that is out of play. A wall across the drive, a ledge along the rim, a rim seven up over a mesa, a pinnacle tee, benches to climb, and a temple to go round. |
 | Hoodoo Bend | long | `hoodoo` | [Trick shots](#hoodoo-bend). Six holes among rock spires nothing flies, each built round one shot that is not a straight one: a fade, a draw, backspin, a bank off a slab, one bend each way, and a drive round either side of a tower. |
-| Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. |
+| Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. **Sculpted greens (v1.510.0):** Landfall is a turtleback, The Shelf has a swale across the middle, The Atoll a hump with the pin behind it, Two Ways Home an amphitheatre bank, The Cape a false front and Round the Point a saddle. The greens are a third to a half bigger, and four landings have a dune where the drive finishes. The human bot went from 20.1 to 21.2 against par 24. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
 | Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
@@ -3399,11 +3399,13 @@ green behind a pool, an island and a point between sand and water.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. | Since v1.397.0 the tee is seven units further back and a leaning crest crosses the landing short of the pots: a drive that comes down on its face stops there, blind (bot with hands 2.88 → 3.1).
-| 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
+| 2 | The Punchbowl | 4 | A burn slants across the landing, off a low dune of a tee: a short carry down the left, ten units more down the right where the pin is, or a 5 iron short of it. The green is in a ring of humps, split by a ridge. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
 | 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. | Since v1.395.0 a swale a unit deep lies diagonally across the hole where the drive finishes (further to run down the left): a full drive runs into it and leaves a blind pitch, a 3 wood stays on the lip (bot with hands 2.75 → 2.92).
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | Two islands in one burn, the pin on the little one, off a dune thirty-four units back (v1.472.0): fly it all the way, or land on the big one and pitch across the neck. Bot with hands 1.88 → 2.38. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
+
+**Sculpted greens (v1.507.0, PLAN.md §0).** The Whins has a false front under a plateau, The Punchbowl two hollows with a slanted ridge between them, The Sandhill a swale across its waist, Burnside a turtleback, The Ait a saddle between two knobs, and Elbow Point two tiers with the pin on the far one. The human bot went from 18.9 to 20.9 against par 23.
 
 The punchbowl comes second because it is the one hole out here that *helps* —
 the banks feed a poor shot back to the pin — and the island comes fifth because
@@ -3614,6 +3616,8 @@ and a half to two.
 | 5 | Switchback | 5 | Up four benches of a cliff band, east, west and east again, each a unit and four tenths over the last and a slot clear of it. Every shot is a full one; a ball that comes back off a face goes down the slot. |
 | 6 | Redstone | 5 | Up the east of a temple fourteen units high, round its north shoulder, then over the canyon to a green on a mesa two units over the shelf you play from and seven over the floor. |
 
+**Sculpted greens (v1.509.0, PLAN.md §0).** First Cut has a dry wash across it, The Rim a turtleback out on the point, Stone Bridge a saddle, Long Way Round a sunken pocket at the front, Switchback a ridge up the middle and Redstone a small top tier. Every contour dies out inside the mesa's rim (`tourGreen`'s `host`). The human bot went from 22.2 to 23.1 against par 25.
+
 Three rules came out of building it:
 
 - **No tall wall stands on ground a ball can lie on.** The foot of every face
@@ -3706,6 +3710,8 @@ What is new to draw:
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
+**Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a hump with the pin behind it, Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
+
 **A snowfield was considered and left out.** On this bag a snow surface would
 play exactly as sand does — it holds what lands on it and takes distance off
 the next shot — so it would be a colour rather than a decision, and a new
@@ -3734,11 +3740,13 @@ theme keeps the summer greens.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | Kindling | 4 | The fairway splits round a spinney of oaks: the narrow left one by the pond is the straight line to a green set left, the wide right one leaves a carry over sand. | Since v1.398.0 a knoll stands in the joined fairway where the drive finishes, so a full one ends on its shoulder (bot with hands 2.94 → 3.06).
-| 2 | The Avenue | 5 | A hundred units down a corridor of beeches, drifting left and back. A burn crosses where a drive and a full second finish: lay up short of it or carry it. Two bunkers either side of a raised green. | Since v1.395.0 a hogback runs down the landing (pick a side) and the green sits in an amphitheatre bank round its back (bot with hands 4.25 → 4.17: the drive is steered, not harder).
+| 2 | The Avenue | 5 | A hundred units down a corridor of beeches, drifting left and back. A burn winds across on the slant between the drive and the second: how much of it you carry depends on the side you play to. A bunker short right of the green. | Since v1.395.0 a hogback runs down the landing (pick a side) and the green sits in an amphitheatre bank round its back (bot with hands 4.25 → 4.17: the drive is steered, not harder).
 | 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
 | 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
 | 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. | Since v1.397.0 the green lies in a dell, a flat floor most of a unit down with banks round it (the bot's card did not move: the banks feed approaches in — a look and a feel, not a difficulty).
 | 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then two pitches back up — a shelf between two bunkers and a bank — to a green on the hilltop. |
+
+**Sculpted greens (v1.512.0, PLAN.md §0).** Kindling has a swale on the slant with the pin over it, The Avenue a hump in front of the pin, The Hollow a plateau at the left end, Switchback a ridge with the pin behind the sand, Mill Pond a dome in the bottom of its dell and Ember Hill a false front under a back shelf. The burn on The Avenue winds and the brook on The Hollow bends in under the pin; Switchback's pond is bigger and a knoll stands at each of its crossings. The human bot went from 21.3 to 22.0 against par 26.
 
 How it measures: the perfect bot plays it in 14 against par 26 (its usual
 shape — it holes approaches), and every drive leaves a real second, so it is
@@ -3754,12 +3762,14 @@ Each hole is a shape no other long course had:
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Two Brooks | 4 | A brook where a full drive off the bluff comes down, so the drive stops short of it; a second right across the front of the green, so the approach carries it. |
+| 1 | Two Brooks | 4 | A brook on the slant where a full drive off the bluff comes down: a short carry on the right, on to a knoll, and a long one on the left. A second bends round the front of the green. |
 | 2 | The Terraces | 5 | Four flat shelves a unit and a half apart, joined by banks (`sz: 0.5` rows), the fairway stepping across the hill from one to the next. Everything is played up; a ball on a bank comes back down it. |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13).
 | 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. | Since v1.398.0 a hogback runs down the middle where the second comes down between the lakes (bot with hands 4.06 → 4.13).
 | 6 | The Bowl | 4 | A round green in a ring of nine mounds (`ring`, which ringed The Dell until v1.366.0, at the end of a par four): fly it over the rim and the bowl feeds it in. |
+
+**Sculpted greens (v1.513.0, PLAN.md §0).** Two Brooks has two knobs with the pin in the saddle, The Terraces a fifth terrace of its own, The Peninsula a ridge on the neck's side, The Slide a trough across the back, Twin Lakes a kidney round a front bunker and The Bowl a ridge through a wider bowl. The Terraces has a knoll where the drive finishes. The human bot went from 20.2 to 21.3 against par 25.
 
 The perfect bot plays it in 13 against par 25 and every drive leaves a real
 second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.
@@ -4756,10 +4766,12 @@ climbs like every other one here:
 | --- | --- | --- | --- |
 | 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. |
 | 2 | Gorse Corner | 4 | A real dogleg right off a knoll. Round the corner (three quarters of a drive — a full one runs into the bunker at the top) and an approach down the length of a wide, shallow green; or a full drive over the burn and the gorse on to the strip of fairway inside the corner, which only a full one carries, and an approach across the green's shallow side. The hillside falls away to the left. |
-| 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a long thin green on the summit with a tarn off its left. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
+| 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
-| 5 | Long Ling | 5 | Over a shoulder and down the far side, then a lay-up: a burn seven units wide lies across the hole where a full second runs out, and nothing carries it from the valley floor. A full third over the whorl and a swale to a green with a pond off its left side. |
+| 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**Sculpted greens (v1.508.0, PLAN.md §0).** Bell Heather is two tiers on the slant, Gorse Corner a kidney round a pot bunker, The Beacon an amphitheatre bank shedding to the tarn, The Waste the knoll it had since v1.377.1, Long Ling a turtleback and The Ravine a ridge up the middle. The human bot went from 18.7 to 20.0 against par 24.
 
 Bell Heather's crest and every bunker and green on the course sit inside one
 flat row, so a landform's skirt is not spending a gradient the fairway has
@@ -5485,6 +5497,18 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   turning clubs are hard enough to read without an overlay on top of them.
 - **The reminders below the fold** — the controls and what the course is made
   of — are `<details>` panels. They are worth having and not worth a screenful.
+
+### A newer version
+
+A tab left open plays the build it was opened with. `update.js` reads the head
+of the live `config.js` when the page is come back to and every 15 minutes
+while it is looked at; a higher `G3.VERSION` there is offered as a small
+**New version: update** plate on the course (12 seconds a hole, never while a
+ball rolls or a swing is in hand) and a row in the menu that stays. It never
+reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
+scores, the hole and the quest in sessionStorage, and the boot deals the round
+again from that hole's tee. Rounds dealt afresh each time (showcase, challenge,
+endless) cannot be kept, so there the plate waits for the menu.
 
 ### The view dial
 
@@ -9514,6 +9538,28 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
+- **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If
+  you are close to the hole should it switch to a bit slowed down? If you sink
+  it a TV camera close up. If you miss … see how it bounces around the hole or
+  on the flag", then, 2026-12-23: "The close up only needed if you predict a
+  close call or hole out"). The path flown ahead at the strike also notes the
+  knocks on the cup and the stick (game.js `pathOf`, `touch` and `holed`), and
+  `replay.closeCall` reads it: a ball that drops, touches either or passes
+  within `MISS_M` is one, from any distance and with any club. A tap-in, a
+  ball over the flag and one that ran on `PAST_M` are not. Everything else
+  plays exactly as before.
+  The view is laid over the director's move, which keeps running underneath
+  (render-camera.js `closeUp`): a blend of look, turn, tilt and distance, in
+  behind the ball and then beside the cup, on the side the golfer is not. It
+  is a cut only from further than `CUT_M`. A first version went straight to
+  the seat by the cup, and the ball left the picture for half a second.
+  A hand on the camera or the next windup lets go of it, and the next stroke
+  never waits for it. The slow motion is the ball's clock only
+  (`R.closePace`), never the camera's: it costs 0.6 to 0.9 s a putt, and
+  `MOST_T` caps it for a ball dying on the lip.
+  At this distance the ball's drawn shade has to know the green has a hole in
+  it (render-figure.js `turf`): it folded down into the cup as a black wedge
+  and stayed on the grass once the ball was in.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
   over the knobs above, the driver's `DIST`, `LONG_BALL.SEAT`, `BALL` and
   `CUP` (the cup is cut when the next hole loads), and `CONFIG.SPEED_LENS`, written straight into `G3.CONFIG` so the next shot
@@ -9733,6 +9779,24 @@ the one point in the path that may not move. All of it is pure arithmetic over
 `physics.surfaceTop`, which is why [the logic suite](#tests) can assert that
 every one of the sixty holes is flown *over* rather than through.
 
+**A real course is filmed instead** (the owner, 2026-12-23: "the flyover for
+real courses could also be better"). There the orbit was a map: thirty units up,
+half the property in the picture, and no telling which fairway was yours. A real
+hole is now flown the way a club films it with a drone (`flyover.js → film`,
+numbers in `FLY.FILM`): from low behind the tee, along the line of play, round
+the bend where the hole has an `aim`, and down to the flag, coming a little way
+round the green as it slows. It runs forwards, because the wipe is a cut that
+takes it back to the tee. 6 to 10 seconds by the hole's length, a little more round a sharp bend. The path is a
+pose every tenth of a second, so it reads the ground, trees, houses and power
+lines it really passes. Heights are widened before they are averaged, so
+the smoothing can never dip under a treetop. `tests.html` flies every real hole
+for that, and for a picture that never turns faster than 35°/s.
+
+Its shadows (`render.js → followSun`): the sun's map lies a fixed way ahead of
+the camera while it films, `FILM.SPAN` either side (`filmSun`), and is moved
+in one go at both ends. It used to go with the spot looked at, and to glide from
+the green back to the tee while the wipe was already showing the tee.
+
 **On the tour it is slower, wider, and the world's own line.** A tour hole
 is there to show its world off (the owner, v1.170.0: "showcase the cool
 portal maps"), so its sweep takes `FLY.TOUR` laid over `FLY` — longer, higher,
@@ -9899,8 +9963,19 @@ compiling on the frame something happened. Five changes:
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six
   shapes from `stoneShape`, with cheeks planed off, its own normals and a dark
   foot, under one granite texture. The underside is left out, which pays for
-  the finer shape near play. `S.stoneGeos()` hands the same shapes to
-  `life.js`. Heather on Sveg is two dozen thin sprigs (`heatherGeo`).
+  the finer shape near play. `S.boulders` lays a
+  list of them for the forest floor.
+- **A pine wood has a floor** (the owner, with six photos of Sveg: between the
+  trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
+  `gridOf` works out one grid from the scanned trees: forest where they stand
+  close, short of everything mown, paved, wet or built, and what grows there
+  (berry shrub, heather, lichen, else needles; straw along the edge). The turf
+  shader paints that grid all the way out, a carpet mesh rises off it round
+  the camera and sprigs stand in it nearer still, each with its own reach by
+  quality tier. The carpet is drawn before the grass and hides it, which about
+  pays for it: 5% fewer triangles deep in the wood on Sveg 4, 3% more on
+  Sveg 2. It sinks and parts round the ball (`uClear`). `MeshLambertMaterial`
+  gets no `cameraPosition` from three: measure from the view matrix instead.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

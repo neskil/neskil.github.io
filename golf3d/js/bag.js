@@ -6275,6 +6275,7 @@
 
     var address = {
         setHand: setHand,
+        get lefty() { return lefty; },
         // The thumb, mid-gesture (see swing.js `clubPose`).
         swing: function (load, up, plane) {
             if (!AD.root || AD.mode === 'through') return;

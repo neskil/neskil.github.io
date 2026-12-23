@@ -1036,8 +1036,13 @@
         // …and of its fairways, which dry out in the same drifts.
         'const vec3 FWY_LUSH = vec3(0.93, 0.96, 0.95);\nconst vec3 FWY_DRY = vec3(1.05, 0.99, 0.96);';
 
+    // What a pine course's forest floor averages to (render-forest.js's sheets), for the turf past the carpet.
+    var FOREST_ENDS = 'const vec3 FLOOR_NEEDLES = vec3(0.35, 0.26, 0.17);\nconst vec3 FLOOR_BERRY = vec3(0.27, 0.35, 0.12);\n' +
+        'const vec3 FLOOR_HEATHER = vec3(0.32, 0.24, 0.22);\nconst vec3 FLOOR_LICHEN = vec3(0.35, 0.36, 0.24);\nconst vec3 FLOOR_STRAW = vec3(0.50, 0.43, 0.24);';
+
     var TURF_FS_HEAD = [
         ROUGH_ENDS,
+        FOREST_ENDS,
         RIM_FS,
         'varying vec3 vTurf;',
         'uniform vec4 cupHole;',
@@ -1152,17 +1157,19 @@
         '        ? texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r',
         '        : clamp(smoothstep(5.0, 14.0, vTurf.z) + smoothstep(54.0, 62.0, vTurf.x), 0.0, 1.0);',
         '      vec3 meadow = diffuseColor.rgb * mix(vec3(1.0), mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMacro * 0.6 + bPatch * 0.4), lush);',
-        '      float duff = smoothstep(0.46, 0.80, bMacro * 0.62 + bFine * 0.38);',
-        '      vec3 pineFloor = diffuseColor.rgb * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), duff);',
-        // Lichen grows in cushions among the moss, not as a sheet: two finer
-        // noises break it up, and it is grey-green, a step up from the moss.
-        // At (0.78, 0.80, 0.70) it read as snow or bare rock (the owner,
-        // v1.437.1: "should it be that white?").
-        '      float bTuft = turfNoise(vTurf.xz * 2.3 + vec2(5.1, 2.7));',
-        // (Not in Tyresö's woods, biome 3: that floor is moss and leaves.)
-        '      float lich = (turfBiome > 2.5 ? 0.0 : 1.0) * smoothstep(0.54, 0.76, bPatch * 0.38 + bFine * 0.30 + bTuft * 0.20 + (1.0 - bMacro) * 0.12);',
-        '      pineFloor = mix(pineFloor, vec3(0.47, 0.51, 0.35), lich * 0.46);',
-        '      pineFloor *= 0.86 + 0.24 * bFine;',
+        '      vec3 pineFloor;',
+        '      if (turfBiome > 2.5) {',
+        '        float duff = smoothstep(0.46, 0.80, bMacro * 0.62 + bFine * 0.38);',
+        '        pineFloor = diffuseColor.rgb * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), duff) * (0.86 + 0.24 * bFine);',
+        '      } else {',
+        // Sveg's floor, as render-forest.js lays it: berry shrub, heather and
+        // lichen on needles, with straw along the edge.
+        '        vec3 grows = canopyBox.z > 0.0 ? texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).gba : vec3(0.0);',
+        '        pineFloor = mix(mix(mix(FLOOR_NEEDLES, FLOOR_LICHEN, grows.z), FLOOR_BERRY, grows.x), FLOOR_HEATHER, grows.y);',
+        '        pineFloor = mix(FLOOR_STRAW, pineFloor, smoothstep(0.30, 0.72, pineZ));',
+        '        pineFloor *= (0.80 + 0.40 * bFine) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
+        '        pineZ = smoothstep(0.10, 0.34, pineZ);',
+        '      }',
         '      diffuseColor.rgb = mix(mix(meadow, pineFloor, pineZ), diffuseColor.rgb * dryTint, fwy);',
         '    }',
         '  }',
@@ -2958,11 +2965,9 @@
         '  bDry = mix(vec3(1.0), bDry, bLush);',
         '  vec3 bMead = bCol * mix(vec3(1.0), mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMac * 0.6 + bMid * 0.4), bLush);',
         '  float bDuff = smoothstep(0.46, 0.80, bMac * 0.62 + bFin * 0.38);',
-        '  vec3 bPineC = bCol * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), bDuff);',
-        // Match TURF_FS_BODY's cushiony grey-green lichen (v1.437.1; none in Tyresö woods biome 3).
-        '  float bTuft = bNoise(bRoot.xz * 2.3 + vec2(5.1, 2.7));',
-        '  float bLich = (uBladeBiome > 2.5 ? 0.0 : 1.0) * smoothstep(0.54, 0.76, bMid * 0.38 + bFin * 0.30 + bTuft * 0.20 + (1.0 - bMac) * 0.12);',
-        '  bPineC = mix(bPineC, vec3(0.47, 0.51, 0.35), bLich * 0.46) * (0.86 + 0.24 * bFin);',
+        // Sveg's own floor is needles and straw where the ball has parted it (render-forest.js).
+        '  vec3 bPineC = uBladeBiome > 2.5 ? bCol * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), bDuff) : vec3(0.42, 0.35, 0.20);',
+        '  bPineC *= 0.86 + 0.24 * bFin;',
         '  bCol = mix(mix(bMead, bPineC, bPine), bCol * bDry, bFwy);',
         '}',
         // Natural per-blade emerald/olive variation + occasional fine dry straw stalk.
