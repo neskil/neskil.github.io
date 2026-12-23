@@ -2164,6 +2164,13 @@ G3.CONFIG.REAL_PIN_M = 2.15;
    shrink (it was drawn about 3x), so the ball keeps its share of the screen
    (render.js, the real seat's `close`). REAL_BALL is no longer read. */
 G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
+/* How much closer the camera sits once the ball is on a real green (the
+   owner, 2026-12-23, over a 1.4 m putt with the golfer filling the side of a
+   phone: "while on green. Perhaps we zoom in a bit right?"). A share of the
+   seat above: NEAR from 2 m and in, MID at 12 m, and the whole seat again
+   from OUT metres, where the slope and the hole need the room. LEAD is how
+   far up the line it looks, as a share of its own distance from the ball. */
+G3.CONFIG.GREEN_SEAT = { NEAR: 0.5, MID: 0.68, OUT: 25, LEAD: 0.17 };
 /* Home Turf's 15 cm mouth is 1/12 of Long Game's. At the same share
    of a full putt (22 m vs 44 m), a given angle misses by six times as
    many cups. Scale fine aim and the stroke's lateral error together.

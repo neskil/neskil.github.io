@@ -486,10 +486,11 @@
     function fitPitch(hole, ball, yaw, most, ndc) {
         var c = R.cam, F = C.AIM_PITCH_FIT;
         if (!hole || !hole.cup || !ball || c.mode !== 'follow' || c.lock) return most;
-        // Keep the chosen angle for reading a short putt. A flagstick this
-        // close can fill the frame even at the lowest pitch.
+        // A flagstick this close can fill the frame even at the lowest pitch,
+        // so on a short putt it is the hole that has to be in the picture.
         var real = G3.realHole(hole);
-        if (real && Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M < 12) return most;
+        var tapIn = real && Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M < 12;
+        if (tapIn && !onGreen(hole, ball)) return most;
         /* Everything seatFor reads that is not the seat itself is set aside
            and put back: the flinch, the speed pull, the chase and windup
            weights, and the bank lift's spring, which a seatFor outside
@@ -505,7 +506,7 @@
         _fitCam.fov = R.camera.fov; _fitCam.aspect = R.camera.aspect;
         _fitCam.near = R.camera.near; _fitCam.far = R.camera.far;
         _fitCam.updateProjectionMatrix();
-        var top = hole.cup.y + (real ? C.REAL_PIN_M / C.LONG_M : F.TOP);
+        var top = hole.cup.y + (tapIn ? 0 : real ? C.REAL_PIN_M / C.LONG_M : F.TOP);
         var p = most, fits = false, best = most;
         for (; p > F.MIN; p -= 0.02) {
             c.pitch = p;
@@ -513,7 +514,7 @@
             /* Flatter is lower, and lower is into whatever stands behind the
                ball: a bunker's face, a dune. Once the eye or its line to the
                ball would be in the ground, it goes no flatter. */
-            if (!fitClear(hole, _fitSeat)) break;
+            if (!fitClear(hole, _fitSeat, tapIn ? 0.4 : 1)) break;
             best = p;
             _fitCam.position.set(_fitSeat.px, _fitSeat.py, _fitSeat.pz);
             _fitCam.lookAt(_fitSeat.tx, _fitSeat.ty, _fitSeat.tz);
@@ -528,8 +529,8 @@
         R.liftS = keep.lift; R.seatDt = keep.dt;
         return fits ? p : best;
     }
-    function fitClear(hole, s) {
-        var scale = G3.sizes(hole).fitClear;
+    function fitClear(hole, s, share) {
+        var scale = G3.sizes(hole).fitClear * share;
         for (var i = 1; i <= 10; i++) {
             var k = i / 10, g = P.surfaceTop(hole, s.tx + (s.px - s.tx) * k, s.tz + (s.pz - s.tz) * k);
             if (g && s.ty + (s.py - s.ty) * k < g.y + (0.25 + 0.35 * k) * scale) return false;
@@ -621,6 +622,18 @@
             if (s < best) { best = s; _seat.x = x; _seat.y = up; _seat.z = z; }
         }
         return _seat;
+    }
+
+    /* On the green of a real course the seat comes in on the ball, the line
+       and the hole (CONFIG.GREEN_SEAT). By where the ball lies, not by the
+       club, so the camera already walks up to this seat after a chip. */
+    function onGreen(hole, ball) {
+        var on = P.surfaceTop(hole, ball.x, ball.z);
+        return !!on && !!on.pad && on.pad.kind === 'green';
+    }
+    function greenZoom(metres, blend) {
+        var G = C.GREEN_SEAT, far = Math.min(1, Math.max(0, (metres - 12) / (G.OUT - 12)));
+        return G.NEAR + (G.MID - G.NEAR) * blend + (1 - G.MID) * far;
     }
 
     function seatFor(hole, ball, out) {
@@ -760,6 +773,7 @@
                 var metres = Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M;
                 var blend = Math.min(1, Math.max(0, (metres - 2) / 10));
                 var close = (0.115 + 0.065 * blend * blend * (3 - 2 * blend)) * C.REAL_M.SEAT;
+                var green = onGreen(hole, ball);
                 /* The zoom walks the seat back at an even rate, a pinch the
                    same share of the distance wherever it is, from the seat at
                    rest (the dial's 9) out to a camera tower REAL_ZOOM_M back.
@@ -770,6 +784,11 @@
                    unrealistic sometimes for the pinch to zoom"). */
                 var rest = close * 9, span = Math.log(Math.max(1.01, C.REAL_ZOOM_M / C.LONG_M / rest)) / 15;
                 look = rest * Math.exp(span * (c.dist - 9)) / Math.max(c.dist, 0.5);
+                /* All of it at the zoom a hole starts at (16.5, game.js →
+                   startZoom); none at the camera tower, and less than half
+                   where the player has already come in to 9 or closer. */
+                if (green) look *= Math.pow(greenZoom(metres, blend), c.dist > 16.5 ? Math.max(0, (24 - c.dist) / 7.5) :
+                    0.45 + 0.55 * Math.max(0, (c.dist - 9) / 7.5));
             }
             dist = (c.dist + c.speedPull - c.kick * C.KICK * 4 * punchOf(hole)) * look;
             /* Lifted by the hill in front of it, if there is one. See
@@ -824,6 +843,8 @@
                 down = Math.min(C.MINI_LEAD.MOST, C.MINI_LEAD.SHARE *
                     Math.hypot(hole.cup.x - ball.x, hole.cup.z - ball.z));
             }
+            // …and a putt looks up the line, so the ball sits lower and the hole comes down from under the buttons.
+            if (green) down = Math.max(down, Math.min(C.GREEN_SEAT.LEAD * dist, metres / C.LONG_M * 0.5));
             tx = ball.x + Math.sin(yaw) * down;
             ty = by;
             tz = ball.z + Math.cos(yaw) * down;

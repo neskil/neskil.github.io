@@ -197,6 +197,17 @@
                 var ex = p.x[b] + B.x - p.x[r], ey = p.y[b] + B.y - p.y[r], ez = p.z[b] + B.z - p.z[r];
                 lx += (ex - lx) * u; ly += (ey - ly) * u; lz += (ez - lz) * u;
                 ya += (B.yaw - ya) * u; ti += (B.tilt - ti) * u; fa += (B.far - fa) * u;
+                /* On a green the seat looks a little up the line, not at the ball
+                   (GREEN_SEAT.LEAD). That lead goes round with the view: blended
+                   straight across, it put the ball half way to the edge in a turn. */
+                if (q.putt) {
+                    var af = ox * Math.sin(A.yaw) + oz * Math.cos(A.yaw), as = ox * Math.cos(A.yaw) - oz * Math.sin(A.yaw);
+                    var bx = B.x - p.x[r], bz = B.z - p.z[r];
+                    var bf = bx * Math.sin(B.yaw) + bz * Math.cos(B.yaw), bs = bx * Math.cos(B.yaw) - bz * Math.sin(B.yaw);
+                    var of = af + (bf - af) * u, os = as + (bs - as) * u;
+                    lx = p.x[a] + (p.x[b] - p.x[a]) * u + of * Math.sin(ya) + os * Math.cos(ya);
+                    lz = p.z[a] + (p.z[b] - p.z[a]) * u + of * Math.cos(ya) - os * Math.sin(ya);
+                }
             }
             W.x[i] = lx; W.y[i] = ly; W.z[i] = lz; W.yaw[i] = ya; W.tilt[i] = ti; W.far[i] = fa;
             W.fov[i] = q.putt ? 0 : K.WIDE * quintic(air / 0.35) * (1 - quintic((air - 0.35) / 0.65));

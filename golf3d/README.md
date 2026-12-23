@@ -9382,6 +9382,18 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   u/s at most (17 before), no reversal; the pitch: none, nine units of travel.
   After any long shot the seat stands `ABOVE` higher and comes down over
   `ABOVE_T` once the ball is at rest (render.js `stepAbove`).
+- **Closer on the green** (`CONFIG.GREEN_SEAT`, `greenZoom` in
+  js/render-camera.js; the owner, 2026-12-23, over a 1.4 m putt: "while on
+  green. Perhaps we zoom in a bit right?"). With the ball on a real green the
+  seat is half as far back from 2 m and in (3.8 m instead of 7.6), 0.68 of it
+  at 12 m and the whole of it from 25 m, and it looks a little up the line, so
+  the ball sits lower and the hole stays out from under the buttons
+  (`fitPitch` now also flattens a short putt's view for the hole itself). It
+  goes by where the ball lies, not by the club, so the walk after a chip ends
+  there in one move. A zoom the player has changed keeps part of it, down to
+  none at the far end. Judge it at the zoom a real hole starts at, 16.5
+  (`startZoom`), not at the dial's 9. The golfer's lie-down read needs the eye
+  at least 3.5 m back on putts over 2 m.
 - **Never under the turf** (`nearPlane`, `turfAt` in js/render-camera.js). The
   near plane was a fixed 0.1, which is 80 cm on a real course. Zoomed in on a
   putt with the view dragged flat, the eye is 15 to 30 cm up, so the green in
