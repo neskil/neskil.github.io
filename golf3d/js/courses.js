@@ -11120,24 +11120,27 @@
                 [{ d: 3, sz: -0.55 },  [26, rgh]],
                 [11,                   [6, rgh], [13, fwy], [7, rgh]],
                 [11,                   [5, rgh], [14, fwy], [7, rgh]],
-                [8,                    [26, rgh]],
-                [9,                    [7, rgh], [13, fwy], [6, rgh]],
-                [6,                    [26, rgh]],
-                [13,                   [5, rgh], [14, fwy], [7, rgh]],
+                [12,                   [26, rgh]],
+                [5,                    [7, rgh], [13, fwy], [6, rgh]],
+                [7,                    [26, rgh]],
+                [12,                   [5, rgh], [14, fwy], [7, rgh]],
                 [4,                    [26, rgh]]
             ]);
-            var field = [].concat(massif(-11, 34, 11, 2.2, 5), massif(37, 34, 11, 2.2, 5));
+            var field = [].concat(massif(-11, 34, 11, 2.2, 5), massif(37, 34, 11, 2.2, 5),
+                // A knoll on the short-carry side, where a drive over the brook comes down.
+                [hill(8.4, 44.4, 3.3, 0.42)]);
             var ground = shape(scoop(park.pads, { seed: 93 }), field);
-            var one = burn([[-11, 34.3], [0, 33.6], [9, 34.5], [17, 33.7], [37, 34.2]], 1.6, 0.8, 8701);
-            var two = burn([[-11, 50.2], [2, 49.6], [12, 50.4], [20, 49.7], [37, 50.1]], 1.3, 0.7, 8703);
+            var one = burn([[-11, 33.2], [1, 32.4], [7, 33.2], [12, 36.0], [16, 38.6], [21, 39.4], [37, 38.6]], 1.6, 0.8, 8701);
+            var two = burn([[-11, 49.4], [1, 49.6], [7, 51.2], [12, 51.8], [17, 50.6], [22, 49.2], [37, 49.6]], 1.3, 0.7, 8703);
             var brook1 = pond(ground, one), brook2 = pond(ground, two);
             var wet = clearOf(one).concat(clearOf(two));
             return bloom({
                 name: 'Two Brooks', par: 4, long: true, shaped: true, open: true,
                 blurb: 'A brook where the drive comes down and another across the front of the green. Stop short of the first; carry the second.',
                 pads: ground.concat([
-                    inlay(ground, 7, 62.5, 1.3, snd, 1.2),
-                    inlay(ground, 12, 59, 4.2, grn, 3.6)
+                    // Two knobs, and the pin in the saddle behind the near one.
+                    tourGreen(ground, 12, 60.0, 5.5, 4.6, { seed: 8711, wild: 0.05, bumps: [knob(14.6, 57.6, 2.6, 0.19), knob(8.0, 63.0, 2.4, 0.18)] }),
+                    inlay(ground, 4.4, 60.4, 1.4, snd, 1.3)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [brook1, brook2],
@@ -11147,7 +11150,7 @@
                     forest(1.5, 42, 0.8, 3, 2, 8709, { gap: 2.2, clear: wet }),
                     [tree(3, 68), tree(21, 68)]
                 ),
-                tee: { x: 12.5, z: 2.5 }, cup: { x: 12, z: 59 },
+                tee: { x: 12.5, z: 2.5 }, cup: { x: 13.2, z: 61.9 },
                 decor: [sign(10, 2.6, { yaw: 0.2 })]
             });
         })(),
@@ -11168,7 +11171,9 @@
                 [16,                   [5, rgh], [13, fwy], [6, rgh]],
                 [4,                    [24, rgh]]
             ]);
-            var field = [].concat(massif(-11, 40, 11, 2.4, 5), massif(35, 40, 11, 2.4, 5));
+            var field = [].concat(massif(-11, 40, 11, 2.4, 5), massif(35, 40, 11, 2.4, 5),
+                // A knoll on the second shelf, where the drive finishes.
+                [hill(10.8, 35.4, 3.6, 0.46)]);
             var ground = shape(scoop(park.pads, { seed: 95 }), field);
             return bloom({
                 name: 'The Terraces', par: 5, long: true, shaped: true, open: true,
@@ -11176,8 +11181,10 @@
                 pads: ground.concat([
                     inlay(ground, 18.5, 33, 1.4, snd, 1.3),
                     inlay(ground, 6.5, 52, 1.4, snd, 1.3),
-                    inlay(ground, 17.5, 74, 1.3, snd, 1.2),
-                    inlay(ground, 11.5, 71, 4.2, grn, 3.6)
+                    inlay(ground, 18.8, 74, 1.3, snd, 1.2),
+                    // The fifth terrace: a front half and a back one, and the pin is up.
+                    tourGreen(ground, 11.5, 71.2, 5.6, 4.8, { seed: 8719, wild: 0.05, bumps: [terrace(10.0, 73.0, 1.7, 3.7, 0.29)] }),
+                    inlay(ground, 14.6, 64.6, 1.4, snd, 1.0)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 extra: [].concat(
@@ -11187,7 +11194,7 @@
                     forest(2, 50, 1.0, 5, 3, 8717, { gap: 2.2 }),
                     [tree(4, 79), tree(20, 79.5)]
                 ),
-                tee: { x: 12, z: 2.5 }, cup: { x: 11.5, z: 71 }
+                tee: { x: 12, z: 2.5 }, cup: { x: 9.8, z: 73.2 }
             });
         })(),
         (function () {
@@ -11204,11 +11211,11 @@
                 [8,                    [26, rgh]]
             ], { e: 14 });
             var ground = shape(park.pads, [].concat(massif(-10, 18, 10, 2.0, 5)));
-            var gx = 17, gz = 26, gr = 3.6, lobes = [], k, ang;
+            var gx = 17, gz = 26.6, gr = 4.5, lobes = [], k, ang;
             for (k = 0; k < 26; k++) {
                 ang = k / 26 * Math.PI * 2;
                 if (Math.abs(Math.atan2(Math.sin(ang - Math.PI), Math.cos(ang - Math.PI))) < 1.0) continue;
-                lobes.push([gx + Math.cos(ang) * 7.0, gz + Math.sin(ang) * 7.0, 2.3, 1.0]);
+                lobes.push([gx + Math.cos(ang) * 8.0, gz + Math.sin(ang) * 8.0, 2.3, 1.0]);
             }
             lobes = lobes.concat(mere(17, 15.5, 6.0, 3.8, 2.6, 8721).filter(function (L) {
                 return Math.hypot(L[0] - gx, L[1] - gz) - L[2] > gr + 0.5 && L[0] - L[2] > 10.5;
@@ -11218,8 +11225,9 @@
                 name: 'The Peninsula', par: 3, long: true, shaped: true, open: true,
                 blurb: 'A green out in the lake, joined to the shore on the left. Carry it at an angle, or walk round to the neck and pitch.',
                 pads: ground.concat([
-                    inlay(ground, 10.2, 26, 1.1, snd, 1.0),
-                    inlay(ground, gx, gz, gr, grn)
+                    // A ridge on the neck's side: the safe pitch has to come over it.
+                    tourGreen(ground, gx, gz, gr, gr, { seed: 8727, wild: 0.03, bumps: [spine(14.8, 22.6, 15.4, 31.0, 2.6, 0.2)] }),
+                    inlay(ground, 10.0, 26.4, 1.1, snd, 1.0)
                 ]),
                 fence: widen(park.fence, 5, 4),
                 water: [lake],
@@ -11228,7 +11236,7 @@
                     forest(10, 40, 6, 2.0, 6, 8725, { gap: 2.4, clear: clearOf(lobes) }),
                     [tree(1.4, 3)]
                 ),
-                tee: { x: 7.5, z: 2 }, cup: { x: 17.6, z: 26.4 },
+                tee: { x: 7.5, z: 2 }, cup: { x: 19.1, z: 26.8 },
                 decor: [boat(23, 14, { yaw: 1.1 })]
             });
         })(),
@@ -11254,7 +11262,7 @@
                top is a ball rolling back down the face — and on into the
                pond if it was short enough. */
             var field = [].concat(massif(-11, 30, 11, 2.4, 5), massif(37, 30, 11, 2.4, 5),
-                [mesa(12, 64.5, 5.0, 6.2, 0.9)]);
+                [mesa(12, 65.4, 6.2, 6.2, 0.9)]);
             var ground = shape(scoop(park.pads, { seed: 97 }), field);
             var lobes = mere(12.5, 51, 14, 3.8, 4.6, 8731);
             var lake = pond(ground, lobes);
@@ -11263,8 +11271,9 @@
                 name: 'The Slide', par: 4, long: true, shaped: true, open: true,
                 blurb: 'Downhill all the way from a high tee, and a pond where a full drive runs out. Throttle it, then carry the pond to a green up on a table.',
                 pads: ground.concat([
-                    inlay(ground, 18.5, 63.5, 1.3, snd, 1.2),
-                    inlay(ground, 12, 64, 4.2, grn, 3.6)
+                    // A trough across the back, and the pin on the front half, over the water.
+                    tourGreen(ground, 12, 65.4, 5.4, 4.8, { seed: 8737, wild: 0.05, bumps: [spine(4.6, 68.0, 19.4, 67.2, 2.7, -0.23)] }),
+                    inlay(ground, 19.6, 64.0, 1.3, snd, 1.2)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [lake],
@@ -11273,7 +11282,7 @@
                     forest(29.5, 25, 2.4, 22, 11, 8735, { gap: 2.4, clear: wet }),
                     [tree(3, 72), tree(21, 72)]
                 ),
-                tee: { x: 12.5, z: 2.5 }, cup: { x: 12, z: 64 },
+                tee: { x: 12.5, z: 2.5 }, cup: { x: 13.0, z: 63.1 },
                 decor: []
             });
         })(),
@@ -11310,8 +11319,9 @@
                 name: 'Twin Lakes', par: 5, long: true, shaped: true, open: true,
                 blurb: 'A par five zigzagging between two lakes — one in from the left where the drive lands, one from the right where the second does.',
                 pads: ground.concat([
-                    inlay(ground, 9, 100, 1.4, snd, 1.3),
-                    inlay(ground, 15, 99, 4.4, grn, 3.8)
+                    // Bent round the bunker at its front, and the pin right behind the sand.
+                    tourGreen(ground, 15.4, 99.6, 5.7, 4.8, { seed: 8753, wild: 0.04, bays: [[12.6, 94.2, 0.2, 0.5]], bumps: [spine(18.4, 94.6, 17.0, 105.0, 3.2, 0.25)] }),
+                    inlay(ground, 12.4, 94.2, 1.8, snd, 1.3)
                 ]),
                 fence: widen(park.fence, 5, 5),
                 water: lakes,
@@ -11322,7 +11332,7 @@
                     forest(33, 88, 2.4, 14, 7, 8751, { gap: 2.4, clear: wet }),
                     [tree(4, 107), tree(26, 107)]
                 ),
-                tee: { x: 15, z: 2.5 }, cup: { x: 15, z: 99 }
+                tee: { x: 15, z: 2.5 }, cup: { x: 12.8, z: 98.9 }
             });
         })(),
         (function () {
@@ -11339,20 +11349,23 @@
                 [8,                    [6, rgh], [12, fwy], [6, rgh]],
                 [24,                   [24, rgh]]
             ], { f: 14 });
-            var field = ring(12, 56, 6.6, 3.4, 1.2, 9)
+            var field = ring(12, 56, 8.3, 3.6, 1.2, 10)
                 .concat(massif(-11, 30, 11, 2.3, 5), massif(35, 30, 11, 2.3, 5));
             var ground = shape(park.pads, field);
             return bloom({
                 name: 'The Bowl', par: 4, long: true, shaped: true, open: true,
                 blurb: 'A green at the bottom of a ring of mounds. Fly it over the rim and the bowl feeds it in — come in hot and it runs out the far side.',
-                pads: ground.concat([circle(12, 56, 3.0, grn, 0.5)]),
+                pads: ground.concat([
+                    // A ridge splits the floor of the bowl in two.
+                    tourGreen(ground, 12, 56, 4.6, 4.3, { seed: 8767, wild: 0.04, bumps: [spine(9.6, 51.6, 13.2, 60.6, 2.6, 0.2)] })
+                ]),
                 fence: widen(park.fence, 6, 6),
                 extra: [].concat(
                     forest(-3.5, 28, 2.4, 22, 11, 8761, { gap: 2.4 }),
                     forest(27.5, 28, 2.4, 22, 11, 8763, { gap: 2.4 }),
                     forest(12, 70, 9, 2.4, 8, 8765, { gap: 2.4 })
                 ),
-                tee: { x: 11.5, z: 2.5 }, cup: { x: 12, z: 56 },
+                tee: { x: 11.5, z: 2.5 }, cup: { x: 14.9, z: 54.4 },
                 decor: [sign(9, 2.6, { yaw: 0.2 })]
             });
         })()
