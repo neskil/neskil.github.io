@@ -9816,7 +9816,12 @@ compiling on the frame something happened. Five changes:
   And a pine's stem is one texel of the big map, which showed as nothing: near
   stems and bushes each lay a soft strip from the foot (`footMesh`), built a
   cell at a time and faded out by 46 units. Trees are planted up to half a unit
-  deep, so a strip takes its height from the lawn and not from the tree.
+  deep, so a strip takes its height from the lawn and not from the tree, and it
+  lies on the tips of the grass: from a tee, along the ground, blades hide what
+  is under them. In a wood's shade nothing casts, so feet and trunks keep a
+  short soft shade there (`close`). An evening sun over a real course stands
+  about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
+  a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
 - **No ground under a solid lawn** (the owner: "some shimmer bugs on overview,
   and running choppy on iPad again"). Past `solidFrom` the top layer of grass
   covers every pixel, so only the ground that grows nothing (water beds, cuts)

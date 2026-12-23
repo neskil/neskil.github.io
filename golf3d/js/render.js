@@ -5695,6 +5695,7 @@
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
         R.pinePool = [];
+        R.trunkFeet = [];
         R.bushFeet = [];         // where the bushes stand, for their shade (render-figure.js)
         R.pineLOD = null;
         R.birchPool = [];
