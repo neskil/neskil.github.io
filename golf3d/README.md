@@ -9276,6 +9276,16 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   next stroke. Nothing white runs after a rolling ball: they did not like that
   (v1.302.0). A putt that hopped at the cup used to get a straight line from
   where it was struck, all at once; it is recorded from the strike now.
+  **One width, no kinks** (the owner, 2026-12-23: "The line on the green is a
+  bit inconsistent"). `drawTracer` lays the ribbon out on the screen, not in
+  the world, with soft edges, round corners and no two points nearer than 3
+  pixels: the world-space one pinched and twisted wherever points crowded. A
+  touchdown is recorded a little before the ball is drawn there, so the points
+  that followed went back past it and the line doubled over itself
+  (`stepBack`, `tracerPast`). After a short shot's landing the line lies on
+  the ground (`layRoll`): a hop seen from behind is a line up and down over
+  itself. It is as clear at the strike as at the ball, and is tested a little
+  nearer than it is so fairway grass does not cut it.
 - **The chase** (`CONFIG.LONG_CAM`, render.js `watchChase`, v1.231.0). The
   follow seat is measured off the ball, so it went up with a drive exactly as
   far as the drive did; then (v1.220.0–v1.228.0) it was held down and given
