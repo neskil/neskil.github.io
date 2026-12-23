@@ -3261,6 +3261,9 @@
                             crack = Math.max(crack, Math.abs(q.getY(e[0]) - (q.getY(e[0] - e[1]) + q.getY(e[0] + e[1])) / 2));
                         });
                     });
+                    assert('…and open along the line from the eye to the ball, as the grass is', [F.carpet, F.sprigs].every(function (m) {
+                        return m.userData.u.turfNest === R.state.nest && m.userData.u.turfSight === R.state.sight;
+                    }));
                     assert('…without a crack where a coarse cell meets a fine one', n > 200 && crack < 1e-4, crack.toFixed(4));
                     assert('…laid on the rough and nothing else, no higher than a knee', n > 200 && off === 0, off + ' of ' + n);
                     assert('…and drawn nearer in on a lower tier', reach.low < reach.high * 0.5, JSON.stringify(reach));

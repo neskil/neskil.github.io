@@ -9985,7 +9985,9 @@ compiling on the frame something happened. Five changes:
   boulders: one mesh of a whole course's was 15% of the frame, so they go by
   the `BLOCK`, coarse past the nearest. A cell far off has every other row, so
   the odd points of its edge lie on the line between the even ones: without
-  that a crack showed the ground, and the golfer's shins, through the floor. It sinks and parts round the ball (`uClear`). `MeshLambertMaterial`
+  that a crack showed the ground, and the golfer's shins, through the floor. It sinks and parts round the ball (`uClear`), and
+  along the eye's line to it (`turfSight`, the grass's own), or the near rim of
+  the clearing hides the ball: look for the ball itself in every picture. `MeshLambertMaterial`
   gets no `cameraPosition` from three: measure from the view matrix instead.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").

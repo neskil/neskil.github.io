@@ -307,8 +307,9 @@
 
     /* ── the two materials ──────────────────────────────────────────────── */
 
-    var CLEAR = 'uniform vec2 uBand;\nuniform vec4 uClear;\n';
-    function uniforms() { return { uBand: { value: new THREE.Vector2(1, 2) }, uClear: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) } }; }
+    var CLEAR = 'uniform vec2 uBand;\nuniform vec4 uClear;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n';
+    // `turfNest` and `turfSight` are the grass's own (shaders.js): the ball, and the eye's line to it.
+    function uniforms() { return { turfNest: R.nest, turfSight: R.sight, uBand: { value: new THREE.Vector2(1, 2) }, uClear: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) } }; }
     // `aFloor`: mask, berry, heather, lichen. `aRise`: how much of the height is shrub, which lies down round the ball and the golfer.
     function carpet(T) {
         var m = new THREE.MeshLambertMaterial({ map: T.needles, vertexColors: true }), u = m.userData.u = uniforms();
@@ -316,14 +317,15 @@
         m.onBeforeCompile = function (sh) {
             Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nattribute vec4 aFloor;\nattribute float aRise;\n' + CLEAR + 'varying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
+                .replace('#include <common>', '#include <common>\nattribute vec4 aFloor;\nattribute float aRise;\n' + CLEAR + 'varying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;\nvarying vec3 vLie;')
                 .replace('#include <begin_vertex>', ['#include <begin_vertex>',
                     'vFloor = aFloor;',
                     'vOff = position.xzxz - uClear;',
-                    'transformed.y -= aRise * (1.0 - smoothstep(0.16, 0.5, length(vOff.xy)) * smoothstep(0.12, 0.3, length(vOff.zw)));'].join('\n'))
+                    'transformed.y -= aRise * (1.0 - smoothstep(0.16, 0.5, length(vOff.xy)) * smoothstep(0.3, 0.8, length(vOff.zw)));',
+                    'vLie = transformed;'].join('\n'))
                 .replace('#include <project_vertex>', '#include <project_vertex>\nvFar = smoothstep(uBand.x, uBand.y, length(mvPosition.xyz));');
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform sampler2D uBerry;\nuniform sampler2D uA;\nuniform sampler2D uB;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
+                .replace('#include <common>', '#include <common>\nuniform sampler2D uBerry;\nuniform sampler2D uA;\nuniform sampler2D uB;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\nvarying vec3 vLie;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
                 .replace('#include <map_fragment>', [
                     'vec3 fNeed = texture2D(map, vUv).rgb;',
                     'vec3 fBerry = texture2D(uBerry, vUv * 1.9).rgb;',
@@ -341,6 +343,12 @@
                     'float fray = vFloor.x + (nL - 0.45) * 0.55 + (fBerry.g - 0.3) * 0.22;',
                     'float ball = length(vOff.xy);',
                     'if (fray < ' + EDGE.toFixed(2) + ' || vFar + (nL + fBerry.g - 0.75) * 0.7 * step(0.001, vFar) > 0.97 || ball < 0.025 + nL * 0.05 + fBerry.g * 0.05) discard;',
+                    // Open along the eye's line to the ball, or the near rim of its clearing hides it.
+                    'if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
+                    '  vec2 sab = turfSight.xz - turfNest.xz;',
+                    '  float st = clamp(dot(vLie.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
+                    '  if (length(vLie.xz - turfNest.xz - sab * st) < turfSight.w * (0.8 + nL * 0.4) && vLie.y > mix(turfNest.y, turfSight.y, st)) discard;',
+                    '}',
                     'diffuseColor.rgb *= fCol;'].join('\n'));
         };
         m.customProgramCacheKey = function () { return 'forest-carpet'; };
@@ -357,6 +365,12 @@
                 .replace('#include <begin_vertex>', [
                     'vec4 sOff = aSeat.xzxz - uClear;',
                     'float sUp = smoothstep(0.20, 0.55, length(sOff.xy)) * smoothstep(0.16, 0.34, length(sOff.zw));',
+                    // None between the eye and the ball.
+                    'if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
+                    '  vec2 sab = turfSight.xz - turfNest.xz;',
+                    '  float st = clamp(dot(aSeat.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
+                    '  sUp *= smoothstep(0.05, 0.22, length(aSeat.xz - turfNest.xz - sab * st));',
+                    '}',
                     // The small ones go first, the big ones last (`thin`).
                     'sUp *= 1.0 - smoothstep(uBand.x, uBand.y, length((viewMatrix * vec4(aSeat.xyz, 1.0)).xyz) / (0.45 + 0.55 * clamp((aLook.z - 0.82) / 0.36, 0.0, 1.0)));',
                     'float sC = cos(aLook.x), sS = sin(aLook.x);',
