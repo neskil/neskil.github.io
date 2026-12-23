@@ -33,7 +33,9 @@ const CAMERAS = {
     ada: [4, '16,5,240'],
     'ada-back': [9, '14,4,0'],
     vidbynas: [9, '16,5,240'],
-    'vidbynas-back': [1, '14,4,0']
+    'vidbynas-back': [1, '14,4,0'],
+    'vidbynas-north': [1, '30,9,0'],
+    'vidbynas-north-back': [2, '14,4,0']
 };
 
 /** Every released real course (quality 2 and up), with the words for its card. */

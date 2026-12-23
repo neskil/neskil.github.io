@@ -1527,20 +1527,21 @@ OSM has the outline and the pond at 4; the rest is
 - OSM's roofs lie 4 m east of the photo's (`osmShift`).
 - Hole19's pictures filed under this club show other courses. Do not use them.
 
-## Vidbynäs Golf, South (quality 2, early version)
+## Vidbynäs Golf, South and North (quality 2)
 
 The golf club in Nykvarn: two eighteens, South (par 72) and North (par 70).
-South is `vidbynas` and `vidbynas-back`; North is to come as `vidbynas-north`.
+South is `vidbynas` and `vidbynas-back`, North `vidbynas-north` and
+`vidbynas-north-back`. Up to the picks below, this is about South.
 
 - **The holes** are traced in `trace-kit/vidbynas/make-trace.py` off the 2025
   photo, with the club's course map for which hole is which. 92 bunkers, each
   with its own outline. Lengths are within a few metres of the yellow card.
 - **Before the rebuild.** South has been closed to have its greens redone. The
   photo is older than that, so this is the course as it was.
-- **Live before it is finished**, because the owner wanted a link to share.
-  `CLUB_NOTES.<club>.building` is the text that says so, on the club's page,
-  both loading screens and the first tee (`game.js → realWip`). Delete that
-  line when the club is done.
+- **It went live before it was finished**, because the owner wanted a link to
+  share. `CLUB_NOTES.<club>.building` is the text that says so for a club, on
+  its page, both loading screens and the first tee (`game.js → realWip`).
+  Delete the line when the club is done, as here.
 - **The long grass** is `land-use.py vidbynas by=grain east=0 rock=0`, off the photo's
   own grain, and it makes the course: green play in pale meadow. A meadow with
   a green or a bunker inside it is one ring that goes in to the hole and out
@@ -1552,6 +1553,19 @@ South is `vidbynas` and `vidbynas-back`; North is to come as `vidbynas-north`.
   the houses. The bbox reaches west of the course to take the manor in.
 - **Picks, not measured:** stimp 10, the wind, the wall colours of the manor
   and the houses, the height of the church tower.
+
+**North** (`trace-kit/vidbynas-north`, its own frame) is the forest course:
+
+- 40 bunkers with their own outlines; a few are ovals, being half in shadow. An
+  outline has to be seen whole from its middle (`shapes`), so a ring with an
+  island in it, at 1 and 10, is two or three bunkers that meet.
+- The ponds right of 6 and 7 and left of 10 are on the club's map. The photo
+  shows reeds or trees there, held up by a stone wall, so the outline follows
+  the wall (`edging`, share 1). 10's runs into the lake and is one pond with
+  it, so it has no wall: it would go round the whole lake.
+- The village left of 1 is OSM's own houses with a look each (`whiteDark`: light
+  walls, dark roof). The granite is `crags` where the photo shows bare rock,
+  and `land-use.py`'s rock.
 
 ### Flyover videos as a reference
 
