@@ -871,8 +871,12 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   draw, and a shank goes left. Every on-screen word that names a side goes
   out through `sides`, which swaps left and right for a lefty; push, pull,
   draw, fade, hook and slice are already the golfer's and are left alone.
-  The club at the ball is the head as modelled (a left-hander's) rather than
-  its mirror (`bag.js setHand`). Only the touch swing is mirrored; the dev
+  Every club drawn is the head as modelled (a left-hander's) rather than its
+  mirror (`bag.js setHand`, `handed`): at the ball, in the bag, in the open row
+  and its inspect show, and in the Pro Shop. Until v1.489 only the one at the
+  ball was, and a friend of the owner's noticed the righty's bag was "lefty".
+  **A mirrored head writes its lettering backwards**, so the canvas is lettered
+  for the hand (`drvSoleArt`); do the same with any new words on a club. Only the touch swing is mirrored; the dev
   styles stay right-handed. *Swing pad* puts the lane at its natural width
   against the right edge (the default since v1.215.0), in the middle over the
   ball, or against the left edge, no further than `reach` from the middle on a
@@ -884,7 +888,8 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   the panel saves every row at once, so a stored `pad` was mostly the old
   default riding along with some other change.
   *Club side* (v1.192.0) picks which way the club at the ball leans on its
-  own — Golfer (the default: left for a righty, right for a lefty), Left or
+  own — Auto (the default: left for a righty; right for a lefty and whenever
+  the swing pad is on the left, the owner, 2026-12-23), Left or
   Right — because the owner read the righty's club as the wrong way round.
   It only turns the model (`clubRight` → `setHand`); the shot is the
   Golfer's.

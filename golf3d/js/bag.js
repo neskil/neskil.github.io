@@ -1316,6 +1316,8 @@
            shaft. See `mount`. */
         var built = buildHead(club, M);
         head.add(built);
+        // The ball's copy is mirrored whole, golfer and all (`buildAddress`).
+        if (!_forBall) head.scale.x = handed();
         g.add(head);
 
         /* The ferrule: the joint between shaft and hosel, and the part that
@@ -1859,23 +1861,27 @@
         var N = DRV_ART.px, cv = document.createElement('canvas');
         cv.width = cv.height = N;
         var g = G3.paper(cv);
-        var img = g.createImageData(N, N), d = img.data;
-        var step = DRV_ART.span / N;
-        for (var jy = 0; jy < N; jy++) {
-            // Canvas rows run down the plan from the face: a texture's v is
-            // flipped on upload, so the top row is the far end of x.
-            var x = DRV_ART.x0 + (1 - (jy + 0.5) / N) * DRV_ART.span;
-            for (var ix = 0; ix < N; ix++) {
-                var z = DRV_ART.z0 + (ix + 0.5) / N * DRV_ART.span;
-                var dx = x - DRV_C.x, dz = z - DRV_C.z, ang = Math.atan2(dz, dx);
-                var R = drvRadius(ang), r = Math.sqrt(dx * dx + dz * dz);
-                var c = paint(x, z, (R - r), ang, step);
-                if (!c) continue;
-                var k = (jy * N + ix) * 4;
-                d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = Math.round(255 * c[3]);
+        var img = null, step = DRV_ART.span / N;
+        function pixels() {
+            img = g.createImageData(N, N);
+            var d = img.data;
+            for (var jy = 0; jy < N; jy++) {
+                // Canvas rows run down the plan from the face: a texture's v is
+                // flipped on upload, so the top row is the far end of x.
+                var x = DRV_ART.x0 + (1 - (jy + 0.5) / N) * DRV_ART.span;
+                for (var ix = 0; ix < N; ix++) {
+                    var z = DRV_ART.z0 + (ix + 0.5) / N * DRV_ART.span;
+                    var dx = x - DRV_C.x, dz = z - DRV_C.z, ang = Math.atan2(dz, dx);
+                    var R = drvRadius(ang), r = Math.sqrt(dx * dx + dz * dz);
+                    var c = paint(x, z, (R - r), ang, step);
+                    if (!c) continue;
+                    var k = (jy * N + ix) * 4;
+                    d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = Math.round(255 * c[3]);
+                }
             }
         }
         function lay() {
+            if (!img) pixels();
             g.putImageData(img, 0, 0);
             if (letter) {
                 letter(g, function (x, z) {
@@ -1890,8 +1896,12 @@
            have arrived when the bag is built. It is drawn once and kept
            (`drvArtOnce`), so `watchFonts` lays it again when the face lands
            — the pixels are kept for that, the lettering alone is redrawn —
-           and then lets go of them. */
-        if (letter) t.reletter = function () { lay(); t.needsUpdate = true; };
+           and then lets go of them. `setHand` lays it again too, and that
+           is rare enough to work the pixels out afresh. */
+        if (letter) {
+            t.reletter = function () { lay(); t.needsUpdate = true; };
+            t.letGo = function () { img = null; };
+        }
         return t;
     }
     // Coverage of "inside by `inside` metres", antialiased over a pixel.
@@ -1948,11 +1958,12 @@
             /* The name, in white, across the sole between the plate and the
                keel. Set to read from underneath with the face nearest you —
                which, on a canvas laid on from above, is the right way up
-               mirrored top to bottom. */
+               mirrored top to bottom. A right-hander's head is the model
+               mirrored (`handed`), so its name is written backwards. */
             var at = px(-0.0315, -0.057);
             g.save();
             g.translate(at[0], at[1]);
-            g.scale(1, -1);
+            g.scale(handed(), -1);
             g.fillStyle = '#eef1f4';
             g.font = 'italic 800 ' + (0.0105 * k).toFixed(1) + 'px ' + FACE;
             g.textAlign = 'center';
@@ -3528,13 +3539,13 @@
     var _labelled = [];
     var _monoMat = null;
     // The driver's lettered artwork, laid again in the face that has arrived
-    // (or not at all), and the pixels kept for it let go.
+    // (or not at all) or for the other hand, and the pixels kept for it let go.
     function reletterArt(draw) {
         Object.keys(_drvArtKept).forEach(function (k) {
             var t = _drvArtKept[k];
             if (!t.reletter) return;
             if (draw) t.reletter();
-            t.reletter = null;
+            t.letGo();
         });
     }
 
@@ -4104,9 +4115,13 @@
            the wall, and the lean then carried their shafts out across the
            bag's own silhouette: two clubs in a bag and two propped against
            it. Everything here now stands inside the mouth it came out of. */
+        /* A right-hander's toes swing out over the edge of a phone's screen,
+           so the long clubs at that end lean back in, about the bag's mouth
+           rather than the well so that no shaft goes through the wall. */
+        var lean = lefty ? 0 : Math.max(0, -spread) * 0.04;
         return {
-            x: spread * 0.034, y: floor, z: spread * 0.030,
-            rz: -0.075 - spread * 0.028, rx: 0.03, ry: spread * 0.55, scale: 1
+            x: spread * 0.034, y: floor, z: spread * 0.030 + lean * WELL,
+            rz: -0.075 - spread * 0.028, rx: 0.03 - lean, ry: spread * 0.55, scale: 1
         };
     }
 
@@ -4159,7 +4174,7 @@
             // Rows stack downward, and the block is recentred on itself so
             // adding one does not push the first row off the top.
             y: -len + 0.15 - row * card.stack + (rows - 1) * card.stack / 2,
-            z: 0, rz: 0, rx: 0, ry: OPEN_YAW, scale: 1
+            z: 0, rz: 0, rx: 0, ry: OPEN_YAW * handed(), scale: 1
         };
     }
 
@@ -5383,10 +5398,13 @@
         // The catch: a small drop and recoil, like a weight landing in a hand.
         var jolt = since < 0.5 ? -0.08 * Math.exp(-since * 9) * Math.cos(since * 26) : 0;
 
+        var hand = handed();
         _iq.setFromAxisAngle(_iy, OPEN_YAW + trk(TR.spin, t));
         _ia.setFromAxisAngle(_iy, trk(TR.yaw, t)); _iq.premultiply(_ia);
         _ia.setFromAxisAngle(_iz, trk(TR.tilt, t)); _iq.premultiply(_ia);
         _ia.setFromAxisAngle(_ix, trk(TR.flip, t) + 0.12 * Math.min(1, trk(TR.z, t) * 3)); _iq.premultiply(_ia);
+        // Written for the heads as modelled; a mirrored head's show is the mirror.
+        _iq.y *= hand; _iq.z *= hand;
 
         // Where the pivot sits on the club, and where on the screen it goes.
         _ip.set(0, len * (1 - trk(TR.pivot, t)), 0).multiplyScalar(sc).applyQuaternion(_iq);
@@ -5394,7 +5412,7 @@
            is nearly three quarters of the way to the lens, while the small
            values a routine passes through between them barely move. */
         _near = 1 - Math.pow(1 - Math.min(0.9, trk(TR.z, t)), 1.7);
-        _iv.set(trk(TR.x, t) * H, (trk(TR.y, t) + jolt) * H, _near * D).sub(_ip);
+        _iv.set(trk(TR.x, t) * H * hand, (trk(TR.y, t) + jolt) * H, _near * D).sub(_ip);
         return sc;
     }
 
@@ -6069,12 +6087,26 @@
     }
 
     /* A lefty's club: the heads are modelled as a left-hander's, so a
-       lefty is the model as it was made and a righty the mirror of it
-       (`buildAddress`). Only the sign of the scale changes. */
+       lefty is the model as it was made and a righty the mirror of it. At the
+       ball the whole rig is mirrored (`buildAddress`); in the bag, the open
+       row and the shop it is each head, face to back about its own shaft
+       (`buildClub`), and the row and the inspect show turn the other way to
+       match. Only signs change; nothing is built again. */
     var lefty = false;
+    function handed() { return lefty ? 1 : -1; }
     function setHand(left) {
+        if (lefty === !!left) return;
         lefty = !!left;
-        if (AD.root) AD.root.scale.z = (lefty ? 1 : -1) * Math.abs(AD.root.scale.x);
+        if (AD.root) AD.root.scale.z = handed() * Math.abs(AD.root.scale.x);
+        B.clubs.forEach(function (c) {
+            c.head.scale.x = handed();
+            c.headMid.x *= -1;
+            c.halo.position.x = c.headMid.x;
+        });
+        live().forEach(function (c, i, row) { c.spot.closed = closedSpot(i, row.length); });
+        if (B.cols) relayoutOpen(B.cols);
+        B.settled = false;
+        reletterArt(true);
     }
 
     var address = {
@@ -6244,6 +6276,7 @@
                 return s.flash;
             },
             group: root,
+            hand: handed(),
             head: box.translate(holder.position.clone()),
             paint: function (f) { finish = f || null; paintSet(set, finish); },
             tick: function (dt) {
@@ -6368,6 +6401,7 @@
         talk: talk,
         lookAt: lookAt,
         setSide: setSide,
+        handed: handed,
         isExpanded: isExpanded,
         setBackdrop: setBackdrop,
         LAYER: LAYER,

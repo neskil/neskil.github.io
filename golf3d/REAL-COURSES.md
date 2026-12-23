@@ -1494,3 +1494,34 @@ OSM has the outline and the pond at 4; the rest is
   below the first floor.
 - OSM's roofs lie 4 m east of the photo's (`osmShift`).
 - Hole19's pictures filed under this club show other courses. Do not use them.
+
+## Vidbynäs Golf, South (quality 2, early version)
+
+The golf club in Nykvarn: two eighteens, South (par 72) and North (par 70).
+South is `vidbynas` and `vidbynas-back`; North is to come as `vidbynas-north`.
+
+- **The holes** are traced in `trace-kit/vidbynas/make-trace.py` off the 2025
+  photo, with the club's course map for which hole is which. 92 bunkers, each
+  with its own outline. Lengths are within a few metres of the yellow card.
+- **Before the rebuild.** South has been closed to have its greens redone. The
+  photo is older than that, so this is the course as it was.
+- **Live before it is finished**, because the owner wanted a link to share.
+  `CLUB_NOTES.<club>.building` is the text that says so, on the club's page,
+  both loading screens and the first tee (`game.js → realWip`). Delete that
+  line when the club is done.
+- **Picks, not measured:** stimp 10, the wind, the pale tall grass (theme).
+
+### Flyover videos as a reference
+
+Many clubs publish one short flyover per hole. They show what the photo cannot:
+the height of the grass, the kind of trees, how deep a bunker is, stone edges.
+
+- Search for the club's own channel and list its videos by hole.
+- Look at the stills YouTube keeps for every video,
+  `i.ytimg.com/vi/<id>/hq1.jpg` to `hq3.jpg` (a quarter, half and three
+  quarters through) and `maxresdefault.jpg`. The watch pages stop answering a
+  cloud session after a page or two; leave it there and use the stills.
+- **Check which course the video shows** before using it. Vidbynäs has renamed
+  and remixed its two courses, so an old "hole 1" is not today's hole 1. Match
+  the bunkers and water to the photo first.
+- Look only. No still, photo or drawing from a club goes in the repo.
