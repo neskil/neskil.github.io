@@ -774,6 +774,19 @@ PNG in scratch and commit only coordinates read off it.
    over the map: a hole line that misses its fairway band is a hole drawn
    wrong. Sönnertorp's routing held; only 10's tee was moved.
 
+### Each tree's kind, off a flight before leaf-out
+
+The laser says where a tree stands and how tall, not what it is, and a share per
+club (`CLUB_TREES`) puts pines where birches grow: Vreta was 40% pine and is 12%,
+Vesterby and Omberg about a tenth. In a photo from April only conifers are green.
+`mosaic.py <club> --year <year>` fetches it, then
+`python3 -I tools/trace-kit/kinds.py <club> look=<folder>` writes each tree's kind
+and draws its verdict on the photo; `--dry` only draws. A new club needs a line of
+limits in `CLUBS` there: start from a club flown the same spring and look. A bare
+tree over green turf passing as a pine wants a lower "dark"; missed pines in a
+bluish photo want a lower "blue". **Run it after every full bake**, which writes the
+trees anew. Birch against other broadleaves is still a share.
+
 ### Lining OSM up with the photo (`photo` in a recipe)
 
 First done on Landeryd Masters, and the cheap way from 1 to 2 for any club OSM

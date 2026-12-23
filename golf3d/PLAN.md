@@ -30,8 +30,8 @@ burn". The work, in this order:
    the same hole on every course that has one: a carry at one distance and
    nothing else to decide. Each wants a line that bends through where the
    shots come down, so it asks a question off the tee *and* on the approach,
-   as Burnside's does. Still straight (v1.359.0): The Cannon, The Whins,
-   Bell Heather, The Waste, Redstone, The Perch, High Pasture (two),
+   as Burnside's does. Still straight (v1.359.0): The Cannon,
+   The Perch, High Pasture (two),
    Knife Edge, Kindling, The Avenue, Switchback Ridge, Zeno's Bridge (two,
    mini), and the two `h.river` holes (The Ravine, Manor Home) — check each
    one's line before assuming.
@@ -56,7 +56,6 @@ burn". The work, in this order:
 
    | Hole | Note | Move to try |
    | --- | --- | --- |
-   | Long Ling (`dunmore:4`) | green swallowed the ball (fixed v1.472.0) | a turtleback (`crown`) green |
    | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
    | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
    | Switchback, The Hollow (`emberwood:2,3`) | — | whatever the landings say; not a dell (Mill Pond has it) |
@@ -277,11 +276,14 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
    sandfx draw at `GROUND_FX.REAL` (0.1) about the point on a real hole, the
    tracer fades in at `TRACER.REAL_NEAR`. Still at the old scale: the
    celebration (`celebrate.js`), left at 1.5 for now.
-2. **The flyover draws shadows wrong** on a real course (the intro orbit,
-   flyover.js / render.js shadow camera fit).
-3. **The camera that lines up over the tee shot is bad** — the address
+2. ~~**The flyover draws shadows wrong** on a real course (the intro orbit,
+   flyover.js / render.js shadow camera fit).~~ — v1.508.1, with a new flyover
+   for real courses (README → "A real course is filmed instead").
+3. ~~**The camera that lines up over the tee shot is bad** — the address
    framing / aim-line camera on the tee (owner: "the camera to align over
-   the tee shot was bad").
+   the tee shot was bad").~~ — fixed by the later camera work; the owner
+   thought so on 2026-12-23, and the tee view on Sveg 1 and Landeryd 5
+   frames the ball and the fairway.
 4. ~~**Bunkers: grass grows over them and they have no proper depth yet.**~~
    — v1.423.0: 13 of Sveg's 18 dug (was 4), no grass or ground slab drawn
    over sand, sand drawn flush (REAL-COURSES.md → "The rules that bit").
@@ -357,20 +359,8 @@ the ball that was sized for the long game's 12× ball has to be checked at
 life size, gated on `G3.realHole`. Still at the long game's scale, worst
 first:
 
-- **Slow motion and a TV close-up at the cup, live** (the owner: "If you are
-  close to the hole should it switch to a bit slowed down? If you sink it a TV
-  camera close up. If you miss … see how it bounces around the hole or on the
-  flag"). `REPLAY.REAL`'s cup seat and `replay.rate` are the parts to reuse
-  for a live putt inside a few metres that can still drop.
-- **The celebration** (`celebrate.js`): fireworks four or five units high are
-  25 m over a real cup, and `replayDrop` frames them at `CELE_DIST_MIN` 4
-  units (22 m). Scale both for a real hole.
-- **Ball trails** (trails.js, the Pro Shop's): widths and lengths in long-game
-  units; a trail is wider than the ball by far.
 - **The preview's reach** (`LONG_PATH.RANGE` 1 unit ≈ 5.5 m, `SECONDS`): fine
   for a chip, short for a real putt's read. Ask the owner.
-- **The ball's own marks**: the wake/rolling crumbs (`WAKE_STEP` 0.25 units =
-  1.4 m), divot and pitch marks if any, the hit-ground ripple.
 - **The pin lead** (game.js `syncPinTag`): the tag is clamped
   under the bar when the 2.15 m stick runs off the top of a close putt view;
   anchor it to the cloth or the cup there instead.
@@ -458,9 +448,6 @@ The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, whe
 ### Rollout checklist (hand-craft course by course)
 
 - [x] **Ashdown Park (`parkland`)** — all six (table above).
-- [ ] **Whinstone Links (`whinstone`)** — H1–H6 (links-style punchbowls, ridges, crowns).
-- [ ] **Dunmore Heath (`dunmore`)** — H1–H6.
-- [ ] **Redstone Canyon (`redstone`)** — H1–H6 (respect standing mesa rims).
 - [ ] **Coral Keys (`keys`)** — H1–H6 (respect lagoon island rims).
 - [ ] **Alpenglow Pass (`alpine`)** — H1–H6 (combine cleanly with existing mountain tilts).
 - [ ] **Emberwood Vale (`emberwood`)** — H1–H6.

@@ -64,6 +64,7 @@
     <script src="js/club-vidbynas-north.js"></script>
     <script src="js/club-mariestad.js"></script>
     <script src="js/quest.js"></script>
+    <script src="js/update.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
     <script src="js/handicap.js"></script>
@@ -1999,6 +2000,17 @@
                     lng.every(function (c) { return !c.real; }));
                 assert('no quest line holds the playtest',
                     mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
+            })();
+
+            // A newer build (update.js): the version is read off the live config.js and only a higher one is news.
+            (function () {
+                var U = G3.update;
+                assert('a newer version is told from an older one, number by number',
+                    U.newer('1.10.0', '1.9.9') && U.newer('1.505.10', '1.505.9') && U.newer('2.0.0', '1.999.9') &&
+                    !U.newer('1.505.9', '1.505.10') && !U.newer(G3.VERSION, G3.VERSION));
+                assert('the version is found where config.js writes it, and nothing is made of a page without one',
+                    U.versionIn("window.G3 = {};\n\nG3.VERSION = '1.505.10';\n") === '1.505.10' &&
+                    U.versionIn('<html>404</html>') === null && U.versionIn('') === null);
             })();
 
             /* The road of the main quest (quest.js): everything, one stage of
@@ -7332,6 +7344,45 @@
                      Math.round(performance.now() - t0) + 'ms');
             })();
 
+            /* ── a real course is filmed (flyover.js → film) ── */
+
+            // Every real hole: off the tee and down to the flag, over the
+            // trees and not through one, and never turning fast.
+            (function () {
+                var n = 0, bad = [], turn = 0, turnAt = '';
+                ALL.forEach(function (entry) {
+                    var h = entry.hole;
+                    if (!G3.realHole(h)) return;
+                    n++;
+                    var b = teeBall(h), s = seatBehind(h, b), p = G3.flyover.plan(h, b, s);
+                    var id = entry.course.id + '/' + h.name, was = null, t, q, yaw, d;
+                    var L = Math.hypot(h.cup.x - b.x, h.cup.z - b.z);
+                    if (!p.film) { bad.push(id + ' is not filmed'); return; }
+                    var from = poseAt(p, 0), to = poseAt(p, p.cut), end = poseAt(p, p.dur);
+                    if (Math.hypot(from.px - b.x, from.pz - b.z) > 7) bad.push(id + ' does not set off from the tee');
+                    if (Math.hypot(to.px - h.cup.x, to.pz - h.cup.z) > Math.min(7, L * 0.5)) bad.push(id + ' does not reach the flag');
+                    if (Math.hypot(to.tx - h.cup.x, to.tz - h.cup.z) > 0.5) bad.push(id + ' does not look at the flag');
+                    if (Math.hypot(end.px - s.px, end.py - s.py, end.pz - s.pz) > 1e-6) bad.push(id + ' does not end at the seat');
+                    var trees = h.walls.filter(P.isTrunk);
+                    for (t = 0; t <= p.cut; t += 0.1) {
+                        q = G3.flyover.at(p, t);
+                        yaw = Math.atan2(q.tx - q.px, q.tz - q.pz);
+                        if (was !== null) {
+                            d = Math.abs(Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was))) / 0.1 * 180 / Math.PI;
+                            if (d > turn) { turn = d; turnAt = id; }
+                        }
+                        was = yaw;
+                        if (trees.some(function (w) {
+                            var f = P.foliage(w);
+                            return Math.hypot(w.x + w.w / 2 - q.px, w.z + w.d / 2 - q.pz) < f.radius && q.py < (w.base || 0) + f.top;
+                        })) { bad.push(id + ' flies through a tree'); break; }
+                    }
+                });
+                assert('every real hole is filmed from its tee to its flag, over the trees', n > 100 && !bad.length,
+                    n + ' holes; ' + bad.slice(0, 5).join('; '));
+                assert('and the picture never turns faster than 35 degrees a second', turn < 35, turnAt + ' at ' + turn.toFixed(0));
+            })();
+
             /* ── the shape of it ── */
 
             // Bowed towards the course, not away from it: a dolly straight down
@@ -7577,6 +7628,45 @@
             // sixty allocations a second for the length of the intro.
             assert('sampling allocates nothing',
                 G3.flyover.at(plan, 0) === G3.flyover.at(plan, 1));
+        })();
+
+        /* ── the close call at the cup ─────────────────────────────────── */
+
+        /* Which shots get the close-up and the slow motion (replay.js
+           closeCall), asked of paths written by hand: a straight line past a
+           real cup, in metres from it. */
+        (function () {
+            if (!section('The close call at the cup')) return;
+            var RE = G3.replay, K = C.CLOSE_UP, M = C.LONG_M;
+            var hole = { estate: { real: true }, cup: { x: 0, y: 0, z: 0 } };
+            // From `from` metres out to `to` past it, `off` metres wide of the middle, `high` up.
+            function path(from, to, off, o) {
+                var p = { dt: 1 / 60, x: [], y: [], z: [], n: 0, touch: [], holed: -1, end: 'rest' }, i, n = 90;
+                for (i = 0; i <= n; i++) {
+                    p.z.push((-from + (from + to) * i / n) / M); p.x.push(off / M); p.y.push(((o && o.high) || 0) / M);
+                }
+                p.n = p.x.length;
+                Object.keys(o || {}).forEach(function (k) { p[k] = o[k]; });
+                return p;
+            }
+            var by = RE.closeCall(path(4, 0.8, 0.14), hole);
+            assert('a putt that slides by the lip is one', !!by && !by.sunk);
+            assert('…and a putt that misses by 40 cm is not', !RE.closeCall(path(4, 0.8, 0.4), hole));
+            assert('…nor one rammed four metres past', !RE.closeCall(path(4, 4, 0.05, { touch: [45] }), hole));
+            assert('…nor one flying over the hole', !RE.closeCall(path(4, 2, 0.05, { high: 1 }), hole));
+            assert('a tap-in is not, in or out',
+                !RE.closeCall(path(0.8, 0, 0, { end: 'sunk', holed: 88, touch: [80] }), hole) && !RE.closeCall(path(0.8, 0.4, 0.14), hole));
+            var chip = RE.closeCall(path(30, 0, 0, { end: 'sunk', holed: 88, touch: [86] }), hole);
+            assert('a chip that goes in is, from any distance', !!chip && chip.sunk);
+            assert('it is over once the ball has dropped', chip.done <= 88 / 60 + K.TAIL_T + 1e-9);
+            assert('a mini hole never asks for one', !RE.closeCall(path(4, 0.8, 0.14), lab({})));
+            [by, chip].forEach(function (c, i) {
+                var lost = 0, least = 1, t;
+                for (t = 0; t < 3; t += 1 / 240) { var v = RE.paceAt(c, t); least = Math.min(least, v); lost += (1 / v - 1) / 240; }
+                assert((i ? 'chip' : 'putt') + ': full pace at the strike, never slower than SLOW, and full pace after',
+                    RE.paceAt(c, 0) > 0.999 && least >= K.SLOW - 1e-9 && RE.paceAt(c, c.end + K.RAMP_T) > 0.999, least.toFixed(2));
+                assert('…and it adds less than a second of the ball\'s own clock', lost < 1, lost.toFixed(2));
+            });
         })();
 
         /* ── the ace replay ────────────────────────────────────────────── */

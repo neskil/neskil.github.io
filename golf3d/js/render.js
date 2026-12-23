@@ -1708,12 +1708,17 @@
        never the way the camera looks: it used to, so aiming a drive swung
        the map round the tee and the shade on the ground changed with every
        turn of the camera (the owner, v1.472.3). From overhead it sits on
-       the middle of the hole, and in the flyover under the view. */
+       the middle of the hole. In the flyover it lies ahead of the camera,
+       always as far: it used to go with the spot looked at, which jumps about
+       as the camera tips, and the shade came and went with it. */
     function followSun(world, dt) {
-        var sun = R.sun, hole = R.hole, span = R.sunSpan || 48, e = R.camera.matrixWorld.elements;
-        var fx = -e[8], fy = -e[9], fz = -e[10], cp = R.camera.position, wx, wz, k;
-        if (R.fly) {
-            k = fy < -0.05 ? Math.min(span, Math.max(0, cp.y - world.ball.y) / -fy) : span;
+        // Once the wipe is on its way in, the picture is the tee's again.
+        var sun = R.sun, hole = R.hole, film = !!R.fly && !R.fly.arrive, was = R.sunFilm;
+        var span = film ? filmSun(true) : filmSun(false);
+        var e = R.camera.matrixWorld.elements;
+        var fx = -e[8], fz = -e[10], cp = R.camera.position, wx, wz, k;
+        if (film) {
+            k = span * 0.6 / (Math.hypot(fx, fz) || 1);
             wx = cp.x + fx * k; wz = cp.z + fz * k;
         } else {
             wx = world.ball.x;
@@ -1728,7 +1733,10 @@
             }
         }
         var at = R.sunAt;
-        if (!at) at = R.sunAt = { x: wx, z: wz };
+        // Both ends of the flyover are cuts, so the map cuts too: glided, the
+        // shade slid across the tee while the wipe was uncovering it.
+        if (!at || film !== was) at = R.sunAt = { x: wx, z: wz };
+        R.sunFilm = film;
         k = 1 - Math.exp(-6 * (dt || 0));
         at.x += (wx - at.x) * k;
         at.z += (wz - at.z) * k;
@@ -1740,6 +1748,22 @@
         sun.position.copy(sun.target.position).add(R.sunOff);
         sun.target.updateMatrixWorld(true);
         sun.updateMatrixWorld(true);
+    }
+
+    /* The flyover sees further down the hole than a shot does, so the map
+       covers FILM.SPAN either side while it runs, and goes back after. The
+       depth grows with it, and the bias, a share of the depth, shrinks. */
+    function filmSun(on) {
+        var span = R.sunSpan || 48, want = on ? Math.max(span, C.FLY.FILM.SPAN) : span;
+        var c = R.sun.shadow.camera, more = want - c.right, was = c.far - c.near;
+        if (Math.abs(more) > 1e-6) {
+            c.left = c.bottom = -want;
+            c.right = c.top = want;
+            c.near -= more; c.far += more * 1.5;
+            R.sun.shadow.bias *= was / (c.far - c.near);
+            c.updateProjectionMatrix();
+        }
+        return want;
     }
 
     function updateCullChunks(cam) {
@@ -9332,6 +9356,8 @@
         trackRest: DW.trackRest,
         trackYaw: DW.trackYaw,
         get tracking() { return !!R.dirMove; },
+        // A close call at the cup, live: how slow it is shown just now.
+        closePace: DW.closePace,
         markDrop: DW.markDrop,
         lineCam: DW.lineCam,
         setWindup: DW.setWindup,
