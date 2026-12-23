@@ -969,6 +969,34 @@
         get greenShell() { return extras.greenShell; },
         get roughShell() { return extras.roughShell; },
         get fin() { return extras.fin; },
+        /* A real course's green, close enough to putt on: 3 mm of grass, so no
+           blade can be told from the next. Short nap a shade either side of
+           the blade sheet's own mean, all of it solid (shaders.js, CLOSE_CUT).
+           The blade sheet itself draws 7 cm leaves at life size, longer than
+           the ball is wide (the owner, 2026-12-23: "this doesn't feel like a
+           green?"). `CUT_SCALE` is the world units one sheet covers. */
+        CUT_SCALE: 0.15,
+        cutSheet: function (mean) {
+            if (!extras.cut) extras.cut = dress(canvasTex(512, function (g, s) {
+                var n, k, x, y, a, dx, dy;
+                function tone(f) { return 'rgb(' + mean.map(function (v) { return Math.min(255, Math.round(v * f)); }).join(',') + ')'; }
+                g.fillStyle = tone(1);
+                g.fillRect(0, 0, s, s);
+                g.lineWidth = 1.6;
+                for (k = 0; k < 8; k++) {
+                    g.strokeStyle = tone([0.90, 1.08, 0.94, 1.05, 0.92, 1.10, 0.96, 1.03][k]);
+                    g.beginPath();
+                    for (n = 0; n < 3400; n++) {
+                        x = Math.random() * s; y = Math.random() * s;
+                        a = (Math.random() - 0.5) * 2.2;
+                        dx = Math.sin(a) * 6; dy = Math.cos(a) * 6;
+                        g.moveTo(x, y); g.lineTo(x + dx, y + dy);
+                    }
+                    g.stroke();
+                }
+            }));
+            return extras.cut;
+        },
         // Which blade sheet a surface wears. Two kinds grow; everything else
         // gets nothing back and grows nothing.
         shellFor: function (kind, real) {

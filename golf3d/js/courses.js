@@ -12282,6 +12282,17 @@
        its lengths from Caddee & Golf Pad. */
     var tyresoMemo = null, PIN_TILT = 0.02;
 
+    /* The tall net along the path, left of the first tee, off the 2019, 2021
+       and 2023 aerials: 36 m, stayed posts at both ends and at the bend. */
+    function tyresoNet() {
+        var line = [[49.13, 91.27], [48.82, 89.18], [48.58, 87.89], [48.45, 86.98], [48.45, 85.85], [48.49, 84.75]];
+        return line.slice(1).map(function (b, i) {
+            var a = line[i], dx = b[0] - a[0], dz = b[1] - a[1];
+            return net((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
+                { yaw: Math.atan2(-dz, dx), w: Math.hypot(dx, dz), variant: i === 0 ? 4 : i === 2 || i === 4 ? 3 : 2 });
+        });
+    }
+
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
         var TG = G3.reliefGrid(G3.TYRESO_GROUND);
@@ -12448,6 +12459,7 @@
             farmhouse(53.4, 89.2, { yaw: 0.04, variant: 1, scale: 0.32 }),
             farmhouse(54.2, 101.8, { yaw: -0.05, variant: 3, scale: 0.28 })
         ];
+        if (TG) estateDecor = estateDecor.concat(tyresoNet());
         if (TG && TG.bridges) {
             TG.bridges.forEach(function (br) {
                 estateDecor.push(decor('footbridge', br[0], br[1], { yaw: br[2] }));
