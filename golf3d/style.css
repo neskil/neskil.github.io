@@ -5238,13 +5238,14 @@ body.compact-ui :is(.hole-card, .school, .lm) { left: var(--tb-g); }
 }
 .sw-tick-label.over { fill: var(--over); }
 .sw-tick-label.near { opacity: 0.5; }
-/* How far to pull for the pin. The one mark on the scale that is about this
-   shot, so it is never faint (the owner: "make the flag a bit more clear"):
-   full strength, on a dark casing, with its own tick across the lane. */
+/* About how far to pull for the pin. Clear enough to find on any grass (the
+   owner: "make the flag a bit more clear") but not an answer: a soft stretch
+   of the lane, no line (then: "a bit more subtle … still some skill"). */
+.sw-flag { opacity: 0.85; }
 .sw-flag path { stroke-linecap: round; stroke-linejoin: round; }
-.sw-flag-case { fill: none; stroke: rgba(18, 20, 14, 0.75); stroke-width: 6; }
-.sw-flag-pole { fill: none; stroke: #fffaf0; stroke-width: 2.5; }
-.sw-flag-cloth { fill: #ffd257; stroke: rgba(18, 20, 14, 0.8); stroke-width: 1.5; }
+.sw-flag-case { fill: none; stroke: rgba(18, 20, 14, 0.55); stroke-width: 4.5; }
+.sw-flag-pole { fill: none; stroke: #fffaf0; stroke-width: 2; }
+.sw-flag-cloth { fill: #ffd257; stroke: rgba(18, 20, 14, 0.6); stroke-width: 1.2; }
 .sw-band rect { stroke: rgba(18, 20, 14, 0.35); stroke-width: 1; }
 .sb-miss { fill: var(--over); opacity: 0.55; }
 .sb-near { fill: var(--accent); opacity: 0.75; }

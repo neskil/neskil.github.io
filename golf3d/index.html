@@ -734,6 +734,13 @@
                     </g>
                     <!-- Out of the scale's group, which is faint until a press. -->
                     <g class="sw-flag" id="sw-flag">
+                        <defs><linearGradient id="sw-zone-fill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#ffd257" stop-opacity="0"/>
+                            <stop offset="0.35" stop-color="#ffd257" stop-opacity="0.5"/>
+                            <stop offset="0.65" stop-color="#ffd257" stop-opacity="0.5"/>
+                            <stop offset="1" stop-color="#ffd257" stop-opacity="0"/>
+                        </linearGradient></defs>
+                        <rect class="sw-flag-zone" id="sw-flag-zone" rx="7" fill="url(#sw-zone-fill)"/>
                         <path class="sw-flag-case" id="sw-flag-case"/>
                         <path class="sw-flag-pole" id="sw-flag-pole"/>
                         <path class="sw-flag-cloth" id="sw-flag-cloth"/>
@@ -1099,7 +1106,7 @@
                     <li><b>Same path.</b> Come back up the way you went down. Up the left of it curves the ball right (a slice); up the right curves it left (a hook).</li>
                     <li><b>Quick.</b> Pull down smoothly, then swipe up about 2–3× quicker — a little quicker still for a big shot, gentler for a chip. Speed never sends the ball sideways by itself: too slow loses distance, too quick makes any lean or curve bigger, and past 100% quick and dead straight goes furthest.</li>
                     <li><b>Through.</b> Keep going past where you started, as if the swing finishes above the pad.</li>
-                    <li><b>Deep enough.</b> How far you pull is how far it goes; the ticks beside the pad say roughly how far, and the little flag marks the pin. The rust stretch past the full-swing tick is extra power that makes every miss bigger.</li>
+                    <li><b>Deep enough.</b> How far you pull is how far it goes; the ticks beside the pad say roughly how far, and the little flag shows roughly where the pin is. The last bit is yours to judge. The rust stretch past the full-swing tick is extra power that makes every miss bigger.</li>
                     <li><b>Start on the line.</b> Press a quarter of a pull lower, on “low shot”, and you top the ball: a low arc that runs on. Press as far above the line and you duff it. Much further off either way, you miss the ball.</li>
                 </ul>
                 <p class="ht-note">After each shot a card shows your swipe and says what to fix. Miss a few in a row and a tip pops up with the fix.</p>
