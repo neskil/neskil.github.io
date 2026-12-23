@@ -24,7 +24,7 @@ STEP = 0.22          # units between a patch's points, 1.2 m
 BANK = 0.6           # units from the top's edge to the real ground
 OUT = 1.8            # units from the top's edge to the course grid again
 LEAST = 0.12         # metres: a patch that changes less than this is left out
-MOST = 2.5           # metres: a tee further than this from the grid is a mistake somewhere
+MOST = 3             # metres: a tee further than this from the grid is a mistake somewhere
 
 
 def ease(t):

@@ -1014,6 +1014,37 @@
         }
     }
 
+    /* An old bridge of cut stone, one round arch over the water and a parapet
+       along each side: Åtvidaberg's twelfth, off a still of a film from there. */
+    var ASHLAR = [0x77746a, 0x6b685f, 0x827e73, 0x625f57];
+    function stoneBridge(t, q, y, hole) {
+        var m = 1 / G3.CONFIG.LONG_M, dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), W = q[4] / 2, c = dx / L, s = dz / L;
+        var a = y(q[0], q[1]), b = y(q[2], q[3]), mid = P.waterAt(hole, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2);
+        if (a === null || b === null) return;
+        var foot = (mid ? mid.y : Math.min(a, b) - 0.7 * m) - 0.1, R = 1.15 * m, spring = mid ? mid.y : foot + 0.1, n = 36, i, e;
+        function at(u, w, up) { return [q[0] + c * u - s * w, up, q[1] + s * u + c * w]; }
+        function road(u) { var k = u / L; return a + (b - a) * k + 0.02 + Math.max(0, spring + R + 0.35 * m - (a + b) / 2) * 4 * k * (1 - k); }
+        function under(u) { var d = Math.abs(u - L / 2); return d < R ? spring + Math.sqrt(R * R - d * d) : foot; }
+        for (i = 0; i < n; i++) {
+            var u = L * i / n, v = L * (i + 1) / n, hex = ASHLAR[Math.floor(hash(q[0] + i, q[1]) * 4)];
+            t.quad(at(u, -W, road(u)), at(v, -W, road(v)), at(v, W, road(v)), at(u, W, road(u)), 0x857c6b);
+            // The vault, seen from the water.
+            if (under(u) > foot || under(v) > foot) t.quad(at(u, -W, under(u)), at(v, -W, under(v)), at(v, W, under(v)), at(u, W, under(u)), 0x37352f);
+            for (e = -1; e <= 1; e += 2) {
+                var out = e * (W + 0.03), inn = e * (W - 0.03), up = 0.5 * m;
+                // Laid in courses, a stone two slices long and the next course half a stone on.
+                for (var r = 0; r < 5; r++) {
+                    var stone = ASHLAR[Math.floor(hash(q[0] + Math.floor((i + r % 2) / 2) * 1.7, q[1] + r * 2.3 + e) * 4)], lo = r / 5, hi = (r + 1) / 5;
+                    var u0 = under(u), v0 = under(v), u1 = road(u) + up, v1 = road(v) + up;
+                    t.quad(at(u, out, u0 + (u1 - u0) * lo), at(v, out, v0 + (v1 - v0) * lo), at(v, out, v0 + (v1 - v0) * hi), at(u, out, u0 + (u1 - u0) * hi), stone);
+                }
+                t.quad(at(u, inn, road(u)), at(v, inn, road(v)), at(v, inn, road(v) + up), at(u, inn, road(u) + up), hex);
+                t.quad(at(u, out, road(u) + up), at(v, out, road(v) + up), at(v, inn, road(v) + up), at(u, inn, road(u) + up), 0x918d81);
+            }
+        }
+        for (e = -1; e <= 1; e += 2) for (i = 0; i <= L; i += L) t.quad(at(i, e * (W + 0.03), foot), at(i, e * (W - 0.03), foot), at(i, e * (W - 0.03), road(i) + 0.5 * m), at(i, e * (W + 0.03), road(i) + 0.5 * m), ASHLAR[0]);
+    }
+
     // A railed deck along a cabin's wall, on the right of [x, z] → [x, z] as seen on a map.
     function deck(t, q, y) {
         var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), sx = -Math.cos(yaw), sz = Math.sin(yaw), w = q[4], i, k, hi = -Infinity, lo = Infinity;
@@ -1126,7 +1157,7 @@
         });
         Object.keys(town).forEach(function (at) { town[at].mesh(group, 'scenery-town', true, true); });
         (sc.decks || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) deck(walls, q, y); });
-        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) bridge(walls, q, y, hole); });
+        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) (q[5] === 'stone' ? stoneBridge : bridge)(walls, q, y, hole); });
         (sc.crags || []).forEach(function (q) { if (G3.sceneryProps && lineDist(q[0], q[1]) < NEAR.house) G3.sceneryProps.rock(stones, q[0], q[1], hash(q[0], q[1]) * 6.28, y, q[2]); });
         (sc.boulders || []).forEach(function (q) {
             var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;

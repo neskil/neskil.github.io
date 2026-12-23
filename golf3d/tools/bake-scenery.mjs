@@ -375,7 +375,7 @@ const EXTRAS = {
         oaks: [[600643, 6419895]]
     },
     atvidaberg: {
-        bridges: [[[556757.5, 6451312], [556763.5, 6451320], 2.4]],      // over the ditch across the twelfth
+        bridges: [[[556758.4, 6451307.4], [556763.8, 6451317.6], 2.8, 'stone']],      // the old arch over the ditch across the twelfth
         // Villa Baro off the 2025-07-01 aerial: the hotel wing (OSM has none), the
         // manor, the red barns round the yard and the hut by the shore.
         looks: [[557464.8, 6450844, 'none'], [557413, 6450906, 'none'], [557433.7, 6450882, 'tiled'], [557601, 6450846, 'tiled']],
@@ -848,7 +848,7 @@ function bake(id) {
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
     if (DRYSTONE[id]) raw.scenery.drystone = DRYSTONE[id].flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
-    if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
+    if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w, look]) => [...game(...a), ...game(...b), w / F.m].map(r2).concat(look || [])).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
     // A path laid over a sharp-edged pond ran on under its solid water: it
     // crosses on planks. Longer than 3 units it is a path along a bank that the
     // map and the scan do not quite agree on.
