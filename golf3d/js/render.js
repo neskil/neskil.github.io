@@ -40,6 +40,7 @@
     DW.inSunBox = inSunBox;
     DW.updateCullChunks = updateCullChunks;
     DW.buildInstancedChunks = buildInstancedChunks;
+    DW.registerCull = registerCull;
     DW.updateInstCull = updateInstCull;
     DW.mergeStaticGroup = mergeStaticGroup;
     DW.mergePlacedGeos = mergePlacedGeos;
@@ -5945,7 +5946,7 @@
         }
         R.joins = null;
         standAll(g);
-        DW.innerWoods(hole);
+        DW.innerWoods(hole, g);
         DW.buildPineLOD(g);
         DW.buildBirchLOD(g);
         if (share) estateGround.walls = {

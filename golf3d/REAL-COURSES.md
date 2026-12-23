@@ -492,6 +492,13 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   to 0.35 million triangles a frame; `INNER` holds the density.
   `woods` in `EXTRAS` caps the count: Landeryd has 450, since the laser's own
   1800 stand in front, and uncapped the frame took about a tenth longer.
+- **The wood is closed** (`render-trees.js → fillCanopy`): from 9 units off the
+  line of play every empty cell of the mask gets a crown of 34 triangles on the
+  ground, no trunk and no shadow, hidden within 8 units of the camera. Paths,
+  houses and power lines stay open. Conifer or leafy goes by the bake's own trees
+  nearby (`coniferShare`), as for the trees above; it was four in five pines at
+  every club. The way to see what a wood lacks is a view from high above beside
+  the aerial.
 - **One building's own look**: `looks` in `EXTRAS` names a builder in
   `js/scenery-props.js` for the house at a point or in a box (`none` leaves it
   out), `props` stands single things, `crags` is granite and `oaks` picks a tree.
@@ -1671,8 +1678,8 @@ is `trace-kit/loftahammar/make-trace.py`, off the 2025-06-03 photo. Laser 20c005
 - Built against the card (tee 58, metres): 406/420, 357/360, 291/300, 492/495, 338/345, 146/145, 317/315, 146/145, 378/380.
 - The routing was settled with the drawings on Caddee. The green by the range,
   beside 9's pond, is a practice green.
-- 6's big bunker is red in the photo; a course has one sand colour, so it is
-  drawn like the rest.
+- What looks like a bunker of red sand by 6's green is a muddy pond: smooth to
+  the edge in the 2023 photo, and the laser has no return from it at all.
 - OSM's farmland is one way over the whole valley, holes and all, so the two
   fields by 6 and 7 are in `FIELDS`. The crops are picks.
 - **The surroundings** ("gotten a lot of love?", the owner) are in
