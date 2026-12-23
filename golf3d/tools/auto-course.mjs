@@ -1094,3 +1094,5 @@ if (!DRY && R.scenery) execFileSync('node', [join(HERE, 'bake-scenery.mjs'), clu
 if (!DRY && R.horizon) execFileSync('python3', [join(HERE, 'bake-horizon.py'), clubId], { stdio: 'inherit' });
 // Which way each green falls (bake-falls.py; needs numpy, tifffile and imagecodecs).
 if (!DRY) execFileSync('python3', [join(HERE, 'bake-falls.py'), clubId], { stdio: 'inherit' });
+// The banks its tees stand on (bake-tees.py; the same three).
+if (!DRY) execFileSync('python3', [join(HERE, 'bake-tees.py'), clubId], { stdio: 'inherit' });

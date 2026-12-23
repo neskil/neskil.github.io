@@ -11983,10 +11983,11 @@
 
     // The course's ground under a pad, and the fine banks its tees stand on
     // (bake-sveg.mjs → `fine`) wherever one reaches it.
-    function svegField(SG, p) {
-        return [{ grid: SG }].concat((SG.fine || []).map(G3.reliefGrid).filter(function (g) {
+    function svegField(SG, p) { return [{ grid: SG }].concat(finePatches(SG, p)); }
+    function finePatches(SG, p) {
+        return (SG.fine || []).map(G3.reliefGrid).filter(function (g) {
             return g.x0 < p.x + p.w && g.x0 + (g.nx - 1) * g.d > p.x && g.z0 < p.z + p.d && g.z0 + (g.nz - 1) * g.d > p.z;
-        }).map(function (g) { return { grid: g, fine: true }; }));
+        }).map(function (g) { return { grid: g, fine: true }; });
     }
 
     function svegGround() {
@@ -12555,6 +12556,10 @@
         for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
         return false;
     }
+    // The course's grid, its detail, and the banks its tees stand on (tools/bake-tees.py).
+    function autoField(TG, DG, p) {
+        return (DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }]).concat(finePatches(TG, p));
+    }
     /* What grows at each imported club: the share of pine and of birch, the
        rest broadleaf. The laser knows where a tree is and how tall, never what
        it is, so the bake's own guess (t[3]) was the same dice for every club.
@@ -12660,7 +12665,7 @@
                 // auto-course.mjs, v1.430.0) the tile is drawn at its spacing.
                 var fine = DG && autoDetailIn(DG, tx, tz, dw, dh);
                 p.res = fine ? DG.d : inPlay ? 1.25 : 2.4;
-                p.field = DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }];
+                p.field = autoField(TG, DG, p);
                 ground.push(p);
             }
         }
@@ -12764,9 +12769,21 @@
         (TG.bunkers || []).forEach(function (b, i) { laserSand(ground, inlays, b, holes[b[0] - 1].tee, mapped(SH.bunkers[i])); });
 
         var all = ground.concat(inlays);
+        // An inlay takes its field from one tile, and may lie across two.
+        if (TG.fine) all.forEach(function (p) { if (p.field) p.field = autoField(TG, DG, p); });
         ground.forEach(function (p) {
+            // Each tee's bank is drawn finer than the ground round it. The outer
+            // metres of a patch only ease into the course's grid, and one that
+            // lifts nothing by more than a foot shows no edge to draw.
+            var m = 1.1, drawn = finePatches(TG, p).map(function (t) { return t.grid; }).filter(function (g) {
+                return g.h.some(function (y) { return Math.abs(y) * C.LONG_M > 0.3; });
+            }).map(function (g) {
+                return { x0: g.x0 + m, x1: g.x0 + (g.nx - 1) * g.d - m, z0: g.z0 + m, z1: g.z0 + (g.nz - 1) * g.d - m, res: 0.36 };
+            });
+            drawn.forEach(function (q) { (p.refine || (p.refine = [])).push(q); });
             holes.forEach(function (h) {
                 var qx = h.tee.x, qz = h.tee.z, r = 2.2;
+                if (drawn.some(function (q) { return qx > q.x0 && qx < q.x1 && qz > q.z0 && qz < q.z1; })) return;
                 if (qx + r > p.x && qx - r < p.x + p.w && qz + r > p.z && qz - r < p.z + p.d) {
                     (p.refine || (p.refine = [])).push({ x0: qx - r, x1: qx + r, z0: qz - r, z1: qz + r, res: 0.45 });
                 }
@@ -13703,6 +13720,14 @@
         // brings that when it is fetched (loadClub).
         if (ground) {
             ground.name = meta.short || meta.club.name;
+            // The tees' banks (tools/bake-tees.py), a signed byte a point.
+            (ground.fine || []).forEach(function (g) {
+                if (!g.b64) return;
+                var bin = atob(g.b64);
+                g.h = new Float32Array(bin.length);
+                for (var i = 0; i < bin.length; i++) g.h[i] = (bin.charCodeAt(i) << 24 >> 24) * g.q;
+                delete g.b64;
+            });
             G3.AUTO_GROUNDS[id] = ground;
         }
         if (!G3.realClub(id)) G3.REAL_CLUBS.push(meta.club);
