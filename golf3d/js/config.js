@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.488.1';
+G3.VERSION = '1.489.2';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -2306,6 +2306,7 @@ G3.CONFIG.REAL_WIND = {
         'landeryd-classic': { MS: 3, FROM: 225 }, linkoping: { MS: 2.5, FROM: 225 }, vesterby: { MS: 4, FROM: 225 }, vreta: { MS: 3, FROM: 225 },
         vardsberg: { MS: 4, FROM: 225 }, omberg: { MS: 5, FROM: 240 }, ada: { MS: 2.5, FROM: 220 }, umea: { MS: 3, FROM: 190 },
         loftahammar: { MS: 3.5, FROM: 220 }, atvidaberg: { MS: 3, FROM: 230 },
+        vidbynas: { MS: 3, FROM: 225 }, 'vidbynas-north': { MS: 2.5, FROM: 225 },
         tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
     },
     OTHER: { MS: 3.5, FROM: 230 }
@@ -2339,7 +2340,7 @@ G3.CONFIG.REAL_STIMP = {
     CLUBS: {
         sveg: 7.5, vreta: 8, vardsberg: 8, atvidaberg: 8, umea: 8.5, linkoping: 8.5, omberg: 8.5,
         sonnertorp: 8.5, appelgarden: 8.5, tyreso: 8.5, vesterby: 9, loftahammar: 9, 'landeryd-classic': 9,
-        landeryd: 9.5, ada: 9.5, bastad: 9.5, halmstad: 10, falsterbo: 10.5
+        landeryd: 9.5, ada: 9.5, bastad: 9.5, vidbynas: 10, 'vidbynas-north': 10, halmstad: 10, falsterbo: 10.5
     },
     OTHER: 8.5
 };
