@@ -101,7 +101,7 @@
             /* A lake that runs off the ground (Omberg's) has a sheet of its
                own out to the horizon (lakeSheet): the water here goes under
                it, and what stands above it is the far shore. */
-            if (lake && s.kind === WATER && (lake.south ? z < lake.z1 : x > lake.x - 8)) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
+            if (lake && s.kind === WATER && (lake.sea || (lake.south ? z < lake.z1 : x > lake.x - 8))) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
             return { y: y, dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
         }
         hole._land = {
@@ -121,6 +121,7 @@
     function lakeSheet(hole, lake) {
         var L = landRound(hole);
         if (!L) return null;
+        if (lake.sea) return seaSheet(L, lake);
         var pos = [], idx = [], ROWS = 26, N = 240, i, j, a, r, q, ux, uz, from, to, cut, v, t;
         var out = lake.south ? L.z - lake.z1 : lake.x0 - L.x;
         for (j = 0; j <= N; j++) {
@@ -142,7 +143,48 @@
                 }
             }
         }
-        var g = new THREE.BufferGeometry(), up = new Float32Array(pos.length), uv = new Float32Array(pos.length / 3 * 2);
+        return level(pos, idx);
+    }
+    /* The sea on more than one side: its tiles inside the property, and past
+       that a ring all round out to the horizon. The land is higher where there
+       is any, so the ring goes under it; inside the property it would have
+       shown in every hollow near sea level. */
+    function seaSheet(L, lake) {
+        var pos = [], idx = [], ROWS = 26, STEP = 4, i, j, v;
+        function at(x, z) {
+            var r = Math.hypot(x - L.x, z - L.z) || 1e-3;
+            pos.push(x, L.sheetY(lake.y, r, r), z);
+        }
+        lake.tiles.forEach(function (t) {
+            var n = Math.max(1, Math.ceil(t.w / STEP)), m = Math.max(1, Math.ceil(t.d / STEP));
+            v = pos.length / 3;
+            for (j = 0; j <= m; j++) for (i = 0; i <= n; i++) at(t.x + t.w * i / n, t.z + t.d * j / m);
+            for (j = 0; j < m; j++) for (i = 0; i < n; i++) {
+                var k = v + j * (n + 1) + i;
+                idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2);
+            }
+        });
+        // The property's corners are bearings of their own, or the ring cuts across them.
+        var turns = [];
+        for (j = 0; j < 240; j++) turns.push(j / 240 * Math.PI * 2);
+        [[L.x0, L.z0], [L.x0, L.z1], [L.x1, L.z0], [L.x1, L.z1]].forEach(function (c) {
+            turns.push((Math.atan2(c[1] - L.z, c[0] - L.x) + Math.PI * 2) % (Math.PI * 2));
+        });
+        turns.sort(function (a, b) { return a - b; });
+        turns.push(turns[0] + Math.PI * 2);
+        v = pos.length / 3;
+        turns.forEach(function (a, j) {
+            var ux = Math.cos(a), uz = Math.sin(a), ex = L.exit(ux, uz) - 3;     // a little under the tiles, or a hairline shows
+            for (i = 0; i <= ROWS; i++) {
+                var r = ex + (RIM - ex) * i / ROWS, k = v + j * (ROWS + 1) + i;
+                pos.push(L.x + ux * r, L.sheetY(lake.y, L.put(ux, uz, r, ex, 0).dist, r), L.z + uz * r);
+                if (i < ROWS && j < turns.length - 1) idx.push(k, k + ROWS + 1, k + 1, k + 1, k + ROWS + 1, k + ROWS + 2);
+            }
+        });
+        return level(pos, idx);
+    }
+    function level(pos, idx) {
+        var i, g = new THREE.BufferGeometry(), up = new Float32Array(pos.length), uv = new Float32Array(pos.length / 3 * 2);
         for (i = 0; i < up.length; i += 3) { up[i + 1] = 1; uv[i / 3 * 2] = pos[i]; uv[i / 3 * 2 + 1] = pos[i + 2]; }
         g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
         g.setAttribute('normal', new THREE.BufferAttribute(up, 3));

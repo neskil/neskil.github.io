@@ -489,6 +489,106 @@
         var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W);
         if (g) hall(t, at, L, W, g.lo - 0.05, g.hi + 2.5 * M, 2, 0.1, 0xe4e2db, 0xe9e7e0);
     };
+    // A villa by the sea: white or pale walls under orange tiles or slate.
+    S.villa = function (t, q, y) {
+        var p = hash(q[1] + 3, q[0]);
+        S.tiled(t, q, y, p < 0.55 ? 0xcfcabc : p < 0.75 ? 0xb8ae93 : p < 0.9 ? 0x8a8c88 : 0x3a3835, hash(q[1], q[0]) < 0.45 ? 0x96502f : 0x34373b);
+    };
+
+    // A hipped roof over a box, its ridge along the longer side, with a pale board at the eaves.
+    function hip(t, at, yaw, u0, u1, w0, w1, eave, rise, over, hex) {
+        var a = u0 - over, b = u1 + over, c = w0 - over, d = w1 + over, L = b - a, W = d - c, in1 = Math.min(L, W) / 2, long = L >= W, top = eave + rise * M;
+        var p = long ? at(a + in1, (c + d) / 2, top) : at((a + b) / 2, c + in1, top), r = long ? at(b - in1, (c + d) / 2, top) : at((a + b) / 2, d - in1, top);
+        var A = at(a, c, eave), B = at(b, c, eave), C = at(b, d, eave), D = at(a, d, eave);
+        if (long) { t.tri(A, D, p, hex); t.tri(B, C, r, hex); t.quad(A, B, r, p, hex); t.quad(D, C, r, p, hex); }
+        else { t.tri(A, B, p, hex); t.tri(D, C, r, hex); t.quad(A, D, r, p, hex); t.quad(B, C, r, p, hex); }
+        box(t, at, yaw, (a + b) / 2, (c + d) / 2, eave - 0.035, W, 0.2, L, WHITE);
+    }
+    // A white balcony rail round the outside of a floor, [u, w] by [u, w].
+    function rail(t, at, yaw, pts, floor) {
+        for (var i = 0; i + 1 < pts.length; i++) {
+            var a = pts[i], b = pts[i + 1], along = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(L / 0.9)), k;
+            box(t, at, yaw, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, floor + 1 * M, along ? 0.12 : L, 0.1, along ? L : 0.12, WHITE);
+            box(t, at, yaw, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, floor - 0.25 * M, along ? 0.2 : L, 0.3, along ? L : 0.2, WHITE);
+            for (k = 0; k <= n; k++) box(t, at, yaw, a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, floor, 0.11, 1, 0.11, WHITE);
+        }
+    }
+    /* Falsterbo's clubhouse: near-black boards, white windows, a green hipped
+       roof broken by a turret, white balconies over the terrace. `w` is out
+       towards the course, `u` north. */
+    S.linksclub = function (t, q, y) {
+        var yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, 46, 18), k;
+        if (!g) return;
+        var WALL = 0x25231f, ROOF = 0x3b4a31, foot = g.lo - 0.1, floor = g.hi + 0.04, one = floor + 3.3 * M, two = one + 3 * M;
+        function mass(u0, u1, w0, w1, lo, hi) { box(t, at, yaw, (u0 + u1) / 2, (w0 + w1) / 2, lo, w1 - w0, (hi - lo) / M, u1 - u0, WALL); }
+        function win(end, side, half, c, wide, lo) {
+            pane(t, at, end, side, half, c - wide / 2 - 0.16, c + wide / 2 + 0.16, lo + 0.7 * M, lo + 2.55 * M, WHITE);
+            for (var i = 0; i < 2; i++) pane(t, at, end, side, half + 0.04, c + (i - 1) * wide / 2 + 0.06, c + i * wide / 2 - 0.06, lo + 0.86 * M, lo + 2.4 * M, GLASS);
+        }
+        // Ground floor: the two ends stand out, the middle steps back.
+        mass(6, 24, -9, 9, foot, one); mass(-8, 6, -9, 5.5, foot, one); mass(-24, -8, -9, 9, foot, one);
+        hip(t, at, yaw, 6, 24, -9, 9, one, 1.2, 0.7, ROOF);
+        box(t, at, yaw, -9, -1, one, 19, 0.12, 30, 0x8d8a80);
+        // Upper floor, and the roofs over it.
+        mass(8, 22.5, -8, 6.5, one, two); mass(-10, 8, -8, 2.5, one, two); mass(-21.5, -9, -8, 4.5, one, two);
+        hip(t, at, yaw, 8, 22.5, -8, 6.5, two, 2.6, 0.8, ROOF);
+        hip(t, at, yaw, -10, 9, -8, 2.5, two, 2.4, 0.8, ROOF);
+        hip(t, at, yaw, -21.5, -9, -8, 4.5, two, 2.6, 0.8, ROOF);
+        hip(t, at, yaw, -7, 0, -5.5, 1.5, two + 0.7 * M, 4.6, 0.2, ROOF);
+        [-9.5, 0.5].forEach(function (u) { box(t, at, yaw, u, -4.5, two + 1 * M, 1, 3.6, 1, WHITE); });
+        box(t, at, yaw, -3.4, 3.2, two + 0.1, 1.5, 1.6, 1.5, WHITE);        // the clock
+        for (k = 0; k < 4; k++) { win(false, 1, 9, 8.5 + k * 4.4, k === 2 ? 1 : 2, floor); win(false, 1, 9, -22 + k * 3.8, 2.4, floor); }
+        for (k = 0; k < 4; k++) win(false, 1, 5.5, -6 + k * 3.4, 2.2, floor);
+        for (k = 0; k < 3; k++) { win(false, 1, 6.5, 10.6 + k * 4.6, 2, one); win(false, 1, 4.5, -19.2 + k * 3.9, 2, one); }
+        for (k = 0; k < 4; k++) win(false, 1, 2.5, -6.5 + k * 3.6, 2.1, one);
+        for (k = -1; k <= 1; k++) { win(true, -1, 24, k * 5, 1.9, floor); win(true, -1, 21.5, k * 3.6 - 1.7, 1.9, one); win(true, 1, 24, k * 5, 1.9, floor); }
+        for (k = 0; k < 9; k++) if (k !== 4) { win(false, -1, 9, -20.5 + k * 5.2, 1.8, floor); win(false, -1, 8, -19 + k * 5, 1.8, one); }
+        rail(t, at, yaw, [[-24, -6], [-24, 9], [-8.4, 9], [-8.4, 5.5]], one + 0.02);
+        rail(t, at, yaw, [[-6.8, 5.5], [3.4, 5.5]], one + 0.02);
+        terrace(t, at, yaw, y, -8, 13, 28, 8, floor - 0.02, 9);
+        for (k = -1; k <= 1; k += 2) box(t, at, yaw, -8 + k * 7, 16.8, foot, 0.7, (floor - foot) / M + 0.7, 12, 0x6d4526);
+    };
+
+    // A drum, or a cone's stump, standing up: from radius r0 at y0 to r1 at y1.
+    function drum(t, x, z, r0, y0, r1, y1, n, hex) {
+        for (var i = 0; i < n; i++) {
+            var a = i / n * 6.2832, b = (i + 1) / n * 6.2832, r = r0 * M, s = r1 * M;
+            var A = [x + Math.sin(a) * r, y0, z + Math.cos(a) * r], B = [x + Math.sin(b) * r, y0, z + Math.cos(b) * r];
+            var C = [x + Math.sin(b) * s, y1, z + Math.cos(b) * s], D = [x + Math.sin(a) * s, y1, z + Math.cos(a) * s];
+            if (s) t.quad(A, B, C, D, hex); else t.tri(A, B, D, hex);
+        }
+    }
+    /* Falsterbo lighthouse (1796): a round brick tower with a black band on a
+       square stone house, a gallery and a red-capped lantern. 25 metres. */
+    S.fyr = function (t, q, y) {
+        var yaw = q[4], x = q[0], z = q[1], at = frame(x, z, yaw), g = under(y, at, 13, 13), i, k, f = 0;
+        if (!g) return;
+        f = g.lo;
+        function up(m) { return f + m * M; }
+        var STONE = 0x85745a, BRICK = 0x94866c, RED = 0x9a2f24;
+        box(t, at, yaw, 0, 0, f - 0.1, 13, 8.1, 13, STONE);
+        box(t, at, yaw, 0, 0, up(7.5), 13.7, 0.35, 13.7, 0x6f6150);
+        hip(t, at, yaw, -6.5, 6.5, -6.5, 6.5, up(8), 1.6, 0.4, RED);
+        for (k = 0; k < 2; k++) for (i = -1; i <= 1; i += 2) {
+            pane(t, at, !!k, i, 6.5, -1, 1, up(0.1), up(3.2), 0x2f5a3c);
+            pane(t, at, !!k, i, 6.5, -1.2, 1.2, up(3.5), up(4.6), GLASS);
+            [-4, 4].forEach(function (u) { pane(t, at, !!k, i, 6.5, u - 0.5, u + 0.5, up(4), up(5.1), GLASS); });
+        }
+        drum(t, x, z, 4.9, up(8.4), 4.8, up(9.6), 20, RED);
+        drum(t, x, z, 4.5, up(8.6), 4.25, up(13), 20, BRICK);
+        drum(t, x, z, 4.25, up(13), 4.1, up(16), 20, 0x23211f);
+        drum(t, x, z, 4.1, up(16), 3.95, up(19), 20, BRICK);
+        drum(t, x, z, 3.95, up(19), 4.8, up(19.6), 20, 0x8f8c84);
+        drum(t, x, z, 4.8, up(19.6), 0, up(19.7), 20, 0x8f8c84);
+        for (i = 0; i < 16; i++) { var a = i / 16 * 6.2832; t.box(x + Math.sin(a) * 4.7 * M, up(19.6), z + Math.cos(a) * 4.7 * M, 0.015, 1.1 * M, 0.015, a, 0x8f8c84); }
+        drum(t, x, z, 4.72, up(20.6), 4.72, up(20.75), 20, 0x8f8c84);
+        drum(t, x, z, 2.5, up(19.6), 2.5, up(21.2), 12, 0xaaa79c);
+        drum(t, x, z, 2.3, up(21.2), 2.3, up(23.4), 12, 0x6c7f86);
+        for (i = 0; i < 12; i++) { a = i / 12 * 6.2832; t.box(x + Math.sin(a) * 2.32 * M, up(21.2), z + Math.cos(a) * 2.32 * M, 0.025, 2.2 * M, 0.025, a, 0xaaa79c); }
+        drum(t, x, z, 2.7, up(23.4), 1.9, up(24.4), 12, RED);
+        drum(t, x, z, 1.9, up(24.4), 0.25, up(25.1), 12, RED);
+        drum(t, x, z, 0.3, up(25.1), 0, up(26), 6, RED);
+    };
     // Falu red boards under a dark roof, or a tiled one: a barn, a boathouse, a workshop.
     function barn(roof) {
         return function (t, q, y) {

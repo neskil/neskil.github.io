@@ -955,6 +955,20 @@
             '    vec3 scG = mix(vec3(0.25, 0.25, 0.245), vec3(0.44, 0.435, 0.42), 0.5 + 0.4 * scW) * (0.88 + 0.24 * scN);',
             '    scG = mix(scG, vec3(0.2, 0.235, 0.105), smoothstep(0.45, 0.8, sin(scR.x * 1.7 + 2.0) * sin(scR.y * 2.1 + scR.x) - 0.3 * scW));',
             '    scCol = mix(scCol, scG, scRk);',
+            '  }',
+            // Ground cover by the sea (scenery.js, COVER): beach sand, heather, reeds.
+            // Heather and reeds stand in the turf, so they colour it and the grass stays.
+            '  float scSd = smoothstep(0.62, 0.67, scFm.a) * (1.0 - smoothstep(0.74, 0.77, scFm.a));',
+            '  float scHt = smoothstep(0.77, 0.79, scFm.a) * (1.0 - smoothstep(0.83, 0.86, scFm.a));',
+            '  float scRd = smoothstep(0.86, 0.88, scFm.a) * (1.0 - smoothstep(0.93, 0.97, scFm.a));',
+            '  scDry *= 1.0 - min(1.0, scSd + scHt + scRd);',
+            '  if (scSd + scHt + scRd > 0.0) {',
+            '    vec2 scQ = ' + pos + '.xz;',
+            '    float scU = 0.5 + 0.5 * sin(scQ.x * 0.83 + 1.9 * sin(scQ.y * 0.47)) * sin(scQ.y * 0.71 + 1.6 * sin(scQ.x * 0.39));',
+            '    float scM = 0.88 + 0.24 * scN;',
+            '    scCol = mix(scCol, mix(vec3(0.60, 0.54, 0.43), vec3(0.70, 0.65, 0.54), scU) * (0.95 + 0.1 * scN), scSd);',
+            '    scCol = mix(scCol, mix(vec3(0.15, 0.125, 0.065), vec3(0.215, 0.12, 0.125), scU) * scM, scHt);',
+            '    scCol = mix(scCol, mix(vec3(0.27, 0.32, 0.10), vec3(0.42, 0.41, 0.17), scU) * scM, scRd);',
             '  }'
         ].join('\n');
     };
@@ -976,7 +990,7 @@
         '#ifdef SAND_CUT',
         '  if (scFm.b > 0.02) {',
         PATH_GLSL('vTurf'),
-        '    if (scPath > 0.5 && solid < 0.4) discard;',
+        '    if (scPath > 0.5 && solid < 0.4 && scHt + scRd < 0.5) discard;',
         '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scStraw * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
         '    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.44, 0.46, 0.50) + vec3(0.006, 0.006, 0.004), scWet * (0.75 + 0.25 * scN));',
         '  }',

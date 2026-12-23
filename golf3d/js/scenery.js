@@ -39,11 +39,13 @@
         var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
         return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
     }
+    // What the ground is by the sea (Falsterbo), and its mark in the map's A (shaders.js, PATH_GLSL).
+    var COVER = [['reed', 230], ['heath', 207], ['sand', 180]], COVERED = { 230: 1, 207: 1, 180: 1 };
     /* `at(i, j)` is a texel's place; `keepOff(n)` says the texel is mown and
        stays so: a path OSM draws over a fairway or a tee stops at its edge. */
     S.paint = function (sc, rgba, nx, nz, x0, z0, cx, cz, keepOff) {
         var i, j, n, k;
-        function fill(f, b, a) {
+        function fill(f, b, a, free) {        // `free`: only where nothing is laid yet
             var m = f.length / 2, lo = Infinity, hi = -Infinity;
             for (k = 0; k < m; k++) { lo = Math.min(lo, f[k * 2 + 1]); hi = Math.max(hi, f[k * 2 + 1]); }
             for (j = Math.max(0, Math.ceil((lo - z0) / cz)); j < nz && z0 + j * cz <= hi; j++) {
@@ -56,7 +58,7 @@
                 for (k = 0; k + 1 < xs.length; k += 2) {
                     for (i = Math.max(0, Math.ceil((xs[k] - x0) / cx)); i < nx && x0 + i * cx <= xs[k + 1]; i++) {
                         n = j * nx + i;
-                        if (keepOff(n)) continue;
+                        if (keepOff(n) || free && rgba[n * 4 + 2]) continue;
                         rgba[n * 4 + 2] = b;
                         rgba[n * 4 + 3] = a;
                     }
@@ -70,6 +72,9 @@
         var hayMark = sc.meadow ? 201 : 190;
         (sc.hay || []).forEach(function (f) { fill(inset(f, -0.4), 0, hayMark); });
         (sc.hay || []).forEach(function (f) { fill(f, 105, hayMark); });
+        // Beach, heather and reed marsh. The mark goes on wider than the colour, as the long grass's does.
+        COVER.forEach(function (c) { (sc[c[0]] || []).forEach(function (f) { fill(inset(f, -0.5), 0, c[1], true); }); });
+        COVER.forEach(function (c) { (sc[c[0]] || []).forEach(function (f) { fill(f, 255, c[1]); }); });
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
         (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
         // Under a crop the ground is bare earth, with no turf on it.
@@ -121,6 +126,8 @@
                 var e = d[(j - j0) * W + i - i0];
                 n = (j * nx + i) * 4;
                 if (e > m || rgba[n + 2] || rgba[n + 3] !== 255) continue;
+                // Beside a reed bed the mark alone: the colour's ramp into it would pass through straw.
+                if ([4, -4, 4 * nx, -4 * nx].some(function (o) { return COVERED[rgba[n + o + 3]]; })) { rgba[n + 3] = 140; continue; }
                 var wide = MARGIN * (0.5 + smooth((x0 + i * cx) * 1.1, (z0 + j * cz) * 1.1));
                 rgba[n + 3] = 140;
                 rgba[n + 2] = Math.round(90 * Math.max(0, Math.min(1, 1 - e / wide)));
@@ -346,6 +353,8 @@
        shows far off. They part round the ball and along the eye's line to it
        as the turf does (render-grass.js, finShader), and sway with it. Looks
        only: a ball in there lies in the rough. */
+    // Reeds stand twice as high, thinner, and nobody mows a lane through them.
+    var REEDS = { near: 30, step: 0.4, most: 6000, w: 0.44, h: 0.3 };
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125 }, hayTex = null;
     function hayCard() {
         if (hayTex) return hayTex;
@@ -365,20 +374,20 @@
         hayTex.userData = { keep: true };
         return hayTex;
     }
-    function longGrass(group, rings, hole, lineDist, y, meadow) {
-        var spots = [], i, k;
+    function longGrass(group, rings, hole, lineDist, y, meadow, kind) {
+        var K = kind || HAY, spots = [], i, k;
         rings.forEach(function (f) {
             var b = [Infinity, Infinity, -Infinity, -Infinity], q = [{ p: f, box: b }];
             f.forEach(function (v, n) { b[n % 2] = Math.min(b[n % 2], v); b[2 + n % 2] = Math.max(b[2 + n % 2], v); });
-            for (var gx = Math.floor(b[0] / HAY.step); gx * HAY.step < b[2]; gx++) for (var gz = Math.floor(b[1] / HAY.step); gz * HAY.step < b[3]; gz++) {
-                var x = (gx + hash(gx, gz)) * HAY.step, z = (gz + hash(gz, gx + 9)) * HAY.step, d = lineDist(x, z);
+            for (var gx = Math.floor(b[0] / K.step); gx * K.step < b[2]; gx++) for (var gz = Math.floor(b[1] / K.step); gz * K.step < b[3]; gz++) {
+                var x = (gx + hash(gx, gz)) * K.step, z = (gz + hash(gz, gx + 9)) * K.step, d = lineDist(x, z);
                 // Thinner the further off, where the paint does the work.
-                if (d > HAY.near || hash(gx + 5, gz * 3) < d / HAY.near - 0.35 || !P.inField(q, x, z)) continue;
+                if (d > K.near || hash(gx + 5, gz * 3) < d / K.near - 0.35 || !P.inField(q, x, z)) continue;
                 spots.push([d, x, z]);
             }
         });
         spots.sort(function (a, b) { return a[0] - b[0]; });
-        spots = spots.slice(0, HAY.most);
+        spots = spots.slice(0, K.most);
         var pos = [], uv = [], col = [], nor = [], idx = [], n = 0;
         spots.forEach(function (s) {
             var x = s[1], z = s[2], g = y(x, z);
@@ -387,7 +396,7 @@
             // The card is straw; a meadow's is turned green, unevenly.
             var gr = meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
             for (k = 0; k < 2; k++, a += 1.57) {
-                var dx = Math.sin(a) * HAY.w * big / 2, dz = Math.cos(a) * HAY.w * big / 2, h = HAY.h * big;
+                var dx = Math.sin(a) * K.w * big / 2, dz = Math.cos(a) * K.w * big / 2, h = K.h * big;
                 pos.push(x - dx, g - 0.01, z - dz, x + dx, g - 0.01, z + dz, x + dx, g + h, z + dz, x - dx, g + h, z - dz);
                 uv.push(0, 0, 1, 0, 1, 1, 0, 1);
                 for (i = 0; i < 4; i++) {
@@ -959,6 +968,10 @@
             k = (i + 0.5) / n;
             t.box(q[0] + dx * k, top, q[1] + dz * k, q[4], 0.03, L / n * 0.86, yaw, PLANK[Math.floor(hash(q[0] + i, q[1]) * 4)]);
         }
+        // A long one stands on posts.
+        if (L > 4) for (k = 0.35; k < L; k += 0.55) for (i = -1; i <= 1; i += 2) {
+            t.box(q[0] + dx * k / L + Math.cos(yaw) * i * q[4] * 0.42, top - 0.5, q[1] + dz * k / L - Math.sin(yaw) * i * q[4] * 0.42, 0.04, 0.48, 0.04, yaw, 0x3d342b);
+        }
         for (i = -1; i <= 1; i += 2) {
             t.box((q[0] + q[2]) / 2 + Math.cos(yaw) * i * q[4] * 0.42, top - 0.07, (q[1] + q[3]) / 2 - Math.sin(yaw) * i * q[4] * 0.42, 0.05, 0.07, L * 0.98, yaw, 0x5a4c3d);
         }
@@ -1138,11 +1151,12 @@
             }
         });
         if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y, sc.meadow);
+        if (sc.reed) longGrass(group, sc.reed, hole, lineDist, y, true, REEDS);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
         // The lake, one level sheet out to where the air takes it.
         if (sc.lake && G3.render.waterMaterial) {
             var bent = G3.render.lakeSheet(hole, sc.lake);
-            var sea = new THREE.Mesh(bent || new THREE.PlaneGeometry(460, 900), G3.render.waterMaterial(theme, { skyOnly: true }));
+            var sea = new THREE.Mesh(bent || new THREE.PlaneGeometry(460, 900), G3.render.waterMaterial(sc.lake.sea && theme.sea ? Object.assign({}, theme, { water: theme.sea }) : theme, { skyOnly: true }));
             if (!bent) {
                 sea.rotation.x = -Math.PI / 2;
                 sea.position.set(sc.lake.x0 + 230, sc.lake.y, sc.d / 2);

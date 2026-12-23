@@ -11946,7 +11946,10 @@
                 if (w.x > p.x + p.w || w.x + w.w < p.x || w.z > p.z + p.d || w.z + w.d < p.z) return;
                 (p.banks || (p.banks = [])).push(w);
                 if (p.r) p.res = Math.min(p.res, 0.32);
-                else (p.refine || (p.refine = [])).push({
+                /* A cut pond's shore has its own fine tiles (`shoreRes`) and a
+                   beach is too flat to need any. A second grid across the
+                   whole box of a long pond tripled the ground's triangles. */
+                else if (!w.cut && w.lake !== 'sea') (p.refine || (p.refine = [])).push({
                     x0: w.x, x1: w.x + w.w, z0: w.z, z1: w.z + w.d, res: 0.32
                 });
             });
@@ -12568,13 +12571,23 @@
     // shore is, about, and how high it stands (scenery.js, render-land.js).
     function lakeOf(water, x1, z0) {
         var l = water.filter(function (w) { return w.lake; });
+        // The sea on more than one side (`sea` in the recipe): its tiles, and all round past the ground.
+        if (l.length && l[0].lake === 'sea') return { sea: true, y: l[0].y, tiles: l, z0: z0,
+            x1: Math.max.apply(null, l.map(function (w) { return w.x + w.w; })), z1: Math.max.apply(null, l.map(function (w) { return w.z + w.d; })) };
         if (l.length && l[0].lake === 'south') {
             return { south: true, z: z0 + 10, z1: Math.max.apply(null, l.map(function (w) { return w.z + w.d; })), y: l[0].y };
         }
         return l.length ? { x: x1 - 10, x0: Math.min.apply(null, l.map(function (w) { return w.x; })), y: l[0].y } : null;
     }
     // How far past the start of its open side a place is, less than nothing on land.
-    G3.lakeOff = function (lake, x, z) { return lake.south ? lake.z - z : x - lake.x; };
+    // The sea goes on straight out from the tile at the ground's edge.
+    G3.lakeOff = function (lake, x, z) {
+        if (lake.sea) {
+            var ex = Math.max(0.01, Math.min(lake.x1 - 0.01, x)), ez = Math.max(lake.z0 + 0.01, Math.min(lake.z1 - 0.01, z));
+            return lake.tiles.some(function (w) { return ex >= w.x && ex <= w.x + w.w && ez >= w.z && ez <= w.z + w.d; }) ? 99 : -99;
+        }
+        return lake.south ? lake.z - z : x - lake.x;
+    };
     /* An imported green, which the bake left level: a low crown with the pin
        on it, and the way the real green falls (raw.falls, tools/bake-falls.py).
        The fall is two tables, one sunk on the low side of the pin and one
@@ -12632,6 +12645,8 @@
         // Water: streams as burns in short reaches (each finds its own
         // level down a slope), ponds as the lobes packed into their outline.
         var lobes = creekLobes(ground, TG.streams, H.map(function (h) { return h.tee; }), 7411);
+        // A marsh by the sea has a kilometre of channels: coarser, or its ground costs three courses' worth.
+        var shoreRes = TG.sea ? 0.32 : 0.25;
         (TG.ponds || []).forEach(function (q, qi) {
             // A cut bank (`cutBanks`) drops steeply to water lying half a metre down.
             var cut = !!TG.cutBanks && qi < TG.pondY.length;
@@ -12643,7 +12658,7 @@
             // Its line is where two slopes meet: drawn at the ground's usual
             // spacing it came out as saw teeth.
             if (lb.cut) ground.forEach(function (p) {
-                if (lb.some(function (l) { return l[0] + l[2] > p.x && l[0] - l[2] < p.x + p.w && l[1] + l[2] > p.z && l[1] - l[2] < p.z + p.d; })) p.res = Math.min(p.res, 0.25);
+                if (lb.some(function (l) { return l[0] + l[2] > p.x && l[0] - l[2] < p.x + p.w && l[1] + l[2] > p.z && l[1] - l[2] < p.z + p.d; })) p.res = Math.min(p.res, shoreRes);
             });
             lobes.push(lb);
         });
@@ -12663,6 +12678,20 @@
                 w.dip = true; w.river = true;
                 if (q.lake) w.lake = q.lake;     // one sheet to the horizon (scenery.js)
                 water.push(w);
+            });
+        });
+
+        // The sea past the beaches, laid the same way: [x, z, width, depth].
+        if (TG.sea) TG.sea.tiles.forEach(function (t) {
+            // The last row and column stop a cell short of the ground's edge: carry them to it.
+            var tw = t[0] + t[2] > x1 - TG.d ? x1 - t[0] : t[2], td = t[1] + t[3] > z1 - TG.d ? z1 - t[1] : t[3];
+            var w = rect(t[0], t[1], tw, td, TG.sea.y * TG.exag / G3.AUTO_GROUNDS[id].exag);
+            w.dip = true; w.river = true; w.lake = 'sea';
+            water.push(w);
+            // Ground that is all sea bed is level and out of sight.
+            ground.forEach(function (p) {
+                p.sea = (p.sea || 0) + Math.max(0, Math.min(p.x + p.w, w.x + w.w) - Math.max(p.x, w.x)) * Math.max(0, Math.min(p.z + p.d, w.z + w.d) - Math.max(p.z, w.z));
+                if (p.sea > p.w * p.d * 0.999) p.res = 7;
             });
         });
 

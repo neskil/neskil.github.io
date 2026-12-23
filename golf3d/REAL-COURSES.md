@@ -1192,8 +1192,7 @@ and its tee is on the only mat the photo shows.
   one box of water at the lowest ground round the box, so the pond by 9 and 11
   was three puddles and 18's moat was dry. With `level`, the bake raises the low
   ground round each pond to the height of its banks, and joins ponds that touch.
-  Falsterbo does not have it: turn it on, rebake and
-  look at the water if a pond of theirs lies half empty.
+  Falsterbo has it since its channels were drawn (they were half empty before).
 - **Ponds with a sharp edge: `photo: { cutBanks: true }`** (v1.459.0; the
   owner: "the water … to have a bit of a sharper edge"). The bank drops steeply
   to water half a metre down, the water is dark and solid to its line
@@ -1201,7 +1200,10 @@ and its tee is on the only mat the photo shows.
   it is drawn at 0.25 units, or the line comes out as saw teeth. Needs `level`.
   Landeryd's three have it too (v1.461.0: "similar improvements"), and since
   the real-outline pass Linköping, Vreta, Vårdsberg, Omberg and Sönnertorp.
-  Falsterbo's are marsh pools and keep the soft edge. A path that crosses
+  Falsterbo has it too, with `brim: 0.5`, because its channels stand nearly full
+  and its land is flat. A cut pond's shore tiles are fine on their own: never
+  add a second grid over the pond's whole box (`laserBanks`), it made Falsterbo
+  2.5 times as heavy. A path that crosses
   such a pond gets a plank bridge by itself (`bake-scenery.mjs`), or it runs
   on under the solid water. What Landeryd
   taught: the game takes the level from the bake (`pondY`), because a pond cut
@@ -1392,8 +1394,20 @@ Laser 25a001 (2025-02-16), photo 2026-04-22.
 - The public road crosses 1, 9, 10 and 13, so their fairways break there.
 - Tees against Caddee's card (its 62 tee): within 13 m, but 16 is 356/385.
   OSM's line for 12 started 60 m behind the card's longest tee, and is moved.
-- Not in: the lighthouse and its wood's buildings, the road, the reed marsh
-  (it plays as rough), the heather on 14 and 18.
+- The land is read off the photo by colour (`trace-kit/falsterbo/make-land.py`
+  writes `traces/falsterbo-land.json`: beach sand, heather, reed, dune grass and
+  the two coasts). `bake-scenery.mjs` turns it into marks in the turf map, so it
+  costs no geometry but the reed cards. All of it still plays as rough. The
+  photo has a cyan cast: the script's thresholds fit this photo only.
+- `sea: true` in the recipe lays the sea past both coasts as level tiles over a
+  lowered bed; `render-horizon.js` (`seaSheet`) carries it on to the horizon,
+  and `themes.js` has its colour (`sea`). It is not a pond: the ponds' spill
+  check in `audit.js` skips it. Ground that is all sea bed is drawn coarse.
+- The clubhouse (black, green roofs, white balconies), the lighthouse, the
+  villas and 11's footbridge are `EXTRAS.falsterbo` in `bake-scenery.mjs` and
+  shapes in `scenery-props.js`, drawn after looking at stills of the club's
+  drone film (YouTube rwZPe0iotT4). Sizes are off the map, details by eye.
+- Not in: the public road's traffic, the boardwalks to the beach.
 - Bot with hands, 5 rounds: 12 and 13 are the hard ones, two over (measured
   with 12 at 465 m, before its tee was moved).
 

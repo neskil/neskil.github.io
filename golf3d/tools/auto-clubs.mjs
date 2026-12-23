@@ -22,6 +22,7 @@
 //   photo    what the aerial photo settled (metres east, metres north; shift.all for the holes not named):
 //            shift { hole: [e, n] } its green, bunkers and fairway,
 //            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, skip [OSM way or relation ids] not there
+//   sea                   open sea on more than one side, past the coasts in tools/traces/<club>-land.json
 //   openWest, openSouth   a lake that runs off the ground on that side, out to the horizon
 //   quality  1 unless it has earned more (REAL-COURSES.md §7)
 //   south    true for a club in Götaland: more broadleaf than pine
@@ -82,7 +83,9 @@ export const CLUBS = {
         // The ninth's line starts on a mound beside its tee, the twelfth's
         // on a tee 60 m behind the card's longest.
         trace: 'falsterbo',
-        photo: { shift: { all: [-1.1, -1.3] }, tee: { 9: [7, 15], 12: [-26, -47] },
+        sea: true,          // on both sides: the coasts are in traces/falsterbo-land.json
+        scenery: true,
+        photo: { shift: { all: [-1.1, -1.3] }, tee: { 9: [7, 15], 12: [-26, -47] }, level: true, brim: 0.5, cutBanks: true,
             skip: [1563665063, 1563665078, 1563665112, 1563669378, 1563669402] },   // OSM's own fairways
         // The 18 inside Falsterbo golfklubb's outline (par 71); Flommens GK
         // shares the box and is a recipe of its own when it comes.

@@ -190,6 +190,19 @@ const LANDERYD = {
 // `all` for any pond and `at` [E, N, share] for the one there (1: a stone
 // wall, 2: dark sleepers); `boards`: [from, to, height], a wall of upright boards.
 const EXTRAS = {
+    /* Falsterbo off the 2026-04-22 aerial; the clubhouse and the lighthouse as
+       they stand in films of the course (looked at, not copied). Which villa is
+       white and which has tiles is a pick. */
+    falsterbo: {
+        homes: true,
+        looks: [[361150, 6138900, 362480, 6140830, 'villa'], [361944, 6139486, 'linksclub'], [361964, 6139523, 'darkHall'], [361975, 6139535, 'darkHall'],
+            [361999, 6139545, 'darkHall'], [361702, 6139725, 'darkHall'], [361664.5, 6139667.5, 'fyr'], [361667, 6139665.5, 'none'], [361700, 6139677, 'hut']],
+        // The long boardwalk to the eleventh's green, and the short one to its tee.
+        bridges: [[[361986, 6140048], [361927, 6140045.5], 1.7], [[361993, 6140045.5], [361986, 6140048], 1.7], [[361999, 6140031], [361994, 6140019], 1.4]],
+        cars: [...[0, 1, 2, 3, 4].map((i) => [361979 + i * 1.1, 6139484.5 - i * 2.4, 75]),
+            ...Array.from({ length: 22 }, (_, i) => [362002 + i * 0.75, 6139566 + i * 3.4, 255 + (i % 3) * 2]).filter((_, i) => i % 7 !== 3)],
+        edging: { all: 0, at: [] }
+    },
     loftahammar: {
         // Planks over the ditch between the second and the fifth.
         bridges: [[[600143, 6420312], [600147, 6420319], 1.8], [[600231, 6420314], [600235.5, 6420307], 1.8]],
@@ -635,7 +648,7 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
     const land = join(HERE, 'traces', `${id}-land.json`);
     if (existsSync(land)) {
         const L = JSON.parse(readFileSync(land, 'utf8'));
-        for (const k of ['hay', 'rock']) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, r2));
+        for (const k of ['hay', 'rock', 'sand', 'heath', 'reed']) if (L[k]) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, L.coasts ? r1 : r2));
     }
     if (X.woods) raw.scenery.woods = X.woods;      // how many trees the wood off play is filled with
     if (X.meadow) raw.scenery.meadow = 1;      // the long grass is green in the straw, not all straw

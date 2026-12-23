@@ -267,6 +267,8 @@
                all the way round the edge of its box the ground has to stand
                above the surface, or the water reads as a sheet laid over the
                grass beside the hollow. */
+            // The sea's tiles end on the beach, which slopes out from under them.
+            if (wr.lake === 'sea') return;
             if (wr.dip) {
                 var spill = 0, e = 0, t;
                 for (t = 0; t <= 1 + 1e-9; t += 0.05) {

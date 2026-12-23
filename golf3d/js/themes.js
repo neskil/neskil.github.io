@@ -969,7 +969,7 @@
         leaf: [0x55693a, 0x647845, 0x74854e],
         floor: '#8d8a58', side: '#b5a67a',
         ridge: { colour: '#8a8c5c', cap: '#b3ab78', peak: 4, rough: 0.35 }, relief: 1.4,
-        water: 0x2f7a9c,
+        water: 0x22333a, sea: 0x2c7f94,       // the marsh water is near black, the sea is not
         fringe: {
             shrubs: [
                 { shape: 'tussock', colour: 0xcdbb7e, size: 0.55 },

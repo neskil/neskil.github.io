@@ -694,7 +694,8 @@ rivers.forEach((q) => {
 // water, at the lowest ground round the box, so a pond on a slope sank into
 // its bowl: Äppelgården's kidney was three puddles and 18's moat was dry. Here
 // the pond lies at the low quarter of its banks, and ground in and round its
-// box that is lower is raised to hold it, as the real one's dam does.
+// box that is lower is raised to hold it, as the real one's dam does. `brim`
+// says how far up its banks another club's lies (0.25, the low quarter).
 const boxes = [];
 if (PHOTO.level) {
     const at = (x, z) => h[Math.round(z / STEP) * nx + Math.round(x / STEP)];
@@ -710,7 +711,7 @@ if (PHOTO.level) {
         } });
         banks.sort((a, b) => a - b);
         const side = (i, s) => s * Math.max(...p.map((l) => s * l[i] + l[2]));
-        boxes.push({ p, y: banks[Math.floor(banks.length / 4)], x0: side(0, -1), x1: side(0, 1), z0: side(1, -1), z1: side(1, 1) });
+        boxes.push({ p, y: banks[Math.floor(banks.length * (PHOTO.brim || 0.25))], x0: side(0, -1), x1: side(0, 1), z0: side(1, -1), z1: side(1, 1) });
     });
     // Two that run into each other are baked as one: the game carves them in
     // turn, and the second would take its level from the first one's bed. So
@@ -755,6 +756,36 @@ if (PHOTO.level) {
     }));
     boxes.forEach((b) => console.log(`  pond at ${r2(b.x0)}, ${r2(b.z0)} level ${r2(b.y)}`));
 }
+// `sea`: open water on more than one side (Falsterbo). Past the traced coasts
+// the scan's flat sea becomes a bed under one level, out to the ground's edge;
+// the beach is the scan's own, so where it dips under is the waterline.
+const SEA_M = 0.15, sea = R.sea ? seaside() : null;
+function seaside() {
+    const [west, east] = JSON.parse(readFileSync(join(HERE, 'traces', `${clubId}-land.json`), 'utf8')).coasts;
+    const far = 4000, a = west[0], b = west[west.length - 1], c = east[0], d = east[east.length - 1];
+    const areas = [[[a[0] + 0.7 * far, a[1] + far], ...west, [b[0], b[1] - far], [b[0] - far, b[1] - far], [a[0] - far, a[1] + far]],
+        [[c[0] - 0.7 * far, c[1] - far], ...east, [d[0] + far, d[1] + 0.6 * far], [d[0] + far, c[1] - far]]]
+        .map((p) => p.map(([e, n]) => [(E_REF - e) / LONG_M, (n - N_REF) / LONG_M]));
+    const y = SEA_M * EXAG / LONG_M - edge + lift, tiles = [], D = 8;
+    // How far out to sea a place is, less than nothing on land.
+    const out = (x, z) => Math.max(...areas.map((p) => (inPoly(x, z, p) ? 1 : -1) * edgeDist(x, z, p)));
+    for (let z = 0; z < H; z += D) {
+        const d = Math.min(D, H - z);
+        let run = null;
+        for (let x = 0; x < W; x += D) {
+            const w = Math.min(D, W - x), wet = [0, 0.5, 1].some((u) => [0, 0.5, 1].some((v) => out(x + u * w, z + v * d) > -1));
+            if (wet && run) run[2] += w; else if (wet) tiles.push(run = [x, z, w, d]); else run = null;
+        }
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        const x = i * STEP, z = j * STEP, k = j * nx + i, s = out(x, z);
+        if (s > 0) h[k] = Math.min(h[k], y - Math.min(0.6, 0.02 + s * 0.05));
+        // No land in a tile of it may lie under the water that stands there.
+        else if (s < -1.5 * STEP && tiles.some((t) => x > t[0] - STEP && x < t[0] + t[2] + STEP && z > t[1] - STEP && z < t[1] + t[3] + STEP)) h[k] = Math.max(h[k], y + 0.03);
+    }
+    console.log(`sea level ${r2(y)}, ${tiles.length} rows of tiles`);
+    return { y, out, tiles: tiles.map((t) => t.map(r2)) };
+}
 // The border eased to zero over FADE units.
 for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     // x grows to the west: a lake there runs on to the horizon (openWest).
@@ -763,6 +794,8 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     // …nor is it dammed where it leaves the ground north and south.
     let wet = 0;
     for (const q of rivers) if (R.openWest || q.south) for (const l of q.lobes) wet = Math.max(wet, 1 - (Math.hypot(i * STEP - l[0], j * STEP - l[1]) - l[2]) / 6);
+    // The sea, and the beach beside it, run off the edge as they are.
+    if (sea) wet = Math.max(wet, 1 + (sea.out(i * STEP, j * STEP) + 4) / 6);
     h[j * nx + i] *= Math.max(sstep(d / FADE), Math.min(1, wet));
 }
 
@@ -992,6 +1025,7 @@ const payload = {
     fairways, bunkers, shapes: shapes(bunkers), ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
     ...(PHOTO.cutBanks ? { cutBanks: true, pondY: boxes.map((b) => r2(b.y)) } : {}),
     ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : q.south ? { lake: 'south' } : {}) })) } : {}),
+    ...(sea ? { sea: { y: r2(sea.y), tiles: sea.tiles } } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
     wood: { d: WOOD_D, nx: wnx, nz: wnz, b64: Buffer.from(woodBits).toString('base64') },
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
