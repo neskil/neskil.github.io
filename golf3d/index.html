@@ -361,9 +361,15 @@
                     <button type="button" class="chip tm-fold" data-fold="tm-settings" aria-expanded="false"><span><span class="tm-fico" aria-hidden="true"><svg class="ico"><use href="#i-gear"/></svg></span> Settings &amp; help</span> <span class="tm-caret" aria-hidden="true">▾</span></button>
                     <div class="tm-group" id="tm-settings" data-group>
                         <div id="real-bag" role="group" aria-label="Real course club distances" hidden>
-                            <span>Real courses &nbsp;·&nbsp; Full drive on level turf</span>
-                            <button class="chip" id="bag-bogey" aria-pressed="true" type="button">Bogey <small>183 m</small></button>
+                            <span>Real courses &nbsp;·&nbsp; Club lengths, by full drive</span>
+                            <button class="chip" id="bag-auto" aria-pressed="true" type="button">Auto <small>Handicap 54.0 · 183 m</small></button>
+                            <button class="chip" id="bag-bogey" aria-pressed="false" type="button">Bogey <small>183 m</small></button>
                             <button class="chip" id="bag-scratch" aria-pressed="false" type="button">Scratch <small>229 m</small></button>
+                            <button class="chip" id="bag-tour" aria-pressed="false" type="button">Tour pro <small>275 m</small></button>
+                            <button class="chip" id="bag-own" aria-pressed="false" type="button">My own <small>206 m</small></button>
+                            <label id="real-own" hidden><span id="real-own-now">Handicap 10.0</span>
+                                <input type="range" class="pen-slider" id="real-own-slider" min="-20" max="5" step="0.5" value="-10" aria-label="Handicap for your club lengths" /></label>
+                            <p id="real-reach"></p>
                             <a id="sveg-compare" target="_blank" rel="noopener" hidden></a>
                         </div>
                         <button class="chip" id="btn-help" title="How to play (H)" aria-label="How to play"><svg class="ico"><use href="#i-help"/></svg><span class="chip-text"> How to play</span></button>
@@ -1848,6 +1854,7 @@
                     <b id="hcp-now">54.0</b>
                     <span><span id="hcp-move"></span><span id="hcp-kind"></span></span>
                 </div>
+                <p class="hcp-note" id="hcp-clubs" hidden></p>
                 <div class="hcp-range" id="hcp-range" role="group" aria-label="Rounds shown">
                     <button type="button" data-n="20">Last 20 rounds</button>
                     <button type="button" data-n="0">All rounds</button>

@@ -4849,6 +4849,10 @@ body.compact-ui .chip-text { display: inline; }
 .tm-group { display: none; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding-left: 0.5rem; border-left: 2px solid var(--ov-border); }
 .tm-group.open { display: grid; }
 #real-bag:not([hidden]) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-column: 1/-1; gap: .4rem; margin-bottom: .35rem; }
+#bag-auto, #real-own, #real-reach { grid-column: 1/-1; }
+#real-own:not([hidden]) { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+#real-own .pen-slider { display: block; height: 40px; }
+#real-reach { margin: 0; font-size: .85rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
 #real-bag > span, #sveg-compare { grid-column: 1/-1; font-size: .88rem; color: inherit; }
 #sveg-compare { text-align: center; padding: .55rem 0; text-underline-offset: .22em; }
 #real-bag .chip {

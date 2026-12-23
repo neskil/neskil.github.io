@@ -11548,33 +11548,49 @@
         };
     })();
     var svegMemo = null;
-    // Home Turf only. Flat, still-air totals in metres, following the USGA
-    // course-rating driver benchmarks. Intermediate clubs are game gapping.
-    // [launch power, measured carry, measured total, landing check] for the
-    // two profiles. The check is the bite a full shot lands with (launch's
-    // `bite`): a wedge stops in a few metres, a driver runs (CONFIG.AIR.REAL).
+    /* Home Turf only. Flat, still-air distances in metres by handicap: the
+       bogey and scratch drives are the USGA course-rating benchmarks, the tour
+       carries TrackMan's PGA Tour averages to the pitch (REAL-COURSES.md →
+       "Equipment on real courses"), the rest game gapping. Each club's rows
+       stand at the handicaps in REAL_AT, and a handicap between two of them
+       gets the blend. The rows at 10 and +2.5 are only the halves of their
+       neighbours, fitted so that a blend flies within a metre of its card.
+       [launch power, measured carry, measured total, landing check]. The
+       check is the bite a full shot lands with (launch's `bite`): a wedge
+       stops in a few metres, a driver runs (CONFIG.AIR.REAL). */
+    var REAL_AT = [20, 10, 0, -2.5, -5];
     var realClubs = {
-        driver: [[19.68, 160.07, 183.11, 0.103], [25.05, 206.00, 229.01, 0.185]],
-        wood3:  [[20.49, 140.08, 155.00, 0.268], [27.61, 182.00, 201.01, 0.180]],
-        iron5:  [[19.91, 125.03, 135.07, 0.404], [26.59, 159.95, 169.99, 0.457]],
-        iron:   [[19.25, 110.03, 118.08, 0.452], [25.48, 139.99, 149.00, 0.446]],
-        iron9:  [[17.31, 93.99, 100.93, 0.474], [21.04, 113.00, 120.00, 0.508]],
-        pitch:  [[16.04, 78.02, 82.01, 0.617], [20.41, 97.96, 102.99, 0.556]],
-        wedge:  [[14.12, 61.00, 63.99, 0.650], [17.84, 77.06, 81.07, 0.575]],
-        lob:    [[11.79, 43.00, 44.99, 0.688], [14.59, 53.95, 56.94, 0.591]],
-        // Putter: 22 m full swing on a flat green (owner, 2026-12-16: 45 m was unrealistic).
-        putter: [[5.51, 0, 22.02], [5.51, 0, 22.02]]
+        driver: [[19.68, 160.07, 183.11, 0.103], [22.26, 183, 206, 0.141], [25.05, 206.00, 229.01, 0.185], [27.97, 228.5, 252, 0.209], [31.14, 251, 275, 0.225]],
+        wood3:  [[20.49, 140.08, 155.00, 0.268], [23.85, 161, 178, 0.215], [27.61, 182.00, 201.01, 0.180], [31.62, 202, 221, 0.203], [36.14, 222, 241, 0.234]],
+        iron5:  [[19.91, 125.03, 135.07, 0.404], [23.07, 142.5, 152.5, 0.427], [26.59, 159.95, 169.99, 0.457], [28.46, 168.5, 178.5, 0.467], [30.44, 177, 187, 0.474]],
+        iron:   [[19.25, 110.03, 118.08, 0.452], [22.20, 125, 133.5, 0.445], [25.48, 139.99, 149.00, 0.446], [27.51, 148.55, 157, 0.483], [29.67, 157, 165, 0.512]],
+        iron9:  [[17.31, 93.99, 100.93, 0.474], [19.11, 103.5, 110.5, 0.483], [21.04, 113.00, 120.00, 0.508], [23.44, 124, 130.5, 0.547], [26.05, 135, 141, 0.580]],
+        pitch:  [[16.04, 78.02, 82.01, 0.617], [18.15, 88, 92.5, 0.592], [20.41, 97.96, 102.99, 0.556], [23.68, 111, 116, 0.587], [27.35, 124, 129, 0.592]],
+        wedge:  [[14.12, 61.00, 63.99, 0.650], [15.91, 68.96, 72.5, 0.613], [17.84, 77.06, 81.07, 0.575], [20.87, 88.5, 92.5, 0.582], [24.30, 99.95, 104, 0.601]],
+        lob:    [[11.79, 43.00, 44.99, 0.688], [13.15, 48.45, 51, 0.639], [14.59, 53.95, 56.94, 0.591], [17.48, 64, 67, 0.599], [20.78, 74, 77, 0.596]]
     };
-    var realBags = [0, 1].map(function (index) {
-        return C.CLUBS.map(function (club) {
-            if (!realClubs[club.id]) return club;
-            var row = realClubs[club.id][index];
+    // Putter: 22 m full swing on a flat green for everybody (owner, 2026-12-16: 45 m was unrealistic).
+    var realPutter = [5.51, 0, 22.02];
+    // The handicaps with a name; the ends are as short and as long as it gets.
+    G3.REAL_LENGTHS = { bogey: REAL_AT[0], scratch: 0, tour: REAL_AT[REAL_AT.length - 1] };
+    // The handicap the real courses' clubs are the length of (game.js → syncRealHcp).
+    G3.realHcp = G3.REAL_LENGTHS.bogey;
+    var realBagMemo = {};
+    G3.realBagAt = function (hcp) {
+        var L = G3.REAL_LENGTHS, h = Math.round(Math.max(L.tour, Math.min(L.bogey, hcp)) * 10) / 10;
+        if (realBagMemo[h]) return realBagMemo[h];
+        var i = 1;
+        while (i < REAL_AT.length - 1 && h < REAL_AT[i]) i++;
+        var u = (REAL_AT[i - 1] - h) / (REAL_AT[i - 1] - REAL_AT[i]);
+        return (realBagMemo[h] = C.CLUBS.map(function (club) {
+            var rows = realClubs[club.id];
+            if (!rows && club.id !== 'putter') return club;
+            var row = rows ? rows[i - 1].map(function (n, k) { return n + (rows[i][k] - n) * u; }) : realPutter;
             var real = { power: row[0], carry: row[1] / C.LONG_M, total: row[2] / C.LONG_M };
             if (row[3] !== undefined) real.bite = row[3];
             return Object.assign({}, club, real);
-        });
-    });
-    G3.realBag = 'bogey';
+        }));
+    };
 
     /* Home Turf's height. Every real course's laser field was baked with its
        heights exaggerated (`exag`: Sveg 2.5, Tyresö and Falsterbo 2, the rest
@@ -14976,7 +14992,7 @@
        not exist should come up short, not come up wrong. */
     G3.bagFor = function (hole) {
         if (!hole) return C.CLUBS;
-        if (G3.realHole(hole)) return realBags[G3.realBag === 'scratch' ? 1 : 0];
+        if (G3.realHole(hole)) return G3.realBagAt(G3.realHcp);
         var ids = hole.bag ||
             (hole.mini ? (hole.needsLoft ? C.MINI_LOFT_BAG : C.MINI_BAG) : null);
         if (!ids) return C.CLUBS;
