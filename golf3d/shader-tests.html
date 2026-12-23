@@ -986,6 +986,7 @@
                         AD.root.visible && AD.man.root.visible === want, AD.root.visible + ', ' + AD.man.root.visible);
                 });
                 G3.bag.addressWarm(G3.CONFIG.ALL_CLUBS, gHole);
+                var gPart = new THREE.Box3();
                 var gMetre = 0, gClub = [], gStretch = 0, gStraight = 1, gEyes = 0;
                 [false, true].forEach(function (left) {
                     G3.bag.address.setHand(left);
@@ -1017,7 +1018,14 @@
                             });
                             AD.man.eyes.forEach(function (e) { gEyes = Math.max(gEyes, Math.sqrt(e.x * e.x + e.y * e.y)); });
                             AD.man.bones.forEach(function (b) { if (!(Math.abs(b.matrixWorld.determinant()) > 0)) gNaN++; });
-                            gBox.setFromObject(AD.slot);
+                            /* Part by part: the fused club (bag.js) is the same
+                               parts again under one box, loose when it leans. */
+                            gBox.makeEmpty();
+                            AD.slot.traverse(function (o) {
+                                if (!o.isMesh || o.name === 'club-fused') return;
+                                if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+                                gBox.union(gPart.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+                            });
                             gLow = Math.min(gLow, (gBox.min.y - AD.root.position.y) / gMetre);
                         }
                     });
@@ -1578,6 +1586,14 @@
             R.setAutoStep(1);
             R.govFeed(13, 60);
             assert('a frame under 22 fps takes two rungs at once', R.autoStep === 3, 'rung ' + R.autoStep);
+            R.govRelease();
+            // A computer: the first two rungs draw the same pixels.
+            R.setAutoStep(0);
+            var dprFull = R.state.renderer.getPixelRatio();
+            R.govFeed(25, 30);
+            assert('a slow computer goes on to a rung with fewer pixels',
+                R.autoStep === 2 && R.state.renderer.getPixelRatio() < dprFull,
+                'rung ' + R.autoStep + ', ' + R.state.renderer.getPixelRatio() + ' of ' + dprFull);
             R.govRelease();
             R.setQuality('high');
             R.govFeed(200, 60);
@@ -2271,15 +2287,18 @@
                 assert('a flock circles the long game', census.birds >= 5, census.birds + ' birds');
                 assert('ducks paddle on its pond', census.ducks >= 2, census.ducks + ' ducks');
                 assert('butterflies over its flowers', census.butterflies >= 1, census.butterflies + ' butterflies');
-                assert('its trees are hung to sway', R.state.canopies.length >= 4, R.state.canopies.length + ' crowns');
+                // Batched crowns lean in the vertex shader, off one clock.
+                var swaying = 0;
+                R.state.holeGroup.traverse(function (o) { if (o.isMesh && o.geometry.attributes.aSway) swaying += o.userData.standing || 0; });
+                assert('its trees are hung to sway', swaying >= 4, swaying + ' pieces of crown');
 
-                var crown = R.state.canopies[0].g, tilt0 = crown.rotation.x + crown.rotation.z;
+                var phase0 = R.state.swayPhase;
                 var bird = G3.life.peek().bird, b0 = bird ? bird.position.clone() : null;
                 var w2 = P.createWorld(pond.holes[3], { x: pond.holes[3].tee.x, z: pond.holes[3].tee.z }, 0);
                 for (var fi = 0; fi < 30; fi++) R.frame(0.05, w2, { yaw: 0, power: 0 });
                 assert('and they move with the clock',
                     !!bird && bird.position.distanceTo(b0) > 0.2 &&
-                    Math.abs(crown.rotation.x + crown.rotation.z - tilt0) > 1e-4);
+                    R.state.swayPhase > phase0);
             }
             /* The flag made plain for a player who has stopped (render.js →
                findFlag), and put back exactly as it was. */
@@ -2337,7 +2356,18 @@
                     var sz = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
                     return Math.max(sz.x, sz.z) * M1;
                 };
-                var alive = G3.life.peek(), duckM = sizeOf(alive.duck), birdM = sizeOf(alive.bird), flyM = sizeOf(alive.fly);
+                // The first bird as drawn: its body and wings are instances (life.js).
+                var birdSize = function (drawn) {
+                    var box = new THREE.Box3(), at = new THREE.Matrix4(), sz;
+                    (drawn || []).forEach(function (m) {
+                        m.getMatrixAt(0, at);
+                        m.geometry.computeBoundingBox();
+                        box.union(m.geometry.boundingBox.clone().applyMatrix4(at));
+                    });
+                    sz = box.getSize(new THREE.Vector3());
+                    return Math.max(sz.x, sz.z) * M1;
+                };
+                var alive = G3.life.peek(), duckM = sizeOf(alive.duck), birdM = birdSize(alive.flock), flyM = sizeOf(alive.fly);
                 (function () {
                     var lk = G3.courseById('landeryd'), h = lk.holes[0], w, was;
                     R.buildHole(h, G3.themeOf(lk, 0), null);

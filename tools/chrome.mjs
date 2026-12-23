@@ -86,7 +86,7 @@ export async function dumpDom(url, { budgetMs = 60000, timeoutMs = 180000 } = {}
 }
 
 // One page in a browser of its own, driven over Chrome's private pipe.
-// `use(page)` gets { goto, evaluate, on }; the browser is closed when it returns.
+// `use(page)` gets { goto, send, evaluate, on }; the browser is closed when it returns.
 export async function withPage(timeoutMs, use) {
     const browser = spawn(findChrome(), [...BASE_FLAGS, '--remote-debugging-pipe', 'about:blank'],
         { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
@@ -125,6 +125,7 @@ export async function withPage(timeoutMs, use) {
         const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
         return use({
             goto: url => send('Page.navigate', { url }, sessionId),
+            send: (method, params = {}) => send(method, params, sessionId),
             evaluate: async expression => (await send('Runtime.evaluate', { expression }, sessionId)).result.value,
             async on(domain, event, fn) {
                 handlers.set(domain + '.' + event, fn);

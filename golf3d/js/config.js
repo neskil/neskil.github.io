@@ -1767,17 +1767,18 @@ G3.CONFIG = {
        (0.85 of that on a touch screen); `dpr` caps this canvas's pixel ratio;
        `mp` caps its pixels on a touch screen, in millions (a phone is under
        every one of them at its rung's `dpr`; an iPad is what they are for);
+       `desk` is the share of its own pixel ratio a computer may draw at;
        `shadow` and `shadowSoft` are taken up when the next hole is built;
        `shells` the grass layers (never more than the device's own). A phone
        starts on the second rung — the resolution worlds had before v1.169 —
        and a desktop on the first; the frame rate moves them from there. */
     QUALITY_AUTO: [
-        { label: 'Extreme', k: 0.88, maxW: 1440, dpr: 2,    mp: 2.8, bloom: true,  shells: 6, blades: 9500, shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { label: 'Ultra',   k: 0.74, maxW: 1240, dpr: 2,    mp: 2.1, bloom: true,  shells: 6, blades: 7000, shadow: 2048, shadowSoft: 1,   ssao: 0 },
-        { label: 'High',    k: 0.64, maxW: 1000, dpr: 1.6,  mp: 1.7, bloom: true,  shells: 5, blades: 5000, shadow: 1536, shadowSoft: 0.9, ssao: 0 },
-        { label: 'Medium',  k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.4, bloom: false, shells: 4, blades: 3400, shadow: 1024, shadowSoft: 0.8, ssao: 0 },
-        { label: 'Low',     k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.2, bloom: false, shells: 3, blades: 2200, shadow: 1024, shadowSoft: 0.7, ssao: 0 },
-        { label: 'Potato',  k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, bloom: false, shells: 2, blades: 1400, shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
+        { label: 'Extreme', k: 0.88, maxW: 1440, dpr: 2,    mp: 2.8, desk: 1,    bloom: true,  shells: 6, blades: 9500, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { label: 'Ultra',   k: 0.74, maxW: 1240, dpr: 2,    mp: 2.1, desk: 1,    bloom: true,  shells: 6, blades: 7000, shadow: 2048, shadowSoft: 1,   ssao: 0 },
+        { label: 'High',    k: 0.64, maxW: 1000, dpr: 1.6,  mp: 1.7, desk: 0.85, bloom: true,  shells: 5, blades: 5000, shadow: 1536, shadowSoft: 0.9, ssao: 0 },
+        { label: 'Medium',  k: 0.54, maxW: 820,  dpr: 1.35, mp: 1.4, desk: 0.78, bloom: false, shells: 4, blades: 3400, shadow: 1024, shadowSoft: 0.8, ssao: 0 },
+        { label: 'Low',     k: 0.45, maxW: 660,  dpr: 1.15, mp: 1.2, desk: 0.7,  bloom: false, shells: 3, blades: 2200, shadow: 1024, shadowSoft: 0.7, ssao: 0 },
+        { label: 'Potato',  k: 0.36, maxW: 520,  dpr: 1,    mp: 1.0, desk: 0.65, bloom: false, shells: 2, blades: 1400, shadow: 1024, shadowSoft: 0.6, ssao: 0, cloth: false }
     ],
     QUALITY_TIERS: {
         auto:   { label: 'Auto',   liveK: 0.85, liveMaxW: 1600, dprCap: 2.0, shells: 6, blades: 9500,  fxTier: null, worldBloom: true,  depthScale: 0.5, shadowEvery: 2, ssao: 0,    says: 'Follows the frame rate: steps resolution, sharpness, bloom, grass, shadow detail and finally the cloth flag down when it drops and back up when there is room.' },

@@ -777,13 +777,30 @@ window.G3 = window.G3 || {};
             gull: look.gull,
             birds: []
         };
+        /* One draw for all the bodies and one for each side's wings: three a
+           bird was twenty-odd draws for a hundred triangles. The groups below
+           are only the sums; stepFlock copies them into the instances. */
+        var other = wing.clone().scale(-1, 1, 1);
+        // Mirrored, so wound the other way: put it back.
+        for (i = 0; i < 6; i += 3) {
+            ['position', 'normal'].forEach(function (k) {
+                var a = other.attributes[k], x = [a.getX(i), a.getY(i), a.getZ(i)];
+                a.setXYZ(i, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2));
+                a.setXYZ(i + 2, x[0], x[1], x[2]);
+            });
+        }
+        other.computeVertexNormals();
+        f.drawn = [body, wing, other].map(function (geo) {
+            var m = new THREE.InstancedMesh(geo, mat, n);
+            m.name = 'flock';
+            m.frustumCulled = false;       // it is three.js's one bird at the origin that it would test
+            group.add(m);
+            return m;
+        });
         for (i = 0; i < n; i++) {
-            var g = new THREE.Group(), l = new THREE.Mesh(wing, mat), r = new THREE.Mesh(wing, mat);
-            r.scale.x = -1;
-            g.add(new THREE.Mesh(body, mat));
+            var g = new THREE.Group(), l = new THREE.Object3D(), r = new THREE.Object3D();
             g.add(l);
             g.add(r);
-            group.add(g);
             f.birds.push({
                 g: g, l: l, r: r,
                 dx: (rnd() - 0.5) * 4, dy: (rnd() - 0.5) * 1.2, dz: (rnd() - 0.5) * 4,
@@ -827,7 +844,12 @@ window.G3 = window.G3 || {};
             beat = glide ? 0.12 : Math.sin(t * bd.beat + bd.ph) * 0.7;
             bd.l.rotation.z = beat;
             bd.r.rotation.z = -beat;
+            bd.g.updateMatrixWorld();
+            f.drawn[0].setMatrixAt(i, bd.g.matrixWorld);
+            f.drawn[1].setMatrixAt(i, bd.l.matrixWorld);
+            f.drawn[2].setMatrixAt(i, bd.r.matrixWorld);
         }
+        for (i = 0; i < 3; i++) f.drawn[i].instanceMatrix.needsUpdate = true;
     }
 
     /* Ducks, on any water that is not the sea. A pair to a pond, paddling a
@@ -3190,6 +3212,7 @@ window.G3 = window.G3 || {};
     L.peek = function () {
         return {
             bird: live.birds.length && live.birds[0].birds.length ? live.birds[0].birds[0].g : null,
+            flock: live.birds.length ? live.birds[0].drawn : null,    // what is drawn of them
             duck: live.ducks.length ? live.ducks[0].g : null,
             fly: live.flies.length ? live.flies[0].g : null,
             // The props a drawn hole's world was built into, for the tests to
