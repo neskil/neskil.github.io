@@ -3200,6 +3200,29 @@
                     gs2.length > 4 && part > 0 && part < gs2.length &&
                     gs2.every(function (q) { return q.bare % 3 === 0 && q.bare < q.mesh.geometry.index.count; }), part + ' of ' + gs2.length + ': ' + lens().join());
 
+                /* The far lawn (render-grass.js, farCells) covers the same ground
+                   as the near one with fewer triangles: the same area from
+                   above, and no edge left open that the near one has shut. */
+                var plan = function (geo, from, n) {
+                    var ix = geo.index.array, q = geo.attributes.position.array, area = 0, open = {}, k, e;
+                    for (k = from; k < from + n; k += 3) {
+                        var t3 = [ix[k], ix[k + 1], ix[k + 2]];
+                        area += (q[t3[2] * 3] - q[t3[0] * 3]) * (q[t3[1] * 3 + 2] - q[t3[0] * 3 + 2]) - (q[t3[1] * 3] - q[t3[0] * 3]) * (q[t3[2] * 3 + 2] - q[t3[0] * 3 + 2]);
+                        for (e = 0; e < 3; e++) {
+                            var va = t3[e], vb = t3[(e + 1) % 3], back = vb + '_' + va;
+                            if (open[back]) { if (!--open[back]) delete open[back]; } else open[va + '_' + vb] = (open[va + '_' + vb] || 0) + 1;
+                        }
+                    }
+                    return { area: area / 2, open: Object.keys(open).sort().join() };
+                };
+                var lawns = R.state.shells.filter(function (q) { return q.far && q.far < q.full * 0.9 && q.layer === 1; });
+                var badLawn = lawns.filter(function (q) {
+                    var near2 = plan(q.mesh.geometry, 0, q.full), far2 = plan(q.mesh.geometry, q.full, q.far);
+                    return Math.abs(near2.area - far2.area) > 1e-3 * near2.area || near2.open !== far2.open;
+                });
+                assert('Sveg 2 draws its far lawn with fewer triangles, over the same ground and without a gap',
+                    lawns.length > 3 && !badLawn.length, badLawn.length + ' of ' + lawns.length + ' differ');
+
                 // No face on the first tee frame, one per 50 ms thereafter.
                 // Never sample a cube containing faces from two holes.
                 var cube = R.state.waterCubeCam, target = R.state.waterEnvRT;

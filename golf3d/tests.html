@@ -1421,8 +1421,8 @@
 
         section('Course data', 11) &&
         (function () {
-            assert('fifty-six courses', G3.COURSES.length === 56);
-            assert('429 holes in total', ALL.length === 429);
+            assert('fifty-eight courses', G3.COURSES.length === 58);
+            assert('447 holes in total', ALL.length === 447);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -9109,7 +9109,8 @@
                 nine.every(function (h) {
                     return h.pads === first.pads && h.water === first.water &&
                         h.decor.filter(function (d) { return d.kind === 'pin'; }).length === 8 &&
-                        h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 4; }).length === 18;
+                        h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 4; }).length === 18 &&
+                        h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 5; }).length === 16;
                 }));
             assert('only the second hole has nets, one by each deck, and the Sveg bunkers have no rakes',
                 nine.every(function (h) {

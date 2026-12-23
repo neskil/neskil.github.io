@@ -11489,7 +11489,7 @@
                     'Pick a side of the pines near 150 m. Carry the dip to a plateau that falls away to the right.'),
                 hole(5, 3, 58.59, 53.69, [58.14, 24.87, 1.39, 1.47], 0.44, -0.44, 0.21,
                     'A long iron through a window in the pines. The front-right bunker guards the flag. There is room to miss left.'),
-                hole(6, 5, 48.57, 19.7, [42.38, 95.71, 1.21, 1.9], 0.44, 0.4, 0.22,
+                hole(6, 5, 48.57, 19.7, [42.38, 95.71, 1.21, 1.9], 0.35, 0.4, 0.22,
                     'From the high tee down the long clearing. Follow the left bow and play between the right bunker short and the left one long.'),
                 hole(7, 4, 40.13, 77.36, [21.2, 18.44, 1.75, 1.64], -0.59, -0.43, 0.22,
                     'Keep right at the bend, then turn left through the gap beside the cabin. A dry ditch wraps round the back of the green.'),
@@ -11502,7 +11502,6 @@
                 // Approximate roof centres from the Byvallen laser returns,
                 // matched to the aerial and property map in the tee 1 frame.
                 // The old spline estimates in bake-sveg predate these fixes.
-                farmhouse(-0.18, 6.07, { yaw: 0.55, variant: 2, scale: 0.31 }),
                 // Farm west of the first fairway and its outbuildings.
                 farmhouse(35.51, -15.74, { yaw: 0.67, scale: 0.27 }),
                 farmhouse(36.48, -19.07, { yaw: -0.97, variant: 1, scale: 0.29 }),
@@ -12012,13 +12011,23 @@
                 return dx * dx + dz * dz < c[2] * c[2];
             });
         }
+        // Under a road the ground is drawn fine enough not to come up through it.
+        function byRoad(x, z, w, d) {
+            return !!(SG && SG.scenery) && SG.scenery.roads.some(function (r) {
+                for (var k = 0, l = r[2]; k + 3 < l.length; k += 2) for (var f = 0; f <= 1; f += 0.1) {
+                    var px = l[k] + (l[k + 2] - l[k]) * f, pz = l[k + 1] + (l[k + 3] - l[k + 1]) * f, m = r[0];
+                    if (px > x - m && px < x + w + m && pz > z - m && pz < z + d + m) return true;
+                }
+                return false;
+            });
+        }
         for (var tz = z0; tz < z1 - 1e-6; tz += td) {
             var dh = Math.min(td, z1 - tz);
             for (var tx = x0; tx < x1 - 1e-6; tx += tw) {
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > -10 && tx < 100 && tz + dh > -20 && tz < 122;
-                p.res = !inPlay ? 2.0 : nearPlay(tx, tz, dw, dh) ? 0.5 : 1.0;
+                p.res = !inPlay ? byRoad(tx, tz, dw, dh) ? 0.7 : 2.0 : nearPlay(tx, tz, dw, dh) ? 0.5 : 1.0;
                 if (SG) p.field = svegField(SG, p);
                 ground.push(p);
             }
@@ -12075,7 +12084,7 @@
             var tp = teeCut(inlay(ground, t[1], t[2], 1, fwy), t[3], t[4], t[5]);
             tp.teeGrass = true;
             tp.layer = 1;
-            tp.res = 0.25;
+            tp.res = 0.16;
             inlays.push(tp);
         });
         // On hole 2 the bank is grass and the tees are two timber decks on it.
@@ -12118,13 +12127,29 @@
             });
         }
         trees = clearPoles(clearLaserGreens(trees, inlays), S.decor.filter(function (d) { return d.kind === 'pylon'; }));
+        if (SG && SG.scenery) trees = trees.filter(function (t) { 
+            var x = t.x + t.w / 2, z = t.z + t.d / 2;
+            return !onTrack(SG.scenery.paths.concat(SG.scenery.roads), x, z, 0.05) &&
+                !SG.scenery.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] * 0.5 + 0.2; });
+        });
         seatLaserTurf(ground, all, H);
         laserBanks(all, water);
         var padRows = laserCells(all, 0.01);
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         svegMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: S.fence,
-            padRows: padRows, treeRows: laserCells(trees, 1), horizon: SG && SG.horizon, exag: SG && SG.exag };
+            padRows: padRows, treeRows: laserCells(trees, 1), horizon: SG && SG.horizon, exag: SG && SG.exag,
+            scenery: SG && SG.scenery ? Object.assign({}, SG.scenery, { x0: -30, z0: -44, w: 100, d: 122, rails: [], fields: [], ponds: [], trees: trees,
+                tees: H.map(function (h) { return { x: h.tee.x, z: h.tee.z, r: 0.9 }; }), crops: boxed(SG.scenery.crops) }) : null };
         return svegMemo;
+    }
+
+    // A course's crop fields, each with the box round it.
+    function boxed(crops) {
+        return crops && crops.map(function (c) {
+            var b = [Infinity, Infinity, -Infinity, -Infinity];
+            c.p.forEach(function (v, k) { b[k % 2] = Math.min(b[k % 2], v); b[2 + k % 2] = Math.max(b[2 + k % 2], v); });
+            return { kind: c.kind, p: c.p, box: b };
+        });
     }
 
     // The real land round a course (tools/bake-horizon.py), drawn by
@@ -12159,6 +12184,10 @@
             6: { x: 40.69, z: 50.4 }, 7: { x: 23.98, z: 49.36 } };
         if (targets[i]) h.aim = targets[i];
         landOf(h, G);
+        if (G.scenery) {
+            h.scenery = G.scenery;
+            h.outFields = G.scenery.crops;
+        }
         h.treeRows = G.treeRows;
         var mat = S.holes[1], tee = mat.tee;
         var aim = Math.atan2(mat.cup.x - tee.x, mat.cup.z - tee.z);
@@ -12194,6 +12223,15 @@
                     at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: span } };
             });
         })));
+        // The red tees, further up each hole, with the club's red bears.
+        (G3.SVEG_GROUND ? G3.SVEG_GROUND.plinths : []).forEach(function (t) {
+            if (!t[6]) return;
+            var ux = Math.cos(t[5]), uz = Math.sin(t[5]);
+            [-1, 1].forEach(function (k) {
+                h.dressing.push({ kind: 'teemarker', x: t[1] + uz * k * 0.3 + ux * 0.2, z: t[2] - ux * k * 0.3 + uz * 0.2,
+                    yaw: Math.atan2(ux, uz), variant: 5, at: { x: t[1], z: t[2], ux: ux, uz: uz, teeSpan: 0.3 } });
+            });
+        });
         // Tallhed forest floor accents around pines along the active hole's
         // corridor (distant holes rely on the zero-cost world-space tallhed
         // turf shader so mobile GPUs stay fast).
@@ -12709,11 +12747,7 @@
            props: nothing in it changes how the ground plays. */
         var scenery = TG.scenery ? Object.assign({}, TG.scenery, {
             w: x1, d: z1, ponds: TG.ponds || [], trees: trees,
-            crops: TG.scenery.crops && TG.scenery.crops.map(function (c) {
-                var b = [Infinity, Infinity, -Infinity, -Infinity];
-                c.p.forEach(function (v, k) { b[k % 2] = Math.min(b[k % 2], v); b[2 + k % 2] = Math.max(b[2 + k % 2], v); });
-                return { kind: c.kind, p: c.p, box: b };
-            }),
+            crops: boxed(TG.scenery.crops),
             lake: lakeOf(water, x1, z0),
             tees: holes.map(function (h, i) {
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
@@ -13567,7 +13601,7 @@
             facts: 'Opened 2004 \u00b7 Designed by Brian Curley and Lee Schmidt', site: 'https://vidbynasgolf.se/',
             text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.',
             // An early version, and it says so (realWip, game.js). Goes when the club is finished.
-            building: 'Early version, still being built. All 18 holes on South can be played. The buildings and North come next.'
+            building: 'Early version, still being built. All 18 holes on South can be played. North comes next.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

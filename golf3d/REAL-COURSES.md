@@ -127,7 +127,11 @@ views at the same zoom. Record heights separately from plan distances.
   over the course grid as fine grids (`fine`, with `plinths` giving each level
   top). The mown top and `svegSpan` are sized to the plinth. Tee coordinates
   in `courses.js` are typed by hand, the red deck's `red` too: copy them from
-  the bake, or the deck stands beside its own bank. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
+  the bake, or the deck stands beside its own bank.
+  Forward tees are found from the card: go the difference in length up the
+  hole from the back tee, and take the flattest tee-sized patch within five
+  metres. All eight of Sveg's red tees turned up that way, level to 6 cm
+  (entries with `red`: the hole). The tee's turf (`TEE_GRASS`) is one calm close cut with soft
   worn patches: the owner disliked the pale checkerboard it had before, so do
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
@@ -218,6 +222,12 @@ Wikipedia (Linköping), top100golfcourses.com (Vesterby, Båstad), bastad.com
 these were read through search results, because the cloud network blocks the
 sites. "Hosted the Nordea Masters" was struck from Landeryd: no list of the
 tournament's venues has it.
+
+**The share link.** A course at quality 2 or 3 needs its share page and
+picture, or `check-site.mjs` fails. Pick a view off a contact sheet (the
+address is in `tools/bake-share.mjs`), add it to `CAMERAS` there, run
+`node golf3d/tools/bake-share.mjs --shoot <id>` and look at the picture.
+README → "Share links" has the reasons.
 
 ## 7. Quality: how far a course has been taken
 
@@ -861,6 +871,16 @@ numbers typed into `courses.js`. Each green gets a mown surround of two
 fairway discs. A hollow under sand in mown ground is held to what fairway
 holds (`sinkLaserSand`, `mownLip`).
 Treat the individual tree species, props and stream edges as estimates.
+
+**Round Sveg** (2026-12-23, off the 2023 aerial and the owner's photo from the
+air): the main road, the car park with its cars, the village road, a stubble
+field, the houses across the road and the clubhouse, under `land` in
+`tools/traces/sveg.json`. The bake writes them as `scenery`, as another club
+gets from OSM. The clubhouse (`svegclub` in `scenery-props.js`) follows the club's picture of
+the ninth: two dark red storeys, tiles, a glazed veranda on posts. Roads out
+there are a mesh (`roads`), not paint: the country outside the stakes is
+another material and takes no paint. `blocks: []` keeps the bushes off, which
+are most of what scenery costs; the lot is six draw calls.
 
 - Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
   and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
@@ -1527,7 +1547,17 @@ South is `vidbynas` and `vidbynas-back`; North is to come as `vidbynas-north`.
   `CLUB_NOTES.<club>.building` is the text that says so, on the club's page,
   both loading screens and the first tee (`game.js → realWip`). Delete that
   line when the club is done.
-- **Picks, not measured:** stimp 10, the wind, the pale tall grass (theme).
+- **The long grass** is `land-use.py vidbynas by=grain east=0 rock=0`, off the photo's
+  own grain, and it makes the course: green play in pale meadow. A meadow with
+  a green or a bunker inside it is one ring that goes in to the hole and out
+  again (`joined`): the game fills each ring by itself, and 17's green was
+  under hay the first time.
+- **The buildings** are in `EXTRAS.vidbynas`: `lodge` is the clubhouse, off the
+  club's flyover of 18 (white boards, dark roof, two glazed gables to the
+  green); `church` is Turinge's; `estate` the manor; `row`, `cube` and `falun`
+  the houses. The bbox reaches west of the course to take the manor in.
+- **Picks, not measured:** stimp 10, the wind, the wall colours of the manor
+  and the houses, the height of the church tower.
 
 ### Flyover videos as a reference
 
@@ -1539,6 +1569,9 @@ the height of the grass, the kind of trees, how deep a bunker is, stone edges.
   `i.ytimg.com/vi/<id>/hq1.jpg` to `hq3.jpg` (a quarter, half and three
   quarters through) and `maxresdefault.jpg`. The watch pages stop answering a
   cloud session after a page or two; leave it there and use the stills.
+- **Check that it is a film.** Båstad's one-per-hole "flyovers" and every
+  "GSPro Course Flyover" are pictures from a golf simulator, somebody else's
+  model of the course. They prove nothing about the real one.
 - **Check which course the video shows** before using it. Vidbynäs has renamed
   and remixed its two courses, so an old "hole 1" is not today's hole 1. Match
   the bunkers and water to the photo first.

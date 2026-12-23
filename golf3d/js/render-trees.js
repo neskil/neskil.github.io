@@ -1902,6 +1902,7 @@
         updateTreeLOD(R.birchLOD, a.x, a.y, b.x, b.y, inner * inner, outer * outer, over, hasFrust, sb, false);
     }
 
+    var FAR_LAWN = 26;      // from here on a lawn is drawn with fewer triangles (render-grass.js, farCells)
     function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
         var cx = camPos.x, cy = camPos.y, cz = camPos.z;
@@ -1992,6 +1993,10 @@
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
                 if (s.layer >= want) { s.mesh.visible = false; continue; }
                 var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
+                if (s.far) {
+                    if (Math.hypot(Math.max(0, sd), cy - R.ball.position.y) > FAR_LAWN) s.mesh.geometry.setDrawRange(s.full, s.far);
+                    else s.mesh.geometry.setDrawRange(0, s.full);
+                }
                 // The map wants the tips alone, but zoomed in on a sharp
                 // screen they are not a mat yet, and the soil showed pale
                 // between them in bands (v1.482.0).

@@ -283,13 +283,33 @@ const CUP_OFF = NEW_HOLES.map((g, i) => {
     g.green = boxOf(c, r);
     // The pin stands a little under halfway out, on the side it always stood.
     const [ux, uz] = PIN_SIDE[i], a = (Math.atan2(uz, ux) / (Math.PI * 2) + 1) % 1, d = r[Math.round(a * 48) % 48] / 100 * 0.42;
-    return [round2(Math.cos(a * Math.PI * 2) * d), round2(Math.sin(a * Math.PI * 2) * d)];
+    // The flat patch the cup is cut out of is a square 0.8 out from the pin, and
+    // has to fit on the green (tests.html); 6's green is narrower than it looks.
+    const fit = (v, half) => round2(Math.sign(v) * Math.min(Math.abs(v), half - 0.86));
+    return [fit(Math.cos(a * Math.PI * 2) * d, g.green[2]), fit(Math.sin(a * Math.PI * 2) * d, g.green[3])];
 });
 const bunkerList = TRACE.bunkers.map(([n, ring]) => {
     const c = middle(ring), r = radii(ring, c, 72);
     SHAPES.bunkers.push(r);
     return [n, ...boxOf(c, r)];
 });
+/* Round the course, off the 2023 aerial and the owner's photo from the air:
+   the road, the car park, the farms and a field (js/scenery.js draws them).
+   [E, N] here, as in tools/bake-scenery.mjs; widths and sizes in metres. */
+const LAND = TRACE.land, flat2 = ps => ps.flatMap(([E, N]) => toGame(N, E).map(round2));
+function yawOf(bearing) {
+    const b = bearing * Math.PI / 180, dN = Math.cos(b), dE = Math.sin(b);
+    return round2(Math.atan2(COS * dN - SIN * dE, SIN * dN + COS * dE));
+}
+const SCENERY = {
+    // [width, 0 asphalt, 1 with lines on it, 2 gravel, line]: a mesh, since most of it runs out past the painted turf.
+    roads: LAND.roads.map(([w, kind, ps]) => [round2(w / LONG_M), kind, flat2(ps)]),
+    paths: LAND.paths.map(([w, kind, ps]) => [round2(w / LONG_M), kind, flat2(ps)]),
+    crops: LAND.crops.map(([kind, ps]) => ({ kind, p: flat2(ps) })),
+    houses: LAND.houses.map(([E, N, l, w, b, home]) => [...toGame(N, E).map(round2), round2(l / LONG_M), round2(w / LONG_M), yawOf(b), home === 1 ? 1 : 0].concat(home === 'svegclub' ? [home] : [])),
+    props: LAND.cars.map(([E, N, b]) => ['car', ...toGame(N, E).map(round2), yawOf(b)]),
+    blocks: []        // no bushes at the trunks: they are most of what scenery costs
+};
 // How far outside a tee's level top a place is, in units (less than nothing on it).
 function offPlinth(p, x, z) {
     const dx = x - p.x, dz = z - p.z;
@@ -1093,11 +1113,12 @@ if (!DRY) {
         hb64: hB64,
         canopy: { x0: BOX.x0, z0: BOX.z0, d: CSTEP, nx: cnx, nz: cnz, b64: cB64 },
         // The tees: [hole (0 for one of the second nine's), x, z, half width, half length, bearing].
-        plinths: PLINTHS.map(p => [p.t.n, round2(p.x), round2(p.z), round2(p.w), round2(p.l), round2(Math.atan2(p.uz, p.ux))]),
+        plinths: PLINTHS.map(p => [p.t.n, round2(p.x), round2(p.z), round2(p.w), round2(p.l), round2(Math.atan2(p.uz, p.ux)), ...(p.t.red ? [p.t.red] : [])]),
         fine: fineTees,
         fairways: fairwayDiscs,
         bunkers: bunkerList,
         shapes: SHAPES,
+        scenery: SCENERY,
         trees: treeList
     };
     const out = join(root, 'golf3d', 'js', 'sveg-ground.js');
