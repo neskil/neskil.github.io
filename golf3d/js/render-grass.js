@@ -98,6 +98,8 @@
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.canopyMap = R.canopyMap;
         shader.uniforms.canopyBox = R.canopyBox;
+        shader.uniforms.forestA = R.forestA;
+        shader.uniforms.forestB = R.forestB;
         shader.uniforms.fwyMap = R.fwyMap;
         shader.uniforms.fwyBox = R.fwyBox;
         shader.uniforms.fwyTint = { value: this.userData.fwyTint || new THREE.Vector3(1, 1, 1) };
@@ -155,6 +157,7 @@
         return w;
     }
     DW.woodGrid = woodGrid;
+    DW.woodFloor = woodFloor;
 
     /* The same without its smallest patches: under one tree or a handful on
        mown ground there is grass, not needles, and the brown floor lay there
@@ -1777,6 +1780,7 @@
             uBladeSunCol: DW.LEAF_U.sunCol,
             uBladeWet: { value: wet },
             uBladeBiome: { value: theme && theme.tallhed ? 2 : theme && theme.meadow ? 3 : 0 },
+            forestA: R.forestA,
             uBladeMowK: { value: Math.PI / TX.MOW_WIDE },
             uBladeTrack: R.track,
             uBladeTrackBox: R.trackBox,
@@ -1914,7 +1918,7 @@
 
         var canGround = bs.theme && (bs.theme.tallhed ? G3.SVEG_GROUND : bs.theme.meadow ? G3.TYRESO_GROUND : null);
         // Where the forest floor lies its own grid says so (render-forest.js), and no blades stand in it.
-        var forest = bs.theme && bs.theme.tallhed && R.forest && R.forest.on ? R.forest.grid : null;
+        var forest = R.forest && R.forest.on ? R.forest.grid : null;
         var canopy = forest || canGround && canGround.canopy;
         var canV = canopy && canopy.v ? canopy.v : null;
         var canStep = forest ? 4 : 1;

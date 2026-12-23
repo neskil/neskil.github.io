@@ -70,8 +70,9 @@ views at the same zoom. Record heights separately from plan distances.
   stem under a light crown. `tree(x, z, { pine: true })` (and `forest(..., { pine: true })`)
   is a tall, bare-lower-trunk Scots pine (dark lower bark, warm reddish-orange upper
   bark, high airy crown) so neighbouring fairways show through the trunks.
-  `theme.tallhed` gives the wood its floor (`render-forest.js`; README, "A pine
-  wood has a floor") and the `tallhed` dressing (`life.js`) a low bush by each pine.
+  A course of mostly pine and spruce gets a forest floor by its line in `COURSES`
+  (`render-forest.js`; README, "A pine wood has a floor"). The `tallhed`
+  dressing (`life.js`) is a low bush by each pine.
   `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
   (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with two short nets protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
   yellow-and-black checkered pin flag.
@@ -1707,6 +1708,7 @@ A par 73 in the woods by Vänern, from OSM, the laser scan and the aerials of
   in `bake-scenery.mjs`. The sand's colour is measured in the photo.
 - **Forest floor** (all the pipeline's clubs) is drawn only under groves over
   600 m² (`GROVE` in `render-grass.js`): under single trees it was a brown stain.
+  Courses in `COURSES` (`render-forest.js`) have the fuller one instead.
 - **The share picture** is taken on the back nine, by the third item of its
   `CAMERAS` line in `bake-share.mjs`: 18 has the clubhouse and the lake.
 - **No flyover** was found, and the club's own site is blocked from the cloud.

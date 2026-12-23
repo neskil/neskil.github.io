@@ -3252,6 +3252,16 @@
                             if (!on || on.pad.kind !== 'rough' || q.getY(v) - on.y < 0.03 || q.getY(v) - on.y > 0.2) off++;
                         }
                     });
+                    // A coarse cell beside a fine one: the odd points of an edge lie between their neighbours.
+                    var crack = 0;
+                    F.cells.forEach(function (c) {
+                        if (!c.floor) return;
+                        var q = c.floor.geometry.attributes.position, N = Math.round(Math.sqrt(q.count));
+                        for (var i = 1; i < N; i += 2) [[i, 1], [(N - 1) * N + i, 1], [i * N, N], [i * N + N - 1, N]].forEach(function (e) {
+                            crack = Math.max(crack, Math.abs(q.getY(e[0]) - (q.getY(e[0] - e[1]) + q.getY(e[0] + e[1])) / 2));
+                        });
+                    });
+                    assert('…without a crack where a coarse cell meets a fine one', n > 200 && crack < 1e-4, crack.toFixed(4));
                     assert('…laid on the rough and nothing else, no higher than a knee', n > 200 && off === 0, off + ' of ' + n);
                     assert('…and drawn nearer in on a lower tier', reach.low < reach.high * 0.5, JSON.stringify(reach));
                 })();

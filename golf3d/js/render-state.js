@@ -34,6 +34,10 @@
         // Baked laser canopy cover driving tallhed forest-floor shading (setCanopy).
         canopyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
         canopyBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+        // A course with a forest floor (render-forest.js): the colours of its two
+        // kinds of growth that differ by course, and in the first's w whether there is one.
+        forestA: { value: new THREE.Vector4(0, 0, 0, 0) },
+        forestB: { value: new THREE.Vector4(0, 0, 0, 0) },
         // The soft edge of a traced fairway, feathered into the rough (syncFairwayEdge).
         fwyMap: { value: (function () { var t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; })() },
         fwyBox: { value: new THREE.Vector4(0, 0, 0, 0) },

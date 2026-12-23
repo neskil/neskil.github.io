@@ -1205,11 +1205,11 @@
         t.mesh(group, 'shore-stones', true, false, stoneSkin());
     };
 
-    // Boulders of [{ x, y, z, r, tall, moss }] in one mesh (render-forest.js).
-    S.boulders = function (group, name, list) {
+    // Boulders of [{ x, y, z, r, tall, moss }] in one mesh, coarse or `fine` (render-forest.js).
+    S.boulders = function (group, name, list, fine) {
         _c = _c || new THREE.Color();
         var t = new Tris(), rnd = seeded(71);
-        list.forEach(function (q) { stone(t, q.x, q.y, q.z, q.r, q.tall, rnd, q.moss, true); });
+        list.forEach(function (q) { stone(t, q.x, q.y, q.z, q.r, q.tall, rnd, q.moss, fine); });
         return t.mesh(group, name, true, false, stoneSkin());
     };
 

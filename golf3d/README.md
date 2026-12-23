@@ -9966,9 +9966,16 @@ compiling on the frame something happened. Five changes:
   (berry shrub, heather, lichen, else needles; straw along the edge). The turf
   shader paints that grid all the way out, a carpet mesh rises off it round
   the camera and sprigs stand in it nearer still, each with its own reach by
-  quality tier. The carpet is drawn before the grass and hides it, which about
-  pays for it: 5% fewer triangles deep in the wood on Sveg 4, 3% more on
-  Sveg 2. It sinks and parts round the ball (`uClear`). `MeshLambertMaterial`
+  quality tier. `COURSES` says who has one and its look: `heath` (Sveg,
+  Loftahammar) has heather and lichen, `wood` (Umeå, Åda, Mariestad, Tyresö,
+  Vidbynäs) moss, and leaf litter with fern where broadleaves stand. A course
+  of mostly broadleaf keeps its turf, and so does a grove under `GROVE`.
+  The carpet is drawn before the grass and hides it, which about pays for it:
+  within 5% of the triangles without it, either way. What cost most was the
+  boulders: one mesh of a whole course's was 15% of the frame, so they go by
+  the `BLOCK`, coarse past the nearest. A cell far off has every other row, so
+  the odd points of its edge lie on the line between the even ones: without
+  that a crack showed the ground, and the golfer's shins, through the floor. It sinks and parts round the ball (`uClear`). `MeshLambertMaterial`
   gets no `cameraPosition` from three: measure from the view matrix instead.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").

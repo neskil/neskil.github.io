@@ -1,5 +1,5 @@
-/* The forest floor of a pine course (theme.tallhed: Sveg), off the owner's
-   photos of 2026-12-23: between the trees no mower goes, and what grows is
+/* The forest floor of a real course among pine and spruce (COURSES), off the
+   owner's photos of Sveg, 2026-12-23: between the trees no mower goes, and what grows is
    knee-high berry shrub in swells, heather in drifts where the sun gets in,
    grey lichen and moss on brown needles, half-sunk boulders, and a strip of
    straw where it meets the mown grass. Before this the wood stood on a lawn.
@@ -25,15 +25,27 @@
     /* By lodProfile's tier, from the lowest: how far off the carpet and the
        sprigs are drawn, and from where the carpet has every other row only. */
     var LOD = [
-        { floor: 15, sprigs: 0, fine: 0 },
-        { floor: 25, sprigs: 7, fine: 10 },
-        { floor: 36, sprigs: 11, fine: 17 }
+        { floor: 15, sprigs: 0, fine: -99, stones: [-99, 30] },
+        { floor: 25, sprigs: 7, fine: 5, stones: [1, 45] },
+        { floor: 36, sprigs: 11, fine: 9, stones: [2, 60] }
     ];
+    /* Whose woods have one, and its look: `heath` is Sveg's, dry pine on sand
+       or rock with heather and lichen. `wood` is richer ground under spruce
+       and pine, with moss for the lichen, and leaf litter and fern for the
+       heather, where broadleaves stand. A course of mostly broadleaf keeps its turf. */
+    var COURSES = { sveg: 'heath', loftahammar: 'heath', umea: 'wood', ada: 'wood', mariestad: 'wood',
+        vidbynas: 'wood', 'vidbynas-north': 'wood', tyreso: 'wood', 'tyreso-back': 'wood' };
+    // What the two sheets of each average to, for the turf past the carpet.
+    var LOOKS = {
+        heath: { a: [0.32, 0.24, 0.22], b: [0.35, 0.36, 0.24], boulders: 0.5 },
+        wood: { a: [0.33, 0.25, 0.15], b: [0.24, 0.31, 0.11], boulders: 0.62 }
+    };
     var FADE = 0.68;            // it starts to go at this much of that distance
-    var CELL = 8, STEP = 0.25, SPRIG = 0.16;    // a cell, the carpet's mesh, between sprigs
+    var BLOCK = 32;                             // of boulders
+    var CELL = 6, STEP = 0.25, SPRIG = 0.16;    // a cell, the carpet's mesh, between sprigs
     var KEEP = 60;              // a cell this far off is let go of
     var SLICE = 2.5;            // ms of a frame spent on ground coming near
-    var GRID = 0.5;
+    var GRID = 0.5, GROVE = 70; // points of the grid, about 500 m²: the least that is a wood
     var EDGE = 0.16;            // of the mask: where the carpet frays out
 
     function hash(x, z) { var n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return n - Math.floor(n); }
@@ -51,14 +63,15 @@
     /* ── where it is ────────────────────────────────────────────────────── */
 
     /* Four numbers a point: how much forest floor, then berry shrub, heather
-       and lichen of it; the rest is needles. Forest is where trees stand
+       and lichen of it (or leaf litter and moss); the rest is needles. Forest is where trees stand
        close, and stops short of everything mown, paved, wet or built. */
-    function gridOf(hole) {
-        var sc = hole.scenery, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    function gridOf(hole, look) {
+        var sc = hole.scenery, W = hole.wood ? DW.woodGrid(hole.wood) : null, wood = W && DW.woodFloor(W), x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
         sc.trees.forEach(function (t) { x0 = Math.min(x0, t.x); z0 = Math.min(z0, t.z); x1 = Math.max(x1, t.x); z1 = Math.max(z1, t.z); });
+        if (W) { x0 = Math.min(x0, 0); z0 = Math.min(z0, 0); x1 = Math.max(x1, W.nx * W.d); z1 = Math.max(z1, W.nz * W.d); }
         x0 = Math.floor(x0 - 4); z0 = Math.floor(z0 - 4);
         var nx = Math.ceil((x1 + 4 - x0) / GRID) + 1, nz = Math.ceil((z1 + 4 - z0) / GRID) + 1;
-        var near = new Float32Array(nx * nz), rgba = new Uint8Array(nx * nz * 4), i, j;
+        var near = new Float32Array(nx * nz), leafy = new Float32Array(nx * nz), rgba = new Uint8Array(nx * nz * 4), i, j;
         function round(x, z, r, fn) {
             for (var b = Math.max(0, Math.ceil((z - r - z0) / GRID)); b < nz && z0 + b * GRID <= z + r; b++) {
                 for (var a = Math.max(0, Math.ceil((x - r - x0) / GRID)); a < nx && x0 + a * GRID <= x + r; a++) {
@@ -68,15 +81,20 @@
             }
         }
         sc.trees.forEach(function (t) {
-            round(t.x + t.w / 2, t.z + t.d / 2, 3.2, function (n, d) { var k = 1 - d * d / 10.24; near[n] += k * k; });
+            round(t.x + t.w / 2, t.z + t.d / 2, 3.2, function (n, d) { var k = 1 - d * d / 10.24; near[n] += k * k; if (!t.pine && !t.fir && !t.spruce) leafy[n] += k * k; });
         });
+        // The wood off play, whose trees nobody can hit are not in the list (render-trees.js, innerWoods).
+        if (W) for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
+            var wx = Math.floor((x0 + i * GRID) / W.d), wz = Math.floor((z0 + j * GRID) / W.d);
+            if (wx >= 0 && wz >= 0 && wx < W.nx && wz < W.nz && wood[wz * W.nx + wx]) near[j * nx + i] += 1.3;
+        }
         // Greens, tees and bunkers, with their aprons.
         hole.pads.forEach(function (p) {
             if (p.kind === 'rough' || p.fairwayPaint || !p.inlay && p.w > 12) return;
             var r = p.r || Math.max(p.w, p.d) / 2, room = p.kind === 'sand' ? 0.5 : 1.1;
             round(p.x + p.w / 2, p.z + p.d / 2, r + room + 0.8, function (n, d) { near[n] *= ease(r + room - 0.4, r + room + 0.8, d); });
         });
-        sc.houses.forEach(function (q) { round(q[0], q[1], q[2] * 0.6 + 1, function (n) { near[n] = 0; }); });
+        (sc.houses || []).forEach(function (q) { round(q[0], q[1], q[2] * 0.6 + 1, function (n) { near[n] = 0; }); });
         var E = DW.fwyEdge.tex && DW.fwyEdge.tex.image, box = DW.fwyEdge.box;
         // The fairway's ramp and the paving, off the same sheet the turf is painted by.
         function edge(x, z, c) {
@@ -99,9 +117,26 @@
             var heath = ease(0.66, 0.76, noise(x * 0.16 + 40, z * 0.16 + 7) + (noise(x * 0.8, z * 0.8 + 9) - 0.5) * 0.34 + sun * 0.1 - 0.04);
             var berry = ease(0.26, 0.46, noise(x * 0.17 + 3, z * 0.17 + 21) * 0.62 + noise(x * 0.62 + 8, z * 0.62) * 0.38);
             var pale = 0.8 * ease(0.5, 0.74, noise(x * 0.42 + 60, z * 0.42 + 5) * 0.45 + noise(x * 0.95, z * 0.95 + 30) * 0.55);
+            if (look === 'wood') {
+                // Leaves lie where broadleaves stand, and fewer berries grow there.
+                var broad = near[n] > 0 ? leafy[n] / near[n] : 0;
+                heath = ease(0.52, 0.8, broad * 0.8 + (noise(x * 0.42 + 40, z * 0.42 + 7) - 0.5) * 1.1);
+                pale = ease(0.36, 0.56, noise(x * 0.36 + 60, z * 0.36 + 5) * 0.6 + noise(x * 1.1, z * 1.1 + 30) * 0.4);
+            }
             berry *= 1 - heath; pale *= 1 - Math.max(heath, berry * 0.85);
             rgba[n * 4] = Math.round(m * 255); rgba[n * 4 + 1] = Math.round(berry * 255);
             rgba[n * 4 + 2] = Math.round(heath * 255); rgba[n * 4 + 3] = Math.round(pale * 255);
+        }
+        // A handful of trees on mown ground is no forest: the mower goes round them.
+        var seen = new Uint8Array(nx * nz), patch = [], step = [1, -1, nx, -nx], q;
+        for (n = 0; n < nx * nz; n++) {
+            if (seen[n] || rgba[n * 4] < 40) continue;
+            patch.length = 0; patch.push(n); seen[n] = 1;
+            for (i = 0; i < patch.length; i++) for (j = 0; j < 4; j++) {
+                q = patch[i] + step[j];
+                if (q >= 0 && q < nx * nz && !seen[q] && rgba[q * 4] >= 40) { seen[q] = 1; patch.push(q); }
+            }
+            if (patch.length < GROVE) patch.forEach(function (c) { rgba[c * 4] = 0; });
         }
         var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
         tex.minFilter = tex.magFilter = THREE.LinearFilter;
@@ -174,11 +209,11 @@
         }
     }
     var BERRY = [[92, 124, 40], [76, 108, 36], [112, 140, 50], [64, 96, 34], [128, 146, 58]];
-    var _tex = null;
-    function textures() {
-        if (_tex) return _tex;
-        var T = _tex = {};
-        T.needles = carpetTex(512, [84, 62, 42], 5, function (g, put, rnd) {
+    var _tex = {}, _needles = null, _berry = null;
+    function textures(look) {
+        if (_tex[look]) return _tex[look];
+        var T = _tex[look] = {}, heath = look === 'heath';
+        T.needles = _needles = _needles || carpetTex(512, [84, 62, 42], 5, function (g, put, rnd) {
             dabs(g, put, rnd, 90, [[62, 46, 32], [106, 80, 52], [70, 74, 36]], 34, 0.35);
             strokes(g, put, rnd, 11000, [[126, 90, 56], [92, 64, 42], [148, 112, 70], [66, 46, 32], [112, 74, 44]], 8, 0.9);
             leaves(g, put, rnd, 150, [[70, 80, 34], [104, 58, 34], [96, 84, 46]], 7, 0.6);
@@ -188,21 +223,32 @@
                 g.fillStyle = 'rgb(116,86,58)'; g.beginPath(); g.ellipse(-0.6, -0.9, 2.6, 1.7, 0.6, 0, 6.3); g.fill();
             });
         });
-        T.berry = carpetTex(512, [34, 38, 18], 9, function (g, put, rnd) {
+        T.berry = _berry = _berry || carpetTex(512, [34, 38, 18], 9, function (g, put, rnd) {
             strokes(g, put, rnd, 500, [[70, 52, 34], [52, 58, 26]], 20, 1.3);
             leaves(g, put, rnd, 4600, BERRY, 14, 0.5);
             leaves(g, put, rnd, 120, [[150, 70, 40], [168, 112, 52]], 12, 0.8);
             dabs(g, put, rnd, 60, [[170, 36, 30]], 2.6, 1);
         });
-        T.heather = carpetTex(512, [36, 32, 20], 13, function (g, put, rnd) {
+        T.a = heath ? carpetTex(512, [36, 32, 20], 13, function (g, put, rnd) {
             strokes(g, put, rnd, 3000, [[72, 82, 42], [92, 92, 54], [70, 54, 40]], 14, 1.5);
             leaves(g, put, rnd, 9000, [[116, 62, 96], [98, 52, 84], [128, 76, 108], [66, 70, 32], [74, 58, 40], [56, 64, 28]], 6, 0.6);
+        }) : carpetTex(512, [62, 44, 28], 23, function (g, put, rnd) {
+            // Last year's birch and aspen leaves, with some green coming through.
+            strokes(g, put, rnd, 1500, [[88, 64, 42], [60, 42, 28], [112, 86, 56]], 12, 1.1);
+            leaves(g, put, rnd, 6200, [[110, 80, 48], [96, 68, 42], [122, 92, 56], [82, 58, 38], [102, 84, 56]], 8, 0.66);
+            leaves(g, put, rnd, 1100, [[74, 94, 38], [86, 106, 44]], 8, 0.72);
+            strokes(g, put, rnd, 14, [[96, 82, 68], [76, 60, 46]], 50, 1.8);
         });
-        T.pale = carpetTex(256, [66, 64, 38], 17, function (g, put, rnd) {
+        T.b = heath ? carpetTex(256, [66, 64, 38], 17, function (g, put, rnd) {
             dabs(g, put, rnd, 120, [[76, 90, 36], [64, 78, 30]], 16, 0.6);
             dabs(g, put, rnd, 200, [[104, 110, 82], [92, 100, 70]], 7, 0.55);
             dabs(g, put, rnd, 1900, [[132, 138, 112], [116, 122, 96], [78, 84, 52], [70, 60, 40]], 2.2, 0.8);
             strokes(g, put, rnd, 160, [[120, 86, 54]], 12, 1.1);
+        }) : carpetTex(256, [46, 60, 20], 19, function (g, put, rnd) {
+            // Feather moss, in cushions.
+            dabs(g, put, rnd, 150, [[70, 92, 28], [54, 74, 24], [84, 100, 36]], 18, 0.5);
+            strokes(g, put, rnd, 5200, [[84, 110, 34], [66, 90, 28], [104, 126, 46], [44, 60, 20]], 6, 1.2);
+            strokes(g, put, rnd, 130, [[120, 86, 54]], 11, 1);
         });
         // Side on, on nothing: berry shrub, heather, dry grass, a young pine.
         var cv = document.createElement('canvas'), S = 256, g = null, rnd = rng(29), i, k;
@@ -218,7 +264,18 @@
                 for (k = 0; k < 15; k++) { var t = 0.15 + k / 15 * 0.88; leaf(x * 0.6 + (tx - x * 0.6) * t * t + (rnd() - 0.5) * 34, ty * t + (rnd() - 0.5) * 14, 22 + rnd() * 9, tone(BERRY[Math.floor(rnd() * 5)], 0.62 + t * 0.5 + (rnd() - 0.5) * 0.25)); }
             }
         });
-        tile(1, function () {
+        if (!heath) tile(1, function () {
+            // Fern: a few arching fronds.
+            for (i = 0; i < 7; i++) {
+                var way = (i - 3) / 3, fx = way * 104, fy = -205 + Math.abs(way) * 95;
+                stem(0, 0, fx, fy, 3, 'rgb(84,104,40)');
+                for (k = 2; k < 17; k++) {
+                    var f = k / 17, bx = fx * f * f, by = fy * (1 - (1 - f) * (1 - f)), len = 30 * Math.sin(f * 2.9) + 4;
+                    for (var e = -1; e <= 1; e += 2) stem(bx, by, bx + e * len * 0.8, by - len * 0.25 + Math.abs(way) * 8, 5 - f * 2, tone([[86, 122, 42], [104, 138, 52], [72, 104, 36]][(i + k) % 3], 0.7 + f * 0.45));
+                }
+            }
+        });
+        else tile(1, function () {
             for (i = 0; i < 26; i++) {
                 var x = (rnd() - 0.5) * 120, tx = x * 1.7 + (rnd() - 0.5) * 18, ty = -130 - rnd() * 108 + Math.abs(x) * 0.6;
                 stem(x * 0.6, 0, tx, ty, 2.6, 'rgb(78,70,44)');
@@ -253,9 +310,9 @@
     var CLEAR = 'uniform vec2 uBand;\nuniform vec4 uClear;\n';
     function uniforms() { return { uBand: { value: new THREE.Vector2(1, 2) }, uClear: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) } }; }
     // `aFloor`: mask, berry, heather, lichen. `aRise`: how much of the height is shrub, which lies down round the ball and the golfer.
-    function carpet() {
-        var T = textures(), m = new THREE.MeshLambertMaterial({ map: T.needles, vertexColors: true }), u = m.userData.u = uniforms();
-        u.uBerry = { value: T.berry }; u.uHeath = { value: T.heather }; u.uPale = { value: T.pale };
+    function carpet(T) {
+        var m = new THREE.MeshLambertMaterial({ map: T.needles, vertexColors: true }), u = m.userData.u = uniforms();
+        u.uBerry = { value: T.berry }; u.uA = { value: T.a }; u.uB = { value: T.b };
         m.onBeforeCompile = function (sh) {
             Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
             sh.vertexShader = sh.vertexShader
@@ -266,12 +323,12 @@
                     'transformed.y -= aRise * (1.0 - smoothstep(0.16, 0.5, length(vOff.xy)) * smoothstep(0.12, 0.3, length(vOff.zw)));'].join('\n'))
                 .replace('#include <project_vertex>', '#include <project_vertex>\nvFar = smoothstep(uBand.x, uBand.y, length(mvPosition.xyz));');
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform sampler2D uBerry;\nuniform sampler2D uHeath;\nuniform sampler2D uPale;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
+                .replace('#include <common>', '#include <common>\nuniform sampler2D uBerry;\nuniform sampler2D uA;\nuniform sampler2D uB;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
                 .replace('#include <map_fragment>', [
                     'vec3 fNeed = texture2D(map, vUv).rgb;',
                     'vec3 fBerry = texture2D(uBerry, vUv * 1.9).rgb;',
-                    'vec3 fHeath = texture2D(uHeath, vUv * 2.1).rgb;',
-                    'vec3 fPale = texture2D(uPale, vUv * 1.7).rgb;',
+                    'vec3 fHeath = texture2D(uA, vUv * 2.1).rgb;',
+                    'vec3 fPale = texture2D(uB, vUv * 1.7).rgb;',
                     'float nL = dot(fNeed, vec3(0.6));',
                     // Leaf by leaf: what stands proud in its own sheet comes first.
                     'float kB = smoothstep(0.36, 0.60, vFloor.y + dot(fBerry, vec3(0.45)) - 0.38);',
@@ -290,8 +347,8 @@
         return m;
     }
     // One clump: three cards crossed. `aSeat`: x, y, z, height. `aLook`: turn, tile, shade, width.
-    function sprigs() {
-        var m = new THREE.MeshLambertMaterial({ map: textures().sprigs, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide }), u = m.userData.u = uniforms();
+    function sprigs(T) {
+        var m = new THREE.MeshLambertMaterial({ map: T.sprigs, alphaTest: 0.42, alphaToCoverage: true, side: THREE.DoubleSide }), u = m.userData.u = uniforms();
         m.onBeforeCompile = function (sh) {
             Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
             sh.vertexShader = '#undef DOUBLE_SIDED\n' + sh.vertexShader
@@ -300,7 +357,8 @@
                 .replace('#include <begin_vertex>', [
                     'vec4 sOff = aSeat.xzxz - uClear;',
                     'float sUp = smoothstep(0.20, 0.55, length(sOff.xy)) * smoothstep(0.16, 0.34, length(sOff.zw));',
-                    'sUp *= 1.0 - smoothstep(uBand.x, uBand.y, length((viewMatrix * vec4(aSeat.xyz, 1.0)).xyz));',
+                    // The small ones go first, the big ones last (`thin`).
+                    'sUp *= 1.0 - smoothstep(uBand.x, uBand.y, length((viewMatrix * vec4(aSeat.xyz, 1.0)).xyz) / (0.45 + 0.55 * clamp((aLook.z - 0.82) / 0.36, 0.0, 1.0)));',
                     'float sC = cos(aLook.x), sS = sin(aLook.x);',
                     'vec3 transformed = vec3(position.x * sC + position.z * sS, 0.0, position.z * sC - position.x * sS) * aLook.w * sUp;',
                     'transformed.y = position.y * aSeat.w * sUp - 0.004;',
@@ -379,6 +437,14 @@
                 W.c[n * 3] = s * (1 + warm * 0.22); W.c[n * 3 + 1] = s; W.c[n * 3 + 2] = s * (1 - warm * 0.2);
             }
         }
+        /* A cell drawn coarse has every other point of its edge only: the ones
+           between lie on the line, or a crack opens to a fine neighbour. */
+        for (i = 1; i < N; i += 2) [[i, 1], [(N - 1) * N + i, 1], [i * N, N], [i * N + N - 1, N]].forEach(function (q) {
+            var o = q[0], a = o - q[1], b = o + q[1];
+            W.p[o * 3 + 1] = (W.p[a * 3 + 1] + W.p[b * 3 + 1]) / 2;
+            W.r[o] = (W.r[a] + W.r[b]) / 2;
+            for (var m = 0; m < 4; m++) W.f[o * 4 + m] = (W.f[a * 4 + m] + W.f[b * 4 + m]) / 2;
+        });
         // Slopes off the mesh itself, steeper than they are so the light finds the swells.
         for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
             var q = j * N + i, l = i ? q - 1 : q, r = i < N - 1 ? q + 1 : q, d = j ? q - N : q, b = j < N - 1 ? q + N : q;
@@ -396,13 +462,14 @@
         quads(2); c.coarse = W.idx.length - c.fine;
         if (c.fine) {
             F.group.add(c.floor = carpetMesh(F, W));
-            var seat = [], look = [], M = Math.round(CELL / SPRIG);
+            var list = [], M = Math.round(CELL / SPRIG);
             for (j = 0; j < M; j++) for (i = 0; i < M; i++) {
                 var sx = c.x0 + (i + hash(c.x0 + i, c.z0 + j * 1.7)) * SPRIG, sz = c.z0 + (j + hash(c.x0 + i * 1.3, c.z0 - j)) * SPRIG;
                 at(F.grid, sx, sz, _w);
                 if (_w[0] < 0.2) continue;
                 var pick = hash(sx * 3.1, sz * 1.9), size = hash(sz * 2.3, sx * 5.7), t = -1, tall = 0, wide = 0;
-                if (_w[2] > 0.45) { t = 1; tall = 0.055 + size * 0.05; wide = 0.16; }
+                if (_w[2] > 0.45 && F.look === 'wood') { if (pick < 0.16) { t = 1; tall = 0.07 + size * 0.06; wide = tall * 1.7; } else if (pick > 0.9) { t = 2; tall = 0.04 + size * 0.04; wide = 0.08; } }
+                else if (_w[2] > 0.45) { t = 1; tall = 0.055 + size * 0.05; wide = 0.16; }
                 else if (_w[1] > 0.4) { t = 0; tall = 0.05 + size * 0.055; wide = 0.16; }
                 else if (_w[0] < 0.62 ? pick < 0.42 : pick < 0.07) { t = 2; tall = 0.05 + size * 0.05; wide = 0.09; }
                 if (_w[0] > 0.7 && pick > 0.9965) { t = 3; tall = 0.16 + size * 0.24; wide = tall * 0.8; }
@@ -412,32 +479,54 @@
                 var u = Math.min(N - 2, Math.floor((sx - c.x0) / STEP)), v = Math.min(N - 2, Math.floor((sz - c.z0) / STEP)), o = v * N + u;
                 u = (sx - c.x0) / STEP - u; v = (sz - c.z0) / STEP - v;
                 var y = (W.p[o * 3 + 1] * (1 - u) + W.p[o * 3 + 4] * u) * (1 - v) + (W.p[(o + N) * 3 + 1] * (1 - u) + W.p[(o + N) * 3 + 4] * u) * v;
-                seat.push(sx, y - tall * 0.25, sz, tall); look.push(pick * 6.283, t, 0.82 + size * 0.36, wide * (0.85 + size * 0.4));
+                list.push([size, sx, y - tall * 0.25, sz, tall, pick * 6.283, t, 0.82 + size * 0.36, wide * (0.85 + size * 0.4)]);
             }
+            list.sort(function (a, b) { return b[0] - a[0]; });
+            var seat = [], look = [];
+            list.forEach(function (q) { seat.push(q[1], q[2], q[3], q[4]); look.push(q[5], q[6], q[7], q[8]); });
+            c.sizes = list.map(function (q) { return q[0]; });
             if (seat.length) F.group.add(c.tufts = sprigMesh(F, seat, look, c.floor.geometry.boundingSphere));
         }
         c.work = null; c.done = true;
+    }
+    // How many of a cell's sprigs reach the camera from `off`: they are sorted, biggest first.
+    function thin(c, off, reach) {
+        var least = (off / reach - 0.45) / 0.55, a = 0, b = c.sizes.length, m;
+        while (a < b) { m = (a + b) >> 1; if (c.sizes[m] > least) a = m + 1; else b = m; }
+        return a;
     }
     function letGo(F, c) {
         [c.floor, c.tufts].forEach(function (m) { if (m) { F.group.remove(m); m.geometry.dispose(); } });
         c.floor = c.tufts = c.work = null; c.done = false;
     }
 
-    /* Boulders for the whole course in one mesh: grey, mossy, sunk to the
-       shoulder, never on the way from a tee to its green. */
+    /* Boulders, grey, mossy and sunk to the shoulder, by the BLOCK of ground
+       they lie in: fine near the camera, coarse further off, and none where
+       they would be a few pixels (`stepForest`). */
     function boulders(F, hole) {
-        var list = [], x, z;
+        var blocks = {}, x, z, skin = null;
+        F.blocks = [];
+        if (!G3.scenery.boulders) return;
         for (z = F.grid.z0; z < F.grid.z0 + F.grid.nz * GRID; z += 3.1) for (x = F.grid.x0; x < F.grid.x0 + F.grid.nx * GRID; x += 3.1) {
             var a = hash(x * 1.7, z * 2.9), b = hash(z * 1.1, x * 4.3), bx = x + a * 2.6, bz = z + b * 2.6;
-            if (noise(bx * 0.16 + 33, bz * 0.16) < 0.5 || at(F.grid, bx, bz, _w)[0] < 0.8) continue;
+            if (noise(bx * 0.16 + 33, bz * 0.16) < LOOKS[F.look].boulders || at(F.grid, bx, bz, _w)[0] < 0.8) continue;
             for (var k = 0; k < 1 + Math.floor(b * 3.4); k++) {
                 var r = (0.13 + 0.24 * a * a) * (k ? 0.45 + 0.3 * b : 1), an = k * 2.2 + a * 6, off = k ? 0.3 + b * 0.35 : 0;
                 var px = bx + Math.cos(an) * off, pz = bz + Math.sin(an) * off, top = P.surfaceTop(hole, px, pz);
                 if (!top || top.pad.kind !== 'rough' || F.trees.some(function (t) { return Math.hypot(t[0] - px, t[1] - pz) < r + 0.3; })) continue;
-                list.push({ x: px, y: top.y + 0.045 + r * 0.12, z: pz, r: r, tall: 0.72, moss: b > 0.55 });
+                var key = Math.floor(px / BLOCK) + ',' + Math.floor(pz / BLOCK);
+                (blocks[key] = blocks[key] || []).push({ x: px, y: top.y + 0.045 + r * 0.12, z: pz, r: r, tall: 0.72, moss: b > 0.55 });
             }
         }
-        if (G3.scenery.boulders) G3.scenery.boulders(F.group, 'forest-boulders', list);
+        Object.keys(blocks).forEach(function (key) {
+            var q = key.split(',').map(Number), pair = [false, true].map(function (fine) {
+                var m = G3.scenery.boulders(F.group, 'forest-boulders', blocks[key], fine);
+                // One material for them all.
+                if (skin) { m.material.dispose(); m.material = skin; } else skin = m.material;
+                return m;
+            });
+            F.blocks.push({ x: (q[0] + 0.5) * BLOCK, z: (q[1] + 0.5) * BLOCK, coarse: pair[0], fine: pair[1] });
+        });
     }
 
     function free(F) {
@@ -450,18 +539,27 @@
     /* With the hole, once its fairway's edge is known. All of a real course's
        holes share their ground, so it is worked out once a round. */
     function syncForest(theme, hole) {
-        var F = R.forest, on = !!(theme && theme.tallhed && hole && hole.scenery && hole.scenery.trees && DW.fwyEdge.tex);
-        if (!on) { if (F) F.group.visible = false; if (F) F.on = false; return; }
+        var F = R.forest, look = hole && G3.realHole(hole) && COURSES[hole.estate.course], on = !!(look && hole.scenery && hole.scenery.trees && DW.fwyEdge.tex);
+        if (!on) { if (F) F.group.visible = false; if (F) F.on = false; R.forestA.value.w = 0; return; }
         if (!F) {
-            F = R.forest = { group: new THREE.Group(), carpet: carpet(), sprigs: sprigs(), clump: clump(), cells: [], pads: null, reach: null };
+            F = R.forest = { group: new THREE.Group(), look: look, carpet: carpet(textures(look)), sprigs: sprigs(textures(look)), clump: clump(), cells: [], blocks: [], pads: null, reach: null };
             F.group.name = 'forest';
             R.scene.add(F.group);
         }
         F.on = true;
+        if (F.look !== look) {
+            var T = textures(look), u = F.carpet.userData.u;
+            F.look = look;
+            u.uA.value = T.a; u.uB.value = T.b;
+            F.sprigs.map = T.sprigs;
+        }
+        var L = LOOKS[look];
+        R.forestA.value.set(L.a[0], L.a[1], L.a[2], 1);
+        R.forestB.value.set(L.b[0], L.b[1], L.b[2], 0);
         if (F.pads !== hole.pads) {
             if (F.pads) free(F);
             F.pads = hole.pads;
-            F.grid = gridOf(hole);
+            F.grid = gridOf(hole, look);
             F.trees = hole.scenery.trees.map(function (t) { return [t.x + t.w / 2, t.z + t.d / 2]; });
             F.cells = [];
             for (var z = F.grid.z0; z < F.grid.z0 + F.grid.nz * GRID; z += CELL) for (var x = F.grid.x0; x < F.grid.x0 + F.grid.nx * GRID; x += CELL) F.cells.push(cellOf(F, x, z));
@@ -481,6 +579,11 @@
         if (!any) return null;
         return { x0: x, z0: z, floor: null, tufts: null, work: null, done: false,
             trees: F.trees.filter(function (t) { return t[0] > x - 1 && t[0] < x + CELL + 1 && t[1] > z - 1 && t[1] < z + CELL + 1; }) };
+    }
+
+    // From the camera to the nearest side of a cell.
+    function sideOf(c, cam) {
+        return Math.hypot(Math.max(c.x0 - cam.x, 0, cam.x - c.x0 - CELL), Math.max(c.z0 - cam.z, 0, cam.z - c.z0 - CELL));
     }
 
     // Every frame, with the feet of the trees (render-figure.js).
@@ -510,8 +613,17 @@
                 var off = c.floor.geometry.boundingSphere.center.distanceTo(cam) - c.floor.geometry.boundingSphere.radius;
                 c.floor.visible = off < F.reach.floor;
                 if (off < L.fine) c.floor.geometry.setDrawRange(0, c.fine); else c.floor.geometry.setDrawRange(c.fine, c.coarse);
-                if (c.tufts) c.tufts.visible = off < F.reach.sprigs && F.reach.sprigs > 0.5;
+                if (c.tufts) {
+                    var n = F.reach.sprigs > 0.5 ? thin(c, sideOf(c, cam), F.reach.sprigs) : 0;
+                    c.tufts.visible = n > 0;
+                    c.tufts.geometry.instanceCount = n;
+                }
             }
+        });
+        F.blocks.forEach(function (b) {
+            var off = Math.hypot(b.x - cam.x, b.z - cam.z) - BLOCK * 0.71;
+            b.fine.visible = off < L.stones[0];
+            b.coarse.visible = !b.fine.visible && off < L.stones[1];
         });
         if (next) build(F, next, hole, performance.now() + SLICE);
     }

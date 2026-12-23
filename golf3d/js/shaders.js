@@ -1038,7 +1038,7 @@
 
     // What a pine course's forest floor averages to (render-forest.js's sheets), for the turf past the carpet.
     var FOREST_ENDS = 'const vec3 FLOOR_NEEDLES = vec3(0.35, 0.26, 0.17);\nconst vec3 FLOOR_BERRY = vec3(0.27, 0.35, 0.12);\n' +
-        'const vec3 FLOOR_HEATHER = vec3(0.32, 0.24, 0.22);\nconst vec3 FLOOR_LICHEN = vec3(0.35, 0.36, 0.24);\nconst vec3 FLOOR_STRAW = vec3(0.50, 0.43, 0.24);';
+        'const vec3 FLOOR_STRAW = vec3(0.50, 0.43, 0.24);\nuniform vec4 forestA;\nuniform vec4 forestB;';
 
     var TURF_FS_HEAD = [
         ROUGH_ENDS,
@@ -1157,19 +1157,10 @@
         '        ? texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r',
         '        : clamp(smoothstep(5.0, 14.0, vTurf.z) + smoothstep(54.0, 62.0, vTurf.x), 0.0, 1.0);',
         '      vec3 meadow = diffuseColor.rgb * mix(vec3(1.0), mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMacro * 0.6 + bPatch * 0.4), lush);',
-        '      vec3 pineFloor;',
-        '      if (turfBiome > 2.5) {',
-        '        float duff = smoothstep(0.46, 0.80, bMacro * 0.62 + bFine * 0.38);',
-        '        pineFloor = diffuseColor.rgb * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), duff) * (0.86 + 0.24 * bFine);',
-        '      } else {',
-        // Sveg's floor, as render-forest.js lays it: berry shrub, heather and
-        // lichen on needles, with straw along the edge.
-        '        vec3 grows = canopyBox.z > 0.0 ? texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).gba : vec3(0.0);',
-        '        pineFloor = mix(mix(mix(FLOOR_NEEDLES, FLOOR_LICHEN, grows.z), FLOOR_BERRY, grows.x), FLOOR_HEATHER, grows.y);',
-        '        pineFloor = mix(FLOOR_STRAW, pineFloor, smoothstep(0.30, 0.72, pineZ));',
-        '        pineFloor *= (0.80 + 0.40 * bFine) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
-        '        pineZ = smoothstep(0.10, 0.34, pineZ);',
-        '      }',
+        '      float duff = smoothstep(0.46, 0.80, bMacro * 0.62 + bFine * 0.38);',
+        '      vec3 pineFloor = diffuseColor.rgb * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), duff) * (0.86 + 0.24 * bFine);',
+        // A forest floor is painted further down, over all this.
+        '      if (forestA.w > 0.5) pineZ = 0.0;',
         '      diffuseColor.rgb = mix(mix(meadow, pineFloor, pineZ), diffuseColor.rgb * dryTint, fwy);',
         '    }',
         '  }',
@@ -1189,9 +1180,18 @@
         '  if (wild > 0.0) {',
         '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px));',
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
+        // The forest floor as render-forest.js lays it: berry shrub and two
+        // growths of the course's own on needles, with straw along the edge.
+        '    if (forestA.w > 0.5) {',
+        '      vec4 grows = texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0));',
+        '      vec3 fFloor = mix(mix(mix(FLOOR_NEEDLES, forestB.rgb, grows.a), FLOOR_BERRY, grows.g), forestA.rgb, grows.b);',
+        '      fFloor = mix(FLOOR_STRAW, fFloor, smoothstep(0.30, 0.72, grows.r));',
+        '      fFloor *= (0.80 + 0.40 * turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7))) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
+        '      diffuseColor.rgb = mix(diffuseColor.rgb, fFloor, smoothstep(0.10, 0.34, grows.r) * wild);',
+        '    }',
         // Under a wood (render-grass.js → woodGrid) it is bilberry, moss and
         // needles: darker, and browner in drifts.
-        '    if (turfBiome < 0.5 && canopyBox.z > 0.0) {',
+        '    if (forestA.w < 0.5 && turfBiome < 0.5 && canopyBox.z > 0.0) {',
         '      float duffK = smoothstep(0.35, 0.75, texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r) * wild;',
         '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.72, 0.62, 0.50), rDry), duffK);',
         '    }',
@@ -2804,6 +2804,7 @@
         'uniform vec3 uBladeSunCol;',
         'uniform float uBladeWet;',
         'uniform float uBladeBiome;',
+        'uniform vec4 forestA;',
         'uniform float uBladeMowK;',
         'uniform vec4 uBladeTrack[16];',
         'uniform vec4 uBladeTrackBox;',
@@ -2965,11 +2966,11 @@
         '  bDry = mix(vec3(1.0), bDry, bLush);',
         '  vec3 bMead = bCol * mix(vec3(1.0), mix(vec3(0.94, 1.02, 0.88), vec3(1.08, 1.02, 0.85), bMac * 0.6 + bMid * 0.4), bLush);',
         '  float bDuff = smoothstep(0.46, 0.80, bMac * 0.62 + bFin * 0.38);',
-        // Sveg's own floor is needles and straw where the ball has parted it (render-forest.js).
-        '  vec3 bPineC = uBladeBiome > 2.5 ? bCol * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), bDuff) : vec3(0.42, 0.35, 0.20);',
-        '  bPineC *= 0.86 + 0.24 * bFin;',
+        '  vec3 bPineC = bCol * mix(vec3(0.84, 0.88, 0.72), vec3(0.82, 0.64, 0.46), bDuff) * (0.86 + 0.24 * bFin);',
         '  bCol = mix(mix(bMead, bPineC, bPine), bCol * bDry, bFwy);',
         '}',
+        // A forest floor is needles and straw where the ball has parted it (render-forest.js).
+        'if (forestA.w > 0.5) bCol = mix(bCol, vec3(0.40, 0.33, 0.19), bPine * (1.0 - bFwy));',
         // Natural per-blade emerald/olive variation + occasional fine dry straw stalk.
         'vec3 bHue = mix(vec3(0.76, 0.98, 0.78), vec3(1.16, 1.08, 0.74), bSubSeed);',
         'bCol *= mix(bHue, vec3(1.0), bSoft * 0.7);',
