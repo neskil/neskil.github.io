@@ -1235,12 +1235,15 @@
         '  float napB = dot(texture2D(map, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 1.15).rgb, CUT_LUMA) - 1.0;',
         '  diffuseColor.rgb *= 1.0 + napA * 1.5 + napB * 0.75;',
         // Drifts of drier and lusher turf, one to three metres across.
+        // Stronger from standing height and above, where the grain is gone and
+        // the green was one colour (the owner, 2026-12-23).
+        '  float back = smoothstep(0.0022, 0.0080, px);',
         '  float sward = turfNoise(vTurf.xz * 2.1 + 7.7) * 0.6 + turfNoise(vTurf.xz * 6.3 + 1.9) * 0.4;',
-        '  diffuseColor.rgb *= mix(vec3(0.955, 0.975, 0.95), vec3(1.045, 1.025, 1.02), smoothstep(0.25, 0.75, sward));',
+        '  diffuseColor.rgb *= mix(vec3(0.955, 0.975, 0.95), vec3(1.045, 1.025, 1.02), mix(0.5, smoothstep(0.25, 0.75, sward), 1.0 + 0.8 * back));',
         '#ifndef TEE_GRASS',
         // The green mower's passes, half a metre wide, barely there.
         '  float pass = sin(dot(vTurf.xz, vec2(0.819, 0.574)) * 31.4);',
-        '  diffuseColor.rgb *= 1.0 + 0.036 * smoothstep(-0.5, 0.5, pass) * (1.0 - smoothstep(0.02, 0.06, px)) - 0.018;',
+        '  diffuseColor.rgb *= 1.0 + (0.036 + 0.018 * back) * (smoothstep(-0.5, 0.5, pass) - 0.5) * (1.0 - smoothstep(0.03, 0.08, px));',
         '#endif',
         '#endif',
         '#ifdef REAL_FLOOR',
