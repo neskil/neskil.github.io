@@ -143,8 +143,9 @@ views at the same zoom. Record heights separately from plan distances.
   (up to 0.9 m) where 44 do now. It leaves alone a tee within a few metres of
   a green, pond, river, creek or the border ("no room"), because moved ground
   beside water spills it. `autoGround` draws a bank finer only if it lifts
-  something by 0.3 m: 3-4% more triangles. Still to do by hand: Åda 9 and
-  Vreta 5, 2.7 m off the grid.
+  something by 0.3 m: 3-4% more triangles. The most any
+  tee moved is 2.7 m: Åda 9 lies at the foot of a cliff that had pulled it up,
+  Vreta 5 on a knoll that had been shaved off.
 
 ## 5. Check and ship
 
@@ -1637,6 +1638,9 @@ OSM has the outline and the pond at 4; the rest is
   so its picture names are in its JS bundle). The manor's lake side is a pick
   below the first floor.
 - OSM's roofs lie 4 m east of the photo's (`osmShift`).
+- The bridge on 12 is an old stone arch (`bridges: [from, to, width, 'stone']`),
+  off a still of YouTube uuScUZieymQ. It is a third longer than the real one:
+  no creek is drawn narrower than about six metres (`creekLobes`).
 - Hole19's pictures filed under this club show other courses. Do not use them.
 
 ## Mariestads GK (quality 2)
