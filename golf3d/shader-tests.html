@@ -2643,8 +2643,8 @@
                 var poles = [];
                 R.state.scene.traverse(function (o) {
                     if (o.name !== 'power-wires') return;
-                    var a = o.geometry.attributes.position, per = a.count / 3, ends = [];
-                    for (var i = 0; i < 3; i++) {
+                    var a = o.geometry.attributes.position, many = o.userData.strung, per = a.count / many, ends = [];
+                    for (var i = 0; i < many; i++) {
                         ends.push([new THREE.Vector3().fromBufferAttribute(a, i * per).applyMatrix4(o.matrixWorld),
                                    new THREE.Vector3().fromBufferAttribute(a, (i + 1) * per - 1).applyMatrix4(o.matrixWorld)]);
                     }

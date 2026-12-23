@@ -207,12 +207,19 @@
             for (i = -7; i <= 7; i++) pParts.push({ geo: new THREE.BoxGeometry(0.17, 0.075, 0.82), x: i * 0.18, y: 0.17, z: 0 });
             for (i = -1; i <= 1; i += 2) {
                 pParts.push({ geo: new THREE.BoxGeometry(2.65, 0.32, 0.12), x: 0, y: -0.02, z: i * 0.32 });
-                rParts.push({ geo: new THREE.BoxGeometry(2.7, 0.11, 0.065), x: 0, y: 0.22, z: i * 0.42 });
+                if (d.variant !== 1) { rParts.push({ geo: new THREE.BoxGeometry(2.7, 0.11, 0.065), x: 0, y: 0.22, z: i * 0.42 }); continue; }
+                // Tyresö's: posts, a handrail and crossed boards between them.
+                for (k = 0; k <= 4; k++) {
+                    var rx = (k / 2 - 1) * 1.3;
+                    rParts.push(barPart([rx, 0.1, i * 0.41], [rx, 0.42, i * 0.41], 0.02));
+                    if (k < 4) rParts.push(barPart([rx, 0.21, i * 0.41], [rx + 0.65, 0.39, i * 0.41], 0.011), barPart([rx, 0.39, i * 0.41], [rx + 0.65, 0.21, i * 0.41], 0.011));
+                }
+                rParts.push(barPart([-1.34, 0.42, i * 0.41], [1.34, 0.42, i * 0.41], 0.02));
             }
             var pm = new THREE.Mesh(DW.mergePlacedGeos(pParts, 0, 0, 0), M.plank);
             pm.castShadow = pm.receiveShadow = true;
             dg.add(pm);
-            var rm = new THREE.Mesh(DW.mergePlacedGeos(rParts, 0, 0, 0), M.roof);
+            var rm = new THREE.Mesh(DW.mergePlacedGeos(rParts, 0, 0, 0), d.variant === 1 ? M.plank : M.roof);
             rm.castShadow = rm.receiveShadow = true;
             dg.add(rm);
         } else if (kind === 'net') {
@@ -424,6 +431,7 @@
                 wg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
                 var wires = new THREE.LineSegments(wg, M.svegWire);
                 wires.name = 'power-wires';
+                wires.userData.strung = strung.length;       // shader-tests follows each to the next pole
                 dg.add(wires);
             }
         } else if (kind === 'bale') {

@@ -1493,6 +1493,7 @@
         if (o.y === undefined) w.seat = 0.4;      // how far its base sinks
         if (o.palm) w.palm = true;                // drawn as a palm (render.addTree)
         if (o.fir) w.fir = true;                  // …or as a mountain fir
+        if (o.spruce) w.spruce = true;            // …or as a spruce, its boughs down to the grass (Tyresö)
         if (o.birch) w.birch = true;              // …or as a birch, white-stemmed (Home Turf)
         if (o.oak) w.oak = true;                  // …or as a broadleaf for certain
         if (o.crown) w.crown = o.crown;           // …its crown this many units across, read off a photo
@@ -12302,6 +12303,34 @@
         });
     }
 
+    // Whether a flat ring [x, z, …] holds a point.
+    function inFlat(f, x, z) {
+        var on = false;
+        for (var k = 0, q = f.length - 2; k < f.length; q = k, k += 2) {
+            if ((f[k + 1] > z) !== (f[q + 1] > z) && x < f[k] + (z - f[k + 1]) / (f[q + 1] - f[k + 1]) * (f[q] - f[k])) on = !on;
+        }
+        return on;
+    }
+
+    /* The reeds along a creek: rings over its water and `out` past it on both
+       banks, cut in lengths so that a ring is quick to rule out. */
+    function reedBelts(streams, out) {
+        var rings = [];
+        (streams || []).forEach(function (s) {
+            var p = s.pts, n = p.length;
+            for (var a = 0; a < n - 1; a += 3) {
+                var left = [], right = [];
+                for (var k = a; k <= Math.min(n - 1, a + 3); k++) {
+                    var q = p[Math.max(0, k - 1)], r = p[Math.min(n - 1, k + 1)], dx = r[0] - q[0], dz = r[1] - q[1], L = Math.hypot(dx, dz) || 1;
+                    left.push([p[k][0] - dz / L * out, p[k][1] + dx / L * out]);
+                    right.unshift([p[k][0] + dz / L * out, p[k][1] - dx / L * out]);
+                }
+                rings.push([].concat.apply([], left.concat(right)));
+            }
+        });
+        return rings;
+    }
+
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
         var TG = G3.reliefGrid(G3.TYRESO_GROUND);
@@ -12446,10 +12475,13 @@
                     ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                     : t[3] === 0
                         ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
-                        : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 };
+                        : { spruce: true, still: true, h: t[2], t: 0.32 + trnd() * 0.12 };
+                // A planted spruce wood has its own trees below.
+                if (TG.spruceRings.some(function (r) { return inFlat(r, t[0], t[1]); })) return;
                 if (TG.rounds.some(function (r) { return Math.hypot(r[0] - t[0], r[1] - t[1]) < 0.9; })) return;
                 trees.push(tree(t[0], t[1], opt));
             });
+            TG.spruces.forEach(function (t) { trees.push(tree(t[0], t[1], { spruce: true, still: true, h: t[2], t: 0.26 })); });
             // The round-crowned trees by 11 and 18, about 8 m across and tall.
             TG.rounds.forEach(function (r) {
                 trees.push(tree(r[0], r[1], { oak: true, still: true, crown: 1.35, h: 1.45, t: 0.26 }));
@@ -12470,17 +12502,12 @@
             });
         });
 
-        // Static estate decor: clubhouse, wooden footbridges, 70 kV power pylons.
-        var estateDecor = [
-            // Clubhouse & reception buildings south of Tee 1 (Bäverbäcksvägen 14).
-            farmhouse(53.0, 95.5, { yaw: 0, scale: 0.34 }),
-            farmhouse(53.4, 89.2, { yaw: 0.04, variant: 1, scale: 0.32 }),
-            farmhouse(54.2, 101.8, { yaw: -0.05, variant: 3, scale: 0.28 })
-        ];
-        if (TG) estateDecor = estateDecor.concat(tyresoFences());
+        // Static estate decor: fences, wooden footbridges, 70 kV power pylons.
+        // The houses, paths and cars are `TG.scenery` (scenery.js).
+        var estateDecor = TG ? tyresoFences() : [];
         if (TG && TG.bridges) {
             TG.bridges.forEach(function (br) {
-                estateDecor.push(decor('footbridge', br[0], br[1], { yaw: br[2] }));
+                estateDecor.push(decor('footbridge', br[0], br[1], { yaw: br[2], variant: 1 }));
             });
         }
         if (TG && TG.pylons) {
@@ -12488,6 +12515,11 @@
             estateDecor = estateDecor.concat(tyPoles);
             trees = clearPoles(trees, tyPoles);
         }
+        if (TG && TG.scenery) trees = trees.filter(function (t) {
+            var x = t.x + t.w / 2, z = t.z + t.d / 2;
+            return !onTrack(TG.scenery.paths, x, z, 0.05) &&
+                !TG.scenery.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] * 0.5 + 0.2; });
+        });
 
         trees = clearLaserGreens(trees, inlays);
         seatLaserTurf(ground, all, holes);
@@ -12499,7 +12531,11 @@
         tyresoMemo = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps,
             fence: TG ? TG.fence : [], decor: estateDecor,
-            padRows: padRows, treeRows: laserCells(trees, 1), horizon: TG && TG.horizon, exag: TG && TG.exag
+            padRows: padRows, treeRows: laserCells(trees, 1), horizon: TG && TG.horizon, exag: TG && TG.exag,
+            // `blocks`: no bushes at the trunks, which are most of what scenery costs.
+            scenery: TG && TG.scenery ? Object.assign({}, TG.scenery, { x0: x0, z0: z0, w: x1 - x0, d: z1 - z0,
+                rails: [], fields: [], ponds: [], blocks: [], trees: trees,
+                tees: holes.map(function (h) { return { x: h.tee.x, z: h.tee.z, r: 0.9 }; }), sedge: (TG.scenery.sedge || []).concat(reedBelts(TG.streams, 1.35)) }) : null
         };
         return tyresoMemo;
     }
@@ -12531,6 +12567,7 @@
         // 7, 14 and 16 start on their fairway, not over the creek or the rough beside it.
         var looks = { 6: { x: 42.2, z: 175.7 }, 10: { x: 24.5, z: 103.5 }, 13: { x: 11.1, z: 120.4 }, 15: { x: 25.6, z: 35 } };
         if (looks[i]) h.aim = looks[i];
+        if (G.scenery) h.scenery = G.scenery;
         // The adders in the rough between 11's fairway and the trees along 12 (snakes.js).
         if (i === 10) h.snakes = [[23.2, 107.6], [22.9, 103.2], [21.8, 99.9], [21.9, 97.6], [19.8, 94.6], [19.1, 91.2]];
         landOf(h, G);
