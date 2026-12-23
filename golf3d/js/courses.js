@@ -13599,9 +13599,7 @@
         },
         vidbynas: {
             facts: 'Opened 2004 \u00b7 Designed by Brian Curley and Lee Schmidt', site: 'https://vidbynasgolf.se/',
-            text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.',
-            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
-            building: 'Early version, still being built. All 18 holes on South can be played. North comes next.'
+            text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

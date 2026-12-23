@@ -539,5 +539,30 @@ export const CLUBS = {
             { id: 'vidbynas-back', name: 'Vidbynäs South Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of South Course at Vidbynäs in Nykvarn: out between two ponds, through a field of sand, and the long eighteenth over the brook to the clubhouse.' }
         ]
+    },
+    'vidbynas-north': {
+        scenery: true,
+        horizon: true,
+        name: 'Vidbynäs Golf',
+        of: 'vidbynas',
+        part: 'North Course',
+        short: 'Vidbynäs North',
+        place: 'North Course, Nykvarn',
+        region: 'Stockholm',
+        flag: { cloth: '#1f4d3a', ink: '#f3ead3', accent: '#d8a24a', motif: 'pennant' },
+        theme: 'vidbynas',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [17.438, 59.1962, 17.4845, 59.2092],
+        // North Course (par 70), as South: tools/trace-kit/vidbynas-north.
+        trace: 'vidbynas-north',
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [] },
+        courses: [
+            { id: 'vidbynas-north', name: 'Vidbynäs North Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of North Course at Vidbynäs in Nykvarn: round a bunker with an island in it, then up into pine forest and bare rock, where the fairways bend between the trees.' },
+            { id: 'vidbynas-north-back', name: 'Vidbynäs North Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of North Course at Vidbynäs in Nykvarn: a long drop off the tenth tee, a short eleventh across the corner of the lake, and out of the forest again at the last.' }
+        ]
     }
 };
