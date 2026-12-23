@@ -611,6 +611,15 @@ the camera every few seconds (`GLANCE`, bag.js).
   only a shoulder. A press or key ends it in a fifth of a second (`address.still`, from
   `hintPoke`), a swing sooner. The flag help waits until they are up, and they
   wait for the tutorial and the flag help (`AD.may`).
+- **The seat and the legs are one skin** (`hipped`, golfer.js). They are three
+  turned shapes, and lying down with a leg out, seen from close behind, they
+  looked it ("avatar ass is kinds broken here"). Near the hips every point is
+  moved on to one smooth surface round all three, and its bones go by where it
+  is, not whose it is, so overlapping parts stay together. A new trouser cut
+  gets this from its `LEG` profile. Flat on the ground the shirt's hem is drawn
+  in to the hips (`tuck`, the `hem` bone) and does not swing: it is an open
+  bell, and from behind you saw up it. Any act that shows them from behind and
+  below should set `F.tuck`.
 - **They come to the ball** (`arriving`, bag.js; `ACT.HERE`): "some
   cool subtle warp mechanics for the dude instead of him just popping up? Quick
   animation with some variance". Up out of the turf club first, out of the sky,
@@ -8207,7 +8216,10 @@ phone's pixel from a putter's height, so on its own it averages out to flat
 paint (the owner, the same day: "the green has no texture now?"). The shader
 lays the sheet twice more, at 1.8 and 6 times the size, with soft drifts and
 half-metre mower passes. Judge it at phone size with the slope grid on: any
-stronger and the grid's lines sink into it. The layer lies 16 mm over
+stronger and the grid's lines sink into it. The drifts and passes gain
+strength with distance (`back`), as the grain fades. A flat green on a
+screenshot whose flag has no shadow is a tab opened before v1.504.1, not this
+shader: date a report by what else its picture shows. The layer lies 16 mm over
 its bed, so it needs its `polygonOffset`: without it the pale bed came through
 in specks from the air. Real fairway stripes are soft and low in contrast, and
 the fairway takes the rough's dry and lush drifts, so it does not read as
@@ -9276,6 +9288,16 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   next stroke. Nothing white runs after a rolling ball: they did not like that
   (v1.302.0). A putt that hopped at the cup used to get a straight line from
   where it was struck, all at once; it is recorded from the strike now.
+  **One width, no kinks** (the owner, 2026-12-23: "The line on the green is a
+  bit inconsistent"). `drawTracer` lays the ribbon out on the screen, not in
+  the world, with soft edges, round corners and no two points nearer than 3
+  pixels: the world-space one pinched and twisted wherever points crowded. A
+  touchdown is recorded a little before the ball is drawn there, so the points
+  that followed went back past it and the line doubled over itself
+  (`stepBack`, `tracerPast`). After a short shot's landing the line lies on
+  the ground (`layRoll`): a hop seen from behind is a line up and down over
+  itself. It is as clear at the strike as at the ball, and is tested a little
+  nearer than it is so fairway grass does not cut it.
 - **The chase** (`CONFIG.LONG_CAM`, render.js `watchChase`, v1.231.0). The
   follow seat is measured off the ball, so it went up with a drive exactly as
   far as the drive did; then (v1.220.0–v1.228.0) it was held down and given
@@ -9870,6 +9892,8 @@ compiling on the frame something happened. Five changes:
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
   The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
   the owner: "The flag has no shadow?"), within 48 units of the camera.
+  The ball's has no edge at all, and a round dark right under it that stays in
+  the shade (`uTouch`; the owner: "a bit more fuzzy, like the SSAO stuff").
 - **Stones are worn round, not faceted** (the owner, of the plants and rocks
   by the trees: "They are ugly", and pictures of Mariestad's pond). Every
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six
