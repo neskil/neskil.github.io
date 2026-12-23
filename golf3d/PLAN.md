@@ -30,8 +30,8 @@ burn". The work, in this order:
    the same hole on every course that has one: a carry at one distance and
    nothing else to decide. Each wants a line that bends through where the
    shots come down, so it asks a question off the tee *and* on the approach,
-   as Burnside's does. Still straight (v1.359.0): The Cannon, The Whins,
-   Bell Heather, The Waste, Redstone, The Perch, High Pasture (two),
+   as Burnside's does. Still straight (v1.359.0): The Cannon,
+   Redstone, The Perch, High Pasture (two),
    Knife Edge, Kindling, The Avenue, Switchback Ridge, Zeno's Bridge (two,
    mini), and the two `h.river` holes (The Ravine, Manor Home) — check each
    one's line before assuming.
@@ -56,7 +56,6 @@ burn". The work, in this order:
 
    | Hole | Note | Move to try |
    | --- | --- | --- |
-   | Long Ling (`dunmore:4`) | green swallowed the ball (fixed v1.472.0) | a turtleback (`crown`) green |
    | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
    | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
    | Switchback, The Hollow (`emberwood:2,3`) | — | whatever the landings say; not a dell (Mill Pond has it) |
@@ -461,8 +460,6 @@ The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, whe
 ### Rollout checklist (hand-craft course by course)
 
 - [x] **Ashdown Park (`parkland`)** — all six (table above).
-- [ ] **Whinstone Links (`whinstone`)** — H1–H6 (links-style punchbowls, ridges, crowns).
-- [ ] **Dunmore Heath (`dunmore`)** — H1–H6.
 - [ ] **Redstone Canyon (`redstone`)** — H1–H6 (respect standing mesa rims).
 - [ ] **Coral Keys (`keys`)** — H1–H6 (respect lagoon island rims).
 - [ ] **Alpenglow Pass (`alpine`)** — H1–H6 (combine cleanly with existing mountain tilts).

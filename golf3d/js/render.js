@@ -832,21 +832,28 @@
        and drawn from the first frame (a degenerate pair when there is no
        shot), so its program is compiled with the hole, never mid-shot. */
     function buildTracer() {
-        var n = C.TRACER.MAX, i, a, idx = [];
+        // Room for the round corners and the breaks as well as the points.
+        var n = C.TRACER.MAX + TR_SPARE, i, a, idx = [];
         var g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 6), 3));
         g.setAttribute('alpha', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 1));
+        var side = new Float32Array(n * 2);
+        for (i = 0; i < n; i++) { side[i * 2] = 1; side[i * 2 + 1] = -1; }
+        g.setAttribute('side', new THREE.BufferAttribute(side, 1));
         for (i = 0; i < n - 1; i++) { a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
         g.setIndex(idx);
         R.tracer = new THREE.Mesh(g, new THREE.ShaderMaterial({
             uniforms: { col: { value: new THREE.Color(C.TRACER.COLOR) }, fade: { value: 0 } },
             vertexShader: [
-                'attribute float alpha; varying float vA;',
-                'void main() { vA = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }'
+                'attribute float alpha; attribute float side; varying float vA; varying float vS;',
+                'void main() { vA = alpha; vS = side; vec4 v = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * v;',
+                // Tested a little nearer than it is, or the blades of a fairway cut a line lying on it to pieces.
+                '  if (v.z < -0.1) { v.xyz *= 1.0 - min(0.03 / -v.z, 0.3); vec4 n = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; } }'
             ].join('\n'),
             fragmentShader: [
-                'uniform vec3 col; uniform float fade; varying float vA;',
-                'void main() { gl_FragColor = vec4(col, vA * fade); }'
+                'uniform vec3 col; uniform float fade; varying float vA; varying float vS;',
+                // The edge pixel is a soft one: a line two pixels wide with hard edges is one here and three there.
+                'void main() { gl_FragColor = vec4(col, vA * fade * clamp((1.0 - abs(vS)) * ' + (C.TRACER.PX + 0.5).toFixed(2) + ', 0.0, 1.0)); }'
             ].join('\n'),
             transparent: true, depthWrite: false, side: THREE.DoubleSide
         }));
@@ -906,7 +913,10 @@
             R.tracerAir = short && R.aimClub === 'putter' ? 0 : -1;
             if (bay) pts.push(b.x, b.y, b.z);
             else pts.push(world.origin.x, b.y, world.origin.z);
+            // Where the ball came down, for layRoll. A putt was never up.
+            R.tracerLand = R.tracerAir === 0 ? 0 : Infinity;
             R.tracerOn = true;
+            R.tracerPast = null;
             R.tracerFirst = false;  // the first landing is not in the line yet
         }
         if (R.tracerOn) {
@@ -919,23 +929,31 @@
             var fl = world.firstLand, hop = world.hopLand;
             if (fl && !R.tracerFirst) {
                 R.tracerFirst = true;
+                stepBack(pts, fl);
+                if (R.tracerAir < 0) { R.tracerLand = pts.length / 3; }
                 pts.push(fl.x, fl.y, fl.z);
             }
             var done = hop || !world.moving || (fl && (world.grounded || !world.inAir));
             if (short) {
                 if (done && R.tracerAir < 0 && (fl || !world.moving)) {
-                    if (hop) pts.push(hop.x, hop.y, hop.z);
+                    if (hop) { stepBack(pts, hop); pts.push(hop.x, hop.y, hop.z); }
                     R.tracerAir = fl ? pts.length / 3 : 0;
+                    if (!fl) R.tracerLand = 0;                 // it never left the ground
                 }
                 done = !world.moving;
-            } else if (hop) pts.push(hop.x, hop.y, hop.z);
+            } else if (hop) { stepBack(pts, hop); pts.push(hop.x, hop.y, hop.z); }
             if (done && short && !world.sunk) pts.push(b.x, b.y, b.z);
-            if (!done) {
+            var past = R.tracerPast;
+            if (past && ((past.t -= dt) < 0 || (b.x - past.x) * past.dx + (b.z - past.z) * past.dz > 0)) past = R.tracerPast = null;
+            if (!done && !past) {
                 last = pts.length - 3;
                 var dx = b.x - pts[last], dy = b.y - pts[last + 1], dz = b.z - pts[last + 2];
                 if (dx * dx + dy * dy + dz * dz > (short ? T.SHORT.STEP * T.SHORT.STEP : T.STEP * T.STEP) && pts.length < T.MAX * 3 - 9) pts.push(b.x, b.y, b.z);
             }
-            if (done) R.tracerOn = false;
+            if (done) {
+                R.tracerOn = false;
+                if (short) layRoll(world, b);
+            }
         }
         if (!pts.length) return;
         // Held while the ball is going anywhere; faded after it stops.
@@ -956,52 +974,129 @@
         drawTracer(R.tracerOn && (!short || (R.tracerAir < 0 && !world.grounded)) ? b : null);
     }
 
-    var _trA = new THREE.Vector3(), _trT = new THREE.Vector3(), _trV = new THREE.Vector3();
+    /* A touchdown is told of a little before or after the ball is drawn at it.
+       Points already past it go, and the ones still short of it are not added
+       (`tracerPast`, for a tenth of a second: a ball that spins back is a
+       ball that spins back), or the line runs on, back and on again. */
+    function stepBack(pts, to) {
+        var k = pts.length - 3, dx, dz;
+        R.tracerPast = k >= 3 ? { x: to.x, z: to.z, dx: pts[k] - pts[k - 3], dz: pts[k + 2] - pts[k - 1], t: 0.1 } : null;
+        while (k >= 6) {
+            dx = pts[k] - pts[k - 3]; dz = pts[k + 2] - pts[k - 1];
+            if ((pts[k] - to.x) * dx + (pts[k + 2] - to.z) * dz <= 0) break;
+            pts.length = k; k -= 3;
+        }
+    }
+
+    /* A short line's roll lies on the ground from where the ball came down (a
+       putt's from the strike). The little hops after a chip lands were drawn
+       as they were, and seen from behind the ball a hop is a line going up
+       and back down over itself: a kink with a doubled piece at every bounce
+       (the owner, 2026-12-23: "The line on the green is a bit inconsistent").
+       The landing goes on it too; the physics has it a hair lower than the
+       ball is drawn. */
+    function layRoll(world, b) {
+        var pts = R.tracerPts, i, t, up;
+        var o = P.surfaceTop(world.hole, pts[0], pts[2]), e = P.surfaceTop(world.hole, b.x, b.z);
+        up = !world.sunk && e ? b.y - e.y : o ? pts[1] - o.y : null;
+        if (up === null) return;
+        for (i = R.tracerLand; i < pts.length / 3; i++) {
+            t = P.surfaceTop(world.hole, pts[i * 3], pts[i * 3 + 2]);
+            if (t) pts[i * 3 + 1] = t.y + up;
+        }
+    }
+
+    /* Drawn in the picture rather than in the world: each point is put
+       through the camera, the ribbon is laid out across the line as it lies
+       on the screen, and carried back out to the point's own depth. So it is
+       the same width all the way, however the path is foreshortened. Points
+       nearer than MIN_PX to the last are left out (two almost on top of each
+       other, as at a landing, have no direction, and pinched or twisted it),
+       and a sharp corner is turned as a round one. */
+    var TR_SPARE = 160, TR_MIN_PX = 3, TR_DEEP = 0.02;
+    var _trP = new THREE.Vector3(), _trX = new THREE.Vector3(), _trY = new THREE.Vector3(), _trS = [];
     function drawTracer(head) {
-        var T = C.TRACER, pts = R.tracerPts, cam = R.camera;
-        var n = pts.length / 3 + (head ? 1 : 0), i, j, k;
-        if (n < 2) { R.tracer.geometry.setDrawRange(0, 6); return; }
-        var pos = R.tracer.geometry.attributes.position.array;
-        var al = R.tracer.geometry.attributes.alpha.array;
+        var T = C.TRACER, pts = R.tracerPts, cam = R.camera, geo = R.tracer.geometry;
+        var n = pts.length / 3 + (head ? 1 : 0), i, k, q, m = 0;
+        if (n < 2) { geo.setDrawRange(0, 6); return; }
+        cam.updateMatrixWorld();
+        var pos = geo.attributes.position.array, al = geo.attributes.alpha.array, room = al.length / 2;
         var perPx = 2 * Math.tan(cam.fov * Math.PI / 360) / Math.max(1, R.cssH || R.renderer.domElement.clientHeight || 600);
+        _trX.setFromMatrixColumn(cam.matrixWorld, 0); _trY.setFromMatrixColumn(cam.matrixWorld, 1);
         /* On a real course the camera rides a few units behind a life-size
            ball, and 2.5–5 units of fade (14–28 m) hid the whole line from it
            (v1.423.0); there it fades inside REAL_NEAR. */
         var near = R.tracerShort ? T.SHORT.NEAR : G3.sizes(R.hole).tracerNear;
         // The first point of the roll. A putt is on the ground from the strike.
         var roll = !R.tracerShort ? Infinity : R.tracerAir >= 0 ? R.tracerAir : head ? Infinity : 0;
-        function at(m, out) {
-            if (m >= pts.length / 3) return out.copy(head);
-            return out.set(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
-        }
+        // Over the ball's track, not through it: at its middle the turf cut gaps in the line.
+        var over = R.tracerShort ? C.BALL_R * (R.look || 1) : 0;
         for (i = 0; i < n; i++) {
-            at(i, _trA);
-            at(Math.min(n - 1, i + 1), _trT);
-            at(Math.max(0, i - 1), _trV);
-            _trT.sub(_trV);                                  // along the line
-            _trV.copy(cam.position).sub(_trA);               // towards the eye
-            var dist = _trV.length();
-            _trT.cross(_trV);                                // across it, as seen
-            var len = _trT.length();
-            if (len < 1e-6) _trT.set(0, 1, 0); else _trT.multiplyScalar(1 / len);
-            var half = Math.min(T.MAX_W, T.PX * perPx * dist);
-            // The far end tapers in, and the line comes up out of the turf at
-            // the strike rather than starting at full strength.
-            var s = i / (n - 1);
-            var w = half * (head ? Math.min(1, (1 - s) * 6 + 0.25) : 1);
-            j = i * 6; k = i * 2;
-            // Over the ball's track, not through it: at its middle the turf cut gaps in the line.
-            if (R.tracerShort) _trA.y += C.BALL_R * (R.look || 1);
-            pos[j] = _trA.x + _trT.x * w; pos[j + 1] = _trA.y + _trT.y * w; pos[j + 2] = _trA.z + _trT.z * w;
-            pos[j + 3] = _trA.x - _trT.x * w; pos[j + 4] = _trA.y - _trT.y * w; pos[j + 5] = _trA.z - _trT.z * w;
-            /* And it goes out near the lens: a flight that has passed over the
+            if (i >= pts.length / 3) _trP.copy(head); else _trP.set(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]);
+            _trP.y += over;
+            q = _trS[m] || (_trS[m] = {});
+            q.x = _trP.x; q.y = _trP.y; q.z = _trP.z;
+            var dist = _trP.distanceTo(cam.position), s = i / (n - 1);
+            _trP.applyMatrix4(cam.matrixWorldInverse);
+            q.d = -_trP.z;
+            q.cut = q.d < TR_DEEP;                          // behind the eye
+            q.sx = _trP.x / (q.d * perPx); q.sy = _trP.y / (q.d * perPx);
+            /* It goes out near the lens: a flight that has passed over the
                eye, or a line from the ball the camera is standing over, is a
-               beam across the picture rather than a line in it. */
-            al[k] = al[k + 1] = T.ALPHA * Math.min(1, 0.35 + s * 2.2) * DW.smooth01((dist - near) / near) * (i >= roll ? R.tracerRoll : 1);
+               beam across the picture rather than a line in it. A flight
+               also comes up out of the turf at the strike; a short shot's
+               line is as clear at one end as at the other. */
+            q.a = T.ALPHA * (R.tracerShort ? 1 : Math.min(1, 0.35 + s * 2.2)) * DW.smooth01((dist - near) / near) * (i >= roll ? R.tracerRoll : 1);
+            // The far end tapers in behind a ball in the air.
+            q.w = (T.PX + 0.5) * (head ? Math.min(1, (1 - s) * 6 + 0.25) : 1);
+            if (m && !q.cut && !_trS[m - 1].cut && Math.hypot(q.sx - _trS[m - 1].sx, q.sy - _trS[m - 1].sy) < TR_MIN_PX) {
+                if (i < n - 1 || m < 2) continue;
+                // The last point always counts: it takes the place of the one it crowds.
+                _trS[m] = _trS[m - 1]; _trS[m - 1] = q;
+                continue;
+            }
+            m++;
         }
-        R.tracer.geometry.attributes.position.needsUpdate = true;
-        R.tracer.geometry.attributes.alpha.needsUpdate = true;
-        R.tracer.geometry.setDrawRange(0, (n - 1) * 6);
+        k = 0;
+        function pair(c, nx, ny, a) {
+            if (k >= room) return;
+            var w = Math.min(T.MAX_W, c.w * perPx * Math.max(c.d, 0)), j = k * 6;
+            var ox = (_trX.x * nx + _trY.x * ny) * w, oy = (_trX.y * nx + _trY.y * ny) * w, oz = (_trX.z * nx + _trY.z * ny) * w;
+            pos[j] = c.x + ox; pos[j + 1] = c.y + oy; pos[j + 2] = c.z + oz;
+            pos[j + 3] = c.x - ox; pos[j + 4] = c.y - oy; pos[j + 5] = c.z - oz;
+            al[k * 2] = al[k * 2 + 1] = a;
+            k++;
+        }
+        var was = null;                                     // the last stretch's direction on the screen
+        for (i = 0; i < m; i++) {
+            q = _trS[i];
+            var to = i + 1 < m ? _trS[i + 1] : null, dir = null;
+            if (q.cut) { was = null; continue; }
+            if (to && !to.cut) {
+                dir = Math.atan2(to.sy - q.sy, to.sx - q.sx);
+            }
+            if (was === null) {
+                if (dir === null) continue;
+                if (k) { pair(q, 0, 0, 0); }
+                pair(q, -Math.sin(dir), Math.cos(dir), q.a);
+            } else if (dir === null) {
+                pair(q, -Math.sin(was), Math.cos(was), q.a);
+                pair(q, 0, 0, 0);
+            } else {
+                var turn = Math.atan2(Math.sin(dir - was), Math.cos(dir - was));
+                if (Math.abs(turn) < 0.5) {
+                    pair(q, -Math.sin(was + turn / 2), Math.cos(was + turn / 2), q.a);
+                } else {
+                    var steps = Math.ceil(Math.abs(turn) / 0.4), st;
+                    for (st = 0; st <= steps; st++) pair(q, -Math.sin(was + turn * st / steps), Math.cos(was + turn * st / steps), q.a);
+                }
+            }
+            was = dir;
+        }
+        if (k < 2) { geo.setDrawRange(0, 6); for (i = 0; i < 12; i++) pos[i] = 0; al[0] = al[1] = al[2] = al[3] = 0; k = 2; }
+        geo.attributes.position.needsUpdate = true;
+        geo.attributes.alpha.needsUpdate = true;
+        geo.setDrawRange(0, (k - 1) * 6);
     }
 
     function buildParticles() {

@@ -1100,3 +1100,4 @@ if (!DRY && R.horizon) execFileSync('python3', [join(HERE, 'bake-horizon.py'), c
 if (!DRY) execFileSync('python3', [join(HERE, 'bake-falls.py'), clubId], { stdio: 'inherit' });
 // The banks its tees and greens stand on, and the greens' shapes (bake-banks.py; scipy too).
 if (!DRY) execFileSync('python3', [join(HERE, 'bake-banks.py'), clubId], { stdio: 'inherit' });
+console.log('A full bake writes the trees anew: run trace-kit/kinds.py ' + clubId + ' again (REAL-COURSES.md, "Each tree\'s kind").');

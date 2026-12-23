@@ -3399,11 +3399,13 @@ green behind a pool, an island and a point between sand and water.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. | Since v1.397.0 the tee is seven units further back and a leaning crest crosses the landing short of the pots: a drive that comes down on its face stops there, blind (bot with hands 2.88 → 3.1).
-| 2 | The Punchbowl | 4 | A seven-unit burn across the hole where a full drive runs out: throttle the drive short of it, or thread the six-unit neck of dry ground between its end and the stakes on the left. The green is in a ring of humps that feeds the second back to the pin. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
+| 2 | The Punchbowl | 4 | A burn slants across the landing, off a low dune of a tee: a short carry down the left, ten units more down the right where the pin is, or a 5 iron short of it. The green is in a ring of humps, split by a ridge. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
 | 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. | Since v1.395.0 a swale a unit deep lies diagonally across the hole where the drive finishes (further to run down the left): a full drive runs into it and leaves a blind pitch, a 3 wood stays on the lip (bot with hands 2.75 → 2.92).
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | Two islands in one burn, the pin on the little one, off a dune thirty-four units back (v1.472.0): fly it all the way, or land on the big one and pitch across the neck. Bot with hands 1.88 → 2.38. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
+
+**Sculpted greens (v1.507.0, PLAN.md §0).** The Whins has a false front under a plateau, The Punchbowl two hollows with a slanted ridge between them, The Sandhill a swale across its waist, Burnside a turtleback, The Ait a saddle between two knobs, and Elbow Point two tiers with the pin on the far one. The human bot went from 18.9 to 20.9 against par 23.
 
 The punchbowl comes second because it is the one hole out here that *helps* —
 the banks feed a poor shot back to the pin — and the island comes fifth because
@@ -4756,10 +4758,12 @@ climbs like every other one here:
 | --- | --- | --- | --- |
 | 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. |
 | 2 | Gorse Corner | 4 | A real dogleg right off a knoll. Round the corner (three quarters of a drive — a full one runs into the bunker at the top) and an approach down the length of a wide, shallow green; or a full drive over the burn and the gorse on to the strip of fairway inside the corner, which only a full one carries, and an approach across the green's shallow side. The hillside falls away to the left. |
-| 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a long thin green on the summit with a tarn off its left. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
+| 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
-| 5 | Long Ling | 5 | Over a shoulder and down the far side, then a lay-up: a burn seven units wide lies across the hole where a full second runs out, and nothing carries it from the valley floor. A full third over the whorl and a swale to a green with a pond off its left side. |
+| 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**Sculpted greens (v1.508.0, PLAN.md §0).** Bell Heather is two tiers on the slant, Gorse Corner a kidney round a pot bunker, The Beacon an amphitheatre bank shedding to the tarn, The Waste the knoll it had since v1.377.1, Long Ling a turtleback and The Ravine a ridge up the middle. The human bot went from 18.7 to 20.0 against par 25.
 
 Bell Heather's crest and every bunker and green on the course sit inside one
 flat row, so a landform's skirt is not spending a gradient the fairway has
@@ -5485,6 +5489,18 @@ permanently on screen. A phone is 400 points wide and the course is the point.
   turning clubs are hard enough to read without an overlay on top of them.
 - **The reminders below the fold** — the controls and what the course is made
   of — are `<details>` panels. They are worth having and not worth a screenful.
+
+### A newer version
+
+A tab left open plays the build it was opened with. `update.js` reads the head
+of the live `config.js` when the page is come back to and every 15 minutes
+while it is looked at; a higher `G3.VERSION` there is offered as a small
+**New version: update** plate on the course (12 seconds a hole, never while a
+ball rolls or a swing is in hand) and a row in the menu that stays. It never
+reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
+scores, the hole and the quest in sessionStorage, and the boot deals the round
+again from that hole's tee. Rounds dealt afresh each time (showcase, challenge,
+endless) cannot be kept, so there the plate waits for the menu.
 
 ### The view dial
 
@@ -8216,7 +8232,10 @@ phone's pixel from a putter's height, so on its own it averages out to flat
 paint (the owner, the same day: "the green has no texture now?"). The shader
 lays the sheet twice more, at 1.8 and 6 times the size, with soft drifts and
 half-metre mower passes. Judge it at phone size with the slope grid on: any
-stronger and the grid's lines sink into it. The layer lies 16 mm over
+stronger and the grid's lines sink into it. The drifts and passes gain
+strength with distance (`back`), as the grain fades. A flat green on a
+screenshot whose flag has no shadow is a tab opened before v1.504.1, not this
+shader: date a report by what else its picture shows. The layer lies 16 mm over
 its bed, so it needs its `polygonOffset`: without it the pale bed came through
 in specks from the air. Real fairway stripes are soft and low in contrast, and
 the fairway takes the rough's dry and lush drifts, so it does not read as
@@ -9285,6 +9304,16 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   next stroke. Nothing white runs after a rolling ball: they did not like that
   (v1.302.0). A putt that hopped at the cup used to get a straight line from
   where it was struck, all at once; it is recorded from the strike now.
+  **One width, no kinks** (the owner, 2026-12-23: "The line on the green is a
+  bit inconsistent"). `drawTracer` lays the ribbon out on the screen, not in
+  the world, with soft edges, round corners and no two points nearer than 3
+  pixels: the world-space one pinched and twisted wherever points crowded. A
+  touchdown is recorded a little before the ball is drawn there, so the points
+  that followed went back past it and the line doubled over itself
+  (`stepBack`, `tracerPast`). After a short shot's landing the line lies on
+  the ground (`layRoll`): a hop seen from behind is a line up and down over
+  itself. It is as clear at the strike as at the ball, and is tested a little
+  nearer than it is so fairway grass does not cut it.
 - **The chase** (`CONFIG.LONG_CAM`, render.js `watchChase`, v1.231.0). The
   follow seat is measured off the ball, so it went up with a drive exactly as
   far as the drive did; then (v1.220.0–v1.228.0) it was held down and given
@@ -9897,6 +9926,8 @@ compiling on the frame something happened. Five changes:
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
   The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
   the owner: "The flag has no shadow?"), within 48 units of the camera.
+  The ball's has no edge at all, and a round dark right under it that stays in
+  the shade (`uTouch`; the owner: "a bit more fuzzy, like the SSAO stuff").
 - **Stones are worn round, not faceted** (the owner, of the plants and rocks
   by the trees: "They are ugly", and pictures of Mariestad's pond). Every
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six
