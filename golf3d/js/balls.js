@@ -16,7 +16,7 @@ window.G3 = window.G3 || {};
        the last prices were set when the game had 456 stars, and the real
        courses had since taken it near 1,200, so a few good rounds bought the
        shop). One band a tier, the same on every shelf: Range 1–3, Clubhouse
-       4–6, Pro 7–9, Major 10–14, Legend 18–30. The first things cost one good
+       4–6, Pro 7–9, Major 10–14, Legend 26–34. The first things cost one good
        hole, the last a course or two, and everything together about seven
        stars in ten of all there are (tests.html holds it between 60% and 80%).
 
@@ -438,7 +438,7 @@ window.G3 = window.G3 || {};
         {
             id: 'magma-core',
             name: 'Molten Ember',
-            cost: 22, tier: 5,
+            cost: 26, tier: 5,
             lock: 'tour',
             category: 'shader',
             badge: 'Emissive',
@@ -452,7 +452,7 @@ window.G3 = window.G3 || {};
         {
             id: 'cyber-wire',
             name: 'Neon Grid',
-            cost: 24, tier: 5,
+            cost: 28, tier: 5,
             lock: 'rounds',
             category: 'shader',
             badge: 'Shader FX',
@@ -466,7 +466,7 @@ window.G3 = window.G3 || {};
         {
             id: 'quicksilver',
             name: 'Quicksilver',
-            cost: 26, tier: 5,
+            cost: 30, tier: 5,
             lock: 'collector',
             category: 'shader',
             badge: 'Liquid Metal',
@@ -480,7 +480,7 @@ window.G3 = window.G3 || {};
         {
             id: 'aurora',
             name: 'Northern Lights',
-            cost: 28, tier: 5,
+            cost: 32, tier: 5,
             lock: 'under',
             category: 'shader',
             badge: 'Animated',
@@ -494,7 +494,7 @@ window.G3 = window.G3 || {};
         {
             id: 'crystal-glass',
             name: 'Crystal Glass',
-            cost: 30, tier: 5,
+            cost: 34, tier: 5,
             lock: 'courses',
             category: 'glass',
             badge: 'Glass Shader',
@@ -509,7 +509,7 @@ window.G3 = window.G3 || {};
         {
             id: 'black-hole',
             name: 'Singularity',
-            cost: 30, tier: 5,
+            cost: 34, tier: 5,
             lock: 'perfect',
             category: 'glass',
             badge: 'Void Shader',
@@ -654,14 +654,14 @@ window.G3 = window.G3 || {};
             colors: ['#9ff3ff', '#d8f1ff', '#2fb8e8']
         },
         {
-            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 24, tier: 5, badge: 'Extreme', lock: 'perfect',
+            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 28, tier: 5, badge: 'Extreme', lock: 'perfect',
             blurb: 'Charred black heads with lava creeping through the cracks, fills that burn like a forge and scorched leather grips glowing at the seams.',
             paint: 0xff6a1a, head: 0x2a1f1b, grip: 0x3a1a10, shaft: 0x2a2320, glow: 'fire', emissive: 0xff4a0a, headGlow: 0x8a2a06,
             fx: 'lava', fxA: 0xff3a06, fxB: 0xffc23a, gripStyle: 'glow', gripAccent: 0xff5a14,
             colors: ['#ff6a1a', '#2a1f1b', '#ffd15c']
         },
         {
-            id: 'club-nebula', kind: 'club', name: 'Nebula', cost: 28, tier: 5, badge: 'Extreme', lock: 'kinds',
+            id: 'club-nebula', kind: 'club', name: 'Nebula', cost: 32, tier: 5, badge: 'Extreme', lock: 'kinds',
             blurb: 'A pocket of deep space in every head: violet and teal gas drifting slowly through it, stars twinkling, fills lit from inside.',
             paint: 0x2a1850, head: 0x0d1030, grip: 0x0b0b14, shaft: 0x1c1d2a, fx: 'nebula', animated: true,
             fxA: 0x7a3cff, fxB: 0x1fc8d8, fxC: 0xff4fb0, gripStyle: 'glow', gripAccent: 0x8a5cff,
@@ -750,7 +750,7 @@ window.G3 = window.G3 || {};
             colors: ['#14101f', '#ff3fa4', '#22e6d8']
         },
         {
-            id: 'bag-carbon', kind: 'bag', name: 'Carbon Weave', cost: 26, tier: 5, badge: 'Trophy', lock: 'courses',
+            id: 'bag-carbon', kind: 'bag', name: 'Carbon Weave', cost: 30, tier: 5, badge: 'Trophy', lock: 'courses',
             blurb: 'Carbon-fibre twill with a chrome top and electric-lime piping, for the player who has been everywhere.',
             print: 'carbon', band: 0x15181d, accent: 0xc6ff3d, trim: 0x0c0d10, lid: 0xc9d1d9, lidMetal: true,
             ink: 0xc6ff3d, inkAccent: 0xffffff, rough: 0.28, metal: 0.25,
@@ -825,7 +825,7 @@ window.G3 = window.G3 || {};
             colors: ['#9fe9ff', '#ffd36a', '#ffffff']
         },
         {
-            id: 'cele-singularity', kind: 'cele', name: 'Singularity', cost: 28, tier: 5, badge: 'Ace Hunter', lock: 'ace',
+            id: 'cele-singularity', kind: 'cele', name: 'Singularity', cost: 32, tier: 5, badge: 'Ace Hunter', lock: 'ace',
             blurb: 'A real black hole tears open over the cup, bends the course round it and drinks a spiral of light — then shuts, and lets it all go in a ripple through space.',
             colors: ['#b27bff', '#5fa8ff', '#ffc44d']
         },
@@ -900,12 +900,12 @@ window.G3 = window.G3 || {};
             colors: ['#ffe28a', '#ff7a1a', '#c8200e']
         },
         {
-            id: 'trail-haunted', kind: 'trail', name: 'Haunted', cost: 22, tier: 5, extra: true, badge: 'Boo',
+            id: 'trail-haunted', kind: 'trail', name: 'Haunted', cost: 26, tier: 5, extra: true, badge: 'Boo',
             blurb: 'Every ball you ever lost is following this one. Small ghosts climb out of it and drift off, looking surprised.',
             colors: ['#f5f7ff', '#8f7bd0', '#2a2440']
         },
         {
-            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 26, tier: 5, badge: 'Portal Hopper', lock: 'tour',
+            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 30, tier: 5, badge: 'Portal Hopper', lock: 'tour',
             blurb: 'A jagged bolt of lightning behind the ball, crackling and flickering and throwing sparks off as it goes.',
             colors: ['#a8d4ff', '#ffffff', '#5a7dff']
         }
@@ -979,7 +979,7 @@ window.G3 = window.G3 || {};
             colors: ['#8b939c', '#6d5136', '#9aa3ad']
         },
         {
-            id: 'fit-gala', kind: 'outfit', name: 'Black Tie', cost: 24, tier: 5, badge: 'Under Par', lock: 'under',
+            id: 'fit-gala', kind: 'outfit', name: 'Black Tie', cost: 28, tier: 5, badge: 'Under Par', lock: 'under',
             blurb: 'Dinner jacket, bow tie, top hat and shoes you can see the flag in. Dress for the score you want.',
             look: { plain: true, sleeve: 'long', hat: 'top', buttons: [1.36, 1.29, 1.22], extras: ['bow'],
                 print: { shirt: ['jacket', 0xf6f4ee, 0x2b2c33] },
@@ -988,7 +988,7 @@ window.G3 = window.G3 || {};
             colors: ['#17181d', '#17181d', '#f6f4ee']
         },
         {
-            id: 'fit-king', kind: 'outfit', name: 'Course Record', cost: 30, tier: 5, badge: 'Perfect Card', lock: 'perfect',
+            id: 'fit-king', kind: 'outfit', name: 'Course Record', cost: 34, tier: 5, badge: 'Perfect Card', lock: 'perfect',
             blurb: 'A gold crown, a purple cape with ermine and white breeches, for whoever owns the place now.',
             look: { plain: true, sleeve: 'long', legs: 'plus', hat: 'crown', buttons: [1.36, 1.29, 1.22, 1.15], extras: ['cape', 'fur', 'belt'],
                 print: { shirt: ['jacket', 0xf3ead2, 0xd0a23a] },

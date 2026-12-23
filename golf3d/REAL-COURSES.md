@@ -1607,6 +1607,27 @@ OSM has the outline and the pond at 4; the rest is
 - OSM's roofs lie 4 m east of the photo's (`osmShift`).
 - Hole19's pictures filed under this club show other courses. Do not use them.
 
+## Mariestads GK (quality 2)
+
+A par 73 in the woods by Vänern, from OSM, the laser scan and the aerials of
+2024 and 2026. The recipe is `mariestad` in `auto-clubs.mjs`, its kit
+`trace-kit/mariestad`.
+
+- **13 plays to its new green.** OSM's hole line and fairway end at the old
+  one. The 2026 photo has the new, so the hole is traced off it (444 m, card
+  440). Check a mapped hole's length against the card before trusting its line.
+- **A great lake** is `sea: true` with `lake` (rings) and `level` in
+  `traces/<club>-land.json`, where a coast has `coasts`. `skip` the lake's own
+  OSM outline, or it is laid twice. `sand` holds the bathing beaches.
+- **The clubhouse** is `parkclub`, off photographs across 18's pond (looked at,
+  not copied): grey boards, a white glass gable, a low white hall, three flags.
+- **The long grass** is `make-hay.py`, the pale patches in the 2024 photo.
+- **The share picture** is taken on the back nine, by the third item of its
+  `CAMERAS` line in `bake-share.mjs`: 18 has the clubhouse and the lake.
+- **No flyover** was found, and the club's own site is blocked from the cloud.
+- **Picks, not measured:** stimp 9, the wind, the villas' walls, the share of
+  birch, the flag.
+
 ## Vidbynäs Golf, South and North (quality 2)
 
 The golf club in Nykvarn: two eighteens, South (par 72) and North (par 70).

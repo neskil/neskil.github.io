@@ -10203,9 +10203,9 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
-  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 22–30. The
-  first things cost one good hole. Everything costs about 900 (the Legends went up by 4 when
-  Vidbynäs came), and
+  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 26–34. The
+  first things cost one good hole. Everything costs about 960 (the Legends went up by 4 when
+  Vidbynäs came and by 4 more with Mariestad), and
   `tests.html` holds the sum between 60% and 80% of the stars there are, so
   re-price when the courses grow. **A price may go up**: `save.paid` keeps what
   each item cost its owner, `balls.js → WAS` is what things cost before that

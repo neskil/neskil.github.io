@@ -63,7 +63,7 @@ const CAMERAS = {
     'vidbynas-back': [1, '14,4,0'],
     'vidbynas-north': [1, '30,9,0'],
     'vidbynas-north-back': [2, '14,4,0'],
-    mariestad: [9, '14,4,0'],
+    mariestad: [9, '7,2,30', 'mariestad-back'],   // 18's green, for the clubhouse and Vänern
     'mariestad-back': [8, '14,4,0']
 };
 // The game's own card (assets/og/golf3d.jpg), which every ?course= link shows: --shoot game.
@@ -183,9 +183,9 @@ function finish(name, line, w, h) {
 
 const pause = (ms) => new Promise((go) => setTimeout(go, ms));
 
-async function shoot(origin, course, file, [hole, card] = DEFAULT) {
+async function shoot(origin, course, file, [hole, card, on = course.id] = DEFAULT) {
     const data = await withPage(240000, async (page) => {
-        await page.goto(`${origin}/golf3d/turntable.html?course=${course.id}&hole=${hole}&tile=${W}&ratio=${H / W}&weather=clear&views=card&card=${card}`);
+        await page.goto(`${origin}/golf3d/turntable.html?course=${on}&hole=${hole}&tile=${W}&ratio=${H / W}&weather=clear&views=card&card=${card}`);
         while (!(await page.evaluate('window.DONE === true'))) await pause(250);
         await page.evaluate(`(${finish})(${JSON.stringify(course.name)}, ${JSON.stringify(course.line)}, ${W}, ${H})`);
         for (;;) {
