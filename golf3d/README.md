@@ -601,12 +601,14 @@ the camera every few seconds (`GLANCE`, bag.js).
 - **They lie down to read a putt** (`ACTS.read`, golfer.js; `ACT.READ`, bag.js).
   The owner: "a friend who lies down to watch the incline of the green like a
   push up stance ... perhaps idle animation?" After 5 s with no press on a putt
-  from 2 to 25 m: two steps back, hands to the turf, feet out behind, flat on
+  from 2 to 25 m: a step or two, hands to the turf, feet out behind, flat on
   the hands and one toe with the other leg out to the side, the head on one side
   and then the other, and up again. Once a putt at most and not every putt:
   `readChance` goes by the length and the fall of the green. They lie **beside**
   the line (`READ`), so the ball, the line and the cup are clear at any camera
-  height. A press or key ends it in a fifth of a second (`address.still`, from
+  height, and as far along it as the camera is close: behind the ball from the
+  long seats, level with it from the near ones (`READ.ROOM`), or a phone shows
+  only a shoulder. A press or key ends it in a fifth of a second (`address.still`, from
   `hintPoke`), a swing sooner. The flag help waits until they are up, and they
   wait for the tutorial and the flag help (`AD.may`).
 - **They come to the ball** (`arriving`, bag.js; `ACT.HERE`): "some

@@ -1950,7 +1950,10 @@
     function span(t, a, b) { return ease((t - a) / (b - a)); }
     function wave(t, hz) { return Math.sin(t * hz * Math.PI * 2); }
 
-    var READ = { X: -1.25, Z: 0.46 };         // where they get down, from the ball: back along the line and beside it, metres
+    /* Where they get down to read a putt, metres from the ball: Z beside the
+       line, and along it far enough from the camera (ROOM) to be all in the
+       picture, but no further back than BACK nor on than ON. */
+    var READ = { Z: 0.46, ROOM: 4.6, BACK: -1.25, ON: 0.35 };
     var FLING = 0.62, LANDS = 1.75;           // the club leaves the hands, and comes down
     var ACTS = {
         /* The club goes down the fairway, end over end. Then the look at
@@ -2320,7 +2323,10 @@
            the line and the cup stay in sight from behind them whatever the
            camera's height (`READ`, from the ball). */
         read: { dur: 8.9, faces: [[0, 'calm'], [1.45, 'effort'], [3.0, 'calm'], [4.1, 'ooh'], [5.3, 'smug'], [6.25, 'effort'], [7.4, 'smug']], run: function (t, A) {
-            var off = V(READ.X, 0, READ.Z - A.at.z), at = A.at, yaw = -Math.PI / 2 * span(t, 0, 0.45) * (1 - span(t, 8.45, 8.9));
+            // Settled as they set off, or a camera that moved would slide them.
+            var act = A.o.act || {};
+            if (act.spot === undefined) act.spot = A.o.glance ? clamp(A.o.glance.x + READ.ROOM, READ.BACK, READ.ON) : READ.BACK;
+            var off = V(act.spot, 0, READ.Z - A.at.z), at = A.at, yaw = -Math.PI / 2 * span(t, 0, 0.45) * (1 - span(t, 8.45, 8.9));
             function lev(x, z) { return A.o.level ? clamp(A.o.level(x, z) - at.y, -0.4, 0.4) : 0; }
             // Two steps back, and two up to the ball again.
             var there = span(t, 0.15, 1.40) * (1 - span(t, 7.65, 8.75)), walks = 4 * there * (1 - there), ph = 2 * there;
