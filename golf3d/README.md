@@ -873,7 +873,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   draw, fade, hook and slice are already the golfer's and are left alone.
   Every club drawn is the head as modelled (a left-hander's) rather than its
   mirror (`bag.js setHand`, `handed`): at the ball, in the bag, in the open row
-  and its inspect show, and in the Pro Shop. Until v1.488 only the one at the
+  and its inspect show, and in the Pro Shop. Until v1.489 only the one at the
   ball was, and a friend of the owner's noticed the righty's bag was "lefty".
   **A mirrored head writes its lettering backwards**, so the canvas is lettered
   for the hand (`drvSoleArt`); do the same with any new words on a club. Only the touch swing is mirrored; the dev
