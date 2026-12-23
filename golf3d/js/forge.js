@@ -273,6 +273,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'emberwood:0': ['1.512.0', '2026-12-23T19:14Z', 'A bigger green with a swale running across it on the slant, and the pin over it.'],
+        'emberwood:1': ['1.512.0', '2026-12-23T19:14Z', 'The burn winds across on the slant instead of straight, and the green has a hump in front of the pin.'],
+        'emberwood:2': ['1.512.0', '2026-12-23T19:14Z', 'The brook bends in under the pin, and the pin sits on a small plateau on a wider green.'],
+        'emberwood:3': ['1.512.0', '2026-12-23T19:14Z', 'A bigger pond in the second corner, a knoll at each crossing, and the pin tucked behind the sand on a ridged green.'],
+        'emberwood:4': ['1.512.0', '2026-12-23T19:14Z', 'The green in the dell is bigger and domed, so what the banks feed in can run off it.'],
+        'emberwood:5': ['1.512.0', '2026-12-23T19:14Z', 'A false front on a bigger green, with the pin on a shelf at the back.'],
         'alpine:0': ['1.511.0', '2026-12-23T19:12Z', 'The pin is on a small plateau: short of it runs back towards a stream that now bends round the green.'],
         'alpine:1': ['1.511.0', '2026-12-23T19:12Z', 'The brook bends out to meet the drive, and the bigger green has a false front above the bank.'],
         'alpine:2': ['1.511.0', '2026-12-23T19:12Z', 'Both streams bend. The far one loops up under the pin, and a ridge splits the green.'],
@@ -343,7 +349,6 @@
         'hakone:2': ['1.472.5', '2026-12-22T15:58Z', 'The bunker on the larger mesa now sits clear of the green.'],
         'hakone:4': ['1.375.0', '2026-12-08T17:29Z', 'A brook where the drive ran out, a longer hole and a bigger, tiered green.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
-        'emberwood:1': ['1.395.0', '2026-12-10T12:18Z', 'A hogback down the landing and a bank round the green.'],
         'quarry:0': ['1.392.0', '2026-12-09T03:22Z', 'Starts with the mallet.'],
         'quarry:3': ['1.392.0', '2026-12-09T03:22Z', 'The putter comes to hand on the top.'],
         'curio:1': ['1.354.0', '2026-12-07T12:33Z', 'A par three, with a gap by the mallet’s head as the bold line.'],

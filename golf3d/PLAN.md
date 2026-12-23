@@ -31,7 +31,7 @@ burn". The work, in this order:
    nothing else to decide. Each wants a line that bends through where the
    shots come down, so it asks a question off the tee *and* on the approach,
    as Burnside's does. Still straight (v1.359.0): The Cannon,
-   Kindling, The Avenue, Switchback Ridge, Zeno's Bridge (two,
+   Switchback Ridge, Zeno's Bridge (two,
    mini), and the two `h.river` holes (The Ravine, Manor Home) — check each
    one's line before assuming.
 3. **Holes whose neighbours share their challenge.** Look at a course's
@@ -57,7 +57,6 @@ burn". The work, in this order:
    | --- | --- | --- |
    | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
    | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
-   | Switchback, The Hollow (`emberwood:2,3`) | — | whatever the landings say; not a dell (Mill Pond has it) |
 
 5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of
    something looks off and add that to the todo"). Write each one here the
@@ -446,7 +445,6 @@ The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, whe
 ### Rollout checklist (hand-craft course by course)
 
 - [x] **Ashdown Park (`parkland`)** — all six (table above).
-- [ ] **Emberwood Vale (`emberwood`)** — H1–H6.
 - [ ] **Blossom Brook (`blossom`)** — H1–H6.
 - [ ] **Lyngvik Links (`lyngvik`)** — H1–H6 on the shared estate (`lyngGround`).
 - [ ] **Hakone Peaks (`hakone`)** — H1–H6.

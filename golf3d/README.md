@@ -3740,11 +3740,13 @@ theme keeps the summer greens.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | Kindling | 4 | The fairway splits round a spinney of oaks: the narrow left one by the pond is the straight line to a green set left, the wide right one leaves a carry over sand. | Since v1.398.0 a knoll stands in the joined fairway where the drive finishes, so a full one ends on its shoulder (bot with hands 2.94 → 3.06).
-| 2 | The Avenue | 5 | A hundred units down a corridor of beeches, drifting left and back. A burn crosses where a drive and a full second finish: lay up short of it or carry it. Two bunkers either side of a raised green. | Since v1.395.0 a hogback runs down the landing (pick a side) and the green sits in an amphitheatre bank round its back (bot with hands 4.25 → 4.17: the drive is steered, not harder).
+| 2 | The Avenue | 5 | A hundred units down a corridor of beeches, drifting left and back. A burn winds across on the slant between the drive and the second: how much of it you carry depends on the side you play to. A bunker short right of the green. | Since v1.395.0 a hogback runs down the landing (pick a side) and the green sits in an amphitheatre bank round its back (bot with hands 4.25 → 4.17: the drive is steered, not harder).
 | 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
 | 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
 | 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. | Since v1.397.0 the green lies in a dell, a flat floor most of a unit down with banks round it (the bot's card did not move: the banks feed approaches in — a look and a feel, not a difficulty).
 | 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then two pitches back up — a shelf between two bunkers and a bank — to a green on the hilltop. |
+
+**Sculpted greens (v1.512.0, PLAN.md §0).** Kindling has a swale on the slant with the pin over it, The Avenue a hump in front of the pin, The Hollow a plateau at the left end, Switchback a ridge with the pin behind the sand, Mill Pond a dome in the bottom of its dell and Ember Hill a false front under a back shelf. The burn on The Avenue winds and the brook on The Hollow bends in under the pin; Switchback's pond is bigger and a knoll stands at each of its crossings. The human bot went from 21.3 to 22.0 against par 26.
 
 How it measures: the perfect bot plays it in 14 against par 26 (its usual
 shape — it holes approaches), and every drive leaves a real second, so it is
