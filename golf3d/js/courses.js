@@ -12480,7 +12480,8 @@
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
-        loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12]
+        loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
+        vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -13538,6 +13539,12 @@
         atvidaberg: {
             facts: 'Club formed 1954 \u00b7 Rebuilt 2000 by Peter Nordwall', site: 'http://www.villabaro.se/',
             text: 'A hilly park course among oaks at the Villa Baro hotel, on the shore of Bysj\u00f6n. The holes have names. The first and the tenth are called after barons, and the eleventh is Gruvan, the mine.'
+        },
+        vidbynas: {
+            facts: 'Opened 2004 \u00b7 Designed by Brian Curley and Lee Schmidt', site: 'https://vidbynasgolf.se/',
+            text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.',
+            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
+            building: 'Early version, still being built. All 18 holes on South can be played. The buildings and North come next.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',
