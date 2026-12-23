@@ -55,7 +55,6 @@ burn". The work, in this order:
 
    | Hole | Note | Move to try |
    | --- | --- | --- |
-   | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
    | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
 
 5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of
@@ -445,7 +444,6 @@ The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, whe
 ### Rollout checklist (hand-craft course by course)
 
 - [x] **Ashdown Park (`parkland`)** — all six (table above).
-- [ ] **Blossom Brook (`blossom`)** — H1–H6.
 - [ ] **Lyngvik Links (`lyngvik`)** — H1–H6 on the shared estate (`lyngGround`).
 - [ ] **Hakone Peaks (`hakone`)** — H1–H6.
 

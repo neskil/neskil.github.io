@@ -273,6 +273,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'blossom:0': ['1.513.0', '2026-12-23T19:17Z', 'Both brooks bend. The first slants to where the drive lands, so the carry is short on one side and long on the other, and the pin sits between two knobs.'],
+        'blossom:1': ['1.513.0', '2026-12-23T19:17Z', 'A knoll where the drive finishes, and a bigger two-level green with the pin on top.'],
+        'blossom:2': ['1.513.0', '2026-12-23T19:17Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross.'],
+        'blossom:3': ['1.513.0', '2026-12-23T19:17Z', 'A bigger green on its table, with a trough across the back and the pin close to the water.'],
+        'blossom:4': ['1.513.0', '2026-12-23T19:17Z', 'The green bends round a bunker at the front, and the pin is right behind the sand.'],
+        'blossom:5': ['1.513.0', '2026-12-23T19:17Z', 'A wider bowl and a bigger green, split in two by a ridge.'],
         'emberwood:0': ['1.512.0', '2026-12-23T19:14Z', 'A bigger green with a swale running across it on the slant, and the pin over it.'],
         'emberwood:1': ['1.512.0', '2026-12-23T19:14Z', 'The burn winds across on the slant instead of straight, and the green has a hump in front of the pin.'],
         'emberwood:2': ['1.512.0', '2026-12-23T19:14Z', 'The brook bends in under the pin, and the pin sits on a small plateau on a wider green.'],

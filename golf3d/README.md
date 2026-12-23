@@ -3762,12 +3762,14 @@ Each hole is a shape no other long course had:
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Two Brooks | 4 | A brook where a full drive off the bluff comes down, so the drive stops short of it; a second right across the front of the green, so the approach carries it. |
+| 1 | Two Brooks | 4 | A brook on the slant where a full drive off the bluff comes down: a short carry on the right, on to a knoll, and a long one on the left. A second bends round the front of the green. |
 | 2 | The Terraces | 5 | Four flat shelves a unit and a half apart, joined by banks (`sz: 0.5` rows), the fairway stepping across the hill from one to the next. Everything is played up; a ball on a bank comes back down it. |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13).
 | 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. | Since v1.398.0 a hogback runs down the middle where the second comes down between the lakes (bot with hands 4.06 → 4.13).
 | 6 | The Bowl | 4 | A round green in a ring of nine mounds (`ring`, which ringed The Dell until v1.366.0, at the end of a par four): fly it over the rim and the bowl feeds it in. |
+
+**Sculpted greens (v1.513.0, PLAN.md §0).** Two Brooks has two knobs with the pin in the saddle, The Terraces a fifth terrace of its own, The Peninsula a ridge on the neck's side, The Slide a trough across the back, Twin Lakes a kidney round a front bunker and The Bowl a ridge through a wider bowl. The Terraces has a knoll where the drive finishes. The human bot went from 20.2 to 21.3 against par 25.
 
 The perfect bot plays it in 13 against par 25 and every drive leaves a real
 second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.
