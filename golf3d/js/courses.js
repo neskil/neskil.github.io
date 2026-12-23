@@ -3935,14 +3935,16 @@
         var R = (m.ring ? m.ring.R : 0) + m.r;
         return [m.cx - R, m.cz - R, m.cx + R, m.cz + R];
     }
-    function sculptGreen(pads, green, bumps) {
+    function sculptGreen(pads, green, bumps, host) {
         if (!green || !bumps || !bumps.length) return green;
         green.bumps = (green.bumps || []).concat(bumps);
         green.res = green.res || 0.32;
         green.sculpted = true;
         for (var i = 0; i < pads.length; i++) {
             var o = pads[i];
-            if (o === green || o.stands || o.oob) continue;
+            // Ground on its own walls keeps its level rim, unless it is the
+            // green's own `host` and every contour dies out inside it.
+            if (o === green || (o.stands && o !== host) || o.oob) continue;
             for (var b = 0; b < bumps.length; b++) {
                 /* With a margin: a mown edge wanders past the rectangle the
                    row was written as (`mow`), so a rough pad can own ground
@@ -3956,6 +3958,14 @@
             }
         }
         return green;
+    }
+
+    /* A tour green in one go: the disc, its wandering outline and its
+       contours. `o` is { seed, wild, bays, bumps, host }. Lay the bunkers
+       round it afterwards. */
+    function tourGreen(pads, cx, cz, rx, rz, o) {
+        var g = coast(inlay(pads, cx, cz, rx, grn, rz), o.wild === undefined ? 0.06 : o.wild, o.seed, o.bays);
+        return sculptGreen(pads, g, o.bumps, o.host);
     }
 
     /* Bigger greens on the long game (the owner, v1.392.5: "greens are too
@@ -6717,7 +6727,15 @@
         // happen to be standing on, so the seams between them are invisible to
         // the ball as well as to the eye — and the mown line can wander across
         // the contours instead of being cut to fit them.
-        for (i = 0; i < pads.length; i++) pads[i].bumps = bumps;
+        var T = spec.green;
+        if (T) {
+            // Room for a sculpted green, grown: no dune runs in under it.
+            bumps = bumps.filter(function (b) {
+                return (spec.bumps || []).indexOf(b) >= 0 ||
+                    Math.hypot((b.cx - T.x) / (T.rx * 1.27 + b.r), (b.cz - T.z) / (T.rz * 1.27 + b.r)) > 1;
+            });
+        }
+        for (i = 0; i < pads.length; i++) pads[i].bumps = bumps.slice();
         /* No scoop out here: every hazard on this course is an inlay, and an
            inlay is laid into ground that is drawn underneath it (see the note
            in `scoop`). But a bunker does take the dunes, the same rule
@@ -6732,6 +6750,11 @@
            one green is on a shelf), and a disc told its height by hand is a
            second copy of the height field. */
         var lay = spec.inlays || [], out = [];
+        // The green and its contours first, so the bunkers beside it take them.
+        if (T) {
+            out.push(tourGreen(pads, T.x, T.z, T.rx, T.rz, T));
+            bumps = bumps.concat(T.bumps);
+        }
         for (i = 0; i < lay.length; i++) {
             d = lay[i];
             if (d.length !== undefined) {
@@ -6758,7 +6781,7 @@
     var BURNSIDE_BURN = [[53.5, 18], [45, 21.5], [37, 19.5], [30.5, 23], [27.2, 30], [28.2, 37],
                          [32.5, 41.2], [40, 42.6], [47, 41], [53.5, 43.5]];
 
-    var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 3.0, hole: 4.4, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.5, cz: 47 };
+    var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 3.0, hole: 4.4, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.3, cz: 47.1 };
     var whinstone = function () { return [
         build({
             /* The opener, and the one hole out here with no water on it — the
@@ -6794,45 +6817,53 @@
                 ],
                 flat: [keep(34, 66, 7.5), keep(30.5, 41, 3.4), keep(35.5, 45.5, 3.2),
                        keep(25.5, 46, 3), keep(28.5, 61, 3.2)],
+                /* A false front (PLAN.md §0): the back two thirds is a proud
+                   plateau with the pin on it, and the front third falls back
+                   towards the bank the ball has just climbed. A shoulder on
+                   the left turns a putt from that side. */
+                green: { x: 34, z: 67.4, rx: 5.9, rz: 5.2, seed: 4111, bumps: [
+                    terrace(33.4, 69.8, 2.2, 5.2, 0.42), knob(40.6, 66.4, 3.0, 0.15)
+                ] },
                 inlays: [
-                    [34, 66, 5, grn],
                     [30.5, 41, 1.9, snd],
                     [35.5, 45.5, 1.7, snd],
                     [25.5, 46, 1.5, snd],
-                    [28.5, 61, 1.9, snd, 1.2]
+                    [28.3, 60.2, 1.9, snd, 1.2]
                 ]
             }),
             fence: widen({ x: 12, z: 4, w: 34, d: 76 }, 6, 6),   // wider since v1.234.0
-            tee: { x: 31, z: 5 }, cup: { x: 35, z: 67.5 }
+            tee: { x: 31, z: 5 }, cup: { x: 33, z: 69 }
         }),
         (function () {
-          /* The burn runs from just past the neck to beyond the stakes, kept
-             inside its own seven-unit row so no hollow reaches the fairway
-             either side of it, and wandering a unit up and down the hole. */
-          var lobes = burn([[23, 37.6], [31, 37.0], [40, 38.1], [49, 37.2], [56, 37.7]], 2.2, 1.2, 3319);
+          /* The burn comes in from the left stakes early, slants up through
+             the landing and turns away up the right of the bowl, so the
+             further right the drive the longer the carry. */
+          var line = [[57, 29.5], [48, 31.5], [41, 36.8], [35, 42.2], [28, 44.2], [21, 42.4], [15, 44.5], [10.5, 50], [2, 53]];
+          var lobes = burn(line, 2.1, 1.2, 3319);
           var ground;
           return build({
-            /* The bowl is the same bowl, and the hole in front of it is new: a
-               burn seven units across lying over the line where a full drive
-               runs out. Throttle the drive to stop short of it and the second
-               carries the water and is fed down to the pin by the banks. Or
-               take the neck of dry ground down the left between the end of
-               the burn and the stakes, which is a full drive's worth of
-               fairway six units wide and leaves a short pitch in from the
-               side. */
+            /* A bowl of dunes round the green, and a burn that slants across
+               the landing (it was a bar ruled across the hole at z 37 that
+               every full drive flew). Down the left the carry is short and
+               the drive runs out on the spur off the bowl's rim; down the
+               right the water is ten units further on, just where that drive
+               comes down. Or lay up short of it on the right and carry it with
+               the second, a club or two more. */
             name: 'The Punchbowl', par: 4, open: true,
-            blurb: 'A burn across the hole where the drive runs out, and the green in a bowl beyond it. Lay up and carry it, or thread the dry neck down the left.',
+            blurb: 'A burn slants across the landing: a short carry down the left, a long one down the right. Then a green in a bowl of dunes, with a ridge through it.',
             pads: ground = moor({
                 tee: { x: 30, z: 10 }, seed: 3313, n: 52,
                 area: { x: 3, z: 3, w: 54, d: 80 },
                 r: 5, rMax: 10, grad: 0.20,
                 strips: [
-                    [34, [16, rgh], [24, fwy], [20, rgh]],
-                    [7, [14, rgh], [6, fwy], [40, rgh]],
-                    [43, [20, rgh], [20, fwy], [20, rgh]]
+                    [28, [16, rgh], [24, fwy], [20, rgh]],
+                    [9, [16, rgh], [15, fwy], [29, rgh]],
+                    [8, [60, rgh]],
+                    [39, [20, rgh], [22, fwy], [18, rgh]]
                 ],
-                flat: [keep(28, 62, 13), keep(38, 26, 3.6)]
-                    .concat(banks(14, 56, 37.5, 6)),
+                flat: [keep(28, 62, 13), keep(38, 24, 3.6), keep(46.5, 47.5, 6), keep(11, 31, 6),
+                       keep(30, 22, 8), keep(29, 34, 8)]
+                    .concat(line.map(function (q) { return keep(q[0], q[1], 5); })),
                 /* The bowl is authored rather than scattered: a ring of humps
                    standing round the green, close enough to run together into
                    one rim and far enough out that none of their tails reaches
@@ -6843,12 +6874,18 @@
                    the left, where the drives finish (x 32–37, z 45–48), so
                    the full drive ends on a sidehill shoulder, kicked right.
                    Throttle it, or take the right side. */
-                bumps: ring(28, 62, 12.5, 6.5, 1.3, 8).concat([trough(45, 40, 35, 50, 4.0, 0.6)]),
-                inlays: [[28, 62, 5.4, grn], [38, 26, 2.2, snd, 1.6]]
+                // The tee stands on a low dune, so the water shows from it.
+                bumps: ring(28, 62, 12.5, 6.5, 1.3, 8).concat([trough(45, 40, 35, 50, 4.0, 0.6), mesa(30, 10, 2.0, 6, 1.3)]),
+                /* Two hollows with a ridge between them, on the slant: the
+                   bowl feeds a ball in, but only one side has the pin. */
+                green: { x: 28, z: 62, rx: 5.9, rz: 5.8, seed: 3331, wild: 0.03, bumps: [
+                    spine(31.7, 57.3, 24.5, 66.9, 2.9, 0.24)
+                ] },
+                inlays: [[38, 24, 2.2, snd, 1.6]]
             }),
             water: [pond(ground, lobes)],
             fence: widen({ x: 12, z: 4, w: 36, d: 76 }, 6, 6),   // wider since v1.234.0
-            tee: { x: 30, z: 10 }, cup: { x: 28.5, z: 62.5 }
+            tee: { x: 30, z: 10 }, cup: { x: 24.7, z: 59.6 }
           });
         })(),
         build({
@@ -6894,12 +6931,16 @@
                 ],
                 flat: [keep(34, 36, 16), keep(15, 64, 8), keep(9.5, 39, 3.4),
                        keep(14, 44.5, 3), keep(20, 59, 3), keep(9.8, 63.5, 3)],
+                /* Long and thin still, with a swale across the waist (the
+                   Biarritz): on the wrong half, the putt goes down and up. */
+                green: { x: 15, z: 64.5, rx: 3.3, rz: 6.4, seed: 7741, wild: 0.05, bumps: [
+                    spine(10.6, 61.6, 19.4, 63.4, 3.4, -0.27), knob(11.4, 70.2, 3.0, 0.2)
+                ] },
                 inlays: [
-                    [15, 64, 2.8, grn, 6.2],
                     [9.5, 39, 2.2, snd],
                     [14, 44.5, 1.7, snd],
-                    [20, 59, 1.6, snd, 1.3],
-                    [9.8, 63.5, 1.4, snd, 1.9]
+                    [20.4, 58.6, 1.6, snd, 1.3],
+                    [9.3, 63.5, 1.4, snd, 1.9]
                 ]
             }),
             extra: [].concat(
@@ -6907,7 +6948,7 @@
                 crags(30, 22, 4, 4, 7727, { s: 1.2, h: 0.9 })
             ),
             fence: widen({ x: 4, z: 4, w: 24, d: 74 }, 2, 2),    // wider since v1.234.0
-            tee: { x: 15, z: 8 }, cup: { x: 15, z: 66.5 }
+            tee: { x: 15, z: 8 }, cup: { x: 15.4, z: 68.2 }
         }),
         (function () {
           var ground;
@@ -6944,13 +6985,17 @@
                     [16, [64, rgh]]
                 ],
                 flat: [keep(13, 4, 10), keep(41, 54, 7),
-                       keep(39, 32, 3.2), keep(10, 52, 3.4), keep(35.5, 50, 3)].concat(
+                       keep(39, 32, 3.2), keep(10, 52, 3.4), keep(34.4, 49.6, 3)].concat(
                        BURNSIDE_BURN.map(function (q) { return keep(q[0], q[1], 4.2); })),
+                /* A turtleback: the flat top holds the pin and everything
+                   round it sheds, towards the burn short and right too. */
+                green: { x: 41, z: 54.6, rx: 5.9, rz: 5.2, seed: 2251, bumps: [
+                    terrace(41.8, 55.2, 1.7, 5.0, 0.4)
+                ] },
                 inlays: [
-                    [41, 54, 4.6, grn],
                     [39, 32, 1.8, snd],
                     [10, 52, 2.0, snd],
-                    [35.5, 50, 1.5, snd]
+                    [34.4, 49.6, 1.5, snd]
                 ]
             }),
             /* The burn through the corner (v1.359.0; the owner on the creek
@@ -6967,7 +7012,7 @@
                 crags(46.5, 31, 3.2, 6, 2237, { s: 1.3, h: 1.0 })
             ),
             fence: [{ x: 3, z: -15, w: 51, d: 80 }],
-            tee: { x: 13, z: -8 }, cup: { x: 41.5, z: 54.5 }
+            tee: { x: 13, z: -8 }, cup: { x: 41.8, z: 55.2 }
           });
         })(),
         (function () {
@@ -7003,6 +7048,9 @@
           }
           var big = ait(A.x, A.z, A.r), small = ait(A.px, A.pz, A.pr), H = A.hole;
           var green = circle(A.px, A.pz, A.g, grn, 0.45, A.gz);
+          /* A saddle: a knob front left and another back right, both dying
+             out inside the island's rim. The pin is in the gap. */
+          sculptGreen([small], green, [knob(A.px + 2.9, A.pz - 2.2, 2.6, 0.2), knob(A.px - 2.9, A.pz + 2.2, 2.6, 0.2)], small);
           return build({
             name: 'The Ait', par: 3, open: true,
             blurb: 'Two islands in a burn, and the pin is on the little one. Fly it all the way, or land on the big one and pitch across the neck.',
@@ -7057,9 +7105,14 @@
                 ],
                 flat: [keep(42, 42, 15), keep(16, 67, 10.5), keep(27, 67, 7),
                        keep(35, 67, 5), keep(56, 38, 3.2), keep(64, 42, 3)],
+                /* Two tiers across the line in: the near one is where a pitch
+                   over the bunker stops, and the pin is up on the far one with
+                   the water behind it. */
+                green: { x: 27, z: 67.2, rx: 5.8, rz: 5.4, seed: 5531, bumps: [
+                    terrace(23.2, 68.8, 2.8, 4.8, 0.38), knob(31.4, 61.8, 3.0, 0.2)
+                ] },
                 inlays: [
-                    [27, 67, 4.8, grn],
-                    [35, 67, 1.5, snd, 4.2],
+                    [35.8, 67, 1.5, snd, 4.2],
                     [56, 38, 1.8, snd],
                     [64, 42, 1.6, snd]
                 ]
@@ -7078,7 +7131,7 @@
                 { x: 46, z: 2, w: 28, d: 79 },
                 { x: 8, z: 54, w: 66, d: 27 }
             ],
-            tee: { x: 60, z: 8 }, cup: { x: 26, z: 67.5 }
+            tee: { x: 60, z: 8 }, cup: { x: 24.4, z: 68.4 }
           });
         })()
     ]; };
@@ -12621,7 +12674,8 @@
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
         mariestad: [0.42, 0.34]
     };
-    // `kinds`: the bake has each tree's own, off a leafless photo (trace-kit/mariestad/tree-kinds.py).
+    // `kinds`: the bake has each tree's own, off a leafless photo (tools/trace-kit/kinds.py).
+    // The shares above are for a club without.
     function clubTree(id, t, kinds) {
         var mix = CLUB_TREES[id];
         if (!mix || kinds) return t[3];

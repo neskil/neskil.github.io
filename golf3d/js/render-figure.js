@@ -25,7 +25,7 @@
     var VS = [
         'uniform vec3 uMid; uniform vec3 uRight; uniform vec3 uUp;',
         'attribute float along;',
-        'varying vec2 vAt; varying float vAlong;',
+        'varying vec2 vAt; varying float vAlong; varying vec3 vFrom;',
         '#include <common>',
         '#include <shadowmap_pars_vertex>',
         'void main() {',
@@ -35,15 +35,15 @@
         '    #include <worldpos_vertex>',
         '    #include <shadowmap_vertex>',
         '    vec3 d = worldPosition.xyz - uMid; d.y -= ' + LIFT.toFixed(4) + ';',
-        '    vAt = vec2(dot(d, uRight), dot(d, uUp)); vAlong = along;',
+        '    vAt = vec2(dot(d, uRight), dot(d, uUp)); vAlong = along; vFrom = d;',
         '    vec4 mv = viewMatrix * worldPosition;',
         // Towards the eye by the depth of the grass, which moves nothing on the screen.
         '    mv.xyz *= 1.0 - min(0.5, 0.09 / max(0.001, length(mv.xyz)));',
         '    gl_Position = projectionMatrix * mv;',
         '}'].join('\n');
     var FS = [
-        'uniform sampler2D uMap; uniform float uHalf; uniform float uBall; uniform float uDark;',
-        'varying vec2 vAt; varying float vAlong;',
+        'uniform sampler2D uMap; uniform float uHalf; uniform float uBall; uniform float uDark; uniform float uTouch; uniform vec3 uSun;',
+        'varying vec2 vAt; varying float vAlong; varying vec3 vFrom;',
         '#include <common>',
         '#include <packing>',
         '#include <bsdfs>',
@@ -53,31 +53,41 @@
         'float at(vec2 p) { vec2 q = p / (2.0 * uHalf) + 0.5, o = step(abs(q - 0.5), vec2(0.5)); return texture2D(uMap, q).r * o.x * o.y; }',
         'void main() {',
         '    float s;',
-        '    if (uBall > 0.0) s = 1.0 - smoothstep(uBall * 0.7, uBall * 1.25, length(vAt));',
-        '    else {',
+        // The ball: a disc with no edge to it, and under it the dark of the sky
+        // it hides, which is there in a wood's shade as well.
+        '    if (uBall > 0.0) {',
+        '        s = (1.0 - smoothstep(uBall * 0.15, uBall * 1.7, length(vAt))) * uDark * getShadowMask();',
+        // Nothing on the sun's side of it, which a bank there can reach up into.
+        '        s *= 1.0 - smoothstep(-0.2 * uBall, 0.6 * uBall, dot(vFrom, uSun));',
+        '        float d = length(vFrom.xz) / uBall;',
+        '        s = 1.0 - (1.0 - s) * (1.0 - uTouch * exp(-0.35 * d * d));',
+        '        if (s < 0.004) discard;',
+        '        gl_FragColor = vec4(0.0, 0.0, 0.0, s);',
+        '        return;',
+        '    } else {',
         // Softer the further it falls from what casts it.
         '        float r = 0.004 + 0.007 * max(0.0, vAlong);',
         '        s = (at(vAt) * 2.0 + at(vAt + vec2(r, 0.0)) + at(vAt - vec2(r, 0.0)) + at(vAt + vec2(0.0, r)) + at(vAt - vec2(0.0, r))',
         '            + at(vAt + 0.7 * r) + at(vAt - 0.7 * r) + at(vAt + vec2(0.7, -0.7) * r) + at(vAt + vec2(-0.7, 0.7) * r)) * 0.1;',
         '    }',
-        '    if (uBall <= 0.0) s *= 1.0 - smoothstep(2.9, 3.6, vAlong);',
+        '    s *= 1.0 - smoothstep(2.9, 3.6, vAlong);',
         '    s *= uDark;',
         '    if (s < 0.004) discard;',
         // Nothing to take away where a tree already stands in the light.
         // …but right at the foot, where the sky is hidden too: in a wood's shade
         // a figure with nothing under it floats.
-        '    float close = uBall > 0.0 ? 0.0 : 0.5 * (1.0 - smoothstep(0.0, 0.3, vAlong));',
+        '    float close = 0.5 * (1.0 - smoothstep(0.0, 0.3, vAlong));',
         '    gl_FragColor = vec4(0.0, 0.0, 0.0, s * max(getShadowMask(), close));',
         '}'].join('\n');
 
     function patch(ball) {
-        var nx = ball ? 2 : ACROSS, nz = ball ? 4 : ALONG, g = new THREE.PlaneBufferGeometry(1, 1, nx, nz);
+        var nx = ball ? 2 : ACROSS, nz = ball ? 6 : ALONG, g = new THREE.PlaneBufferGeometry(1, 1, nx, nz);
         var n = g.attributes.position.count, up = g.attributes.normal, i;
         for (i = 0; i < n; i++) up.setXYZ(i, 0, 1, 0);
         g.setAttribute('along', new THREE.BufferAttribute(new Float32Array(n), 1));
         g.attributes.position.setUsage(THREE.DynamicDrawUsage);
         var u = THREE.UniformsUtils.clone(THREE.UniformsLib.lights);
-        u.uMap = { value: null }; u.uHalf = { value: HALF }; u.uBall = { value: 0 }; u.uDark = { value: 0 };
+        u.uMap = { value: null }; u.uHalf = { value: HALF }; u.uBall = { value: 0 }; u.uDark = { value: 0 }; u.uTouch = { value: 0 }; u.uSun = { value: new THREE.Vector3() };
         u.uMid = { value: new THREE.Vector3() }; u.uRight = { value: new THREE.Vector3() }; u.uUp = { value: new THREE.Vector3() };
         var m = new THREE.Mesh(g, new THREE.ShaderMaterial({
             uniforms: u, vertexShader: VS, fragmentShader: FS, lights: true, transparent: true, depthWrite: false, side: THREE.DoubleSide
@@ -285,6 +295,7 @@
     function aim(m, x, y, z) {
         var S = R.sunDir, h = Math.hypot(S.x, S.z) || 1, u = m.material.uniforms;
         u.uMid.value.set(x, y, z);
+        u.uSun.value.copy(S);
         u.uRight.value.set(S.z / h, 0, -S.x / h);
         u.uUp.value.set(-S.y * S.x / h, h, -S.y * S.z / h);
     }
@@ -388,7 +399,9 @@
                     if (n < 3) { k = Math.max(0.5, Math.min(3, (high + y - gy) / high)); way = high * k * slope; }
                 }
                 var long = r * (1 + 1.4 * slope * Math.max(1, k * 1.2));
-                lay(F.ball, gx, gy, gz, r * 1.4, long, long, ground);
+                // Room for the dark right under it, back at the ball.
+                lay(F.ball, gx, gy, gz, r * 3, Math.max(long * 1.35, way + r * 3), Math.max(long * 1.35, r * 3 - way), ground);
+                F.ball.material.uniforms.uTouch.value = 0.7 * Math.max(0, 1 - (high - r) / (4 * r));
                 aim(F.ball, b.x, b.y, b.z);
                 F.ball.material.uniforms.uBall.value = r;
                 F.ball.material.uniforms.uDark.value = dark;
