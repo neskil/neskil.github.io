@@ -219,6 +219,12 @@ these were read through search results, because the cloud network blocks the
 sites. "Hosted the Nordea Masters" was struck from Landeryd: no list of the
 tournament's venues has it.
 
+**The share link.** A course at quality 2 or 3 needs its share page and
+picture, or `check-site.mjs` fails. Pick a view off a contact sheet (the
+address is in `tools/bake-share.mjs`), add it to `CAMERAS` there, run
+`node golf3d/tools/bake-share.mjs --shoot <id>` and look at the picture.
+README → "Share links" has the reasons.
+
 ## 7. Quality: how far a course has been taken
 
 The owner (v1.410.0): "give quality numbers for the different maps, like we

@@ -225,6 +225,7 @@
         closeMenu();
         closeCard();
         loadHole(at);
+        syncCanonical();
         // Keep the portal over the first render, including the shader upload.
         var portal = $('tee-trip');
         if (portal.open) requestAnimationFrame(function () {
@@ -10138,6 +10139,32 @@
         return sec;
     }
 
+    /* The link to give somebody (README → "Share links"). A chat app shows
+       golf3d/<id>/ with the course's own name and picture; ?course=<id> only
+       ever shows the game's. */
+    function shareUrl(id) { return new URL(id + '/', location.href.split(/[?#]/)[0]).href; }
+    function shareCourse(id, name) {
+        var url = shareUrl(id);
+        function copy() {
+            if (!navigator.clipboard || !navigator.clipboard.writeText) { toast(url); return; }
+            navigator.clipboard.writeText(url).then(function () { toast('Link copied'); }, function () { toast(url); });
+        }
+        if (!navigator.share) { copy(); return; }
+        navigator.share({ title: name + ' in Rift Golf', url: url }).catch(function (err) {
+            // Closing the sheet is an answer, not a failure.
+            if (!err || err.name !== 'AbortError') copy();
+        });
+    }
+    /* A phone's own Share button sends the page's canonical address, so on a
+       released real course that is the course's share link. */
+    var gameCanonical = null;
+    function syncCanonical() {
+        var link = document.querySelector('link[rel="canonical"]'), c = state.course;
+        if (!link) return;
+        if (gameCanonical === null) gameCanonical = link.href;
+        link.href = c.real && !hiddenRaw(c) && !demo ? gameCanonical + c.id + '/' : gameCanonical;
+    }
+
     function openRealClub(id) {
         realTop = $('menu').querySelector('.modal-inner').scrollTop;
         realClub = id;
@@ -10177,6 +10204,8 @@
             '<span class="rm-sum">' + e.club.place + ' \u00b7 ' + e.club.region + ' \u00b7 <b>\u2605 ' + e.got + '/' + e.max + '</b></span>' +
             (note ? '<span class="rm-sum">' + note.facts + '</span>' : '');
         host.appendChild(head);
+        var links = document.createElement('div');
+        links.className = 'rm-links';
         if (note) {
             var about = document.createElement('p');
             about.className = 'rm-about';
@@ -10194,8 +10223,15 @@
             site.target = '_blank';
             site.rel = 'noopener';
             site.textContent = 'Visit the club\u2019s website \u2197';
-            host.appendChild(site);
+            links.appendChild(site);
         }
+        var share = document.createElement('button');
+        share.type = 'button';
+        share.className = 'rm-site rm-share';
+        share.textContent = 'Share this course';
+        share.addEventListener('click', function () { shareCourse(e.courses[0].key, e.club.name); });
+        links.appendChild(share);
+        host.appendChild(links);
 
         var list = document.createElement('div');
         list.className = 'rm-play-list';

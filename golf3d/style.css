@@ -8437,6 +8437,8 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
 .rm-about { margin: 0; line-height: 1.5; }
 .rm-wip { margin: 0; padding: 0.55rem 0.7rem; border-left: 3px solid var(--gold); background: var(--bg-1); font-size: 0.85rem; line-height: 1.45; }
 .rm-site { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
+.rm-links { display: flex; flex-wrap: wrap; column-gap: 1.4rem; }
+.rm-share { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 .rm-blurb { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-dim); }
 .rm-play-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.6rem; }
 .rm-play-list .rm-club { grid-template-rows: auto 1fr auto; }
