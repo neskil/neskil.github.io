@@ -33,7 +33,7 @@ Sveg 2, yellow, par 3, 115 m. Read from zoomed Flygbild and Terrängskuggning. H
 | Back right trap | 6877126 | 471826 | 370 | 117 | −5 | 3 |
 | Third tee | 6877150 | 471797 | 369 | 117 | 32 | 2 |
 
-The picked line runs northeast, about 39° clockwise from grid north. The 20 m aerial shows why the guide's 115 m differs from the 109 m line to the centre. The back edge of the tee bank is another 6 m behind the mat. A slightly raised mat faces a narrow opening, with trees separating the right edge from the fifth green. The owner describes a 5–10 m run of protective net on log poles on the private-property side to the left. Net height is an estimate. The green and next tee sit on the same high shelf. The steep drop comes **after** turning onto three.
+The picked line runs northeast, about 39° clockwise from grid north. The 20 m aerial shows why the guide's 115 m differs from the 109 m line to the centre. The back edge of the tee bank is another 6 m behind the mat. A slightly raised mat faces a narrow opening, with trees separating the right edge from the fifth green. The owner describes a 5–10 m run of protective net on log poles on the private-property side to the left. Net height is an estimate. (Later corrected: the mats stand in line at almost the same height, see LASER-COURSES.md. Never take a mat's side offset or rise from rounded readings.) The green and next tee sit on the same high shelf. The steep drop comes **after** turning onto three.
 
 ## What the builder checks
 

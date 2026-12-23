@@ -9297,7 +9297,7 @@
                 }));
             var forwardMat = second.dressing.find(function (d) { return d.kind === 'teemat' && d.variant === 1; });
             var rise = forwardMat && P.surfaceTop(second, forwardMat.x, forwardMat.z).y - P.surfaceTop(second, tee.x, tee.z).y;
-            // Both decks stand on one level bank (the owner, v1.488.0), in metres
+            // Both decks stand on one level bank (the owner, 2026-12-23), in metres
             // at the height it is built at (G3.realRelief). Its shoulders fall away on both sides.
             var tall = C.LONG_M / G3.reliefGrid(sg).exag, bank = sg.plinths[1], bc = Math.cos(bank[5]), bs = Math.sin(bank[5]);
             var bankY = function (along, left) {

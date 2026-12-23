@@ -110,13 +110,15 @@ to compare. Accuracy depends on the source cells and picks.
 
 **Sveg 2.** The straight chord is 108.85 m and the ground rises 2.33 m.
 The club lists 115 m. Starting from the back of the platform explains most
-of that difference. The forward mat is 16.09 m along and 2.50 m right.
-The scan gives only 0.12 m of rise there. The game uses a one-metre rise
-based on the field survey. The short trap is about 91 m out, nearly on
+of that difference. Those picks were 2–3 m off. Seen on the aerials and
+the 1 m height model, both mats stand in line on one bank bearing 41°, 16 m
+apart, with 0.25 m between them. The game follows that since 2026-12-23
+(REAL-COURSES.md, Sveg). The short trap is about 91 m out, nearly on
 line, with strength 0.98. The [club's approach photographs](https://www.svegsgk.se/banan/banguide/hal-2/)
 and aerial settle the layout. For play it moves slightly short and left
 to clear the enlarged green. The two rear traps move apart. The owner
-confirmed a single short net beside the yellow mat.
+remembered a single short net on log poles beside the yellow mat. The club's
+photos and three aerials show two, on steel posts, one by each mat.
 
 **Tyresö 18.** Use `[6572536,684624]` to `[6572546,684478]` with the
 private stitched model. The two ends differ by only 0.09 m over 146.34 m.

@@ -240,7 +240,7 @@ function secondLine(x, z) {
         LONG_M * ((x - tx2) * uz2 - (z - tz2) * ux2)];
 }
 
-/* The tees as they lie (v1.488.0). The survey's picks were off: 8's was in the
+/* The tees as they lie (2026-12-23). The survey's picks were off: 8's was in the
    woods 14 m from the real one, 4's on the path 20 m in front of it, 6's among
    the pines beside it. Read off the aerials, the 1 m height model and the
    club's own tee photos. Everything above keeps the old picks, because the
@@ -760,7 +760,7 @@ for (let i = 0; i < limits.length; i++) {
 passes += ease(h, pin);
 finishGrades(h, nx, limits, pin, id => id > NEW_HOLES.length + 2);
 
-/* The banks the tees stand on (v1.488.0; the owner on hole 2: "they are a bit
+/* The banks the tees stand on (2026-12-23; the owner on hole 2: "they are a bit
    higher and aligned on the same ridge"). Half a metre to nearly two of level
    built-up ground with sharp shoulders: narrower than this grid can hold, so
    each tee gets a small grid of its own, holding what has to be added to this
