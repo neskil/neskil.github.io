@@ -3083,6 +3083,28 @@
                 assert('the golfer and the ball each lay a shade on a real course',
                     FG.man.visible && FG.ball.visible && figLit > 300 && figLit < 20000 && FG.man.material.uniforms.uDark.value > 0.2,
                     'man ' + FG.man.visible + ' ball ' + FG.ball.visible + ' texels ' + figLit);
+                /* "Why does the ball cast a weird shadow?" A low sun makes six
+                   times any gap in height, so both are laid on the turf as it
+                   is drawn, not on the ground under it. */
+                var manAt = G3.bag.addressRoot().position, manP = FG.man.geometry.attributes.position, nearFoot = 9, offFoot = 9;
+                for (var mp = 0; mp < manP.count; mp++) {
+                    var md = Math.hypot(manP.getX(mp) - manAt.x, manP.getZ(mp) - manAt.z);
+                    if (md < nearFoot) { nearFoot = md; offFoot = manP.getY(mp) - manAt.y; }
+                }
+                assert('…on the turf they stand on, so it starts at the shoes and under the ball', Math.abs(offFoot) < 0.012, offFoot.toFixed(4));
+                /* "The trees got no shadow on sveg?" A stem is a texel of the
+                   sun's map, so each lays a strip of its own from its foot. */
+                var feet = R.state.feet, strips = feet.group.children.length, stray = 0, seen = 0;
+                feet.group.children.forEach(function (m) {
+                    var q = m.geometry.attributes.position, f = m.geometry.attributes.foot;
+                    for (var v = 0; v < q.count; v += 7) if (Math.abs(f.getY(v)) < 0.3) {
+                        var on = P.surfaceTop(sh0, q.getX(v), q.getZ(v));
+                        seen++;
+                        if (!on || Math.abs(q.getY(v) - on.y) > 0.08) stray++;
+                    }
+                });
+                assert('near trees and bushes have a shade that starts at their foot, on the grass',
+                    strips > 3 && seen > 50 && stray < seen * 0.05, strips + ' cells, ' + stray + ' of ' + seen + ' off the ground');
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
                     R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,

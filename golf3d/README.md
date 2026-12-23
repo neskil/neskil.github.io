@@ -98,7 +98,7 @@ them.
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
-| `js/render-figure.js` | The shade of the golfer and the ball on a real course. |
+| `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
@@ -9779,6 +9779,15 @@ compiling on the frame something happened. Five changes:
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or
   the map's size mid-hole.** Those wait for the next hole.
+- **A near shade starts at the foot of what casts it** (the owner: "why does the
+  ball cast a weird shadow?", "the trees got no shadow on sveg?"). Under a low
+  sun every height is six times as long on the ground. So the golfer's and
+  ball's shade is laid on the turf as drawn (`render-figure.js → turf`), which
+  lies up to 0.05 over the ground the ball rolls on, never on the ground itself.
+  And a pine's stem is one texel of the big map, which showed as nothing: near
+  stems and bushes each lay a soft strip from the foot (`footMesh`), built a
+  cell at a time and faded out by 46 units. Trees are planted up to half a unit
+  deep, so a strip takes its height from the lawn and not from the tree.
 - **No ground under a solid lawn** (the owner: "some shimmer bugs on overview,
   and running choppy on iPad again"). Past `solidFrom` the top layer of grass
   covers every pixel, so only the ground that grows nothing (water beds, cuts)

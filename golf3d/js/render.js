@@ -1685,6 +1685,10 @@
     function buildInstancedChunks(group, geo, mat, entries, name, opts) {
         var n = entries.length, i, o = opts || {};
         if (!n) return;
+        if (R.bushFeet && /^(shrub-cards|fringe-bush)/.test(name || '')) for (i = 0; i < n; i++) {
+            var be = entries[i].m.elements;
+            R.bushFeet.push({ x: entries[i].x, z: entries[i].z, y: be[13], r: Math.hypot(be[0], be[1], be[2]) * 0.8, h: Math.hypot(be[4], be[5], be[6]) });
+        }
         var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
         var hasColor = false;
         for (i = 0; i < n; i++) {
@@ -4340,6 +4344,9 @@
         // In texels of a 2048 map: a clear sun's edge is a few centimetres of
         // penumbra, an overcast one's a soft smudge (syncShadow scales it).
         R.sunSoft = 1.6 + weather.cloud * 6;
+        // A real course's map covers four times the ground, so a texel there is
+        // four times as wide: the same count of them smeared a bush's shade away.
+        if (hole.estate) R.sunSoft = 1.1 + weather.cloud * 3;
         group.add(sun);
         group.add(sun.target);
         R.sun = sun;
@@ -5688,6 +5695,7 @@
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
         R.pinePool = [];
+        R.bushFeet = [];         // where the bushes stand, for their shade (render-figure.js)
         R.pineLOD = null;
         R.birchPool = [];
         R.birchLOD = null;

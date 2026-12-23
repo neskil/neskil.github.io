@@ -84,7 +84,7 @@ your task. Don’t start a second copy of the refactor.
   further back on real courses. `inSunBox` now also tests depth, so casters
   past either end are not drawn. Sveg 1 at golden hour, seven headings:
   shadow pass 243–327 thousand triangles before, 282–299 after.
-  `render-figure.js` draws the golfer's and ball's own shade before the main
+  `render-figure.js` draws the golfer's, ball's and near trees' own shade before the main
   draw. No measurable frame time on Sveg 1, Landeryd 1 or Halmstad 1
   (software WebGL). It turns the golfer's `castShadow` off there.
 - **Long course looks (2026-12-22)** — `buildHole` calls `wetBanks` on the
