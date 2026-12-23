@@ -21,7 +21,7 @@
 //   par      { hole: par } where OSM and the card differ
 //   photo    what the aerial photo settled (metres east, metres north; shift.all for the holes not named):
 //            shift { hole: [e, n] } its green, bunkers and fairway,
-//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, skip [OSM way or relation ids] not there
+//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, teeYaw { hole: bearing } a tee mapped as an L, skip [OSM way or relation ids] not there
 //   sea                   open sea on more than one side, past the coasts (or a great lake's `lake` and `level`) in tools/traces/<club>-land.json
 //   openWest, openSouth   a lake that runs off the ground on that side, out to the horizon
 //   quality  1 unless it has earned more (REAL-COURSES.md §7)
@@ -388,7 +388,7 @@ export const CLUBS = {
         // (tools/trace-kit/omberg). Nor is Vättern a closed way in the box:
         // its shore is traced too.
         trace: 'omberg',
-        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true },
+        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true, noTree: [[477797, 6457708, 5]] },     // a roof
         courses: [
             { id: 'omberg', name: 'Omberg Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Omberg Golf Resort south of Omberg by Ödeshög: down from the clubhouse, round the ponds and out towards Vättern.' },
@@ -593,7 +593,8 @@ export const CLUBS = {
             shift: { 1: [1, 0], 2: [1.2, -0.3], 3: [1, -0.7], 4: [0.5, -0.2], 5: [4.9, -1], 6: [3.3, 0], 7: [2.8, -1.3], 8: [1.4, 0.6], 9: [1.2, -0.9],
                 10: [3.6, -1.7], 11: [2.7, -0.9], 12: [4.6, -0.7], 13: [3.6, -2.9], 14: [3.4, -1], 15: [1.4, -1.3], 16: [1.8, -1], 17: [1.1, -0.4], 18: [1, -0.8] },
             water: [1.5, -1],
-            tee: { 1: [-14, 4], 2: [11, -48], 4: [8, -11], 6: [6, -5], 8: [4, 1], 10: [4, 1], 11: [-2, -4], 14: [11, -4], 16: [9, 0] },
+            tee: { 1: [-13.4, 5.6], 2: [11, -48], 4: [8, -11], 6: [6, -5], 8: [4, 1], 10: [4, 1], 11: [-2, -4], 14: [11, -4], 16: [9, 0] },
+            teeYaw: { 16: 3.02 },       // its own tee is mapped as an L
             lane: { 1: 100, 3: 50, 5: 80, 6: 70, 10: 60, 12: 80, 13: 130, 14: 40, 15: 90 },     // tees cut into the wood
             level: true, cutBanks: true,
             skip: [1239458, 779028795, 779028796]     // Vänern itself, which `sea` lays; 13's old green and fairway

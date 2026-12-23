@@ -224,7 +224,7 @@
                 M.post = new THREE.MeshLambertMaterial({ color: 0x9aa0a4 });
                 M.mesh = new THREE.LineBasicMaterial({ color: 0x243828, transparent: true, opacity: 0.42 });
             }
-            if (d.variant >= 2) { addTallNet(dg, d, hole, theme, M); return; }
+            if (d.line) { addLineFence(dg, d, hole, theme, M); return; }
             // Variant 1 is Sveg 2's: green net sagging between two bare steel
             // posts, 2.6 m high.
             var steel = d.variant === 1, nw = d.w || 3, nh = steel ? 2.5 / G3.CONFIG.LONG_M : 1.5, sag = steel ? 0.16 : 0;
@@ -374,7 +374,8 @@
                 }
             }
         } else if (kind === 'pylon') {
-            // Wooden H-frame overhead power-line poles & sagging catenary wires (Svegs GK).
+            // Wooden H-frame overhead power-line poles & sagging catenary wires (Svegs GK);
+            // variant 1 stands Tyresö's steel masts instead.
             if (!M.svegCreos) {
                 M.svegCreos = new THREE.MeshLambertMaterial({ color: 0x5e432c });
                 M.svegWire = new THREE.LineBasicMaterial({ color: 0x22262a, transparent: true, opacity: 0.55 });
@@ -383,17 +384,21 @@
             var pGrp = new THREE.Group();
             pGrp.rotation.y = d.arm || 0;
             dg.add(pGrp);
-            for (i = -1; i <= 1; i += 2) {
+            var lattice = d.variant === 1;
+            if (lattice) addLatticeMast(pGrp, pyH, M);
+            for (i = -1; i <= 1 && !lattice; i += 2) {
                 m = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.052, pyH + 0.5, 7), M.svegCreos);
                 m.position.set(i * sep / 2, pyH / 2 - 0.25, 0); m.castShadow = true; pGrp.add(m);
             }
-            m = new THREE.Mesh(new THREE.BoxGeometry(sep + 0.12, 0.035, 0.035), M.svegCreos);
-            m.position.set(0, pyH - 0.45, 0); pGrp.add(m);
-            m = new THREE.Mesh(new THREE.BoxGeometry(armW, 0.048, 0.048), M.svegCreos);
-            m.position.set(0, pyH - 0.14, 0); pGrp.add(m);
-            for (i = -1; i <= 1; i++) {
-                m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.03), M.white);
-                m.position.set(i * wireAt, pyH - 0.09, 0); pGrp.add(m);
+            if (!lattice) {
+                m = new THREE.Mesh(new THREE.BoxGeometry(sep + 0.12, 0.035, 0.035), M.svegCreos);
+                m.position.set(0, pyH - 0.45, 0); pGrp.add(m);
+                m = new THREE.Mesh(new THREE.BoxGeometry(armW, 0.048, 0.048), M.svegCreos);
+                m.position.set(0, pyH - 0.14, 0); pGrp.add(m);
+                for (i = -1; i <= 1; i++) {
+                    m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.03), M.white);
+                    m.position.set(i * wireAt, pyH - 0.09, 0); pGrp.add(m);
+                }
             }
             if (d.to) {
                 // From this pole's insulators to the next one's, wherever its
@@ -401,16 +406,20 @@
                 var tx = d.to.x - d.x, tz = d.to.z - d.z, ty = decorY(d.to, hole, theme) - dg.position.y;
                 var sag = Math.min(0.45, Math.sqrt(tx * tx + tz * tz) * 0.028);
                 var pts = [], SEG = 16;
-                var wirePt = function (side, t) {
-                    var ax = side * wireAt * Math.cos(d.arm), az = -side * wireAt * Math.sin(d.arm);
-                    var bx = tx + side * wireAt * Math.cos(d.to.arm), bz = tz - side * wireAt * Math.sin(d.to.arm);
-                    var ay = pyH - 0.07, by = ty + d.to.h - 0.07;
+                var wirePt = function (out, down, t) {
+                    var ax = out * Math.cos(d.arm), az = -out * Math.sin(d.arm);
+                    var bx = tx + out * Math.cos(d.to.arm), bz = tz - out * Math.sin(d.to.arm);
+                    var ay = pyH - down, by = ty + d.to.h - down;
                     pts.push(ax + (bx - ax) * t, ay + (by - ay) * t - 4 * sag * t * (1 - t), az + (bz - az) * t);
                 };
-                for (i = -1; i <= 1; i++) for (k = 0; k < SEG; k++) {
-                    wirePt(i, k / SEG);
-                    wirePt(i, (k + 1) / SEG);
-                }
+                var strung = lattice ? LATTICE_WIRES.map(function (w) { return [w[0] / G3.CONFIG.LONG_M, w[1] / G3.CONFIG.LONG_M]; }) :
+                    [[-wireAt, 0.07], [0, 0.07], [wireAt, 0.07]];
+                strung.forEach(function (w) {
+                    for (k = 0; k < SEG; k++) {
+                        wirePt(w[0], w[1], k / SEG);
+                        wirePt(w[0], w[1], (k + 1) / SEG);
+                    }
+                });
                 var wg = new THREE.BufferGeometry();
                 wg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
                 var wires = new THREE.LineSegments(wg, M.svegWire);
@@ -763,43 +772,135 @@
     }
 
     // The height a prop stands at: its own, or the ground (or water) under it.
-    /* One bay of Tyresö 1's tall net along the path (courses.js → tyresoNet):
-       3 m of dark netting on thin posts every 2 m, over a pale rail at knee
-       height. Variant 3 has a taller, stayed post at its +x end, 4 at its -x
-       end. Sheared to the ground, so the bays meet on a slope. */
-    function addTallNet(dg, d, hole, theme, M) {
-        var U = 1 / G3.CONFIG.LONG_M, w = d.w, H = 3 * U, c = Math.cos(d.yaw || 0), n = Math.sin(d.yaw || 0), i, k;
-        var lie = function (u) { return groundUnder(hole, theme, d.x + c * u, d.z - n * u) - dg.position.y; };
-        var a = lie(-w / 2), b = lie(w / 2), at = function (u) { return a + (b - a) * (u / w + 0.5); };
-        if (!M.tallNet) {
-            M.tallNet = new THREE.MeshLambertMaterial({ color: 0x4a5f4e, transparent: true, opacity: 0.38,
-                side: THREE.DoubleSide, depthWrite: false });
-            M.tallRail = new THREE.MeshLambertMaterial({ color: 0xd2d0c4 });
-        }
-        var cloth = new THREE.PlaneGeometry(w, H), p = cloth.attributes.position;
-        for (i = 0; i < p.count; i++) p.setY(i, at(p.getX(i)) + (p.getY(i) > 0 ? H : 0.02));
-        dg.add(new THREE.Mesh(cloth, M.tallNet));
-        var cords = [], cols = Math.round(w / (0.33 * U));
-        for (i = 0; i <= cols; i++) { var u = (i / cols - 0.5) * w; cords.push(u, at(u), 0, u, at(u) + H, 0); }
-        for (i = 1; i <= 9; i++) cords.push(-w / 2, a + H * i / 9, 0, w / 2, b + H * i / 9, 0);
-        var posts = [], rail, post = function (u, h, r) {
-            var g = new THREE.CylinderGeometry(r, r, h + 0.1, 6); g.translate(u, at(u) + h / 2 - 0.05, 0); posts.push({ geo: g, x: 0, y: 0, z: 0 });
-        };
-        for (k = -1; k <= 1; k++) post(k * w / 2, H, 0.006);
-        if (d.variant > 2) {
-            var e = d.variant === 3 ? w / 2 : -w / 2, in1 = e * 0.05;
-            post(e, 4 * U, 0.011);
-            cords.push(e, at(e) + 4 * U, 0, in1, at(in1), 0, e, at(e) + 4 * U, 0, e * 1.95, at(e), 0);
-        }
-        var weave = new THREE.BufferGeometry();
-        weave.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3));
-        dg.add(new THREE.LineSegments(weave, M.mesh));
-        rail = new THREE.BoxGeometry(w, 0.022, 0.016); p = rail.attributes.position;
-        for (i = 0; i < p.count; i++) p.setY(i, p.getY(i) + at(p.getX(i)) + 0.55 * U);
-        var bars = new THREE.Mesh(DW.mergePlacedGeos(posts, 0, 0, 0), M.post);
-        bars.castShadow = true;
-        dg.add(bars, new THREE.Mesh(rail, M.tallRail));
+    // A bar from a to b ([x, y, z]), thick `r`, `r2` at b, as a part to merge.
+    function barPart(a, b, r, r2) {
+        var from = new THREE.Vector3(a[0], a[1], a[2]), dir = new THREE.Vector3(b[0], b[1], b[2]).sub(from);
+        var g = new THREE.CylinderGeometry(r2 || r, r, dir.length(), 5, 1, true);
+        g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(
+            new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize())));
+        g.translate(from.x + dir.x / 2, from.y + dir.y / 2, from.z + dir.z / 2);
+        return { geo: g, x: 0, y: 0, z: 0 };
     }
+
+    // Wire netting: one diamond of the weave, repeated, see-through.
+    function chainLinkTexture() {
+        var c = document.createElement('canvas'), n = c.width = c.height = 64, g = c.getContext('2d'), q;
+        g.strokeStyle = '#fff'; g.lineWidth = 6;
+        g.beginPath();
+        for (q = -1; q <= 1; q++) {
+            g.moveTo(q * n - 8, -8); g.lineTo(q * n + n + 8, n + 8);
+            g.moveTo(q * n + n + 8, -8); g.lineTo(q * n - 8, n + 8);
+        }
+        g.stroke();
+        var t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 4;
+        return t;
+    }
+
+    /* A fence along `line` (world [x, z], courses.js → tyresoFences), its
+       posts evenly spaced and each panel on its own ground. Variant 2 is the
+       iron one by Tyresö's tees: 4 m of wire netting on slim steel posts, a
+       rail at two thirds and long stays down from every post in `line` that
+       is an end or carries a true third value. Variant 3 is the low one across
+       the path from it, two red rails on dark posts. */
+    function addLineFence(dg, d, hole, theme, M) {
+        var U = 1 / G3.CONFIG.LONG_M, iron = d.variant === 2, H = (iron ? 4 : 0.95) * U, line = d.line, pts = [], i, k, n, t;
+        for (i = 0; i + 1 < line.length; i++) {
+            var a = line[i], b = line[i + 1];
+            n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / ((iron ? 2.7 : 2.4) * U)));
+            for (k = 0; k < n; k++) { t = k / n; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, !k && (!i || a[2])]); }
+        }
+        pts.push([b[0], b[1], true]);
+        var at = pts.map(function (p) { return [p[0] - d.x, groundUnder(hole, theme, p[0], p[1]) - dg.position.y, p[1] - d.z]; });
+        var up = function (q, f) { return [at[q][0], at[q][1] + H * f, at[q][2]]; }, add = function (parts, mat) {
+            var m = new THREE.Mesh(DW.mergePlacedGeos(parts, 0, 0, 0), mat);
+            m.castShadow = true;
+            dg.add(m);
+        };
+        var posts = [], rails = [], last = at.length - 1;
+        if (!iron) {
+            if (!M.redRail) {
+                M.redRail = new THREE.MeshLambertMaterial({ color: 0x8c3a26 });
+                M.darkPost = new THREE.MeshLambertMaterial({ color: 0x3a312c });
+            }
+            for (i = 0; i <= last; i++) posts.push(barPart(up(i, -0.2), up(i, 1), 0.012));
+            for (i = 0; i < last; i++) rails.push(barPart(up(i, 0.88), up(i + 1, 0.88), 0.0105), barPart(up(i, 0.46), up(i + 1, 0.46), 0.0105));
+            add(posts, M.darkPost); add(rails, M.redRail);
+            return;
+        }
+        if (!M.chain) {
+            M.chain = new THREE.MeshLambertMaterial({ color: 0x99a196, map: chainLinkTexture(), transparent: true, opacity: 0.8,
+                side: THREE.DoubleSide, depthWrite: false });
+            M.steel = new THREE.MeshLambertMaterial({ color: 0x8d9682 });
+        }
+        var P3 = [], UV = [], run = 0, cell = 0.1 * U;
+        for (i = 0; i < last; i++) {
+            var w = Math.hypot(at[i + 1][0] - at[i][0], at[i + 1][2] - at[i][2]), q = [up(i, 0.01), up(i + 1, 0.01), up(i + 1, 1), up(i, 1)];
+            [0, 1, 2, 0, 2, 3].forEach(function (c) {
+                P3.push(q[c][0], q[c][1], q[c][2]);
+                UV.push((run + (c === 1 || c === 2 ? w : 0)) / cell, c > 1 ? H / cell : 0);
+            });
+            run += w;
+            rails.push(barPart(up(i, 0.99), up(i + 1, 0.99), 0.0035), barPart(up(i, 0.62), up(i + 1, 0.62), 0.003));
+        }
+        var cloth = new THREE.BufferGeometry();
+        cloth.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3));
+        cloth.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+        cloth.computeVertexNormals();
+        dg.add(new THREE.Mesh(cloth, M.chain));
+        for (i = 0; i <= last; i++) {
+            posts.push(barPart(up(i, -0.05), up(i, 1), pts[i][2] ? 0.0085 : 0.006));
+            for (k = -1; pts[i][2] && k <= 1; k += 2) {
+                if (at[i + 2 * k]) posts.push(barPart(up(i, 0.98), up(i + 2 * k, 0.02), 0.0055), barPart(up(i, 0.5), up(i + k, 0.02), 0.0055));
+            }
+        }
+        add(posts.concat(rails), M.steel);
+    }
+
+    /* A steel mast of Tyresö's 70 kV line: two lattice legs, three crossarms,
+       all along the group's own x. The legs are bars, their bracing lines. */
+    function addLatticeMast(g, H, M) {
+        var U = 1 / G3.CONFIG.LONG_M, bars = [], lace = [], s, i, j, k, N = 13;
+        if (!M.mast) {
+            M.mast = new THREE.MeshLambertMaterial({ color: 0x59636a });
+            M.lace = new THREE.LineBasicMaterial({ color: 0x59636a });
+        }
+        // Closer together downwards, as the bays of a real one are taller there.
+        var lvl = function (k) { var t = k / N; return H * (1 - Math.pow(1 - t, 1.25)); };
+        var half = function (y) { return (0.95 - 0.62 * Math.max(0, y) / H) * U; };
+        var corner = function (s, j, y) {
+            var h = half(y);
+            return [s * 3.1 * U + (j === 0 || j === 3 ? -h : h), y, j < 2 ? -h : h];
+        };
+        for (s = -1; s <= 1; s += 2) {
+            for (j = 0; j < 4; j++) {
+                bars.push(barPart(corner(s, j, -0.15), corner(s, j, H), 0.016, 0.010));
+                for (k = 0; k < N; k++) {
+                    var a = corner(s, j, lvl(k)), b = corner(s, (j + 1) % 4, lvl(k + 1));
+                    lace.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+                    a = corner(s, (j + 1) % 4, lvl(k)); b = corner(s, j, lvl(k + 1));
+                    lace.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+                }
+            }
+        }
+        for (i = 0; i < 3; i++) {
+            var y = H - i * 4.3 * U;
+            for (k = -1; k <= 1; k += 2) bars.push(barPart([-5.3 * U, y, k * 0.3 * U], [5.3 * U, y, k * 0.3 * U], 0.018));
+        }
+        LATTICE_WIRES.forEach(function (w) {
+            var x = w[0] * U, y = H - w[1] * U;
+            bars.push(barPart([x, y, 0], [x, y + 0.9 * U, 0], 0.012));
+        });
+        var m = new THREE.Mesh(DW.mergePlacedGeos(bars, 0, 0, 0), M.mast);
+        m.castShadow = true;
+        g.add(m);
+        var lg = new THREE.BufferGeometry();
+        lg.setAttribute('position', new THREE.Float32BufferAttribute(lace, 3));
+        g.add(new THREE.LineSegments(lg, M.lace));
+    }
+    // Its seven wires: metres out along the arm, and down from the top.
+    var LATTICE_WIRES = [[-5.2, 0.9], [5.2, 0.9], [-5.2, 5.2], [5.2, 5.2], [-5.2, 9.5], [0, 9.5], [5.2, 9.5]];
 
     function decorY(d, hole, theme) {
         var kind = d.kind;

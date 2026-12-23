@@ -5956,7 +5956,8 @@
                     decItem.kind === 'bellpost' || decItem.kind === 'sleeper';
                 var decR = decItem.kind === 'turbine' ? (decItem.h || 8) + (decItem.w || 4) :
                     decItem.kind === 'pylon' ? 6 : decItem.kind === 'farmhouse' ? 10 :
-                    decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) : 3.5;
+                    decItem.kind === 'footbridge' ? 6 : decItem.kind === 'hedge' ? (decItem.w || 6) :
+                    decItem.line ? decItem.w / 2 + 1.5 : 3.5;
                 var decY = decItem.y !== undefined ? decItem.y : 1;
                 var decX = decItem.x, decZ = decItem.z;
                 if (decItem.kind === 'pylon' && decItem.to) {
