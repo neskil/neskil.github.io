@@ -9109,7 +9109,8 @@
                 nine.every(function (h) {
                     return h.pads === first.pads && h.water === first.water &&
                         h.decor.filter(function (d) { return d.kind === 'pin'; }).length === 8 &&
-                        h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 4; }).length === 18;
+                        h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 4; }).length === 18 &&
+                        h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 5; }).length === 16;
                 }));
             assert('only the second hole has nets, one by each deck, and the Sveg bunkers have no rakes',
                 nine.every(function (h) {

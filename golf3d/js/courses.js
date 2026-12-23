@@ -12223,6 +12223,15 @@
                     at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: span } };
             });
         })));
+        // The red tees, further up each hole, with the club's red bears.
+        (G3.SVEG_GROUND ? G3.SVEG_GROUND.plinths : []).forEach(function (t) {
+            if (!t[6]) return;
+            var ux = Math.cos(t[5]), uz = Math.sin(t[5]);
+            [-1, 1].forEach(function (k) {
+                h.dressing.push({ kind: 'teemarker', x: t[1] + uz * k * 0.3 + ux * 0.2, z: t[2] - ux * k * 0.3 + uz * 0.2,
+                    yaw: Math.atan2(ux, uz), variant: 5, at: { x: t[1], z: t[2], ux: ux, uz: uz, teeSpan: 0.3 } });
+            });
+        });
         // Tallhed forest floor accents around pines along the active hole's
         // corridor (distant holes rely on the zero-cost world-space tallhed
         // turf shader so mobile GPUs stay fast).

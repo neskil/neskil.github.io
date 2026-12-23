@@ -127,7 +127,11 @@ views at the same zoom. Record heights separately from plan distances.
   over the course grid as fine grids (`fine`, with `plinths` giving each level
   top). The mown top and `svegSpan` are sized to the plinth. Tee coordinates
   in `courses.js` are typed by hand, the red deck's `red` too: copy them from
-  the bake, or the deck stands beside its own bank. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
+  the bake, or the deck stands beside its own bank.
+  Forward tees are found from the card: go the difference in length up the
+  hole from the back tee, and take the flattest tee-sized patch within five
+  metres. All eight of Sveg's red tees turned up that way, level to 6 cm
+  (entries with `red`: the hole). The tee's turf (`TEE_GRASS`) is one calm close cut with soft
   worn patches: the owner disliked the pale checkerboard it had before, so do
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
@@ -1549,6 +1553,9 @@ the height of the grass, the kind of trees, how deep a bunker is, stone edges.
   `i.ytimg.com/vi/<id>/hq1.jpg` to `hq3.jpg` (a quarter, half and three
   quarters through) and `maxresdefault.jpg`. The watch pages stop answering a
   cloud session after a page or two; leave it there and use the stills.
+- **Check that it is a film.** Båstad's one-per-hole "flyovers" and every
+  "GSPro Course Flyover" are pictures from a golf simulator, somebody else's
+  model of the course. They prove nothing about the real one.
 - **Check which course the video shows** before using it. Vidbynäs has renamed
   and remixed its two courses, so an old "hole 1" is not today's hole 1. Match
   the bunkers and water to the photo first.

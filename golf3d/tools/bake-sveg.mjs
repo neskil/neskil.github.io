@@ -1110,7 +1110,7 @@ if (!DRY) {
         hb64: hB64,
         canopy: { x0: BOX.x0, z0: BOX.z0, d: CSTEP, nx: cnx, nz: cnz, b64: cB64 },
         // The tees: [hole (0 for one of the second nine's), x, z, half width, half length, bearing].
-        plinths: PLINTHS.map(p => [p.t.n, round2(p.x), round2(p.z), round2(p.w), round2(p.l), round2(Math.atan2(p.uz, p.ux))]),
+        plinths: PLINTHS.map(p => [p.t.n, round2(p.x), round2(p.z), round2(p.w), round2(p.l), round2(Math.atan2(p.uz, p.ux)), ...(p.t.red ? [p.t.red] : [])]),
         fine: fineTees,
         fairways: fairwayDiscs,
         bunkers: bunkerList,
