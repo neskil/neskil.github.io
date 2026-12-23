@@ -64,6 +64,7 @@
     <script src="js/club-vidbynas-north.js"></script>
     <script src="js/club-mariestad.js"></script>
     <script src="js/quest.js"></script>
+    <script src="js/update.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
     <script src="js/handicap.js"></script>
@@ -1999,6 +2000,17 @@
                     lng.every(function (c) { return !c.real; }));
                 assert('no quest line holds the playtest',
                     mini.concat(adv, lng).every(function (c) { return !c.playtest; }));
+            })();
+
+            // A newer build (update.js): the version is read off the live config.js and only a higher one is news.
+            (function () {
+                var U = G3.update;
+                assert('a newer version is told from an older one, number by number',
+                    U.newer('1.10.0', '1.9.9') && U.newer('1.505.10', '1.505.9') && U.newer('2.0.0', '1.999.9') &&
+                    !U.newer('1.505.9', '1.505.10') && !U.newer(G3.VERSION, G3.VERSION));
+                assert('the version is found where config.js writes it, and nothing is made of a page without one',
+                    U.versionIn("window.G3 = {};\n\nG3.VERSION = '1.505.10';\n") === '1.505.10' &&
+                    U.versionIn('<html>404</html>') === null && U.versionIn('') === null);
             })();
 
             /* The road of the main quest (quest.js): everything, one stage of
