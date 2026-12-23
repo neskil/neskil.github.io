@@ -1287,14 +1287,14 @@
                     rWait = Math.max(rWait, fi / 60);
                     rHow.push(AD.act && AD.act.name);
                     for (fi = 0; fi < 60 * 4 && AD.act; fi++) gFrame();
-                    var rLies = G3.bag.address.reading();
+                    var rLies = G3.bag.address.reading() && AD.man.tuck === 1;
                     ['lead', 'trail'].forEach(function (n) {
                         G3.golfer.joint(AD.man, n, 'Hand', rHand);
                         rLow = Math.min(rLow, rLies ? 0.3 - Math.abs(rHand.y) : -1); rSide = Math.min(rSide, rHand.z);
                     });
                     if (end === 'press') G3.bag.address.still(); else if (end === 'swing') G3.bag.address.swing(0, 0);
                     for (fi = 0; fi < (end === 'alone' ? 900 : 20) && AD.act; fi++) gFrame();
-                    if (AD.act) rUp++;
+                    if (AD.act || AD.man.tuck) rUp++;
                     if (end === 'alone') { for (fi = 0; fi < 420; fi++) { AD.idle = 0; gFrame(); } rTwice = G3.bag.address.reading(); }
                     AD.may = may;
                 });
