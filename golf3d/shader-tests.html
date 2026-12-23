@@ -2261,6 +2261,22 @@
                     return Math.max(sz.x, sz.z) * M1;
                 };
                 var alive = G3.life.peek(), duckM = sizeOf(alive.duck), birdM = sizeOf(alive.bird), flyM = sizeOf(alive.fly);
+                (function () {
+                    var lk = G3.courseById('landeryd'), h = lk.holes[0], w, was;
+                    R.buildHole(h, G3.themeOf(lk, 0), null);
+                    w = G3.physics.createWorld(h, { x: h.tee.x, z: h.tee.z });
+                    renderOnce();
+                    function at(shore) { return R.state.waterMats.filter(function (m) { return 'SHORE' in m.defines === shore; })[0]; }
+                    was = [at(true), at(false)].map(function (m) { return m ? m.uniforms.time.value : 0; });
+                    R.frame(0.1, w, null, true);
+                    var pond = at(true).uniforms.time.value - was[0], clock = pond * G3.sizes(h).water / G3.sizes(h).pond;
+                    assert('a pond on a real course laps slower than open water', pond > 0 && pond < clock * 0.5 &&
+                        (!at(false) || Math.abs(at(false).uniforms.time.value - was[1] - clock) < 1e-4), pond + ' of ' + clock);
+                    assert('…and its fountains draw', R.state.scene.getObjectByName('scenery-fountain') && !unlinkedPrograms().length, unlinkedPrograms().join(', '));
+                    var bank = 0, px = G3.render.state.fwyMap.value.image.data;
+                    for (var k = 0; k < px.length; k += 4) if (px[k + 3] === 140 && px[k + 2]) bank++;
+                    assert('…and the ground at a pond is wet', bank > 200, bank + ' texels');
+                })();
                 assert('ducks, birds and butterflies on a real course are life size',
                     duckM > 0.3 && duckM < 0.9 && birdM > 0.3 && birdM < 2 && flyM > 0.02 && flyM < 0.2,
                     'duck ' + duckM.toFixed(2) + ' m, bird ' + birdM.toFixed(2) + ' m, butterfly ' + flyM.toFixed(2) + ' m');

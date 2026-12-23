@@ -600,7 +600,7 @@
            through with sun caustics (no heavy white surf ring unless the wind
            is up); flowing burns (FLOW) keep whitewater lace and flecks
            drifting downstream. */
-        '  float shoreA = 1.0;',
+        '  float shoreA = 1.0, footA = 1.0;',
         '#ifdef SHORE',
         '  {',
         '    float sd = vShore.x, dep = max(vShore.y, 0.0);',
@@ -665,11 +665,18 @@
         // Clear towards the bank so the submerged earth/grass shows through
         // cleanly instead of stopping at a hard opaque line.
         '#ifdef CRISP',
-        // A pond with a cut bank (raw.cutBanks): full water to the line, and
-        // the line itself dark, as the wet foot of the bank is.
-        '    shoreA = 1.12;',
+        // A pond with a cut bank (raw.cutBanks): dark water, whose reflection
+        // gives way over the last metre to the mud and roots it stands on. The
+        // line wanders, or the mirror ends as if cut with a knife.
+        '    float lineD = sd;',
+        '#ifdef PRETTY',
+        '    lineD += (vnoise2(p * 5.0) - 0.5) * 0.12 + (vnoise2(p * 17.0) - 0.5) * 0.05;',
+        '#endif',
+        '    float foot = 1.0 - smoothstep(0.0, 0.26, lineD);',
         '    col *= 0.78;',
-        '    col *= 1.0 - 0.45 * (1.0 - smoothstep(0.05, 0.20, sd));',
+        '    col = mix(col, vec3(0.030, 0.034, 0.018) + col * 0.22, foot * 0.85);',
+        '    shoreA = 1.12;',
+        '    footA = smoothstep(-0.02, 0.13, lineD);',
         '#else',
         '    shoreA = mix(0.20, 1.0, smoothstep(0.0, 0.55, dep));',
         '#endif',
@@ -693,7 +700,7 @@
         '#ifdef SHORE',
         '  a = max(a, foam * 0.85);',
         '#endif',
-        '  gl_FragColor = vec4(col, a);',
+        '  gl_FragColor = vec4(col, a * footA);',
         '}'
     ].join('\n');
 
@@ -895,6 +902,10 @@
             '  float scDry = smoothstep(0.04, 0.28, scFm.b) * (scFm.a > 0.85 ? 1.0 : 0.3);',
             // Long grass (scenery.js, `hay`) is straw, whatever the turf is.
             '  float scHay = smoothstep(0.18, 0.34, scFm.b) * (1.0 - scPath) * smoothstep(0.6, 0.7, scFm.a) * (1.0 - smoothstep(0.8, 0.9, scFm.a));',
+            // The wet foot of a pond's bank (scenery.js, `margin`): dark, and no dry verge.
+            '  float scWet = smoothstep(0.51, 0.54, scFm.a) * (1.0 - smoothstep(0.56, 0.59, scFm.a));',
+            '  scDry *= 1.0 - scWet;',
+            '  scWet *= smoothstep(0.02, 0.30, scFm.b);',
             '  vec2 scC = floor(' + pos + '.xz * 26.0);',
             '  float scN = fract(sin(dot(scC, vec2(12.9898, 78.233))) * 43758.5453);',
             '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), clamp(scFm.a * 2.0, 0.0, 1.0)) * (0.9 + 0.2 * scN);',
@@ -915,6 +926,7 @@
         '  if (scFm.b > 0.02) {',
         PATH_GLSL('vCupW'),
         '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), vec3(0.50, 0.42, 0.235) * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
+        '    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.44, 0.46, 0.50) + vec3(0.006, 0.006, 0.004), scWet * (0.75 + 0.25 * scN));',
         '  }',
         '#endif',
         '#include <alphatest_fragment>'
@@ -928,6 +940,7 @@
         PATH_GLSL('vTurf'),
         '    if (scPath > 0.5 && solid < 0.4) discard;',
         '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), vec3(0.50, 0.42, 0.235) * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
+        '    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.44, 0.46, 0.50) + vec3(0.006, 0.006, 0.004), scWet * (0.75 + 0.25 * scN));',
         '  }',
         '#endif'
     ].join('\n');

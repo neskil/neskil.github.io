@@ -32,7 +32,7 @@
 
     /* ── paint: what syncFairwayEdge writes in the B and A channels ─────── */
 
-    var EDGE = 0.3, FIELD = 0.3, ROCK = 0.95;      // half the width of the bare rock along a cliff
+    var EDGE = 0.3, FIELD = 0.3, ROCK = 0.95, MARGIN = 0.42;      // half the width of the bare rock along a cliff
     function smooth(x, z) {
         var i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j;
         u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
@@ -93,6 +93,37 @@
                 }
             }
         });
+        (sc.ponds || []).forEach(function (q, at) { if (!((sc.edging || [])[at] >= 1)) margin(q); });
+        // The bank round a pond is wet and trodden: dark at the line, gone in
+        // two metres. Not where stones or sleepers hold it (`edging`). Its own
+        // mark (140) goes on wider than the colour, as the long grass's does.
+        function margin(lobes) {
+            var X = Infinity, Z = Infinity, X1 = -Infinity, Z1 = -Infinity, m = MARGIN + 0.5;
+            lobes.forEach(function (l) { X = Math.min(X, l[0] - l[2]); Z = Math.min(Z, l[1] - l[2]); X1 = Math.max(X1, l[0] + l[2]); Z1 = Math.max(Z1, l[1] + l[2]); });
+            var i0 = Math.max(0, Math.floor((X - m - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((X1 + m - x0) / cx));
+            var j0 = Math.max(0, Math.floor((Z - m - z0) / cz)), j1 = Math.min(nz - 1, Math.ceil((Z1 + m - z0) / cz));
+            var W = i1 - i0 + 1, H = j1 - j0 + 1;
+            if (W < 1 || H < 1) return;
+            var d = new Float32Array(W * H).fill(9);
+            lobes.forEach(function (l) {
+                var r = l[2] + m;
+                for (j = Math.max(j0, Math.ceil((l[1] - r - z0) / cz)); j <= j1 && z0 + j * cz <= l[1] + r; j++) {
+                    for (i = Math.max(i0, Math.ceil((l[0] - r - x0) / cx)); i <= i1 && x0 + i * cx <= l[0] + r; i++) {
+                        var e = Math.hypot(x0 + i * cx - l[0], z0 + j * cz - l[1]) - l[2];
+                        n = (j - j0) * W + i - i0;
+                        if (e < d[n]) d[n] = e;
+                    }
+                }
+            });
+            for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
+                var e = d[(j - j0) * W + i - i0];
+                n = (j * nx + i) * 4;
+                if (e > m || rgba[n + 2] || rgba[n + 3] !== 255) continue;
+                var wide = MARGIN * (0.5 + smooth((x0 + i * cx) * 1.1, (z0 + j * cz) * 1.1));
+                rgba[n + 3] = 140;
+                rgba[n + 2] = Math.round(90 * Math.max(0, Math.min(1, 1 - e / wide)));
+            }
+        }
     };
 
     /* ── farmland ───────────────────────────────────────────────────────
@@ -577,7 +608,7 @@
         return [p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k];
     }
     S.update = function (t) {
-        fountains.forEach(function (m) { spray(m, t); });
+        fountains.forEach(function (m) { m.material.uniforms.time.value = t; });
         if (!train) return;
         if (train.t0 === null) train.t0 = t;
         var span = train.len + 2 * CAR + GAP, run = (t - train.t0 + EVERY - 12) % (EVERY + span / SPEED) - EVERY, turn = Math.floor((t - train.t0 + EVERY - 12) / (EVERY + span / SPEED)) % 2;
@@ -775,33 +806,78 @@
         });
     }
 
-    /* A pond's fountain: drops thrown in arcs from the middle, moved along
-       them on the clock. Opaque, like everything here. */
-    var DROPS = 260, JET = 0.62, FLING = 0.6;
-    function fountain(group, x, y, z) {
-        var g = new THREE.BufferGeometry(), m;
-        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DROPS * 9), 3));
+    /* A pond's fountain: drops thrown in arcs from the middle, each a soft
+       streak along its way, with mist in the plume and foam where they land.
+       The arcs are the vertex shader's, off the clock, in one draw call. */
+    var DROPS = 520, JET = 0.62, FLING = 0.6;
+    var SPRAY_VS = [
+        'attribute vec4 drop;',      // its phase, bearing, reach and height
+        'attribute vec3 corner;',    // across, along, and kind: 0 drop, 1 mist, 2 foam
+        'uniform float time;',
+        'varying vec3 vAt;',
+        'void main(){',
+        '  float k = fract(drop.x + time * 0.55);',
+        '  vec2 out2 = vec2(sin(drop.y), cos(drop.y));',
+        '  vec3 at = vec3(out2.x * drop.z * k, 4.0 * drop.w * k * (1.0 - k), out2.y * drop.z * k);',
+        '  vec3 way = vec3(out2.x * drop.z, 4.0 * drop.w * (1.0 - 2.0 * k), out2.y * drop.z);',
+        '  float a = smoothstep(0.0, 0.08, k) * (1.0 - 0.35 * k);',
+        '  vec3 pos;',
+        '  if (corner.z > 1.5) {',
+        '    pos = vec3(out2.x * drop.z + corner.x * (0.03 + 0.05 * k), 0.012, out2.y * drop.z + corner.y * (0.03 + 0.05 * k));',
+        '    a = (1.0 - k) * 0.55;',
+        '    pos = (modelViewMatrix * vec4(pos, 1.0)).xyz;',
+        '  } else {',
+        '    vec3 c = (modelViewMatrix * vec4(at, 1.0)).xyz, v = (modelViewMatrix * vec4(way, 0.0)).xyz;',
+        '    vec2 dir = normalize(v.xy + vec2(1e-4, 0.0));',
+        '    float mist = step(0.5, corner.z), fine = max(0.0045 + 0.004 * k, -c.z * 0.0011);',
+        '    float w = mix(fine, 0.05 + 0.09 * k, mist), l = mix(0.030 + 0.016 * length(v), 0.07 + 0.10 * k, mist);',
+        '    pos = c + vec3(dir * corner.y * l + vec2(-dir.y, dir.x) * corner.x * w, 0.0);',
+        '    a *= mix(0.62, 0.075, mist);',
+        '  }',
+        '  vAt = vec3(corner.xy, a);',
+        '  gl_Position = projectionMatrix * vec4(pos, 1.0);',
+        '}'
+    ].join('\n');
+    var SPRAY_FS = [
+        'uniform vec3 tint;',
+        'varying vec3 vAt;',
+        'void main(){',
+        '  float r = dot(vAt.xy, vAt.xy);',
+        '  if (r > 1.0) discard;',
+        '  gl_FragColor = vec4(tint, vAt.z * (1.0 - r));',
+        '}'
+    ].join('\n');
+    function fountain(group, x, y, z, theme) {
+        var n = DROPS * 4, pos = new Float32Array(n * 3), drop = new Float32Array(n * 4), cor = new Float32Array(n * 3), idx = [];
+        for (var i = 0; i < DROPS; i++) {
+            var kind = i % 13 === 0 ? 2 : i % 5 === 0 ? 1 : 0, inner = i % 3 === 0;
+            var b = kind === 2 ? hash(i, 7) * 6.283 : (i % 24) / 24 * 6.283 + (hash(i, 7) - 0.5) * 0.2;
+            var f = FLING * (inner ? 0.5 : 0.9 + 0.2 * hash(i, 11)), h = JET * (inner ? 1 : 0.78) * (0.92 + 0.12 * hash(i, 5));
+            for (var c = 0; c < 4; c++) {
+                drop.set([hash(i, 3), b, f, h], (i * 4 + c) * 4);
+                cor.set([c & 1 ? 1 : -1, c & 2 ? 1 : -1, kind], (i * 4 + c) * 3);
+            }
+            idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('drop', new THREE.BufferAttribute(drop, 4));
+        g.setAttribute('corner', new THREE.BufferAttribute(cor, 3));
+        g.setIndex(idx);
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), 1.2);
-        m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xe3ebee, side: THREE.DoubleSide }));
+        var sky = new THREE.Color(theme && theme.sky ? theme.sky[1] : 0xdfe8ec).convertSRGBToLinear().lerp(new THREE.Color(1, 1, 1), 0.55);
+        var m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+            uniforms: { time: { value: 0 }, tint: { value: new THREE.Vector3(sky.r, sky.g, sky.b) } },
+            vertexShader: SPRAY_VS, fragmentShader: SPRAY_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide
+        }));
         m.name = 'scenery-fountain';
+        m.renderOrder = 3;      // over the water it falls on
         m.position.set(x, y, z);
         var top = new THREE.Group();
         top.userData.moves = true;
         top.add(m);
         group.add(top);
         fountains.push(m);
-        spray(m, 0);
-    }
-    function spray(m, t) {
-        var a = m.geometry.attributes.position, p = a.array;
-        for (var i = 0; i < DROPS; i++) {
-            var k = (hash(i, 3) + t * 0.55) % 1, b = (i % 20) / 20 * 6.283 + hash(i, 7) * 0.12, f = FLING * (i % 3 ? 1 : 0.55), h = JET * (i % 3 ? 0.8 : 1);
-            var r = f * k, y = 4 * h * k * (1 - k), s = 0.006 + 0.012 * k, ux = Math.sin(b), uz = Math.cos(b), o = i * 9;
-            p[o] = ux * r - uz * s; p[o + 1] = y; p[o + 2] = uz * r + ux * s;
-            p[o + 3] = ux * r + uz * s; p[o + 4] = y; p[o + 5] = uz * r - ux * s;
-            p[o + 6] = ux * r; p[o + 7] = y + s * 3.6; p[o + 8] = uz * r;
-        }
-        a.needsUpdate = true;
     }
 
     /* A plank bridge from bank to bank: [x, z, x, z, width]. The planks lie
@@ -961,7 +1037,7 @@
         (sc.boards || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) boards(walls, q, hole); });
         (sc.fountains || []).forEach(function (q) {
             var w = lineDist(q[0], q[1]) < NEAR.rail ? P.waterAt(hole, q[0], q[1]) : null;
-            if (w) fountain(group, q[0], w.y, q[1]);
+            if (w) fountain(group, q[0], w.y, q[1], theme);
         });
         // A town goes without: the bushes are 8 calls and 60k triangles, its buildings 8 and 4k.
         if (!sc.blocks) undergrowth(stones, bushes, sc.trees || [], lineDist, y);

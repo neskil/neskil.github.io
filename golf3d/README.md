@@ -8836,12 +8836,24 @@ what the owner liked on the real ones, each sized for them and all decided by
 
 The trees needed nothing: both kinds of course already share the leaf cards.
 
+**Its edge on dark water** (`CRISP`: cut ponds, rivers, the made-up long holes).
+The owner first wanted it sharper, then found it "still quite too sharp". Not
+blur: the last 0.26 units of the mirror give way to mud and the line wanders a
+little, and on a real course the bank outside it is painted dark and wet for
+about two metres (`margin` in scenery.js, mark 140 in the fairway map's A), so
+it costs no draw call. Shores set with stones or sleepers keep a clean line.
+
+**A fountain** is one mesh whose arcs the vertex shader moves: soft streaks,
+mist in the plume and foam where they land. Opaque triangles read as paper.
+
 **Its pace** (2026-12-22, the owner: "the water here is moving way to quick").
 The shader's clock is `R.waterClock`, not the game's: each scale runs it at
 its own rate (`SIZES.water` in config.js: 0.7 on a lane, 0.4 on the long game,
 0.35 on a real course, where a unit is 5.5 m and the old rate sent a brook past
 at four metres a second), and wind hurries it only a little. Rain divides that
-rate back out, so its rings keep their own time. The rings off a splash are
+rate back out, so its rings keep their own time. A pond on a real course has a
+slower rate still (`pond`, 0.13): the same day, of Åda's first pond, "the
+movement of waves are too speedy here". The open lakes keep 0.35. The rings off a splash are
 `groundfx.ring`, spread over about five seconds and nearly evenly (`ease`).
 
 ### Light

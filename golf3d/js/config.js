@@ -2227,7 +2227,8 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.HOLE_R; },
             cupDepth: function () { return C.CUP_DEPTH; },
             playback: function () { return C.MINI_PLAYBACK; },
-            water: 0.7
+            water: 0.7,
+            pond: 0.7
         }),
         long: drawn('long', {
             ballR: function () { return C.BALL_R * C.LONG_BALL.BALL; },
@@ -2235,6 +2236,7 @@ G3.SIZES = (function (C) {
             cupDepth: function () { return C.CUP_DEPTH * C.LONG_BALL.CUP; },
             playback: function () { return C.LONG_PLAYBACK; },
             water: 0.4,
+            pond: 0.4,
             shoreStone: 0.3
         }),
         // Home Turf: life size, LONG_M metres to the unit.
@@ -2248,6 +2250,8 @@ G3.SIZES = (function (C) {
                are 5.5 times longer than on a lane and roll at 1/sqrt(5.5) of
                the pace; a burn at the old clock ran at four metres a second. */
             water: 0.35,
+            // A pond is sheltered and lies stiller than a lake.
+            pond: 0.13,
             fx: function () { return C.GROUND_FX.REAL || 1; },
             ballLook: 1.4,
             stop: function () { return C.REAL_STOP_SPEED; },
