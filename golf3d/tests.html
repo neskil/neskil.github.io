@@ -2541,6 +2541,8 @@
                             }
                         }
                         if (both && !a.inlay && !b.inlay && !clash &&
+                            // (the middle of two boxes can lie off both discs)
+                            P.padContains(a, x0 + ox / 2, z0 + oz / 2) && P.padContains(b, x0 + ox / 2, z0 + oz / 2) &&
                             !onFace(a, x0 + ox / 2, z0 + oz / 2) && !onFace(b, x0 + ox / 2, z0 + oz / 2) &&
                             Math.abs(P.padHeight(a, x0 + ox / 2, z0 + oz / 2) -
                                      P.padHeight(b, x0 + ox / 2, z0 + oz / 2)) < 0.35) {
@@ -3174,6 +3176,16 @@
                            them on) and so counted as curved, against the face
                            of the waterfall's rock (v1.375.0). */
                         if (!nb || nb.pad === p || nb.pad.stands) return;
+                        /* A mesa's own rim is a cliff too, and may hold a
+                           sculpted green (tourGreen's `host`). What its
+                           contours must do there is have died out: the rim
+                           stays at the height it was written at. */
+                        if (p.stands) {
+                            var lift = Math.abs(P.padHeight(p, px, pz) -
+                                (p.y + (p.sx || 0) * (px - p.x) + (p.sz || 0) * (pz - p.z)));
+                            if (lift > worstSeam) { worstSeam = lift; seamAt = entry.course.id + '/' + entry.hole.name + ' (rim)'; }
+                            return;
+                        }
                         // A painted edge may cross the cup. Measure the common grid
                         // at the seam itself, before the cup is cut into the surface.
                         if (p.field && p.field[0].grid && (nb.pad.kind === 'cup' ||

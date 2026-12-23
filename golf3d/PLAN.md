@@ -59,7 +59,6 @@ burn". The work, in this order:
    | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
    | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
    | Switchback, The Hollow (`emberwood:2,3`) | — | whatever the landings say; not a dell (Mill Pond has it) |
-   | Coral Keys (`keys`, all six) | no bunkers at all | dunes and side ridges; it is the flattest long course |
 
 5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of
    something looks off and add that to the todo"). Write each one here the
@@ -460,7 +459,6 @@ The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, whe
 ### Rollout checklist (hand-craft course by course)
 
 - [x] **Ashdown Park (`parkland`)** — all six (table above).
-- [ ] **Coral Keys (`keys`)** — H1–H6 (respect lagoon island rims).
 - [ ] **Alpenglow Pass (`alpine`)** — H1–H6 (combine cleanly with existing mountain tilts).
 - [ ] **Emberwood Vale (`emberwood`)** — H1–H6.
 - [ ] **Blossom Brook (`blossom`)** — H1–H6.
