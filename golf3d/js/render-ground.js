@@ -1317,6 +1317,19 @@
         }
     }
 
+    /* Bare country, as one material a hole. It used to be a new one per pad,
+       and pads are batched by material (flushPadBatch), so Sveg's surround was
+       twenty-nine draws of the same rock. `land` is the real land's tint. */
+    function bareGround(theme, land) {
+        var key = land ? 'land' : 'bare', S = R.surf;
+        if (!S.bareGround) S.bareGround = {};
+        if (!S.bareGround[key]) {
+            S.bareGround[key] = DW.groundMaterial(theme);
+            if (land) S.bareGround[key].color.copy(DW.LAND_TINT);
+        }
+        return S.bareGround[key];
+    }
+
     function addTerrain(group, pad, theme, cup, pads) {
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         var cy = P.padHeight(pad, cx, cz);
@@ -1397,7 +1410,7 @@
             skirtGeo = cached.skirtGeo;
             grassOn = cached.grassOn;
             estateCover = cached.estateCover;
-            if (bareOob) mat = DW.groundMaterial(theme);
+            if (bareOob) mat = bareGround(theme);
         } else {
             var res = terrainRes(pad);
             // Fine enough to cut a drain round: at a whole unit a cell Magna
@@ -1423,7 +1436,7 @@
                to look at, so it is drawn as the grass it is. */
             var padTile = (pad.kind === 'sand' && DW.grassStyle.tile && DW.grassStyle.tile.sand) || TX.SCALE[pad.kind] || TX.SCALE.green;
             DW.worldUv(geo, bareOob ? DW.SUR_TILE : padTile, cx, cz);
-            if (bareOob) mat = DW.groundMaterial(theme);
+            if (bareOob) mat = bareGround(theme);
             if (holes.length) DW.addVoidRims(group, pad);
             if (pad.hue) { DW.tintRainbow(geo, pad, cx, cy, cz, DW.RAINBOW_GLASS); mat = DW.rainbowGlass(); }
             rockGeo = pad.rock && !pad.r ? splitSteep(geo) : null;
@@ -1456,8 +1469,7 @@
         }
 
         if (wild) {
-            var landMat = DW.groundMaterial(theme);
-            if (R.country.horizon) landMat.color.copy(DW.LAND_TINT);
+            var landMat = bareGround(theme, R.country.horizon);
             if (R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
                 wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
                 // Few triangles, so in large pieces: a draw call saved is worth more.
@@ -1712,7 +1724,7 @@
         // Out of play is bare rock, as it is in addTerrain: a ledge under a
         // rim or the top of a butte nobody can reach wears no grass.
         if (bareOob) {
-            var bare = DW.groundMaterial(theme);
+            var bare = bareGround(theme);
             look = look.map(function (m) { return m === R.surf.side ? m : bare; });
         }
         var mesh = new THREE.Mesh(geo, look);

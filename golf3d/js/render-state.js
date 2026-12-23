@@ -114,6 +114,10 @@
             if (R.liveCoarse && rung.mp && R.cssW && R.cssH) {
                 cap = Math.min(cap, Math.max(1, Math.sqrt(rung.mp * 1e6 / (R.cssW * R.cssH))));
             }
+            /* A computer may go under 1. A monitor at 100% scaling is 1
+               already, so every rung drew the same pixels at the same cost and
+               a slow machine had nowhere to go. A live world has `k` for it. */
+            if (!R.liveCoarse && !R.live && rung.desk) cap = Math.min(cap, (window.devicePixelRatio || 1) * rung.desk);
         }
         return Math.min(window.devicePixelRatio || 1, cap);
     }

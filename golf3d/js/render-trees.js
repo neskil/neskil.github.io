@@ -1633,8 +1633,10 @@
         crownAt.add(mesh);
         /* A tree in a thicket (courses.forest `still`) is batched by standAll
            for draw-call efficiency and sways in the vertex shader (`cardLeafSway`,
-           `aSway`) so whole stands move gently with the wind at zero CPU cost. */
-        if (wall.still && R.standing) {
+           `aSway`) so whole stands move gently with the wind at zero CPU cost.
+           So is every crown of a made-up long hole: hung one by one, each was
+           a draw in the picture and one in the shadow map, ninety on Blossom 5. */
+        if ((wall.still || R.crownsTogether) && R.standing) {
             var stillMat = cardLeafSway(plainLeaf, (isCon || wall.fir || wall.pine) ? 0.028 : 0.042);
             var swayBase = B.base + h * 0.15;
             crownAt.children.slice().forEach(function (m) {

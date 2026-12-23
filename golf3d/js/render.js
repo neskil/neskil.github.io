@@ -2087,6 +2087,86 @@
         }
     }
 
+    /* …and then the lot of them together. A real course's props are dozens of
+       small things in a dozen flat colours (Sveg's houses, benches, tee signs),
+       still a draw each and another for the shadow map. So every still, plain
+       piece goes into one mesh a stretch of ground, its colour in its vertices.
+       `from` is the first of `g`'s children that is decor. Whatever turns,
+       wears a picture or has a shader of its own is left alone. */
+    var DECOR_CELL = 160;
+    var _stillMat = {};
+    function mergeDecor(g, from) {
+        var moving = new Set(), lots = {}, plain = THREE.Material.prototype.onBeforeCompile, i, key;
+        [R.rotors, R.bgFlags, R.bobbers, R.swings, R.canopies, R.posts, R.movers].forEach(function (list) {
+            (list || []).forEach(function (it) {
+                for (var k in it) if (it[k] && it[k].isObject3D) moving.add(it[k]);
+            });
+        });
+        g.updateMatrixWorld(true);
+        var near = new Map();
+        (R.cullChunks || []).forEach(function (c) { if (c.maxDist) near.set(c.mesh, c.maxDist); });
+        function walk(o, x, z, far) {
+            if (moving.has(o) || o.userData.moves || !o.visible) return;
+            o.children.slice().forEach(function (c) { walk(c, x, z, far); });
+            var m = o.material, geo = o.geometry;
+            if (!o.isMesh || o.isInstancedMesh || o.children.length || !geo || !m || m.type !== 'MeshLambertMaterial') return;
+            if (m.map || m.transparent || m.vertexColors || m.alphaTest || m.flatShading || o.customDepthMaterial || o.renderOrder ||
+                m.onBeforeCompile !== plain || m.emissive.getHex()) return;
+            if (!geo.attributes.position || !geo.attributes.normal || geo.attributes.color) return;
+            key = [m.side, o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0, far, Math.floor(x / DECOR_CELL), Math.floor(z / DECOR_CELL)].join();
+            (lots[key] || (lots[key] = { side: m.side, cs: o.castShadow, rs: o.receiveShadow, far: far, list: [] })).list.push(o);
+        }
+        for (i = from; i < g.children.length; i++) {
+            var top = g.children[i], at = top.matrixWorld.elements;
+            walk(top, at[12], at[14], near.get(top) || 0);
+        }
+        for (key in lots) {
+            var lot = lots[key];
+            if (lot.list.length < 2) continue;
+            var pos = [], nor = [], col = [], idx = [];
+            lot.list.forEach(function (o) {
+                var geo = o.geometry, p = geo.attributes.position, n = geo.attributes.normal, c = o.material.color;
+                var base = pos.length / 3, k, cnt = (geo.index || p).count, flip = o.matrixWorld.determinant() < 0;
+                _sn.getNormalMatrix(o.matrixWorld);
+                for (k = 0; k < p.count; k++) {
+                    _sv.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld);
+                    pos.push(_sv.x, _sv.y, _sv.z);
+                    _sv.fromBufferAttribute(n, k).applyMatrix3(_sn).normalize();
+                    nor.push(_sv.x, _sv.y, _sv.z);
+                    col.push(c.r, c.g, c.b);
+                }
+                for (k = 0; k < cnt; k++) {
+                    var j = flip ? k - k % 3 + 2 - k % 3 : k;
+                    idx.push((geo.index ? geo.index.getX(j) : j) + base);
+                }
+                o.parent.remove(o);
+            });
+            var out = new THREE.BufferGeometry();
+            out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+            out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+            out.setIndex(idx);
+            out.computeBoundingSphere();
+            var mesh = new THREE.Mesh(out, _stillMat[lot.side] ||
+                (_stillMat[lot.side] = new THREE.MeshLambertMaterial({ vertexColors: true, side: lot.side })));
+            mesh.name = 'still-props';
+            mesh.castShadow = lot.cs;
+            mesh.receiveShadow = lot.rs;
+            g.add(mesh);
+            var s = out.boundingSphere;
+            // As far off as its own props went, from the near side of it.
+            registerCull(mesh, s.center.x, s.center.y, s.center.z, s.radius, { shadow: lot.cs, maxDist: lot.far ? lot.far + s.radius : 0 });
+        }
+        // Groups with nothing left in them.
+        for (i = g.children.length - 1; i >= from; i--) {
+            var left = false, was = g.children[i];
+            was.traverse(function (o) { if (o.isMesh || o.isLine || o.isPoints || o.isSprite || o.isLight || moving.has(o)) left = true; });
+            if (left) continue;
+            g.remove(was);
+            R.cullChunks = R.cullChunks.filter(function (c) { return c.mesh !== was; });
+        }
+    }
+
     // Merge a list of BufferGeometry pieces translated by (ox, oy, oz) into one
     // indexed BufferGeometry (all pieces share the same material).
     function mergePlacedGeos(parts, shiftX, shiftY, shiftZ) {
@@ -2144,6 +2224,7 @@
             lot = batch[key];
             if (!lot.parts.length) continue;
             geo = mergePlacedGeos(lot.parts, 0, 0, 0);
+            if (!geo.index.count) continue;      // all of it lies under something else
             var bare = bareFirst(geo, lot.parts);
             mesh = new THREE.Mesh(geo, lot.mat);
             mesh.receiveShadow = true;
@@ -3733,7 +3814,7 @@
             color: 0xd9d4c2, shininess: 12, specular: 0x33342f
         });
         var geo = new THREE.CylinderGeometry(0.06, 0.08, 0.8, 6);
-        var gap = hole.estate ? 13 : 9, r, i, k;
+        var gap = hole.estate ? 13 : 9, r, i, k, stood = [];
         /* Nothing within this of the tee. A boundary can legitimately run
            behind a teeing ground and two of these holes have one that does,
            but the bag rides in front of the camera at a fixed offset and a
@@ -3780,13 +3861,19 @@
                     if (Math.hypot(x - hole.tee.x, z - hole.tee.z) < CLEAR_OF_TEE) continue;
                     var top = P.surfaceTop(hole, x, z);
                     if (!top) continue;
-                    var m = new THREE.Mesh(geo, mat);
-                    m.position.set(x, top.y + 0.35, z);
-                    m.castShadow = true;
-                    group.add(m);
+                    stood.push([x, top.y + 0.35, z]);
                 }
             }
         }
+        if (!stood.length) return;
+        // One draw for the lot. They are twenty-four triangles each and stand all
+        // round the hole, so none is culled: three.js would test only the first.
+        var stakes = new THREE.InstancedMesh(geo, mat, stood.length), at = new THREE.Matrix4();
+        stood.forEach(function (p, n) { stakes.setMatrixAt(n, at.makeTranslation(p[0], p[1], p[2])); });
+        stakes.name = 'stakes';
+        stakes.castShadow = true;
+        stakes.frustumCulled = false;
+        group.add(stakes);
     }
 
     /* ── a creek through the country (v1.310.0) ──────────────────────────
@@ -5828,6 +5915,8 @@
         // Rails, trunks and rocks that stand still are gathered as they are
         // built and left as one mesh a material (stand, standAll).
         R.standing = {};
+        // Every crown of a made-up long hole goes in with the thickets' (addTree).
+        R.crownsTogether = drawnLong(hole) && !R.fold.on;
         R.pinePool = [];
         R.stems = [];            // the trunks drawn as plain columns, for their feet (render-roots.js)
         R.trunkFeet = [];
@@ -6083,6 +6172,7 @@
         // address and said where the ball was while the ball said so itself
         // (the owner, v1.74.0).
         addStakes(g, hole, theme);
+        var decor0 = g.children.length;
         for (i = 0; i < (hole.decor || []).length; i++) {
             n0 = g.children.length;
             var decItem = hole.decor[i];
@@ -6109,6 +6199,7 @@
                 }
             }
         }
+        if (hole.estate && !R.fold.on) mergeDecor(g, decor0);
         DW.addDecorContactShade(g, hole);
         // The long game's dressing, and what lives on it (life.js).
         var lifeGroup = null;
@@ -6748,6 +6839,7 @@
             }
         }
         R.live = false;
+        fitRatio();
         R.eventFired = false;
         if (G3.backdrop && G3.backdrop.rewind) G3.backdrop.rewind();
         if (R.plate) R.plate.visible = false;
@@ -6837,6 +6929,25 @@
         R.liveMaxW = Math.round(s.maxW * (R.liveCoarse ? 0.85 : 1));
         if (G3.backdrop && G3.backdrop.setAutoBloom) G3.backdrop.setAutoBloom(s.bloom !== false);
         if (G3.postfx && G3.postfx.setSSAO) G3.postfx.setSSAO(s.ssao || 0);
+    }
+
+    // A live world has pixels of its own, so a computer's share of its ratio comes and goes with one.
+    function fitRatio() {
+        if (R.ready && Math.abs(R.renderer.getPixelRatio() - DW.dprFor()) > 0.001) resize();
+    }
+
+    /* A drop is judged by whether it helped, so it has to change something. Off
+       a live world that is the pixels, and on many screens two or three rungs
+       share the same ones: go on to the first that has fewer. */
+    function dropTo(n, live) {
+        var was = R.autoStep, now = DW.dprFor(), top = autoSteps().length - 1, to = Math.min(n, top), i;
+        if (live) return to;
+        for (i = to; i <= top; i++) {
+            R.autoStep = i;
+            if (DW.dprFor() < now * 0.95) { to = i; break; }
+        }
+        R.autoStep = was;
+        return to;
     }
 
     function setAutoStep(n) {
@@ -6959,7 +7070,7 @@
             gov.goodWins = 0;
             if (R.autoStep < top && now >= gov.dropHold) {
                 var from = R.autoStep;
-                setAutoStep(R.autoStep + (ms > panicMs ? 2 : 1));
+                setAutoStep(dropTo(from + (ms > panicMs ? 2 : 1), live));
                 gov.lastDrop = { from: from, ms: ms };
                 gov.badWins = 0;
             } else if (live && ms > 83 && R.autoStep >= top) {
@@ -7165,6 +7276,7 @@
         if (R.cupMask) R.cupMask.visible = live && R.veils && R.veils.length > 0;
         if (live === R.live) return;
         R.live = live;
+        fitRatio();
         if (live) govReset(3.5);
         if (live) {
             R.fogKeep = { near: R.fogNear, far: R.fogFar };
@@ -7546,6 +7658,7 @@
         shank.position.y = -0.22 - 1.5;
         head.material.side = THREE.DoubleSide;
         [head, rim, shank].forEach(function (m) { m.castShadow = true; g.add(m); });
+        mergeStaticGroup(g);
         g.visible = false;
         R.scene.add(g);
         return g;

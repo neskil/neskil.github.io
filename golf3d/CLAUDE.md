@@ -128,7 +128,7 @@ It does not render or cover every rule. Always include known edge cases.
 | One hole or course | Name the changed holes. Include neighbours on shared terrain. Use the targeted visual and design tools below. |
 | Style rules | Sample the affected styles. Mini includes Classic and Adventure. Real courses also use Long logic, so check both `long real` for shared Long changes. `worlds` covers authored portals. Check generated Endless or Forge content separately when affected. |
 | Shared bot, physics, course builders or uncertain scope | Sample affected styles and edge cases with `check-holes.mjs`. CI runs the full bot and physics suite. |
-| Renderer, shaders or visuals | Inspect the affected views. Leave the slow shader suite to CI. |
+| Renderer, shaders or visuals | Inspect the affected views. Leave the slow shader suite to CI. If the change adds or merges meshes, run `node golf3d/tools/perf-budget.mjs --device android` (and `ipad`), and `--save` when a new cost is meant. |
 | Page markup or CSS | Run `node tools/run-tests.mjs golf3d/ui-tests.html` and inspect the affected controls at phone width. |
 
 ### Full verification
