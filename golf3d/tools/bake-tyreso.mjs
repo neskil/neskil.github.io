@@ -147,12 +147,28 @@ const GAME_BUNKERS = TRACE.bunkerRings.map((b, i) => {
     const reach = f => r2(Math.max(...SHAPES.bunkers[i].map((r, k) => Math.abs(f(k / 72 * Math.PI * 2)) * r / 100)));
     return [b[0], ...toGame(...b[1]).map(r2), reach(Math.cos), reach(Math.sin)];
 });
-// --shapes: only these, into the ground file as it stands (no laser needed).
+const GAME_PONDS = WATER_PONDS.map(([N, E, rN, rE]) => {
+    const [x, z] = toGame(N, E);
+    return [r2(x), r2(z), r2(rN / LONG_M), r2(rE / LONG_M)];
+});
+// A pond that bends (the L round 18's green): a middle line of [N, E, radius
+// in metres], laid with a disc every 2 m. Beside it the round-crowned trees
+// that stand by themselves.
+const POND_LOBES = TRACE.pondLines.map(line => line.slice(1).flatMap((b, i) => {
+    const a = line[i], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2);
+    return Array.from({ length: n + (i === line.length - 2 ? 1 : 0) }, (_, k) => {
+        const [N, E, r] = a.map((v, c) => v + (b[c] - v) * k / n);
+        return [...toGame(N, E), r / LONG_M].map(r2);
+    });
+}));
+const ROUND_TREES = TRACE.roundTrees.map(([N, E]) => toGame(N, E).map(r2));
+// --shapes: only these and the ponds, into the ground file as it stands (no laser needed).
 if (args.includes('--shapes')) {
     const file = join(root, 'golf3d', 'js', 'tyreso-ground.js');
     const text = readFileSync(file, 'utf8');
     writeFileSync(file, text.replace(/var raw = (.*);\n/, (_, json) =>
-        `var raw = ${JSON.stringify({ ...JSON.parse(json), bunkers: GAME_BUNKERS, shapes: SHAPES })};\n`));
+        `var raw = ${JSON.stringify({ ...JSON.parse(json), bunkers: GAME_BUNKERS, shapes: SHAPES,
+            ponds: GAME_PONDS, pondLobes: POND_LOBES, rounds: ROUND_TREES })};\n`));
     console.log(`${SHAPES.greens.length} greens and ${SHAPES.bunkers.length} bunkers with their outline`);
     process.exit(0);
 }
@@ -215,10 +231,6 @@ const GAME_STREAMS = WATER_STREAMS.map(s => ({
     w: r2(s.w / LONG_M),
     pts: s.pts.map(([N, E]) => toGame(N, E).map(r2))
 }));
-const GAME_PONDS = WATER_PONDS.map(([N, E, rN, rE]) => {
-    const [x, z] = toGame(N, E);
-    return [r2(x), r2(z), r2(rN / LONG_M), r2(rE / LONG_M)];
-});
 const GAME_BRIDGES = FOOTBRIDGES.map(([N, E, yaw]) => {
     const [x, z] = toGame(N, E);
     return [r2(x), r2(z), yaw];
@@ -234,6 +246,7 @@ function nearWater(x, z, padU = 0) {
     for (const p of GAME_PONDS) {
         if (((x - p[0]) / (p[2] + padU)) ** 2 + ((z - p[1]) / (p[3] + padU)) ** 2 <= 1) return true;
     }
+    for (const l of POND_LOBES) if (l.some(d => Math.hypot(x - d[0], z - d[1]) <= d[2] + padU)) return true;
     for (const s of GAME_STREAMS) {
         const halfW = s.w * 0.5 + padU;
         for (let i = 1; i < s.pts.length; i++) {
@@ -678,6 +691,8 @@ if (!DRY) {
         shapes: SHAPES,
         streams: GAME_STREAMS,
         ponds: GAME_PONDS,
+        pondLobes: POND_LOBES,
+        rounds: ROUND_TREES,
         bridges: GAME_BRIDGES,
         pylons: GAME_PYLONS,
         fence: FENCE,

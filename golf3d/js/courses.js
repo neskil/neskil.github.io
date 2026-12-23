@@ -12327,6 +12327,10 @@
                 // shallow drainage channels. Preserve the surveyed shoreline.
                 lobes.push(mere(q[0], q[1], q[2], q[3], qi === 0 ? 0.75 : 0.85, 7283 + qi * 11));
             });
+            // …and the one that bends, laid as discs along its middle.
+            TG.pondLobes.forEach(function (q) {
+                lobes.push(q.map(function (l) { return [l[0], l[1], l[2], 0.24]; }));
+            });
         }
         var water = layLaserWater(ground, lobes, function (l) {
             return H.every(function (h) {
@@ -12434,7 +12438,12 @@
                     : t[3] === 0
                         ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
                         : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 };
+                if (TG.rounds.some(function (r) { return Math.hypot(r[0] - t[0], r[1] - t[1]) < 0.9; })) return;
                 trees.push(tree(t[0], t[1], opt));
+            });
+            // The round-crowned trees by 11 and 18, about 8 m across and tall.
+            TG.rounds.forEach(function (r) {
+                trees.push(tree(r[0], r[1], { oak: true, still: true, crown: 1.35, h: 1.45, t: 0.26 }));
             });
         }
         // Granite boulder outcrops left of Hole 5 and along northern rocky ridge.
