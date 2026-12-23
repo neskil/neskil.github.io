@@ -5,8 +5,10 @@
 //   node golf3d/tools/bake-sveg.mjs [--exag 2.5] [--talus 1.125] [--smooth 0.35] [--step 0.5]
 //                                   [--report] [--dry] [--viz path.png]
 //
-// Reads ONLY laser-forest/data/byvallen.bin (already power-line-free from
-// tools/bake-byvallen.mjs), so the bake is reproducible from the repo alone.
+// Reads laser-forest/data/byvallen.bin (already power-line-free from
+// tools/bake-byvallen.mjs) and golf3d/tools/traces/sveg-tees.json (the tees and
+// the 1 m ground round them), so the bake is reproducible from the repo alone.
+// The horizon (tools/bake-horizon.py) is carried over from the file it writes.
 // Writes golf3d/js/sveg-ground.js with:
 //   - G3.SVEG_GROUND: 0.5-unit height grid (base64 Uint16 -> Float32Array at load),
 //     heights at 2.5× true proportion, greens graded & tees levelled, slopes eased,
@@ -236,6 +238,30 @@ function fromSecondTee(along, left) {
 function secondLine(x, z) {
     return [LONG_M * ((x - tx2) * ux2 + (z - tz2) * uz2),
         LONG_M * ((x - tx2) * uz2 - (z - tz2) * ux2)];
+}
+
+/* The tees as they lie (v1.488.0). The survey's picks were off: 8's was in the
+   woods 14 m from the real one, 4's on the path 20 m in front of it, 6's among
+   the pines beside it. Read off the aerials, the 1 m height model and the
+   club's own tee photos. Everything above keeps the old picks, because the
+   mowing corridors and hole 2's sand and pines were fitted to them. */
+const TEES = JSON.parse(readFileSync(join(here, 'traces', 'sveg-tees.json'), 'utf8'));
+const PLINTHS = TEES.tees.map(t => {
+    const b = t.bearing * Math.PI / 180, dN = Math.cos(b), dE = Math.sin(b);
+    const [x, z] = toGame(t.at[0], t.at[1]);
+    return { t, x, z, w: t.w / LONG_M, l: t.l / LONG_M, ux: COS * dN - SIN * dE, uz: SIN * dN + COS * dE };
+});
+PLINTHS.forEach(p => {
+    if (!p.t.n) return;
+    const at = p.t.n === 2 ? TEES.mats[0] : p.t.play || p.t.at;
+    NEW_HOLES[p.t.n - 1].tee = toGame(at[0], at[1]).map(round2);
+});
+RED_MAT.splice(0, 2, ...toGame(TEES.mats[1][0], TEES.mats[1][1]).map(round2));
+// How far outside a tee's level top a place is, in units (less than nothing on it).
+function offPlinth(p, x, z) {
+    const dx = x - p.x, dz = z - p.z;
+    const a = Math.abs(dx * p.ux + dz * p.uz) - p.l, c = Math.abs(dz * p.ux - dx * p.uz) - p.w;
+    return Math.max(a, c) < 0 ? Math.max(a, c) : Math.hypot(Math.max(a, 0), Math.max(c, 0));
 }
 
 // ---- Load laser model (byvallen.bin) ---------------------------------------
@@ -707,6 +733,13 @@ for (const [along, left, radius] of [
     [61, 1.5, 6.5], [69, 2, 6.5], [77, 2, 6.5], [84, 2, 7], [92, 1, 8]
 ]) fairwayDiscs.push([...fromSecondTee(along, left), round2(radius / LONG_M)]);
 
+// No fairway on a tee's shoulders: a disc that reaches one is drawn in, or dropped.
+for (let i = fairwayDiscs.length - 1; i >= 0; i--) {
+    const d = fairwayDiscs[i], room = Math.min(...PLINTHS.map(p => offPlinth(p, d[0], d[1]))) - 0.35;
+    if (room >= d[2]) continue;
+    if (room < 0.9) fairwayDiscs.splice(i, 1); else d[2] = round2(room);
+}
+
 limits = fairwayLimits(fairwayDiscs, BOX, nx, nz, STEP, TALUS * STEP);
 for (let i = 0; i < limits.length; i++) if (limits[i] < TALUS * STEP) limits[i] = STEP * MOWN_GRADE;
 NEW_HOLES.forEach(g => {
@@ -727,27 +760,49 @@ for (let i = 0; i < limits.length; i++) {
 passes += ease(h, pin);
 finishGrades(h, nx, limits, pin, id => id > NEW_HOLES.length + 2);
 
-// Tee 2 is one 29 x 6.4 m bank. Build its shoulders from the graded
-// scan, after green 1 has constrained the walk up to the back mat.
-const red = flats[NEW_HOLES.length];
-// Green 1's pin pocket below holds the tee where the scan has it, so the
-// deck is not lifted above it: the forward mat then sits its surveyed metre up.
-const deckY = atGrid(h, tx2, tz2);
-const deckRise = EXAG / LONG_M; // surveyed one metre between the two mats
-for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-    const x = BOX.x0 + i * STEP, z = BOX.z0 + k * STEP, o = k * nx + i;
-    if (Math.hypot(x - tx2, z - tz2) > 6 || pin[o] > NEW_HOLES.length + 2) continue;
-    const [along, left] = secondLine(x, z);
-    const t = smoothstep((along - 4) / 8);
-    const edge = Math.max(-6.4 - along, along - 22.5, Math.abs(left + 2.5 * t) - 3.2);
-    if (edge >= 4.5) continue;
-    h[o] += (deckY + t * deckRise - h[o]) * (1 - smoothstep(edge / 4.5));
-    if (Math.hypot(x - red.cx, z - red.cz) < 0.91) {
-        h[o] = deckY + deckRise;
-        pin[o] = NEW_HOLES.length + 2;
-    }
-}
+/* The banks the tees stand on (v1.488.0; the owner on hole 2: "they are a bit
+   higher and aligned on the same ridge"). Half a metre to nearly two of level
+   built-up ground with sharp shoulders: narrower than this grid can hold, so
+   each tee gets a small grid of its own, holding what has to be added to this
+   one. Zero at its edges and on every green. */
 finishGrades(h, nx, limits, pin, id => id > NEW_HOLES.length + 2);
+const fineTees = PLINTHS.map(p => {
+    const t = p.t, g = t.ground, d = t.step || 0.25, reach = ((g.n - 1) / 2 - 1) / LONG_M / Math.SQRT2;
+    const x0 = Math.floor((p.x - reach) / STEP) * STEP, z0 = Math.floor((p.z - reach) / STEP) * STEP;
+    const n = Math.round(2 * Math.ceil(reach / STEP) * STEP / d) + 1, ease = (t.ease || 1.1) / LONG_M;
+    const scan = (x, z) => {
+        const [N, E] = toReal(x, z), c = Math.max(0, Math.min(g.n - 1.001, E - g.E)), r = Math.max(0, Math.min(g.n - 1.001, g.N - N));
+        const i = Math.floor(c), k = Math.floor(r), u = c - i, v = r - k, o = k * g.n + i, q = g.cm;
+        return g.base + ((q[o] * (1 - u) + q[o + 1] * u) * (1 - v) + (q[o + g.n] * (1 - u) + q[o + g.n + 1] * u) * v) / 100;
+    };
+    const want = new Float64Array(n * n), held = new Uint8Array(n * n);
+    for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
+        const x = x0 + i * d, z = z0 + k * d, off = offPlinth(p, x, z), w = 1 - smoothstep(off / ease);
+        const top = t.y + (t.slope || 0) * ((x - p.x) * p.ux + (z - p.z) * p.uz) * LONG_M;
+        want[k * n + i] = toGameY(scan(x, z) * (1 - w) + top * w);
+        held[k * n + i] = off <= 0 ? 1 : 0;
+    }
+    // The shoulders to the steepest the rough may be, the level top kept.
+    for (let pass = 0, moved = 1; pass < 400 && moved > 1e-3; pass++) {
+        moved = 0;
+        for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (const [di, dk] of [[1, 0], [0, 1]]) {
+            if (i + di >= n || k + dk >= n) continue;
+            const o = k * n + i, j = o + di + dk * n, diff = want[o] - want[j], over = Math.abs(diff) - TALUS * 0.7 * d;
+            if (over <= 1e-4 || (held[o] && held[j])) continue;
+            const m = Math.sign(diff) * over * 0.25;
+            if (held[o]) want[j] += 2 * m; else if (held[j]) want[o] -= 2 * m; else { want[o] -= m; want[j] += m; }
+            moved += Math.abs(m);
+        }
+    }
+    const out = new Int16Array(n * n);
+    for (let k = 1; k < n - 1; k++) for (let i = 1; i < n - 1; i++) {
+        const x = x0 + i * d, z = z0 + k * d;
+        let w = smoothstep(Math.min(i, k, n - 1 - i, n - 1 - k) * d / 0.9);
+        for (const hh of NEW_HOLES) w *= smoothstep((Math.hypot(x - hh.green[0], z - hh.green[1]) - Math.max(hh.green[2], hh.green[3]) + 0.35) / 0.45);
+        out[k * n + i] = Math.round((want[k * n + i] - atGrid(h, x, z)) * w * 1000);
+    }
+    return { x0, z0, d, nx: n, nz: n, exag: EXAG, q: 0.001, b64: Buffer.from(out.buffer).toString('base64') };
+});
 
 const detectedBunkers = [];
 for (let y = 0; y < bn; y++) for (let x = 0; x < bn; x++) {
@@ -909,7 +964,7 @@ for (const t of sortedTrees) {
         if (((t.x - gx) / (rx + 1.2)) ** 2 + ((t.z - gz) / (rz + 1.2)) ** 2 <= 1) { blocked = true; break; }
         if (Math.hypot(t.x - hh.tee[0], t.z - hh.tee[1]) < 1.9) { blocked = true; break; }
     }
-    if (blocked) continue;
+    if (blocked || PLINTHS.some(p => offPlinth(p, t.x, t.z) < 0.45)) continue;
     if (Math.hypot(t.x - RED_MAT[0], t.z - RED_MAT[1]) < 1.5) continue;
     // Clear of water (hole 9 ditch + any scan water).
     const [N, E] = toReal(t.x, t.z);
@@ -1154,10 +1209,15 @@ if (!DRY) {
         ctrl: NEW_HOLES.map(g => [g.tee[0], g.tee[1], g.green[0], g.green[1]]),
         hb64: hB64,
         canopy: { x0: BOX.x0, z0: BOX.z0, d: CSTEP, nx: cnx, nz: cnz, b64: cB64 },
+        // The tees: [hole (0 for one of the second nine's), x, z, half width, half length, bearing].
+        plinths: PLINTHS.map(p => [p.t.n, round2(p.x), round2(p.z), round2(p.w), round2(p.l), round2(Math.atan2(p.uz, p.ux))]),
+        fine: fineTees,
         fairways: fairwayDiscs,
         bunkers: bunkerList,
         trees: treeList
     };
+    const out = join(root, 'golf3d', 'js', 'sveg-ground.js');
+    const horizon = (readFileSync(out, 'utf8').match(/^    raw\.horizon = .*\n/m) || [''])[0];
     const text = `/* Svegs GK baked from Lantmäteriet's laser scan (Laserdata Nedladdning,
    skog © Lantmäteriet, processed, CC BY 4.0; laser-forest/data/byvallen.bin)
    in the course's true surveyed frame (no warp), heights ×${EXAG} true
@@ -1191,12 +1251,18 @@ if (!DRY) {
     function decodeU8(b64) { return b64Bytes(b64); }
     var raw = ${JSON.stringify(payload)};
     raw.h = decodeU16(raw.hb64, 0.01);
-    delete raw.hb64;
+${horizon}    delete raw.hb64;
     raw.canopy.v = decodeU8(raw.canopy.b64);
     delete raw.canopy.b64;
+    raw.fine.forEach(function (g) {
+        var b = b64Bytes(g.b64);
+        g.h = new Float32Array(b.length >> 1);
+        for (var i = 0; i < g.h.length; i++) g.h[i] = ((b[i * 2] | b[i * 2 + 1] << 8) << 16 >> 16) * g.q;
+        delete g.b64;
+    });
     G3.SVEG_GROUND = raw;
 })(window.G3);
 `;
-    writeFileSync(join(root, 'golf3d', 'js', 'sveg-ground.js'), text);
+    writeFileSync(out, text);
     console.log(`wrote golf3d/js/sveg-ground.js (${(text.length / 1024).toFixed(0)} KB)`);
 }

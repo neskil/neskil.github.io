@@ -224,34 +224,30 @@
                 M.post = new THREE.MeshLambertMaterial({ color: 0x9aa0a4 });
                 M.mesh = new THREE.LineBasicMaterial({ color: 0x243828, transparent: true, opacity: 0.42 });
             }
-            var timber = d.variant === 1, nw = d.w || 3, nh = timber ? 10 / G3.CONFIG.LONG_M : 1.5;
-            if (timber) {
-                if (!M.log) {
-                    M.log = new THREE.MeshLambertMaterial({ color: 0x754729, flatShading: true });
-                    M.endGrain = new THREE.MeshLambertMaterial({ color: 0xc79763 });
-                }
-                box(nw, 0.022, 0.022, M.roof, 0, nh + 0.04, 0);
-            }
-            m = new THREE.Mesh(new THREE.PlaneGeometry(nw, nh), M.net);
+            // Variant 1 is Sveg 2's: green net sagging between two bare steel
+            // posts, 2.6 m high.
+            var steel = d.variant === 1, nw = d.w || 3, nh = steel ? 2.5 / G3.CONFIG.LONG_M : 1.5, sag = steel ? 0.16 : 0;
+            var top = function (u) { return nh * (1 - sag * (1 - 4 * u * u)); };      // u from -0.5 to 0.5
+            var cloth = new THREE.PlaneGeometry(nw, nh, steel ? 10 : 1, 1), cp = cloth.attributes.position;
+            for (i = 0; i < cp.count; i++) cp.setY(i, cp.getY(i) > 0 ? top(cp.getX(i) / nw) : 0);
+            m = new THREE.Mesh(cloth, M.net);
             var cords = [];
             for (i = 1; i < 15; i++) {
-                var u = nw * (i / 15 - 0.5), v = nh * i / 15;
-                cords.push(u, 0, 0, u, nh, 0, -nw / 2, v, 0, nw / 2, v, 0);
+                var u = i / 15 - 0.5, f = i / 15;
+                cords.push(u * nw, 0, 0, u * nw, top(u), 0);
+                for (var q = 0; q < (steel ? 6 : 1); q++) {
+                    var u0 = steel ? q / 6 - 0.5 : -0.5, u1 = steel ? (q + 1) / 6 - 0.5 : 0.5;
+                    cords.push(u0 * nw, top(u0) * f, 0, u1 * nw, top(u1) * f, 0);
+                }
             }
             var weave = new THREE.BufferGeometry();
             weave.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3));
             dg.add(new THREE.LineSegments(weave, M.mesh));
-            m.position.set(0, nh / 2 + 0.05, 0);
+            m.position.y = 0.01;
             dg.add(m);
             for (i = -1; i <= 1; i += 2) {
-                m = new THREE.Mesh(new THREE.CylinderGeometry(timber ? 0.034 : 0.04, 0.05,
-                    nh + (timber ? 0.28 : 0.15), timber ? 9 : 6), timber ? M.log : M.post);
-                m.position.set(i * nw / 2, timber ? nh / 2 : (nh + 0.15) / 2, 0);
-                if (timber) {
-                    var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.008, 9), M.endGrain);
-                    cap.position.set(i * nw / 2, nh + 0.14, 0);
-                    dg.add(cap);
-                }
+                m = new THREE.Mesh(new THREE.CylinderGeometry(steel ? 0.0075 : 0.04, steel ? 0.0075 : 0.05, nh + 0.15, 7), M.post);
+                m.position.set(i * nw / 2, (nh + 0.15) / 2 - (steel ? 0.12 : 0), 0);
                 m.castShadow = true;
                 dg.add(m);
             }
@@ -453,6 +449,28 @@
                 m.position.set(0, 0.18, 0); dg.add(m);
                 m = new THREE.Mesh(new THREE.CylinderGeometry(0.0255, 0.0255, 0.10, 7), pv === 1 ? M.svegGreen : M.svegYellow);
                 m.position.set(0, 0.28, 0); dg.add(m);
+            } else if (pv >= 10) {
+                // The sign by a tee: its number in blue on white, the tee's
+                // colour across a corner. Hole 2's carries the second round's too.
+                var red = pv >= 20, hn = pv - (red ? 19 : 9), two = hn === 2, key = 'svegSign' + pv;
+                if (!M[key]) {
+                    var sc = document.createElement('canvas'), sg = sc.getContext('2d');
+                    sc.width = two ? 256 : 128; sc.height = 128;
+                    sg.fillStyle = '#f1f1ec'; sg.fillRect(0, 0, sc.width, 128);
+                    sg.textAlign = 'center'; sg.textBaseline = 'middle';
+                    (two ? [hn, hn + 9] : [hn]).forEach(function (v, k) {
+                        sg.fillStyle = red ? '#c8321f' : '#e6bb2c';
+                        sg.beginPath(); sg.moveTo(k * 128, 0); sg.lineTo(k * 128 + 40, 0); sg.lineTo(k * 128, 40); sg.fill();
+                        sg.fillStyle = '#153f9c'; sg.font = 'bold 88px sans-serif';
+                        sg.fillText(String(v), k * 128 + 68, 70);
+                    });
+                    M[key] = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(sc) });
+                }
+                var bw = two ? 0.12 : 0.07;
+                box(0.01, 0.15, 0.01, M.white, 0, 0.07, 0);
+                box(bw, 0.066, 0.005, M.white, 0, 0.165, 0.007);
+                m = new THREE.Mesh(new THREE.PlaneGeometry(bw, 0.066), M[key]);
+                m.position.set(0, 0.165, 0.0115); dg.add(m);
             } else {
                 // Keep the blue face proud of the white board's front only; a
                 // coplanar back face at z = 0.004 z-fought in diagonal stripes

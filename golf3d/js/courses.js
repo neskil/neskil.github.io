@@ -11477,25 +11477,25 @@
                 cup: { x: green[0] + dx, z: green[1] + dz }, rise: rise, blurb: blurb };
         }
         return {
-            red: { x: 60.05, z: 4.15 },
+            red: { x: 60.47, z: 3.65 },
             holes: [
                 hole(1, 4, 3, 0, [54.69, 0, 3.2, 3.4], 1, -1.1, 0.22,
                     'Climb the blind meadow crest. Drive right of the birches to open up the approach past the hollow and the two left bunkers.'),
-                hole(2, 3, 59.04, 1.39, [68.64, 18.7, 3.1, 3.2], 0.7, 0.9, 0.10,
+                hole(2, 3, 59.17, 1.05, [68.64, 18.7, 3.1, 3.2], 0.7, 0.9, 0.10,
                     'From the mat, thread the pines and carry the shoulder hiding the green. One trap short, two behind and out of bounds on the left.'),
-                hole(3, 5, 73.75, 17.26, [70.41, 108.66, 3.5, 3.9], -1.1, 0.9, 0.22,
+                hole(3, 5, 74.32, 17.3, [70.41, 108.66, 3.5, 3.9], -1.1, 0.9, 0.22,
                     'Down from the bluff into the hollow. Follow the S through the pines, then turn back left to a green flanked by two pairs of traps.'),
-                hole(4, 4, 62.15, 111.56, [69.43, 56.96, 3.6, 3.8], -1.1, -0.9, 0.32,
+                hole(4, 4, 59.76, 114.51, [69.43, 56.96, 3.6, 3.8], -1.1, -0.9, 0.32,
                     'Pick a side of the pines near 150 m. Carry the dip to a plateau that falls away to the right.'),
                 hole(5, 3, 58.59, 53.69, [58.21, 25.42, 3.2, 3.5], 0.8, -0.8, 0.21,
                     'A long iron through a window in the pines. The front-right bunker guards the flag. There is room to miss left.'),
-                hole(6, 5, 44.81, 20.71, [44.32, 96.57, 3.5, 4.1], 1.1, 1, 0.22,
+                hole(6, 5, 48.57, 19.7, [44.32, 96.57, 3.5, 4.1], 1.1, 1, 0.22,
                     'From the high tee down the long clearing. Follow the left bow and play between the right bunker short and the left one long.'),
-                hole(7, 4, 40.84, 78.24, [20.42, 18.36, 3.7, 3.5], -1.1, -0.8, 0.22,
+                hole(7, 4, 40.13, 77.36, [20.42, 18.36, 3.7, 3.5], -1.1, -0.8, 0.22,
                     'Keep right at the bend, then turn left through the gap beside the cabin. A dry ditch wraps round the back of the green.'),
-                hole(8, 4, 17.93, 32.08, [28.31, 82.92, 3.4, 3.8], -1.1, 1, 0.23,
+                hole(8, 4, 20.54, 31.97, [28.31, 82.92, 3.4, 3.8], -1.1, 1, 0.23,
                     'Thread the tee shot through the narrow opening. The fairway swings left past three traps on the left and a fourth behind the green on the right.'),
-                hole(9, 4, 16.14, 77.14, [1.39, 16.83, 3.8, 3.6], -0.9, -0.8, 0.22,
+                hole(9, 4, 15.66, 77.33, [1.39, 16.83, 3.8, 3.6], -0.9, -0.8, 0.22,
                     'Back to the red clubhouse. Pass the two left fairway traps, then keep the approach clear of the water and birches short right.')
             ],
             decor: [
@@ -11530,16 +11530,7 @@
                 decor('svegpost', 63.37, 80.19, { variant: 2 }),
                 decor('svegpost', 50.02, 66.19, { variant: 2 }),
                 decor('svegpost', 30.69, 51.21, { variant: 2 }),
-                decor('svegpost', 4.79, 47.4, { variant: 2 }),
-                decor('svegpost', 3.96, 1.23, { yaw: 1.76, variant: 3 }),
-                decor('svegpost', 58.65, 2.54, { yaw: 0.36, variant: 3 }),
-                decor('svegpost', 72.74, 17.98, { yaw: 0.16, variant: 3 }),
-                decor('svegpost', 61.07, 110.54, { yaw: 3.08, variant: 3 }),
-                decor('svegpost', 60.1, 52.79, { yaw: 3.07, variant: 3 }),
-                decor('svegpost', 43.33, 21.63, { yaw: -0.05, variant: 3 }),
-                decor('svegpost', 42.15, 76.54, { yaw: -3.1, variant: 3 }),
-                decor('svegpost', 16.25, 33.12, { yaw: -0.02, variant: 3 }),
-                decor('svegpost', 17.62, 75.81, { yaw: -2.92, variant: 3 })
+                decor('svegpost', 4.79, 47.4, { variant: 2 })
             // The power line, behind Green 2, past Tees 3 and 5 and on down the
             // cleared strip: poles and wire heights off the laser scan
             // (REAL-COURSES.md → "Power lines").
@@ -11966,6 +11957,14 @@
         return rows;
     }
 
+    // The course's ground under a pad, and the fine banks its tees stand on
+    // (bake-sveg.mjs → `fine`) wherever one reaches it.
+    function svegField(SG, p) {
+        return [{ grid: SG }].concat((SG.fine || []).map(G3.reliefGrid).filter(function (g) {
+            return g.x0 < p.x + p.w && g.x0 + (g.nx - 1) * g.d > p.x && g.z0 < p.z + p.d && g.z0 + (g.nz - 1) * g.d > p.z;
+        }).map(function (g) { return { grid: g, fine: true }; }));
+    }
+
     function svegGround() {
         if (svegMemo) return svegMemo;
         var S = SVEG, H = S.holes, SG = G3.reliefGrid(G3.SVEG_GROUND);
@@ -11997,7 +11996,7 @@
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > -10 && tx < 100 && tz + dh > -20 && tz < 122;
                 p.res = !inPlay ? 2.0 : nearPlay(tx, tz, dw, dh) ? 0.5 : 1.0;
-                if (SG) p.field = [{ grid: SG }];
+                if (SG) p.field = svegField(SG, p);
                 ground.push(p);
             }
         }
@@ -12020,6 +12019,19 @@
             });
         }
 
+        // The top of hole 2's bank is mown from end to end.
+        if (SG) {
+            // In short pieces: one long outline drawn from its middle leaves slivers at its ends.
+            var ridge2 = SG.plinths[1];
+            for (var m2 = -2; m2 <= 2; m2++) {
+                var off = m2 * (ridge2[4] - 0.45) / 2;
+                var mown = teeCut(inlay(ground, ridge2[1] + off * Math.cos(ridge2[5]), ridge2[2] + off * Math.sin(ridge2[5]), 1, fwy), ridge2[3] + 0.04, 0.5, ridge2[5]);
+                mown.res = 0.16;
+                mown.fairwayPaint = true;
+                fwyInlays.push(mown);
+            }
+        }
+
         var keeps = [], inlays = fwyInlays.slice();
         var turfHost = ground.concat(fwyInlays);
         H.forEach(function (h) {
@@ -12032,22 +12044,23 @@
             gp.grown = true;
             inlays.push(gp);
         });
-        // A teeing ground about nine metres across, on the bake's ten-metre
-        // level (bake-sveg.mjs, TEE_FLAT): 1.16 was a 13 m disc on a 21 m
-        // plateau (the owner, v1.423.0: "tee box too big").
-        H.forEach(function (h, i) {
-            var tp = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 0.86 : 0.85, fwy);
-            if (i === 1) tp.mat = true;
-            else teeFrom(tp, 0.98, h.tee, h.green).teeGrass = true;
+        // The tees, each a mown rectangle on its own level bank, and two more
+        // that the second nine plays from (tools/traces/sveg-tees.json).
+        (SG ? SG.plinths : []).forEach(function (t) {
+            if (t[0] === 2) return;
+            var tp = teeCut(inlay(ground, t[1], t[2], 1, fwy), t[3], t[4], t[5]);
+            tp.teeGrass = true;
+            tp.layer = 1;
+            tp.res = 0.25;
+            inlays.push(tp);
+        });
+        // On hole 2 the bank is grass and the tees are two timber decks on it.
+        [H[1].tee, S.red].forEach(function (q) {
+            var tp = teeCut(inlay(ground, q.x, q.z, 1, fwy), 0.3, 0.42, 1.11);
+            tp.mat = true;
             tp.layer = 1;
             inlays.push(tp);
         });
-
-        // The red mat sits 16 m forward and 2.5 m right of yellow on hole 2.
-        var forward = inlay(ground, S.red.x, S.red.z, 0.75, fwy);
-        forward.mat = true;
-        forward.layer = 1;
-        inlays.push(forward);
 
         // Bunkers traced from dark open sand ovals in the laser ground strength.
         (SG && SG.bunkers ? SG.bunkers : []).forEach(function (b) {
@@ -12055,18 +12068,16 @@
         });
         sinkLaserSand(ground, inlays);
         var all = ground.concat(inlays);
-        // Refine host ground pads locally around tee boxes.
-        var teePts = H.map(function (h, hi) { return { x: h.tee.x, z: h.tee.z, r: 2.3, res: (hi === 1 || hi === 5) ? 0.30 : 0.44 }; });
-        teePts.push({ x: S.red.x, z: S.red.z, r: 1.5, res: 0.30 });
+        if (SG) all.forEach(function (p) { if (p.field) p.field = svegField(SG, p); });
+        // Draw each tee's bank at the spacing it was baked at.
+        var banks = (SG ? SG.plinths : []).map(function (t, i) {
+            var c = Math.abs(Math.cos(t[5])), s = Math.abs(Math.sin(t[5])), m = 0.5;
+            var hx = t[4] * c + t[3] * s + m, hz = t[4] * s + t[3] * c + m;
+            return { x0: t[1] - hx, x1: t[1] + hx, z0: t[2] - hz, z1: t[2] + hz, res: Math.max(SG.fine[i].d, 0.16) };
+        });
         ground.forEach(function (p) {
-            teePts.forEach(function (q) {
-                if (q.x + q.r > p.x && q.x - q.r < p.x + p.w &&
-                    q.z + q.r > p.z && q.z - q.r < p.z + p.d) {
-                    (p.refine || (p.refine = [])).push({
-                        x0: q.x - q.r, x1: q.x + q.r,
-                        z0: q.z - q.r, z1: q.z + q.r, res: q.res
-                    });
-                }
+            banks.forEach(function (q) {
+                if (q.x1 > p.x && q.x0 < p.x + p.w && q.z1 > p.z && q.z0 < p.z + p.d) (p.refine || (p.refine = [])).push(Object.assign({}, q));
             });
         });
 
@@ -12101,11 +12112,15 @@
         h.landExag = G.exag;
     }
 
+    // Half the gap between a tee's bears: just inside the bank, and on hole 2
+    // just outside the deck's rails.
+    function svegSpan(i) { return i === 1 ? 0.37 : G3.SVEG_GROUND ? Math.min(0.5, G3.SVEG_GROUND.plinths[i][3] - 0.06) : 0.5; }
+
     function svegHole(i) {
         var G = svegGround(), S = SVEG, s = S.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, real: true, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: 0.55, overdrawGain: 0.2, noCreek: true },
+            calm: true, estate: { keeps: G.keeps, real: true, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: svegSpan(i), overdrawGain: 0.2, noCreek: true },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees, padRows: G.padRows,
             fence: G.fence,
@@ -12125,17 +12140,28 @@
         var aim = Math.atan2(mat.cup.x - tee.x, mat.cup.z - tee.z);
         h.dressing.push({ kind: 'teemat', x: tee.x, z: tee.z, yaw: aim },
                         { kind: 'teemat', x: S.red.x, z: S.red.z, yaw: aim, variant: 1 });
-        // Short net along the private property to the player's left.
-        h.decor.push(net(tee.x + 1.95 * Math.cos(aim) + 0.9 * Math.sin(aim),
-                         tee.z - 1.95 * Math.sin(aim) + 0.9 * Math.cos(aim),
-                         { yaw: aim - Math.PI / 2, variant: 1, w: 7.5 / G3.CONFIG.LONG_M }),
-                     decor('footbridge', 14.07, 18.51, { yaw: -0.17 }),
+        // A short net on the left of each deck, at the foot of the bank: the
+        // club's photos and all three aerials show both.
+        [tee, S.red].forEach(function (q) {
+            h.decor.push(net(q.x + 0.56 * Math.cos(aim) + 0.95 * Math.sin(aim),
+                             q.z - 0.56 * Math.sin(aim) + 0.95 * Math.cos(aim),
+                             { yaw: aim - Math.PI / 2, variant: 1, w: 4 / G3.CONFIG.LONG_M }));
+        });
+        // The numbered sign on the right of every tee.
+        S.holes.forEach(function (q, j) {
+            var t = targets[j] || q.cup, a = Math.atan2(t.x - q.tee.x, t.z - q.tee.z), o = svegSpan(j) + (j === 1 ? 0.12 : 0.2);
+            h.decor.push(decor('svegpost', q.tee.x - o * Math.cos(a) + 0.3 * Math.sin(a), q.tee.z + o * Math.sin(a) + 0.3 * Math.cos(a),
+                { yaw: a + Math.PI, variant: 10 + j }));
+        });
+        h.decor.push(decor('svegpost', S.red.x - 0.49 * Math.cos(aim) + 0.3 * Math.sin(aim), S.red.z + 0.49 * Math.sin(aim) + 0.3 * Math.cos(aim),
+            { yaw: aim + Math.PI, variant: 21 }));
+        h.decor.push(decor('footbridge', 14.07, 18.51, { yaw: -0.17 }),
                      decor('footbridge', 9.32, 22.69, { yaw: 1.42 }));
         // The other holes' bear tee markers, so every tee on the estate reads as a tee.
         h.dressing = (h.dressing || []).concat([].concat.apply([], S.holes.map(function (q, j) {
             if (j === i) return [];
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
-            var ux = dx / n, uz = dz / n, span = h.estate.teeSpan;
+            var ux = dx / n, uz = dz / n, span = svegSpan(j);
             var target = targets[j] || q.cup;
             return [-1, 1].map(function (k) {
                 return { kind: 'teemarker', x: q.tee.x + (uz * k + ux / 3) * span,

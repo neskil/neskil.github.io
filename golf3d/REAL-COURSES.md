@@ -73,7 +73,7 @@ views at the same zoom. Record heights separately from plan distances.
   `tallhed` dressing (`life.js`) scatters bilberry scrub, pale reindeer lichen,
   purple heather, mossy granite boulders and cut stumps on the rough under pines.
   `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
-  (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with a short net protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
+  (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with two short nets protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
   yellow-and-black checkered pin flag.
 - Farmland or a road behind: end the fence there (out of bounds), and dress it
   with a `hedge`.
@@ -120,9 +120,14 @@ views at the same zoom. Record heights separately from plan distances.
   every overlapping surface. The slope dots and ball use the same
   gradient. Other imported clubs use this radius for the top of the
   sculpted crown. At five metres the player may need to aim uphill.
-- **Tees**: `bake-sveg.mjs` levels a teeing ground `TEE_FLAT` (1.0, 11 m
-  across), and the tee inlay (0.85) and `teeSpan` (0.55, markers 6 m apart)
-  are sized to it. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
+- **Tees**: a real tee is usually a raised, level bank, and a 2.75 m grid
+  cannot hold one 3 m wide. Look at the 1 m height model round every tee
+  before placing it. `tools/trace-kit/tee-banks.py` cuts a patch of the model
+  round each into `tools/traces/sveg-tees.json`, and `bake-sveg.mjs` lays them
+  over the course grid as fine grids (`fine`, with `plinths` giving each level
+  top). The mown top and `svegSpan` are sized to the plinth. Tee coordinates
+  in `courses.js` are typed by hand, the red deck's `red` too: copy them from
+  the bake, or the deck stands beside its own bank. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
   worn patches: the owner disliked the pale checkerboard it had before, so do
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
@@ -860,9 +865,15 @@ Treat the individual tree species, props, bunkers and stream edges as estimates.
 - The stock Bogey drive on 1 at 0.06 radians right carries about 159 m
   and finishes around 193 m on the regular ground. Compare a recorded
   finish with total distance. Keep the horizontal scale fixed.
-- The only net stands left of tee 2, about 7.5 m wide on two timber posts.
-  Both mats share a 29 m bank. The red one sits 16 m forward and a surveyed
-  metre higher. The hand-built pairs of pines at 54 and 70 m frame 12–14 m
+- Hole 2's two decks stand in line on one straight raised bank, 16 m apart
+  and 0.25 m different in height by the height model (the owner, 2026-12-23:
+  "a bit higher and aligned on the same ridge"; it had a metre between them and
+  the red one 2.5 m to the right). Two short green nets on steel posts stand
+  left of it, one by each deck, in the club's photos and three aerials. The
+  bears are about half a metre tall. All nine tees are banks 0.5–1.7 m high.
+  Sources: Lantmäteriet's 1 m height model, its aerials from 2016, 2020 and
+  2023, and the pictures in the club's banguide (looked at, never copied).
+  The hand-built pairs of pines at 54 and 70 m frame 12–14 m
   openings. The baker adds estimated neighbours to the thinned scan and
   removes the false mowing on the right meadow. Keep the 41° lens.
   The short bunker sits 87 m out, 3.2 m left of the line. The two rear
