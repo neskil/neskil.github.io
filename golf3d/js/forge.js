@@ -273,6 +273,17 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'redstone:0': ['1.509.0', '2026-12-23T18:54Z', 'A dry wash runs across the green on the slant, with the pin behind it.'],
+        'redstone:1': ['1.509.0', '2026-12-23T18:54Z', 'The green on the point is shaped like a turtle shell: a miss runs towards the drop.'],
+        'redstone:2': ['1.509.0', '2026-12-23T18:54Z', 'Two knobs on the green, with the pin in the gap between them.'],
+        'redstone:3': ['1.509.0', '2026-12-23T18:54Z', 'The pin is down in a bowl at the front of a bigger green.'],
+        'redstone:4': ['1.509.0', '2026-12-23T18:54Z', 'A ridge up the middle of the green, with the pin on the left of it.'],
+        'redstone:5': ['1.509.0', '2026-12-23T18:54Z', 'The pin is on a small top tier at the back right, with a hollow at the front left.'],
+        'dunmore:0': ['1.508.0', '2026-12-23T18:51Z', 'A bigger green in two tiers, with the pin on the top one.'],
+        'dunmore:1': ['1.508.0', '2026-12-23T18:51Z', 'A bigger kidney-shaped green with a pot bunker in its bay, the pin behind the sand, and a burn that bends.'],
+        'dunmore:2': ['1.508.0', '2026-12-23T18:51Z', 'A wider green banked towards the tarn, with the pin on the water side.'],
+        'dunmore:4': ['1.508.0', '2026-12-23T18:51Z', 'The burn slants across where a big second shot comes down, so you lay up or go for it. The green is a turtle shell.'],
+        'dunmore:5': ['1.508.0', '2026-12-23T18:51Z', 'A bigger green with a ridge up the middle and the pin on the left of it: the long carry over the gorge opens it.'],
         'whinstone:0': ['1.507.0', '2026-12-23T18:44Z', 'A false front on a bigger green: short of the plateau runs back down.'],
         'whinstone:1': ['1.507.0', '2026-12-23T18:44Z', 'The stream now slants across the landing, short to carry on the left and long on the right, and a ridge splits the green in two.'],
         'whinstone:2': ['1.507.0', '2026-12-23T18:44Z', 'A bigger long green with a dip across its waist and the pin on the far half.'],
@@ -320,7 +331,6 @@
         'hakone:2': ['1.472.5', '2026-12-22T15:58Z', 'The bunker on the larger mesa now sits clear of the green.'],
         'hakone:4': ['1.375.0', '2026-12-08T17:29Z', 'A brook where the drive ran out, a longer hole and a bigger, tiered green.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
-        'dunmore:4': ['1.472.0', '2026-12-22T15:24Z', 'The green no longer swallows the ball: shorter grass on every long green.'],
         'emberwood:1': ['1.395.0', '2026-12-10T12:18Z', 'A hogback down the landing and a bank round the green.'],
         'alpine:3': ['1.394.0', '2026-12-10T11:50Z', 'The green is up on a table of ground, with a false face.'],
         'quarry:0': ['1.392.0', '2026-12-09T03:22Z', 'Starts with the mallet.'],

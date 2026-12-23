@@ -166,6 +166,8 @@
        you walk in halfway through. It is there so the picker can drop you on
        the hole you came back for. */
     var pendingQuest = null;
+    // The round an update carried over the reload (takeKept), for the newRound that deals it again.
+    var pendingKept = null;
     /* A real course whose ground is not here yet (courses.js → loadClub): what
        is on screen stays until it is, then the round starts. A round asked for
        meanwhile wins, and whoever is walking (autoplay, the demo) stands still:
@@ -213,14 +215,20 @@
             quest: pendingQuest
         };
         pendingQuest = null;
+        var kept = pendingKept;
+        pendingKept = null;
         tutorWake();
         // A card each (pass and play, below) — one, on the range and under
         // the demo, whatever the chip says.
         var n = course.isRange || demo ? 1 : playerCount;
-        state.players = C.PLAYERS.slice(0, n).map(function (p) {
-            return { name: p.name, ball: p.ball, css: p.css, scores: [] };
+        state.players = C.PLAYERS.slice(0, n).map(function (p, i) {
+            return { name: p.name, ball: p.ball, css: p.css, scores: kept && kept.scores[i] ? kept.scores[i] : [] };
         });
-        setTurn(0);
+        if (kept) {
+            state.quest = kept.quest;
+            state.devSwing = kept.devSwing;
+        }
+        setTurn(kept && kept.turn < n ? kept.turn : 0);
         stopSim(null);
         closeMenu();
         closeCard();
@@ -8467,6 +8475,75 @@
         }, 5200);
     }
 
+    /* ── a newer version ────────────────────────────────────────────────────
+
+       update.js finds one; this offers it. On the course it is a small plate
+       for UPDATE_SHOWS seconds while the ball waits, and never while it rolls
+       or a swing is in hand: once when the news arrives and again on each new
+       hole. In the menu it is a row that stays. Pressing it keeps the card:
+       the round is dealt again from the hole it was on, that hole from its
+       tee. A round whose holes are not the same next time (a showcase, a
+       challenge, an endless walk) cannot be, so on those the plate waits for
+       the menu unless nothing has been played yet. */
+    var UPDATE_SHOWS = 12;
+    var updateLeft = 0, updateHole = '', updateLater = false;
+    function keepable() {
+        var c = state && state.course;
+        return !!(c && state.world && !demo && state.phase !== 'finished' &&
+            !c.isShowcase && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
+            G3.courseById(c.id) === c && (!c.isPortals || c.single));
+    }
+    function roundToKeep() {
+        if (!keepable()) return null;
+        return {
+            course: state.course.id, hole: state.holeIndex, turn: state.turn,
+            scores: state.players.map(function (p) { return p.scores; }),
+            quest: state.quest, devSwing: !!state.devSwing, auto: autoUsed
+        };
+    }
+    function takeUpdate() { if (G3.update.found) G3.update.go(roundToKeep()); }
+    // Every second once there is something to offer.
+    function syncUpdate() {
+        var on = !!(G3.update && G3.update.found);
+        $('menu-update').hidden = !on;
+        if (!on) return;
+        $('menu-update-text').textContent = 'A new version is out (v' + G3.update.found + ')';
+        var waiting = state && state.world && state.phase === 'aim' && !demo && !auto && !state.drag &&
+            !(state.aim && state.aim.power > 0) && !R.flying() && !shown('menu') && (keepable() || !anyPlayed());
+        var hole = state && state.course ? state.course.id + ':' + state.holeIndex : '';
+        if (waiting && hole !== updateHole) { updateHole = hole; updateLeft = UPDATE_SHOWS; }
+        var show = !!waiting && !updateLater && updateLeft > 0;
+        if (show) updateLeft--;
+        $('update-note').classList.toggle('show', show);
+    }
+    function startUpdateWatch() {
+        if (!G3.update) return;
+        $('update-go').addEventListener('click', takeUpdate);
+        $('menu-update').addEventListener('click', takeUpdate);
+        $('update-later').addEventListener('click', function () { updateLater = true; syncUpdate(); });
+        // A swing begun takes the plate away at once, not at the next second.
+        window.addEventListener('pointerdown', function (e) {
+            if (!$('update-note').contains(e.target)) $('update-note').classList.remove('show');
+        }, true);
+        var ticking = 0;
+        G3.update.watch(function () {
+            syncUpdate();
+            if (!ticking) ticking = setInterval(syncUpdate, 1000);
+        });
+    }
+    // The boot after an update: the course and hole to open on, and the card for newRound to deal.
+    function takeKept(q) {
+        var k = G3.update && G3.update.take(), r = k && k.round, c = r && G3.courseById(r.course);
+        if (!k) return null;
+        if (c && c.id === r.course && Array.isArray(r.scores) && r.hole < G3.holeCount(c)) {
+            q.course = r.course;
+            q.hole = r.hole + 1;
+            pendingKept = r;
+            if (r.auto) autoUsed = true;
+        }
+        return k;
+    }
+
     /* Only ever opened by asking — the ? chip, H, or the link under the
        course. It used to open by itself on a first visit, between Start and
        the course list, and that was a wall of text standing in the doorway
@@ -14809,6 +14886,8 @@
         if (q.demo === '0' || q.demo === '1') demoOverride = q.demo === '1';
         // &live=0|1: the live world behind a tour hole, off or on for the session.
         if (q.live === '0' || q.live === '1') R.state.liveOverride = q.live === '1';
+        // Back from an update: the round it carried wins over the address.
+        var updated = takeKept(q);
         /* ?course=random draws one the same way the picker's button does,
            under whatever mode is remembered. The rest of the query string
            still means what it did: ?hole= counts from 1 into whatever course
@@ -14866,6 +14945,10 @@
             maybeFly();
         }
         if (q.shop === '1') openShop(q.ball);
+        if (updated && updated.from !== G3.VERSION) {
+            toast('Updated to v' + G3.VERSION + (updated.round && updated.round.scores.some(function (s) { return s.length; }) ? '. Your card is kept.' : '.'), 'good', 5000);
+        }
+        startUpdateWatch();
 
         // One measurement before the first frame, so the bag stands in the
         // right corner of the round rather than the frame after it.

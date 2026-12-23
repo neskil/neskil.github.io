@@ -11,6 +11,9 @@
    nothing snaps — the path simply ends at the seat, with the ease taking its
    speed to nothing as it gets there.
 
+   A real course is the exception: it is filmed forwards, tee to flag, and the
+   wipe takes the picture back to the tee (`film`).
+
    Pure, the way physics.js and swing.js are pure: numbers in, numbers out, no
    three.js and no DOM. It reads the ground through `physics.surfaceTop` and
    nothing else, which is what lets a whole path be planned — and tested —
@@ -139,6 +142,200 @@
         var lo = 0, hi = 1, m, i;
         for (i = 0; i < 40; i++) { m = (lo + hi) / 2; if (ease(m) * dur < tt) lo = m; else hi = m; }
         return hi * dur;
+    }
+
+    /* ── a real course is filmed ────────────────────────────────────────
+
+       On a real course the orbit was a map: thirty units up, half the
+       property in the picture and no telling which of the fairways was
+       yours (the owner, 2026-12-23: "the flyover for real courses could also
+       be better"). So a real hole is flown the way its club would film it
+       with a drone: from low behind the tee, up over the first of the
+       fairway, along the line of play — round the bend where the hole has
+       one (`hole.aim`) — and down to the flag, coming a little way round the
+       green as it slows. The cut is there, and the wipe brings the tee back.
+
+       It is a list of poses a step of time apart rather than a few keys, so
+       that what it has to clear can be read off the ground it really
+       crosses. Two rules make it smooth and safe at once: a height is first
+       widened (the highest anything near this moment asks for) and then
+       averaged over no more than it was widened by, so the average can never
+       come out under what was asked; and everything else is averaged over
+       the same moments, so nothing turns or climbs suddenly. */
+    function film(hole, ball, seat, M, calm) {
+        calm = calm || 1;
+        var cup = hole.cup, aim = hole.aim, pts = [ball], legs = [], L = 0, i, j, k;
+        var d = Math.hypot(cup.x - ball.x, cup.z - ball.z);
+        if (d < 4) return null;
+        // The bend, unless it is so near either end that it is no bend.
+        if (aim && Math.hypot(aim.x - ball.x, aim.z - ball.z) > d * 0.15 &&
+            Math.hypot(aim.x - cup.x, aim.z - cup.z) > d * 0.15) pts.push(aim);
+        pts.push(cup);
+        for (i = 0; i < pts.length - 1; i++) {
+            var gx = pts[i + 1].x - pts[i].x, gz = pts[i + 1].z - pts[i].z, gl = Math.hypot(gx, gz);
+            legs.push({ x: pts[i].x, z: pts[i].z, ux: gx / gl, uz: gz / gl, s: L, len: gl });
+            L += gl;
+        }
+        var round = legs.length > 1 ? Math.min(legs[0].len, legs[1].len) * M.BEND : 0;
+        // The line of play `s` along, its bend rounded off; straight on past both ends.
+        function line(s) {
+            if (!round || Math.abs(s - legs[1].s) >= round) return corner(s);
+            var x = 0, z = 0, q, c;
+            for (q = -8; q <= 8; q++) { c = corner(s + q / 8 * round * (1 - Math.abs(s - legs[1].s) / round)); x += c.x; z += c.z; }
+            return { x: x / 17, z: z / 17 };
+        }
+        function corner(s) {
+            var g = legs.length > 1 && s > legs[1].s ? legs[1] : legs[0];
+            return { x: g.x + g.ux * (s - g.s), z: g.z + g.uz * (s - g.s) };
+        }
+        var things = standing(hole, legs, M), last = legs[legs.length - 1], base = Math.max(ball.y, cup.y);
+        var T = clamp(M.BASE_SECONDS + L * M.PER_UNIT, M.MIN_SECONDS, M.MAX_SECONDS) * (1 + (calm - 1) * 0.3);
+        var n = Math.round(T / M.STEP), wide = Math.round(M.SMOOTH * calm / M.STEP), pad = wide * 2;
+        var high = clamp(L * M.HIGH, M.HIGH_MIN, M.HIGH_MAX), stop = Math.min(M.STOP, L * 0.3);
+
+        // How far along at each moment: away gently, even, and slow at the flag.
+        var pace = [0], u;
+        for (i = 1; i <= n; i++) {
+            u = (i - 0.5) / n;
+            pace.push(pace[i - 1] + (M.OUT + (1 - M.OUT) * smooth(u / M.AWAY)) * (M.IN + (1 - M.IN) * smooth((1 - u) / M.SLOW)));
+        }
+        function along(i) {
+            var c = clamp(i, 0, n), s = pace[c];
+            if (i < 0) s += i * pace[1];
+            if (i > n) s += (i - n) * (pace[n] - pace[n - 1]);
+            return -M.BACK + (L - stop + M.BACK) * s / pace[n];
+        }
+
+        // Round the green on whichever side has the lower trees.
+        var side = 1, tall = [0, 0];
+        for (k = 0; k < 2; k++) {
+            for (j = 0; j <= 4; j++) {
+                var o = M.ROUND * j / 4 * (k ? -1 : 1), e = line(L - stop - (4 - j) * 2);
+                tall[k] += Math.max(0, topAt(things, e.x + last.uz * o, e.z - last.ux * o, M.WIDE, base) - base);
+            }
+        }
+        if (tall[1] < tall[0] - 0.5) side = -1;
+
+        var x = [], y = [], z = [], lx = [], ly = [], lz = [], N = n + 2 * pad, a, b, w, s;
+        for (i = 0; i <= N; i++) {
+            s = along(i - pad);
+            u = clamp((i - pad) / n, 0, 1);
+            a = line(s);
+            w = side * M.ROUND * smooth((s - (L - stop - M.ROUND_FROM)) / M.ROUND_FROM);
+            x.push(a.x + last.uz * w); z.push(a.z - last.ux * w);
+            s += M.AHEAD;
+            b = s < L ? line(s) : cup;
+            lx.push(b.x); lz.push(b.z);
+            ly.push(groundAt(hole, b.x, b.z, base) + M.LOOK_UP);
+            w = M.LOW + (high - M.LOW) * smooth(u / M.CLIMB) * smooth((1 - u) / M.FALL);
+            y.push(Math.max(groundAt(hole, x[i], z[i], base) + w, topAt(things, x[i], z[i], M.WIDE, -1e6) + M.OVER));
+        }
+        // And nothing stands between it and what it is looking at.
+        for (i = 0; i <= N; i++) y[i] = Math.max(y[i], Math.min(y[i] + M.PEEK, sight(things, x[i], z[i], lx[i], ly[i], lz[i], M)));
+        y = blur(widest(y, wide * 2), wide, 2);
+        x = blur(x, wide, 2); z = blur(z, wide, 2);
+        lx = blur(lx, wide, 2); ly = blur(ly, wide, 2); lz = blur(lz, wide, 2);
+
+        var keys = [];
+        for (i = 0; i <= n; i++) {
+            j = i + pad;
+            keys.push(key(x[j], y[j], z[j], lx[j], ly[j], lz[j]));
+            keys[i].t = T * i / n;
+        }
+        // A sharp bend taken again, slower and averaged over longer.
+        if (calm < 2.5 && turning(keys, M.STEP) > M.TURN) return film(hole, ball, seat, M, calm + 0.5);
+        // The seat, which is wiped to. Never flown, so the time it is given
+        // only has to be some.
+        keys.push(key(seat.px, seat.py, seat.pz, seat.tx, seat.ty, seat.tz));
+        keys[n + 1].t = T / M.SHARE;
+        keys.hold = n;
+        retangent(keys);
+        return { keys: keys, dur: T / M.SHARE, out: pose(), line: false, film: true, cut: T };
+    }
+
+    // The fastest the picture turns between two poses, in degrees a second.
+    function turning(keys, step) {
+        var most = 0, was = null, i, a, k;
+        for (i = 0; i < keys.length; i++) {
+            k = keys[i];
+            a = Math.atan2(k.l.x - k.p.x, k.l.z - k.p.z);
+            if (was !== null) most = Math.max(most, Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was))));
+            was = a;
+        }
+        return most / step * 180 / Math.PI;
+    }
+
+    function smooth(v) { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }
+
+    // The highest within `r` either side of each.
+    function widest(v, r) {
+        return v.map(function (_, i) { return Math.max.apply(null, v.slice(Math.max(0, i - r), i + r + 1)); });
+    }
+
+    // The average over `r` either side of each, `times` over; the ends run off the picture (`pad`).
+    function blur(v, r, times) {
+        for (; times > 0; times--) {
+            v = v.map(function (_, i) {
+                var sum = 0, q;
+                for (q = -r; q <= r; q++) sum += v[clamp(i + q, 0, v.length - 1)];
+                return sum / (2 * r + 1);
+            });
+        }
+        return v;
+    }
+
+    // What stands along the hole, each as a middle, a reach and a top: the
+    // trees, houses and pylons within a stone's throw of the line of play.
+    function standing(hole, legs, F) {
+        var out = [], hs = hole.scenery && hole.scenery.houses, i;
+        function add(x, z, r, top, thin) {
+            for (var k = 0; k < legs.length; k++) {
+                var g = legs[k], on = (x - g.x) * g.ux + (z - g.z) * g.uz;
+                if (on < -12 || on > g.len + 12 || Math.abs((x - g.x) * g.uz - (z - g.z) * g.ux) > 12) continue;
+                out.push({ x: x, z: z, r: r, top: top, thin: thin });
+                return;
+            }
+        }
+        (hole.walls || []).forEach(function (w) {
+            if (!P.isTrunk(w)) return;
+            var f = P.foliage(w);
+            add(w.x + w.w / 2, w.z + w.d / 2, f.radius, (w.base || 0) + f.top);
+        });
+        for (i = 0; hs && i < hs.length; i++) {
+            add(hs[i][0], hs[i][1], Math.max(hs[i][2], hs[i][3]) / 2, groundAt(hole, hs[i][0], hs[i][1], 0) + F.HOUSE);
+        }
+        // A power line is kept over as well, wire and all.
+        (hole.decor || []).forEach(function (q) {
+            if (q.kind !== 'pylon') return;
+            var to = q.to || q, n = Math.ceil(Math.hypot(to.x - q.x, to.z - q.z) / 1.5), k, u;
+            var a = groundAt(hole, q.x, q.z, 0) + q.h, b = q.to ? groundAt(hole, to.x, to.z, 0) + to.h : a;
+            for (k = 0; k <= n; k++) {
+                u = n ? k / n : 0;
+                add(q.x + (to.x - q.x) * u, q.z + (to.z - q.z) * u, (q.arm || 1) / 2, a + (b - a) * u, true);
+            }
+        });
+        return out;
+    }
+
+    // The top of the tallest of them within `r` of a point.
+    function topAt(things, x, z, r, none) {
+        things.forEach(function (q) {
+            if (q.top > none && Math.hypot(q.x - x, q.z - z) < r + q.r) none = q.top;
+        });
+        return none;
+    }
+
+    // How high an eye here has to be to see the point it looks at over what
+    // stands in the first two thirds of the way there. A wire hides nothing.
+    function sight(things, x, z, lx, ly, lz, F) {
+        var dx = lx - x, dz = lz - z, D = Math.hypot(dx, dz), need = -Infinity;
+        if (D < 1) return need;
+        things.forEach(function (q) {
+            var on = ((q.x - x) * dx + (q.z - z) * dz) / D;
+            if (q.thin || on < 0 || on > D * 0.66 || Math.abs((q.x - x) * dz - (q.z - z) * dx) / D > q.r * 0.8 + F.SEE) return;
+            need = Math.max(need, ly + (q.top - ly) * D / (D - on));
+        });
+        return need;
     }
 
     /* Four keys, and each is there for a different reason.
@@ -284,9 +481,10 @@
 
        `seg` and `u` come back on it too: the clearance pass below needs to know
        which pair of keys a sample came from in order to lift them. */
-    function sample(keys, dur, t, out) {
+    function sample(keys, dur, t, out, even) {
         var prog = dur > 0 ? clamp(t / dur, 0, 1) : 1;
-        var tt = ease(prog) * dur;
+        // A film's own steps carry its pace (`film`); everything else is eased here.
+        var tt = (even ? prog : ease(prog)) * dur;
         var n = keys.length, i = 0, a, b, h, u;
 
         while (i < n - 2 && tt > keys[i + 1].t) i++;
@@ -370,6 +568,10 @@
         var d = Math.hypot(hole.cup.x - ball.x, hole.cup.z - ball.z);
         var F = knobs(opts && opts.tour);
         var keys = null, dur, line = false;
+        if (G3.realHole(hole)) {
+            var shot = film(hole, ball, seat, C.FLY.FILM);
+            if (shot) return shot;
+        }
         if (opts && opts.line && opts.ride) {
             keys = worldRide(hole, ball, seat, opts.line, F);
             if (keys) {
@@ -583,7 +785,7 @@
 
     // The pose `t` seconds in, in the plan's own scratch object. Read it, do
     // not keep it: the next call overwrites it.
-    function at(p, t) { return sample(p.keys, p.dur, t, p.out); }
+    function at(p, t) { return sample(p.keys, p.dur, t, p.out, p.film); }
 
     G3.flyover = {
         plan: plan,

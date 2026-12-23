@@ -611,6 +611,7 @@ looks like one hole on a big lawn.
   hand-off. The last leg to it is not flown, though: since v1.188.0 the sweep
   is an orbit cut at `plan.cut` while still travelling, and a wipe carries
   the picture of that frame off while the camera pushes in on to the seat
+  (a real course flies `film` instead, tee to flag, and is cut the same way)
   (README → "An orbit, and the end of it is a wipe"); a skip goes the same way. Anything that adds a second copy of the seat arithmetic, or that
   rounds the last key, breaks a named assertion in `tests.html` rather than
   merely looking slightly wrong.
