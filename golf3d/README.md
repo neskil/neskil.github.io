@@ -611,6 +611,15 @@ the camera every few seconds (`GLANCE`, bag.js).
   only a shoulder. A press or key ends it in a fifth of a second (`address.still`, from
   `hintPoke`), a swing sooner. The flag help waits until they are up, and they
   wait for the tutorial and the flag help (`AD.may`).
+- **The seat and the legs are one skin** (`hipped`, golfer.js). They are three
+  turned shapes, and lying down with a leg out, seen from close behind, they
+  looked it ("avatar ass is kinds broken here"). Near the hips every point is
+  moved on to one smooth surface round all three, and its bones go by where it
+  is, not whose it is, so overlapping parts stay together. A new trouser cut
+  gets this from its `LEG` profile. Flat on the ground the shirt's hem is drawn
+  in to the hips (`tuck`, the `hem` bone) and does not swing: it is an open
+  bell, and from behind you saw up it. Any act that shows them from behind and
+  below should set `F.tuck`.
 - **They come to the ball** (`arriving`, bag.js; `ACT.HERE`): "some
   cool subtle warp mechanics for the dude instead of him just popping up? Quick
   animation with some variance". Up out of the turf club first, out of the sky,
