@@ -11860,7 +11860,8 @@
         });
         // A clipped side pulls its neighbours in, so the cut is a curve.
         cut = cut.map(function (r, i) { return Math.min(r, cut[(i + 1) % n] + 0.16, cut[(i + n - 1) % n] + 0.16); });
-        if (Math.min.apply(null, cut) < 0.3) return false;
+        // Pinched to nothing by a neighbour; a thin bent bunker is no wider than this by itself.
+        if (Math.min.apply(null, cut) < Math.min(0.3, Math.min.apply(null, radii) * 0.9)) return false;
         var sand = cutTo(inlay(ground, x, z, 1, snd), cut);
         sand.from = tee;
         sand.layer = 1;
@@ -12243,7 +12244,8 @@
                 fwyInlays.push(fp);
             });
         }
-        H.forEach(function (h) { fwyInlays.push(greenCollar(ground, h.green, 0.78)); });
+        var SH = TG && TG.shapes || { greens: [], bunkers: [] };
+        H.forEach(function (h, i) { fwyInlays.push(greenCollar(ground, h.green, 0.78, mapped(SH.greens[i]))); });
 
         var keeps = [], inlays = fwyInlays.slice();
         var turfHost = ground.concat(fwyInlays);
@@ -12274,6 +12276,7 @@
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
+            if (SH.greens[i]) cutTo(gp, mapped(SH.greens[i]));
             gp.res = 0.15;
             gp.sculpted = true;
             gp.layer = 1;
@@ -12293,8 +12296,8 @@
 
         // All the traced bunkers at layer 1.
         if (TG && TG.bunkers) {
-            TG.bunkers.forEach(function (b) {
-                laserSand(ground, inlays, b, holes[b[0] - 1].tee);
+            TG.bunkers.forEach(function (b, i) {
+                laserSand(ground, inlays, b, holes[b[0] - 1].tee, mapped(SH.bunkers[i]));
             });
         }
 
@@ -12306,6 +12309,17 @@
                 if (qx + r > p.x && qx - r < p.x + p.w && qz + r > p.z && qz - r < p.z + p.d) {
                     (p.refine || (p.refine = [])).push({ x0: qx - r, x1: qx + r, z0: qz - r, z1: qz + r, res: 0.45 });
                 }
+            });
+        });
+
+        // And round every bunker: a mesh coarser than the hollow leaves a gap
+        // between the turf and the sand, and the land underneath shows in it.
+        inlays.forEach(function (b) {
+            if (b.kind !== snd) return;
+            var m = 0.7, x0 = b.x - m, x1 = b.x + b.w + m, z0 = b.z - m, z1 = b.z + b.d + m;
+            ground.concat(fwyInlays).forEach(function (p) {
+                if (x1 < p.x || x0 > p.x + p.w || z1 < p.z || z0 > p.z + p.d) return;
+                (p.refine || (p.refine = [])).push({ x0: x0, x1: x1, z0: z0, z1: z1, res: 0.35 });
             });
         });
 

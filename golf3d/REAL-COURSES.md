@@ -1061,7 +1061,16 @@ and a 4.125 m grid interval. The baked grid has a level patch of radius
 estimates the interior from the surrounding heights. Remove that
 interpolation when a future bake preserves those samples.
 
-There are 28 sand inlays. Neighbouring tees and
+The greens and bunkers have their real outlines (v1.488.0), read off the same
+photo as `greenRings` and `bunkerRings` in the trace. After changing those,
+`node golf3d/tools/bake-tyreso.mjs --shapes` writes only the shapes and needs
+no laser. Sand is easy to pick out by colour (red above green); where a tree's
+shadow lies over it, draw by hand. An outline must be seen whole from its
+middle point, so a bent bunker's middle is the point inside it that sees the
+most, and the horseshoe on 9 is two rings. The turf mesh is refined round
+every bunker: a mesh coarser than the hollow left pale gaps along the sand.
+
+There are 23 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
 mown radius when viewed from any hole. The stream runs in level reaches
