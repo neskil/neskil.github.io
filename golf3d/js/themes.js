@@ -1090,6 +1090,19 @@
         floor: '#4e6b3c', water: 0x23424f,
         woods: { density: 0.66, conifer: 0.86, pine: true, h: [3, 4.8], reach: 58, leaf: [0x294a2f, 0x345535, 0x456c3b] }
     });
+    // Vesterby: open land in long grass gone golden, and brown sand.
+    G3.THEMES.vesterby = from('ostgota', {
+        sand: '#ad8a72', rough: '#667347',
+        fringe: {
+            shrubs: [
+                { shape: 'bush', colour: 0x47682f, size: 0.5 },
+                { shape: 'tussock', colour: 0xc2a865, size: 0.55 },
+                { shape: 'tussock', colour: 0xcfb878, size: 0.46 },
+                { shape: 'tussock', colour: 0xb09a58, size: 0.42 }
+            ],
+            trees: 0.08, conifer: 0.2, leaf: [0x365f30, 0x477338], density: 0.8
+        }
+    });
     // Landeryd Masters: crushed white marble in every bunker.
     G3.THEMES.landeryd = from('ostgota', { sand: '#ece8dc' });
     // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along

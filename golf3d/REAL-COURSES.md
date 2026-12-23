@@ -1373,7 +1373,15 @@ OSM sits 2 to 3 m north of the photo all over, 5 m on the fourteenth.
 - 18's tee is on the spit between the ponds, 50 m short of the card.
 - 17 plays over water all the way (v1.461.0; the pond had lain in a pit). The
   marsh behind it and the pond in front are baked as one.
-- The road and the village come from OSM (section 8, "Scenery").
+- The road and the village come from OSM (section 8, "Scenery"); what each house
+  looks like is `EXTRAS`, mostly picks.
+- **The long grass makes this course**: mown strips through open meadow.
+  `land-use.py vesterby by=grain east=0 north=2.5` finds it almost exactly in
+  the June photo. `TENDED` keeps it off the village's lawns. It is straw, not
+  `meadow`: the pictures of the course on top100golfcourses and GolfPass are
+  golden, and show the brown sand the `vesterby` theme has.
+- A granite post with a navy board stands by every tee (`S.hallsten`, off a
+  film's still of 15's). Which side of the tee is a pick.
 
 ## Båstads GK, Gamla banan (quality 2)
 
