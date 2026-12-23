@@ -804,7 +804,10 @@
                 if (G3.groundfx && G3.groundfx.state.ready) {
                     var wx = R.state, FXS = G3.groundfx, tw = found.hole.tee, near = null, i;
                     R.splashAt(tw.x, tw.y || 0, tw.z);
-                    for (i = 0; i < 30; i++) FXS.step(1 / 30, null);
+                    FXS.step(1 / 30, null); FXS.step(1 / 30, null);
+                    assert('a splash stands up as a film of water', FXS.state.sheets.some(function (s) {
+                        return s.mesh.visible && s.mesh.material.uniforms.uA.value > 0; }));
+                    for (i = 0; i < 28; i++) FXS.step(1 / 30, null);
                     near = wx.ripA.value[0].w;
                     assert('a splash moves the water itself, with no ring laid on it',
                         wx.ripN.value > 0 && near > 0 && !FXS.state.rings.some(function (r) { return r.live; }));

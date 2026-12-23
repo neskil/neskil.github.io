@@ -127,6 +127,51 @@
         '}'
     ].join('\n');
 
+    /* The crown and the jet of a splash: a thin film of water, clear where you
+       look through it and white at its edges, its torn lip and its streaks.
+       The shape is made here from an open tube: the crown flares and ends in
+       fingers, the jet has a wide foot, a neck and a drop at its top.
+       `uAge` runs 0..1, and the film tears as it falls back. */
+    var FILM_VERT = [
+        'uniform float uJet, uSeed;',
+        'varying vec3 vN, vE;',
+        'varying vec2 vUv;',
+        'varying float vF;',
+        'void main() {',
+        '  float a = uv.x * 6.28318, v = uv.y;',
+        '  vF = 0.5 + 0.28 * sin(a * 7.0 + uSeed) + 0.22 * sin(a * 12.0 - uSeed * 1.7);',
+        '  vec2 crown = vec2(mix(0.55, 1.0, v * v) + v * v * (vF - 0.5) * 0.18, v * mix(0.68, 1.0, vF * v + 0.5 * (1.0 - v)));',
+        // More of the jet's rings go to its top, or the drop comes to a point.
+        '  float w = 1.0 - (1.0 - v) * (1.0 - v), bead = clamp((w - 0.89) / 0.11, -1.0, 1.0);',
+        '  vec2 jet = vec2(max(mix(1.0, 0.17, smoothstep(0.0, 0.45, w)) * step(w, 0.9), 0.36 * sqrt(1.0 - bead * bead)), w);',
+        '  vec2 q = mix(crown, jet, uJet);',
+        '  vec4 mv = modelViewMatrix * vec4(cos(a) * q.x, q.y, sin(a) * q.x, 1.0);',
+        '  vN = normalMatrix * vec3(cos(a), mix(-0.35, 0.1, uJet), sin(a));',
+        '  vE = -mv.xyz; vUv = vec2(a, v);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+    ].join('\n');
+    var FILM_FRAG = [
+        'uniform vec3 uLight;',
+        'uniform float uA, uAge, uJet, uSeed;',
+        'varying vec3 vN, vE;',
+        'varying vec2 vUv;',
+        'varying float vF;',
+        'void main() {',
+        '  float rim = 1.0 - abs(dot(normalize(vN), normalize(vE)));',
+        '  float v = vUv.y, a = vUv.x;',
+        '  float streak = 0.5 + 0.5 * sin(a * 19.0 + sin(v * 5.0 + uSeed) * 1.3) * sin(a * 31.0 - uSeed);',
+        '  float lip = smoothstep(0.72, 1.0, v);',
+        '  float thick = 0.12 + rim * rim * 0.5 + streak * streak * 0.2 + lip * 0.25 + uJet * 0.2;',
+        '  thick *= smoothstep(0.0, 0.18, v);',
+        '  float tear = smoothstep(uAge * 1.1 - 0.25, uAge * 1.1 + 0.1, 0.35 * streak + 0.65 * vF + uJet);',
+        '  float al = uA * min(thick, 1.0) * tear;',
+        '  if (al < 0.01) discard;',
+        '  vec3 c = mix(vec3(0.62, 0.76, 0.84), vec3(0.97, 0.99, 1.0), clamp(rim * 0.7 + lip * 0.4 + streak * 0.25, 0.0, 1.0));',
+        '  gl_FragColor = vec4(min(c * uLight, vec3(1.0)), al);',
+        '}'
+    ].join('\n');
+
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
@@ -197,17 +242,17 @@
            rather than points (the owner, v1.284.0). A mini golf ball goes in
            at walking pace a long way from the camera, and the drops alone
            read as specks; a wall of water that stands up round the hole and
-           falls back reads at any distance. An open cylinder for the crown
-           (wider at the lip) and a cone for the jet, both stood on their
-           base, in the rings' own material so nothing new is compiled the
-           first time a ball goes in. */
-        var cg = new THREE.CylinderGeometry(1, 0.62, 1, 28, 1, true);
-        cg.translate(0, 0.5, 0);
-        var jg = new THREE.CylinderGeometry(0.25, 1, 1, 12, 1, true);
-        jg.translate(0, 0.5, 0);
+           falls back reads at any distance. Both are one open tube the
+           film's shader bends into shape (FILM_VERT), so there is one program
+           and still one draw call each. Until 2026-12-23 they were flat
+           opaque white and looked like cut paper on the new water. */
+        var tube = new THREE.CylinderGeometry(1, 1, 1, 56, 14, true);
         for (i = 0; i < SHEET_N; i++) {
-            var sm = new THREE.Mesh(i % 2 ? jg : cg, new THREE.MeshBasicMaterial({
-                color: 0xffffff, transparent: true, opacity: 0, depthWrite: false
+            var sm = new THREE.Mesh(tube, new THREE.ShaderMaterial({
+                uniforms: { uLight: S.points.material.uniforms.uLight, uA: { value: 0 }, uAge: { value: 0 },
+                    uJet: { value: i % 2 }, uSeed: { value: 0 } },
+                vertexShader: FILM_VERT, fragmentShader: FILM_FRAG,
+                transparent: true, depthWrite: false, side: THREE.DoubleSide
             }));
             sm.name = i % 2 ? 'splash-jet' : 'splash-crown';
             sm.frustumCulled = false;
@@ -791,8 +836,7 @@
         if (!r) return;
         x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z); r0 *= FX.k; r1 *= FX.k; h *= FX.k;
         r.mesh.position.set(x, y, z);
-        r.mesh.material.color.setRGB(FOAM[0], FOAM[1], FOAM[2]);
-        r.mesh.material.opacity = 0;
+        r.mesh.material.uniforms.uSeed.value = rnd(0, 6.28);
         r.mesh.visible = false;
         r.t = 0; r.delay = delay || 0; r.dur = dur; r.r0 = r0; r.r1 = r1; r.h = h;
         // Not dimmed by GROUND_FX.ALPHA as the specks are: a sheet of water
@@ -817,7 +861,8 @@
             var open = 1 - (1 - u) * (1 - u);
             var rr = r.r0 + (r.r1 - r.r0) * open;
             r.mesh.scale.set(rr, Math.max(0.001, r.h * up), rr);
-            r.mesh.material.opacity = r.a0 * (1 - u * u * u) * Math.min(1, r.t / 0.04);
+            r.mesh.material.uniforms.uA.value = r.a0 * (1 - u * u * u) * Math.min(1, r.t / 0.04);
+            r.mesh.material.uniforms.uAge.value = u;
             r.mesh.visible = true;
         }
         S.sheetsLive = any;
@@ -1072,8 +1117,8 @@
         }
         // The crown as a sheet of water, and the jet that follows it.
         var br = S.br || C.BALL_R;
-        sheet(false, x, surf, z, br * 1.0, br * (3.0 + h * 3), br * (3.0 + h * 4), 0.75 + h * 0.2, 0.95);
-        sheet(true, x, surf, z, br * 0.5, br * 0.35, br * (5.0 + h * 6), 0.9 + h * 0.2, 0.95, 0.18);
+        sheet(false, x, surf, z, br * 1.0, br * (2.6 + h * 2.6), br * (2.4 + h * 3.4), 0.75 + h * 0.2, 0.95);
+        sheet(true, x, surf, z, br * 1.1, br * 0.8, br * (4.2 + h * 5), 0.9 + h * 0.2, 0.95, 0.18);
         if (S.waveHole) {
             var size = 0.06 + h * 0.05, steep = 0.45 + h * 0.4, last = 7 + h * 2;
             wave(x, surf, z, size, steep, last, 0);

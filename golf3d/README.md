@@ -8947,7 +8947,10 @@ ends at once. Gravity is the earth's on a real course. A harder entry makes
 longer, faster waves, the falling column sends a second train, and each of the
 two nearest banks throws one back, as the wave of a mirrored splash behind it.
 Eight at most; a drop or an echo never displaces a ball's own. Where a live
-world draws its own water (`R.place`) the old rings are still used.
+world draws its own water (`R.place`) the old rings are still used. The crown
+and the jet that stand up out of it are one thin film shader (`FILM_VERT`,
+`FILM_FRAG`): clear in the middle, white at the edge, lip and streaks, torn as
+it falls. They were flat white and read as cut paper.
 
 ### Light
 
