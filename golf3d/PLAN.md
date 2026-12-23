@@ -441,8 +441,14 @@ What each green is stands under its course in README ("Sculpted greens").
 `courses.js → tourGreen` lays disc, outline and contours in one call; its
 `host` lets a green on a mesa share its contours with the mesa.
 
-- **Open: a second contour.** Most greens outside Ashdown have one shape, and
-  rule 2 above asks for two. Add one where a green plays flat away from its pin.
+- **The second contour (v1.517.0).** 33 greens that played flat away from their pin
+  got one more knob, hollow or ridge there. The human bot scored them the same,
+  so it is for the look and the long putt, not the score. Keep a hollow off a
+  sand host (it counts as a too deep bunker) and any contour off a tilted row.
+- **What contours cost.** A knob costs next to nothing in a green's own mesh.
+  A small bump or a bunker lip in a wide shared row makes the whole row finer,
+  and every grass shell draws it again: Lyngvik's scene grew by a fifth that
+  way. Its six greens are meshed at 0.45 for that reason.
 - **A bank that feeds the ball in makes a hole easier**; a plateau, a false
   front, or a pin tucked behind sand or a hump makes it harder.
 - **Lay the green before the bunkers** (they take its contours), end every
