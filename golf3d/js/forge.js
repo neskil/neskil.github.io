@@ -273,6 +273,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'hakone:0': ['1.515.0', '2026-12-23T19:34Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half.'],
+        'hakone:1': ['1.515.0', '2026-12-23T19:34Z', 'A knoll on the far shore where the second finishes, and a small crater in a bigger green with the pin beyond it.'],
+        'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
+        'hakone:3': ['1.515.0', '2026-12-23T19:34Z', 'The last step of the climb is on the green: a front half, and a top one with the pin.'],
+        'hakone:4': ['1.515.0', '2026-12-23T19:34Z', 'The same green with gentler slopes, so a putt from above holds.'],
+        'hakone:5': ['1.515.0', '2026-12-23T19:34Z', 'A wider ring of mounds and a bigger, domed green with the pin on top.'],
         'lyngvik:0': ['1.514.0', '2026-12-23T19:26Z', 'A bigger green with a false front and the pin on a shelf at the back, and a knoll where the drive finishes.'],
         'lyngvik:1': ['1.514.0', '2026-12-23T19:26Z', 'A ridge across a bigger green, with the pin just over it.'],
         'lyngvik:2': ['1.514.0', '2026-12-23T19:26Z', 'A pot bunker short and another long, a hump on the green with the pin behind it, and the tee two units further back.'],
@@ -358,8 +364,6 @@
         'parkland:5': ['1.371.0', '2026-12-08T14:40Z', 'Sixteen units longer, with a harder green.'],
         'seaside:3': ['1.372.0', '2026-12-08T15:12Z', 'The slab is now the tower’s own base, with a narrower door.'],
         'seaside:5': ['1.382.0', '2026-12-08T20:21Z', 'A clean hit off the middle of each 45 clears; an off-centre one is wet.'],
-        'hakone:2': ['1.472.5', '2026-12-22T15:58Z', 'The bunker on the larger mesa now sits clear of the green.'],
-        'hakone:4': ['1.375.0', '2026-12-08T17:29Z', 'A brook where the drive ran out, a longer hole and a bigger, tiered green.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
         'quarry:0': ['1.392.0', '2026-12-09T03:22Z', 'Starts with the mallet.'],
         'quarry:3': ['1.392.0', '2026-12-09T03:22Z', 'The putter comes to hand on the top.'],
