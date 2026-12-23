@@ -9720,6 +9720,24 @@ the one point in the path that may not move. All of it is pure arithmetic over
 `physics.surfaceTop`, which is why [the logic suite](#tests) can assert that
 every one of the sixty holes is flown *over* rather than through.
 
+**A real course is filmed instead** (the owner, 2026-12-23: "the flyover for
+real courses could also be better"). There the orbit was a map: thirty units up,
+half the property in the picture, and no telling which fairway was yours. A real
+hole is now flown the way a club films it with a drone (`flyover.js → film`,
+numbers in `FLY.FILM`): from low behind the tee, along the line of play, round
+the bend where the hole has an `aim`, and down to the flag, coming a little way
+round the green as it slows. It runs forwards, because the wipe is a cut that
+takes it back to the tee. 6 to 10 seconds by the hole's length, a little more round a sharp bend. The path is a
+pose every tenth of a second, so it reads the ground, trees, houses and power
+lines it really passes. Heights are widened before they are averaged, so
+the smoothing can never dip under a treetop. `tests.html` flies every real hole
+for that, and for a picture that never turns faster than 35°/s.
+
+Its shadows (`render.js → followSun`): the sun's map lies a fixed way ahead of
+the camera while it films, `FILM.SPAN` either side (`filmSun`), and is moved
+in one go at both ends. It used to go with the spot looked at, and to glide from
+the green back to the tee while the wipe was already showing the tee.
+
 **On the tour it is slower, wider, and the world's own line.** A tour hole
 is there to show its world off (the owner, v1.170.0: "showcase the cool
 portal maps"), so its sweep takes `FLY.TOUR` laid over `FLY` — longer, higher,
