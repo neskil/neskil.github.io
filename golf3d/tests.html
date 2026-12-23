@@ -7579,6 +7579,45 @@
                 G3.flyover.at(plan, 0) === G3.flyover.at(plan, 1));
         })();
 
+        /* ── the close call at the cup ─────────────────────────────────── */
+
+        /* Which shots get the close-up and the slow motion (replay.js
+           closeCall), asked of paths written by hand: a straight line past a
+           real cup, in metres from it. */
+        (function () {
+            if (!section('The close call at the cup')) return;
+            var RE = G3.replay, K = C.CLOSE_UP, M = C.LONG_M;
+            var hole = { estate: { real: true }, cup: { x: 0, y: 0, z: 0 } };
+            // From `from` metres out to `to` past it, `off` metres wide of the middle, `high` up.
+            function path(from, to, off, o) {
+                var p = { dt: 1 / 60, x: [], y: [], z: [], n: 0, touch: [], holed: -1, end: 'rest' }, i, n = 90;
+                for (i = 0; i <= n; i++) {
+                    p.z.push((-from + (from + to) * i / n) / M); p.x.push(off / M); p.y.push(((o && o.high) || 0) / M);
+                }
+                p.n = p.x.length;
+                Object.keys(o || {}).forEach(function (k) { p[k] = o[k]; });
+                return p;
+            }
+            var by = RE.closeCall(path(4, 0.8, 0.14), hole);
+            assert('a putt that slides by the lip is one', !!by && !by.sunk);
+            assert('…and a putt that misses by 40 cm is not', !RE.closeCall(path(4, 0.8, 0.4), hole));
+            assert('…nor one rammed four metres past', !RE.closeCall(path(4, 4, 0.05, { touch: [45] }), hole));
+            assert('…nor one flying over the hole', !RE.closeCall(path(4, 2, 0.05, { high: 1 }), hole));
+            assert('a tap-in is not, in or out',
+                !RE.closeCall(path(0.8, 0, 0, { end: 'sunk', holed: 88, touch: [80] }), hole) && !RE.closeCall(path(0.8, 0.4, 0.14), hole));
+            var chip = RE.closeCall(path(30, 0, 0, { end: 'sunk', holed: 88, touch: [86] }), hole);
+            assert('a chip that goes in is, from any distance', !!chip && chip.sunk);
+            assert('it is over once the ball has dropped', chip.done <= 88 / 60 + K.TAIL_T + 1e-9);
+            assert('a mini hole never asks for one', !RE.closeCall(path(4, 0.8, 0.14), lab({})));
+            [by, chip].forEach(function (c, i) {
+                var lost = 0, least = 1, t;
+                for (t = 0; t < 3; t += 1 / 240) { var v = RE.paceAt(c, t); least = Math.min(least, v); lost += (1 / v - 1) / 240; }
+                assert((i ? 'chip' : 'putt') + ': full pace at the strike, never slower than SLOW, and full pace after',
+                    RE.paceAt(c, 0) > 0.999 && least >= K.SLOW - 1e-9 && RE.paceAt(c, c.end + K.RAMP_T) > 0.999, least.toFixed(2));
+                assert('…and it adds less than a second of the ball\'s own clock', lost < 1, lost.toFixed(2));
+            });
+        })();
+
         /* ── the ace replay ────────────────────────────────────────────── */
 
         /* replay.js is a tape: what the live roll did, written down a step at

@@ -257,8 +257,15 @@
     function turf(hole) {
         if (hole !== _topHole) {
             _topHole = hole;
-            var ground = DW.footGround(hole);
+            var ground = DW.footGround(hole), cup = hole.cup, wide = G3.holeR(hole) * 1.05;
             _top = function (x, z, y) {
+                // The green has a hole cut in it: over that it is as high as at the
+                // rim, not the ground below, which a shade laid there folded down to.
+                var cx = cup ? x - cup.x : 9, cz = cup ? z - cup.z : 9, off = Math.hypot(cx, cz);
+                if (off < wide) {
+                    x = off > 1e-6 ? cup.x + cx * wide / off : cup.x + wide;
+                    z = off > 1e-6 ? cup.z + cz * wide / off : cup.z;
+                }
                 var g = ground(x, z, y), t = g === null ? null : G3.physics.surfaceUnder(hole, x, z, y + 1.2 * R.look);
                 return t && t.pad.inlay ? g + (t.pad.mat ? 0.047 : DW.discLift(t.pad)) : g;
             };
@@ -389,7 +396,8 @@
             // Its middle over the turf: a radius when it lies there, and then
             // the shade starts right under it.
             var high = y === null ? 9 : Math.max(r, b.y - y);
-            if (high > 2) ball = false;
+            // Down in the cup it has none on the grass.
+            if (high > 2 || b.y < y) ball = false;
             else {
                 // Down a slope the shade falls further on and is drawn out by as much.
                 var way = high * slope, h = Math.hypot(S.x, S.z) || 1, gx, gz, gy, k = 1;

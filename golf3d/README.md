@@ -9516,6 +9516,28 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
+- **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If
+  you are close to the hole should it switch to a bit slowed down? If you sink
+  it a TV camera close up. If you miss … see how it bounces around the hole or
+  on the flag", then, 2026-12-23: "The close up only needed if you predict a
+  close call or hole out"). The path flown ahead at the strike also notes the
+  knocks on the cup and the stick (game.js `pathOf`, `touch` and `holed`), and
+  `replay.closeCall` reads it: a ball that drops, touches either or passes
+  within `MISS_M` is one, from any distance and with any club. A tap-in, a
+  ball over the flag and one that ran on `PAST_M` are not. Everything else
+  plays exactly as before.
+  The view is laid over the director's move, which keeps running underneath
+  (render-camera.js `closeUp`): a blend of look, turn, tilt and distance, in
+  behind the ball and then beside the cup, on the side the golfer is not. It
+  is a cut only from further than `CUT_M`. A first version went straight to
+  the seat by the cup, and the ball left the picture for half a second.
+  A hand on the camera or the next windup lets go of it, and the next stroke
+  never waits for it. The slow motion is the ball's clock only
+  (`R.closePace`), never the camera's: it costs 0.6 to 0.9 s a putt, and
+  `MOST_T` caps it for a ball dying on the lip.
+  At this distance the ball's drawn shade has to know the green has a hole in
+  it (render-figure.js `turf`): it folded down into the cup as a black wedge
+  and stayed on the grass once the ball was in.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
   over the knobs above, the driver's `DIST`, `LONG_BALL.SEAT`, `BALL` and
   `CUP` (the cup is cut when the next hole loads), and `CONFIG.SPEED_LENS`, written straight into `G3.CONFIG` so the next shot
