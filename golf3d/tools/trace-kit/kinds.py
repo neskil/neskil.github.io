@@ -78,18 +78,18 @@ def kinds(club):
             t[3] = 1 if noise(t) < birch else 2
         count[t[3]] += 1
     raw['kinds'] = 1
-    # The same for the wood off play (bake-wood.mjs), a bit to a cell: nine
-    # crowns' worth of looks in and round it, so one bare birch does not count.
+    # The same for the wood off play (bake-wood.mjs), a bit to a cell: the
+    # looks of the 25 cells in and round it, so a bare birch or a deep shadow does not count.
     w = raw['wood']
     mask = np.unpackbits(np.frombuffer(base64.b64decode(w['b64']), np.uint8), bitorder='little')[:w['nx'] * w['nz']]
     look = np.full(len(mask), np.nan)
     for k in np.flatnonzero(mask):
         look[k] = score((k % w['nx'] * w['d'], k // w['nx'] * w['d']))
-    grid = np.pad(look.reshape(w['nz'], w['nx']), 1, constant_values=np.nan)
+    grid = np.pad(look.reshape(w['nz'], w['nx']), 2, constant_values=np.nan)
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
-        mean = np.nanmean([grid[1 + j:grid.shape[0] - 1 + j, 1 + i:grid.shape[1] - 1 + i] for j in (-1, 0, 1) for i in (-1, 0, 1)], axis=0).ravel()
-    fir = (mask == 1) & (np.nan_to_num(mean, nan=-1) > -0.1)
+        mean = np.nanmean([grid[2 + j:grid.shape[0] - 2 + j, 2 + i:grid.shape[1] - 2 + i] for j in range(-2, 3) for i in range(-2, 3)], axis=0).ravel()
+    fir = (mask == 1) & (np.nan_to_num(mean, nan=-1) > -0.35)
     w['fir'] = base64.b64encode(np.packbits(fir, bitorder='little').tobytes()).decode()
     if '--dry' not in sys.argv:
         open(path, 'w', encoding='utf8').write(text[:at] + json.dumps(raw, separators=(',', ':'), ensure_ascii=False) + text[end:])

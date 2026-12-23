@@ -496,9 +496,17 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   line of play every empty cell of the mask gets a crown of 34 triangles on the
   ground, no trunk and no shadow, hidden within 8 units of the camera. Paths,
   houses and power lines stay open. Conifer or leafy goes by the bake's own trees
-  nearby (`coniferShare`), as for the trees above; it was four in five pines at
-  every club. The way to see what a wood lacks is a view from high above beside
+  nearby, or by `wood.fir` where there is one (`coniferShare`). The way to see what a wood lacks is a view from high above beside
   the aerial.
+- **After a full bake run `bake-wood.mjs <club>`, then `trace-kit/kinds.py <club>`.**
+  The full bake's mask asks for closed crowns, but the flights are in winter, so
+  bare broadleaf woods came out as grass. The first counts the laser returns over
+  3 m, and leaves out roofs: a pulse through a crown comes back several times, off
+  a roof once. The second writes `wood.fir`, conifer or not per cell, off the
+  April photo (Umeå and Falsterbo have none).
+- **`P.waterAt` answers for the whole box round a lake**, slopes and all. Compare
+  the ground with its `y` before leaving something out (`drowned` in
+  `render-trees.js`): woods and long grass were missing round every lake.
 - **One building's own look**: `looks` in `EXTRAS` names a builder in
   `js/scenery-props.js` for the house at a point or in a box (`none` leaves it
   out), `props` stands single things, `crags` is granite and `oaks` picks a tree.

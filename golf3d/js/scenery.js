@@ -392,6 +392,7 @@
         var pos = [], uv = [], col = [], nor = [], idx = [], n = 0;
         spots.forEach(function (s) {
             var x = s[1], z = s[2], g = y(x, z), w = P.waterAt(hole, x, z);
+            if (w && g !== null && g > w.y) w = null;     // the box round a lake, not the lake
             // `lush` reeds wade: out from the bank, and thinner the deeper it is.
             if (lush && w && g !== null && w.y - g < 0.1 + 0.12 * hash(z, x + 3)) g = w.y;
             else if (w) return;
