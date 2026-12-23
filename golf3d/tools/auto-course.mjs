@@ -758,15 +758,19 @@ if (PHOTO.level) {
 }
 // `sea`: open water on more than one side (Falsterbo). Past the traced coasts
 // the scan's flat sea becomes a bed under one level, out to the ground's edge;
-// the beach is the scan's own, so where it dips under is the waterline.
-const SEA_M = 0.15, sea = R.sea ? seaside() : null;
+// the beach is the scan's own, so where it dips under is the waterline. A great
+// lake lies the same way (Mariestad, on Vänern): its trace has `lake`, rings
+// that run on past the ground, in place of `coasts`, and its `level` in metres.
+const sea = R.sea ? seaside() : null;
 function seaside() {
-    const [west, east] = JSON.parse(readFileSync(join(HERE, 'traces', `${clubId}-land.json`), 'utf8')).coasts;
-    const far = 4000, a = west[0], b = west[west.length - 1], c = east[0], d = east[east.length - 1];
-    const areas = [[[a[0] + 0.7 * far, a[1] + far], ...west, [b[0], b[1] - far], [b[0] - far, b[1] - far], [a[0] - far, a[1] + far]],
-        [[c[0] - 0.7 * far, c[1] - far], ...east, [d[0] + far, d[1] + 0.6 * far], [d[0] + far, c[1] - far]]]
-        .map((p) => p.map(([e, n]) => [(E_REF - e) / LONG_M, (n - N_REF) / LONG_M]));
-    const y = SEA_M * EXAG / LONG_M - edge + lift, tiles = [], D = 8;
+    const land = JSON.parse(readFileSync(join(HERE, 'traces', `${clubId}-land.json`), 'utf8'));
+    const { level = 0.15 } = land, areas = (land.lake || coasts(land.coasts)).map((p) => p.map(([e, n]) => [(E_REF - e) / LONG_M, (n - N_REF) / LONG_M]));
+    function coasts([west, east]) {
+        const far = 4000, a = west[0], b = west[west.length - 1], c = east[0], d = east[east.length - 1];
+        return [[[a[0] + 0.7 * far, a[1] + far], ...west, [b[0], b[1] - far], [b[0] - far, b[1] - far], [a[0] - far, a[1] + far]],
+            [[c[0] - 0.7 * far, c[1] - far], ...east, [d[0] + far, d[1] + 0.6 * far], [d[0] + far, c[1] - far]]];
+    }
+    const y = level * EXAG / LONG_M - edge + lift, tiles = [], D = 8;
     // How far out to sea a place is, less than nothing on land.
     const out = (x, z) => Math.max(...areas.map((p) => (inPoly(x, z, p) ? 1 : -1) * edgeDist(x, z, p)));
     for (let z = 0; z < H; z += D) {

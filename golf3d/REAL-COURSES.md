@@ -170,6 +170,13 @@ from two pieces of data in `js/courses.js`:
    club (a back nine, a second loop) the same `club`. It becomes another
    button on the club's card rather than a second pin.
 
+3. **The course map** on the club's page: run
+   `node golf3d/tools/bake-maps.mjs`, which draws `golf3d/maps/<id>.svg` for
+   every ground whose map is missing or older than its holes, fairways, sand
+   or water. `check-site` (and so `ship.mjs`) fails until you do. Heights,
+   trees and scenery can change without it. A ground that is not from the
+   pipeline needs its compass frame in that file's `FRAMES`.
+
 Then run `tests.html`. In the Home Turf section, "every real club has a
 name, a region and a pin inside the map of Sweden, and a course" and
 "every real course names its club in G3.REAL_CLUBS" fail on a missing
@@ -882,6 +889,13 @@ there are a mesh (`roads`), not paint: the country outside the stakes is
 another material and takes no paint. `blocks: []` keeps the bushes off, which
 are most of what scenery costs; the lot is six draw calls.
 
+**Tall grass** (`land.hay`; the owner: "shouldn't Sveg at least have some tall
+grass in some areas?"): the pale, uncut ground on the 2023 aerial and the
+owner's own photo from the air, which is the hollow between 1, 8's green and
+9, a strip along the road left of 1, behind 1's green, the bank right of 2 and
+the meadow past 9. The holes in the pines have none: the club's pictures show
+short dry turf to the trees, and heath under them.
+
 - Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
   and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
   with the same camera. The query scales the graded ground before the course
@@ -1198,6 +1212,8 @@ The lines come out at 328 286 441 103 224 132 292 300 346 / 120 301 406 164
 332 160 442 98 388 m against the yellow tees above; 10 is the one that is short,
 and its tee is on the only mat the photo shows.
 
+- Only five rough hollows were long grass in 2020 (`HAY` in `land-use.py`).
+  The newer photos are pale all over because it is no longer mown.
 - The photo has a nineteenth green at (712, 180) that matches no hole in the
   guide. It is left out.
 - **Ponds on a slope need `photo: { level: true }`.** The game draws a pond as
@@ -1461,6 +1477,10 @@ wooded island in the eleventh's water (traced as a ring).
 - 15 is a five on the card and a four in OSM (`par` in the recipe).
 - Three of OSM's bunkers have been grassed over.
 - The pay and play nine beside it is only ground and sand here.
+- The long grass by the burns and in the hollows is `land-use.py vreta
+  by=grain east=0`. The clubhouse is an old red grain store (`EXTRAS`).
+  Umeå, Linköping, Omberg and Vårdsberg were tried the same way: there the
+  script finds little but the edges of woods and roads.
 
 ## Vårdsbergs GK (quality 2)
 

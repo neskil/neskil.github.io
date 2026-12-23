@@ -43,6 +43,7 @@
     DW.replayDrop = replayDrop;
     DW.replaying = replaying;
     DW.updateCamera = updateCamera;
+    DW.nearPlane = nearPlane;
     DW.direct = direct;
     DW.trackRest = trackRest;
     DW.trackYaw = trackYaw;
@@ -839,6 +840,11 @@
             // …and never inside the world drawn round a sculpted hole, nor looking at the ball through it, where its own ground has run out (worldFloor).
             var ws = worldSeat(hole, px, py, pz, ball.x, by, ball.z);
             px = ws.x; py = ws.y; pz = ws.z;
+            // Zoomed in and dragged flat, the seat was in the green.
+            if (real) {
+                var turf = turfAt(hole, px, pz, Math.max(py, ball.y) + 0.5, 0.05);
+                if (turf !== null) py = Math.max(py, turf + EYE_FLOOR);
+            }
             /* The backswing (`R.windup`, from game.js → setWindup). The owner, on
                the follow camera: "perhaps when you start the stroke you can start
                to align the camera with a better start position". Everything
@@ -1715,6 +1721,41 @@
          (`worldCeiling`): above the surface the world is a sheet of water
          seen from the wrong side, with the hole drawn over it. */
     var _prevEye = new THREE.Vector3(), _prevLook = new THREE.Vector3();
+    /* The highest drawn ground at (x, z) and `r` round it, no higher than
+       `ceil`: a round green is drawn a hair over where the ball rolls on it. */
+    function turfAt(hole, x, z, ceil, r) {
+        var best = null, i, t, y;
+        for (i = 0; i < 5; i++) {
+            t = P.surfaceUnder(hole, x + (i === 1 ? r : i === 2 ? -r : 0), z + (i === 3 ? r : i === 4 ? -r : 0), ceil);
+            if (!t) continue;
+            y = t.y + (t.pad && t.pad.inlay ? DW.discLift(t.pad) || DW.INLAY_LIFT : 0);
+            if (best === null || y > best) best = y;
+        }
+        return best;
+    }
+
+    /* The near plane, brought in when the eye is close to the ground. At a
+       fixed 0.1 it is 80 cm in front of a real course's camera, and with the
+       view zoomed in on a putt and dragged flat its lower edge was under the
+       green: the turf there was cut away and the pond, the bunkers and the
+       backs of the banks showed through (the owner, 2026-12-23: "still able
+       to see underneath something"). So it stops short of where the picture's
+       lowest corner would meet the ground. 0.1 again once the eye is up. */
+    var NEAR = 0.1, NEAR_LEAST = 0.006, EYE_FLOOR = 0.015;
+    function nearPlane(hole) {
+        var cam = R.camera, e = cam.position, m = cam.matrixWorld.elements, want = NEAR;
+        var turf = R.fold.on ? null : turfAt(hole, e.x, e.z, e.y + (G3.realHole(hole) ? 0.5 : 0), NEAR);
+        if (turf !== null) {
+            var t = Math.tan(cam.fov * Math.PI / 360);
+            var down = m[9] + t * Math.abs(m[5]) + t * cam.aspect * Math.abs(m[1]);
+            if (down > 0) want = Math.max(NEAR_LEAST, Math.min(NEAR, 0.7 * (e.y - turf) / down));
+        }
+        if (Math.abs(cam.near - want) > 0.02 * cam.near || (want === NEAR && cam.near !== NEAR)) {
+            cam.near = want;
+            cam.updateProjectionMatrix();
+        }
+    }
+
     function updateCamera(hole, ball, dt) {
         if (!R.smoothV) R.smoothV = { p: new THREE.Vector3(), t: new THREE.Vector3(), on: false };
         _prevEye.copy(R.smooth.pos); _prevLook.copy(R.smooth.target);

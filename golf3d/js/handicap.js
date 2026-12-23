@@ -41,6 +41,7 @@
         atvidaberg: { cr: 70.3, slope: 124, par: 71 },   // yellow (5284 m)
         vidbynas: { cr: 71.8, slope: 128, par: 72 },     // South, yellow
         'vidbynas-north': { cr: 69.9, slope: 134, par: 70 },     // yellow
+        mariestad: { cr: 71.9, slope: 134, par: 73 },     // tee 57
         // No rating found for these: set from their length beside the others.
         vardsberg: { cr: 64.5, slope: 113, par: 68, est: true },
         umea: { cr: 68.7, slope: 124, par: 71, est: true },
