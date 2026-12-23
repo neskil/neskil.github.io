@@ -704,6 +704,7 @@
     }
     S.redDark = barn(0x2f3135);
     S.redTile = barn(0x9a4a30);
+    S.redPale = barn(0x87948f);
 
     // A dark hut with a low roof.
     S.shed = function (t, q, y) {

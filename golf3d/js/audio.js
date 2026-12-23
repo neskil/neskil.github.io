@@ -402,6 +402,8 @@
             noise(0.14, 900, 2.5, 0.05);
             setTimeout(function () { tone(400, 0.18, 'sawtooth', 0.08, 230); }, 190);
         },
+        // An adder rearing up (snakes.js).
+        hiss: function () { noise(0.7, 5200, 0.8, 0.045); },
         // The caddie companion (critter.js, what its acts `say`): quiet, since it has a lot to say.
         critter: function (what) {
             var f = 1 + (Math.random() - 0.5) * 0.12;

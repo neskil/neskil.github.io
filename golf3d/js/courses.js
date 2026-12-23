@@ -12512,6 +12512,8 @@
         // 7, 14 and 16 start on their fairway, not over the creek or the rough beside it.
         var looks = { 6: { x: 42.2, z: 175.7 }, 10: { x: 24.5, z: 103.5 }, 13: { x: 11.1, z: 120.4 }, 15: { x: 25.6, z: 35 } };
         if (looks[i]) h.aim = looks[i];
+        // The adders in the rough between 11's fairway and the trees along 12 (snakes.js).
+        if (i === 10) h.snakes = [[23.2, 107.6], [22.9, 103.2], [21.8, 99.9], [21.9, 97.6], [19.8, 94.6], [19.1, 91.2]];
         landOf(h, G);
         h.treeRows = G.treeRows;
         h.dressing = (h.dressing || []).concat([].concat.apply([], H.map(function (q, j) {
