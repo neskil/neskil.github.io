@@ -11400,23 +11400,29 @@
        skyline. README → "Lyngvik Links". */
     var LYNG = {
         holes: [
-            { name: 'Neighbours', par: 4, tee: { x: 11, z: 5 }, cup: { x: 11.5, z: 58 },
-              green: [11, 58.5, 3.8, 3.4],
+            { name: 'Neighbours', par: 4, tee: { x: 11, z: 5 }, cup: { x: 12.6, z: 60.4 },
+              green: [11.2, 58.6, 5.3, 4.6],
+              bumps: [terrace(12.6, 60.4, 1.6, 3.7, 0.28)],
               blurb: 'Up the first strip with the third coming back down beside you. Slice it and you are on their fairway, with the pond between you and home.' },
-            { name: 'Over the Top', par: 3, tee: { x: 15, z: 68 }, cup: { x: 37, z: 75.8 },
-              green: [37.5, 75.5, 3.6, 3.2],
+            { name: 'Over the Top', par: 3, tee: { x: 15, z: 68 }, cup: { x: 39.9, z: 75.6 },
+              green: [37.6, 75.4, 4.7, 4.3],
+              bumps: [spine(36.2, 70.6, 35.4, 80.4, 2.5, 0.2)],
               blurb: 'Across the top of the course from one strip to the next, over the fescue. Two bunkers, and the third tee behind the green.' },
-            { name: 'Back Down', par: 4, tee: { x: 30, z: 84 }, cup: { x: 34, z: 22.5 },
-              green: [34, 22, 3.8, 3.4],
+            { name: 'Back Down', par: 4, tee: { x: 30, z: 86 }, cup: { x: 32.7, z: 19.5 },
+              green: [34, 21.9, 5.3, 4.6],
+              bumps: [terrace(34.4, 24.0, 0.5, 2.9, 0.23)],
               blurb: 'Down the second strip, the first on your right and the fifth on your left. The pond waits for the slice.' },
-            { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61, z: 9.5 },
-              green: [61.5, 9.5, 3.6, 3.2],
+            { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61.9, z: 9.7 },
+              green: [61.4, 9.4, 4.4, 4.0],
+              bumps: [terrace(61.9, 9.7, 1.4, 3.1, 0.24)],
               blurb: 'Over the pond at the foot of the course, with the clubhouse lawn out of bounds just past the green.' },
-            { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 57.5, z: 104 },
-              green: [57.5, 104.5, 4.0, 3.6],
+            { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 56.7, z: 107.0 },
+              green: [57.5, 104.6, 5.6, 4.7],
+              bumps: [knob(54.9, 103.4, 2.5, 0.18), knob(60.6, 106.4, 2.5, 0.18)],
               blurb: 'All the way up the third strip, the pond eating in from the right halfway and the eighteenth — the sixth — over the mounds beside you.' },
-            { name: 'Manor Home', par: 4, tee: { x: 80, z: 108 }, cup: { x: 77, z: 44 },
-              green: [77, 43.5, 3.9, 3.5],
+            { name: 'Manor Home', par: 4, tee: { x: 80, z: 108 }, cup: { x: 79.4, z: 43.6 },
+              green: [77.2, 43.4, 5.3, 4.5],
+              bays: [[80.0, 48.9, 0.2, 0.5]], bumps: [spine(74.2, 38.4, 75.2, 48.6, 2.8, 0.22)],
               blurb: 'Home down the last strip towards the white house. Hook it and you are back on the fifth, over the pond.' }
         ],
         // [x0, x1, z0, z1] — a hole's fairway may be written in pieces where
@@ -11433,12 +11439,12 @@
         ],
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
-            [18.2, 36, 1.5, 1.3, 0], [6.5, 54.2, 1.4, 1.1, 0],
-            [33, 72.5, 1.2, 1.0, 1], [42, 79.5, 1.3, 1.1, 1],
-            [42.5, 44, 1.4, 1.2, 2], [38.5, 18.5, 1.2, 1.0, 2],
-            [64.5, 4.8, 1.2, 1.0, 3],
-            [54, 74, 1.6, 1.0, 4], [60.5, 88, 1.3, 1.1, 4], [52.8, 100.8, 1.3, 1.1, 4],
-            [86.5, 82, 1.4, 1.2, 5], [82, 47.5, 1.3, 1.1, 5]
+            [18.2, 36, 1.5, 1.3, 0], [4.6, 53.8, 1.4, 1.1, 0],
+            [31.6, 72.0, 1.2, 1.0, 1], [43.0, 80.2, 1.3, 1.1, 1],
+            [42.5, 44, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
+            [56.8, 3.6, 1.3, 1.0, 3],
+            [54, 74, 1.6, 1.0, 4], [60.5, 88, 1.3, 1.1, 4], [56.8, 96.2, 1.6, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
+            [86.5, 82, 1.4, 1.2, 5], [80.0, 48.9, 1.6, 1.3, 5]
         ],
         // [cx, cz, rx, rz, depth, seed]: one between the first and third,
         // one under the fourth's carry, one between the fifth and sixth.
@@ -11481,7 +11487,10 @@
             hill(22, 22, 4, 0.5), hill(22.5, 59, 4, 0.5),
             hill(44.5, 37, 3.6, 0.45), hill(43, 60, 4, 0.5), hill(44, 24, 3.2, 0.4),
             hill(67, 84, 3.6, 0.5), hill(67.5, 44, 3, 0.4),
-            hill(27, 94, 6, 0.9)
+            hill(27, 94, 6, 0.9),
+            // One where each long drive finishes (v1.514.0).
+            hill(14.0, 43.4, 3.4, 0.42), hill(32.8, 45.4, 3.5, 0.44), hill(79.8, 67.8, 3.6, 0.45),
+            trough(54.6, 53, 53.8, 63, 3.3, 0.5)
         ].concat(massif(14, 104, 11, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
         var ground = shape(pads, field);
         var lobes = L.ponds.map(function (p) { return mere(p[0], p[1], p[2], p[3], p[4], p[5]); });
@@ -11490,7 +11499,7 @@
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
             g = h.green;
             inlays.push(inlay(ground, h.tee.x, h.tee.z, 1.7, fwy));
-            inlays.push(inlay(ground, g[0], g[1], g[2], grn, g[3]));
+            inlays.push(tourGreen(ground, g[0], g[1], g[2], g[3], { seed: 9141 + g[0] * 10 | 0, wild: 0.05, bays: h.bays, bumps: h.bumps }));
         });
         L.bunkers.forEach(function (b) {
             var s = inlay(ground, b[0], b[1], b[2], snd, b[3]);

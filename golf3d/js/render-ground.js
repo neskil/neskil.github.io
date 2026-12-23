@@ -203,7 +203,11 @@
        from the ground down to `base`. A box would not do — the top of a box is
        flat and the whole point of this pad is that its top is not. */
     function skirtGeometry(pad, base, cx, cy, cz) {
-        var pts = padOutline(pad, TERRAIN_RES * 2);
+        /* On ground with humps the rim is walked at the terrain's own step:
+           a two-unit chord across the hollow between two mounds stood up out
+           of the grass as a dark sliver (The Summit Shrine's ring). */
+        var humps = pad.bumps && pad.bumps.length && !pad.field;
+        var pts = padOutline(pad, humps ? terrainRes(pad) : TERRAIN_RES * 2);
         var n = pts.length;
         var pos = new Float32Array(n * 6 * 3);
         var i, j = 0, a, b, ay, by;
