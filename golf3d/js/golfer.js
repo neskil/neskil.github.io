@@ -1348,7 +1348,8 @@
        ball has, glance: a point to look over at, at rest (the camera),
        glanced: how far they have, peeked: how far
        they have looked down the line, lead / trail: how far the ground under each
-       foot is above the ball's, act: { name, t, w } something they are doing
+       foot is above the ball's, cup: where the hole is (ACTS.read) or null,
+       act: { name, t, w } something they are doing
        instead (ACTS) or null, level(x, z): the ground anywhere, air: the
        wind { x, z } in metres a second, board }, all in metres. The club's hold point and turn come back in `out`
        ({ pos, quat }), so the club is where the hands are rather than the
@@ -1949,6 +1950,7 @@
     function span(t, a, b) { return ease((t - a) / (b - a)); }
     function wave(t, hz) { return Math.sin(t * hz * Math.PI * 2); }
 
+    var READ = { X: -1.25, Z: 0.46 };         // where they get down, from the ball: back along the line and beside it, metres
     var FLING = 0.62, LANDS = 1.75;           // the club leaves the hands, and comes down
     var ACTS = {
         /* The club goes down the fairway, end over end. Then the look at
@@ -2308,6 +2310,64 @@
             F.hip.add(V(0.03 * w, -0.02 * k, 0.03 * k + 0.06 * w));
             F.hips.premultiply(Q(Y, 0.45 * w)).multiply(Q(Z, 0.16 * w));
             torso(F);
+            return F;
+        } },
+        /* Down behind the ball to read the green (the owner: "a friend who lies
+           down to watch the incline of the green like a push up stance"). Back a
+           couple of steps with an eye on the hole, hands to the turf, feet out
+           behind, and flat on the hands and one toe with the other leg out to
+           the side. They lie beside the line and not on it, so that the ball,
+           the line and the cup stay in sight from behind them whatever the
+           camera's height (`READ`, from the ball). */
+        read: { dur: 8.9, faces: [[0, 'calm'], [1.45, 'effort'], [3.0, 'calm'], [4.1, 'ooh'], [5.3, 'smug'], [6.25, 'effort'], [7.4, 'smug']], run: function (t, A) {
+            var off = V(READ.X, 0, READ.Z - A.at.z), at = A.at, yaw = -Math.PI / 2 * span(t, 0, 0.45) * (1 - span(t, 8.45, 8.9));
+            function lev(x, z) { return A.o.level ? clamp(A.o.level(x, z) - at.y, -0.4, 0.4) : 0; }
+            // Two steps back, and two up to the ball again.
+            var there = span(t, 0.15, 1.40) * (1 - span(t, 7.65, 8.75)), walks = 4 * there * (1 - there), ph = 2 * there;
+            // Hands down, feet back, and the chest down between the hands; and all of it the other way.
+            var down = span(t, 1.35, 1.95) * (1 - span(t, 7.10, 7.70)), hands = span(t, 1.45, 1.90) * (1 - span(t, 7.10, 7.45));
+            var out = span(t, 2.00, 2.60) * (1 - span(t, 6.55, 7.10)), low = span(t, 2.55, 3.05) * (1 - span(t, 6.25, 6.65));
+            // One slow press while they are there, to see it from a little higher.
+            low *= 1 - 0.55 * hump(t, 4.75, 0.32);
+            var F = A.stood(yaw, { lean: 1.25 * down, crouch: 0.50 * down });
+            F.hip.lerp(F.W(0, mix(0.50, 0.27, low), 0.10), out);
+            F.hips.slerp(Q(Y, yaw).multiply(Q(X, -mix(1.25, 1.56, low))), out);
+            F.chest.slerp(Q(Y, yaw).multiply(Q(X, -mix(1.15, 1.64, low))), out);
+            torso(F);
+            var leg = span(t, 3.10, 3.60) * (1 - span(t, 6.05, 6.40)), home = off.clone().multiplyScalar(there), rise = lev(at.x + home.x, at.z + home.z);
+            function turf(p) { return lev(p.x + home.x, p.z + home.z) - rise; }
+            SIDEs(function (n, s) {
+                var h = F.W(s * 0.25, 0.045, -0.42), toe = F.W(s * 0.11, 0.155, 0.92), u = ph / 2 + (s > 0 ? 0 : 0.5), step = Math.sin(Math.PI * 2 * u);
+                h.y += turf(h); toe.y += turf(toe);
+                F.fist[n].lerp(h, hands); F.elbow[n].lerp(F.R(s, 0.25, 0.75), hands);
+                F.along[n].lerp(F.R(s * 0.15, 0.06, -1), hands);
+                // On foot, one and then the other.
+                F.foot[n].addScaledVector(F.R(0, 0, 1), -0.16 * s * Math.sin(Math.PI * ph) * (1 - down));
+                F.foot[n].y += 0.07 * Math.max(0, step) * Math.min(1, walks * 2);
+                // The near one goes back first.
+                var k = clamp(out * 1.7 - (s > 0 ? 0 : 0.7), 0, 1);
+                F.foot[n].lerp(toe, k); F.foot[n].y += 0.07 * Math.sin(Math.PI * k);
+                F.sole[n].slerp(Q(Y, yaw).multiply(Q(X, -1.15)), k);
+                F.sole[n].multiply(Q(X, -0.35 * down * (1 - k)));
+                F.knee[n].lerp(F.R(s * 0.25, -1, -0.15), k);
+            });
+            // The outside leg, out to the side and clear of the grass.
+            var side = F.W(0.62, 0.30, 0.62);
+            side.y += turf(side);
+            F.foot.lead.lerp(side, leg); F.knee.lead.lerp(F.R(0.9, 0.35, -0.5), leg);
+            F.sole.lead.slerp(Q(Y, yaw - 0.9).multiply(Q(X, -1.0)), leg);
+            // The putter stays in the outside hand and lies down beside them.
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30).lerp(F.R(-0.10, 0.03, -1), Math.max(hands, down)));
+            // Along the line to the cup, with the head on one side and then the other.
+            var cup = A.o.cup || V(30, 0, 0), eyes = onChest(F, 0, NECK_Y, 0).add(home), at0 = toward(eyes, cup, -0.35, 0.05);
+            if (at0.x < 0.5) at0.set(1, -0.1, 0);
+            F.look.lerp(at0, span(t, 0.1, 0.5) * (1 - span(t, 8.3, 8.8)));
+            F.look.y -= 0.7 * hump(t, 1.75, 0.25) + 0.6 * hump(t, 7.25, 0.25);
+            var tip = low * (0.30 * hump(t, 3.75, 0.45) - 0.34 * hump(t, 5.6, 0.45));
+            home.y = rise;
+            A.shifted(F, home, true);
+            F.up = V(0, 1, 0).applyAxisAngle(F.look.clone().normalize(), tip);
+            F.glide = true;
             return F;
         } },
 

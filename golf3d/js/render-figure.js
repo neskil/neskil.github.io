@@ -356,7 +356,8 @@
         DW.stepRoots(true, hole, dt, ball ? R.ball.position : null, man ? root.position : null);
         if (man) {
             var p = root.position;
-            lay(F.man, p.x, p.y, p.z, HALF, 0.3, Math.min(FAR, TALL * slope) + 0.3, ground);
+            // Lying down to read a putt they reach further back, which may be towards the sun.
+            lay(F.man, p.x, p.y, p.z, HALF, G3.bag.address.reading() ? 0.5 : 0.3, Math.min(FAR, TALL * slope) + 0.3, ground);
             aim(F.man, p.x, p.y + 0.25, p.z);
             // In over a third of a second, once the golfer is out of the ground.
             var up01 = G3.bag.addressMan().userData.shade === false ? 0 : 1;
