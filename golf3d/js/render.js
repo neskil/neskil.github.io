@@ -3557,7 +3557,11 @@
         /* The long game's ponds and burns get a top that knows its shore
            (shoreSheet); mini golf keeps the box's own face, as it was. */
         var depthOpen = Math.min(depth * 0.7, 0.8);
-        var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
+        var shored = !!(hole && hole.open && theme.surround !== 'water');
+        var sheet = shored ? shoreSheet(w, hole, depthOpen) : null;
+        // Ground over all of it: a river's tile under its own bank. It was
+        // drawn as a whole box down there, six draws of nothing.
+        if (shored && !sheet) return;
         if (sheet) {
             var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
                 crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) });
@@ -3588,7 +3592,7 @@
             var murkGeo = w.river ? null : openTopBoxGeo(w.w, depth, w.d);
             if (!murkGeo) { /* the ground is its bed */ }
             else if (R.waterBatch && !w.ghost) {
-                var mkKey = 'murk|' + Math.floor(bx / 36) + ',' + Math.floor(bz / 36);
+                var mkKey = 'murk';      // a few triangles each: one draw for the hole
                 var mkLot = R.waterBatch[mkKey] || (R.waterBatch[mkKey] = { mat: murk, receiveShadow: false, parts: [] });
                 mkLot.parts.push({ geo: murkGeo, x: bx, y: w.y - depth / 2, z: bz });
             } else {
@@ -3630,7 +3634,7 @@
             color: tint.clone().lerp(new THREE.Color(0xa89974), 0.45).multiplyScalar(0.5)
         }));
         if (R.waterBatch && !w.ghost) {
-            var bdKey = 'bed|' + Math.floor(bx / 36) + ',' + Math.floor(bz / 36);
+            var bdKey = 'bed';
             var bdLot = R.waterBatch[bdKey] || (R.waterBatch[bdKey] = { mat: bedMat, receiveShadow: true, parts: [] });
             bdLot.parts.push({ geo: bedGeo, x: bx, y: w.y - depthOpen, z: bz });
         } else {

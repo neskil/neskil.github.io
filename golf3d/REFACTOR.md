@@ -38,7 +38,9 @@ your task. Don’t start a second copy of the refactor.
   Parkland 2 312 to 196 and 350 to 202. The fused clubs add about 6 MB of
   geometry on made-up courses. The sway test in `shader-tests.html` now
   counts batched crowns, which left `R.canopies`. Nothing is measured on a
-  real device. Landeryd 5 on iPad and PC has the most draws left.
+  real device. Landeryd 5 on iPad and PC then went from 481 to 395 by leaving
+  out buried water. What is left there is mostly turf and trees, in cells
+  that are culled one by one.
 
 - **Pond motion, 2026-12-23** — `render.js` sets the prevailing wind on
   every hole build, including retained water. Keep the bearing fixed during
