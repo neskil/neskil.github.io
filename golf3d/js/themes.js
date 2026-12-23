@@ -1082,6 +1082,11 @@
             trees: 0.12, conifer: 0.6, leaf: [0x365f30, 0x477338], density: 0.8
         }
     });
+    // Mariestad: park and mixed wood on the shore of Vänern, the big grey-blue lake.
+    G3.THEMES.vanern = from('ostgota', {
+        sand: '#d9c7a6', sea: 0x3a6274, water: 0x2a3f45,
+        woods: { density: 0.6, conifer: 0.72, pine: true, h: [3.2, 5.2], reach: 58, leaf: [0x2b4a2e, 0x3a5a35, 0x54803f] }
+    });
     // The coast of Norrland, at Umeå: pine, spruce and birch, a cooler light.
     G3.THEMES.norrland = from('ostgota', {
         sky: [0x5a94cf, 0xe0ebf0], fog: 0xe0ebf0,

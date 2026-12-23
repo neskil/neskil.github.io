@@ -12545,7 +12545,8 @@
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
-        vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14]
+        vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
+        mariestad: [0.55, 0.2]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -13629,6 +13630,12 @@
         vidbynas: {
             facts: 'Opened 2004 \u00b7 Designed by Brian Curley and Lee Schmidt', site: 'https://vidbynasgolf.se/',
             text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.'
+        },
+        mariestad: {
+            facts: 'Club formed 1975 \u00b7 All eighteen since 1984', site: 'https://www.mariestadsgk.se/',
+            text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.',
+            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
+            building: 'Early version, 50% done. All 18 holes can be played. The clubhouse, the long grass and the finer detail come next.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',
