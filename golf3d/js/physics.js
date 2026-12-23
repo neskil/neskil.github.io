@@ -57,7 +57,12 @@
         return C.ROLL[kind] !== undefined ? C.ROLL[kind] : C.ROLL_DEFAULT;
     }
     // The speed below which this surface starts to sit a ball down. See CONFIG.SIT.
-    function sitOf(kind) {
+    function sitOf(kind, hole) {
+        var stimp = kind === 'green' ? G3.stimpOf(hole) : 0;
+        if (stimp) {
+            var S = C.REAL_STIMP;
+            return S.SIT[0] + (S.SIT[1] - S.SIT[0]) * (stimp - S.FROM[0]) / (S.FROM[1] - S.FROM[0]);
+        }
         return C.SIT[kind] !== undefined ? C.SIT[kind] : C.SIT_DEFAULT;
     }
     // The steepest lie this surface will hold a stopped ball on. See CONFIG.HOLD.
@@ -3495,7 +3500,7 @@
     var _seg = { v: 0, cover: 0, t: 0 };
     var _run = { v: 0, cover: 0 };
     function runOut(kind, grav, s0, dt, turf, out, hole) {
-        var a = -lnFrictionOf(kind), c = rollOf(kind), sit = turf ? sitOf(kind) : 0;
+        var a = -lnFrictionOf(kind), c = rollOf(kind), sit = turf ? sitOf(kind, hole) : 0;
         var h = sit > 0 ? grav * holdOf(kind, hole) : 0;
         var vx = h > c ? sit * (1 - c / h) : 0;       // where sitting down takes over
         if (c <= 0 && vx <= 0) return false;
