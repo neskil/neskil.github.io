@@ -901,8 +901,9 @@ the cup is shallower than the ordinary step-down threshold. Test a 1.5 m putt
 with a 32% pull, then repeat it with 55% tempo loss. The weaker stroke should
 roll short.
 
-Measure the pull to the full-power mark. On a level Home Turf green,
-1 m takes about 25% of that travel, 2 m takes 36% and 5 m takes 60%.
+Measure the pull to the full-power mark. On a level Home Turf green
+at a stimp of 8.5, 25% of that travel rolls about 1.5 m, 36% 2.5 m and 60%
+5.5 m; a quicker or slower green moves those by a few tenths of a metre.
 The same pull gives the same power at every distance. This leaves less
 travel for long putts. The power readout still shows club power.
 `swing.puttPower` converts the pull to power and `puttPull` places the
@@ -931,6 +932,39 @@ a third of the old seat, because the ball is a third of its old size). It eases
 between those distances from 12 m in. The lens stays the same and the
 zoom control still reaches the wide view. Check a steep uphill tee and
 a short putt with the corner bag visible when adjusting this camera.
+
+### Green speed and fall
+
+The owner, 2026-12-22: "putting should be a little harder and the ball should
+roll a little slower. Perhaps increase stimp? Different per map, Sveg low
+stimp but Åda a bit higher if the greens are flatter".
+
+**Speed.** `CONFIG.REAL_STIMP.CLUBS` gives every club a stimp, 7.5 (Sveg) to
+10.5 (Falsterbo). `physics.sitOf` turns it into the speed under which the
+grass takes hold of a putt. A quicker green lets go for longer, so the same
+putt starts slower, takes longer to die and turns more. `HOLD` is the same at
+every stimp, so a slope that kept a ball still does. The numbers are picks: flatter
+greens and bigger clubs are quicker. No club's measured speed is in there, and
+the scale is softer than life (a stimpmeter's push rolls about 7 feet at 9.5).
+On the green the pin tag shows the stimp where it shows the wind elsewhere.
+
+**Fall.** Speed alone made nothing harder. The bake levels every imported green
+and the game then raised the same round crown on each, with the pin on its top,
+so every putt from any side ran straight. `tools/bake-falls.py` reads which way
+each green really falls off the height model (`raw.falls`, per cent), and
+`courses.js → greenFall` lays that slope across it, 1.6 times as steep, with
+the last 1.3 m still level. Mean fall, in per cent:
+
+| Falsterbo | Halmstad | Åda, Landeryd | Loftahammar | Classic | Vesterby | Sönnertorp, Båstad, Vårdsberg | Umeå, Linköping, Åtvidaberg | Omberg | Äppelgården | Vreta |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.1 | 1.9 | 2.5 | 2.6 | 2.9 | 3.0 | 3.1–3.2 | 3.3 | 3.4 | 3.8 | 4.2 |
+
+`auto-course.mjs` runs the bake for a new club, which also needs a line in
+`REAL_STIMP`. Sveg and Tyresö keep the slopes of their own bakes.
+
+To measure a change here, play the same putts with errors in the pull and the
+line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; from
+6 m and out, a putt aimed straight at the pin should mostly miss.
 
 ## Wind, lies and the look of a club (v1.436.2)
 
