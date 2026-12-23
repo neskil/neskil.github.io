@@ -1486,6 +1486,9 @@ within a metre of the 2025-06-22 photo.
 - 7's back tee is on the road's verge, so the hole starts a few metres in.
 - Two of OSM's bunkers are grass now.
 - No rating was found: `handicap.js` has an estimate from the length.
+- Clubhouse, yard and cars are `EXTRAS.vardsberg`: footprints and pale roofs
+  off the aerial, red walls a pick (no picture of them was found; Hole19's page
+  for the club shows another club's house).
 
 ## Omberg Golf Resort (quality 2)
 
@@ -1550,6 +1553,9 @@ Laser 26f036, photo 2024-08-27.
 - 2, 5 and 13 are the hard ones: narrow lanes and water (bot with hands, 5
   rounds: about two over each).
 - No rating was found: `handicap.js` has an estimate.
+- Clubhouse, cabins, yards and cars are `EXTRAS.umea`, off the 2024-08-27
+  aerial. Red walls and orange tiles are from the club's pictures; the club
+  flag's place is a pick.
 
 ## Loftahammars GK (quality 2)
 
