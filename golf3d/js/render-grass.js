@@ -154,6 +154,12 @@
         w.x0 = w.z0 = 0;
         w.v = new Uint8Array(n);
         for (i = 0; i < n; i++) w.v[i] = bin.charCodeAt(i >> 3) >> (i & 7) & 1 ? 255 : 0;
+        // Where it is conifers, if an April photo has told (trace-kit/kinds.py).
+        if (w.fir) {
+            bin = atob(w.fir);
+            w.firs = new Uint8Array(n);
+            for (i = 0; i < n; i++) w.firs[i] = bin.charCodeAt(i >> 3) >> (i & 7) & 1;
+        }
         return w;
     }
     DW.woodGrid = woodGrid;

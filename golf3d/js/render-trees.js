@@ -1332,7 +1332,7 @@
     var INNER = { step: 1.5, near: 18, thin: 0.17, most: 3000 };
     function innerWoods(hole, group) {
         if (!hole.wood || !R.pinePool || !R.birchPool || !hole.scenery) return;
-        var W = DW.woodGrid(hole.wood), sc = hole.scenery, taken = {}, out = [], fill = [], open = openGround(sc), firs = coniferShare(sc.trees);
+        var W = DW.woodGrid(hole.wood), sc = hole.scenery, taken = {}, out = [], fill = [], open = openGround(sc), firs = coniferShare(sc.trees, W);
         sc.trees.forEach(function (t) { taken[Math.floor((t.x + t.w / 2) / INNER.step) + ',' + Math.floor((t.z + t.d / 2) / INNER.step)] = 1; });
         // From the nearest hole of the whole property: the trees are built once for all of them.
         function off(x, z) {
@@ -1391,8 +1391,9 @@
         sc.houses.forEach(function (q) { along(q[0], q[1], q[0], q[1], q[2] / 2 + 1.2); });
         return function (x, z) { return hit[Math.round(x / C) + ',' + Math.round(z / C)]; };
     }
-    // The share of conifers round a point, as the bake's own trees have it.
-    function coniferShare(trees) {
+    // The share of conifers at a point: the photo's word, or as the bake's own trees round it have it.
+    function coniferShare(trees, W) {
+        if (W.firs) return function (x, z) { return W.firs[Math.round(z / W.d) * W.nx + Math.round(x / W.d)] ? 0.92 : 0.1; };
         var C = 14, near = {}, all = [0, 0];
         trees.forEach(function (t) {
             var k = Math.floor(t.x / C) + ',' + Math.floor(t.z / C), q = near[k] || (near[k] = [0, 0]), fir = t.pine || t.spruce ? 1 : 0;
