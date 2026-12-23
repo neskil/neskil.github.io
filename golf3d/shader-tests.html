@@ -1325,10 +1325,18 @@
                     card.position.set(0, 0, -0.2).applyQuaternion(cam.quaternion).add(cam.position);
                     R.frame(0.001, wWorld, wAim);
                 }
-                var bb = G3.bag.screenBox(cam, cam.aspect);
-                var onBag = cardShare(bb.left, bb.right, bb.top, bb.bottom), offBag = cardShare(0.8, 0.95, 0.05, 0.2);
-                assert('nothing on the course covers the shut bag', offBag > 0.9 && onBag < 0.8,
-                    'card over ' + onBag.toFixed(2) + ' of the bag, ' + offBag.toFixed(2) + ' of the corner opposite');
+                /* On the cuff, which is solid. Not the bag's whole box: that is
+                   mostly the gaps between the clubs, where the card rightly shows,
+                   and how much of it they are changes with how the clubs stand. */
+                var bRig = G3.bag.state.rig, onCuff = function (y) {
+                    var q = bRig.localToWorld(new THREE.Vector3(0, y, 0)).project(cam);
+                    return { x: (q.x + 1) / 2, y: (1 - q.y) / 2 };
+                };
+                bRig.updateMatrixWorld(true);
+                var cHi = onCuff(0.86), cLo = onCuff(0.80), cHalf = (cLo.y - cHi.y) * 0.8 / cam.aspect;
+                var onBag = cardShare(cHi.x - cHalf, cHi.x + cHalf, cHi.y, cLo.y), offBag = cardShare(0.8, 0.95, 0.05, 0.2);
+                assert('nothing on the course covers the shut bag', offBag > 0.9 && onBag < 0.1,
+                    'card over ' + onBag.toFixed(2) + ' of the bag\'s cuff, ' + offBag.toFixed(2) + ' of the corner opposite');
                 var range = gl.getParameter(gl.DEPTH_RANGE);
                 assert('…and the depth range is put back after it', range[0] === 0 && range[1] === 1, range.join());
                 R.state.scene.remove(card);
