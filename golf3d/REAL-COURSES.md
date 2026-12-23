@@ -345,6 +345,11 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   is. `node golf3d/tools/auto-course.mjs <club> --shapes` writes only that part
   into the club's file, from the cached map, without the laser. The hollow in
   such a bunker follows its arms (`courses.js → packed`);
+- a tee's box is its mapped width and length (`teeBox`, 6 to 8 m wide), its
+  corners round (`teeCut`) and a mown apron round it (`TEE_APRON`), which fades
+  into the rough. A 10 m wide one with square corners and a hard edge was
+  "weird teebox?" to the owner. Clubs baked before `teeBox` keep 8 by 13 m until
+  they are baked again. A tee mapped as an L needs its bearing in `photo.teeYaw`
 - a first aim down the fairway (`raw.aims` → `hole.aim`; `auto-course.mjs →
   aims`, `--aims` writes only that): the spot 150–215 m out that is mown, far
   along the mapped line and not behind trees. Until then every tee pointed at

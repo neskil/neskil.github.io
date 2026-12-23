@@ -11623,6 +11623,7 @@
     // The collar mown round a green: a fairway disc under it, so the green
     // is feathered into the rough and never sits in it as a cut-out.
     var LASER_COLLAR = 0.3;
+    var TEE_APRON = 0.3;       // the same, round a tee: 1.6 m
     function greenCollar(ground, g, res, shape) {
         var c = inlay(ground, g[0], g[1], g[2] + LASER_COLLAR, fwy, g[3] + LASER_COLLAR);
         if (shape) cutTo(c, shape.map(function (r) { return r + LASER_COLLAR; }));
@@ -11823,13 +11824,14 @@
     function mapped(cm) { return cm ? cm.map(function (v) { return v / 100; }) : null; }
     /* A teeing ground is a mown rectangle, not a disc: `hw` across and `hd`
        along, its long side lying on the bearing `yaw` (atan2(dz, dx)), the
-       corners rounded by the mower. */
+       corners rounded by the mower. At a power of 9 they were as good as
+       square (the owner on Mariestad 1: "weird teebox?"). */
     function teeCut(p, hw, hd, yaw) {
         var radii = [], n = 64, i, a, c, s;
         for (i = 0; i < n; i++) {
             a = i / n * Math.PI * 2 - yaw;
             c = Math.abs(Math.cos(a)) / hd; s = Math.abs(Math.sin(a)) / hw;
-            radii.push(Math.pow(Math.pow(c, 9) + Math.pow(s, 9), -1 / 9));
+            radii.push(Math.pow(Math.pow(c, 5) + Math.pow(s, 5), -1 / 5));
         }
         return cutTo(p, radii);
     }
@@ -12716,6 +12718,24 @@
             return fp;
         }).concat(H.map(function (h, i) { return greenCollar(ground, h.green, DG ? DG.d : 0.78, mapped(SH.greens[i])); }));
         var stoneTees = (TG.scenery && TG.scenery.stoneTees) || [], STONE_TEE = 0.16;   // 0.9 m
+        /* Each tee as [half width, half length, bearing]: as mapped where the
+           bake says (`teeBox`), or 8 by 13 m. Two tees side by side share the
+           ground: a rectangle's corner reaches further than the circle the
+           bake left room for. */
+        var teeBoxes = H.map(function (h, i) {
+            var room = Math.max(0.6, H.reduce(function (m, o) { return o === h ? m : Math.min(m, Math.hypot(o.tee[0] - h.tee[0], o.tee[1] - h.tee[1]) / 2.25); }, h.teeR || 1.1));
+            var box = SH.teeBox && SH.teeBox[i], yaw = SH.teeYaw[i];
+            return [box ? Math.min(box[0], room) : room * 0.7, box ? Math.min(box[1], room * 1.12) : room * 1.12,
+                yaw === null || yaw === undefined ? Math.atan2(h.green[1] - h.tee[1], h.green[0] - h.tee[0]) : yaw];
+        });
+        // The mown strip round a tee, which softens its edge as a green's collar does.
+        H.forEach(function (h, i) {
+            if (stoneTees.indexOf(h.n) >= 0) return;
+            var ap = teeCut(inlay(ground, h.tee[0], h.tee[1], 1, fwy), teeBoxes[i][0] + TEE_APRON, teeBoxes[i][1] + TEE_APRON, teeBoxes[i][2]);
+            ap.res = DG ? DG.d : 0.78;
+            ap.fairwayPaint = true;
+            fwyInlays.push(ap);
+        });
         var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
             var g = h.green;
@@ -12730,10 +12750,7 @@
             gp.grown = true;
             inlays.push(gp);
             var tp = inlay(ground, tee.x, tee.z, h.teeR || 1.1, fwy);
-            // Two tees side by side share the ground: a rectangle's corner
-            // reaches further than the circle the bake left room for.
-            var room = H.reduce(function (m, o) { return o === h ? m : Math.min(m, Math.hypot(o.tee[0] - tee.x, o.tee[1] - tee.z) / 2.25); }, h.teeR || 1.1);
-            if (stoneTees.indexOf(h.n) < 0) teeFrom(tp, Math.max(0.6, room), tee, g, SH.teeYaw[i] === null ? undefined : SH.teeYaw[i]);
+            if (stoneTees.indexOf(h.n) < 0) teeCut(tp, teeBoxes[i][0], teeBoxes[i][1], teeBoxes[i][2]);
             // A tee walled with fieldstone stands a step up (scenery.js, teeWall).
             if (stoneTees.indexOf(h.n) >= 0) sculptGreen(turfHost, tp, [terrace(tee.x, tee.z, (h.teeR || 1.1) + 0.04, 0.3, STONE_TEE)]);
             tp.teeGrass = true;
