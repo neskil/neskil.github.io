@@ -577,7 +577,7 @@ export const CLUBS = {
         short: 'Mariestad',
         place: 'By Vänern, Mariestad',
         region: 'Västergötland',
-        flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#e9c46a', motif: 'waves' },
+        flag: { cloth: '#f4f2ea', ink: '#1d3f72', accent: '#1d3f72', motif: 'waves' },
         theme: 'vanern',
         quality: 2,
         south: true,

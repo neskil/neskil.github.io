@@ -12546,7 +12546,7 @@
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
-        mariestad: [0.55, 0.2]
+        mariestad: [0.42, 0.34]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
