@@ -12,7 +12,9 @@ T = Trace(363440.0, 6256546.0)
 
 if __name__ == '__main__':
     write('bastad', {
-        'source': "The second's fairway and two bunkers traced by hand by trace-kit/bastad/make-trace.py off Lantmäteriet's 2026 aerial photo (CC BY 4.0); everything else about the club is OpenStreetMap's.",
+        'source': "The second's fairway, two bunkers and three ponds traced by hand by trace-kit/bastad/make-trace.py off Lantmäteriet's 2026 aerial photo (CC BY 4.0); everything else about the club is OpenStreetMap's.",
         'fairway': [T.ring([(413, 354), (417, 342), (424, 332), (438, 320), (454, 308), (465, 306), (471, 315), (467, 352), (452, 397), (441, 422), (428, 426), (417, 422), (413, 397), (410, 367)])],
         'bunker': [T.disc(575, 398, 2.6), T.disc(223, 1117, 4)],
+        # OSM has no water at all: the pond before the fifth's fairway, the one by the eighth's tee and the ditch pond up its left.
+        'water_hazard': [T.ring([(709, 197), (718, 207), (719, 215), (715, 224), (707, 230), (696, 228), (690, 219), (698, 212), (704, 204)]), T.ring([(623, 995), (643, 995), (644, 1012), (639, 1015), (629, 1011), (621, 1004)]), T.ring([(578, 734), (585, 735), (586, 752), (578, 754)])],
     })

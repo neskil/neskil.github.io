@@ -325,6 +325,41 @@
         }
     };
 
+    /* An old post mill (Båstad): a tarred box on its trestle, turned into the
+       wind (+w), four lattice sails, and a ladder with its tail pole behind. */
+    S.mill = function (t, x, z, yaw, y) {
+        var g = y(x, z), at = frame(x, z, yaw - Math.PI / 2), TAR = 0x231f1c, WOOD = 0x3a332c, i, k;
+        if (g === null) return;
+        var f = g + 1.9 * M, top = g + 8.6 * M, hub = g + 8 * M, W = 5.8, face = W / 2 + 0.9;
+        function bar(a, b, wide) {      // a lath in the sails' plane, seen from both sides
+            var L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = -(b[1] - a[1]) / L * wide / 2, dy = (b[0] - a[0]) / L * wide / 2;
+            var q = [[a[0] - dx, a[1] - dy], [b[0] - dx, b[1] - dy], [b[0] + dx, b[1] + dy], [a[0] + dx, a[1] + dy]].map(function (p) { return at(p[0], face, hub + p[1] * M); });
+            t.quad(q[0], q[1], q[2], q[3], WOOD); t.quad(q[3], q[2], q[1], q[0], WOOD);
+        }
+        t.box(x, g - 0.1, z, 6.4 * M, 0.1 + 0.6 * M, 6.4 * M, yaw, 0x5d5a52);
+        for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) box(t, at, yaw - Math.PI / 2, i * 2, k * 2, g, 0.5, 2, 0.5, TAR);
+        box(t, at, yaw - Math.PI / 2, 0, 0, g, 1, 2, 1, TAR);
+        box(t, at, yaw - Math.PI / 2, 0, 0, f - 0.02, W, 0.3, 5, TAR);
+        // The roof in two pitches a side, its ridge the way the mill faces.
+        var P0 = [[-2.5, f], [-2.6, top], [-1.7, top + 1.5 * M], [0, top + 2.3 * M], [1.7, top + 1.5 * M], [2.6, top], [2.5, f]];
+        for (i = 0; i + 1 < P0.length; i++) {
+            var a = P0[i], b = P0[i + 1];
+            t.quad(at(a[0], -W / 2, a[1]), at(a[0], W / 2, a[1]), at(b[0], W / 2, b[1]), at(b[0], -W / 2, b[1]), i === 0 || i === 5 ? TAR : 0x2e2a27);
+            [-1, 1].forEach(function (e) { t.tri(at(0, e * W / 2, f + 3 * M), at(a[0], e * W / 2, a[1]), at(b[0], e * W / 2, b[1]), TAR); });
+        }
+        [-1, 1].forEach(function (e) { t.tri(at(0, e * W / 2, f + 3 * M), at(-2.5, e * W / 2, f), at(2.5, e * W / 2, f), TAR); });
+        for (i = 0; i < 4; i++) {
+            var r = 0.42 + i * Math.PI / 2, c = Math.cos(r), s = Math.sin(r);
+            var p = function (out, off) { return [c * out - s * off, s * out + c * off]; };
+            bar(p(0, 0), p(9, 0), 0.34);
+            bar(p(1.8, 0.95), p(9, 0.95), 0.12); bar(p(1.8, 1.9), p(9, 1.9), 0.14); bar(p(1.8, -0.5), p(9, -0.5), 0.12);
+            for (k = 0; k <= 9; k++) bar(p(1.8 + k * 0.8, -0.5), p(1.8 + k * 0.8, 1.9), 0.13);
+        }
+        t.box(at(0, W / 2 + 0.45, 0)[0], hub - 0.3 * M, at(0, W / 2 + 0.45, 0)[2], 0.6 * M, 0.6 * M, 1.1 * M, yaw, WOOD);
+        // The ladder up to the door.
+        for (k = 0; k < 8; k++) box(t, at, yaw - Math.PI / 2, 0, -W / 2 - 3.4 + k * 0.42, g + (0.1 + k * 0.25) * M, 0.4, 0.1, 1.5, WOOD);
+    };
+
     // A range's shelter of thin posts under a pale corrugated sheet, open to the field (+w).
     S.canopy = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), k, n = Math.round(L / 3);
