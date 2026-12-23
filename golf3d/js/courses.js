@@ -1659,7 +1659,7 @@
             h: o.h, to: o.to, arm: o.arm, span: o.span, tiers: o.tiers,
             // The arcade's dressings carry a little more: a skyline's length
             // and a marquee's words (render.addDecor).
-            w: o.w || 0,
+            w: o.w || 0, line: o.line,
             text: o.text || ''
         };
     }
@@ -1668,7 +1668,7 @@
        next. A pole's crossarm splits the angle of the bend it stands in, and
        the wires need the next pole's arm and height to land on it, so each
        pole is told both (render-props.js → 'pylon'). */
-    function powerLine(poles, span) {
+    function powerLine(poles, span, variant) {
         function dir(i) { return Math.atan2(poles[i + 1][0] - poles[i][0], poles[i + 1][1] - poles[i][1]); }
         var last = poles.length - 1;
         var arms = poles.map(function (p, i) {
@@ -1680,7 +1680,7 @@
         return poles.map(function (p, i) {
             var n = poles[i + 1];
             return decor('pylon', p[0], p[1], {
-                h: p[2], arm: arms[i], span: span,
+                h: p[2], arm: arms[i], span: span, variant: variant,
                 to: n && { x: n[0], z: n[1], h: n[2], arm: arms[i + 1] }
             });
         });
@@ -12283,14 +12283,21 @@
        its lengths from Caddee & Golf Pad. */
     var tyresoMemo = null, PIN_TILT = 0.02;
 
-    /* The tall net along the path, left of the first tee, off the 2019, 2021
-       and 2023 aerials: 36 m, stayed posts at both ends and at the bend. */
-    function tyresoNet() {
-        var line = [[49.13, 91.27], [48.82, 89.18], [48.58, 87.89], [48.45, 86.98], [48.45, 85.85], [48.49, 84.75]];
-        return line.slice(1).map(function (b, i) {
-            var a = line[i], dx = b[0] - a[0], dz = b[1] - a[1];
-            return net((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
-                { yaw: Math.atan2(-dz, dx), w: Math.hypot(dx, dz), variant: i === 0 ? 4 : i === 2 || i === 4 ? 3 : 2 });
+    /* Tyresö's fences, off the aerials of 2019 and 2021 (their base and the
+       shadows of their posts) and Niklas's own photos: the iron one along the
+       path left of the old first tee, in two runs with a gap, the red rail
+       fence across the path from it, and the iron one left of the third tee.
+       Points are [E, N, stayed]; the club has since taken the first down. */
+    function tyresoFences() {
+        return [
+            [2, [[684523.6, 6572453.2], [684510, 6572453.5, true], [684500, 6572452.5], [684489.5, 6572450]]],
+            [2, [[684487.3, 6572449.4], [684476, 6572447.6], [684464.1, 6572445.6]]],
+            [3, [[684528.6, 6572445.5], [684509.1, 6572448.2], [684493.6, 6572444.3], [684472.7, 6572438.2], [684460.9, 6572436.4]]],
+            [2, [[683858.5, 6572282.2], [683876.5, 6572283.2]]]
+        ].map(function (f) {
+            var line = f[1].map(function (p) { return [(6572720 - p[1]) / 5.5, (684990 - p[0]) / 5.5, p[2]]; });
+            var a = line[0], b = line[line.length - 1], w = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            return net((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { variant: f[0], line: line, w: w });
         });
     }
 
@@ -12327,6 +12334,10 @@
                 // A pond needs a basin below the rough, deeper than the
                 // shallow drainage channels. Preserve the surveyed shoreline.
                 lobes.push(mere(q[0], q[1], q[2], q[3], qi === 0 ? 0.75 : 0.85, 7283 + qi * 11));
+            });
+            // …and the one that bends, laid as discs along its middle.
+            TG.pondLobes.forEach(function (q) {
+                lobes.push(q.map(function (l) { return [l[0], l[1], l[2], 0.24]; }));
             });
         }
         var water = layLaserWater(ground, lobes, function (l) {
@@ -12435,7 +12446,12 @@
                     : t[3] === 0
                         ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
                         : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 };
+                if (TG.rounds.some(function (r) { return Math.hypot(r[0] - t[0], r[1] - t[1]) < 0.9; })) return;
                 trees.push(tree(t[0], t[1], opt));
+            });
+            // The round-crowned trees by 11 and 18, about 8 m across and tall.
+            TG.rounds.forEach(function (r) {
+                trees.push(tree(r[0], r[1], { oak: true, still: true, crown: 1.35, h: 1.45, t: 0.26 }));
             });
         }
         // Granite boulder outcrops left of Hole 5 and along northern rocky ridge.
@@ -12460,14 +12476,14 @@
             farmhouse(53.4, 89.2, { yaw: 0.04, variant: 1, scale: 0.32 }),
             farmhouse(54.2, 101.8, { yaw: -0.05, variant: 3, scale: 0.28 })
         ];
-        if (TG) estateDecor = estateDecor.concat(tyresoNet());
+        if (TG) estateDecor = estateDecor.concat(tyresoFences());
         if (TG && TG.bridges) {
             TG.bridges.forEach(function (br) {
                 estateDecor.push(decor('footbridge', br[0], br[1], { yaw: br[2] }));
             });
         }
         if (TG && TG.pylons) {
-            var tyPoles = powerLine(TG.pylons, 1);
+            var tyPoles = powerLine(TG.pylons, 1, 1);
             estateDecor = estateDecor.concat(tyPoles);
             trees = clearPoles(trees, tyPoles);
         }

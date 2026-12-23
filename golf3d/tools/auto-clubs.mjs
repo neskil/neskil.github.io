@@ -388,7 +388,7 @@ export const CLUBS = {
         // (tools/trace-kit/omberg). Nor is Vättern a closed way in the box:
         // its shore is traced too.
         trace: 'omberg',
-        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true },
+        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true, noTree: [[477797, 6457708, 5]] },     // a roof
         courses: [
             { id: 'omberg', name: 'Omberg Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Omberg Golf Resort south of Omberg by Ödeshög: down from the clubhouse, round the ponds and out towards Vättern.' },
