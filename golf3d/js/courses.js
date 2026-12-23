@@ -11552,12 +11552,14 @@
        carries TrackMan's PGA Tour averages to the pitch (REAL-COURSES.md →
        "Equipment on real courses"), the rest game gapping. Each club's rows
        stand at the handicaps in REAL_AT, and a handicap between two of them
-       gets the blend. The rows at 10 and +2.5 are only the halves of their
+       gets the blend. The bogey bag stands at 54, where everybody starts, so every
+       step down adds a little (the owner, 2026-12-23: "i want to to gradually
+       improve from 54 to 0"). The rows at 27 and +2.5 are only the halves of their
        neighbours, fitted so that a blend flies within a metre of its card.
        [launch power, measured carry, measured total, landing check]. The
        check is the bite a full shot lands with (launch's `bite`): a wedge
        stops in a few metres, a driver runs (CONFIG.AIR.REAL). */
-    var REAL_AT = [20, 10, 0, -2.5, -5];
+    var REAL_AT = [54, 27, 0, -2.5, -5];
     var realClubs = {
         driver: [[19.68, 160.07, 183.11, 0.103], [22.26, 183, 206, 0.141], [25.05, 206.00, 229.01, 0.185], [27.97, 228.5, 252, 0.209], [31.14, 251, 275, 0.225]],
         wood3:  [[20.49, 140.08, 155.00, 0.268], [23.85, 161, 178, 0.215], [27.61, 182.00, 201.01, 0.180], [31.62, 202, 221, 0.203], [36.14, 222, 241, 0.234]],
@@ -11595,20 +11597,17 @@
        heights exaggerated (`exag`: Sveg 2.5, Tyresö and Falsterbo 2, the rest
        1.5), which read right when the ball and camera were drawn big. With
        everything life size the hills looked huge (the owner, v1.417.0: "the
-       world looks huge … Perhaps try 1x?"), so real courses are now played at
-       true height, G3.realRelief = 1, and 'built' keeps each bake's own
-       exaggeration as the way back (game.js → the real-course panel's link,
-       `?relief=built`, remembered). Only the graded field is scaled, before
-       the inlays, channels, cups and tree bases are made from it, so greens,
-       water and trees seat themselves on the new ground. */
-    G3.realRelief = 1;
+       world looks huge … Perhaps try 1x?"), so real courses are played at true
+       height. The switch back to the bake's hills went on 2026-12-23 (the
+       owner: "we should remove this option"). Only the graded field is scaled,
+       before the inlays, channels, cups and tree bases are made from it, so
+       greens, water and trees seat themselves on the true ground. */
     var reliefMemo = [];
     G3.reliefGrid = function (grid) {
-        var want = G3.realRelief === 'built' ? null : +G3.realRelief;
-        if (!grid || !want || !grid.exag || want === grid.exag) return grid;
-        for (var i = 0; i < reliefMemo.length; i++) if (reliefMemo[i][0] === grid && reliefMemo[i][1] === want) return reliefMemo[i][2];
-        var out = Object.assign({}, grid, { exag: want, h: grid.h.map(function (y) { return y * want / grid.exag; }) });
-        reliefMemo.push([grid, want, out]);
+        if (!grid || !grid.exag || grid.exag === 1) return grid;
+        for (var i = 0; i < reliefMemo.length; i++) if (reliefMemo[i][0] === grid) return reliefMemo[i][1];
+        var out = Object.assign({}, grid, { exag: 1, h: grid.h.map(function (y) { return y / grid.exag; }) });
+        reliefMemo.push([grid, out]);
         return out;
     };
 
@@ -12513,6 +12512,8 @@
         // 7, 14 and 16 start on their fairway, not over the creek or the rough beside it.
         var looks = { 6: { x: 42.2, z: 175.7 }, 10: { x: 24.5, z: 103.5 }, 13: { x: 11.1, z: 120.4 }, 15: { x: 25.6, z: 35 } };
         if (looks[i]) h.aim = looks[i];
+        // The adders in the rough between 11's fairway and the trees along 12 (snakes.js).
+        if (i === 10) h.snakes = [[23.2, 107.6], [22.9, 103.2], [21.8, 99.9], [21.9, 97.6], [19.8, 94.6], [19.1, 91.2]];
         landOf(h, G);
         h.treeRows = G.treeRows;
         h.dressing = (h.dressing || []).concat([].concat.apply([], H.map(function (q, j) {
@@ -12558,7 +12559,7 @@
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
-        mariestad: [0.55, 0.2]
+        mariestad: [0.42, 0.34]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -13645,9 +13646,7 @@
         },
         mariestad: {
             facts: 'Club formed 1975 \u00b7 All eighteen since 1984', site: 'https://www.mariestadsgk.se/',
-            text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.',
-            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
-            building: 'Early version, 50% done. All 18 holes can be played. The clubhouse, the long grass and the finer detail come next.'
+            text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

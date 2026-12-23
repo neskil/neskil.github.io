@@ -3554,7 +3554,7 @@
                 var h = entry.hole;
                 if (!h.long && entry.course.group !== 'long') return;
                 // A real course has the height its survey gives it, at true
-                // scale since v1.417.0 (G3.realRelief): a flat links is right.
+                // scale since v1.417.0 (G3.reliefGrid): a flat links is right.
                 if (G3.realHole(h)) return;
                 var range;
                 if (h.estate && reliefCache.has(h.pads)) {
@@ -9302,7 +9302,7 @@
             var forwardMat = second.dressing.find(function (d) { return d.kind === 'teemat' && d.variant === 1; });
             var rise = forwardMat && P.surfaceTop(second, forwardMat.x, forwardMat.z).y - P.surfaceTop(second, tee.x, tee.z).y;
             // Both decks stand on one level bank (the owner, 2026-12-23), in metres
-            // at the height it is built at (G3.realRelief). Its shoulders fall away on both sides.
+            // at the height it is built at (G3.reliefGrid). Its shoulders fall away on both sides.
             var tall = C.LONG_M / G3.reliefGrid(sg).exag, bank = sg.plinths[1], bc = Math.cos(bank[5]), bs = Math.sin(bank[5]);
             var bankY = function (along, left) {
                 return P.surfaceTop(second, bank[1] + (along * bc + left * bs) / C.LONG_M, bank[2] + (along * bs - left * bc) / C.LONG_M).y * tall;
@@ -9406,26 +9406,22 @@
                     return !rollsIn(h, 3.5, 0.91) && !rollsIn(h, 1.4, 5.5) && !rollsIn(h, 1.4, 1.4, 0.12);
                 }));
             assert('only surveyed estates use the smaller equipment and their own bag',
-                G3.realHcp === 20 && G3.ballR(first) === G3.ballR(park[0]) &&
+                G3.realHcp === 54 && G3.ballR(first) === G3.ballR(park[0]) &&
                 G3.ballR(first) < G3.ballR(G3.RANGE_COURSE.holes[0]) &&
                 first.decor.filter(function (d) { return d.kind === 'pin'; }).every(function (d) {
                     return Math.abs(d.scale * 1.08 * C.LONG_M - C.REAL_PIN_M) < 0.001;
                 }));
-            var original = sg.h[100], keepRelief = G3.realRelief, preview1, preview2, built;
-            G3.realRelief = 1; preview1 = G3.reliefGrid(sg);
-            G3.realRelief = 2; preview2 = G3.reliefGrid(sg);
-            G3.realRelief = 'built'; built = G3.reliefGrid(sg);
-            G3.realRelief = keepRelief;
-            assert('real-course height scales just the terrain, and "built" keeps the bake',
-                preview1.ctrl === sg.ctrl && preview2.trees === sg.trees && sg.h[100] === original &&
-                built === sg && preview1.h !== sg.h && preview1.exag === 1 &&
-                preview1.h.every(function (y, k) { return Math.abs(y * 2 - preview2.h[k]) < 0.0001; }));
+            var original = sg.h[100], flatter = G3.reliefGrid(sg);
+            assert('real courses stand at true height, and only the terrain is scaled',
+                flatter.ctrl === sg.ctrl && flatter.trees === sg.trees && sg.h[100] === original &&
+                flatter.exag === 1 && flatter.h !== sg.h && G3.reliefGrid(sg) === flatter && G3.reliefGrid(flatter) === flatter &&
+                flatter.h.every(function (y, k) { return Math.abs(y * sg.exag - sg.h[k]) < 0.0001; }));
             var range = G3.RANGE_COURSE.holes[0], rangePower = G3.bagFor(range).find(function (c) { return c.id === 'driver'; }).power;
             var field = { pads: [G3.authoring.pad(-60, -10, 120, 160, 0, 'fairway', 0, 0)],
                 water: [], walls: [], tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 140, y: 0 },
                 longGame: true, estate: { real: true } };
             // The named bags, and blends between their rows.
-            [['bogey', 20, 183], ['scratch', 0, 229], ['tour', -5, 275], ['handicap 15', 15], ['handicap 4.3', 4.3], ['handicap +1.2', -1.2]].forEach(function (row) {
+            [['bogey', 54, 183], ['scratch', 0, 229], ['tour', -5, 275], ['handicap 40', 40], ['handicap 15', 15], ['handicap 4.3', 4.3], ['handicap +1.2', -1.2]].forEach(function (row) {
                 var profile = row[0], near = row[2] ? 0.5 : 1;
                 G3.realHcp = row[1];
                 var bag = G3.bagFor(first);
@@ -9455,16 +9451,16 @@
                             Math.abs(pt.total * C.LONG_M - 22) < 0.5 && rpt.power === 10.5;
                     })());
             });
-            G3.realHcp = 20;
+            G3.realHcp = 54;
             assert('clubs grow with every step down in handicap, and stop at bogey and tour lengths',
                 (function () {
-                    var h, was = G3.realBagAt(20), now;
-                    for (h = 19; h >= -5; h--) {
+                    var h, was = G3.realBagAt(54), now;
+                    for (h = 53; h >= -5; h--) {
                         now = G3.realBagAt(h);
                         if (!now.every(function (c, k) { return !(c.loft > 0) || c.id === 'chipper' || (c.total > was[k].total && c.power > was[k].power); })) return false;
                         was = now;
                     }
-                    return G3.realBagAt(54) === G3.realBagAt(20) && G3.realBagAt(-9) === G3.realBagAt(-5);
+                    return G3.realBagAt(-9) === G3.realBagAt(-5);
                 })());
             assert('the ceiling on a strike leaves the longest real club its whole overdraw',
                 Math.max.apply(null, G3.realBagAt(-5).map(function (c) { return P.deliver(c.power * (1 + C.OVERDRAW), c.power, 0.2); })) <=
@@ -9580,7 +9576,7 @@
                         return P.slopeAt(g, h.cup.x, h.cup.z) < 1e-9 && most - least > 0.012;
                     }));
             })();
-            G3.realHcp = 20;
+            G3.realHcp = 54;
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];
             var gain = first.estate.overdrawGain;
             function drive(f) {
@@ -9643,7 +9639,7 @@
             var fall = P.surfaceTop(fourth, g4.x + g4.w / 2 - 3.9, g4.z + g4.d / 2).y -
                 P.surfaceTop(fourth, g4.x + g4.w / 2 + 4.1, g4.z + g4.d / 2).y;
             // Unlevelled laser-scan green (61e8b25) falls ~3.84 m across the 4th plateau.
-            // …at the bake's 2.5x; scaled to the height it is built at (G3.realRelief).
+            // …at the bake's 2.5x; scaled to the height it is built at (G3.reliefGrid).
             var asBuilt = fall * C.LONG_M * G3.SVEG_GROUND.exag / G3.reliefGrid(G3.SVEG_GROUND).exag;
             assert('the fourth plateau falls from left to right', asBuilt > 1.8 && asBuilt < 4.5);
             assert('laser pines stand along the fourth around 150 m', fourth.walls.some(function (t) {

@@ -86,6 +86,7 @@ them.
 | `js/replay.js` | The ace replay's tape: every shot recorded a physics step at a time, read back for a hole in one with the cut to the cup and the slow motion timed off it. Pure — `render.js` places the camera, `game.js` plays the tape. |
 | `js/bot.js` | The greedy player: fan out candidate shots, keep the one that finishes nearest the cup, refine twice. And the caddie's [plan](#the-plan-v11280) over it: a graph of where shots come to rest, searched for a route to the cup. Pure — no three.js, no DOM. What proves every hole is solvable in `tests.html`, and what plays for you in [autoplay](#the-caddie-autoplay). |
 | `js/life.js` | What is on a hole that is not the hole: the long game's [dressing](#the-life-on-the-long-game) and its flock, ducks and butterflies, and the [world round each drawn hole](#the-worlds-round-the-drawn-holes) — a recipe per theme. Static props are built as one mesh per hole; what moves is stepped every frame. Loaded before `render.js` on every page that loads it. |
+| `js/snakes.js` | The Easter egg on Tyresö 11: adders asleep in the rough left of the fairway (`hole.snakes`), two of which come to look at a ball that stops near them. Drawn and heard only, never physics. The game does not announce it. |
 | `js/scenery.js` | What stands around a real course beyond its holes: paths and fields painted into the turf map, the railway and its railcar, buildings, stone-walled tees, pond reeds, bushes. Baked by `tools/bake-scenery.mjs`; see REAL-COURSES.md → "Scenery". |
 | `js/scenery-props.js` | Single buildings and things with a look of their own, for `scenery.js`: Åda's clubhouse, black houses, lookout stairs, deck, flags, cars and granite. Positions come from the bake. |
 | `js/sandfx.js` | What a bunker does back: grains ploughed up off both shoulders of a rolling ball at a rate and height set by its speed, a furrow pressed in behind it, and a landing's crown, dust and crater shaped by how fast and how flat the ball came down and how long it had been in the air. Multiply-blended marks that stay for the hole. Nothing in the simulation. Loaded before `render.js`, which runs without it. |
@@ -3846,8 +3847,7 @@ and its command-line tool.
 The clubs grow as the golf handicap falls. During a real hole, **Settings &
 help** can fix them at **Bogey**, **Scratch**, **Tour pro** or a handicap of
 your own instead. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
-are measured on level ground. The Sveg comparison links in that guide
-let you play the same hole with the terrain at 1× or 2×.
+are measured on level ground.
 
 **Svegs GK** is a par-36 nine at Byvallen, Härjedalen. The yellow
 tee distances below are from the club guide. The game measures directly to
@@ -10212,9 +10212,9 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
-  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 22–30. The
-  first things cost one good hole. Everything costs about 900 (the Legends went up by 4 when
-  Vidbynäs came), and
+  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 26–34. The
+  first things cost one good hole. Everything costs about 960 (the Legends went up by 4 when
+  Vidbynäs came and by 4 more with Mariestad), and
   `tests.html` holds the sum between 60% and 80% of the stars there are, so
   re-price when the courses grow. **A price may go up**: `save.paid` keeps what
   each item cost its owner, `balls.js → WAS` is what things cost before that
