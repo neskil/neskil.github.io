@@ -3710,6 +3710,8 @@ What is new to draw:
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
+**Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a hump with the pin behind it, Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
+
 **A snowfield was considered and left out.** On this bag a snow surface would
 play exactly as sand does — it holds what lands on it and takes distance off
 the next shot — so it would be a colour rather than a decision, and a new
