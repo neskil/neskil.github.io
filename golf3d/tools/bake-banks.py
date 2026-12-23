@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-# The raised banks a real course's tees stand on, off the 1 m height model,
-# written into the club's own file (js/club-<id>.js → raw.fine).
+# The raised banks a real course's tees and greens stand on, and the shape of
+# each green, off the 1 m height model, written into the club's own file
+# (js/club-<id>.js → raw.fine, and raw.shaped: the holes whose green it has).
 # js/courses.js → autoField lays them over the course's grid, as it does
-# Sveg's; REAL-COURSES.md → "Tees".
+# Sveg's; REAL-COURSES.md → "Tees" and "Green speed and fall".
 #
-#   pip install numpy tifffile imagecodecs pillow     (and dl1.lantmateriet.se, as cogwin.py)
-#   python3 golf3d/tools/bake-tees.py ada umea        # or --all
+#   pip install numpy scipy tifffile imagecodecs pillow     (and dl1.lantmateriet.se, as cogwin.py)
+#   python3 golf3d/tools/bake-banks.py ada umea        # or --all
 #
 # The course grid has a point every six metres or so and lays a tee out over
 # eleven, so a bank a metre high and three wide is gone. Each tee, or group of
 # tees, gets a patch of its own with a point every STEP units: the height
 # model itself, less the grid as the game reads it, with the tee's top level at
-# its true height. Nothing else in the club's file changes.
+# its true height. A green keeps the slopes it has, up to STEEP. Nothing else
+# in the club's file changes.
 import base64, importlib.util, json, math, os, re, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('falls', os.path.join(HERE, 'bake-falls.py'))
@@ -25,6 +28,11 @@ BANK = 0.6           # units from the top's edge to the real ground
 OUT = 1.8            # units from the top's edge to the course grid again
 LEAST = 0.12         # metres: a patch that changes less than this is left out
 MOST = 3             # metres: a tee further than this from the grid is a mistake somewhere
+
+STEEP = 0.045        # the most a green may slope anywhere: a tier is eased to this
+MEAN = 0.024         # the most a green slopes on average: "slightly easier" putting
+HOLD = 0.26          # the steepest bank along x or z (REAL_HOLD.fairway is 0.42)
+GREEN_OUT = 2.2      # units from a green's edge to the course grid again
 
 
 def ease(t):
@@ -57,6 +65,44 @@ class Tee:
         return [s.x - a, s.z - b, s.x + a, s.z + b]
 
 
+class Green:
+    def __init__(s, n, g, cm):
+        s.n, s.x, s.z = n, g[0], g[1]
+        k = np.arange(80) / 80 * 2 * math.pi
+        s.r = np.interp(k * len(cm) / (2 * math.pi), np.arange(len(cm) + 1), np.r_[cm, cm[0]]) / 100 if cm else \
+            1 / np.hypot(np.cos(k) / g[2], np.sin(k) / g[3])
+
+    def off(s, x, z):
+        a = np.arctan2(z - s.z, x - s.x) % (2 * math.pi)
+        return np.hypot(x - s.x, z - s.z) - np.interp(a / (2 * math.pi) * 80, np.arange(81), np.r_[s.r, s.r[0]])
+
+    def box(s):
+        a = float(s.r.max()) + s.room + STEP
+        return [s.x - a, s.z - a, s.x + a, s.z + a]
+
+
+def calm(y, inside, d, steep):
+    """y with no slope inside a green over `steep`, moving as little as it can."""
+    y = y.copy()
+    for _ in range(1500):
+        most = 0
+        for ax in (0, 1):
+            a = [slice(None)] * 2; b = [slice(None)] * 2
+            for first in (0, 1):
+                a[ax] = slice(first, y.shape[ax] - 1, 2); b[ax] = slice(first + 1, None, 2)
+                p, q = y[tuple(a)], y[tuple(b)]
+                m = min(p.shape[ax], q.shape[ax])
+                cut = [slice(None)] * 2; cut[ax] = slice(0, m); cut = tuple(cut)
+                p, q = p[cut], q[cut]
+                on = inside[tuple(a)][cut] & inside[tuple(b)][cut]
+                over = np.where(on, np.sign(q - p) * np.maximum(0, np.abs(q - p) - steep * d), 0)
+                p += over / 2; q -= over / 2
+                most = max(most, float(np.abs(over).max(initial=0)))
+        if most < 1e-4:
+            break
+    return y
+
+
 def tees_of(raw):
     """Every tee as large as the game mows it (courses.js → autoGround)."""
     hs, sh = raw['holes'], raw.get('shapes') or {}
@@ -76,7 +122,7 @@ def tees_of(raw):
 
 def bake(club):
     path = os.path.join(HERE, '..', 'js', f'club-{club}.js')
-    text = re.sub(r'^    raw\.fine = .*\n', '', open(path, encoding='utf8').read(), flags=re.M)
+    text = re.sub(r'^    raw\.(fine|shaped) = .*\n', '', open(path, encoding='utf8').read(), flags=re.M)
     raw = json.JSONDecoder().raw_decode(text[text.index('raw = ') + 6:])[0]
     f, M, ex, nx, nz = raw['frame'], raw['frame']['m'], raw['exag'], raw['nx'], raw['nz']
     h = np.frombuffer(base64.b64decode(raw['hb64']), '<u2').reshape(nz, nx) * 0.01 + raw['base']
@@ -88,8 +134,9 @@ def bake(club):
         return y + bilinear(dh, x, z, dg['x0'], dg['z0'], dg['d']) if dg else y
 
     tees = tees_of(raw)
-    e = [f['e'] - t.x * M for t in tees]
-    n = [f['n'] + t.z * M for t in tees]
+    spots = [(t.x, t.z) for t in tees] + [q['green'][:2] for q in raw['holes']]
+    e = [f['e'] - x * M for x, _ in spots]
+    n = [f['n'] + z * M for _, z in spots]
     box = (min(e) - 60, min(n) - 60, max(e) + 60, max(n) + 60)
     with tempfile.TemporaryDirectory() as work:
         maps = [falls.sheet(tn, te, box, work) for tn in range(int(box[1] // 1e4), int(box[3] // 1e4) + 1)
@@ -144,11 +191,73 @@ def bake(club):
             t.room = 0
     tees = [t for t in tees if t.room]
 
+    shapes = (raw.get('shapes') or {}).get('greens') or []
+    greens = []
+    for i, q in enumerate(raw['holes']):
+        g = Green(q['n'], q['green'], shapes[i] if i < len(shapes) else 0)
+        a = np.arange(-9, 9.01, 0.2)
+        x, z = np.meshgrid(g.x + a, g.z + a)
+        o = g.off(x, z)
+        shut = np.minimum(np.minimum(x, z), np.minimum(W - x, H - z)) < border
+        for l in wet:
+            shut |= np.hypot(x - l[0], z - l[1]) < l[2] + 0.5
+        for t in tiles:
+            shut |= (x > t[0] - 1) & (x < t[0] + t[2] + 1) & (z > t[1] - 1) & (z < t[1] + t[3] + 1)
+        # Water that close was laid to the grid's own banks: the bank there stays.
+        g.room = min(GREEN_OUT, max(0.4, float(o[shut].min()) if shut.any() else 9))
+        real, base = scan(x, z) - zero, grid(x, z)
+        on = o < 0
+        if not np.isfinite(real[on]).all():
+            notes.append(f'green {g.n}: no heights')
+            continue
+        g.up = float((real - base)[on].mean()) * M / ex
+        if abs(g.up) > MOST:
+            notes.append(f'green {g.n}:{g.up:+.1f} m?')
+            continue
+        # With no room for a bank it keeps its shape and the grid's level.
+        g.shift = -float((real - base)[on].mean()) * (1 - float(ease((g.room - 0.4) / 0.8)))
+        greens.append(g)
+    sand = [Green(0, [b[1], b[2], b[3], b[4]], (raw.get('shapes') or {}).get('bunkers', [])[i] if i < len((raw.get('shapes') or {}).get('bunkers', [])) else 0)
+            for i, b in enumerate(raw['bunkers'])]
+
     def lay(x, z):
         """What a patch adds to the grid."""
         real, base = scan(x, z) - zero, grid(x, z)
         real = np.where(np.isfinite(real), real, base)
-        top = np.zeros(x.shape); share = np.zeros(x.shape); hold = np.zeros(x.shape); keep = np.zeros(x.shape)
+        # The game digs its own bunkers: fill the real ones level with their lips.
+        pit = np.zeros(x.shape, bool)
+        for b in sand:
+            if x.min() - 3 < b.x < x.max() + 3 and z.min() - 3 < b.z < z.max() + 3:
+                pit |= b.off(x, z) < 0.12
+        if pit.any() and not pit.all():
+            i = ndimage.distance_transform_edt(pit, return_distances=False, return_indices=True)
+            fill = real[tuple(i)]
+            for _ in range(300):
+                fill = np.where(pit, ndimage.uniform_filter(fill, 3, mode='nearest'), real)
+            real = fill
+        green = np.zeros(x.shape)
+        for g in greens:
+            o = g.off(x, z)
+            if o.min() > g.room:
+                continue
+            on = o < 0.15
+            if on.any():
+                # The scan's own grain is a few centimetres; a mower's is not.
+                soft = ndimage.gaussian_filter(real, 1.1, mode='nearest')
+                y = calm(soft, on, STEP, STEEP * ex)
+                # A green that slopes more than MEAN on the whole keeps its shape, gentler.
+                dz, dx = np.gradient(y, STEP)
+                k = min(1, MEAN * ex / float(np.hypot(dx, dz)[o < 0].mean()))
+                mid = float(y[o < 0].mean())
+                y = mid + (y - mid) * k
+                far = ndimage.distance_transform_edt(~on, return_distances=False, return_indices=True)
+                real = np.where(on, y, real + (y - real)[tuple(far)] * (1 - ease((o - 0.15) / 1.4)))
+            # Beside water the bank starts inside the green: 5 m at the least.
+            edge = min(0.36, g.room - 0.95)
+            k = 1 - ease((o - edge) / (g.room - edge))
+            real = real + g.shift * k
+            green = np.maximum(green, k)
+        top = np.zeros(x.shape); share = np.zeros(x.shape); hold = np.zeros(x.shape); keep = green
         for t in tees:
             o = t.off(x, z)
             w = 1 - ease(o / BANK)
@@ -160,8 +269,8 @@ def bake(club):
         y = real + hold * (np.divide(top, share, out=np.zeros(x.shape), where=share > 0) - real)
         return keep * (y - base)
 
-    # Patches add up in the game, so tees whose banks meet share one.
-    boxes = [t.box() for t in tees]
+    # Patches add up in the game, so tees and greens whose banks meet share one.
+    boxes = [t.box() for t in tees + greens]
     met = True
     while met:
         met = False
@@ -181,19 +290,22 @@ def bake(club):
         cx, cz = math.ceil((b[2] - x0) / STEP) + 1, math.ceil((b[3] - z0) / STEP) + 1
         x, z = np.meshgrid(x0 + np.arange(cx) * STEP, z0 + np.arange(cz) * STEP)
         v = lay(x, z)
+        # No bank steeper than a ball can rest on; what the grid has is its own.
+        base = grid(x, z)
+        v = calm(base + v, np.abs(v) > 1e-4, STEP, HOLD * ex) - base
         # Off a patch the game carries its edge on, so the edge is nothing.
         v[0, :] = v[-1, :] = v[:, 0] = v[:, -1] = 0
         most = float(np.abs(v).max())
-        if most * M / ex < LEAST:
+        if most * M / ex < LEAST and not any(b[0] < g.x < b[2] and b[1] < g.z < b[3] for g in greens):
             continue
         q = float(f'{most / 127:.3g}') * 1.01
         fine.append({'x0': x0, 'z0': z0, 'd': STEP, 'nx': cx, 'nz': cz, 'exag': ex, 'q': round(q, 7),
                      'b64': base64.b64encode(np.round(v / q).astype(np.int8).tobytes()).decode()})
     assert text.count(falls.MARK) == 1, path
-    line = '    raw.fine = ' + json.dumps(fine, separators=(',', ':')) + ';\n'
+    line = '    raw.fine = ' + json.dumps(fine, separators=(',', ':')) + ';\n    raw.shaped = ' + json.dumps([g.n for g in greens], separators=(',', ':')) + ';\n'
     open(path, 'w', encoding='utf8').write(text.replace(falls.MARK, (line if fine else '') + falls.MARK))
     ups = ' '.join(f"{t.n or 'f'}:{t.up:+.1f}" for t in tees)
-    return f"{club}: {len(tees)} tees on {len(fine)} patches, {len(line) / 1024:.0f} KB; metres over the grid {ups}" + (f"; left alone {' '.join(notes)}" if notes else '')
+    return f"{club}: {len(tees)} tees on {len(fine)} patches, {len(line) / 1024:.0f} KB; metres over the grid {ups}; greens {' '.join(f'{g.n}:{g.up:+.1f}' for g in greens)}" + (f"; left alone {' '.join(notes)}" if notes else '')
 
 
 if __name__ == '__main__':
@@ -201,7 +313,7 @@ if __name__ == '__main__':
     if '--all' in sys.argv:
         clubs = sorted(p[5:-3] for p in os.listdir(os.path.join(HERE, '..', 'js')) if re.match(r'club-.*\.js$', p))
     if not clubs:
-        sys.exit('usage: bake-tees.py <club> [...] | --all')
+        sys.exit('usage: bake-banks.py <club> [...] | --all')
     with ThreadPoolExecutor(4) as pool:
         for row in pool.map(bake, clubs):
             print(row)
