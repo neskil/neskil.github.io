@@ -983,8 +983,10 @@ On the green the pin tag shows the stimp where it shows the wind elsewhere.
 and the game then raised the same round crown on each, with the pin on its top,
 so every putt from any side ran straight. `tools/bake-falls.py` reads which way
 each green really falls off the height model (`raw.falls`, per cent), and
-`courses.js → greenFall` lays that slope across it, 1.6 times as steep, with
-the last 1.3 m still level. Mean fall, in per cent:
+`courses.js → greenFall` lays that slope across it (`FALL`), with the last
+1.3 m still level. It was 1.6 times as steep at first; the owner, 2026-12-23,
+wanted putting "slightly easier again", so it is the real fall now, and putts
+break about 40% less. Speed and roll stayed. Mean fall, in per cent:
 
 | Falsterbo | Halmstad | Åda, Landeryd | Loftahammar | Classic | Vesterby | Sönnertorp, Båstad, Vårdsberg | Umeå, Linköping, Åtvidaberg | Omberg | Äppelgården | Vreta |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -994,8 +996,9 @@ the last 1.3 m still level. Mean fall, in per cent:
 `REAL_STIMP`. Sveg and Tyresö keep the slopes of their own bakes.
 
 To measure a change here, play the same putts with errors in the pull and the
-line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; from
-6 m and out, a putt aimed straight at the pin should mostly miss.
+line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; a putt
+aimed straight at the pin should drop about half the time from 6 m on Åda, and
+seldom from 10 m.
 
 ## Wind, lies and the look of a club (v1.436.2)
 
@@ -1072,7 +1075,16 @@ and a 4.125 m grid interval. The baked grid has a level patch of radius
 estimates the interior from the surrounding heights. Remove that
 interpolation when a future bake preserves those samples.
 
-There are 28 sand inlays. Neighbouring tees and
+The greens and bunkers have their real outlines (v1.488.0), read off the same
+photo as `greenRings` and `bunkerRings` in the trace. After changing those,
+`node golf3d/tools/bake-tyreso.mjs --shapes` writes only the shapes and needs
+no laser. Sand is easy to pick out by colour (red above green); where a tree's
+shadow lies over it, draw by hand. An outline must be seen whole from its
+middle point, so a bent bunker's middle is the point inside it that sees the
+most, and the horseshoe on 9 is two rings. The turf mesh is refined round
+every bunker: a mesh coarser than the hollow left pale gaps along the sand.
+
+There are 23 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
 mown radius when viewed from any hole. The stream runs in level reaches
