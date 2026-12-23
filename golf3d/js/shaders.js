@@ -272,6 +272,11 @@
         // raised green reaches into the shaft of a cup cut deeper than the
         // deck it stands on, and showed as a puddle at the bottom of the hole.
         'uniform vec4 cupHole;',
+        /* The waves of the last few splashes (groundfx.js → "the waves").
+           ripA: x, z, peak wave number k0, reach²; ripB: slope now, how far
+           the short waves have died, water level, how far off it counts. */
+        'uniform int ripN;',
+        'uniform vec4 ripA[8], ripB[8];',
         'varying vec3 vWorld;',
         '#ifdef SHORE',
         'varying vec4 vShore;',
@@ -485,6 +490,25 @@
         '  }',
         '#endif',
 
+        /* A ball went in. Deep water sorts a splash by wavelength: at a
+           distance r after a time t the wave there has the number
+           k = g t² / 4r², the long ones ahead and the short ones behind. So
+           the whole train comes from one sine per splash, and since it only
+           tilts the surface, reflections, sun and depth all bend with it.
+           Skipped outright when nothing has gone in. */
+        '  vec2 rg = vec2(0.0);',
+        '  for (int i = 0; i < 8; i++) {',
+        '    if (i >= ripN) break;',
+        '    vec4 ra = ripA[i], rb = ripB[i];',
+        '    vec2 rd = p - ra.xy;',
+        '    float r2 = max(dot(rd, rd), 1e-6), kx = ra.w / r2;',
+        '    if (kx > 0.04 && kx < 7.0 && abs(vWorld.y - rb.z) < rb.w) {',
+        '      float k = ra.z * kx, rr = sqrt(r2), env = kx * exp(1.0 - kx) * smoothstep(0.04, 0.4, kx);',
+        '      rg += rd / rr * (sin(k * rr) * rb.x * env * exp(-rb.y * kx * kx) * clamp(6.2831 / (k * fp * 5.0) - 0.4, 0.0, 1.0));',
+        '    }',
+        '  }',
+        '  g += rg;',
+
         /* Three layers, each on a grid the others are not aligned to: the
            second is turned by about 37 degrees, the third by about 68 the
            other way, so no two lattices ever agree on where a row is. */
@@ -598,6 +622,10 @@
         '  float back = pow(max(dot(v, -normalize(vec3(sunDir.x, -sunDir.y * 0.35, sunDir.z))), 0.0), 3.0);',
         '  col += mix(shallow, sunColour, 0.4) * smoothstep(0.10, 0.95, hn) * back * 0.48 * gloss;',
         '#endif',
+
+        // Under an even sky a tilt alone hardly shows, so the splash waves get a
+        // little more of water's own light side and dark side.
+        '  col *= 1.0 + clamp(dot(rg, v.xz) * 0.8, -0.35, 0.5);',
 
         // Sun glint. Two exponents: a broad sheen and the hard sparkle on the
         // crests, which is the part that makes it move.

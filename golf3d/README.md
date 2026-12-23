@@ -8921,8 +8921,7 @@ sweeps whole crests across the pond in a fraction of a second.
 
 `SIZES.water` in config.js sets the rate for a lane (0.7), a drawn long hole
 (0.4) and a real lake (0.26). Real ponds and creeks use `pond` (0.09).
-Rain divides that rate back out. Splash rings have their own timing in
-`groundfx.ring`. On `CALM` water, short ripples break up reflected trees in
+Rain divides that rate back out. On `CALM` water, short ripples break up reflected trees in
 patches and taper off near the bank. Leave out sea foam and backlit crests.
 Keep the dark `CRISP` edge that hides overlaps between pieces of a creek.
 
@@ -8931,6 +8930,19 @@ Photo references from [Berkeley BSDS500](https://github.com/BIDS/BSDS500)
 [trees along a sheltered bank](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/140055.jpg),
 [small waves against reeds](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/43083.jpg)
 and [broken reflections in open water](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/test/78098.jpg).
+
+**A ball going in** sends out real waves (the owner, 2026-12-23: "the ripples
+could be better and be actual physics"). They tilt the surface in `WATER_FS`,
+so the reflections and the sun bend with them; the flat white rings they
+replaced lay on top of a mirror that never moved. No simulation and no extra
+pass: deep water sorts a splash by wavelength, so the wave number at distance
+`r` after time `t` is `g t² / 4r²`, and a splash costs one sine a pixel
+(`groundfx.js` → "the waves"). `ripN` is 0 with nothing going on, and the loop
+ends at once. Gravity is the earth's on a real course. A harder entry makes
+longer, faster waves, the falling column sends a second train, and each of the
+two nearest banks throws one back, as the wave of a mirrored splash behind it.
+Eight at most; a drop or an echo never displaces a ball's own. Where a live
+world draws its own water (`R.place`) the old rings are still used.
 
 ### Light
 
