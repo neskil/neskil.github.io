@@ -9398,7 +9398,8 @@
                     lay(near, 10, 2.5, 4.6, 8.5, 'fairway'),
                     lay(far, 11, 35.5, 5.2, 8.5, 'fairway'),
                     lay(far, 16.6, 49, 1.5, 1.2, 'sand', { wild: 0.05 }),
-                    lay(far, 11.5, 54, 4.6, 4.4, 'green', { wild: 0.05 })
+                    // A dry wash runs across it on the slant, and the pin is behind it.
+                    tourGreen([far], 11.5, 54, 4.7, 4.4, { seed: 9111, wild: 0.05, host: far, bumps: [spine(5.4, 55.6, 17.6, 50.4, 3.1, -0.25)] })
                 ]),
                 fence: { x: -2, z: -6, w: 26, d: 68 },
                 river: { pts: [[-16, 19.8], [0, 19.0], [14, 20.2], [28, 19.2], [39, 20.0]], r: 1.8, depth: 0.6, seed: 9105 },
@@ -9407,7 +9408,7 @@
                     crags(19.5, 4, 2.2, 3, 9107, { s: 1.2, h: 0.9 }),
                     crags(21, 37, 2.2, 4, 9109, { s: 1.2, h: 0.9 })
                 ),
-                tee: { x: 10, z: 0 }, cup: { x: 12, z: 54.5 }
+                tee: { x: 10, z: 0 }, cup: { x: 13.4, z: 57.2 }
             });
         })(),
         (function () {
@@ -9440,7 +9441,8 @@
                     lay(main, 10, 17, 4.6, 19, 'fairway'),
                     lay(main, 8.5, 44, 4, 6, 'fairway'),
                     lay(main, 16.8, 33, 1.4, 2.4, 'sand', { wild: 0.05 }),
-                    lay(point, 0, 56.2, 4.4, 4.0, 'green', { wild: 0.05 })
+                    // A turtleback out on the point: it sheds towards the drop.
+                    tourGreen([point], 0, 56.2, 4.4, 4.0, { seed: 9219, wild: 0.05, host: point, bumps: [terrace(0.1, 56.2, 1.6, 4.1, 0.32)] })
                 ]),
                 fence: { x: -7, z: -5, w: 33, d: 69 },
                 river: { pts: [[-6, -19], [-5, 8], [-8, 30], [-10, 56], [-9, 79]], r: 1.8, depth: 0.6, seed: 9221 },
@@ -9448,7 +9450,7 @@
                     crags(20.5, 12, 2.2, 4, 9211, { s: 1.3, h: 1.0 }),
                     crags(18.5, 46, 2.2, 3, 9217, { s: 1.2, h: 0.9 })
                 ),
-                tee: { x: 11.5, z: 3 }, cup: { x: -0.5, z: 56.4 }
+                tee: { x: 11.5, z: 3 }, cup: { x: -0.1, z: 56.3 }
             });
         })(),
         (function () {
@@ -9486,7 +9488,8 @@
                     temple(32, 33, 5.5, 8.4, { seed: 13, lean: 0.5 }), [
                     lay(tee, 10, 4.2, 2.0, 1.8, 'fairway'),
                     lay(bench, 23.5, 14.5, 3.6, 3.3, 'fairway'),
-                    lay(mesa, 8, 23.6, 4.8, 4.0, 'green', { wild: 0.05 })
+                    // A saddle: the pin in the gap between two knobs.
+                    tourGreen([mesa], 8, 23.7, 4.8, 4.0, { seed: 9311, wild: 0.05, host: mesa, bumps: [knob(5.0, 21.3, 2.5, 0.19), knob(10.8, 26.6, 2.5, 0.19)] })
                 ]),
                 fence: { x: -2, z: -6, w: 33, d: 46 },
                 river: { pts: [[-17, 13.5], [-2, 12.8], [11, 14.2], [16.6, 21], [19.5, 32], [24, 55]], r: 1.6, depth: 0.6, seed: 9303 },
@@ -9494,7 +9497,7 @@
                     crags(14.5, -2.5, 1.4, 3, 9301, { s: 1.2, h: 0.9 }),
                     crags(26.5, 11.5, 1.4, 3, 9307, { s: 1.1, h: 0.8 })
                 ),
-                tee: { x: 10, z: 4.2 }, cup: { x: 7.5, z: 24 }
+                tee: { x: 10, z: 4.2 }, cup: { x: 7.9, z: 23.9 }
             });
         })(),
         (function () {
@@ -9529,7 +9532,8 @@
                     lay(south, 9, 18, 4.8, 9, 'fairway'),
                     lay(lane, 1.5, 36, 3.2, 6, 'fairway'),
                     lay(north, 14, 48, 4.5, 6, 'fairway'),
-                    lay(north, 18.5, 59, 4.6, 4.2, 'green', { wild: 0.05 })
+                    // The pin is down in a bowl at the front, and long is over a knob.
+                    tourGreen([north], 18.3, 58.6, 4.7, 4.3, { seed: 9413, wild: 0.05, host: north, bumps: [terrace(16.4, 57.0, 1.8, 3.6, -0.29), knob(19.8, 63.0, 1.8, 0.13)] })
                 ]),
                 fence: { x: -6, z: -9, w: 34, d: 77 },
                 river: { pts: [[-20, 6], [-8, 4], [3, 3.5], [12, 34.5], [24, 35.5], [42, 33.5]], r: 1.6, depth: 0.6, seed: 9403 },
@@ -9538,7 +9542,7 @@
                     crags(3, 52, 2.2, 3, 9407, { s: 1.2, h: 0.9 }),
                     crags(9.5, -6.5, 1.2, 3, 9411, { s: 1.1, h: 0.8 })
                 ),
-                tee: { x: 6, z: -1.5 }, cup: { x: 19, z: 59.5 }
+                tee: { x: 6, z: -1.5 }, cup: { x: 16.6, z: 57.2 }
             });
         })(),
         (function () {
@@ -9575,7 +9579,8 @@
                     lay(a, 8, 5, 4.5, 8, 'fairway'),
                     lay(b, 18.5, 30, 5, 7, 'fairway'),
                     lay(c, 6, 52, 5, 7, 'fairway'),
-                    lay(d, 16, 75, 4.6, 4.4, 'green', { wild: 0.05 })
+                    // A ridge up the middle, and the pin out on the left of it.
+                    tourGreen([d], 16, 75, 4.6, 4.4, { seed: 9513, wild: 0.05, host: d, bumps: [spine(14.4, 71.4, 16.3, 78.2, 2.9, 0.24)] })
                 ]),
                 fence: { x: -7, z: -7, w: 38, d: 90 },
                 river: { pts: [[-12, -18], [-8, 10], [-10, 40], [-6, 66], [-9, 92]], r: 1.7, depth: 0.6, seed: 9503 },
@@ -9584,7 +9589,7 @@
                     crags(25, 24, 2.0, 3, 9507, { s: 1.25, h: 0.95 }),
                     crags(3, 55, 2.0, 4, 9511, { s: 1.15, h: 0.85 })
                 ),
-                tee: { x: 8, z: 0 }, cup: { x: 16.5, z: 75.5 }
+                tee: { x: 8, z: 0 }, cup: { x: 19.6, z: 74.0 }
             });
         })(),
         (function () {
@@ -9617,7 +9622,8 @@
                     lay(tee, 27, 4, 2.4, 2.2, 'fairway'),
                     lay(east, 28.5, 32, 4.6, 14, 'fairway'),
                     lay(shelf, 11, 53, 7, 4.2, 'fairway'),
-                    lay(mesa, 6, 76, 4.8, 4.4, 'green', { wild: 0.05 })
+                    // The pin on a top tier at the back right, and a hollow at the front left.
+                    tourGreen([mesa], 6, 76, 4.8, 4.4, { seed: 9617, wild: 0.05, host: mesa, bumps: [terrace(3.9, 77.8, 1.9, 3.6, 0.29), knob(9.4, 73.2, 2.4, -0.17)] })
                 ]),
                 fence: { x: -5, z: -4, w: 40, d: 88 },
                 river: { pts: [[-18, 63.5], [-6, 64.5], [10, 63.2], [24, 64.6], [40, 63.8], [49, 64.2]], r: 1.6, depth: 0.6, seed: 9603 },
@@ -9626,7 +9632,7 @@
                     crags(16.5, 55, 1.6, 4, 9607, { s: 1.25, h: 0.95 }),
                     crags(1, 50, 1.8, 3, 9613, { s: 1.3, h: 1.1 })
                 ),
-                tee: { x: 27, z: 3 }, cup: { x: 6.5, z: 76.5 }
+                tee: { x: 27, z: 3 }, cup: { x: 4.3, z: 77.5 }
             });
         })()
     ]; };
