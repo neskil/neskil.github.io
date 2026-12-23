@@ -12228,8 +12228,8 @@
             if (!t[6]) return;
             var ux = Math.cos(t[5]), uz = Math.sin(t[5]);
             [-1, 1].forEach(function (k) {
-                h.dressing.push({ kind: 'teemarker', x: t[1] + uz * k * 0.3 + ux * 0.2, z: t[2] - ux * k * 0.3 + uz * 0.2,
-                    yaw: Math.atan2(ux, uz), variant: 5, at: { x: t[1], z: t[2], ux: ux, uz: uz, teeSpan: 0.3 } });
+                h.dressing.push({ kind: 'teemarker', x: t[1] + uz * k * 0.36 + ux * 0.2, z: t[2] - ux * k * 0.36 + uz * 0.2,
+                    yaw: Math.atan2(ux, uz), variant: 5, at: { x: t[1], z: t[2], ux: ux, uz: uz, teeSpan: 0.36 } });
             });
         });
         // Tallhed forest floor accents around pines along the active hole's
