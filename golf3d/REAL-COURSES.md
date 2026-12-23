@@ -1509,7 +1509,17 @@ South is `vidbynas` and `vidbynas-back`; North is to come as `vidbynas-north`.
   `CLUB_NOTES.<club>.building` is the text that says so, on the club's page,
   both loading screens and the first tee (`game.js → realWip`). Delete that
   line when the club is done.
-- **Picks, not measured:** stimp 10, the wind, the pale tall grass (theme).
+- **The long grass** is `land-use.py vidbynas by=grain east=0 rock=0`, off the photo's
+  own grain, and it makes the course: green play in pale meadow. A meadow with
+  a green or a bunker inside it is one ring that goes in to the hole and out
+  again (`joined`): the game fills each ring by itself, and 17's green was
+  under hay the first time.
+- **The buildings** are in `EXTRAS.vidbynas`: `lodge` is the clubhouse, off the
+  club's flyover of 18 (white boards, dark roof, two glazed gables to the
+  green); `church` is Turinge's; `estate` the manor; `row`, `cube` and `falun`
+  the houses. The bbox reaches west of the course to take the manor in.
+- **Picks, not measured:** stimp 10, the wind, the wall colours of the manor
+  and the houses, the height of the church tower.
 
 ### Flyover videos as a reference
 

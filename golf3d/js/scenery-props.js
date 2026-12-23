@@ -358,6 +358,101 @@
             pane(t, at, true, i, L / 2 + 2.2, -W * 0.4, W * 0.4, one, one + 1 * M, RAIL);
         }
     };
+    /* Vidbynäs' clubhouse: white boards under a dark roof, with two glazed gables
+       side by side towards the eighteenth green (+w) and a deck before them. */
+    S.lodge = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, D = W * 0.62, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k, e;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.lo + (g.hi - g.lo) * 0.6 + 0.05, top = floor + 3.2 * M, WALL = 0xd8d5cb, ROOF = 0x33363b, back = (W - D) / 2;
+        var main = function (u, w, up) { return at(u, w - back, up); };
+        hall(t, main, L, D, foot, top, 4, 0.8, WALL, ROOF);
+        windows(t, main, -1, D / 2, L - 3, 9, 1.4, floor + 0.7 * M, floor + 2.3 * M);
+        windows(t, main, 1, D / 2, L - 3, 9, 1.4, floor + 0.4 * M, floor + 2.5 * M);
+        for (e = -1; e <= 1; e += 2) {
+            var c = at(e * L * 0.24, back * 0.9, 0), wing = frame(c[0], c[2], yaw + Math.PI / 2), l = D + 4, w = L * 0.34;
+            hall(t, wing, l, w, foot, top + 0.05, 3.7, 0.9, WALL, 0x3a3d42);
+            for (i = -1; i <= 1; i += 2) {
+                for (k = -2; k <= 2; k++) pane(t, wing, true, i, l / 2, k * 2.2 - 0.95, k * 2.2 + 0.95, floor + 0.15 * M, floor + 2.7 * M, GLASS);
+                pane(t, wing, false, i, w / 2, l * 0.18, l * 0.44, floor + 0.15 * M, floor + 2.5 * M, GLASS);
+            }
+        }
+        terrace(t, at, yaw, y, 0, W / 2 + 5, L * 0.86, 8, floor, 10);
+        for (k = -2; k <= 2; k++) { c = at(k * L * 0.17, W / 2 + 5.5, 0); parasol(t, c[0], c[2], floor, 0xe6e3da); }
+    };
+    /* The church by the road at Vidbynäs: white plaster and a steep black roof,
+       a tower to the west (-u) under a spire, a domed grave chapel to the east. */
+    S.church = function (t, q, y) {
+        var L = q[2] / M, W = Math.min(12, q[3] / M), yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.hi, top = floor + 7 * M, WALL = 0xd6d1c4, ROOF = 0x26282b, T = 7, x = -L / 2 + T / 2, high = floor + 16 * M, tip = floor + 29 * M;
+        hall(t, at, L * 0.62, W, foot, top, 6.5, 0.4, WALL, ROOF, -L * 0.02);
+        for (i = -1; i <= 1; i += 2) for (k = -2; k <= 2; k++) pane(t, at, false, i, W / 2, k * 4.2 - 0.7, k * 4.2 + 0.7, floor + 2 * M, floor + 5.4 * M, GLASS);
+        box(t, at, yaw, x, 0, foot, T, (high - foot) / M, T, WALL);
+        for (i = 0; i < 4; i++) {
+            var a = [[-1, -1], [1, -1], [1, 1], [-1, 1]][i], b = [[-1, -1], [1, -1], [1, 1], [-1, 1]][(i + 1) % 4], h = T / 2 + 0.3;
+            t.tri(at(x + a[0] * h, a[1] * h, high), at(x + b[0] * h, b[1] * h, high), at(x, 0, tip), i % 2 ? 0x2e3134 : ROOF);
+        }
+        for (i = -1; i <= 1; i += 2) pane(t, function (u, w, up) { return at(u + x, w, up); }, false, i, T / 2, -0.8, 0.8, high - 3.6 * M, high - 1.2 * M, 0x2a2b2c);
+        // The chapel: eight sides and a dome in three steps.
+        var n = 8, cu = L / 2 - 4.5, ring = [[4.4, foot], [4.4, top - 1 * M], [4.6, top - 0.9 * M], [3.6, top + 1.7 * M], [1.6, top + 3.1 * M], [0.05, top + 3.6 * M]];
+        for (k = 0; k < 5; k++) for (i = 0; i < n; i++) {
+            var p = i / n * 6.2832, r = (i + 1) / n * 6.2832, lo = ring[k], up = ring[k + 1];
+            t.quad(at(cu + Math.cos(p) * lo[0], Math.sin(p) * lo[0], lo[1]), at(cu + Math.cos(r) * lo[0], Math.sin(r) * lo[0], lo[1]), at(cu + Math.cos(r) * up[0], Math.sin(r) * up[0], up[1]), at(cu + Math.cos(p) * up[0], Math.sin(p) * up[0], up[1]), k ? 0x35383a : WALL);
+        }
+    };
+    // The manor behind the car park: two pale storeys under orange tiles, dormers, a white veranda (+w).
+    S.estate = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k, f;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.hi + 0.05, top = floor + 6.2 * M;
+        hall(t, at, L, W, foot, top, 5, 0.6, 0xd5cbb0, 0xa85a35);
+        for (i = -1; i <= 1; i += 2) {
+            for (f = 0; f < 2; f++) windows(t, at, i, W / 2, L - 1, 9, 1.1, floor + (0.9 + f * 3) * M, floor + (2.3 + f * 3) * M);
+            for (k = -1; k <= 1; k++) box(t, at, yaw, k * L * 0.27, i * W * 0.3, top + 0.8 * M, 2.2, 1.9, 2, 0xc9c4b6);
+        }
+        box(t, at, yaw, 0, W / 2 + 2, foot, 4, (floor - foot) / M + 3, L * 0.8, WHITE);
+        for (k = -4; k <= 4; k++) pane(t, at, false, 1, W / 2 + 3.97, k * L * 0.086 - 1, k * L * 0.086 + 1, floor + 0.5 * M, floor + 2.5 * M, GLASS);
+        for (k = -1; k <= 1; k += 2) box(t, at, yaw, k * L * 0.2, 0, top + 4 * M, 1, 2.4, 1.2, 0x8c4a34);
+    };
+    // A terrace of houses: pale plaster, orange tiles, a grey dormer to each house.
+    S.row = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], n = Math.max(2, Math.round(L / 9)), i, k, l = L / n;
+        for (k = 0; k < n; k++) {
+            // Each on its own floor, so that the row steps down a slope.
+            var c = frame(q[0], q[1], yaw)(-L / 2 + l * (k + 0.5), 0, 0), at = frame(c[0], c[2], yaw), g = under(y, at, l, W);
+            if (!g) continue;
+            var floor = (g.lo + g.hi) / 2 + 0.05, top = floor + 5 * M;
+            hall(t, at, l - 0.04, W, g.lo - 0.1, top, 3.2, 0.3, [0xd2c6a4, 0xcfc9bb, 0xc9b48a][k % 3], 0xb05f38);
+            for (i = -1; i <= 1; i += 2) {
+                windows(t, at, i, W / 2, l, 2, 1.1, floor + 0.7 * M, floor + 2.1 * M);
+                windows(t, at, i, W / 2, l, 2, 1.1, floor + 3.2 * M, floor + 4.5 * M);
+                box(t, at, yaw, 0, i * W * 0.27, top + 0.4 * M, 2.4, 1.8, 3, 0x53585c);
+            }
+        }
+    };
+    // A new house, a white or grey box of two storeys with a flat dark roof.
+    S.cube = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, f;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.hi + 0.03, wall = hash(q[0], q[1]) < 0.5 ? 0xcfccc3 : 0x6f7375, l = L * 0.68, back = -L * 0.16;
+        box(t, at, yaw, back, 0, foot, W, (floor - foot) / M + 5.8, l, wall);
+        box(t, at, yaw, back, 0, floor + 5.8 * M, W + 0.6, 0.35, l + 0.6, 0x2c2f32);
+        box(t, at, yaw, L * 0.34, 0, foot, W * 0.9, (floor - foot) / M + 2.8, L * 0.32, 0x4a4d4f);
+        var up = function (u, w, h) { return at(u + back, w, h); };
+        for (i = -1; i <= 1; i += 2) for (f = 0; f < 2; f++) windows(t, up, i, W / 2, l, 3, 1.7, floor + (0.6 + f * 2.8) * M, floor + (2.2 + f * 2.8) * M);
+    };
+    // White walls under orange tiles; a dark low hall; a white marquee.
+    S.whiteTile = function (t, q, y) { S.tiled(t, q, y, 0xd5cfbf, 0xa85a35); };
+    S.darkHall = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
+        if (!g) return;
+        hall(t, at, L, W, g.lo - 0.1, g.hi + 3.2 * M, 2.2, 0.6, 0x4b4d4e, 0x2f3236);
+        for (i = -1; i <= 1; i += 2) windows(t, at, i, W / 2, L, 6, 2.2, g.hi + 0.4 * M, g.hi + 2.5 * M);
+    };
+    S.marquee = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W);
+        if (g) hall(t, at, L, W, g.lo - 0.05, g.hi + 2.5 * M, 2, 0.1, 0xe4e2db, 0xe9e7e0);
+    };
     // Falu red boards under a dark roof, or a tiled one: a barn, a boathouse, a workshop.
     function barn(roof) {
         return function (t, q, y) {

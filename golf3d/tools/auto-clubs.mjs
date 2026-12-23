@@ -526,9 +526,11 @@ export const CLUBS = {
         quality: 2,
         south: true,
         exag: 1.5,
-        bbox: [17.4385, 59.1865, 17.4815, 59.2045],
+        bbox: [17.4365, 59.1865, 17.4815, 59.2045],
         // South Course (par 72). OSM has the club's outline and nothing in it;
         // all of it is read off the 2025 photos (tools/trace-kit/vidbynas).
+        // Off the photo: tilled ground by the motorway and the church, pasture elsewhere.
+        crops: { 36237034: 'soil', 884228093: 'soil', 36236923: 'pasture', 36237136: 'pasture', 36237140: 'pasture', 36237363: 'pasture', 37372937: 'pasture', 1377021632: 'pasture', 1377021639: 'pasture' },
         trace: 'vidbynas',
         photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [] },
         courses: [
