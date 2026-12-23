@@ -9566,15 +9566,19 @@
                 /* The imported greens fall the way the scan says (courses.js,
                    greenFall): level at the pin, and off it a putt breaks. */
                 var ada = G3.COURSES.filter(function (c) { return c.id === 'ada'; })[0].holes;
+                var above = 0;
                 assert('a green on \u00c5da is level at the pin and leans past it',
                     ada.every(function (h) {
-                        var g = h.pads.find(function (p) { return p.kind === 'green' && P.padContains(p, h.cup.x, h.cup.z); }), most = 0, least = 9;
+                        var g = h.pads.find(function (p) { return p.kind === 'green' && P.padContains(p, h.cup.x, h.cup.z); }), most = -99, least = 99, pin = P.padHeight(g, h.cup.x, h.cup.z);
                         for (var k = 0; k < 16; k++) {
                             var x = h.cup.x + Math.cos(k * Math.PI / 8) * 1.1, z = h.cup.z + Math.sin(k * Math.PI / 8) * 1.1, y = P.padHeight(g, x, z);
                             most = Math.max(most, y); least = Math.min(least, y);
                         }
+                        if (most > pin + 0.008) above++;
                         return P.slopeAt(g, h.cup.x, h.cup.z) < 1e-9 && most - least > 0.012;
                     }));
+                // Until v1.504.0 every pin stood on top of a dome, and no putt ran down to it.
+                assert('on most \u00c5da greens a putt can run downhill to the pin', above >= 7, above + ' of 9');
             })();
             G3.realHcp = 54;
             var club = G3.bagFor(first).filter(function (c) { return c.id === 'driver'; })[0];

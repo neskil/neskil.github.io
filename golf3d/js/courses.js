@@ -11787,7 +11787,7 @@
         // Level the interpolated field around the pin, including the host
         // and every overlapping inlay so none can poke through the green.
         (holes || []).forEach(function (h) {
-            var c = h.cup, r = 0.75;
+            var c = h.cup, r = h.ease || 0.75;
             var green = all.find(function (p) { return p.kind === grn && G3.physics.padContains(p, c.x, c.z); });
             if (!green || !green.field) return;
             var mask = { x: c.x, z: c.z, r0: REAL_CUP_FLAT, r1: r,
@@ -12602,7 +12602,7 @@
         for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
         return false;
     }
-    // The course's grid, its detail, and the banks its tees stand on (tools/bake-tees.py).
+    // The course's grid, its detail, and the banks its tees and greens stand on (tools/bake-banks.py).
     function autoField(TG, DG, p) {
         return (DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }]).concat(finePatches(TG, p));
     }
@@ -12664,7 +12664,7 @@
         }
         return lake.south ? lake.z - z : x - lake.x;
     };
-    /* An imported green, which the bake left level: a low crown with the pin
+    /* An imported green without a shape of its own (raw.shaped): a low crown with the pin
        on it, and the way the real green falls (raw.falls, tools/bake-falls.py).
        The fall is two tables, one sunk on the low side of the pin and one
        standing on the high side, each just reaching past it: both are level
@@ -12806,7 +12806,7 @@
             ap.fairwayPaint = true;
             fwyInlays.push(ap);
         });
-        var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
+        var keeps = [], shaped = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
             var g = h.green;
             var cup = { x: g[0] + (i % 3 === 0 ? 0.25 : i % 3 === 1 ? -0.25 : 0.1), z: g[1] + (i % 2 === 0 ? -0.2 : 0.2) };
@@ -12815,7 +12815,20 @@
             // The imported courses have a sculpted crown over a level grid.
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
             if (SH.greens[i]) cutTo(gp, mapped(SH.greens[i]));
-            sculptGreen(turfHost, gp, greenFall(cup, TG.falls && TG.falls[i], i));
+            // Its own shape off the height model (tools/bake-banks.py), or a made-up one.
+            if (TG.shaped && TG.shaped.indexOf(h.n) >= 0) {
+                gp.res = 0.32;
+                gp.sculpted = true;
+                // Level at the cup, easing out as far as the green reaches there.
+                var reach = 1.1, onGreen = function (r) {
+                    for (var q = 0; q < 16; q++) {
+                        if (!G3.physics.padContains(gp, cup.x + Math.cos(q * Math.PI / 8) * r, cup.z + Math.sin(q * Math.PI / 8) * r)) return false;
+                    }
+                    return true;
+                };
+                while (reach > 0.75 && !onGreen(reach)) reach -= 0.05;
+                shaped.push({ cup: cup, ease: reach });
+            } else sculptGreen(turfHost, gp, greenFall(cup, TG.falls && TG.falls[i], i));
             gp.layer = 1;
             gp.grown = true;
             inlays.push(gp);
@@ -12897,7 +12910,7 @@
                 return { x: h.tee.x, z: h.tee.z, cx: h.cup.x, cz: h.cup.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
             })
         }) : null;
-        seatLaserTurf(ground, all);
+        seatLaserTurf(ground, all, shaped);
         laserBanks(all, water);
         levelLaserWater(ground, water, lobes);
         var padRows = laserCells(all, 0.01);
@@ -13794,7 +13807,7 @@
         // brings that when it is fetched (loadClub).
         if (ground) {
             ground.name = meta.short || meta.club.name;
-            // The tees' banks (tools/bake-tees.py), a signed byte a point.
+            // The tees' and greens' banks (tools/bake-banks.py), a signed byte a point.
             (ground.fine || []).forEach(function (g) {
                 if (!g.b64) return;
                 var bin = atob(g.b64);
