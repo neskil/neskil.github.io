@@ -111,7 +111,9 @@
                 m *= 1 - ease(4 + k * 36, 24 + k * 76, edge(x, z, 0));
                 if (edge(x, z, 2) || edge(x - 0.35, z, 2) || edge(x + 0.35, z, 2) || edge(x, z - 0.35, 2) || edge(x, z + 0.35, 2)) m = 0;
             }
-            if (m > 0 && P.waterAt(hole, x, z)) m = 0;
+            // `waterAt` answers for the whole box round a lake: the shore is where the ground meets its level.
+            var wet = m > 0 && P.waterAt(hole, x, z), dry = wet && P.surfaceTop(hole, x, z);
+            if (wet) m *= dry ? ease(0.04, 0.14, dry.y - wet.y) : 0;
             if (m <= 0) continue;
             var sun = 1 - ease(1.5, 3.4, near[n]);
             var heath = ease(0.66, 0.76, noise(x * 0.16 + 40, z * 0.16 + 7) + (noise(x * 0.8, z * 0.8 + 9) - 0.5) * 0.34 + sun * 0.1 - 0.04);
