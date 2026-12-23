@@ -8169,14 +8169,14 @@
         var ws = Math.min(1.4, Math.max(0, wind.speed || 0));
         // Wind hurries it only a little, and each scale has its own pace
         // (config.js → SIZES `water`).
-        var pace = G3.sizes(R.hole).water, still = G3.sizes(R.hole).pond;
+        var pace = G3.sizes(R.hole).water, pondPace = G3.sizes(R.hole).pond;
         var wRate = (0.3 + ws * 0.6) * pace;
         R.waterClock = (R.waterClock || 0) + dt * wRate;
         var chop = 0.16 + ws * 0.85 + ws * ws * 0.55;
         var i;
         for (i = 0; i < R.waterMats.length; i++) {
             var u = R.waterMats[i].uniforms;
-            var own = 'SHORE' in R.waterMats[i].defines ? still : pace;
+            var own = 'SHORE' in R.waterMats[i].defines ? pondPace : pace;
             u.time.value = R.waterClock * own / pace;
             u.pace.value = own;
             // The same fog the lit materials are under, lifted and all: the
