@@ -5486,6 +5486,18 @@ permanently on screen. A phone is 400 points wide and the course is the point.
 - **The reminders below the fold** — the controls and what the course is made
   of — are `<details>` panels. They are worth having and not worth a screenful.
 
+### A newer version
+
+A tab left open plays the build it was opened with. `update.js` reads the head
+of the live `config.js` when the page is come back to and every 15 minutes
+while it is looked at; a higher `G3.VERSION` there is offered as a small
+**New version: update** plate on the course (12 seconds a hole, never while a
+ball rolls or a swing is in hand) and a row in the menu that stays. It never
+reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
+scores, the hole and the quest in sessionStorage, and the boot deals the round
+again from that hole's tee. Rounds dealt afresh each time (showcase, challenge,
+endless) cannot be kept, so there the plate waits for the menu.
+
 ### The view dial
 
 The camera used to have exactly one place to be: behind the ball, on the aim
