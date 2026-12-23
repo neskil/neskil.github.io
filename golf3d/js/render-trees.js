@@ -1346,7 +1346,7 @@
     var INNER = { step: 1.5, near: 18, thin: 0.17, most: 3000 };
     function innerWoods(hole, group) {
         if (!hole.wood || !R.pinePool || !R.birchPool || !hole.scenery) return;
-        var W = DW.woodGrid(hole.wood), sc = hole.scenery, taken = {}, out = [], fill = [], open = openGround(sc), firs = coniferShare(sc.trees);
+        var W = DW.woodGrid(hole.wood), sc = hole.scenery, taken = {}, out = [], fill = [], open = openGround(sc), firs = coniferShare(sc.trees, W);
         sc.trees.forEach(function (t) { taken[Math.floor((t.x + t.w / 2) / INNER.step) + ',' + Math.floor((t.z + t.d / 2) / INNER.step)] = 1; });
         // From the nearest hole of the whole property: the trees are built once for all of them.
         function off(x, z) {
@@ -1367,13 +1367,13 @@
             }
             var close = 0;
             for (var a = -1; a <= 1 && !close; a++) for (var b = -1; b <= 1; b++) if (taken[(i + a) + ',' + (j + b)]) close = 1;
-            if (close || P.waterAt(hole, x, z) || sc.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] / 2 + 1; })) continue;
+            if (close || sc.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] / 2 + 1; })) continue;
             out.push([d, x, z, h1, h2]);
         }
         out.sort(function (a, b) { return a[0] - b[0]; });
         out.slice(0, sc.woods || INNER.most).forEach(function (q) {
             var d0 = q[0], x = q[1], z = q[2], a = q[3], b = q[4], g = P.surfaceTop(hole, x, z), h = 2.5 + 1.5 * b;
-            if (!g || g.pad.kind !== 'rough') return;
+            if (!g || g.pad.kind !== 'rough' || drowned(hole, x, z, g.y)) return;
             if (treeHash(z, x) < firs(x, z)) R.pinePool.push({
                 far: d0 > 12 ? a : 0, x: x, y: g.y, z: z, yaw: b * 6.283, v: Math.floor(a * 6) & 1, h: h, pScale: 1, pineW: Math.max(1.35, h * (0.44 + b * 0.12)), pineH: h * (0.56 + a * 0.10),
                 crownY: g.y + h * (0.44 - a * 0.06), color: (R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf).color
@@ -1391,6 +1391,8 @@
        squares of CANOPY.cell: at 40 an iPad had 54 draws of them on Åda 1, at
        60 it has 28; at 80 a phone draws too many it cannot see. */
     var CANOPY = { from: 9, cell: 60 };
+    // physics.waterAt answers for the whole box round a lake, its wooded slopes too: under water is below its level.
+    function drowned(hole, x, z, y) { var w = P.waterAt(hole, x, z); return !!w && y < w.y + 0.04; }
     // Whether something keeps the wood open at a point: a path, a house, a power line.
     function openGround(sc) {
         var hit = {}, C = 1;
@@ -1407,8 +1409,9 @@
         sc.houses.forEach(function (q) { along(q[0], q[1], q[0], q[1], q[2] / 2 + 1.2); });
         return function (x, z) { return hit[Math.round(x / C) + ',' + Math.round(z / C)]; };
     }
-    // The share of conifers round a point, as the bake's own trees have it.
-    function coniferShare(trees) {
+    // The share of conifers at a point: the photo's word, or as the bake's own trees round it have it.
+    function coniferShare(trees, W) {
+        if (W.firs) return function (x, z) { return W.firs[Math.round(z / W.d) * W.nx + Math.round(x / W.d)] ? 0.92 : 0.1; };
         var C = 14, near = {}, all = [0, 0];
         trees.forEach(function (t) {
             var k = Math.floor(t.x / C) + ',' + Math.floor(t.z / C), q = near[k] || (near[k] = [0, 0]), fir = t.pine || t.spruce ? 1 : 0;
@@ -1426,7 +1429,7 @@
         var lots = {}, c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
         cells.forEach(function (f) {
             var x = f[0], z = f[1], g = P.surfaceTop(hole, x, z);
-            if (!g || g.pad.kind !== 'rough' || P.waterAt(hole, x, z)) return;
+            if (!g || g.pad.kind !== 'rough' || drowned(hole, x, z, g.y)) return;
             var kind = treeHash(z, x) < firs(x, z) ? 0 : 1, key = kind + ':' + Math.floor(x / CANOPY.cell) + ',' + Math.floor(z / CANOPY.cell);
             var lot = lots[key] || (lots[key] = { kind: kind, at: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] });
             lot.at.push([x, g.y, z, f[2], f[3]]);
@@ -1439,7 +1442,7 @@
                 m.compose(at.set(t[0], t[1] + 0.12 * h, t[2]), q.setFromAxisAngle(up, t[3] * 6.283), size.set(w, h, w));
                 mesh.setMatrixAt(i, m);
                 var leaf = lot.kind ? (t[3] > 0.5 ? R.surf.birchLeaf : R.surf.leaf[0]) : R.surf.pineLeaves[Math.floor(t[3] * 3) % 3];
-                mesh.setColorAt(i, c.copy(leaf.color).multiplyScalar(0.95 + 0.35 * t[4]));
+                mesh.setColorAt(i, c.copy(leaf.color).multiplyScalar((lot.kind ? 0.8 : 0.68) + 0.3 * t[4]));
             });
             mesh.name = 'canopy';
             mesh.castShadow = false; mesh.receiveShadow = false;

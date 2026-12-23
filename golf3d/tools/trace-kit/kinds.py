@@ -7,12 +7,12 @@ Before leaf-out every broadleaf is bare and only pines and spruces are green
 and dark, so a tree is a conifer where both show round its trunk; its
 neighbours count for a third. Rewrites the kind of each tree in
 js/club-<club>.js (0 pine, 1 birch, 2 another broadleaf, 3 spruce) and marks
-the club `kinds` (courses.js, clubTree). Needs `mosaic.py <club> --year <year>`
+the club `kinds` (courses.js, clubTree). Does the same for its wood (`wood.fir`). Needs `mosaic.py <club> --year <year>`
 first; run it after a full bake. Mariestad and Tyresö have their own;
 Falsterbo's dark garden trees could not be told apart, and Umeå has no flight
 before leaf-out: they keep the mix in courses.js, CLUB_TREES.
 """
-import json, os, sys, tempfile
+import base64, json, os, sys, tempfile, warnings
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
@@ -78,6 +78,19 @@ def kinds(club):
             t[3] = 1 if noise(t) < birch else 2
         count[t[3]] += 1
     raw['kinds'] = 1
+    # The same for the wood off play (bake-wood.mjs), a bit to a cell: the
+    # looks of the 25 cells in and round it, so a bare birch or a deep shadow does not count.
+    w = raw['wood']
+    mask = np.unpackbits(np.frombuffer(base64.b64decode(w['b64']), np.uint8), bitorder='little')[:w['nx'] * w['nz']]
+    look = np.full(len(mask), np.nan)
+    for k in np.flatnonzero(mask):
+        look[k] = score((k % w['nx'] * w['d'], k // w['nx'] * w['d']))
+    grid = np.pad(look.reshape(w['nz'], w['nx']), 2, constant_values=np.nan)
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        mean = np.nanmean([grid[2 + j:grid.shape[0] - 2 + j, 2 + i:grid.shape[1] - 2 + i] for j in range(-2, 3) for i in range(-2, 3)], axis=0).ravel()
+    fir = (mask == 1) & (np.nan_to_num(mean, nan=-1) > -0.35)
+    w['fir'] = base64.b64encode(np.packbits(fir, bitorder='little').tobytes()).decode()
     if '--dry' not in sys.argv:
         open(path, 'w', encoding='utf8').write(text[:at] + json.dumps(raw, separators=(',', ':'), ensure_ascii=False) + text[end:])
     for folder in [q[5:] for q in sys.argv if q.startswith('look=')]:
@@ -86,7 +99,7 @@ def kinds(club):
             x, y = at_px(t)
             d.ellipse((x - 5, y - 5, x + 5, y + 5), outline=('orange', 'cyan', 'white', 'red')[t[3]], width=2)
         image.save(os.path.join(folder, club + '.jpg'), quality=85)
-    return f'{club}: pines {count[0]}, birches {count[1]}, other broadleaves {count[2]}, spruces {count[3]}'
+    return f'{club}: pines {count[0]}, birches {count[1]}, other broadleaves {count[2]}, spruces {count[3]}; {fir.sum()} of {mask.sum()} cells of wood are conifers'
 
 
 if __name__ == '__main__':
