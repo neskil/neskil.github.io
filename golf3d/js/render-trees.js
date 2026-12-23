@@ -1528,6 +1528,11 @@
                 mesh.scale.set(Math.max(crown * 2.05, h * 0.56), full, Math.max(crown * 2.05, h * 0.56));
                 mesh.position.y = lift + crown * 0.1 - full * 0.5;
             }
+            if (wall.crown) {
+                // A round park tree whose width a photo gave (courses.tree).
+                mesh.scale.set(wall.crown, h * 0.84, wall.crown);
+                mesh.position.y = lift - h * 0.4;
+            }
             mesh.rotation.y = b * 6.283;
         }
         mesh.castShadow = true;
