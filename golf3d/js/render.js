@@ -5997,10 +5997,15 @@
            floor as a violet wash, with the rays on top of that. */
         if (R.fx) G3.postfx.setGrade(theme.grade ? Object.assign({}, weather.grade, theme.grade) : weather.grade);
 
-        // Every water shader on the hole is told the same sky it is going to
-        // be reflecting, once, here.
+        // A gust can change the chop, but turning every wave around the
+        // world origin sweeps a distant pond metres sideways in a second.
+        // Set the prevailing bearing once, including on reused estate water.
+        var breeze = G3.windOf(hole);
+        var bearing = W ? W.state.dirBase : 0;
         for (i = 0; i < R.waterMats.length; i++) {
             var u = R.waterMats[i].uniforms;
+            if (breeze) u.wind.value.set(breeze.x, breeze.z);
+            else u.wind.value.set(Math.sin(bearing), Math.cos(bearing));
             u.sunDir.value.copy(R.sunDir);
             u.sunColour.value.copy(DW.lin(weather.warm || theme.sun));
             u.gloss.value = weather.sun;
@@ -8206,7 +8211,6 @@
                 u.fogNear.value = R.scene.fog.near;
                 u.fogFar.value = R.scene.fog.far;
             }
-            u.wind.value.set(wind.x, wind.z);
             // Still air -> glassy; moderate breeze -> ripples; high wind -> steep chop.
             u.chop.value = chop;
         }

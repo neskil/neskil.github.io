@@ -31,6 +31,16 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Pond motion, 2026-12-23** — `render.js` sets the prevailing wind on
+  every hole build, including retained water. Keep the bearing fixed during
+  gusts (see [water pace](README.md#the-water)). The capture schedule, target
+  size and shared `waterEnvAt` are unchanged. Checked a 412 × 800 view of
+  Vidbynäs South 1 with nearby terrain in Chromium/SwiftShader, with both
+  water settings and no unlinked programs. Over half a second at 3.5 m/s
+  the mean absolute RGB change in the water fell from 1.21 to 0.13 on a
+  0–255 scale. This measures one stationary view. The single baked cube
+  can still reflect different trees from the ones directly across a pond.
+
 - **Follow-up to the six reworks** — Two failures in the v1.472.3 CI run
   are corrected in v1.472.5. See `RATINGS.md` for the review queue.
   Three Against Two keeps the 3:2 turntables, with enough margin for

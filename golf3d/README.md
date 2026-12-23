@@ -8882,19 +8882,24 @@ it costs no draw call. Shores set with stones or sleepers keep a clean line.
 **A fountain** is one mesh whose arcs the vertex shader moves: soft streaks,
 mist in the plume and foam where they land. Opaque triangles read as paper.
 
-**Its pace** (2026-12-22, the owner: "the water here is moving way to quick").
-The shader's clock is `R.waterClock`, not the game's: each scale runs it at
-its own rate (`SIZES.water` in config.js: 0.7 on a lane, 0.4 on the long game,
-0.35 on a real course, where a unit is 5.5 m and the old rate sent a brook past
-at four metres a second), and wind hurries it only a little. Rain divides that
-rate back out, so its rings keep their own time. A pond on a real course has a
-slower rate still (`pond`, 0.13): the same day, of Åda's first pond, "the
-movement of waves are too speedy here", and of a creek there "moving so quick
-and is so busy". So every pond and creek on a real course is also `CALM`: under
-half the ripples, the reflection a little out of focus, no caustic web on the
-bed, and the same dark `CRISP` water, which hides where a creek's pieces lie
-over each other. The open lakes keep 0.35. The rings off a splash are
-`groundfx.ring`, spread over about five seconds and nearly evenly (`ease`).
+**Its pace.** Set the water's bearing once when building the hole, including
+when reusing its meshes. A passing gust changes the slope and advances
+`R.waterClock` a little faster. Turning the wave pattern with every gust
+rotates it about the map origin. At Vidbynäs South 1, even a small turn then
+sweeps whole crests across the pond in a fraction of a second.
+
+`SIZES.water` in config.js sets the rate for a lane (0.7), a drawn long hole
+(0.4) and a real lake (0.26). Real ponds and creeks use `pond` (0.09).
+Rain divides that rate back out. Splash rings have their own timing in
+`groundfx.ring`. On `CALM` water, short ripples break up reflected trees in
+patches and taper off near the bank. Leave out sea foam and backlit crests.
+Keep the dark `CRISP` edge that hides overlaps between pieces of a creek.
+
+Photo references from [Berkeley BSDS500](https://github.com/BIDS/BSDS500)
+(Arbeláez, Maire, Fowlkes and Malik, 2011) show
+[trees along a sheltered bank](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/140055.jpg),
+[small waves against reeds](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/train/43083.jpg)
+and [broken reflections in open water](https://github.com/BIDS/BSDS500/blob/master/BSDS500/data/images/test/78098.jpg).
 
 ### Light
 

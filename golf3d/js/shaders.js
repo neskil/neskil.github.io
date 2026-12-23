@@ -389,8 +389,12 @@
         // Sheltered inland ponds lie like a mirror in light air and roughen up
         // once strong wind builds across the banks.
         '#ifdef CALM',
-        // A real course's pond, seen life size: the owner found it busy.
-        '  cAmp *= mix(0.09, 0.42, smoothstep(0.45, 1.7, chop));',
+        // Short ripples on a sheltered pond. Scale the pixel footprint with
+        // the coordinates so distant ripples still fade before they alias.
+        '  cAmp *= mix(0.12, 0.24, smoothstep(0.45, 1.7, chop));',
+        '  cAmp *= mix(0.35, 1.0, smoothstep(0.0, 0.55, vShore.x));',
+        '  p *= 2.8;',
+        '  fp *= 2.8;',
         '#else',
         '  cAmp *= mix(0.20, 0.90, smoothstep(0.45, 1.7, chop));',
         '#endif',
@@ -423,6 +427,15 @@
         '  train(g, hgt, hsum, normalize(w * 1.4 + wp * 0.28), 21.70, 0.0014 * aWave, 4.95, pw, t, fp);',
         '  train(g, hgt, hsum, normalize(wp * 0.9 - w * 0.2), 33.10, 0.0008 * aWave, 6.10, pw, t, fp);',
         '  {',
+        '#ifdef CALM',
+        // Uneven, wind-brushed streaks break up the treeline. Stretch the
+        // crests across the breeze and let the smaller ones travel slower.
+        '    vec2 q = vec2(dot(p, w), dot(p, wp));',
+        '    vec2 swell = vnoise2D(q * vec2(0.42, 0.24) - vec2(t * 0.26, 0.0)).xy;',
+        '    vec2 fine = vnoise2D(q * vec2(1.65, 0.51) + swell * 0.38 - vec2(t * 0.62, 0.0)).xy;',
+        '    vec2 slope = swell * (0.052 / (1.0 + fp * 1.3)) + fine * (0.15 / (1.0 + fp * 4.5));',
+        '    g += (w * slope.x + wp * slope.y * 0.4) * aWave;',
+        '#else',
         '    mat2 r1 = mat2(0.80, -0.60, 0.60, 0.80);',
         '    mat2 r1t = mat2(0.80, 0.60, -0.60, 0.80);',
         '    mat2 r2 = mat2(-0.37, 0.93, -0.93, -0.37);',
@@ -440,7 +453,13 @@
         '    float nh = ((d1.z - 0.5) * 0.036 * n1k + (d2.z - 0.5) * 0.026 * n2k + (d3.z - 0.5) * 0.015 * n3k) * aWave;',
         '    hgt += nh;',
         '    hsum += (0.036 * n1k + 0.026 * n2k + 0.015 * n3k) * max(aWave, 0.05);',
+        '#endif',
         '  }',
+        '#endif',
+        '#ifdef CALM',
+        // Rain, glints and the bank are measured in course units.
+        '  p = vWorld.xz;',
+        '  fp /= 2.8;',
         '#endif',
 
         /* A burn runs (long game only, FLOW). Two ripple trains whose crests
@@ -565,7 +584,7 @@
         '  vec3 col = mix(body, refl, clamp(fres * 0.92, 0.0, 0.88));',
         '#endif',
 
-        '#ifdef PRETTY',
+        '#if defined(PRETTY) && !defined(CALM)',
         /* Light through the top of a wave. A crest is a few centimetres of
            water with the sun behind it, and it glows: that glow is why a sea
            lit from the far side reads as water and not as tinfoil. `hn` is the
@@ -588,7 +607,7 @@
         '  col += sunColour * pow(spec, 360.0) * 1.25 * gloss;',
 
         '  float foam = 0.0;',
-        '#ifdef PRETTY',
+        '#if defined(PRETTY) && !defined(CALM)',
         /* Foam, on the crests and only once there is a wind worth the name —
            a millpond does not break. The height test alone gives smooth bands
            along the wave, which is a contour line and not foam, so it is cut
@@ -629,7 +648,11 @@
         '#ifdef FLOW',
         '    float sf = fringe * 0.50;',
         '#else',
+        '#ifdef CALM',
+        '    float windLap = 0.0;',
+        '#else',
         '    float windLap = smoothstep(0.65, 1.45, chop);',
+        '#endif',
         '    float sf = fringe * 0.16 * windLap;',
         '#endif',
         '#ifdef PRETTY',

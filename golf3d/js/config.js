@@ -2249,13 +2249,11 @@ G3.SIZES = (function (C) {
             holeR: function () { return C.REAL_M.CUP / C.LONG_M; },
             cupDepth: function () { return C.REAL_M.DEPTH / C.LONG_M; },
             playback: function () { return C.REAL_PLAYBACK; },
-            /* How fast the water's clock runs (render.js → waterClock). The
-               waves are drawn in units, so at LONG_M metres to the unit they
-               are 5.5 times longer than on a lane and roll at 1/sqrt(5.5) of
-               the pace; a burn at the old clock ran at four metres a second. */
-            water: 0.35,
+            // At 5.5 metres per unit, even a small shift covers a long way.
+            // The pond shader also shortens the distance between crests.
+            water: 0.26,
             // A pond is sheltered and lies stiller than a lake.
-            pond: 0.13,
+            pond: 0.09,
             fx: function () { return C.GROUND_FX.REAL || 1; },
             ballLook: 1.4,
             stop: function () { return C.REAL_STOP_SPEED; },
