@@ -5970,6 +5970,7 @@
             lifeGroup = new THREE.Group();
             g.add(lifeGroup);
             G3.life.build(lifeGroup, hole, themeName, theme.surround === 'water', R.groundAt, R.groundMat);
+            if (G3.snakes) G3.snakes.build(lifeGroup, hole);
         }
         // What a real course has round it (scenery.js).
         if (G3.scenery) {
@@ -8187,6 +8188,7 @@
         DW.stepRollovers(dt);
         DW.stepMagnets(dt);
         if (G3.life) G3.life.update(dt, R.clock);
+        if (G3.snakes) G3.snakes.update(dt, R.clock, world, R.camera);
         if (G3.scenery) G3.scenery.update(R.clock);
 
         // Advance water animation at a pace driven by the wind: still air

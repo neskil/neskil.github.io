@@ -71,6 +71,7 @@
     <script src="js/weather.js"></script>
     <script src="js/models.js"></script>
     <script src="js/life.js"></script>
+    <script src="js/snakes.js"></script>
     <script src="js/scenery.js"></script>
     <script src="js/scenery-props.js"></script>
     <script src="js/worlds.js"></script>
@@ -2287,6 +2288,23 @@
                     var bank = 0, px = G3.render.state.fwyMap.value.image.data;
                     for (var k = 0; k < px.length; k += 4) if (px[k + 3] === 140 && px[k + 2]) bank++;
                     assert('…and the ground at a pond is wet', bank > 200, bank + ' texels');
+                })();
+                // The adders on Tyresö 11 (snakes.js): asleep until a ball lies near, gone when it is struck.
+                (function () {
+                    var tb = G3.courseById('tyreso-back'), h = tb.holes[1], SN = G3.snakes, i, c;
+                    R.buildHole(h, G3.themeOf(tb, 1), null);
+                    var w = { hole: h, ball: { x: 22.6, z: 101.6 }, moving: false }, y = P.surfaceTop(h, 22.6, 101.6).y;
+                    w.ball.y = y + G3.ballR(h);
+                    var cam = { position: new THREE.Vector3(22.9, y + 0.7, 103) };
+                    function run(s) { for (i = 0; i < s * 20; i++) SN.update(0.05, i * 0.05, w, cam); return SN.census(); }
+                    assert('six adders sleep in the rough on Tyresö 11', SN.census().all === 6 && SN.census().asleep === 6, JSON.stringify(SN.census()));
+                    c = run(9);
+                    assert('…two come to look at a ball that lies near them', c.guests === 2 && c.asleep === 4, JSON.stringify(c.modes));
+                    w.moving = true;
+                    c = run(6);
+                    assert('…and a strike sends them home', c.asleep === 6, JSON.stringify(c.modes));
+                    R.buildHole(tb.holes[0], G3.themeOf(tb, 0), null);
+                    assert('…and no other hole has any', SN.census().all === 0);
                 })();
                 assert('ducks, birds and butterflies on a real course are life size',
                     duckM > 0.3 && duckM < 0.9 && birdM > 0.3 && birdM < 2 && flyM > 0.02 && flyM < 0.2,
