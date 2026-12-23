@@ -1391,7 +1391,8 @@ is `trace-kit/loftahammar/make-trace.py`, off the 2025-06-03 photo. Laser 20c005
   fields by 6 and 7 are in `FIELDS`. The crops are picks.
 - **The surroundings** ("gotten a lot of love?", the owner) are in
   `EXTRAS.loftahammar`: the clubhouse with its veranda and red parasols (off a
-  photo on GolfPass, looked at only), the range's bays, the greenkeepers' yard,
+  photo on GolfPass, looked at only), the range's bays and the red huts
+  (loftahammarsgk.se), the greenkeepers' yard,
   village, solar park and padel court. `rock=230 least=45` for the bare rock.
 - Picks: the houses' colours, and which outcrops stand up as rock (`crags`, all
   30 m or more off play).
@@ -1416,7 +1417,9 @@ OSM has the outline and the pond at 4; the rest is
 - The rating is Hole19's yellow (70.3 / 124); 1golf has a slope of 117.
 - **The surroundings** are in `EXTRAS.atvidaberg`: the manor, the hotel wing (not
   in OSM), the yard, the long wall above 16, the hut and stone pier by 18.
-  Sizes, roofs and places are the photo's. No photo of the fronts could be
-  reached, so the plaster, windows and balconies are picks.
+  Sizes, roofs and places are the photo's; the manor's and hotel's fronts are
+  off the pictures on villabaro.se (looked at only; that site is a script app,
+  so its picture names are in its JS bundle). The manor's lake side is a pick
+  below the first floor.
 - OSM's roofs lie 4 m east of the photo's (`osmShift`).
 - Hole19's pictures filed under this club show other courses. Do not use them.

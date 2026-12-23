@@ -219,69 +219,88 @@
         for (var k = 0; k < 4; k++) chair(t, at, yaw, u + [1, -1, 0, 0][k] * 0.95, w + [0, 0, 1, -1][k] * 0.95, f, [1, -1, 0, 0][k], [0, 0, 1, -1][k]);
     }
 
-    /* The open bays by a range: a dark lean-to, its high side to the balls (+w). */
+    /* The open bays by a range: red boards, white posts and a grey roof, the high
+       side to the balls (+w). */
     S.bays = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), k, n = Math.round(L / 3.2);
         if (!g) return;
-        var foot = g.lo - 0.08, lo = g.hi + 2.2 * M, hi = g.hi + 3 * M, DARK = 0x26282a;
-        t.quad(at(-L / 2, -W / 2, foot), at(L / 2, -W / 2, foot), at(L / 2, -W / 2, lo), at(-L / 2, -W / 2, lo), 0x3b372f);
+        var foot = g.lo - 0.08, lo = g.hi + 2.2 * M, hi = g.hi + 3 * M, DARK = 0x454e58;
+        t.quad(at(-L / 2, -W / 2, foot), at(L / 2, -W / 2, foot), at(L / 2, -W / 2, lo), at(-L / 2, -W / 2, lo), 0x7a2418);
         t.quad(at(-L / 2 - 0.3, -W / 2 - 0.4, lo), at(L / 2 + 0.3, -W / 2 - 0.4, lo), at(L / 2 + 0.3, W / 2 + 0.5, hi), at(-L / 2 - 0.3, W / 2 + 0.5, hi), DARK);
         t.quad(at(-L / 2 - 0.3, W / 2 + 0.5, hi - 0.05), at(L / 2 + 0.3, W / 2 + 0.5, hi - 0.05), at(L / 2 + 0.3, W / 2 + 0.5, hi), at(-L / 2 - 0.3, W / 2 + 0.5, hi), DARK);
         for (k = 0; k <= n; k++) {
             var u = -L / 2 + L * k / n;
-            box(t, at, yaw, u, W / 2, foot, 0.14, (hi - foot) / M, 0.14, 0x4a443a);
-            t.quad(at(u, -W / 2, foot), at(u, W / 2 - 1.5, foot), at(u, W / 2 - 1.5, g.hi + 1.5 * M), at(u, -W / 2, g.hi + 1.5 * M), 0x544d41);
+            box(t, at, yaw, u, W / 2, foot, 0.14, (hi - foot) / M, 0.14, WHITE);
+            t.quad(at(u, -W / 2, foot), at(u, W / 2 - 1.5, foot), at(u, W / 2 - 1.5, g.hi + 1.5 * M), at(u, -W / 2, g.hi + 1.5 * M), 0x7a2418);
         }
     };
 
-    /* The manor at Villa Baro: two storeys of pale plaster, a hipped tile roof
-       with a gabled bay in the middle of each front, and three chimneys. */
+    /* The manor at Villa Baro: yellow boards over a dark ground floor, a red
+       tiled roof hipped at the ends, a gabled bay of three windows in the middle
+       of each front, a white dormer either side of it and white chimneys. A dark
+       canopy runs along the yard side (+w). */
     S.manor = function (t, q, y) {
-        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k;
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k, f;
         if (!g) return;
-        var foot = g.lo - 0.1, floor = g.hi + 0.5 * M, top = floor + 6 * M, r = 4 * M, o = 0.6, hip = W * 0.42, WALL = 0xd3c79f, ROOF = 0x9c4e33;
-        var low = top - o * r / (W / 2);
+        var foot = g.lo - 0.1, floor = g.hi + 0.1 * M, one = floor + 3 * M, top = floor + 6 * M, r = 4.2 * M, o = 0.6, hip = W * 0.3;
+        var low = top - o * r / (W / 2), WALL = 0xcda256, SHADE = 0xbd954e, DARK = 0x3a3b3d, ROOF = 0x6f2d1f, B = 5.2, eave = top + 2.3 * M, gt = eave + 1.7 * M;
         for (i = -1; i <= 1; i += 2) {
-            t.quad(at(-L / 2, i * W / 2, foot), at(L / 2, i * W / 2, foot), at(L / 2, i * W / 2, top), at(-L / 2, i * W / 2, top), WALL);
-            t.quad(at(i * L / 2, -W / 2, foot), at(i * L / 2, W / 2, foot), at(i * L / 2, W / 2, top), at(i * L / 2, -W / 2, top), WALL);
+            var base = i > 0 ? DARK : WALL, w = i * (W / 2 + 0.7), back = i * W * 0.06;
+            t.quad(at(-L / 2, i * W / 2, foot), at(L / 2, i * W / 2, foot), at(L / 2, i * W / 2, one), at(-L / 2, i * W / 2, one), base);
+            t.quad(at(-L / 2, i * W / 2, one), at(L / 2, i * W / 2, one), at(L / 2, i * W / 2, top), at(-L / 2, i * W / 2, top), WALL);
+            t.quad(at(i * L / 2, -W / 2, foot), at(i * L / 2, W / 2, foot), at(i * L / 2, W / 2, one), at(i * L / 2, -W / 2, one), DARK);
+            t.quad(at(i * L / 2, -W / 2, one), at(i * L / 2, W / 2, one), at(i * L / 2, W / 2, top), at(i * L / 2, -W / 2, top), SHADE);
             t.quad(at(-L / 2 - o, i * (W / 2 + o), low), at(L / 2 + o, i * (W / 2 + o), low), at(L / 2 - hip, 0, top + r), at(-L / 2 + hip, 0, top + r), ROOF);
-            t.tri(at(i * (L / 2 + o), -W / 2 - o, low), at(i * (L / 2 + o), W / 2 + o, low), at(i * (L / 2 - hip), 0, top + r), 0x8d452d);
-            // The stone foot, and two rows of windows.
-            t.quad(at(-L / 2, i * (W / 2 + 0.06), foot), at(L / 2, i * (W / 2 + 0.06), foot), at(L / 2, i * (W / 2 + 0.06), floor), at(-L / 2, i * (W / 2 + 0.06), floor), 0x8b867c);
-            for (k = 0; k < 2; k++) windows(t, at, i, W / 2, L - 1, 9, 1.05, floor + (0.8 + k * 3) * M, floor + (2.4 + k * 3) * M);
-            for (k = -1; k <= 1; k++) for (var f = 0; f < 2; f++) {
-                pane(t, at, true, i, L / 2, k * 4 - 0.65, k * 4 + 0.65, floor + (0.7 + f * 3) * M, floor + (2.5 + f * 3) * M, WHITE);
-                pane(t, at, true, i, L / 2 + 0.03, k * 4 - 0.52, k * 4 + 0.52, floor + (0.8 + f * 3) * M, floor + (2.4 + f * 3) * M, GLASS);
-            }
-            // The bay: its gable breaks the eaves.
-            var B = 3.6, w = i * (W / 2 + 0.7), gt = top + 2.6 * M, back = i * W * 0.12;
-            t.quad(at(-B, w, foot), at(B, w, foot), at(B, w, top + 0.4 * M), at(-B, w, top + 0.4 * M), WALL);
-            t.tri(at(-B, w, top + 0.4 * M), at(B, w, top + 0.4 * M), at(0, w, gt), WALL);
-            for (k = -1; k <= 1; k += 2) {
-                t.quad(at(k * B, i * W / 2, foot), at(k * B, w, foot), at(k * B, w, top + 0.4 * M), at(k * B, i * W / 2, top + 0.4 * M), WALL);
-                t.quad(at(k * (B + 0.4), w + i * 0.4, top + 0.2 * M), at(0, w + i * 0.4, gt + 0.015), at(0, back, gt + 0.015), at(k * (B + 0.4), back, top + 0.2 * M), ROOF);
-                for (f = 0; f < 2; f++) {
-                    var lo = floor + (0.8 + f * 3) * M, hi = floor + (2.4 + f * 3) * M;
-                    t.quad(at(k * 1.6 - 0.7, w + i * 0.05, lo - 0.02), at(k * 1.6 + 0.7, w + i * 0.05, lo - 0.02), at(k * 1.6 + 0.7, w + i * 0.05, hi + 0.02), at(k * 1.6 - 0.7, w + i * 0.05, hi + 0.02), WHITE);
-                    t.quad(at(k * 1.6 - 0.55, w + i * 0.09, lo), at(k * 1.6 + 0.55, w + i * 0.09, lo), at(k * 1.6 + 0.55, w + i * 0.09, hi), at(k * 1.6 - 0.55, w + i * 0.09, hi), GLASS);
+            t.tri(at(i * (L / 2 + o), -W / 2 - o, low), at(i * (L / 2 + o), W / 2 + o, low), at(i * (L / 2 - hip), 0, top + r), 0x64281c);
+            for (f = 0; f < 2; f++) {
+                windows(t, at, i, W / 2, L - 1, 10, 1.1, floor + (0.9 + f * 3) * M, floor + (2.3 + f * 3) * M);
+                for (k = -1; k <= 1; k++) {
+                    pane(t, at, true, i, L / 2, k * 4 - 0.65, k * 4 + 0.65, floor + (0.8 + f * 3) * M, floor + (2.4 + f * 3) * M, WHITE);
+                    pane(t, at, true, i, L / 2 + 0.03, k * 4 - 0.52, k * 4 + 0.52, floor + (0.9 + f * 3) * M, floor + (2.3 + f * 3) * M, GLASS);
                 }
             }
+            // The bay: a storey higher than the eaves, under its own gable.
+            t.quad(at(-B, w, foot), at(B, w, foot), at(B, w, one), at(-B, w, one), base);
+            t.quad(at(-B, w, one), at(B, w, one), at(B, w, eave), at(-B, w, eave), WALL);
+            t.tri(at(-B, w, eave), at(B, w, eave), at(0, w, gt), WALL);
+            for (f = 0; f < 3; f++) windows(t, at, i, W / 2 + 0.75, 9.3, 3, 1.1, floor + (0.9 + f * 2.85) * M, floor + (2.3 + f * 2.85) * M);
+            for (k = -1; k <= 1; k += 2) {
+                t.quad(at(k * B, i * W / 2, foot), at(k * B, w, foot), at(k * B, w, one), at(k * B, i * W / 2, one), base);
+                t.quad(at(k * B, back, one), at(k * B, w, one), at(k * B, w, eave), at(k * B, back, eave), SHADE);
+                t.quad(at(k * (B + 0.5), w + i * 0.4, eave - 0.16 * M), at(0, w + i * 0.4, gt + 0.015), at(0, back, gt + 0.015), at(k * (B + 0.5), back, eave - 0.16 * M), ROOF);
+                // The white line of the gable, and the dormer on that side.
+                t.quad(at(k * (B + 0.5), w + i * 0.42, eave - 0.45 * M), at(0, w + i * 0.42, gt - 0.28 * M), at(0, w + i * 0.42, gt + 0.02), at(k * (B + 0.5), w + i * 0.42, eave - 0.14 * M), WHITE);
+                box(t, at, yaw, k * L * 0.29, i * W * 0.3, top + 0.9 * M, 2.6, 1.9, 1.9, WHITE);
+                box(t, at, yaw, k * L * 0.29, i * W * 0.3, top + 2.8 * M, 3, 0.14, 2.3, DARK);
+                pane(t, at, false, i, W * 0.3 + 1.33, k * L * 0.29 - 0.55, k * L * 0.29 + 0.55, top + 1.2 * M, top + 2.5 * M, GLASS);
+            }
         }
-        [-0.26, 0.05, 0.27].forEach(function (u) { box(t, at, yaw, u * L, u ? 1.2 : -1.2, top + r * 0.6, 1, 2.8, 1.3, 0x7d4a38); });
+        t.quad(at(-L * 0.27, W / 2 + 3.4, floor + 2.5 * M), at(L * 0.45, W / 2 + 3.4, floor + 2.5 * M), at(L * 0.45, W / 2 + 0.72, floor + 3.2 * M), at(-L * 0.27, W / 2 + 0.72, floor + 3.2 * M), 0x26282a);
+        for (k = 0; k <= 6; k++) box(t, at, yaw, L * (-0.265 + 0.118 * k), W / 2 + 3.2, foot, 0.12, (floor - foot) / M + 2.5, 0.12, 0x2f3133);
+        [-0.31, -0.2, 0.12, 0.28].forEach(function (u) { box(t, at, yaw, u * L, 0, top + r * 0.8, 1, 2.4, 1.2, 0xdedbd2); });
     };
-    /* The hotel wing beside it: three storeys, long and dark under a flat-pitched
-       black roof, a window and a balcony to every room. */
+    /* The hotel wing beside it: pale grey boards, two storeys over a dark ground
+       floor, a low black roof, and a rail across each room's tall window. */
     S.hotel = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k, f;
         if (!g) return;
-        var foot = g.lo - 0.1, floor = g.hi + 0.03, top = floor + 8.7 * M, n = 11;
-        hall(t, at, L, W, foot, top, 1.8, 0.7, 0x5a4b3b, 0x212327);
-        for (i = -1; i <= 1; i += 2) for (f = 0; f < 3; f++) {
-            var b = floor + f * 2.9 * M;
-            windows(t, at, i, W / 2, L - 1.5, n, 1.9, b + 0.35 * M, b + 2.3 * M);
-            if (f) box(t, at, yaw, 0, i * (W / 2 + 0.65), b - 0.03, 1.3, 0.16, L - 2, 0xb6b0a3);
-            if (f) for (k = 0; k <= n; k++) box(t, at, yaw, -L / 2 + 1 + k * (L - 2) / n, i * (W / 2 + 1.25), b, 0.06, 1, 0.06, 0x2b2c2e);
-            if (f) t.quad(at(-L / 2 + 1, i * (W / 2 + 1.27), b + 0.2 * M), at(L / 2 - 1, i * (W / 2 + 1.27), b + 0.2 * M), at(L / 2 - 1, i * (W / 2 + 1.27), b + 1 * M), at(-L / 2 + 1, i * (W / 2 + 1.27), b + 1 * M), 0x59656a);
+        var foot = g.lo - 0.1, floor = g.hi + 0.03, one = floor + 2.8 * M, top = floor + 8.7 * M, n = 12, DARK = 0x37383a, RAIL = 0x2b2c2e;
+        hall(t, at, L, W, foot, top, 2.4, 0.5, 0xb9b5a8, 0x212327);
+        for (i = -1; i <= 1; i += 2) {
+            pane(t, at, false, i, W / 2 + 0.02, -L / 2, L / 2, foot, one, DARK);
+            pane(t, at, true, i, L / 2 + 0.02, -W / 2, W / 2, foot, one, DARK);
+            for (f = 0; f < 3; f++) {
+                var b = floor + f * 2.9 * M;
+                for (k = 0; k < n; k++) {
+                    var u = -L / 2 + L * (k + 0.5) / n;
+                    pane(t, at, false, i, W / 2 + 0.05, u - 0.75, u + 0.75, b + 0.25 * M, b + 2.35 * M, GLASS);
+                    if (f) pane(t, at, false, i, W / 2 + 0.2, u - 0.95, u + 0.95, b + 0.2 * M, b + 1.05 * M, RAIL);
+                }
+                for (k = -1; k <= 1; k += 2) pane(t, at, true, i, L / 2 + 0.05, k * 3.2 - 0.9, k * 3.2 + 0.9, b + 0.35 * M, b + 2.35 * M, GLASS);
+            }
+            // The deck across each end, a floor up.
+            box(t, at, yaw, i * (L / 2 + 1.1), 0, one - 0.03, W * 0.8, 0.18, 2.2, DARK);
+            pane(t, at, true, i, L / 2 + 2.2, -W * 0.4, W * 0.4, one, one + 1 * M, RAIL);
         }
     };
     // Falu red boards under a dark roof, or a tiled one: a barn, a boathouse, a workshop.
@@ -304,6 +323,16 @@
     S.shed = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W);
         if (g) hall(t, at, L, W, g.lo - 0.05, g.hi + 2.1 * M, 1.3, 0.35, 0x2c2a27, 0x232527);
+    };
+
+    // A small red hut: white corners, dark roof.
+    S.hut = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i, k;
+        if (!g) return;
+        var foot = g.lo - 0.05, top = g.hi + 2.2 * M;
+        hall(t, at, L, W, foot, top, 1.2, 0.35, 0x7a2418, 0x3b434c);
+        for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) box(t, at, q[4], i * L / 2, k * W / 2, foot, 0.2, (top - foot) / M, 0.2, WHITE);
+        pane(t, at, false, 1, W / 2 + 0.03, -0.5, 0.5, foot, g.hi + 2 * M, WHITE);
     };
 
     /* Bare granite standing out of a slope: a low dome the ice left, smooth on
