@@ -156,6 +156,28 @@
     }
     DW.woodGrid = woodGrid;
 
+    /* The same without its smallest patches: under one tree or a handful on
+       mown ground there is grass, not needles, and the brown floor lay there
+       as a stain beside the green (Mariestad 18). GROVE cells is 600 m². */
+    var GROVE = 12;
+    function woodFloor(w) {
+        var v = Uint8Array.from(w.v), seen = new Uint8Array(v.length), i, k, q, patch, x, z;
+        for (i = 0; i < v.length; i++) {
+            if (!v[i] || seen[i]) continue;
+            patch = [i]; seen[i] = 1;
+            for (k = 0; k < patch.length; k++) {
+                x = patch[k] % w.nx; z = (patch[k] - x) / w.nx;
+                [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+                    q = patch[k] + d[0] + d[1] * w.nx;
+                    if (x + d[0] < 0 || x + d[0] >= w.nx || z + d[1] < 0 || z + d[1] >= w.nz || !v[q] || seen[q]) return;
+                    seen[q] = 1; patch.push(q);
+                });
+            }
+            if (patch.length < GROVE) patch.forEach(function (c) { v[c] = 0; });
+        }
+        return v;
+    }
+
     // Laser canopy cover texture (the baked ground's `canopy`), which says
     // where the rough is forest floor: Sveg's tallhed, Tyresö's woods.
     function syncCanopy(theme, hole) {
@@ -163,9 +185,9 @@
         var Cg = ground ? ground.canopy : hole && hole.wood && woodGrid(hole.wood);
         if (!Cg || !Cg.v) { R.canopyBox.value.set(0, 0, 0, 0); return; }
         if (!Cg.tex) {
-            var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i;
+            var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i, floor = ground ? Cg.v : woodFloor(Cg);
             for (i = 0; i < n; i++) {
-                var v = Cg.v[i];
+                var v = floor[i];
                 rgba[i * 4] = v; rgba[i * 4 + 1] = v; rgba[i * 4 + 2] = v; rgba[i * 4 + 3] = 255;
             }
             var svegCanopyTex = Cg.tex = new THREE.DataTexture(rgba, Cg.nx, Cg.nz, THREE.RGBAFormat);

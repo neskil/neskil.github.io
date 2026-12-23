@@ -1158,7 +1158,7 @@
         // needles: darker, and browner in drifts.
         '    if (turfBiome < 0.5 && canopyBox.z > 0.0) {',
         '      float duffK = smoothstep(0.35, 0.75, texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r) * wild;',
-        '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.80, 0.62, 0.45), rDry), duffK);',
+        '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.72, 0.62, 0.50), rDry), duffK);',
         '    }',
         '  }',
         '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',

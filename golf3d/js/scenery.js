@@ -832,10 +832,7 @@
                 w = P.waterAt(hole, wx, wz);
                 if (!w) continue;
                 var r = 0.035 + rnd() * 0.035, py = w.y + 0.012, turn = rnd() * 6.283;
-                for (k = 0; k < 5; k++) {      // five of six slices: the notch
-                    t.tri([wx, py, wz], [wx + Math.sin(turn + k * 1.047) * r, py, wz + Math.cos(turn + k * 1.047) * r],
-                        [wx + Math.sin(turn + k * 1.047 + 1.047) * r, py, wz + Math.cos(turn + k * 1.047 + 1.047) * r], 0x47652f);
-                }
+                lilyPad(t, wx, py, wz, r, turn, 0x47652f);
             }
         }
     }
@@ -901,6 +898,19 @@
         });
     }
 
+    /* One leaf: round, slit from the rim to the stalk, every other slice a shade
+       darker for its ribs. The camera of a ball in the pond hangs a metre above
+       it, so a hexagon with a slice out read as a hole in the picture (Mariestad 2). */
+    var RIBS = 11, SLIT = 0.36;
+    function lilyPad(t, x, y, z, r, turn, hex) {
+        var step = (6.283 - SLIT) / RIBS, dark = ((hex >> 16) * 0.9 << 16) | ((hex >> 8 & 255) * 0.92 << 8) | (hex & 255) * 0.9;
+        function rim(k) {
+            var a = turn + k * step, l = r * (k === 0 || k === RIBS ? 0.93 : 1 - 0.05 * hash(k + x, z));
+            return [x + Math.sin(a) * l, y, z + Math.cos(a) * l];
+        }
+        for (var k = 0; k < RIBS; k++) t.tri([x, y, z], rim(k), rim(k + 1), k % 2 ? dark : hex);
+    }
+
     // Lily pads: flat leaves lying on the water inside a ring, thinner to its edge.
     function lilies(t, f, hole, lineDist) {
         var b = [Infinity, Infinity, -Infinity, -Infinity], q, x, z, k;
@@ -912,9 +922,8 @@
             if (hash(gx * 3, gz) < 0.25 + 0.4 * smooth(x * 0.7, z * 0.7) || !P.inField(q, x, z)) continue;
             var w = P.waterAt(hole, x, z);
             if (!w) continue;
-            var r = 0.05 + 0.045 * hash(z, x), a = hash(x, z) * 6.28, u = w.y + 0.016 + 0.006 * hash(gz, gx), hex = [0x4c6b2c, 0x5a7a34, 0x68843e][Math.floor(hash(gx, gz + 2) * 3)], p = [];
-            for (k = 0; k < 5; k++) p.push([x + Math.sin(a + k * 1.257) * r, u, z + Math.cos(a + k * 1.257) * r]);
-            for (k = 1; k < 4; k++) t.tri(p[0], p[k], p[k + 1], hex);
+            var r = 0.05 + 0.045 * hash(z, x), a = hash(x, z) * 6.28, u = w.y + 0.016 + 0.006 * hash(gz, gx), hex = [0x43602a, 0x4c6b2f, 0x587638][Math.floor(hash(gx, gz + 2) * 3)];
+            lilyPad(t, x, u, z, r, a, hex);
         }
     }
 
