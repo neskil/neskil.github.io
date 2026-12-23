@@ -6176,7 +6176,9 @@ the beautiful landscape", and "the scorecard it self was great all in". So:
   twice for two or more (`scoreMark`). The hole's card shows the nine it is in.
 - **A light touch**: the stroke card has the paper and one pencilled word, the
   grade. Its bars are solid, thick, framed at full length and start in one
-  column, because the mock-up's pencil strokes were "a bit hard to read".
+  column, because the mock-up's pencil strokes were "a bit hard to read". Its stock
+  is 74% solid so the course shows through (the owner, 2026-12-23), and its
+  ink is darker to make up for it.
 - **Not at all**: anything over the course while you aim, and the main menu, the
   Pro Shop and Settings. The owner saw the menu in three degrees of paper and
   chose to leave it as it is (2026-12-22).

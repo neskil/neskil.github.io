@@ -1835,6 +1835,14 @@ body:not(.compact-ui) .ctl-head:has(.lie-chip:not([hidden])) .aim-reset { right:
     --good: #8fcf9d; --fair: #e8bd5c; --poor: #f0907c;
 }
 
+/* The stroke card is up while the next shot is looked at, so the course shows
+   through its stock (the owner, 2026-12-23: "a bit more transparent"). Thinner
+   stock wants darker ink: these hold 4.5:1 for the words over dark woods. The
+   night card's chalk is light enough as it is. */
+.swing-card { --print: #153826; --good: #1f6238; --fair: #875400; --poor: #98261e; }
+.swing-card[data-card="long"] { --print: #1a3654; }
+.swing-card[data-card="mini"] { --print: #6d2218; }
+
 .paper {
     color: var(--print);
     background: var(--stock);
@@ -5614,7 +5622,7 @@ body.lane-swing .swipe-hint {
     border-radius: 6px;
     /* The scorecard's stock and print (see "the paper card"), and one hand-
        written word on it: the readings themselves stay in type. */
-    background: var(--stock);
+    background: color-mix(in srgb, var(--stock) 74%, transparent);
     box-shadow: 0 2px 0 rgba(20, 24, 16, 0.4);
     text-shadow: none;
 }
@@ -5626,7 +5634,7 @@ body.lane-swing .swipe-hint {
    child that says visible is drawn inside a hidden parent. */
 .swipe.carded .swipe-svg { opacity: 0; }
 /* The pad is edged in brass while the card is up: it is the place to press. */
-.swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); }
+.swipe.carded { background: rgba(18, 20, 14, 0.16); border: 1px solid rgba(201, 163, 82, 0.7); border-bottom-color: transparent; }   /* it would show through the card */
 /* The free part of the pad says what it is for too, with a thumb-print to aim
    at (the owner: "make it clear that you can press anywhere for the next
    swing, for example in the swing area"). game.js `placeSwingCard` gives the
