@@ -251,7 +251,7 @@ export const CLUBS = {
         place: 'Vesterby Links, south of Linköping',
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#9fc3e6', motif: 'waves' },
-        theme: 'bjare',
+        theme: 'vesterby',
         horizon: true,
         quality: 2,
         south: true,

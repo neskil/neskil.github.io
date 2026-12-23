@@ -1449,8 +1449,19 @@ sky-blue for piping, near-black for the parts that take wear. The nylon is a
 non-metal standard material lit by the same studio room the heads reflect, so
 it reads round, and the same, on every course and under every sky.
 
-Two smaller things came out of the same pass. The clubs bunch tighter and lean
-less, because the old spread put the outer two grips within a centimetre of the
+**And the mouth was still a lid.** The owner, 2026-12-23: "can the top of the
+bag be improved as well too look a bit better?" The lining was one grey for as
+far down as the camera sees, and the clubs came up in front of a low cross, so
+they stood *on* something. `buildMouth` draws a padded collar in the trim's
+colour and two walls each way with soft tops, and all of the lining's fall-off
+is in the top hand's width. The walls (`DIV`) make nine holes, and each club
+stands in one of its own, long clubs at the back (`SLOTS`, `closedSpot`; the
+owner, the same day: "Spread the clubs out as well in the different holes").
+Move the walls and the slots have to follow. The dark parts are one mesh and the padding another, so it costs one draw call
+less than the lid did.
+
+Two smaller things came out of the same pass. The clubs lean less (and have
+stood one to a hole since v1.496), because the old spread put the outer two grips within a centimetre of the
 wall and the lean then carried their shafts out across the bag's own silhouette
 — two clubs in a bag and two propped against it. And each club wears its own
 colour as a **ring on its ferrule**, the joint between shaft and hosel: it is
