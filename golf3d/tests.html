@@ -3176,6 +3176,10 @@
                            them on) and so counted as curved, against the face
                            of the waterfall's rock (v1.375.0). */
                         if (!nb || nb.pad === p || nb.pad.stands) return;
+                        // …and so is grass laid on top of one (Coral Keys' tees).
+                        if (nb.pad.inlay && entry.hole.pads.some(function (q) {
+                            return q.stands && q !== p && P.padContains(q, px + dx * 0.12, pz + dz * 0.12);
+                        })) return;
                         /* A mesa's own rim is a cliff too, and may hold a
                            sculpted green (tourGreen's `host`). What its
                            contours must do there is have died out: the rim

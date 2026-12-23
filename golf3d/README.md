@@ -3823,7 +3823,7 @@ short holes crossing at the ends.
 | 5 | The Long Strip | 5 | 84 — up the third strip, a pond in from the right |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
 
-**Sculpted greens (v1.514.0, PLAN.md §0).** Each hole in `LYNG` carries its own `bumps` (and `bays`), laid once on the shared ground: Neighbours a false front, Over the Top a ridge with the pin over it, Back Down a hump, The Mere a plateau, The Long Strip two knobs behind a front bunker, Manor Home a kidney. A low knoll or hogback lies where each long drive finishes. The human bot went from 17.7 to 18.8 against par 23; Back Down is the one that did not get harder.
+**Sculpted greens (v1.514.0, PLAN.md §0).** Each hole in `LYNG` carries its own `bumps` (and `bays`), laid once on the shared ground: Neighbours a false front, Over the Top a ridge with the pin over it, Back Down a hump, The Mere a plateau, The Long Strip two knobs behind a front bunker, Manor Home a kidney. A low knoll or hogback lies where each long drive finishes. The human bot went from 17.7 to 18.6 against par 23; Back Down is the one that did not get harder.
 
 The perfect bot plays it in 11 against par 23 (Blossom Brook: 13 against 25).
 CLAUDE.md → "Adding a long-game course" has the recipe for another one.

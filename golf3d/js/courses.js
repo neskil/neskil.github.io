@@ -10625,7 +10625,7 @@
                 name: 'The Hollow', par: 3,
                 blurb: 'Across a dell with a brook in the bottom of it. Short rolls back down the bank into the water.',
                 pads: ground.concat([
-                    inlay(ground, 16.8, 34.6, 1.5, snd, 0.9),
+                    inlay(ground, 17.0, 34.9, 1.5, snd, 0.85),
                     inlay(ground, 5.6, 34.2, 1.3, snd, 1.0),
                     // The pin is on a small plateau at its left end; short of it runs back to the bank.
                     tourGreen(ground, 11.2, 28.9, 6.2, 3.7, { seed: 8307, wild: 0.05, bumps: [terrace(14.6, 29.4, 1.5, 3.4, 0.27)] })
@@ -11342,14 +11342,14 @@
                anywhere on its slopes — unless it comes down hot and runs up
                the far side and out. */
             var park = commons(0, [
-                [{ d: 5, y: 2.6 },     [7, rgh], [9, fwy], [8, rgh]],
-                [{ d: 3, sz: -0.7 },   [24, rgh]],
+                [{ d: 5, y: 2.9 },     [7, rgh], [9, fwy], [8, rgh]],
+                [{ d: 3, sz: -0.8 },   [24, rgh]],
                 [14,                   [6, rgh], [12, fwy], [6, rgh]],
                 [14,                   [5, rgh], [14, fwy], [5, rgh]],
                 [8,                    [6, rgh], [12, fwy], [6, rgh]],
                 [24,                   [24, rgh]]
             ], { f: 14 });
-            var field = ring(12, 56, 8.3, 3.6, 1.2, 10)
+            var field = ring(12, 56, 8.3, 3.6, 1.32, 10)
                 .concat(massif(-11, 30, 11, 2.3, 5), massif(35, 30, 11, 2.3, 5));
             var ground = shape(park.pads, field);
             return bloom({
@@ -11412,9 +11412,9 @@
               green: [34, 21.9, 5.3, 4.6],
               bumps: [terrace(34.4, 24.0, 0.5, 2.9, 0.23)],
               blurb: 'Down the second strip, the first on your right and the fifth on your left. The pond waits for the slice.' },
-            { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61.9, z: 9.7 },
-              green: [61.4, 9.4, 4.4, 4.0],
-              bumps: [terrace(61.9, 9.7, 1.4, 3.1, 0.24)],
+            { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61.2, z: 9.7 },
+              green: [60.8, 9.4, 4.3, 4.0],
+              bumps: [terrace(61.2, 9.7, 1.4, 3.1, 0.24)],
               blurb: 'Over the pond at the foot of the course, with the clubhouse lawn out of bounds just past the green.' },
             { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 56.7, z: 107.0 },
               green: [57.5, 104.6, 5.6, 4.7],
@@ -13386,9 +13386,10 @@
                     basalt(-7, 57, 6.4, 6.8, 11.8, 2),
                     basalt(60, 58, 6.8, 7.2, 12.2, 3), [
                     inlay(g, 14.5, 45.5, 1.5, snd, 1.3),
-                    inlay(g, 17.5, 62.5, 1.4, snd, 1.2),
-                    inlay(g, 31.5, 63.5, 1.4, snd, 1.2),
-                    inlay(g, 24.5, 63, 4.5, grn, 3.8)
+                    // Split in two like the valley: a ridge up the middle, the pin on its left.
+                    tourGreen(g, 24.5, 62.6, 5.6, 4.3, { seed: 9815, wild: 0.05, bumps: [spine(24.0, 60.8, 24.6, 65.0, 2.7, 0.22)] }),
+                    inlay(g, 16.4, 62.5, 1.4, snd, 1.2),
+                    inlay(g, 32.6, 61.6, 1.4, snd, 1.3)
                 ]),
                 // Diamond-shaped boundary: pinches at the tee and sanctuary, flares wide around both passes.
                 fence: [
@@ -13413,7 +13414,7 @@
                     crags(17.5, 33, 1.1, 3, 9811, { s: 1.1, h: 0.8 }),
                     crags(36.2, 25, 1.0, 2, 9813, { s: 1.0, h: 0.7 })
                 ),
-                tee: { x: 26, z: 3 }, cup: { x: 24.5, z: 63 }
+                tee: { x: 26, z: 3 }, cup: { x: 28.4, z: 63.2 }
             });
         })(),
 
@@ -13437,7 +13438,10 @@
             var field = [].concat(
                 massif(-15, 42, 10, 2.8, 5),
                 massif(82, 42, 10, 2.8, 5),
-                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65)]
+                // A knoll on the far shore where the second finishes, and a
+                // bank round the back right of the green (v1.515.0).
+                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65), hill(44.6, 75.2, 3.7, 0.46),
+                 channel(48, 92, 10.6, 4.2, 0.8, 1.5, Math.PI - 0.45)]
             );
             var g = carve(scoop(land.pads, { seed: 9821 }), field);
             // Deep multi-lobe volcanic caldera filling the entire east-central basin.
@@ -13457,9 +13461,10 @@
                     basalt(-8, 76, 7.0, 8.5, 12.6, 5),
                     basalt(66, 94, 7.2, 6.8, 13.0, 6), [
                     inlay(g, 19.5, 73, 1.5, snd, 1.3),
-                    inlay(g, 41.5, 91, 1.4, snd, 1.2),
-                    inlay(g, 54.5, 93, 1.3, snd, 1.2),
-                    inlay(g, 48, 92, 4.6, grn, 4.0)
+                    // A small crater in the middle of it, and the pin on the rim beyond.
+                    tourGreen(g, 48, 92, 5.6, 4.7, { seed: 9833, wild: 0.05, bumps: [terrace(46.6, 91.4, 0.6, 2.9, -0.24)] }),
+                    inlay(g, 40.6, 88.4, 1.4, snd, 1.2),
+                    inlay(g, 56.6, 94.6, 1.4, snd, 1.7)
                 ]),
                 // Crescent-shaped boundary hugging the tee bluff, caldera basin and NE shrine plateau.
                 fence: [
@@ -13486,7 +13491,7 @@
                     crags(20.5, 19, 1.1, 3, 9833, { s: 1.1, h: 0.8 }),
                     crags(56, 74, 1.2, 3, 9835, { s: 1.1, h: 0.8 })
                 ),
-                tee: { x: 12, z: 4.5 }, cup: { x: 48.5, z: 92.2 }
+                tee: { x: 12, z: 4.5 }, cup: { x: 51.2, z: 93.3 }
             });
         })(),
 
@@ -13520,8 +13525,8 @@
                hollow off the bench side for the ball that comes over the
                bridge without the weight. */
             var form = [
-                terrace(D.x + 1.6, D.z + 4.0, 1.7, 4.0, D.shelf),
-                hill(D.x - 3.6, D.z - 3.6, 5.0, -D.front)
+                terrace(D.x - 3.4, D.z + 4.0, 1.6, 4.0, D.shelf),
+                hill(D.x + 2.4, D.z - 2.6, 5.0, -D.front)
             ];
             green.bumps = form.slice(); green.res = 0.32; green.sculpted = true;
             mesa_.bumps = (mesa_.bumps || []).concat(form); mesa_.res = 0.32;
@@ -13558,7 +13563,7 @@
                     crags(32.8, 16.5, 0.9, 2, 9849, { s: 0.9, h: 0.7 }),
                     [tree(14.0, 3.2, { fir: true }), tree(25.5, 17.2, { fir: true }), tree(D.x + 9.2, D.z + 3, { fir: true })]
                 ),
-                tee: { x: 10, z: 7.5 }, cup: { x: D.x + 1.6, z: D.z + 4.0 }
+                tee: { x: 10, z: 7.5 }, cup: { x: D.x - 3.4, z: D.z + 3.9 }
             });
         })(),
 
@@ -13596,8 +13601,9 @@
                     basalt(-9, 82, 6.8, 7.6, 13.2, 12), [
                     inlay(g, 13.5, 31, 1.5, snd, 1.3),
                     inlay(g, 48, 54, 1.6, snd, 1.3),
-                    inlay(g, 24.5, 82.5, 1.4, snd, 1.2),
-                    inlay(g, 17, 84, 4.6, grn, 4.0)
+                    // The last step of the climb is on the green: a front half and a top one.
+                    tourGreen(g, 17, 84.6, 5.6, 4.7, { seed: 9877, wild: 0.05, bumps: [terrace(15.6, 86.6, 1.7, 3.7, 0.28)] }),
+                    inlay(g, 25.2, 82.2, 1.4, snd, 1.2)
                 ]),
                 // S-shaped boundary following the climbing switchback from SE to NW.
                 fence: [
@@ -13622,7 +13628,7 @@
                     crags(22.5, 48, 1.2, 3, 9873, { s: 1.1, h: 0.8 }),
                     crags(38.5, 62, 1.2, 3, 9875, { s: 1.0, h: 0.7 })
                 ),
-                tee: { x: 51, z: 4 }, cup: { x: 17, z: 84 }
+                tee: { x: 51, z: 4 }, cup: { x: 15.6, z: 86.6 }
             });
         })(),
 
@@ -13675,9 +13681,9 @@
             var wet = clearOf(brook, 1.0);
             var green = coast(inlay(g, 43, 56.5, 6.2, grn, 5.0), 0.07, 9884);
             sculptGreen(g, green, [
-                terrace(45.2, 58.6, 1.8, 3.0, 0.26),         // the top tier, back left: the pin
-                spine(37.6, 51.3, 48.6, 51.5, 2.4, -0.18),   // the false front
-                knob(42.5, 63.6, 2.8, -0.3)                  // the hollow past the back
+                terrace(45.2, 58.6, 1.6, 3.4, 0.26),         // the top tier, back left: the pin
+                spine(37.6, 50.9, 48.6, 51.1, 2.4, -0.15),   // the false front
+                knob(41.6, 63.6, 2.6, -0.2)                  // the hollow past the back
             ]);
             // Its pinnacles are turned off the waterfall's lip.
             var fallRock = basalt(56, 62, 6.4, 6.8, 12.6, 14, 0);
@@ -13738,7 +13744,7 @@
                 [18,                  [64, rgh]],
                 [4,                   [64, rgh]]
             ], { m: 14, multi: true });
-            var field = ring(32, 90, 8.8, 3.8, 1.35, 10).concat(
+            var field = ring(32, 90, 9.9, 3.8, 1.35, 11).concat(
                 massif(-16, 46, 10, 2.8, 5),
                 massif(80, 46, 10, 2.8, 5),
                 [hill(15, 78, 3.4, 0.45), hill(49, 78, 3.4, 0.45)]
@@ -13765,7 +13771,8 @@
                     inlay(g, 52, 52, 1.5, snd, 1.3),
                     inlay(g, 24, 70, 1.4, snd, 1.2),
                     inlay(g, 40, 70, 1.4, snd, 1.2),
-                    inlay(g, 32, 90, 4.4, grn, 4.0)
+                    // The summit: a dome in the bottom of the bowl, the pin on top of it.
+                    tourGreen(g, 32, 90, 5.7, 5.0, { seed: 9921, wild: 0.04, bumps: [terrace(32.6, 90.8, 1.6, 3.8, 0.29)] })
                 ]),
                 // Grand amphitheatre boundary: narrows at the torii gate and summit shrine, opens wide around the twin flanks.
                 fence: [
@@ -13780,8 +13787,8 @@
                     torii(32, 23, { yaw: 0, scale: 1.35 }),
                     torii(20, 74, { yaw: 0.25 }),
                     torii(44, 74, { yaw: -0.25 }),
-                    toro(24.5, 84, { yaw: 0 }),
-                    toro(39.5, 84, { yaw: 0 }),
+                    toro(22.6, 78.6, { yaw: 0 }),
+                    toro(41.4, 78.6, { yaw: 0 }),
                     pagoda(12, 88, { yaw: 0.35 }),
                     shrine(32, 103.5, { yaw: Math.PI, scale: 1.25 }),
                     boat(23, 52, { yaw: 0.6 })
@@ -13796,7 +13803,7 @@
                     crags(17.5, 31, 1.2, 3, 9917, { s: 1.1, h: 0.8 }),
                     crags(46.5, 31, 1.2, 3, 9919, { s: 1.1, h: 0.8 })
                 ), summitCrags),
-                tee: { x: 32, z: 3 }, cup: { x: 32, z: 90 }
+                tee: { x: 32, z: 3 }, cup: { x: 32.7, z: 90.9 }
             });
         })()
     ]; };
