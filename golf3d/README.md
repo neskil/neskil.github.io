@@ -598,6 +598,17 @@ the camera every few seconds (`GLANCE`, bag.js).
   and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
   Left waiting 13 seconds they find something to do.
+- **They lie down to read a putt** (`ACTS.read`, golfer.js; `ACT.READ`, bag.js).
+  The owner: "a friend who lies down to watch the incline of the green like a
+  push up stance ... perhaps idle animation?" After 5 s with no press on a putt
+  from 2 to 25 m: two steps back, hands to the turf, feet out behind, flat on
+  the hands and one toe with the other leg out to the side, the head on one side
+  and then the other, and up again. Once a putt at most and not every putt:
+  `readChance` goes by the length and the fall of the green. They lie **beside**
+  the line (`READ`), so the ball, the line and the cup are clear at any camera
+  height. A press or key ends it in a fifth of a second (`address.still`, from
+  `hintPoke`), a swing sooner. The flag help waits until they are up, and they
+  wait for the tutorial and the flag help (`AD.may`).
 - **They come to the ball** (`arriving`, bag.js; `ACT.HERE`): "some
   cool subtle warp mechanics for the dude instead of him just popping up? Quick
   animation with some variance". Up out of the turf club first, out of the sky,

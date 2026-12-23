@@ -5862,7 +5862,9 @@
         // and the hole they last struck one on.
         act: null, owed: null, cheer: null, told: { BAD: null, GOOD: null, IDLE: null, HERE: null }, came: { hole: null, at: v3(0, 0, 0) }, struck: null, stood: null,
         dice: Math.random,
-        idle: 0, seen: 0, hole: null
+        idle: 0, seen: 0, hole: null,
+        // Whether this putt gets a read, how long since a press, and game.js's say in it.
+        read: false, quiet: 0, may: null
     };
     var NEAR_MAN = 1.0;          // the camera this close behind them, metres, and they go
     var GLANCE = { EVERY: 7, FOR: 1.6, PEEK: 2 };             // seconds
@@ -5884,11 +5886,16 @@
                 // As far as they go to the next ball on foot, metres (from further off they
                 // would start behind the camera), and backwards; and how often it is backwards.
                 WALK: 4, MOON: 3, MOONS: 0.3,
-                AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10 };
+                AFTER: 0.45, EVERY: 13, SETTLED: 2.5, IN: 0.25, OUT: 0.45, CUT: 0.10,
+                /* Down on the green to read it (golfer.js ACTS.read), once a putt at
+                   most: after QUIET seconds with no press, from NEAR to FAR metres
+                   out, and not every time. BASE is how often on a short flat one,
+                   and STEEP (at a fall of TILT) and LONG (at FAR) are added to it. */
+                READ: { QUIET: 5, NEAR: 2, FAR: 25, BASE: 0.35, STEEP: 0.4, LONG: 0.25, TILT: 0.03, GONE: 0.22 } };
     // Asked for less movement, they are simply there.
     var STILL = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var _held = { pos: null, quat: null }, _stance = null;
-    var _cam = new THREE.Vector3();
+    var _cam = new THREE.Vector3(), _cup = new THREE.Vector3();
 
     function isPutter(id) {
         var c = C.ALL_CLUBS.filter(function (k) { return k.id === id; })[0];
@@ -5966,7 +5973,7 @@
         AD.root.add(AD.man.root);
         _held.pos = v3(0, 0, 0); _held.quat = new THREE.Quaternion();
         _stance = { turn: 0, plane: 0, putt: false, grip: v3(0, 0, 0), shaft: null, axis: null, eye: v3(0, 0, 0),
-                  gone: 0, glance: v3(0, 0, 0), glanced: 0, peeked: 0, lead: 0, trail: 0, act: null, level: levelAt, air: { x: 0, z: 0 }, board: false };
+                  gone: 0, cup: null, glance: v3(0, 0, 0), glanced: 0, peeked: 0, lead: 0, trail: 0, act: null, level: levelAt, air: { x: 0, z: 0 }, board: false };
         /* Mirrored in z: the heads are modelled with the hosel toward +z,
            which from behind the ball is a left-hander's club, and the shaft
            leaning right runs under the club chip. Flipped, it leans left
@@ -6094,6 +6101,7 @@
             AD.sh.quaternion.setFromAxisAngle(made.axis, AD.now < 0 ? AD.now * AD.back : AD.now * SWING_FINISH);
             return;
         }
+        AD.quiet += dt;
         actUpdate(dt);
         manPose(dt, made, ball, camera, ground);
     }
@@ -6115,6 +6123,11 @@
         _stance.shaft = made.up;
         _stance.axis = made.axis;
         _stance.gone = AD.gone;
+        _stance.cup = null;
+        if (reading() && AD.hole.cup) {
+            AD.root.updateMatrixWorld(true);
+            _stance.cup = AD.root.worldToLocal(_cup.set(AD.hole.cup.x, AD.hole.cup.y || 0, AD.hole.cup.z)).multiplyScalar(1 / S);
+        }
         if (AD.gone) {
             AD.root.updateMatrixWorld(true);
             AD.root.worldToLocal(_stance.eye.copy(ball)).multiplyScalar(1 / S);
@@ -6162,6 +6175,8 @@
         if (AD.mode !== 'rest' || (c.hole === hole && c.at.distanceToSquared(ball) < 0.01)) return;
         c.hole = hole; c.at.copy(ball);
         AD.man.tread = null;
+        AD.quiet = 0;
+        AD.read = !STILL && AD.dice() < readChance(ball, hole);
         if (STILL) return;
         // Where they stood for the last one, if they need only walk from there.
         var s = AD.stood, k = Math.abs(AD.root.scale.x) * LIFE, far = s && s.hole === hole ? s.at.distanceTo(AD.root.position) / k : Infinity;
@@ -6173,6 +6188,24 @@
         for (var i = 12; i < 15; i++) AD.act.from.elements[i] /= LIFE;
         AD.act.dur = G3.golfer.ACTS[AD.act.name].takes(far);
     }
+    // How likely they are to get down and read this putt, 0 to 1.
+    function readChance(ball, hole) {
+        var W = ACT.READ, P = G3.physics, cup = hole && hole.cup;
+        if (!cup || !P || !P.surfaceUnder) return 0;
+        var far = Math.hypot(cup.x - ball.x, cup.z - ball.z) * C.LONG_M;
+        if (far < W.NEAR || far > W.FAR) return 0;
+        // The fall of the green over a metre, at the ball and half way.
+        function top(x, z) { var s = P.surfaceUnder(hole, x, z, ball.y + 0.3); return s && s.pad.kind === 'green' ? s.y : null; }
+        var d = 0.5 / C.LONG_M, tilt = 0;
+        for (var i = 0; i < 2; i++) {
+            var x = ball.x + (cup.x - ball.x) * i / 2, z = ball.z + (cup.z - ball.z) * i / 2;
+            var h = [top(x - d, z), top(x + d, z), top(x, z - d), top(x, z + d)];
+            if (h.indexOf(null) >= 0) { if (!i) return 0; continue; }
+            tilt = Math.max(tilt, Math.hypot(h[1] - h[0], h[3] - h[2]) / (2 * d));
+        }
+        return W.BASE + W.STEEP * Math.min(1, tilt / W.TILT) + W.LONG * far / W.FAR;
+    }
+    function reading() { return !!AD.act && AD.act.name === 'read'; }
     function actUpdate(dt) {
         var a = AD.act;
         if (!a) {
@@ -6182,6 +6215,9 @@
                 var how = AD.owed;
                 AD.owed = null;
                 startAct(drawn(how));
+            } else if (AD.read && AD.quiet > ACT.READ.QUIET && AD.seen > ACT.SETTLED && isPutter(AD.id) && (!AD.may || AD.may())) {
+                AD.read = false;
+                startAct('read');
             } else if (AD.idle > ACT.EVERY && AD.seen > ACT.SETTLED) {
                 startAct(drawn('IDLE'));
             }
@@ -6189,6 +6225,7 @@
         }
         a.t += dt;
         if (AD.mode !== 'rest') a.w -= dt / ACT.CUT;
+        else if (a.quit) a.w -= dt / ACT.READ.GONE;
         else if (a.t < (a.dur || G3.golfer.ACTS[a.name].dur)) a.w = Math.min(1, a.w + dt / ACT.IN);
         else a.w -= dt / ACT.OUT;
         if (a.w <= 0) AD.act = null;
@@ -6273,6 +6310,13 @@
             address.strike(frac);
             AD.owed = 'BAD';
         },
+        /* A press or a key: the wait starts again, and whoever is lying on the
+           green gets up at once, since the player may be about to aim. */
+        still: function () {
+            AD.quiet = 0;
+            if (reading()) AD.act.quit = true;
+        },
+        reading: reading,
         // How the last shot went, 'BAD' or 'GOOD': they answer at the next ball.
         react: function (how) { AD.owed = how; },
         /* Holed, and worth a cheer: `name` is an act. Answers the spot they

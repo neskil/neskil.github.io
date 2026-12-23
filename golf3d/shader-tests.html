@@ -1274,6 +1274,34 @@
                 assert('they set off from where they stood and end where they stand, and a swing does not wait', gFrom < 0.25 && gTo < 0.05 && !gWait,
                     gFrom.toFixed(2) + ' m off at the start, ' + gTo.toFixed(3) + ' at the end after up to ' + gMid.toFixed(1) + ' s; ' + gWait + ' waited for');
                 assert('arriving compiles nothing', renderer.info.programs.length === aProgs, aProgs + ' to ' + renderer.info.programs.length);
+                /* "A friend who lies down to watch the incline of the green like a
+                   push up stance": once a putt, after a quiet moment, on hands
+                   and toe beside the line, and gone at a press or a swing. */
+                G3.bag.setSelected('putter');
+                var rUp = 0, rWait = 0, rLow = 9, rSide = 9, rHand = new THREE.Vector3(), rTwice = false, rHow = [];
+                AD.dice = function () { return 0; };
+                ['alone', 'press', 'swing'].forEach(function (end) {
+                    AD.act = AD.owed = null; AD.mode = 'rest'; AD.want = AD.now = 0; AD.seen = 9; AD.idle = 0; AD.quiet = 0; AD.read = true;
+                    var may = AD.may; AD.may = null;
+                    for (fi = 0; fi < 900 && !AD.act; fi++) { AD.idle = 0; gFrame(); }
+                    rWait = Math.max(rWait, fi / 60);
+                    rHow.push(AD.act && AD.act.name);
+                    for (fi = 0; fi < 60 * 4 && AD.act; fi++) gFrame();
+                    var rLies = G3.bag.address.reading();
+                    ['lead', 'trail'].forEach(function (n) {
+                        G3.golfer.joint(AD.man, n, 'Hand', rHand);
+                        rLow = Math.min(rLow, rLies ? 0.3 - Math.abs(rHand.y) : -1); rSide = Math.min(rSide, rHand.z);
+                    });
+                    if (end === 'press') G3.bag.address.still(); else if (end === 'swing') G3.bag.address.swing(0, 0);
+                    for (fi = 0; fi < (end === 'alone' ? 900 : 20) && AD.act; fi++) gFrame();
+                    if (AD.act) rUp++;
+                    if (end === 'alone') { for (fi = 0; fi < 420; fi++) { AD.idle = 0; gFrame(); } rTwice = G3.bag.address.reading(); }
+                    AD.may = may;
+                });
+                AD.mode = 'rest'; AD.act = null; AD.dice = gDice; G3.bag.setSelected('driver');
+                assert('a waiting golfer gets down to read a putt, once, beside the line', rHow.join() === 'read,read,read' && rWait > 4 && rWait < 13 && rLow > 0 && rSide > 0.1 && !rTwice,
+                    rHow.join() + ' after ' + rWait.toFixed(1) + ' s, hands ' + rSide.toFixed(2) + ' m off the line' + (rTwice ? ', twice' : ''));
+                assert('and is up again the moment the player presses or swings', !rUp, rUp + ' still down');
                 /* "Just do random stuff, have 5 or more animations", the rarest
                    with a lower chance, and none of them twice running. */
                 var gDrew = {}, gLast = null, gTwice = 0, gSeed = 7;
