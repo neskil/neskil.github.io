@@ -12758,8 +12758,8 @@
     function autoField(TG, DG, p) {
         return (DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }]).concat(finePatches(TG, p));
     }
-    /* What grows at each imported club: the share of pine and of birch, the
-       rest broadleaf. The laser knows where a tree is and how tall, never what
+    /* What grows at each imported club: the share of pine, of birch and (where
+       there is a third) of spruce, the rest broadleaf. The laser knows where a tree is and how tall, never what
        it is, so the bake's own guess (t[3]) was the same dice for every club.
        Falsterbo is an open links, Halmstad Norra stands in tall pines, Båstad
        Gamla is parkland and Sönnertorp open farmland. */
@@ -12768,7 +12768,7 @@
         appelgarden: [0.06, 0.22], sonnertorp: [0.12, 0.42],
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
-        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
+        vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.48, 0.12, 0.35],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
         mariestad: [0.42, 0.34]
@@ -12780,7 +12780,7 @@
         if (!mix || kinds) return t[3];
         var u = Math.sin(t[0] * 12.9898 + t[1] * 78.233) * 43758.5453;
         u -= Math.floor(u);
-        return u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : 2;
+        return u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : u < mix[0] + mix[1] + (mix[2] || 0) ? 3 : 2;
     }
     // Within `m` of one of a club's paths ([width, kind, [x, z, …]]): no tree
     // stands on one (tools/bake-scenery.mjs).
@@ -13051,6 +13051,15 @@
         trees = trees.filter(function (t) {
             return !turbines.some(function (q) { return Math.hypot(t.x - q.x, t.z - q.z) < 2.2; });
         });
+        // A power line on weathered wooden portals, 4.5 m between the legs. A
+        // pole past the ground's edge stands as high as the edge does.
+        var poles = TG.scenery && TG.scenery.poles ? powerLine(TG.scenery.poles, 0.82, 2) : [];
+        [].concat(poles, poles.map(function (p) { return p.to; })).forEach(function (p) {
+            if (!p || (p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1)) return;
+            p.y = scanY(ground, Math.max(x0 + 0.1, Math.min(x1 - 0.1, p.x)), Math.max(z0 + 0.1, Math.min(z1 - 0.1, p.z)));
+            p.explicitY = true;
+        });
+        trees = clearPoles(trees, poles);
         /* Paths, railway, fields and buildings (tools/bake-scenery.mjs), and
            what js/scenery.js needs of the ground to grow the rest. Paint and
            props: nothing in it changes how the ground plays. */
@@ -13070,7 +13079,7 @@
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         autoMemo[id] = {
             holes: holes, pads: all, water: water, trees: trees, keeps: keeps, fence: TG.fence,
-            padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines, scenery: scenery,
+            padRows: padRows, treeRows: laserCells(trees, 1), turbines: turbines.concat(poles), scenery: scenery,
             horizon: TG.horizon, exag: TG.exag, wood: TG.wood
         };
         return autoMemo[id];

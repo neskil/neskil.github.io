@@ -1127,7 +1127,7 @@ seldom from 10 m.
 
 ## Power lines
 
-Sveg and Tyresö have one each (`courses.js → powerLine`, one `[x, z, height]`
+Sveg, Tyresö, Vreta and Linköping have one each (`courses.js → powerLine`, one `[x, z, height]`
 per pole). Give it the poles only: it turns each crossarm to split its bend,
 and `render-props.js` runs the wires to the next pole's own ground, height and
 arm. Until 2026-12-22 each wire ended at the height of the pole it *left*,
@@ -1146,7 +1146,22 @@ so it missed the next one by up to 7 m wherever the ground fell.
   they start at is behind the camera.
 
 `shader-tests.html` → "every power line reaches the pole it runs to" holds
-the joints. Sönnertorp has a line over 6 and 7 that is not drawn yet.
+the joints at Sveg and Tyresö.
+
+- **A scanned club's line is `poles` in `bake-scenery.mjs`** ([E, N, height]).
+  `trace-kit/poles.mjs` prints what stands along a line in the laser tiles.
+- **Look for the line in the newest aerial before drawing it.** OSM still has
+  Vårdsberg's two, which neither photo shows, and Sönnertorp's is gone as well.
+- Vreta's line is newer than the scan, or was cleaned out of it. Its 13 m comes from the
+  length of its shadow, against that of a Linköping portal the laser measured
+  in the same summer's photo.
+
+## Sand
+
+A theme without `sand` draws it white. Each club has its own shade
+(`themes.js`, the list after `landeryd`), judged from the bunkers on both
+flights with Landeryd's marble as the white. The game renders a tint paler than
+it is written, so check a picture: Umeå's orange-brown sand is `#c08c68`.
 
 ## Tyresö Golf
 

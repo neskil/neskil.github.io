@@ -382,30 +382,31 @@
             }
         } else if (kind === 'pylon') {
             // Wooden H-frame overhead power-line poles & sagging catenary wires (Svegs GK);
-            // variant 1 stands Tyresö's steel masts instead.
+            // variant 1 stands Tyresö's steel masts instead, 2 is weathered grey.
             if (!M.svegCreos) {
                 M.svegCreos = new THREE.MeshLambertMaterial({ color: 0x5e432c });
+                M.poleGrey = new THREE.MeshLambertMaterial({ color: 0x8d877c });
                 M.svegWire = new THREE.LineBasicMaterial({ color: 0x22262a, transparent: true, opacity: 0.55 });
             }
             var pyH = d.h || 2.8, sep = d.span || 0.72, armW = sep + 0.55, wireAt = armW * 0.42;
             var pGrp = new THREE.Group();
             pGrp.rotation.y = d.arm || 0;
             dg.add(pGrp);
-            var lattice = d.variant === 1;
+            var lattice = d.variant === 1, poleWood = d.variant === 2 ? M.poleGrey : M.svegCreos;
             if (lattice) addLatticeMast(pGrp, pyH, M);
-            for (i = -1; i <= 1 && !lattice; i += 2) {
-                m = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.052, pyH + 0.5, 7), M.svegCreos);
-                m.position.set(i * sep / 2, pyH / 2 - 0.25, 0); m.castShadow = true; pGrp.add(m);
-            }
-            if (!lattice) {
-                m = new THREE.Mesh(new THREE.BoxGeometry(sep + 0.12, 0.035, 0.035), M.svegCreos);
-                m.position.set(0, pyH - 0.45, 0); pGrp.add(m);
-                m = new THREE.Mesh(new THREE.BoxGeometry(armW, 0.048, 0.048), M.svegCreos);
-                m.position.set(0, pyH - 0.14, 0); pGrp.add(m);
+            else {
+                // One mesh of wood and one of insulators: a line has a dozen poles in view.
+                var wood = [
+                    { geo: new THREE.BoxGeometry(sep + 0.12, 0.035, 0.035), x: 0, y: pyH - 0.45, z: 0 },
+                    { geo: new THREE.BoxGeometry(armW, 0.048, 0.048), x: 0, y: pyH - 0.14, z: 0 }
+                ], pots = [];
                 for (i = -1; i <= 1; i++) {
-                    m = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.03), M.white);
-                    m.position.set(i * wireAt, pyH - 0.09, 0); pGrp.add(m);
+                    if (i) wood.push({ geo: new THREE.CylinderGeometry(0.032, 0.052, pyH + 0.5, 7), x: i * sep / 2, y: pyH / 2 - 0.25, z: 0 });
+                    pots.push({ geo: new THREE.BoxGeometry(0.03, 0.06, 0.03), x: i * wireAt, y: pyH - 0.09, z: 0 });
                 }
+                m = new THREE.Mesh(DW.mergePlacedGeos(wood, 0, 0, 0), poleWood);
+                m.castShadow = true; pGrp.add(m);
+                pGrp.add(new THREE.Mesh(DW.mergePlacedGeos(pots, 0, 0, 0), M.white));
             }
             if (d.to) {
                 // From this pole's insulators to the next one's, wherever its

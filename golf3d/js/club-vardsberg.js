@@ -30,5 +30,5 @@
         raw.detail.h = dh;
         delete raw.detail.b64;
     }
-    G3.addAutoClub({"club":{"id":"vardsberg","name":"Vårdsbergs GK","place":"Vårdsberg, Linköping","region":"Östergötland","lat":58.4122,"lon":15.7503},"short":"Vårdsberg","theme":"ostgota","quality":2,"courses":[{"id":"vardsberg","name":"Vårdsberg","blurb":"All nine at Vårdsbergs GK on the plain east of Linköping: short, level, doglegs round the tree rows and a pond at the fourth.","holes":[1,9],"flag":{"ink":"#ffffff","accent":"#e8c84a","motif":"pennant","cloth":"#2f6b3a","lines":[["VÅRDSBERG",0.28],["FRONT 9",0.16]],"sub":"NESKIL · Östergötland"}}]}, raw);
+    G3.addAutoClub({"club":{"id":"vardsberg","name":"Vårdsbergs GK","place":"Vårdsberg, Linköping","region":"Östergötland","lat":58.4122,"lon":15.7503},"short":"Vårdsberg","theme":"vardsberg","quality":2,"courses":[{"id":"vardsberg","name":"Vårdsberg","blurb":"All nine at Vårdsbergs GK on the plain east of Linköping: short, level, doglegs round the tree rows and a pond at the fourth.","holes":[1,9],"flag":{"ink":"#ffffff","accent":"#e8c84a","motif":"pennant","cloth":"#2f6b3a","lines":[["VÅRDSBERG",0.28],["FRONT 9",0.16]],"sub":"NESKIL · Östergötland"}}]}, raw);
 })(window.G3);

@@ -30,5 +30,5 @@
         raw.detail.h = dh;
         delete raw.detail.b64;
     }
-    G3.addAutoClub({"club":{"id":"loftahammar","name":"Loftahammars GK","place":"Loftahammar, Västervik","region":"Småland","lat":57.9092,"lon":16.6983},"short":"Loftahammar","theme":"sormland","quality":2,"courses":[{"id":"loftahammar","name":"Loftahammar","blurb":"All nine at Loftahammars GK in the archipelago north of Västervik: up from the clubhouse, over the road and through narrow lanes between bare rock and pine.","holes":[1,9],"flag":{"ink":"#ffffff","accent":"#e4c25a","motif":"waves","cloth":"#1b4f72","lines":[["LOFTAHAMMAR",0.28],["FRONT 9",0.16]],"sub":"NESKIL · Småland"}}]}, raw);
+    G3.addAutoClub({"club":{"id":"loftahammar","name":"Loftahammars GK","place":"Loftahammar, Västervik","region":"Småland","lat":57.9092,"lon":16.6983},"short":"Loftahammar","theme":"loftahammar","quality":2,"courses":[{"id":"loftahammar","name":"Loftahammar","blurb":"All nine at Loftahammars GK in the archipelago north of Västervik: up from the clubhouse, over the road and through narrow lanes between bare rock and pine.","holes":[1,9],"flag":{"ink":"#ffffff","accent":"#e4c25a","motif":"waves","cloth":"#1b4f72","lines":[["LOFTAHAMMAR",0.28],["FRONT 9",0.16]],"sub":"NESKIL · Småland"}}]}, raw);
 })(window.G3);
