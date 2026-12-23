@@ -1659,7 +1659,7 @@
             h: o.h, to: o.to, arm: o.arm, span: o.span, tiers: o.tiers,
             // The arcade's dressings carry a little more: a skyline's length
             // and a marquee's words (render.addDecor).
-            w: o.w || 0,
+            w: o.w || 0, line: o.line,
             text: o.text || ''
         };
     }
@@ -1668,7 +1668,7 @@
        next. A pole's crossarm splits the angle of the bend it stands in, and
        the wires need the next pole's arm and height to land on it, so each
        pole is told both (render-props.js → 'pylon'). */
-    function powerLine(poles, span) {
+    function powerLine(poles, span, variant) {
         function dir(i) { return Math.atan2(poles[i + 1][0] - poles[i][0], poles[i + 1][1] - poles[i][1]); }
         var last = poles.length - 1;
         var arms = poles.map(function (p, i) {
@@ -1680,7 +1680,7 @@
         return poles.map(function (p, i) {
             var n = poles[i + 1];
             return decor('pylon', p[0], p[1], {
-                h: p[2], arm: arms[i], span: span,
+                h: p[2], arm: arms[i], span: span, variant: variant,
                 to: n && { x: n[0], z: n[1], h: n[2], arm: arms[i + 1] }
             });
         });
@@ -11623,6 +11623,7 @@
     // The collar mown round a green: a fairway disc under it, so the green
     // is feathered into the rough and never sits in it as a cut-out.
     var LASER_COLLAR = 0.3;
+    var TEE_APRON = 0.3;       // the same, round a tee: 1.6 m
     function greenCollar(ground, g, res, shape) {
         var c = inlay(ground, g[0], g[1], g[2] + LASER_COLLAR, fwy, g[3] + LASER_COLLAR);
         if (shape) cutTo(c, shape.map(function (r) { return r + LASER_COLLAR; }));
@@ -11823,13 +11824,14 @@
     function mapped(cm) { return cm ? cm.map(function (v) { return v / 100; }) : null; }
     /* A teeing ground is a mown rectangle, not a disc: `hw` across and `hd`
        along, its long side lying on the bearing `yaw` (atan2(dz, dx)), the
-       corners rounded by the mower. */
+       corners rounded by the mower. At a power of 9 they were as good as
+       square (the owner on Mariestad 1: "weird teebox?"). */
     function teeCut(p, hw, hd, yaw) {
         var radii = [], n = 64, i, a, c, s;
         for (i = 0; i < n; i++) {
             a = i / n * Math.PI * 2 - yaw;
             c = Math.abs(Math.cos(a)) / hd; s = Math.abs(Math.sin(a)) / hw;
-            radii.push(Math.pow(Math.pow(c, 9) + Math.pow(s, 9), -1 / 9));
+            radii.push(Math.pow(Math.pow(c, 5) + Math.pow(s, 5), -1 / 5));
         }
         return cutTo(p, radii);
     }
@@ -12281,14 +12283,21 @@
        its lengths from Caddee & Golf Pad. */
     var tyresoMemo = null, PIN_TILT = 0.02;
 
-    /* The tall net along the path, left of the first tee, off the 2019, 2021
-       and 2023 aerials: 36 m, stayed posts at both ends and at the bend. */
-    function tyresoNet() {
-        var line = [[49.13, 91.27], [48.82, 89.18], [48.58, 87.89], [48.45, 86.98], [48.45, 85.85], [48.49, 84.75]];
-        return line.slice(1).map(function (b, i) {
-            var a = line[i], dx = b[0] - a[0], dz = b[1] - a[1];
-            return net((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
-                { yaw: Math.atan2(-dz, dx), w: Math.hypot(dx, dz), variant: i === 0 ? 4 : i === 2 || i === 4 ? 3 : 2 });
+    /* Tyresö's fences, off the aerials of 2019 and 2021 (their base and the
+       shadows of their posts) and Niklas's own photos: the iron one along the
+       path left of the old first tee, in two runs with a gap, the red rail
+       fence across the path from it, and the iron one left of the third tee.
+       Points are [E, N, stayed]; the club has since taken the first down. */
+    function tyresoFences() {
+        return [
+            [2, [[684523.6, 6572453.2], [684510, 6572453.5, true], [684500, 6572452.5], [684489.5, 6572450]]],
+            [2, [[684487.3, 6572449.4], [684476, 6572447.6], [684464.1, 6572445.6]]],
+            [3, [[684528.6, 6572445.5], [684509.1, 6572448.2], [684493.6, 6572444.3], [684472.7, 6572438.2], [684460.9, 6572436.4]]],
+            [2, [[683858.5, 6572282.2], [683876.5, 6572283.2]]]
+        ].map(function (f) {
+            var line = f[1].map(function (p) { return [(6572720 - p[1]) / 5.5, (684990 - p[0]) / 5.5, p[2]]; });
+            var a = line[0], b = line[line.length - 1], w = Math.hypot(b[0] - a[0], b[1] - a[1]);
+            return net((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, { variant: f[0], line: line, w: w });
         });
     }
 
@@ -12325,6 +12334,10 @@
                 // A pond needs a basin below the rough, deeper than the
                 // shallow drainage channels. Preserve the surveyed shoreline.
                 lobes.push(mere(q[0], q[1], q[2], q[3], qi === 0 ? 0.75 : 0.85, 7283 + qi * 11));
+            });
+            // …and the one that bends, laid as discs along its middle.
+            TG.pondLobes.forEach(function (q) {
+                lobes.push(q.map(function (l) { return [l[0], l[1], l[2], 0.24]; }));
             });
         }
         var water = layLaserWater(ground, lobes, function (l) {
@@ -12433,7 +12446,12 @@
                     : t[3] === 0
                         ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
                         : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 };
+                if (TG.rounds.some(function (r) { return Math.hypot(r[0] - t[0], r[1] - t[1]) < 0.9; })) return;
                 trees.push(tree(t[0], t[1], opt));
+            });
+            // The round-crowned trees by 11 and 18, about 8 m across and tall.
+            TG.rounds.forEach(function (r) {
+                trees.push(tree(r[0], r[1], { oak: true, still: true, crown: 1.35, h: 1.45, t: 0.26 }));
             });
         }
         // Granite boulder outcrops left of Hole 5 and along northern rocky ridge.
@@ -12458,14 +12476,14 @@
             farmhouse(53.4, 89.2, { yaw: 0.04, variant: 1, scale: 0.32 }),
             farmhouse(54.2, 101.8, { yaw: -0.05, variant: 3, scale: 0.28 })
         ];
-        if (TG) estateDecor = estateDecor.concat(tyresoNet());
+        if (TG) estateDecor = estateDecor.concat(tyresoFences());
         if (TG && TG.bridges) {
             TG.bridges.forEach(function (br) {
                 estateDecor.push(decor('footbridge', br[0], br[1], { yaw: br[2] }));
             });
         }
         if (TG && TG.pylons) {
-            var tyPoles = powerLine(TG.pylons, 1);
+            var tyPoles = powerLine(TG.pylons, 1, 1);
             estateDecor = estateDecor.concat(tyPoles);
             trees = clearPoles(trees, tyPoles);
         }
@@ -12559,7 +12577,7 @@
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
-        mariestad: [0.55, 0.2]
+        mariestad: [0.42, 0.34]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -12717,6 +12735,34 @@
             return fp;
         }).concat(H.map(function (h, i) { return greenCollar(ground, h.green, DG ? DG.d : 0.78, mapped(SH.greens[i])); }));
         var stoneTees = (TG.scenery && TG.scenery.stoneTees) || [], STONE_TEE = 0.16;   // 0.9 m
+        /* Each tee as [half width, half length, bearing]: as mapped where the
+           bake says (`teeBox`), or 8 by 13 m. Two tees side by side share the
+           ground: a rectangle's corner reaches further than the circle the
+           bake left room for. */
+        var teeBoxes = H.map(function (h, i) {
+            var room = Math.max(0.6, H.reduce(function (m, o) { return o === h ? m : Math.min(m, Math.hypot(o.tee[0] - h.tee[0], o.tee[1] - h.tee[1]) / 2.25); }, h.teeR || 1.1));
+            var box = SH.teeBox && SH.teeBox[i], yaw = SH.teeYaw[i];
+            return [box ? Math.min(box[0], room) : room * 0.7, box ? Math.min(box[1], room * 1.12) : room * 1.12,
+                yaw === null || yaw === undefined ? Math.atan2(h.green[1] - h.tee[1], h.green[0] - h.tee[0]) : yaw];
+        });
+        // The mown strip round a tee, which softens its edge as a green's collar does.
+        H.forEach(function (h, i) {
+            if (stoneTees.indexOf(h.n) >= 0) return;
+            var ap = teeCut(inlay(ground, h.tee[0], h.tee[1], 1, fwy), teeBoxes[i][0] + TEE_APRON, teeBoxes[i][1] + TEE_APRON, teeBoxes[i][2]);
+            // It stops at the top of a bank too steep to mow (Umeå 7, by its ditch).
+            cutTo(ap, teeCut(inlay(ground, h.tee[0], h.tee[1], 1, fwy), teeBoxes[i][0], teeBoxes[i][1], teeBoxes[i][2]).wave.shape.map(function (r, k, tee) {
+                var most = ap.wave.shape[k], a = k / tee.length * Math.PI * 2, d, x, z, p;
+                for (d = r; d <= most + 0.15; d += 0.05) {
+                    x = h.tee[0] + Math.cos(a) * d; z = h.tee[1] + Math.sin(a) * d;
+                    p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
+                    if (!p || G3.physics.slopeAt(p, x, z) > C.REAL_HOLD.fairway * 0.7) return Math.max(r, d - 0.2);
+                }
+                return most;
+            }));
+            ap.res = DG ? DG.d : 0.78;
+            ap.fairwayPaint = true;
+            fwyInlays.push(ap);
+        });
         var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
             var g = h.green;
@@ -12731,10 +12777,7 @@
             gp.grown = true;
             inlays.push(gp);
             var tp = inlay(ground, tee.x, tee.z, h.teeR || 1.1, fwy);
-            // Two tees side by side share the ground: a rectangle's corner
-            // reaches further than the circle the bake left room for.
-            var room = H.reduce(function (m, o) { return o === h ? m : Math.min(m, Math.hypot(o.tee[0] - tee.x, o.tee[1] - tee.z) / 2.25); }, h.teeR || 1.1);
-            if (stoneTees.indexOf(h.n) < 0) teeFrom(tp, Math.max(0.6, room), tee, g, SH.teeYaw[i] === null ? undefined : SH.teeYaw[i]);
+            if (stoneTees.indexOf(h.n) < 0) teeCut(tp, teeBoxes[i][0], teeBoxes[i][1], teeBoxes[i][2]);
             // A tee walled with fieldstone stands a step up (scenery.js, teeWall).
             if (stoneTees.indexOf(h.n) >= 0) sculptGreen(turfHost, tp, [terrace(tee.x, tee.z, (h.teeR || 1.1) + 0.04, 0.3, STONE_TEE)]);
             tp.teeGrass = true;
@@ -13647,9 +13690,7 @@
         },
         mariestad: {
             facts: 'Club formed 1975 \u00b7 All eighteen since 1984', site: 'https://www.mariestadsgk.se/',
-            text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.',
-            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
-            building: 'Early version, 50% done. All 18 holes can be played. The clubhouse, the long grass and the finer detail come next.'
+            text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

@@ -9817,7 +9817,12 @@ compiling on the frame something happened. Five changes:
   And a pine's stem is one texel of the big map, which showed as nothing: near
   stems and bushes each lay a soft strip from the foot (`footMesh`), built a
   cell at a time and faded out by 46 units. Trees are planted up to half a unit
-  deep, so a strip takes its height from the lawn and not from the tree.
+  deep, so a strip takes its height from the lawn and not from the tree, and it
+  lies on the tips of the grass: from a tee, along the ground, blades hide what
+  is under them. In a wood's shade nothing casts, so feet and trunks keep a
+  short soft shade there (`close`). An evening sun over a real course stands
+  about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
+  a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the
@@ -10230,9 +10235,9 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
-  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 22–30. The
-  first things cost one good hole. Everything costs about 900 (the Legends went up by 4 when
-  Vidbynäs came), and
+  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 26–34. The
+  first things cost one good hole. Everything costs about 960 (the Legends went up by 4 when
+  Vidbynäs came and by 4 more with Mariestad), and
   `tests.html` holds the sum between 60% and 80% of the stars there are, so
   re-price when the courses grow. **A price may go up**: `save.paid` keeps what
   each item cost its owner, `balls.js → WAS` is what things cost before that
