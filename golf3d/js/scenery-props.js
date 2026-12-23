@@ -114,6 +114,41 @@
         box(t, at, yaw, u + du * 0.2, w + dw * 0.2, f + 0.45 * M, du ? 0.42 : 0.06, 0.45, du ? 0.06 : 0.42, 0xe0ddd4);
     }
 
+    /* Svegs GK's, from the club's picture of the ninth: two storeys of dark red
+       timber under tiles, let into the slope, and along the side that looks
+       over the course a glazed veranda with a white rail, on posts. */
+    S.svegclub = function (t, q, y) {
+        var yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, 24, 11), i, k;
+        if (!g) return;
+        var WALL = 0x3d120e, ROOF = 0x642a19, foot = g.lo - 0.1, floor = Math.max(g.lo + 2.6 * M, g.hi), top = floor + 5.2 * M;
+        var A = at(0, 9, 0), B = at(0, -9, 0), ga = y(A[0], A[2]), gb = y(B[0], B[2]), n = ga !== null && gb !== null && ga > gb ? -1 : 1;
+        hall(t, at, 15, 9, foot, top, 2.6, 0.7, WALL, ROOF, -4);
+        hall(t, at, 9, 8, foot, floor + 2.7 * M, 2.3, 0.6, WALL, ROOF, 8);
+        // The porch wing towards the road.
+        hall(t, frame(at(-3, -n * 6, 0)[0], at(-3, -n * 6, 0)[2], yaw + Math.PI / 2), 6, 6, foot, floor + 2.7 * M, 1.8, 0.5, WALL, ROOF);
+        for (i = -1; i <= 1; i += 2) {
+            for (k = 0; k < 4; k++) {
+                var u = -9.8 + k * 3.8;
+                pane(t, at, false, i, 4.5, u - 0.65, u + 0.65, floor + 3.3 * M, floor + 4.75 * M, WHITE);
+                pane(t, at, false, i, 4.54, u - 0.5, u + 0.5, floor + 3.42 * M, floor + 4.63 * M, GLASS);
+            }
+            for (k = 0; k < 2; k++) {
+                pane(t, at, false, i, 4, 5.6 + k * 3.6 - 0.6, 5.6 + k * 3.6 + 0.6, floor + 0.9 * M, floor + 2.2 * M, WHITE);
+                pane(t, at, false, i, 4.04, 5.6 + k * 3.6 - 0.45, 5.6 + k * 3.6 + 0.45, floor + 1.02 * M, floor + 2.08 * M, GLASS);
+            }
+        }
+        // The veranda: floor, glass, white rail, flat roof, and the posts under it.
+        box(t, at, yaw, -4, n * 6, floor - 0.25 * M, 3, 0.25, 17, 0x7d7568);
+        box(t, at, yaw, -4, n * 6, floor + 2.55 * M, 3.3, 0.22, 17.4, 0x2b2a29);
+        pane(t, at, false, n, 7.2, -12.3, 4.3, floor + 1 * M, floor + 2.5 * M, 0x33434b);
+        pane(t, at, false, n, 7.32, -12.5, 4.5, floor - 0.1 * M, floor + 1 * M, WHITE);
+        for (k = 0; k <= 6; k++) {
+            box(t, at, yaw, -12.4 + k * 2.8, n * 7.4, floor, 0.12, 2.55, 0.12, WHITE);
+            if (k % 2 === 0) box(t, at, yaw, -12.4 + k * 2.8, n * 7.2, foot, 0.3, (floor - foot) / M, 0.3, WHITE);
+        }
+        box(t, at, yaw, -7, 0.4, top + 1.9 * M, 0.8, 1.5, 0.8, 0x6d3a2a);
+    };
+
     /* A new house on the slope above a green: black boarding, the living room
        a glazed gable a storey up, with the cars and the pillars under it. */
     S.black = function (t, q, y) {
