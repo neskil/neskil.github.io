@@ -1215,6 +1215,77 @@
         return out;
     }
 
+    /* The same lawn with fewer triangles, for far off. A traced course is a
+       grid of half-unit cells, most of them on ground that hardly bends inside
+       four units. So wherever a square of 8, 4 or 2 cells a side is whole,
+       fully grown and flat to within FAR_FLAT, it is drawn as one. A square
+       keeps every point on its rim that a neighbour still uses, and every one on
+       an open edge, so no gap can open. Anything else (rims of discs,
+       waterlines, stitched edges) passes through as it is. */
+    var FAR_FLAT = 0.015, FAR_BEND = 0.1;
+    function farCells(shape, tris, growth) {
+        var size = shape.userData && shape.userData.grid;
+        if (!size) return null;
+        var nx = size[0], nz = size[1], top = nx * nz, i, j, k, s, a, b, c;
+        var p = shape.attributes.position.array, nr = shape.attributes.normal.array;
+        var cell = new Uint8Array(top), out = [], squares = [], used = new Uint8Array(shape.attributes.position.count);
+        function half(n) {
+            a = tris[n]; b = tris[n + 1]; c = tris[n + 2];
+            if (a >= top || c !== (b === a + 1 ? a + nz + 1 : a + nz) || (b !== a + 1 && b !== a + nz + 1) || a % nz === nz - 1) return 0;
+            return b === a + 1 ? 1 : 2;
+        }
+        for (k = 0; k < tris.length; k += 3) { s = half(k); if (s) cell[a] |= s; }
+        function flat(i0, j0, n) {
+            var A = i0 * nz + j0, B = A + n, D = A + n * nz, C = D + n, x, z, v, u, w, m, e;
+            for (x = 0; x < n; x++) for (z = 0; z < n; z++) if (cell[A + x * nz + z] !== 3) return false;
+            for (x = 0; x <= n; x++) for (z = 0; z <= n; z++) {
+                v = A + x * nz + z;
+                if (growth && growth[v] < 1) return false;
+                u = (p[v * 3] - p[A * 3]) / (p[D * 3] - p[A * 3]);
+                w = (p[v * 3 + 2] - p[A * 3 + 2]) / (p[B * 3 + 2] - p[A * 3 + 2]);
+                for (m = 0; m < 4; m++) {
+                    var q = m ? nr : p, o = m ? m - 1 : 1;
+                    e = (1 - u) * ((1 - w) * q[A * 3 + o] + w * q[B * 3 + o]) + u * ((1 - w) * q[D * 3 + o] + w * q[C * 3 + o]) - q[v * 3 + o];
+                    if (!(Math.abs(e) < (m ? FAR_BEND : FAR_FLAT))) return false;
+                }
+            }
+            return true;
+        }
+        for (s = 8; s > 1; s /= 2) {
+            for (i = 0; i + s < nx; i += s) for (j = 0; j + s < nz; j += s) {
+                if (!flat(i, j, s)) continue;
+                a = i * nz + j;
+                for (b = 0; b < s; b++) for (c = 0; c < s; c++) cell[a + b * nz + c] = 4;
+                squares.push(a, s);
+                used[a] = used[a + s] = used[a + s * nz] = used[a + s * nz + s] = 1;
+            }
+        }
+        if (!squares.length) return null;
+        // On an open edge the neighbour is another pad, with points of its own.
+        for (i = 0; i < nx; i++) for (j = 0; j < nz; j++) {
+            a = i * nz + j;
+            if (!i || !j || i === nx - 1 || j === nz - 1 || !cell[a] || !cell[a - 1] || !cell[a - nz] || !cell[a - nz - 1]) used[a] = 1;
+        }
+        for (k = 0; k < tris.length; k += 3) {
+            if (half(k) && cell[a] === 4) continue;
+            a = tris[k]; b = tris[k + 1]; c = tris[k + 2];
+            out.push(a, b, c);
+            used[a] = used[b] = used[c] = 1;
+        }
+        for (k = 0; k < squares.length; k += 2) {
+            var rim = [], from = squares[k], n = squares[k + 1], to;
+            // Round it the way the cells are wound: up the column, along, back.
+            for (i = 0; i < n; i++) if (used[to = from + i]) rim.push(to);
+            for (i = 0; i < n; i++) if (used[to = from + n + i * nz]) rim.push(to);
+            for (i = 0; i < n; i++) if (used[to = from + n * nz + n - i]) rim.push(to);
+            for (i = 0; i < n; i++) if (used[to = from + (n - i) * nz]) rim.push(to);
+            if (rim.length === 4) { out.push(rim[0], rim[1], rim[2], rim[0], rim[2], rim[3]); continue; }
+            to = from + n / 2 * nz + n / 2;
+            for (i = 0; i < rim.length; i++) out.push(rim[i], rim[(i + 1) % rim.length], to);
+        }
+        return out;
+    }
+
     /* The mat over one pad. Each shell is the pad's own outline lifted a
        little further off it, wearing the blade sheet from textures.js — so a
        green ends up with six flat planes stacked inside twelve centimetres,
@@ -1237,13 +1308,14 @@
         var height = pad.mat ? 0.006 : SHELL_HEIGHT[cutKind];
         // Reuse the actual bed vertices for every shell. Cut blades at
         // the waterline so a visibly dry lie cannot drown a ball.
-        var growth = null, grown = null, rooted = null;
+        var growth = null, grown = null, rooted = null, far = null;
         var cuts = estateCover || pad.cuts;
         var shellCached = shape && shape.userData && shape.userData._cached ? shape.userData._shellCache : null;
         if (shellCached) {
             growth = shellCached.growth;
             grown = shellCached.grown;
             rooted = shellCached.rooted;
+            far = shellCached.far;
         } else {
             if (shape && (pad.banks || cuts)) {
                 var bed = shape.attributes.position, ba = bed.array, bCount = bed.count;
@@ -1276,8 +1348,9 @@
             // Ground wholly under water (or under another pad's cut) grows nothing.
             grown = growth && shape.index ? grownCells(shape.index, growth, false) : null;
             rooted = grown ? grownCells(shape.index, growth, true) : null;
+            if (shape && shape.index && R.shellBatch) far = farCells(shape, grown || shape.index.array, growth);
             if (shape && shape.userData && shape.userData._cached) {
-                shape.userData._shellCache = { growth: growth, grown: grown, rooted: rooted };
+                shape.userData._shellCache = { growth: growth, grown: grown, rooted: rooted, far: far };
             }
         }
         // For flushPadBatch: which of this ground a far lawn covers.
@@ -1343,12 +1416,14 @@
             }
             var meshY = cy + (shape || pad.bumps || pad.field ? 0 : height * f) + DW.discLift(pad);
             if (R.shellBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost) {
-                var sbCell = (i === set.length - 1) ? 32 : 16;
+                // Any layer over the roots is the one drawn all the way out on
+                // some rung (updateLOD), so those come in the larger pieces.
+                var sbCell = i ? 32 : 16;
                 var sbKey = shellKind + '|' + i + '|' + Math.floor(cx / sbCell) + ',' + Math.floor(cz / sbCell);
                 var sbLot = R.shellBatch[sbKey] || (R.shellBatch[sbKey] = {
                     mat: set[i], layer: i, k: sway * f * f * f, f: f, parts: []
                 });
-                sbLot.parts.push({ geo: geo, x: cx, y: meshY, z: cz, r: Math.hypot(pad.w, pad.d) * 0.5 });
+                sbLot.parts.push({ geo: geo, far: i ? far : null, x: cx, y: meshY, z: cz, r: Math.hypot(pad.w, pad.d) * 0.5 });
                 continue;
             }
             var mesh = new THREE.Mesh(geo, set[i]);

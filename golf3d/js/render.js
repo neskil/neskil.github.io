@@ -2053,6 +2053,25 @@
         return n;
     }
 
+    // The far lawn (render-grass.js, farCells) after the near one in the same
+    // index, for a draw range to pick. How long it is, or 0 for none.
+    function addFar(geo, parts) {
+        if (!parts.some(function (p) { return p.far; })) return 0;
+        var I = geo.index.array, n = 0, at = 0, ia = 0, k, own;
+        parts.forEach(function (p) { n += p.far ? p.far.length : p.geo.index ? p.geo.index.count : p.geo.attributes.position.count; });
+        var all = new I.constructor(I.length + n), to = I.length;
+        all.set(I);
+        parts.forEach(function (p) {
+            own = p.geo.index ? p.geo.index.count : p.geo.attributes.position.count;
+            if (p.far) for (k = 0; k < p.far.length; k++) all[to++] = p.far[k] + at;
+            else for (k = 0; k < own; k++) all[to++] = I[ia + k];
+            ia += own; at += p.geo.attributes.position.count;
+        });
+        geo.setIndex(new THREE.BufferAttribute(all, 1));
+        geo.setDrawRange(0, I.length);
+        return n;
+    }
+
     function flushShellBatch(group) {
         var batch = R.shellBatch, key, lot, i, sx, sz, n, p, geo, mesh, maxR;
         R.shellBatch = null;
@@ -2069,6 +2088,7 @@
                 maxR = Math.max(maxR, Math.hypot(p.x - sx, p.z - sz) + (p.r || 0));
             }
             geo = mergePlacedGeos(lot.parts, sx, 0, sz);
+            var full = geo.index.count, farN = addFar(geo, lot.parts);
             mesh = new THREE.Mesh(geo, lot.mat);
             mesh.position.set(sx, 0, sz);
             mesh.receiveShadow = true;
@@ -2079,7 +2099,7 @@
             mesh.updateMatrix();
             group.add(mesh);
             R.shells.push({
-                mesh: mesh, x: sx, z: sz, r: maxR, layer: lot.layer, batched: true,
+                mesh: mesh, x: sx, z: sz, r: maxR, layer: lot.layer, batched: true, full: full, far: farN,
                 k: lot.k, phase: (sx * 0.7 + sz * 1.3) % 6.283 + lot.f * 1.4
             });
         }

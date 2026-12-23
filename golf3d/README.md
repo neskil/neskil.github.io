@@ -9743,6 +9743,18 @@ compiling on the frame something happened. Five changes:
   tips are not solid yet, the whole stack is drawn and the ground is pushed back
   (`polygonOffset`). Do not push it back where only the bare part is drawn:
   the river bed then sinks under the sheet below it and goes dark in patches.
+- **Far grass is one coarse sheet in large pieces** (`render-grass.js →
+  farCells`). Past `FAR_LAWN` the top layer is drawn from a second index in the
+  same buffer, where every flat square of up to 8 by 8 cells is one, and squares
+  of different size share their rim points so nothing gapes. Only the fifth
+  layer used to come in 32 unit pieces, though a low rung draws the second or
+  third all the way out, so Potato made more draw calls than Extreme; now every
+  layer but the roots does. At Potato, main view: Åda 18 605 → 484 calls and
+  1,326k → 1,145k triangles, Landeryd Classic 1 734 → 560 and 1,299k → 1,225k,
+  the map on Landeryd 5 682 → 583 and 1,259k → 1,064k. Not measured on an iPad.
+  About 290k of Landeryd's 785k rough triangles are out of reach of this, most
+  likely the pads' stitched edges. A third, simpler model for trees past 125
+  units was reckoned at 4% on Åda 18 and left out.
 - **Nearest first** (`render.js → DRAW_LATE`, the owner: "performance on iPad
   needs to be better"). Solid things are drawn near to far: trees and golfer,
   the grass from its tips down, the ground, then the sky. It used to be close

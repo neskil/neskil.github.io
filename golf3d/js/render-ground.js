@@ -607,6 +607,8 @@
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
         geo.setIndex(idx);
+        // Its rows and columns, which farCells reads the squares back from.
+        geo.userData.grid = [nx, nz];
         // …and then take out whatever is laid into this pad. Two cuts on one
         // grid: the square for the cup's own patch is a hole in the *index*
         // built above, and this is the same idea applied to the inlays.
@@ -1438,7 +1440,8 @@
             if (R.country.horizon) landMat.color.copy(DW.LAND_TINT);
             if (R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
                 wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
-                var wbKey = landMat.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+                // Few triangles, so in large pieces: a draw call saved is worth more.
+                var wbKey = landMat.uuid + '|0|' + Math.floor(cx / 96) + ',' + Math.floor(cz / 96);
                 var wbLot = R.padBatch[wbKey] || (R.padBatch[wbKey] = { mat: landMat, castShadow: false, parts: [] });
                 wbLot.parts.push({ geo: wild, x: cx, y: cy + lift, z: cz, keep: canCache });
             } else {
