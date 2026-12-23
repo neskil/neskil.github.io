@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.485.7';
+G3.VERSION = '1.487.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -2323,6 +2323,31 @@ G3.windOf = function (hole) {
     var to = (w.FROM + 180 + W.TURN * (((h >>> 10) % 1000) / 500 - 1)) * Math.PI / 180;
     e.wind = { ms: ms, x: -Math.sin(to), z: Math.cos(to) };
     return e.wind;
+};
+/* How fast the greens are, club by club, on the stimpmeter's scale (the
+   owner, 2026-12-22: "increase stimp? Different per map, Sveg low stimp but
+   Åda a bit higher if the greens are flatter"). A ball on a quicker green
+   feels the grass later: under SIT[0] units a second at a stimp of FROM[0],
+   SIT[1] at FROM[1], straight between (the same number as CONFIG.SIT, which
+   this answers for on a real green). So the same putt starts slower, rolls
+   longer and turns more. HOLD does not move, so every slope that kept a ball
+   still does. The numbers are picks, not measurements: the flatter a club's
+   greens are (tools/bake-falls.py) and the bigger the club, the quicker.
+   REAL-COURSES.md → "Green speed and fall". */
+G3.CONFIG.REAL_STIMP = {
+    FROM: [7, 11], SIT: [0.9, 0.5],
+    CLUBS: {
+        sveg: 7.5, vreta: 8, vardsberg: 8, atvidaberg: 8, umea: 8.5, linkoping: 8.5, omberg: 8.5,
+        sonnertorp: 8.5, appelgarden: 8.5, tyreso: 8.5, vesterby: 9, loftahammar: 9, 'landeryd-classic': 9,
+        landeryd: 9.5, ada: 9.5, bastad: 9.5, halmstad: 10, falsterbo: 10.5
+    },
+    OTHER: 8.5
+};
+// The stimp of a real course's greens, or 0 anywhere else.
+G3.stimpOf = function (hole) {
+    if (!G3.realHole(hole)) return 0;
+    var S = G3.CONFIG.REAL_STIMP;
+    return hole.estate.stimp || (hole.estate.stimp = S.CLUBS[String(hole.estate.course).replace(/-back$/, '')] || S.OTHER);
 };
 /* A sloping lie turns the shot the way it turns a real one: a club laid on a
    side slope points downhill of where it is aimed, the more so the more loft

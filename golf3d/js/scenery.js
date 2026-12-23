@@ -66,8 +66,10 @@
         (sc.fields || []).forEach(function (f) { fill(f, Math.round(FIELD * 255), 255); });
         // Long grass has a mark of its own (190) laid a little wide, or its
         // edge blends through the dry field's yellow.
-        (sc.hay || []).forEach(function (f) { fill(inset(f, -0.4), 0, 190); });
-        (sc.hay || []).forEach(function (f) { fill(f, 105, 190); });
+        // 201 is a meadow in June, green in the straw (`meadow`).
+        var hayMark = sc.meadow ? 201 : 190;
+        (sc.hay || []).forEach(function (f) { fill(inset(f, -0.4), 0, hayMark); });
+        (sc.hay || []).forEach(function (f) { fill(f, 105, hayMark); });
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
         (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
         // Under a crop the ground is bare earth, with no turf on it.
@@ -363,7 +365,7 @@
         hayTex.userData = { keep: true };
         return hayTex;
     }
-    function longGrass(group, rings, hole, lineDist, y) {
+    function longGrass(group, rings, hole, lineDist, y, meadow) {
         var spots = [], i, k;
         rings.forEach(function (f) {
             var b = [Infinity, Infinity, -Infinity, -Infinity], q = [{ p: f, box: b }];
@@ -382,13 +384,15 @@
             var x = s[1], z = s[2], g = y(x, z);
             if (g === null || P.waterAt(hole, x, z)) return;
             var a = hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
+            // The card is straw; a meadow's is turned green, unevenly.
+            var gr = meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
             for (k = 0; k < 2; k++, a += 1.57) {
                 var dx = Math.sin(a) * HAY.w * big / 2, dz = Math.cos(a) * HAY.w * big / 2, h = HAY.h * big;
                 pos.push(x - dx, g - 0.01, z - dz, x + dx, g - 0.01, z + dz, x + dx, g + h, z + dz, x - dx, g + h, z - dz);
                 uv.push(0, 0, 1, 0, 1, 1, 0, 1);
                 for (i = 0; i < 4; i++) {
                     var foot = i < 2 ? 0.62 : 1;     // shaded at the root
-                    col.push(v * foot, v * foot, v * foot * 0.97);
+                    col.push(v * foot * (1 - 0.34 * gr), v * foot * (1 - 0.1 * gr), v * foot * 0.97 * (1 - 0.3 * gr));
                     nor.push(0, 1, 0);
                 }
                 // Both ways round: a double-sided face goes dark behind.
@@ -806,6 +810,23 @@
         });
     }
 
+    // Lily pads: flat leaves lying on the water inside a ring, thinner to its edge.
+    function lilies(t, f, hole, lineDist) {
+        var b = [Infinity, Infinity, -Infinity, -Infinity], q, x, z, k;
+        f.forEach(function (v, n) { b[n % 2] = Math.min(b[n % 2], v); b[2 + n % 2] = Math.max(b[2 + n % 2], v); });
+        q = [{ p: f, box: b }];
+        if (lineDist((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) > NEAR.pond) return;
+        for (var gx = Math.floor(b[0] / 0.18); gx * 0.18 < b[2]; gx++) for (var gz = Math.floor(b[1] / 0.18); gz * 0.18 < b[3]; gz++) {
+            x = (gx + hash(gx, gz)) * 0.18; z = (gz + hash(gz, gx + 5)) * 0.18;
+            if (hash(gx * 3, gz) < 0.25 + 0.4 * smooth(x * 0.7, z * 0.7) || !P.inField(q, x, z)) continue;
+            var w = P.waterAt(hole, x, z);
+            if (!w) continue;
+            var r = 0.05 + 0.045 * hash(z, x), a = hash(x, z) * 6.28, u = w.y + 0.016 + 0.006 * hash(gz, gx), hex = [0x4c6b2c, 0x5a7a34, 0x68843e][Math.floor(hash(gx, gz + 2) * 3)], p = [];
+            for (k = 0; k < 5; k++) p.push([x + Math.sin(a + k * 1.257) * r, u, z + Math.cos(a + k * 1.257) * r]);
+            for (k = 1; k < 4; k++) t.tri(p[0], p[k], p[k + 1], hex);
+        }
+    }
+
     /* A pond's fountain: drops thrown in arcs from the middle, each a soft
        streak along its way, with mist in the plume and foam where they land.
        The arcs are the vertex shader's, off the clock, in one draw call. */
@@ -994,7 +1015,7 @@
             if (look) look(walls, q, y); else house(walls, q, y, sc.tileRoofs);
         });
         (sc.props || []).forEach(function (q) {
-            if (G3.sceneryProps && G3.sceneryProps[q[0]] && lineDist(q[1], q[2]) < NEAR.house) G3.sceneryProps[q[0]](walls, q[1], q[2], q[3], y);
+            if (G3.sceneryProps && G3.sceneryProps[q[0]] && lineDist(q[1], q[2]) < NEAR.house) G3.sceneryProps[q[0]](walls, q[1], q[2], q[3], y, q[4]);
         });
         // By the 64 units, so that those behind the player are not drawn.
         var town = {};
@@ -1035,6 +1056,16 @@
         });
         (sc.edging || []).forEach(function (share, k) { if (share && sc.ponds && sc.ponds[k]) edging(stones, walls, sc.ponds[k], share, hole, lineDist, y); });
         (sc.boards || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) boards(walls, q, hole); });
+        (sc.lilies || []).forEach(function (f) { lilies(wet, f, hole, lineDist); });
+        // A pier of loose stone, out in the water: [x, z, x, z, width].
+        (sc.piers || []).forEach(function (q) {
+            var rnd = seeded(Math.round(q[0] * 31)), L = Math.hypot(q[2] - q[0], q[3] - q[1]), n = Math.ceil(L * 9);
+            if (lineDist(q[0], q[1]) > NEAR.house) return;
+            for (var k = 0; k <= n; k++) {
+                var x = q[0] + (q[2] - q[0]) * k / n + (rnd() - 0.5) * q[4], z = q[1] + (q[3] - q[1]) * k / n + (rnd() - 0.5) * q[4], w = P.waterAt(hole, x, z);
+                if (w) stone(stones, x, w.y + 0.01 - 0.03 * rnd(), z, 0.09 + rnd() * 0.1, 0.7, rnd, rnd() < 0.15);
+            }
+        });
         (sc.fountains || []).forEach(function (q) {
             var w = lineDist(q[0], q[1]) < NEAR.rail ? P.waterAt(hole, q[0], q[1]) : null;
             if (w) fountain(group, q[0], w.y, q[1], theme);
@@ -1056,7 +1087,7 @@
                 }
             }
         });
-        if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y);
+        if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y, sc.meadow);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
         // The lake, one level sheet out to where the air takes it.
         if (sc.lake && G3.render.waterMaterial) {

@@ -498,6 +498,7 @@ export const CLUBS = {
         south: true,
         exag: 1.5,
         bbox: [15.956, 58.189, 15.988, 58.207],
+        osmShift: [-4, -1],             // OSM's roofs lie that far east of the photo's
         openSouth: true,                // Bysjön: open water past the ground's south edge
         // The eighteen (par 71). OSM has the outline and the pond at the
         // fourth; the rest, and the shore of Bysjön, is read off the

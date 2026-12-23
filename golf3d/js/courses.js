@@ -12473,6 +12473,29 @@
     }
     // How far past the start of its open side a place is, less than nothing on land.
     G3.lakeOff = function (lake, x, z) { return lake.south ? lake.z - z : x - lake.x; };
+    /* An imported green, which the bake left level: a low crown with the pin
+       on it, and the way the real green falls (raw.falls, tools/bake-falls.py).
+       The fall is two tables, one sunk on the low side of the pin and one
+       standing on the high side, each just reaching past it: both are level
+       at the cup, so the last metre stays flat, and their flanks add up to a
+       slope that crosses the whole green. Without it the crown alone fell
+       away from the pin the same all round, and no putt on it broke.
+       MORE lays it steeper than it is: the game's greens are slower than life,
+       so at its true fall a putt would hardly turn. LEAST and MOST are per
+       cent after that; a green flatter than LEAST reads flat. */
+    var FALL = { OUT: 0.9, R: 1.6, MORE: 1.6, LEAST: 2, MOST: 7, CROWN: 0.09 };
+    function greenFall(cup, f, i) {
+        var s = f ? Math.sqrt(f[0] * f[0] + f[1] * f[1]) : 0;
+        if (!s) return [terrace(cup.x, cup.z, REAL_CUP_FLAT, 2.75, 0.15 + (i % 3) * 0.018)];
+        var ux = f[0] / s * FALL.OUT, uz = f[1] / s * FALL.OUT, R = FALL.OUT + REAL_CUP_FLAT + 0.01;
+        // A flank is steepest halfway down, at a·π/2r.
+        var a = Math.max(FALL.LEAST, Math.min(FALL.MOST, s * FALL.MORE)) / 100 * 2 * FALL.R / Math.PI;
+        return [
+            terrace(cup.x, cup.z, REAL_CUP_FLAT, 2.75, FALL.CROWN),
+            terrace(cup.x + ux, cup.z + uz, R, FALL.R, a),
+            terrace(cup.x - ux, cup.z - uz, R, FALL.R, -a)
+        ];
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
@@ -12557,9 +12580,7 @@
             // The imported courses have a sculpted crown over a level grid.
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
             if (SH.greens[i]) cutTo(gp, mapped(SH.greens[i]));
-            sculptGreen(turfHost, gp, [
-                terrace(cup.x, cup.z, REAL_CUP_FLAT, 2.75, 0.15 + (i % 3) * 0.018)
-            ]);
+            sculptGreen(turfHost, gp, greenFall(cup, TG.falls && TG.falls[i], i));
             gp.layer = 1;
             gp.grown = true;
             inlays.push(gp);
