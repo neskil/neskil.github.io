@@ -12494,10 +12494,10 @@
        at the cup, so the last metre stays flat, and their flanks add up to a
        slope that crosses the whole green. Without it the crown alone fell
        away from the pin the same all round, and no putt on it broke.
-       MORE lays it steeper than it is: the game's greens are slower than life,
-       so at its true fall a putt would hardly turn. LEAST and MOST are per
-       cent after that; a green flatter than LEAST reads flat. */
-    var FALL = { OUT: 0.9, R: 1.6, MORE: 1.6, LEAST: 2, MOST: 7, CROWN: 0.09 };
+       MORE times the real fall: 1.6 at first, until a friend of the
+       owner's found the putts hard ("slightly easier again"), and life's own
+       since. LEAST and MOST are per cent after that; a green flatter than LEAST reads flat. */
+    var FALL = { OUT: 0.9, R: 1.6, MORE: 1, LEAST: 1.5, MOST: 5, CROWN: 0.09 };
     function greenFall(cup, f, i) {
         var s = f ? Math.sqrt(f[0] * f[0] + f[1] * f[1]) : 0;
         if (!s) return [terrace(cup.x, cup.z, REAL_CUP_FLAT, 2.75, 0.15 + (i % 3) * 0.018)];
