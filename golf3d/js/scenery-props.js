@@ -325,6 +325,64 @@
         }
     };
 
+    // A range's shelter of thin posts under a pale corrugated sheet, open to the field (+w).
+    S.canopy = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), k, n = Math.round(L / 3);
+        if (!g) return;
+        var f = g.hi + 0.02, lo = f + 2.3 * M, hi = f + 2.9 * M;
+        box(t, at, yaw, 0, 0, g.lo - 0.08, W, (f - g.lo + 0.08) / M, L, 0x7d786d);
+        for (k = 0; k < n * 2; k++) {
+            var a = -L / 2 + L * k / n / 2, b = a + L / n / 2, hex = k % 2 ? 0xaeb4b4 : 0x9aa1a2;
+            t.quad(at(a, -W / 2 - 0.3, lo), at(b, -W / 2 - 0.3, lo), at(b, 0, hi - 0.03), at(a, 0, hi - 0.03), hex);
+            t.quad(at(a, 0, hi - 0.03), at(b, 0, hi - 0.03), at(b, W / 2 + 0.4, hi), at(a, W / 2 + 0.4, hi), hex);
+        }
+        t.quad(at(-L / 2, -W / 2, f), at(L / 2, -W / 2, f), at(L / 2, -W / 2, f + 1.9 * M), at(-L / 2, -W / 2, f + 1.9 * M), 0x4d4a44);
+        for (k = 0; k <= n; k++) {
+            var u = -L / 2 + L * k / n;
+            box(t, at, yaw, u, W / 2, f, 0.09, 2.85, 0.09, 0x33383a);
+            box(t, at, yaw, u, -W / 2 + 0.05, f, 0.09, 2.3, 0.09, 0x33383a);
+            if (k < n) box(t, at, yaw, u + L / n / 2, W * 0.18, f, 1.6, 0.05, 1.6, 0x2f5a37);
+        }
+    };
+
+    /* Sönnertorp's clubhouse: one white-walled storey under a low black saddle
+       roof, glass from floor to eaves on the terrace side (-w) and in the east
+       gable, a small wing beside it, tables outside and a hedge round them. */
+    S.gardenclub = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L + 12, W + 8), k, u;
+        if (!g) return;
+        var BLACK = 0x26272b, WALL = 0xcfccc2, FRAME = 0x8d8672, HEDGE = 0x3a4d24, f = g.hi + 0.02, top = f + 2.5 * M;
+        // The terrace: grey slabs out past the glass.
+        box(t, at, yaw, 1.5, -W / 2 - 2.2, g.lo - 0.1, 4.6, (f - g.lo + 0.1) / M, L + 3, 0x77736a);
+        box(t, at, yaw, L / 2 + 1.8, -1, g.lo - 0.1, W, (f - g.lo + 0.1) / M, 3.6, 0x77736a);
+        hall(t, at, L, W, g.lo - 0.1, top, 1.7, 0.6, WALL, BLACK);
+        for (k = 0; k < 7; k++) {
+            u = -L / 2 + 0.5 + (L - 1) * k / 7;
+            pane(t, at, false, -1, W / 2, u, u + (L - 1) / 7, f, top - 0.12 * M, FRAME);
+            pane(t, at, false, -1, W / 2 + 0.03, u + 0.1, u + (L - 1) / 7 - 0.1, f + 0.12 * M, top - 0.24 * M, GLASS);
+        }
+        for (k = 0; k < 4; k++) {
+            u = -4 + 2 * k;
+            pane(t, at, true, 1, L / 2, u, u + 2, f, top - 0.05 * M, FRAME);
+            pane(t, at, true, 1, L / 2 + 0.03, u + 0.1, u + 1.9, f + 0.12 * M, top - 0.17 * M, GLASS);
+        }
+        // The wing, its ridge the other way.
+        var wing = at(-L / 2 - 2.6, -2.6, 0), at2 = frame(wing[0], wing[2], yaw + Math.PI / 2);
+        hall(t, at2, 9.6, 5.2, g.lo - 0.1, f + 2.3 * M, 1.2, 0.4, WALL, BLACK);
+        windows(t, at2, -1, 2.6, 9.6, 3, 1.1, f + 0.9 * M, f + 2 * M);
+        windows(t, at2, 1, 2.6, 9.6, 3, 1.1, f + 0.9 * M, f + 2 * M);
+        for (k = 0; k < 4; k++) {
+            var p = at(-L / 2 + 2 + k * 3.6, -W / 2 - 2, f);
+            box(t, at, yaw, -L / 2 + 2 + k * 3.6, -W / 2 - 2, f, 0.9, 0.72, 0.9, 0xb9b6ac);
+            [-1, 1].forEach(function (e) {
+                box(t, at, yaw, -L / 2 + 2 + k * 3.6 + e * 0.95, -W / 2 - 2, f, 0.5, 0.45, 0.45, 0xb9b6ac);
+                box(t, at, yaw, -L / 2 + 2 + k * 3.6 + e * 1.18, -W / 2 - 2, f, 0.5, 0.9, 0.06, 0xb9b6ac);
+            });
+            if (k % 3 === 0) parasol(t, p[0], p[2], f, 0xc9c4b6);
+        }
+        for (k = 0; k < 12; k++) box(t, at, yaw, -L / 2 + 0.6 + k * 1.15, -W / 2 - 5.2 + hash(k, 3) * 0.2, g.lo - 0.05, 1.2 + hash(k, 1) * 0.3, 1.25 + hash(k, 2) * 0.25, 1.25, HEDGE);
+    };
+
     /* The manor at Villa Baro: yellow boards over a dark ground floor, a red
        tiled roof hipped at the ends, a gabled bay of three windows in the middle
        of each front, a white dormer either side of it and white chimneys. A dark
@@ -700,7 +758,7 @@
         for (k = 0; k < n; k++) {
             p = at(-len / 2 + (k + 0.5) * len / n, 0, 0); g = y(p[0], p[2]);
             if (g === null) continue;
-            t.box(p[0], g - 0.05, p[2], 5 * M, 0.066, (len / n - 0.1) * M, yaw, 0x2f5a37);
+            t.box(p[0], g - 0.05, p[2], 5 * M, 0.085, (len / n - 0.1) * M, yaw, 0x2f5a37);
             p = at(-len / 2 + k * len / n, -0.6, 0);
             t.box(p[0], g, p[2], 3 * M, 0.45 * M, 0.08 * M, yaw, 0x4d463a);
         }

@@ -388,10 +388,13 @@
         });
         spots.sort(function (a, b) { return a[0] - b[0]; });
         spots = spots.slice(0, K.most);
+        function rough(x, z) { var t = P.surfaceTop(hole, x, z); return !t || t.pad.kind === 'rough'; }
         var pos = [], uv = [], col = [], nor = [], idx = [], n = 0;
         spots.forEach(function (s) {
             var x = s[1], z = s[2], g = y(x, z);
-            if (g === null || P.waterAt(hole, x, z)) return;
+            // Never on mown ground, whatever the trace says: from the air a
+            // green in April is as pale as straw (Falsterbo 12).
+            if (g === null || P.waterAt(hole, x, z) || !rough(x, z) || !rough(x + 0.4, z + 0.4) || !rough(x - 0.4, z - 0.4)) return;
             var a = hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
             // The card is straw; a meadow's is turned green, unevenly.
             var gr = meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
@@ -495,6 +498,36 @@
                 t.tri(v[0], v[1], v[2], moss && up > 0.42 * tall * r ? 0x4c5a2c : hex, tone);
                 v = [];
             }
+        }
+    }
+
+    /* An old farm wall of piled stone along [x, z, x, z, …]: one lumpy strip,
+       each face a stone of its own shade, not a stone at a time (Sönnertorp
+       has three kilometres of them). Close to play it is finer and has stones
+       piled over it. About 1 m high and 1.7 wide, its ends falling away. */
+    function drystone(t, l, lineDist, y) {
+        var HEX = [0x5e5a52, 0x6b6861, 0x55524b, 0x74706a, 0x625a4e, 0x4e5140], SHAPE = [[-1, 0], [-0.86, 0.55], [-0.5, 1], [0.5, 1], [0.86, 0.55], [1, 0]];
+        var rnd = seeded(Math.round(l[0] * 41 + l[1] * 7)), at = [], i, k, total = 0, s = 0;
+        for (i = 0; i + 3 < l.length; i += 2) total += Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]);
+        for (i = 0; i + 3 < l.length; i += 2) {
+            var dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.15));
+            for (k = i ? 1 : 0; k <= n; k++) {
+                var x = l[i] + dx * k / n, z = l[i + 1] + dz * k / n, off = lineDist(x, z), g = off < NEAR.house ? y(x, z) : null, end = Math.min(1, Math.min(s + L * k / n, total - s - L * k / n) / 0.35 + 0.35);
+                if (off > 34 && k % 2 && k !== n) continue;
+                if (g === null) { at.push(null); continue; }
+                at.push(SHAPE.map(function (q) {
+                    var w = q[0] * 0.155 * (0.8 + rnd() * 0.4), h = q[1] ? q[1] * 0.19 * end * (0.75 + rnd() * 0.5) : -0.06, a = (rnd() - 0.5) * 0.07;
+                    return [x - dz / L * w + dx / L * a, g + h, z + dx / L * w + dz / L * a];
+                }));
+                for (var j = -1; j <= 1 && off < 22; j++) {
+                    var side = j * 0.11 + (rnd() - 0.5) * 0.05, r = 0.065 + rnd() * 0.04;
+                    stone(t, x - dz / L * side, g + (j ? 0.07 : 0.17) * end + rnd() * 0.03, z + dx / L * side, r, 0.8, rnd);
+                }
+            }
+            s += L;
+        }
+        for (i = 0; i + 1 < at.length; i++) if (at[i] && at[i + 1]) for (k = 0; k < 5; k++) {
+            t.quad(at[i][k], at[i][k + 1], at[i + 1][k + 1], at[i + 1][k], HEX[Math.floor(rnd() * HEX.length)], 0.75 + rnd() * 0.35);
         }
     }
 
@@ -1104,6 +1137,7 @@
                 if (g !== null && lineDist(x, z) < NEAR.house) stone(stones, x, g + 0.03, z, (rim ? 0.09 : 0.05) + rnd() * 0.07, 0.6, rnd, rim && rnd() < 0.2);
             }
         });
+        (sc.drystone || []).forEach(function (l) { drystone(stones, l, lineDist, y); });
         (sc.stones || []).forEach(function (l) {
             var rnd = seeded(Math.round(l[0] * 41));
             for (var i = 0; i + 3 < l.length; i += 2) {

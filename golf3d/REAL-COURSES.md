@@ -1263,8 +1263,15 @@ which. What the photo settled, and what it did not:
   the mat beside it, by the road.
 - Nine of the twelve tees are on a mat the photo shows; 5, 9 and 11 are placed
   by the card's lengths.
-- Still missing: the stone walls the course is cut up by, the road and the
-  buildings.
+- The stone walls are `DRYSTONE` in `bake-scenery.mjs`, read off the same photo
+  with their gaps, and drawn by `drystone` in `scenery.js` as one lumpy strip
+  with stones piled over it near play. They are scenery: a ball rolls through.
+- The pale tall grass between the mown strips is `traces/sonnertorp-land.json`,
+  from `trace-kit/sonnertorp/make-land.py` (by colour).
+- The clubhouse is drawn after stills of the club's own hole films (YouTube
+  TpGRv5yOQOo; 2 to 9 have one each, and they number an older layout). Those
+  show a power line on wooden poles over 6; the 2026 photo has neither poles
+  nor their shadows, so it is left out. The two flags' places are a pick.
 
 What was new about it, for the next club:
 
@@ -1399,6 +1406,9 @@ Laser 25a001 (2025-02-16), photo 2026-04-22.
   the two coasts). `bake-scenery.mjs` turns it into marks in the turf map, so it
   costs no geometry but the reed cards. All of it still plays as rough. The
   photo has a cyan cast: the script's thresholds fit this photo only.
+- A green in April is as pale as straw, and the trace put dune grass on 12's.
+  `longGrass` now keeps off anything but rough. After a new trace, look at every
+  cup: `shader-tests.html` does, but only in CI.
 - `sea: true` in the recipe lays the sea past both coasts as level tiles over a
   lowered bed; `render-horizon.js` (`seaSheet`) carries it on to the horizon,
   and `themes.js` has its colour (`sea`). It is not a pond: the ponds' spill
