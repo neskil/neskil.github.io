@@ -1913,8 +1913,11 @@
         var fwyBox = traced ? R.fwyBox.value : null;
 
         var canGround = bs.theme && (bs.theme.tallhed ? G3.SVEG_GROUND : bs.theme.meadow ? G3.TYRESO_GROUND : null);
-        var canopy = canGround && canGround.canopy;
+        // Where the forest floor lies its own grid says so (render-forest.js), and no blades stand in it.
+        var forest = bs.theme && bs.theme.tallhed && R.forest && R.forest.on ? R.forest.grid : null;
+        var canopy = forest || canGround && canGround.canopy;
         var canV = canopy && canopy.v ? canopy.v : null;
+        var canStep = forest ? 4 : 1;
         var canNx = canopy ? canopy.nx : 0, canNz = canopy ? canopy.nz : 0;
         var canX0 = canopy ? canopy.x0 - canopy.d * 0.5 : 0;
         var canZ0 = canopy ? canopy.z0 - canopy.d * 0.5 : 0;
@@ -2022,7 +2025,7 @@
                         var czi = Math.floor((tz - canZ0) * canInvZ * canNz);
                         if (cxi < 0) cxi = 0; else if (cxi >= canNx) cxi = canNx - 1;
                         if (czi < 0) czi = 0; else if (czi >= canNz) czi = canNz - 1;
-                        pineZ = canV[czi * canNx + cxi] / 255;
+                        pineZ = canV[(czi * canNx + cxi) * canStep] / 255;
                     }
 
                     baseY = bestY + (pad.inlay ? (DW.discLift(pad) || DW.INLAY_LIFT) : 0) - 0.0010;
@@ -2043,7 +2046,7 @@
 
                     // True ~4-inch rough (0.014..0.030 u = 8..16 cm, ~1.3..2.8x ball diameter)
                     // and crisp short manicured fairway (0.0034..0.0060 u = 1.9..3.3 cm).
-                    var hRough = (0.014 + Math.pow(hRnd, 0.74) * 0.016) * clumpH * (1 - 0.36 * pineZ);
+                    var hRough = (0.014 + Math.pow(hRnd, 0.74) * 0.016) * clumpH * (1 - (forest ? 0.8 : 0.36) * pineZ);
                     var hFwy = 0.0034 + hRnd * 0.0026;
                     var bh = (hRough + (hFwy - hRough) * fwyK) * outerTaper * bankK;
                     if (bh < 0.0010) continue;

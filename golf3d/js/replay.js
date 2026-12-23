@@ -249,7 +249,44 @@
         return out;
     }
 
+    /* Is this shot a close call at the cup, and when? Asked of the path flown
+       ahead at the strike (game.js → pathOf), whose `touch` is every sample
+       that knocked on the cup or the flagstick and `holed` the one that went
+       in. Null for a tap-in and for a ball that is clearly missing. In the
+       path's own seconds: `slow` to `end` is the part worth slowing down
+       (`paceAt`), `done` when the cup has nothing more to show. */
+    function closeCall(path, hole) {
+        var K = C.CLOSE_UP, cup = hole && hole.cup, M = C.LONG_M, i, k;
+        if (!K.ON || !cup || !G3.realHole(hole) || !path || path.n < 4) return null;
+        function off(j) { return flat(path.x[j] - cup.x, path.z[j] - cup.z) * M; }
+        var touch = path.touch || [], key = -1, last, sunk = path.end === 'sunk', best = K.MISS_M;
+        if (off(0) < K.TAP_M || (!sunk && off(path.n - 1) > K.PAST_M)) return null;
+        if (touch.length) { key = touch[0]; last = touch[touch.length - 1]; }
+        else {
+            for (i = 1; i < path.n; i++) {
+                k = off(i);
+                if (k < best && (path.y[i] - cup.y) * M < K.HIGH_M) { best = k; key = i; }
+            }
+            last = key;
+        }
+        if (sunk && key < 0) key = path.n - 1;
+        if (key < 0) return null;
+        if (sunk) last = path.holed >= 0 ? path.holed : path.n - 1;
+        for (i = key; i > 0 && off(i - 1) < K.SLOW_M; i--);
+        var dt = path.dt, slow = Math.max(0, i * dt, key * dt - K.LEAD_T);
+        var done = last * dt + K.TAIL_T;
+        return { sunk: sunk, key: key, slow: slow, end: Math.min(done, slow + K.MOST_T), done: Math.min(done, slow + K.MOST_T * 1.5) };
+    }
+    // The share of the hole's pace it is shown at, `t` seconds into the shot.
+    function paceAt(call, t) {
+        var K = C.CLOSE_UP;
+        function up(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+        return 1 - (1 - K.SLOW) * up((t - call.slow) / K.RAMP_T) * up((call.end + K.RAMP_T - t) / K.RAMP_T);
+    }
+
     G3.replay = {
+        closeCall: closeCall,
+        paceAt: paceAt,
         begin: begin,
         record: record,
         finish: finish,

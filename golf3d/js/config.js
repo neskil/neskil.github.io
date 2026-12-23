@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.510.0';
+G3.VERSION = '1.510.2';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1445,6 +1445,35 @@ G3.CONFIG = {
            or eagle"). */
         REAL: { SEAT_DIST: 0.45, SEAT_UP: 0.09, BACK: 0.45, UP: 0.12, SLOW_FROM: 0.36, SLOW_AT: 0.09,
                 CUT_MIN: 0.6, CUT_MAX: 1.5, CLEAR: 0.04, LIFT: 0.06, LOOK_UP: 0.01, TURN_V: 0.06, LONG_M: 8 }
+    },
+
+    /* The close call, live, on a real course (replay.js → closeCall,
+       render-camera.js → closeUp). The owner: "If you are close to the hole
+       should it switch to a bit slowed down? If you sink it a TV camera close
+       up. If you miss … see how it bounces around the hole or on the flag",
+       and on 2026-12-23: "The close up only needed if you predict a close call
+       or hole out". The shot is flown ahead at the strike, so this is known
+       before the ball has moved. Metres end in _M, the ball's own seconds in
+       _T, the rest are seconds as watched. */
+    CLOSE_UP: {
+        ON: true,
+        TAP_M: 1,           // nothing from nearer than this: a tap-in is not a close call
+        MISS_M: 0.17,       // the ball's middle this near the cup's is a close one (it touches the lip at 0.096)
+        HIGH_M: 0.4,        // …unless it is flying over it, higher than this
+        PAST_M: 3,          // nor is one that ran on further than this: it was never going to stay in
+        SLOW: 0.45,         // the pace there, as a share of the hole's
+        SLOW_M: 0.6,        // slow from this far out…
+        LEAD_T: 0.25,       // …or this long before it gets there, whichever is the later
+        TAIL_T: 0.1,        // and this long after the last of it
+        MOST_T: 0.45,       // never slow for longer than this: a ball dying on the lip is not waited for
+        RAMP_T: 0.1,        // in and out of slow
+        IN: 1.15,           // the camera's way to the cup…
+        OUT: 1.3,           // …and from there back to the next address
+        CUT_M: 9,           // further than this it is a cut, as on television
+        DIST_M: 1.5, UP_M: 0.75,    // where it stands from the cup…
+        BACK_M: 1.3, FAR_M: 5,      // …and this far behind a ball still on its way there, up to so far
+        ANGLE: 0.55,        // round from the line in, radians
+        FEET_M: 4           // from nearer than this it goes round the side the golfer is not on
     },
 
     /* The end of a hole: how long the score is shown before the game goes

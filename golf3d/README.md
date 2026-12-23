@@ -9532,6 +9532,28 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   the slowing (`PUTT_TURN`); full shots are back where they were.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
+- **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If
+  you are close to the hole should it switch to a bit slowed down? If you sink
+  it a TV camera close up. If you miss … see how it bounces around the hole or
+  on the flag", then, 2026-12-23: "The close up only needed if you predict a
+  close call or hole out"). The path flown ahead at the strike also notes the
+  knocks on the cup and the stick (game.js `pathOf`, `touch` and `holed`), and
+  `replay.closeCall` reads it: a ball that drops, touches either or passes
+  within `MISS_M` is one, from any distance and with any club. A tap-in, a
+  ball over the flag and one that ran on `PAST_M` are not. Everything else
+  plays exactly as before.
+  The view is laid over the director's move, which keeps running underneath
+  (render-camera.js `closeUp`): a blend of look, turn, tilt and distance, in
+  behind the ball and then beside the cup, on the side the golfer is not. It
+  is a cut only from further than `CUT_M`. A first version went straight to
+  the seat by the cup, and the ball left the picture for half a second.
+  A hand on the camera or the next windup lets go of it, and the next stroke
+  never waits for it. The slow motion is the ball's clock only
+  (`R.closePace`), never the camera's: it costs 0.6 to 0.9 s a putt, and
+  `MOST_T` caps it for a ball dying on the lip.
+  At this distance the ball's drawn shade has to know the green has a hole in
+  it (render-figure.js `turf`): it folded down into the cup as a black wedge
+  and stayed on the grass once the ball was in.
 - **The dev camera panel** (js/camtune.js, ☰ → Dev → Camera tuning). Sliders
   over the knobs above, the driver's `DIST`, `LONG_BALL.SEAT`, `BALL` and
   `CUP` (the cup is cut when the next hole loads), and `CONFIG.SPEED_LENS`, written straight into `G3.CONFIG` so the next shot
@@ -9935,8 +9957,19 @@ compiling on the frame something happened. Five changes:
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six
   shapes from `stoneShape`, with cheeks planed off, its own normals and a dark
   foot, under one granite texture. The underside is left out, which pays for
-  the finer shape near play. `S.stoneGeos()` hands the same shapes to
-  `life.js`. Heather on Sveg is two dozen thin sprigs (`heatherGeo`).
+  the finer shape near play. `S.boulders` lays a
+  list of them for the forest floor.
+- **A pine wood has a floor** (the owner, with six photos of Sveg: between the
+  trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
+  `gridOf` works out one grid from the scanned trees: forest where they stand
+  close, short of everything mown, paved, wet or built, and what grows there
+  (berry shrub, heather, lichen, else needles; straw along the edge). The turf
+  shader paints that grid all the way out, a carpet mesh rises off it round
+  the camera and sprigs stand in it nearer still, each with its own reach by
+  quality tier. The carpet is drawn before the grass and hides it, which about
+  pays for it: 5% fewer triangles deep in the wood on Sveg 4, 3% more on
+  Sveg 2. It sinks and parts round the ball (`uClear`). `MeshLambertMaterial`
+  gets no `cameraPosition` from three: measure from the view matrix instead.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

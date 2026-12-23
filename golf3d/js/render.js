@@ -5863,6 +5863,7 @@
         var theme = G3.themeFor(themeName);
         DW.syncCanopy(theme, hole);
         DW.syncFairwayEdge(hole);
+        DW.syncForest(theme, hole);
         DW.setGrass(hole);
         if (drawnLong(hole)) wetBanks(hole);
         var W = G3.weather;
@@ -9355,6 +9356,8 @@
         trackRest: DW.trackRest,
         trackYaw: DW.trackYaw,
         get tracking() { return !!R.dirMove; },
+        // A close call at the cup, live: how slow it is shown just now.
+        closePace: DW.closePace,
         markDrop: DW.markDrop,
         lineCam: DW.lineCam,
         setWindup: DW.setWindup,

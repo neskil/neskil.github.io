@@ -94,6 +94,7 @@
     <script src="js/render-horizon.js"></script>
     <script src="js/render-figure.js"></script>
     <script src="js/render-roots.js"></script>
+    <script src="js/render-forest.js"></script>
     <script src="js/render-bunkers.js"></script>
     <script src="js/render-camera.js"></script>
     <script src="js/render.js"></script>
@@ -3223,6 +3224,37 @@
                     R.state.quality = was;
                     return far.low < far.high * 0.6 && bare.low && !bare.high;
                 })());
+                /* Sveg's forest floor (render-forest.js): where the trees stand
+                   close, off everything mown, and out of the ball's way. */
+                (function () {
+                    var F = R.state.forest, g = F && F.grid;
+                    assert('Sveg has a forest floor with every kind of growth in it', !!F && F.on && g && [1, 2, 3].every(function (c) {
+                        for (var n = 0, k = 0; n < g.v.length; n += 4) if (g.v[n] > 200 && g.v[n + c] > 150) k++;
+                        return k > 200;
+                    }));
+                    if (!g) return;
+                    var clock = performance.now, was = R.state.quality, n = 0, off = 0, reach = {};
+                    performance.now = function () { return 0; };
+                    ['high', 'low'].forEach(function (q) {
+                        R.state.quality = q;
+                        for (var i = 0; i < 40; i++) G3.draw.stepForest(true, sh0, 1 / 10, null, null);
+                        reach[q] = F.reach.floor + F.reach.sprigs;
+                    });
+                    performance.now = clock;
+                    R.state.quality = was;
+                    F.cells.forEach(function (c) {
+                        if (!c.floor) return;
+                        var q = c.floor.geometry.attributes.position, f = c.floor.geometry.attributes.aFloor;
+                        for (var v = 0; v < q.count; v += 7) {
+                            if (f.getX(v) < 0.3) continue;
+                            var on = P.surfaceTop(sh0, q.getX(v), q.getZ(v));
+                            n++;
+                            if (!on || on.pad.kind !== 'rough' || q.getY(v) - on.y < 0.03 || q.getY(v) - on.y > 0.2) off++;
+                        }
+                    });
+                    assert('…laid on the rough and nothing else, no higher than a knee', n > 200 && off === 0, off + ' of ' + n);
+                    assert('…and drawn nearer in on a lower tier', reach.low < reach.high * 0.5, JSON.stringify(reach));
+                })();
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
                     R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,

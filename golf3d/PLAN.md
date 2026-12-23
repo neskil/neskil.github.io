@@ -358,20 +358,8 @@ the ball that was sized for the long game's 12× ball has to be checked at
 life size, gated on `G3.realHole`. Still at the long game's scale, worst
 first:
 
-- **Slow motion and a TV close-up at the cup, live** (the owner: "If you are
-  close to the hole should it switch to a bit slowed down? If you sink it a TV
-  camera close up. If you miss … see how it bounces around the hole or on the
-  flag"). `REPLAY.REAL`'s cup seat and `replay.rate` are the parts to reuse
-  for a live putt inside a few metres that can still drop.
-- **The celebration** (`celebrate.js`): fireworks four or five units high are
-  25 m over a real cup, and `replayDrop` frames them at `CELE_DIST_MIN` 4
-  units (22 m). Scale both for a real hole.
-- **Ball trails** (trails.js, the Pro Shop's): widths and lengths in long-game
-  units; a trail is wider than the ball by far.
 - **The preview's reach** (`LONG_PATH.RANGE` 1 unit ≈ 5.5 m, `SECONDS`): fine
   for a chip, short for a real putt's read. Ask the owner.
-- **The ball's own marks**: the wake/rolling crumbs (`WAKE_STEP` 0.25 units =
-  1.4 m), divot and pitch marks if any, the hit-ground ripple.
 - **The pin lead** (game.js `syncPinTag`): the tag is clamped
   under the bar when the 2.15 m stick runs off the top of a close putt view;
   anchor it to the cloth or the cup there instead.

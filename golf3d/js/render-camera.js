@@ -48,6 +48,7 @@
     DW.trackRest = trackRest;
     DW.trackYaw = trackYaw;
     DW.holding = holding;
+    DW.closePace = closePace;
     DW.turnLimits = turnLimits;
     DW.cupTurnRate = cupTurnRate;
     DW.footGround = footGround;
@@ -1868,7 +1869,7 @@
         stepWipe(dt);
         R.camGap = Infinity;   // camSettled(): set below, only on the plain seat
         if (R.drop || R.dive || R.fly || R.replay || R.lap || R.loopCam || R.warpCam || R.cam.mode !== 'follow') R.dirMove = null;
-        if (R.dirMove && trackCamera(hole, ball)) return;
+        if (R.dirMove && trackCamera(hole, ball, dt)) return;
         if (R.drop && dropCamera(dt)) return;
         if (R.dive && diveCamera(hole, dt)) return;
         if (R.fly && flyCamera(hole, ball, dt)) return;
@@ -2042,7 +2043,7 @@
             ground: function (x, z) { var t = P.surfaceTop(hole, x, z); return t ? t.y : null; } });
         if (!tr) return false;
         R.dirMove = { tr: tr, hole: hole, world: q.world, path: p, yaw: q.yaw, out: {}, fix: null, rest: false,
-            seen: { yaw: c.yaw, pitch: c.pitch, view: c.view, dist: c.dist } };
+            seen: { yaw: c.yaw, pitch: c.pitch, view: c.view, dist: c.dist }, close: closeShot(hole, p, tr, q.rate) };
         R.chase = R.shortCam = R.above = null;
         return true;
     }
@@ -2062,8 +2063,77 @@
     // Still on where a short shot finished, before the walk to it.
     function holding() {
         var T = R.dirMove;
-        return !!T && T.tr.hold > 0 && (R.cam.shotT || 0) < T.tr.hold;
+        // Nor in front of the close-up.
+        return !!T && ((T.tr.hold > 0 && (R.cam.shotT || 0) < T.tr.hold) || (!!T.close && T.close.w > 0.25));
     }
+
+    /* The close call, live (CONFIG.CLOSE_UP): a ball that will drop, knock on
+       the cup or the flag, or only just miss is watched from beside the cup,
+       slowed down. It is laid over the director's move rather than planned
+       into it: the move goes on underneath on the ball's clock, and the view
+       leaves it for the cup and comes back to it, blended in the same terms
+       the director smooths (look, heading, tilt, distance), so the way back
+       ends on the very address that was planned. From too far off it is a cut.
+       It asks nothing of the player: the club going back or a hand on the
+       camera lets go of it with the rest of the move. */
+    function closeShot(hole, path, tr, rate) {
+        var K = C.CLOSE_UP, RE = G3.replay, call = RE && RE.closeCall ? RE.closeCall(path, hole) : null;
+        if (!call) return null;
+        var cup = hole.cup, D = G3.director, M = C.LONG_M, i = Math.min(path.n - 1, Math.round(call.slow / path.dt)), k = i;
+        // The line in: over the last of the way there.
+        while (k > 0 && Math.hypot(path.x[k] - cup.x, path.z[k] - cup.z) * M < 0.3) k--;
+        var line = Math.atan2(cup.x - path.x[k], cup.z - path.z[k]), o = D.sample(tr, call.slow, {});
+        /* Which side: the way the view will turn afterwards anyway, so it never
+           turns out only to come back; but a short putt from the side the
+           golfer is not standing on, or they are in the way. +1 is the right. */
+        var short = Math.hypot(path.x[0] - cup.x, path.z[0] - cup.z) * M < K.FEET_M;
+        var free = G3.bag && G3.bag.address && G3.bag.address.lefty ? -1 : 1;
+        var turn = tr.to ? tr.yawEnd - o.yaw : 0, side = short || Math.abs(turn) < 0.3 ? free : turn > 0 ? 1 : -1, seat = null, n, a, t, x, z, y;
+        clearSlack = RE.tune(hole).CLEAR;
+        for (n = 0; n < 4 && !seat; n++) {
+            a = line + (n % 2 ? -side : side) * K.ANGLE * (n > 1 ? 1.7 : 1);
+            x = cup.x - Math.sin(a) * K.DIST_M / M; z = cup.z - Math.cos(a) * K.DIST_M / M;
+            t = P.surfaceTop(hole, x, z);
+            y = Math.max(t ? t.y : cup.y, cup.y) + K.UP_M / M;
+            if (clearTo({ x: x, y: y, z: z }, cup.x, cup.y + 0.3 * clearSlack, cup.z, true)) seat = { x: x, y: y, z: z };
+        }
+        if (!seat) return null;
+        var far = Math.hypot(o.ex - seat.x, o.ey - seat.y, o.ez - seat.z) * M > K.CUT_M;
+        return { call: call, seat: seat, back: 99, cut: far, from: Math.max(0.05, call.slow - (far ? 0.1 : K.IN) * rate), u: 0, v: 0, w: 0, yaw: null };
+    }
+    function closePace() {
+        var T = R.dirMove;
+        return T && T.close ? G3.replay.paceAt(T.close.call, R.cam.shotT || 0) : 1;
+    }
+    // The planned view `o`, moved over to the cup by as much as the moment asks.
+    function closeUp(T, hole, ball, t, dt, o) {
+        var K = C.CLOSE_UP, Z = T.close, D = G3.director, cup = hole.cup, s = Z.seat;
+        if (t >= Z.from) Z.u = Z.cut ? 1 : Math.min(1, Z.u + dt / K.IN);
+        if (!Z.call.sunk && t >= Z.call.done) Z.v = Math.min(1, Z.v + dt / K.OUT);
+        var w = Z.w = ease5(Z.u) * (1 - ease5(Z.v));
+        if (w <= 0) return;
+        // Between the cup and the ball once it is there, and more on the ball the further off it is.
+        var dx = ball.x - cup.x, dy = ball.y - cup.y, dz = ball.z - cup.z, m = Math.sqrt(dx * dx + dz * dz) * C.LONG_M;
+        var k = 0.5 + 0.48 * m * m / (m * m + 0.6), B = D.pose(s.x, s.y, s.z, cup.x + dx * k, cup.y + dy * k, cup.z + dz * k);
+        /* It comes in behind the ball rather than waiting by the hole: a ball
+           rolling past a camera that stands there swung the view round after
+           it at 150 degrees a second, and was out of the picture meanwhile. */
+        var reach = Math.min(Math.max(0, m + K.BACK_M - K.DIST_M), K.FAR_M);
+        Z.back = Math.min(Z.back, reach * reach / (reach + 0.25));
+        var f = 1 + Z.back / K.DIST_M, sx = cup.x + (s.x - cup.x) * f, sz = cup.z + (s.z - cup.z) * f, sg = P.surfaceTop(hole, sx, sz);
+        var sy = Math.max(s.y, (sg ? sg.y : s.y) + K.UP_M / C.LONG_M) + Z.back * 0.2 / C.LONG_M;
+        B = D.pose(sx, sy, sz, B.x, B.y, B.z);
+        var A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz), d = D.wrap(B.yaw - A.yaw);
+        // The same way round for the whole of it, whatever the move turns to underneath.
+        Z.yaw = d = Z.yaw === null ? d : Z.yaw + D.wrap(d - Z.yaw);
+        var yaw = A.yaw + d * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        o.fov *= 1 - w;
+        var g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.06) o.ey = g.y + 0.06;
+    }
+    function ease5(u) { return u * u * u * (u * (u * 6 - 15) + 10); }
     // The aim that goes with where the camera has got round to, or null once it is there or let go of.
     function trackYaw() {
         var T = R.dirMove;
@@ -2071,7 +2141,7 @@
         G3.director.sample(T.tr, R.cam.shotT || 0, T.out, T.fix);
         return T.yaw + T.out.yaw - T.yawEnd;
     }
-    function trackCamera(hole, ball) {
+    function trackCamera(hole, ball, dt) {
         var T = R.dirMove, c = R.cam, t = c.shotT || 0, s = T.seen;
         if (T.hole !== hole || !G3.director) { R.dirMove = null; return false; }
         /* A hand on the camera has it back at once, from where it is: a drag,
@@ -2089,6 +2159,7 @@
             if (dx * dx + dy * dy + dz * dz > 4) { R.dirMove = null; return false; }
         }
         var o = G3.director.sample(T.tr, t, T.out, T.fix);
+        if (T.close) closeUp(T, hole, ball, t, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
@@ -2096,7 +2167,7 @@
         R.camera.updateMatrixWorld();
         c.flyFov = o.fov; c.roll = 0;
         R.lookSpring = null; R.turnQ = null; R.turning = false; R.turnW = 0;
-        if (T.rest && o.done) R.dirMove = null;
+        if (T.rest && o.done && !(T.close && T.close.w > 0)) R.dirMove = null;
         return true;
     }
 
