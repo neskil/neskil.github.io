@@ -12535,7 +12535,7 @@
             // `blocks`: no bushes at the trunks, which are most of what scenery costs.
             scenery: TG && TG.scenery ? Object.assign({}, TG.scenery, { x0: x0, z0: z0, w: x1 - x0, d: z1 - z0,
                 rails: [], fields: [], ponds: [], blocks: [], trees: trees,
-                tees: holes.map(function (h) { return { x: h.tee.x, z: h.tee.z, r: 0.9 }; }), sedge: (TG.scenery.sedge || []).concat(reedBelts(TG.streams, 1.35)) }) : null
+                tees: holes.map(function (h) { return { x: h.tee.x, z: h.tee.z, r: 0.9 }; }), belts: true, sedge: (TG.scenery.sedge || []).concat(reedBelts(TG.streams, 1.35)) }) : null
         };
         return tyresoMemo;
     }

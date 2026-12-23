@@ -788,6 +788,19 @@ tree over green turf passing as a pine wants a lower "dark"; missed pines in a
 bluish photo want a lower "blue". **Run it after every full bake**, which writes the
 trees anew. Birch against other broadleaves is still a share.
 
+### Ditches, and long grass off the same flight
+
+- **Give every club `ditch: 0.5`.** OSM's streams on golf courses are nearly all
+  dug, two to six metres wide, and without it the game draws none under 13 m from
+  lip to lip. Loftahammar has 0.6, for a bunker beside one.
+- `trace-kit/april-hay.py` finds the grass left standing, which is straw in April
+  while what is mown is green (Omberg), or holds rings read by eye (Linköping,
+  Vårdsberg). Crop fields and first cut are straw as well: look at its picture.
+- `sedge` in a `-land.json` is reeds with no paint under them; `reed` paints the
+  ground, which is a lime strip along a pond.
+- Bake clubs that share a laser sheet (the Landeryds and Vesterby, both Vidbynäs)
+  one after the other: two downloads of the same tile break each other.
+
 ### Lining OSM up with the photo (`photo` in a recipe)
 
 First done on Landeryd Masters, and the cheap way from 1 to 2 for any club OSM
@@ -1079,8 +1092,8 @@ var platta". Of the 3, 5 and 7 m putts with a real rise or fall over 6 cm, 61 to
 - The scan has the real bunkers in it. The bake fills them level with their
   lips, since the game digs its own.
 - Beside water the bank starts inside the green, or the last metre is a step.
-- A green the model has a hole in (Falsterbo 5 and 10, Vidbynäs South 8) keeps the
-  old dome, with the mean fall from `tools/bake-falls.py` laid across it
+- A green the model has no heights for would keep the old dome (none does since
+  v1.511: three lay across the seam of two height sheets, now read as one), with the mean fall from `tools/bake-falls.py` laid across it
   (`raw.falls`, `greenFall`).
 
 `auto-course.mjs` runs the bake for a new club, which also needs a line in
@@ -1606,6 +1619,8 @@ Laser 20c021 (2020-02-17), photo 2025-05-31.
   17th green under three black houses.
 - Picks: where exactly the stairs stand, the cars, the oak's kind, the crops,
   and which trees fill the wood. Tee signs are the photo's, with 57 for its 61.
+- The two stone trenches between 11 and 14 are `traces/ada.json`: OSM has them as
+  ponds joined by streams.
 - No stones on the pond edges: on these steep banks they stood out as shards,
   and the photos show grass and reed.
 - Not in: the houses' gardens along 3 and 4, the wildlife fence right of 3 and
