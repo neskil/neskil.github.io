@@ -5463,6 +5463,11 @@ Map half is as wide as the two buttons over it, so the figures end where Camera
 does, and Stats, Reset aim and the lie each hang in a column of their own. From
 1160 px, and on a phone on its side, it is all one row. An iPad gets 54 px pills
 and 19 px words. Change a size in the variables, never on one pill.
+The hole's figures are four cells that share the spare room evenly, each reading
+centred in its own, with the arrow tight against the distance; the club's head
+fills its pill's height (the owner, 2026-12-23: "use of space and
+padding/margin"). Check a change with "Sand Wedge", 18/18, 12 strokes and two
+players, from 320 px up.
 
 The sprite was gone through at 17 px on 2026-12-22 (the owner: "some are bad").
 The rules it is drawn to: a 24 grid, one 1.8 stroke, solid dots no smaller than
