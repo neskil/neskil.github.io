@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.508.0';
+G3.VERSION = '1.508.1';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1327,6 +1327,27 @@ G3.CONFIG = {
            the seat from PULL of the seat's distance further back and LIFT
            of it higher. */
         WIPE: { TIME: 0.95, QUICK: 0.55, SLANT: 0.22, DRIFT: 0.18, GROW: 0.06, PULL: 0.45, LIFT: 0.12 },
+        /* A real course, filmed from a drone (flyover.js → film). Units of
+           5.5 m, and seconds. It sets off BACK behind the tee at LOW over the
+           ground, climbs over CLIMB of the run to HIGH of the hole's length,
+           and comes down over the last FALL of it, STOP short of the cup and
+           ROUND to the side of the line, over the last ROUND_FROM. It looks
+           AHEAD along the line, and at the flag from there in. Its pace opens
+           at OUT of the full one, reaches it by AWAY, and falls over the last
+           SLOW to IN of it. It keeps OVER the top of any tree within WIDE, and
+           climbs as much as PEEK to see over the ones in front. SMOOTH is the
+           seconds it is averaged over, longer where a bend would turn the
+           picture faster than TURN degrees a second; SHARE the part of the
+           run before the cut. */
+        FILM: {
+            BASE_SECONDS: 5, PER_UNIT: 0.05, MIN_SECONDS: 5.8, MAX_SECONDS: 10,
+            STEP: 0.1, SMOOTH: 0.4, TURN: 30, SHARE: 0.9, BEND: 0.6,
+            BACK: 5, STOP: 3.6, ROUND: 2.8, ROUND_FROM: 16, AHEAD: 14, LOOK_UP: 0.3,
+            LOW: 2.1, HIGH: 0.075, HIGH_MIN: 3.2, HIGH_MAX: 4.8, CLIMB: 0.35, FALL: 0.4,
+            OUT: 0.35, AWAY: 0.3, IN: 0.12, SLOW: 0.42,
+            WIDE: 0.8, OVER: 0.7, PEEK: 3, SEE: 0.3, HOUSE: 2.2,
+            SPAN: 60        // the sun's shadow map while it films (render.js → followSun)
+        },
         /* The tour's sweep (flyover.js → knobs): laid over the numbers above
            for a hole played in a Portals world, where the world is the thing
            to show off. Slower, further out, higher and wider of the line.

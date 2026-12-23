@@ -7344,6 +7344,45 @@
                      Math.round(performance.now() - t0) + 'ms');
             })();
 
+            /* ── a real course is filmed (flyover.js → film) ── */
+
+            // Every real hole: off the tee and down to the flag, over the
+            // trees and not through one, and never turning fast.
+            (function () {
+                var n = 0, bad = [], turn = 0, turnAt = '';
+                ALL.forEach(function (entry) {
+                    var h = entry.hole;
+                    if (!G3.realHole(h)) return;
+                    n++;
+                    var b = teeBall(h), s = seatBehind(h, b), p = G3.flyover.plan(h, b, s);
+                    var id = entry.course.id + '/' + h.name, was = null, t, q, yaw, d;
+                    var L = Math.hypot(h.cup.x - b.x, h.cup.z - b.z);
+                    if (!p.film) { bad.push(id + ' is not filmed'); return; }
+                    var from = poseAt(p, 0), to = poseAt(p, p.cut), end = poseAt(p, p.dur);
+                    if (Math.hypot(from.px - b.x, from.pz - b.z) > 7) bad.push(id + ' does not set off from the tee');
+                    if (Math.hypot(to.px - h.cup.x, to.pz - h.cup.z) > Math.min(7, L * 0.5)) bad.push(id + ' does not reach the flag');
+                    if (Math.hypot(to.tx - h.cup.x, to.tz - h.cup.z) > 0.5) bad.push(id + ' does not look at the flag');
+                    if (Math.hypot(end.px - s.px, end.py - s.py, end.pz - s.pz) > 1e-6) bad.push(id + ' does not end at the seat');
+                    var trees = h.walls.filter(P.isTrunk);
+                    for (t = 0; t <= p.cut; t += 0.1) {
+                        q = G3.flyover.at(p, t);
+                        yaw = Math.atan2(q.tx - q.px, q.tz - q.pz);
+                        if (was !== null) {
+                            d = Math.abs(Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was))) / 0.1 * 180 / Math.PI;
+                            if (d > turn) { turn = d; turnAt = id; }
+                        }
+                        was = yaw;
+                        if (trees.some(function (w) {
+                            var f = P.foliage(w);
+                            return Math.hypot(w.x + w.w / 2 - q.px, w.z + w.d / 2 - q.pz) < f.radius && q.py < (w.base || 0) + f.top;
+                        })) { bad.push(id + ' flies through a tree'); break; }
+                    }
+                });
+                assert('every real hole is filmed from its tee to its flag, over the trees', n > 100 && !bad.length,
+                    n + ' holes; ' + bad.slice(0, 5).join('; '));
+                assert('and the picture never turns faster than 35 degrees a second', turn < 35, turnAt + ' at ' + turn.toFixed(0));
+            })();
+
             /* ── the shape of it ── */
 
             // Bowed towards the course, not away from it: a dolly straight down

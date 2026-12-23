@@ -276,11 +276,14 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
    sandfx draw at `GROUND_FX.REAL` (0.1) about the point on a real hole, the
    tracer fades in at `TRACER.REAL_NEAR`. Still at the old scale: the
    celebration (`celebrate.js`), left at 1.5 for now.
-2. **The flyover draws shadows wrong** on a real course (the intro orbit,
-   flyover.js / render.js shadow camera fit).
-3. **The camera that lines up over the tee shot is bad** — the address
+2. ~~**The flyover draws shadows wrong** on a real course (the intro orbit,
+   flyover.js / render.js shadow camera fit).~~ — v1.508.1, with a new flyover
+   for real courses (README → "A real course is filmed instead").
+3. ~~**The camera that lines up over the tee shot is bad** — the address
    framing / aim-line camera on the tee (owner: "the camera to align over
-   the tee shot was bad").
+   the tee shot was bad").~~ — fixed by the later camera work; the owner
+   thought so on 2026-12-23, and the tee view on Sveg 1 and Landeryd 5
+   frames the ball and the fairway.
 4. ~~**Bunkers: grass grows over them and they have no proper depth yet.**~~
    — v1.423.0: 13 of Sveg's 18 dug (was 4), no grass or ground slab drawn
    over sand, sand drawn flush (REAL-COURSES.md → "The rules that bit").
