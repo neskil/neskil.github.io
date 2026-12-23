@@ -1197,6 +1197,23 @@
         // A real course's green is one closed mat, whatever the distance.
         '#ifdef CLOSE_CUT',
         '  diffuseColor.a = 1.0;',
+        // The nap alone is finer than a phone's pixel from a putter's height,
+        // and averaged out to flat paint (the owner, 2026-12-23: "the green
+        // has no texture now?"). The same sheet again, turned and 1.8 and 6
+        // times the size: a 2 cm grain for the ball's surroundings and a soft
+        // mottle for the far half of the green. Their mipmaps fade them, so
+        // neither can shimmer.
+        '  float napA = dot(texture2D(map, mat2(0.80, 0.60, -0.60, 0.80) * vTurf.xz * 3.7).rgb, CUT_LUMA) - 1.0;',
+        '  float napB = dot(texture2D(map, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 1.15).rgb, CUT_LUMA) - 1.0;',
+        '  diffuseColor.rgb *= 1.0 + napA * 1.5 + napB * 0.75;',
+        // Drifts of drier and lusher turf, one to three metres across.
+        '  float sward = turfNoise(vTurf.xz * 2.1 + 7.7) * 0.6 + turfNoise(vTurf.xz * 6.3 + 1.9) * 0.4;',
+        '  diffuseColor.rgb *= mix(vec3(0.955, 0.975, 0.95), vec3(1.045, 1.025, 1.02), smoothstep(0.25, 0.75, sward));',
+        '#ifndef TEE_GRASS',
+        // The green mower's passes, half a metre wide, barely there.
+        '  float pass = sin(dot(vTurf.xz, vec2(0.819, 0.574)) * 31.4);',
+        '  diffuseColor.rgb *= 1.0 + 0.036 * smoothstep(-0.5, 0.5, pass) * (1.0 - smoothstep(0.02, 0.06, px)) - 0.018;',
+        '#endif',
         '#endif',
         '#ifdef REAL_FLOOR',
         '  if (shellF < 0.05) diffuseColor.a = 1.0;',
