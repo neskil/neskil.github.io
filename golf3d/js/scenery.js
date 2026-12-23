@@ -374,7 +374,7 @@
         hayTex.userData = { keep: true };
         return hayTex;
     }
-    function longGrass(group, rings, hole, lineDist, y, meadow, kind) {
+    function longGrass(group, rings, hole, lineDist, y, meadow, kind, lush) {
         var K = kind || HAY, spots = [], i, k;
         rings.forEach(function (f) {
             var b = [Infinity, Infinity, -Infinity, -Infinity], q = [{ p: f, box: b }];
@@ -391,13 +391,17 @@
         function rough(x, z) { var t = P.surfaceTop(hole, x, z); return !t || t.pad.kind === 'rough'; }
         var pos = [], uv = [], col = [], nor = [], idx = [], n = 0;
         spots.forEach(function (s) {
-            var x = s[1], z = s[2], g = y(x, z);
+            var x = s[1], z = s[2], g = y(x, z), w = P.waterAt(hole, x, z);
+            // `lush` reeds wade: out from the bank, and thinner the deeper it is.
+            if (lush && w && g !== null && w.y - g < 0.1 + 0.12 * hash(z, x + 3)) g = w.y;
+            else if (w) return;
             // Never on mown ground, whatever the trace says: from the air a
             // green in April is as pale as straw (Falsterbo 12).
-            if (g === null || P.waterAt(hole, x, z) || !rough(x, z) || !rough(x + 0.4, z + 0.4) || !rough(x - 0.4, z - 0.4)) return;
+            if (g === null || !rough(x, z) || !rough(x + 0.4, z + 0.4) || !rough(x - 0.4, z - 0.4)) return;
             var a = hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
             // The card is straw; a meadow's is turned green, unevenly.
-            var gr = meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
+            var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
+            if (lush) v *= 0.86;
             for (k = 0; k < 2; k++, a += 1.57) {
                 var dx = Math.sin(a) * K.w * big / 2, dz = Math.cos(a) * K.w * big / 2, h = K.h * big;
                 pos.push(x - dx, g - 0.01, z - dz, x + dx, g - 0.01, z + dz, x + dx, g + h, z + dz, x - dx, g + h, z - dz);
@@ -1186,6 +1190,8 @@
         });
         if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y, sc.meadow);
         if (sc.reed) longGrass(group, sc.reed, hole, lineDist, y, true, REEDS);
+        // Green reeds along a creek (Tyresö): cards only, the ground under them stays grass.
+        if (sc.sedge) longGrass(group, sc.sedge, hole, lineDist, y, true, REEDS, true);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
         // The lake, one level sheet out to where the air takes it.
         if (sc.lake && G3.render.waterMaterial) {

@@ -1402,9 +1402,9 @@
         // than the collision box needs to be: the wall stops the ball, the
         // canopy stops the player thinking the hole is open there.
         var conChance = R.surf && R.surf.conifer !== undefined ? R.surf.conifer : 0.5;
-        var isCon = !wall.fir && !wall.birch && !wall.pine && !wall.oak && a < conChance;
+        var isCon = wall.spruce || !wall.fir && !wall.birch && !wall.pine && !wall.oak && a < conChance;
         var isBroad = !wall.fir && !wall.pine && !isCon;
-        var h = wall.h * (wall.pine ? (0.95 + a * 0.25) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
+        var h = wall.h * (wall.pine || wall.spruce ? (0.95 + a * 0.25) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
 
@@ -1453,8 +1453,10 @@
             DW.stand(group, birchTrunkShape(bVar, lo), R.surf.birchBarkVC,
                 B.cx, B.base, B.cz, 0, b * 6.283, 0, bScale, h, bScale);
         } else {
-            DW.stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, h, 7),
-                R.surf.walls.tree, B.cx, B.base + h / 2, B.cz);
+            // A spruce's is lost among its boughs, and its top is all needles.
+            var stem = wall.spruce ? h * 0.5 : h;
+            DW.stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, stem, 7),
+                R.surf.walls.tree, B.cx, B.base + stem / 2, B.cz);
         }
 
         var top = B.base + h;
@@ -1513,6 +1515,12 @@
             mesh.scale.set(crown * 2.9, crown * 2.8, crown * 2.9);
             mesh.position.set(0, lift - crown * 1.4, 0);
             mesh.rotation.y = a * 6.283;
+            if (wall.spruce) {
+                // Green down to the grass, and slimmer the taller it is.
+                var skirt = Math.min(h * (0.5 + b * 0.12), 1.7);
+                mesh.scale.set(skirt, h * 1.04, skirt);
+                mesh.position.y = B.base - crownAt.position.y + (wall.seat || 0) * 0.5 + h * 0.06;
+            }
         } else {
             /* A broadleaf. A third of them in the theme's warm green (the
                round trees' colour before the cards), so a stand still reads

@@ -1151,7 +1151,21 @@ more detail: YouTube Zgg4IriWOwo is drone footage of this course, and
 PrhGBT6wJ3o and sIF5i2QLWto are rounds on it (look, never copy). The pond by 18 is one
 L round the green, as the drone shows it: `pondLines` in the trace, its
 middle line with a radius at each point, beside `roundTrees`, the six round-crowned trees by 11 and 18 (`--shapes`
-writes both). The club's own
+writes both). 
+What stands round it is `land` in the trace ([E, N], off OpenStreetMap and the
+2019 and 2023 aerials) and goes out as `scenery` for `js/scenery.js`: paths,
+car park, houses, cars, the pump hut and the fountain. OSM also has the flats
+now being built between the path and the road; they are left out, as the owner's
+photos are from before. The reeds are `sedge`, green cards on both banks of the
+creek and a little way out in it (`reedBelts`), with no paint under them.
+
+Kinds of trees: in the aerial of 2021-04-08 birches are bare and only conifers
+green, so `trace-kit/tree-kinds.py` tells them apart (run it after a full bake).
+The dense forest the owner remembers "in some areas" is two spruce plantations,
+9 m tall and 2.5 m apart: `spruce` in `land`, drawn as rows of `spruce` trees
+with boughs to the ground on the side play is on. Other edges stay open.
+
+The club's own
 map shows hole 1 shortened by the building work; the game keeps the full hole.
 
 There are 23 sand inlays. Neighbouring tees and

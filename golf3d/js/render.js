@@ -3500,7 +3500,7 @@
                 // Reeds where the bank is reedy: a clump at the waterline.
                 var reedy = DW.surNoise(px * 0.13 + side * 3, pz * 0.13 - side * 11);
                 var h1 = DW.treeHash(px * 1.7 + side, pz * 2.3);
-                if (reedy > 0.5 && h1 < 0.8) {
+                if (reedy > 0.5 && h1 < 0.8 && !(hole.scenery && hole.scenery.sedge)) {
                     var nb = (5 + Math.floor(h1 * 7)) * (slim ? 2 : 1), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
                     for (var q = 0; q < nb; q++) {
                         var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * DW.treeHash(q + rcx, rcz - q);

@@ -1030,6 +1030,8 @@
     G3.THEMES.tyreso = from('nordic', {
         sky: [0x6a9fd2, 0xdfe9ee], fog: 0xdfe9ee,
         grass: ['#6c9a48', '#62903f'], rough: '#446b3c', meadow: true,
+        // Coarse and pinkish, off the owner's photo of a bunker.
+        sand: '#ca998a', rakedSand: true,
         leaf: [0x35592f, 0x4a7038, 0x5f8442],
         floor: '#506a3a', side: '#7a6a48',
         water: 0x26424a,

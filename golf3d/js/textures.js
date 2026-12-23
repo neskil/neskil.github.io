@@ -340,7 +340,7 @@
        bunker sand while keeping ~16% headroom below white so concave bowl
        shading, lip contact shadow, and sunlight across the dish still read
        clearly. Soft wrapped tonal patches break up tiling on big bunkers. */
-    function sandTexture() {
+    function sandTexture(raked) {
         return canvasTex(256, function (g, s) {
             var n, i, x, y, dx, dy, r, px, py, grd;
             g.fillStyle = '#c4c0b7';
@@ -382,6 +382,21 @@
                 g.translate(0, 2.2);
                 g.stroke();
                 g.setTransform(1, 0, 0, 1, 0, 0);
+            }
+            // Coarse sand gone over by hand (Tyresö, `rakedSand` in a theme):
+            // sweeps of a rake's teeth lying across each other.
+            for (n = 0; raked && n < 9; n++) {
+                px = Math.random() * s; py = Math.random() * s;
+                var turn = Math.random() * 6.283, bow = 60 + Math.random() * 90, sweep = 0.35 + Math.random() * 0.4;
+                for (dx = -s; dx <= s; dx += s) for (dy = -s; dy <= s; dy += s) for (i = 0; i < 9; i++) {
+                    for (var lit = 0; lit < 2; lit++) {
+                        g.beginPath();
+                        g.arc(px + dx - Math.cos(turn) * bow + lit * 2, py + dy - Math.sin(turn) * bow + lit * 2, bow + i * 6.5, turn - sweep, turn + sweep);
+                        g.strokeStyle = lit ? 'rgba(255,250,242,0.2)' : 'rgba(96,82,70,0.22)';
+                        g.lineWidth = 2.4;
+                        g.stroke();
+                    }
+                }
             }
             // Fine quartz mineral grain written directly to ImageData (orders of
             // magnitude faster than thousands of fillRect calls on theme switches).
@@ -912,7 +927,7 @@
             green: entry.green,
             fairway: entry.fairway,
             greenBump: base.greenBump,
-            sand: base.sand,
+            sand: theme && theme.rakedSand ? base.sandRaked || (base.sandRaked = dress(sandTexture(true))) : base.sand,
             sandBump: base.sandBump,
             wood: base.wood,
             ice: base.ice,

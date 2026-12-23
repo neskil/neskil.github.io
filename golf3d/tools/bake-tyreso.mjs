@@ -162,13 +162,53 @@ const POND_LOBES = TRACE.pondLines.map(line => line.slice(1).flatMap((b, i) => {
     });
 }));
 const ROUND_TREES = TRACE.roundTrees.map(([N, E]) => toGame(N, E).map(r2));
+/* What stands round the course (js/scenery.js): paths, car park, houses, cars
+   off OpenStreetMap and the 2019 and 2023 aerials, [E, N] in `land`; and the
+   reeds, a belt on both banks of the creek, some 4 m wide in the 2019 photo. */
+const flat2 = ps => ps.flatMap(([E, N]) => toGame(N, E).map(r2));
+const yawOf = bearing => r2(Math.atan2(-Math.cos(bearing * Math.PI / 180), -Math.sin(bearing * Math.PI / 180)));
+const LAND = TRACE.land, SCENERY = {
+    paths: LAND.paths.map(([w, kind, ps]) => [r2(w / LONG_M), kind, flat2(ps)]),
+    houses: LAND.houses.map(([E, N, l, w, b, home, look]) => [...toGame(N, E).map(r2), r2(l / LONG_M), r2(w / LONG_M), yawOf(b), home].concat(look || [])),
+    props: LAND.cars.map(([E, N, b]) => ['car', ...toGame(N, E).map(r2), yawOf(b)])
+        .concat(LAND.props.map(([k, E, N, b, len]) => [k, ...toGame(N, E).map(r2), yawOf(b)].concat(len || []))),
+    sedge: LAND.reed.map(flat2),       // round the first tee's pond; the creek's is laid along it (courses.js)
+    fountains: LAND.fountains.map(([E, N]) => toGame(N, E).map(r2))
+};
+/* The two spruce plantations by the holes, about 9 m tall and 2.5 m apart in
+   the 2021 and 2025 aerials: `ring`, and the sides of it (`face`) play is on.
+   Three rows deep they stand as close as the real ones, a wall with boughs to
+   the ground; behind that a few, for the view from above. [x, z, height]. */
+const SPRUCES = LAND.spruce.flatMap(({ ring, face }) => {
+    const p = ring.map(([E, N]) => [E, N]), out = [], step = 3;
+    const inside = (e, n) => p.reduce((on, a, i) => {
+        const b = p[(i + 1) % p.length];
+        return (a[1] > n) !== (b[1] > n) && e < a[0] + (n - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) ? !on : on;
+    }, false);
+    const toFace = (e, n) => Math.min(...face.map(i => {
+        const a = p[i], b = p[(i + 1) % p.length], dx = b[0] - a[0], dy = b[1] - a[1];
+        const k = Math.max(0, Math.min(1, ((e - a[0]) * dx + (n - a[1]) * dy) / (dx * dx + dy * dy)));
+        return Math.hypot(a[0] + dx * k - e, a[1] + dy * k - n);
+    }));
+    const noise = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+    const e1 = Math.max(...p.map(q => q[0])), n1 = Math.max(...p.map(q => q[1])), e0 = Math.min(...p.map(q => q[0])), n0 = Math.min(...p.map(q => q[1]));
+    for (let i = 0; e1 - i * step > e0; i++) for (let j = 0; n1 - j * step > n0; j++) {
+        const h = noise(i, j), e = e1 - (i + 0.35 + 0.3 * h) * step, n = n1 - (j + (i % 2) / 2 + 0.3 * noise(j, i)) * step;
+        if (!inside(e, n)) continue;
+        const d = toFace(e, n);
+        if (d > 6.5 && h > (d < 30 ? 0.2 : 0.07)) continue;
+        out.push([...toGame(n, e).map(r2), r2((8 + 2.6 * noise(i * 3, j)) / LONG_M)]);
+    }
+    return out;
+});
+const SPRUCE_RINGS = LAND.spruce.map(s => flat2(s.ring));
 // --shapes: only these and the ponds, into the ground file as it stands (no laser needed).
 if (args.includes('--shapes')) {
     const file = join(root, 'golf3d', 'js', 'tyreso-ground.js');
     const text = readFileSync(file, 'utf8');
     writeFileSync(file, text.replace(/var raw = (.*);\n/, (_, json) =>
         `var raw = ${JSON.stringify({ ...JSON.parse(json), bunkers: GAME_BUNKERS, shapes: SHAPES,
-            ponds: GAME_PONDS, pondLobes: POND_LOBES, rounds: ROUND_TREES })};\n`));
+            ponds: GAME_PONDS, pondLobes: POND_LOBES, rounds: ROUND_TREES, scenery: SCENERY, spruces: SPRUCES, spruceRings: SPRUCE_RINGS })};\n`));
     console.log(`${SHAPES.greens.length} greens and ${SHAPES.bunkers.length} bunkers with their outline`);
     process.exit(0);
 }
@@ -693,6 +733,9 @@ if (!DRY) {
         ponds: GAME_PONDS,
         pondLobes: POND_LOBES,
         rounds: ROUND_TREES,
+        scenery: SCENERY,
+        spruces: SPRUCES,
+        spruceRings: SPRUCE_RINGS,
         bridges: GAME_BRIDGES,
         pylons: GAME_PYLONS,
         fence: FENCE,

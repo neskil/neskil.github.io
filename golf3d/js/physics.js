@@ -2920,9 +2920,9 @@
         var x = w.x + w.w / 2, z = w.z + w.d / 2;
         var a = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
         a -= Math.floor(a);
-        var h = w.h * (w.pine ? 0.95 + a * 0.25 : (1.05 + a * 0.5) * 0.78);
-        var foot = h * (w.pine ? 0.52 - a * 0.06 : w.birch ? 0.66 : 0.7);
-        var half = h * (w.pine ? 0.24 + a * 0.045 : 0.31);
+        var h = w.h * (w.pine || w.spruce ? 0.95 + a * 0.25 : (1.05 + a * 0.5) * 0.78);
+        var foot = h * (w.pine ? 0.52 - a * 0.06 : w.spruce ? 0.06 : w.birch ? 0.66 : 0.7);
+        var half = h * (w.pine ? 0.24 + a * 0.045 : w.spruce ? 0.42 : 0.31);
         var radius = Math.min(1, Math.max(0.36, h * (w.pine ? 0.24 : 0.28)));
         var shape = { radius: radius, mid: foot + half, half: half,
             top: foot + 2 * half, stem: h * 0.86, seed: a };
