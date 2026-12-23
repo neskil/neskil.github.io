@@ -12732,6 +12732,16 @@
         H.forEach(function (h, i) {
             if (stoneTees.indexOf(h.n) >= 0) return;
             var ap = teeCut(inlay(ground, h.tee[0], h.tee[1], 1, fwy), teeBoxes[i][0] + TEE_APRON, teeBoxes[i][1] + TEE_APRON, teeBoxes[i][2]);
+            // It stops at the top of a bank too steep to mow (Umeå 7, by its ditch).
+            cutTo(ap, teeCut(inlay(ground, h.tee[0], h.tee[1], 1, fwy), teeBoxes[i][0], teeBoxes[i][1], teeBoxes[i][2]).wave.shape.map(function (r, k, tee) {
+                var most = ap.wave.shape[k], a = k / tee.length * Math.PI * 2, d, x, z, p;
+                for (d = r; d <= most + 0.15; d += 0.05) {
+                    x = h.tee[0] + Math.cos(a) * d; z = h.tee[1] + Math.sin(a) * d;
+                    p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
+                    if (!p || G3.physics.slopeAt(p, x, z) > C.REAL_HOLD.fairway * 0.7) return Math.max(r, d - 0.2);
+                }
+                return most;
+            }));
             ap.res = DG ? DG.d : 0.78;
             ap.fairwayPaint = true;
             fwyInlays.push(ap);
