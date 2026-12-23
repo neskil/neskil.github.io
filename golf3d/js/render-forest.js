@@ -342,12 +342,12 @@
                     'fCol = mix(fCol, fNeed * vec3(1.35, 1.62, 1.25), kS * 0.85);',
                     'float fray = vFloor.x + (nL - 0.45) * 0.55 + (fBerry.g - 0.3) * 0.22;',
                     'float ball = length(vOff.xy);',
-                    'if (fray < ' + EDGE.toFixed(2) + ' || vFar + (nL + fBerry.g - 0.75) * 0.7 * step(0.001, vFar) > 0.97 || ball < 0.025 + nL * 0.05 + fBerry.g * 0.05) discard;',
+                    'if (fray < ' + EDGE.toFixed(2) + ' || vFar + (nL + fBerry.g - 0.75) * 0.7 * step(0.001, vFar) > 0.97 || ball < 0.006 + nL * 0.012 + fBerry.g * 0.036) discard;',
                     // Open along the eye's line to the ball, or the near rim of its clearing hides it.
                     'if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
                     '  vec2 sab = turfSight.xz - turfNest.xz;',
                     '  float st = clamp(dot(vLie.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
-                    '  if (length(vLie.xz - turfNest.xz - sab * st) < turfSight.w * (0.8 + nL * 0.4) && vLie.y > mix(turfNest.y, turfSight.y, st)) discard;',
+                    '  if (length(vLie.xz - turfNest.xz - sab * st) < turfSight.w * (0.42 + nL * 0.25 + fBerry.g * 0.7) && vLie.y > mix(turfNest.y, turfSight.y, st)) discard;',
                     '}',
                     'diffuseColor.rgb *= fCol;'].join('\n'));
         };
