@@ -283,7 +283,10 @@ const CUP_OFF = NEW_HOLES.map((g, i) => {
     g.green = boxOf(c, r);
     // The pin stands a little under halfway out, on the side it always stood.
     const [ux, uz] = PIN_SIDE[i], a = (Math.atan2(uz, ux) / (Math.PI * 2) + 1) % 1, d = r[Math.round(a * 48) % 48] / 100 * 0.42;
-    return [round2(Math.cos(a * Math.PI * 2) * d), round2(Math.sin(a * Math.PI * 2) * d)];
+    // The flat patch the cup is cut out of is a square 0.8 out from the pin, and
+    // has to fit on the green (tests.html); 6's green is narrower than it looks.
+    const fit = (v, half) => round2(Math.sign(v) * Math.min(Math.abs(v), half - 0.86));
+    return [fit(Math.cos(a * Math.PI * 2) * d, g.green[2]), fit(Math.sin(a * Math.PI * 2) * d, g.green[3])];
 });
 const bunkerList = TRACE.bunkers.map(([n, ring]) => {
     const c = middle(ring), r = radii(ring, c, 72);
