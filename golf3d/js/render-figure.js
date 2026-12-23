@@ -354,12 +354,13 @@
         var on = !!(hole && hole.estate && !R.bay && !R.live && !R.fold.on && R.sun && S.y > 0.02 && world && world.ball && DW.footGround(hole));
         var man = on && root, ball = on && R.ball && R.ball.visible && !world.sunk;
         if (root && !man) mute(root, false);
-        if (!on) { F.man.visible = F.ball.visible = F.pin.visible = false; if (R.pin) mute(R.pin, false); stepFeet(false, hole, 0); DW.stepRoots(false); return; }
+        if (!on) { F.man.visible = F.ball.visible = F.pin.visible = false; if (R.pin) mute(R.pin, false); stepFeet(false, hole, 0); DW.stepRoots(false); DW.stepForest(false); return; }
         var ground = turf(hole), slope = Math.hypot(S.x, S.z) / S.y;
         // As much as the sun has of the light: under a cloud there is little to take.
         var dark = DARK * Math.min(1, (R.sun.userData.base || R.sun.intensity) / 0.9);
         stepFeet(true, hole, dark);
         DW.stepRoots(true, hole, dt, ball ? R.ball.position : null, man ? root.position : null);
+        DW.stepForest(true, hole, dt, ball ? R.ball.position : null, man ? root.position : null);
         if (man) {
             var p = root.position;
             // Lying down to read a putt they reach further back, which may be towards the sun.

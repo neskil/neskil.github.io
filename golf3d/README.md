@@ -9897,8 +9897,19 @@ compiling on the frame something happened. Five changes:
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six
   shapes from `stoneShape`, with cheeks planed off, its own normals and a dark
   foot, under one granite texture. The underside is left out, which pays for
-  the finer shape near play. `S.stoneGeos()` hands the same shapes to
-  `life.js`. Heather on Sveg is two dozen thin sprigs (`heatherGeo`).
+  the finer shape near play. `S.boulders` lays a
+  list of them for the forest floor.
+- **A pine wood has a floor** (the owner, with six photos of Sveg: between the
+  trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
+  `gridOf` works out one grid from the scanned trees: forest where they stand
+  close, short of everything mown, paved, wet or built, and what grows there
+  (berry shrub, heather, lichen, else needles; straw along the edge). The turf
+  shader paints that grid all the way out, a carpet mesh rises off it round
+  the camera and sprigs stand in it nearer still, each with its own reach by
+  quality tier. The carpet is drawn before the grass and hides it, which about
+  pays for it: 5% fewer triangles deep in the wood on Sveg 4, 3% more on
+  Sveg 2. It sinks and parts round the ball (`uClear`). `MeshLambertMaterial`
+  gets no `cameraPosition` from three: measure from the view matrix instead.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

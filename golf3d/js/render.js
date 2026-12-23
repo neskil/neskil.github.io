@@ -5839,6 +5839,7 @@
         var theme = G3.themeFor(themeName);
         DW.syncCanopy(theme, hole);
         DW.syncFairwayEdge(hole);
+        DW.syncForest(theme, hole);
         DW.setGrass(hole);
         if (drawnLong(hole)) wetBanks(hole);
         var W = G3.weather;
