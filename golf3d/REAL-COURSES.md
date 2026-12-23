@@ -73,7 +73,7 @@ views at the same zoom. Record heights separately from plan distances.
   `tallhed` dressing (`life.js`) scatters bilberry scrub, pale reindeer lichen,
   purple heather, mossy granite boulders and cut stumps on the rough under pines.
   `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
-  (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with a short net protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
+  (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with two short nets protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
   yellow-and-black checkered pin flag.
 - Farmland or a road behind: end the fence there (out of bounds), and dress it
   with a `hedge`.
@@ -120,9 +120,14 @@ views at the same zoom. Record heights separately from plan distances.
   every overlapping surface. The slope dots and ball use the same
   gradient. Other imported clubs use this radius for the top of the
   sculpted crown. At five metres the player may need to aim uphill.
-- **Tees**: `bake-sveg.mjs` levels a teeing ground `TEE_FLAT` (1.0, 11 m
-  across), and the tee inlay (0.85) and `teeSpan` (0.55, markers 6 m apart)
-  are sized to it. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
+- **Tees**: a real tee is usually a raised, level bank, and a 2.75 m grid
+  cannot hold one 3 m wide. Look at the 1 m height model round every tee
+  before placing it. `tools/trace-kit/tee-banks.py` cuts a patch of the model
+  round each into `tools/traces/sveg-tees.json`, and `bake-sveg.mjs` lays them
+  over the course grid as fine grids (`fine`, with `plinths` giving each level
+  top). The mown top and `svegSpan` are sized to the plinth. Tee coordinates
+  in `courses.js` are typed by hand, the red deck's `red` too: copy them from
+  the bake, or the deck stands beside its own bank. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
   worn patches: the owner disliked the pale checkerboard it had before, so do
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
@@ -860,9 +865,15 @@ Treat the individual tree species, props, bunkers and stream edges as estimates.
 - The stock Bogey drive on 1 at 0.06 radians right carries about 159 m
   and finishes around 193 m on the regular ground. Compare a recorded
   finish with total distance. Keep the horizontal scale fixed.
-- The only net stands left of tee 2, about 7.5 m wide on two timber posts.
-  Both mats share a 29 m bank. The red one sits 16 m forward and a surveyed
-  metre higher. The hand-built pairs of pines at 54 and 70 m frame 12–14 m
+- Hole 2's two decks stand in line on one straight raised bank, 16 m apart
+  and 0.25 m different in height by the height model (the owner, 2026-12-23:
+  "a bit higher and aligned on the same ridge"; it had a metre between them and
+  the red one 2.5 m to the right). Two short green nets on steel posts stand
+  left of it, one by each deck, in the club's photos and three aerials. The
+  bears are about half a metre tall. All nine tees are banks 0.5–1.7 m high.
+  Sources: Lantmäteriet's 1 m height model, its aerials from 2016, 2020 and
+  2023, and the pictures in the club's banguide (looked at, never copied).
+  The hand-built pairs of pines at 54 and 70 m frame 12–14 m
   openings. The baker adds estimated neighbours to the thinned scan and
   removes the false mowing on the right meadow. Keep the 41° lens.
   The short bunker sits 87 m out, 3.2 m left of the line. The two rear
@@ -972,8 +983,10 @@ On the green the pin tag shows the stimp where it shows the wind elsewhere.
 and the game then raised the same round crown on each, with the pin on its top,
 so every putt from any side ran straight. `tools/bake-falls.py` reads which way
 each green really falls off the height model (`raw.falls`, per cent), and
-`courses.js → greenFall` lays that slope across it, 1.6 times as steep, with
-the last 1.3 m still level. Mean fall, in per cent:
+`courses.js → greenFall` lays that slope across it (`FALL`), with the last
+1.3 m still level. It was 1.6 times as steep at first; the owner, 2026-12-23,
+wanted putting "slightly easier again", so it is the real fall now, and putts
+break about 40% less. Speed and roll stayed. Mean fall, in per cent:
 
 | Falsterbo | Halmstad | Åda, Landeryd | Loftahammar | Classic | Vesterby | Sönnertorp, Båstad, Vårdsberg | Umeå, Linköping, Åtvidaberg | Omberg | Äppelgården | Vreta |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -983,8 +996,9 @@ the last 1.3 m still level. Mean fall, in per cent:
 `REAL_STIMP`. Sveg and Tyresö keep the slopes of their own bakes.
 
 To measure a change here, play the same putts with errors in the pull and the
-line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; from
-6 m and out, a putt aimed straight at the pin should mostly miss.
+line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; a putt
+aimed straight at the pin should drop about half the time from 6 m on Åda, and
+seldom from 10 m.
 
 ## Wind, lies and the look of a club (v1.436.2)
 
@@ -1061,7 +1075,16 @@ and a 4.125 m grid interval. The baked grid has a level patch of radius
 estimates the interior from the surrounding heights. Remove that
 interpolation when a future bake preserves those samples.
 
-There are 28 sand inlays. Neighbouring tees and
+The greens and bunkers have their real outlines (v1.488.0), read off the same
+photo as `greenRings` and `bunkerRings` in the trace. After changing those,
+`node golf3d/tools/bake-tyreso.mjs --shapes` writes only the shapes and needs
+no laser. Sand is easy to pick out by colour (red above green); where a tree's
+shadow lies over it, draw by hand. An outline must be seen whole from its
+middle point, so a bent bunker's middle is the point inside it that sees the
+most, and the horseshoe on 9 is two rings. The turf mesh is refined round
+every bunker: a mesh coarser than the hollow left pale gaps along the sand.
+
+There are 23 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
 mown radius when viewed from any hole. The stream runs in level reaches

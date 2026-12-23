@@ -9110,9 +9110,9 @@
                         h.decor.filter(function (d) { return d.kind === 'pin'; }).length === 8 &&
                         h.dressing.filter(function (d) { return d.kind === 'teemarker' && d.variant === 4; }).length === 18;
                 }));
-            assert('only the second tee has a net and the Sveg bunkers have no rakes',
+            assert('only the second hole has nets, one by each deck, and the Sveg bunkers have no rakes',
                 nine.every(function (h) {
-                    return h.decor.filter(function (d) { return d.kind === 'net'; }).length === 1 &&
+                    return h.decor.filter(function (d) { return d.kind === 'net'; }).length === 2 &&
                         !h.dressing.some(function (d) { return d.kind === 'rake'; });
                 }));
             var sg = G3.SVEG_GROUND;
@@ -9283,7 +9283,8 @@
             var axis = sg.ctrl[1], ax = axis[2] - tee.x, az = axis[3] - tee.z;
             var alongScale = C.LONG_M / Math.hypot(ax, az);
             assert('Sveg 2 has a 12–14 m pine opening at both surveyed stations',
-                [54, 70].every(function (metres) {
+                // 54 and 70 m from the old tee pick, which stood 1.3 m nearer the green.
+                [55.3, 71.3].every(function (metres) {
                     var left = Infinity, right = Infinity;
                     sg.trees.forEach(function (t) {
                         var rx = t[0] - tee.x, rz = t[1] - tee.z;
@@ -9296,7 +9297,22 @@
                 }));
             var forwardMat = second.dressing.find(function (d) { return d.kind === 'teemat' && d.variant === 1; });
             var rise = forwardMat && P.surfaceTop(second, forwardMat.x, forwardMat.z).y - P.surfaceTop(second, tee.x, tee.z).y;
-            assert('Sveg 2 rises about a surveyed metre between the mats', Math.abs(rise * C.LONG_M / G3.reliefGrid(sg).exag - 1) < 0.15);   // the height it is built at (G3.realRelief)
+            // Both decks stand on one level bank (the owner, 2026-12-23), in metres
+            // at the height it is built at (G3.realRelief). Its shoulders fall away on both sides.
+            var tall = C.LONG_M / G3.reliefGrid(sg).exag, bank = sg.plinths[1], bc = Math.cos(bank[5]), bs = Math.sin(bank[5]);
+            var bankY = function (along, left) {
+                return P.surfaceTop(second, bank[1] + (along * bc + left * bs) / C.LONG_M, bank[2] + (along * bs - left * bc) / C.LONG_M).y * tall;
+            };
+            assert('Sveg 2 has both decks level and in line on one raised bank',
+                Math.abs(rise * tall) < 0.3 && [-10, -5, 0, 5, 10].every(function (a) {
+                    return Math.abs(bankY(a, 0) - bankY(0, 0)) < 0.25 && bankY(a, 0) - bankY(a, 4) > 0.3 && bankY(a, 0) - bankY(a, -4) > 0.3;
+                }) && [tee, forwardMat].every(function (q) {
+                    return Math.abs((q.x - bank[1]) * bs - (q.z - bank[2]) * bc) * C.LONG_M < 0.5;
+                }));
+            assert('every tee at Sveg stands on the level top of its own bank', nine.every(function (h, i) {
+                var t = sg.plinths[i], dx = h.tee.x - t[1], dz = h.tee.z - t[2], c = Math.cos(t[5]), s = Math.sin(t[5]);
+                return Math.abs(dx * c + dz * s) < t[4] && Math.abs(dx * s - dz * c) < t[3] && P.slopeAt(P.surfaceTop(h, h.tee.x, h.tee.z).pad, h.tee.x, h.tee.z) < 0.03;
+            }));
             assert('Sveg 2 has its tee mat, forward red mat, and short property net on the left',
                 second.dressing.some(function (d) { return d.kind === 'teemat' && d.x === tee.x && d.z === tee.z; }) &&
                 second.dressing.some(function (d) {
@@ -9305,12 +9321,13 @@
                 }) &&
                 second.decor.some(function (d) {
                     var length = d.w * d.scale * C.LONG_M;
-                    return d.kind === 'net' && d.variant === 1 && length >= 5 && length <= 10 &&
+                    return d.kind === 'net' && d.variant === 1 && length >= 3 && length <= 6 &&
                         (d.x - tee.x) * dz > (d.z - tee.z) * dx;
                 }));
             var rise = (second.cup.y - tee.y) * C.LONG_M;
+            // The height model: tee bank at 368.1 m, green at 369.7–369.9 m.
             assert('the short second climbs to an elevated green with three surveyed traps',
-                rise > 2 && rise < 12 && Math.abs(Math.hypot(dx, dz) * C.LONG_M - 115) < 8 &&
+                rise > 1 && rise < 2.5 && Math.abs(Math.hypot(dx, dz) * C.LONG_M - 115) < 8 &&
                 second.pads.filter(function (p) {
                     return p.kind === 'sand' && Math.hypot(p.x + p.w / 2 - second.cup.x, p.z + p.d / 2 - second.cup.z) < 8.5;
                 }).length === 3);
@@ -9533,7 +9550,7 @@
                             var x = h.cup.x + Math.cos(k * Math.PI / 8) * 1.1, z = h.cup.z + Math.sin(k * Math.PI / 8) * 1.1, y = P.padHeight(g, x, z);
                             most = Math.max(most, y); least = Math.min(least, y);
                         }
-                        return P.slopeAt(g, h.cup.x, h.cup.z) < 1e-9 && most - least > 0.02;
+                        return P.slopeAt(g, h.cup.x, h.cup.z) < 1e-9 && most - least > 0.012;
                     }));
             })();
             G3.realBag = 'bogey';

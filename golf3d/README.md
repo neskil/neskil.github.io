@@ -3847,7 +3847,7 @@ The ground and trees use processed Laserdata Nedladdning, skog © Lantmäteriet 
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
 | 1 | Sveg 1 | 290 m par 4, index 17 | Drive right of the birches over the meadow crest. Two traps and a deep hollow guard the left of the green. |
-| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised mat beside the timber-post net, thread the gap in the pines. Carry the ridge and short bunker to the uphill green, with two traps behind. |
+| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised bank beside the two nets, thread the gap in the pines. Carry the ridge and short bunker to the uphill green, with two traps behind. |
 | 3 | Sveg 3 | 530 m par 5, index 3 | Drop into the first bend of the S, then turn back left through the woods. Two pairs of bunkers flank the far green. |
 | 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the pines near 150 m. Carry the dip to a plateau that slopes down to the right. |
 | 5 | Sveg 5 | 155 m par 3, index 13 | Allow for the climb back toward the meadow. Sand guards the front right. |

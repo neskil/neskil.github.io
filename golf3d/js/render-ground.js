@@ -630,10 +630,17 @@
         if (!R.estateEdges) return;
         var grid = pad.field && pad.field[0] && pad.field[0].grid;
         if (!grid && !pad.fairwayPaint && !any) return;
-        var e = grid ? grid.d : 0.5;
+        var coarse = grid ? grid.d : 0.5, e = coarse;
+        // A tee's own bank (courses.js → svegField) is finer than the course.
+        var banks = (pad.field || []).filter(function (t) { return t.fine; }).map(function (t) { return t.grid; });
         var pos = geo.attributes.position, nor = geo.attributes.normal, i, x, z, gx, gz, l;
         for (i = 0; i < pos.count; i++) {
             x = cx + pos.getX(i); z = cz + pos.getZ(i);
+            e = coarse;
+            for (var b = 0; b < banks.length; b++) {
+                var B = banks[b];
+                if (x > B.x0 && z > B.z0 && x < B.x0 + (B.nx - 1) * B.d && z < B.z0 + (B.nz - 1) * B.d) e = Math.min(e, B.d);
+            }
             gx = (P.padHeight(pad, x + e, z) - P.padHeight(pad, x - e, z)) / (2 * e);
             gz = (P.padHeight(pad, x, z + e) - P.padHeight(pad, x, z - e)) / (2 * e);
             if (!isFinite(gx) || !isFinite(gz)) continue;

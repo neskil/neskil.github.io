@@ -15,7 +15,8 @@
 //   - canopy:   2-unit canopy-cover grid (base64 Uint8) for woodland ground tint.
 //   - fairways: smooth overlapping discs [[cx, cz, r], ...] filling the 18
 //               fairway outlines of traces/tyreso.json.
-//   - bunkers:  [[holeIdx, cx, cz, rx, rz], ...] the 28 traced bunkers.
+//   - bunkers:  [[holeIdx, cx, cz, rx, rz], ...] the traced bunkers.
+//   - shapes:   { greens, bunkers }, their outlines as radii in cm (--shapes).
 //   - trees:    packed [x, z, h, species(0=pine,1=birch,2=spruce)] from the
 //               real 2-tile scan, true height (no EXAG), clear of pads/lanes.
 //   - holes:    all 18 surveyed holes in game coordinates.
@@ -103,7 +104,7 @@ const HOLES = [
 const TRACE = JSON.parse(readFileSync(join(here, 'traces', 'tyreso.json'), 'utf8'));
 const SURVEY_HOLES = HOLES.map(h => ({ ...h, tee: TRACE.tees[h.n],
     green: TRACE.greens[h.n].slice(0, 2), gr: TRACE.greens[h.n].slice(2).map(r => r2(r / LONG_M)) }));
-const SURVEY_BUNKERS = TRACE.bunkers, WATER_STREAMS = TRACE.streams;
+const WATER_STREAMS = TRACE.streams;
 const WATER_PONDS = TRACE.ponds, FOOTBRIDGES = TRACE.bridges;
 
 // 70 kV ÄL82 S2 towers [N, E, arm height in m], read off the laser scan: the
@@ -117,6 +118,44 @@ const PYLONS = [
     [6572301, 684835, 26],
     [6572214, 684934, 25]
 ];
+
+/* The real outlines, traced off the same aerial: each goes out as radii in cm
+   evenly round its middle (courses.js → cutTo). A ring has to be seen whole
+   from its middle, so a bent bunker's is the point inside it that sees the
+   most, and the ninth's horseshoe is two rings. */
+function radii(ring, c, n) {
+    const p = ring.map(q => toGame(q[0], q[1]));
+    return Array.from({ length: n }, (_, i) => {
+        const a = i / n * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
+        let d = Infinity;
+        for (let q = 0, j = p.length - 1; q < p.length; j = q++) {
+            const ex = p[q][0] - p[j][0], ez = p[q][1] - p[j][1], den = dx * ez - dz * ex;
+            if (Math.abs(den) < 1e-12) continue;
+            const wx = p[j][0] - c[0], wz = p[j][1] - c[1];
+            const t = (wx * ez - wz * ex) / den, u = (wx * dz - wz * dx) / den;
+            if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9) d = Math.min(d, t);
+        }
+        return Math.round(d * 100);
+    });
+}
+const SHAPES = {
+    greens: HOLES.map(h => radii(TRACE.greenRings[h.n], toGame(...TRACE.greens[h.n]).map(r2), 48)),
+    bunkers: TRACE.bunkerRings.map(b => radii(b[2], toGame(...b[1]).map(r2), 72))
+};
+// [hole, x, z, half x, half z], the box round the outline.
+const GAME_BUNKERS = TRACE.bunkerRings.map((b, i) => {
+    const reach = f => r2(Math.max(...SHAPES.bunkers[i].map((r, k) => Math.abs(f(k / 72 * Math.PI * 2)) * r / 100)));
+    return [b[0], ...toGame(...b[1]).map(r2), reach(Math.cos), reach(Math.sin)];
+});
+// --shapes: only these, into the ground file as it stands (no laser needed).
+if (args.includes('--shapes')) {
+    const file = join(root, 'golf3d', 'js', 'tyreso-ground.js');
+    const text = readFileSync(file, 'utf8');
+    writeFileSync(file, text.replace(/var raw = (.*);\n/, (_, json) =>
+        `var raw = ${JSON.stringify({ ...JSON.parse(json), bunkers: GAME_BUNKERS, shapes: SHAPES })};\n`));
+    console.log(`${SHAPES.greens.length} greens and ${SHAPES.bunkers.length} bunkers with their outline`);
+    process.exit(0);
+}
 
 // ---- Load stitched binary model ---------------------------------------------
 const bin = readFileSync(BIN_PATH);
@@ -168,11 +207,6 @@ const GAME_HOLES = SURVEY_HOLES.map(h => {
         green: [r2(g[0]), r2(g[1]), h.gr[0], h.gr[1]],
         blurb: h.blurb
     };
-});
-
-const GAME_BUNKERS = SURVEY_BUNKERS.map(b => {
-    const [x, z] = toGame(b[1], b[2]);
-    return [b[0], r2(x), r2(z), r2(b[3] / LONG_M), r2(b[4] / LONG_M)];
 });
 
 const FAIRWAY_DISCS = Object.values(TRACE.fairways)
@@ -641,6 +675,7 @@ if (!DRY) {
         holes: GAME_HOLES,
         fairways: FAIRWAY_DISCS,
         bunkers: GAME_BUNKERS,
+        shapes: SHAPES,
         streams: GAME_STREAMS,
         ponds: GAME_PONDS,
         bridges: GAME_BRIDGES,
