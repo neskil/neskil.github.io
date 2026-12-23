@@ -1449,8 +1449,19 @@ sky-blue for piping, near-black for the parts that take wear. The nylon is a
 non-metal standard material lit by the same studio room the heads reflect, so
 it reads round, and the same, on every course and under every sky.
 
-Two smaller things came out of the same pass. The clubs bunch tighter and lean
-less, because the old spread put the outer two grips within a centimetre of the
+**And the mouth was still a lid.** The owner, 2026-12-23: "can the top of the
+bag be improved as well too look a bit better?" The lining was one grey for as
+far down as the camera sees, and the clubs came up in front of a low cross, so
+they stood *on* something. `buildMouth` draws a padded collar in the trim's
+colour and two walls each way with soft tops, and all of the lining's fall-off
+is in the top hand's width. The walls (`DIV`) make nine holes, and each club
+stands in one of its own, long clubs at the back (`SLOTS`, `closedSpot`; the
+owner, the same day: "Spread the clubs out as well in the different holes").
+Move the walls and the slots have to follow. The dark parts are one mesh and the padding another, so it costs one draw call
+less than the lid did.
+
+Two smaller things came out of the same pass. The clubs lean less (and have
+stood one to a hole since v1.496), because the old spread put the outer two grips within a centimetre of the
 wall and the lean then carried their shafts out across the bag's own silhouette
 — two clubs in a bag and two propped against it. And each club wears its own
 colour as a **ring on its ferrule**, the joint between shaft and hosel: it is
@@ -3902,6 +3913,13 @@ out the clickable area while still being true on the location". And last:
   hole, on the course's own page. That the game is not affiliated with the
   clubs is said once, in About, with the data credits (the owner: "You don't
   need to repeat the disclaimer").
+- **The course from above** (`game.js → courseMap`, `maps/<ground>.svg`), one
+  map per eighteen, above the nines played on it. The owner, 2026-12-23, on
+  the map drawn for Mariestad: "I really likes this viz", and "fine if it only
+  shows if you expand the selector". So the files are ready-made by
+  `tools/bake-maps.mjs`, 15 to 40 KB each, and are fetched when a club's page
+  opens, never for the list. A tap picks the nearest number and offers to
+  start there. North is up, or left on a course much wider than it is tall.
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again

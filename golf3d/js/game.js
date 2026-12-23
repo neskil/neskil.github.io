@@ -10293,9 +10293,25 @@
         links.appendChild(share);
         host.appendChild(links);
 
-        var list = document.createElement('div');
-        list.className = 'rm-play-list';
+        // One map per ground, with the nines played on it: Landeryd has three.
+        var grounds = [];
         e.courses.forEach(function (o) {
+            var g = grounds.filter(function (k) { return k.id === o.course.club; })[0];
+            if (!g) grounds.push(g = { id: o.course.club, courses: [] });
+            g.courses.push(o);
+        });
+        grounds.forEach(function (g) {
+            var box = document.createElement('div'), list = document.createElement('div');
+            box.className = 'rm-ground';
+            list.className = 'rm-play-list';
+            box.appendChild(courseMap(g.id, e.club.name));
+            g.courses.forEach(function (o) { list.appendChild(playCard(o)); });
+            box.appendChild(list);
+            host.appendChild(box);
+        });
+        return back;
+
+        function playCard(o) {
             var card = document.createElement('section'), row = document.createElement('div');
             card.className = 'rm-club';
             card.innerHTML = '<div class="rm-club-head"><b>' + qualityChip(o.quality) + realCourseLabel(e, o) + '</b>' +
@@ -10314,10 +10330,66 @@
                 row.appendChild(b);
             });
             card.appendChild(row);
-            list.appendChild(card);
-        });
-        host.appendChild(list);
-        return back;
+            return card;
+        }
+    }
+
+    /* The course from above, on its club's page: a ready-made drawing
+       (maps/<ground>.svg, tools/bake-maps.mjs), fetched only when the page is
+       opened. A tap picks the nearest hole, and the line under the map says
+       what it is and starts there. Without the file the page does without. */
+    var courseMaps = {};
+    function courseMap(ground, clubName) {
+        var fig = document.createElement('figure'), plate = document.createElement('div'), foot = document.createElement('figcaption');
+        fig.className = 'cm';
+        plate.className = 'cm-plate';
+        foot.setAttribute('aria-live', 'polite');
+        fig.appendChild(plate);
+        fig.appendChild(foot);
+        if (courseMaps[ground]) { show(courseMaps[ground]); return fig; }
+        plate.classList.add('waiting');
+        fetch('maps/' + ground + '.svg?v=' + G3.VERSION).then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            return r.text();
+        }).then(function (svg) { courseMaps[ground] = svg; show(svg); }).catch(function () { fig.remove(); });
+        return fig;
+
+        function show(svg) {
+            plate.classList.remove('waiting');
+            plate.innerHTML = svg;
+            var art = plate.querySelector('svg'), marks = [].slice.call(art.querySelectorAll('.cm-hole'));
+            art.setAttribute('role', 'group');
+            art.setAttribute('aria-label', 'Map of ' + clubName);
+            foot.innerHTML = '<span>Tap a hole to start there. North is ' + (art.dataset.north === 'left' ? 'to the left' : 'up') + '.</span>';
+            marks.forEach(function (m) {
+                m.setAttribute('role', 'button');
+                m.setAttribute('tabindex', '0');
+                m.setAttribute('aria-label', 'Hole ' + m.dataset.n + ', par ' + m.dataset.par + ', ' + m.dataset.m + ' metres');
+                m.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); pick(m); }
+                });
+            });
+            // The numbers are smaller than a fingertip, so the nearest one within reach is meant.
+            art.addEventListener('click', function (ev) {
+                var best = null, reach = 40;
+                marks.forEach(function (m) {
+                    var b = m.getBoundingClientRect();
+                    var d = Math.hypot(b.left + b.width / 2 - ev.clientX, b.top + b.height / 2 - ev.clientY);
+                    if (d < reach) { reach = d; best = m; }
+                });
+                if (best) pick(best);
+            });
+            function pick(m) {
+                marks.forEach(function (k) { k.classList.toggle('on', k === m); });
+                foot.innerHTML = '<span><b>Hole ' + m.dataset.n + '</b> Par ' + m.dataset.par + ' \u00b7 ' + m.dataset.m + ' m</span>';
+                var go = document.createElement('button');
+                go.type = 'button';
+                go.className = 'rm-course';
+                go.innerHTML = '<b>Start here</b>';
+                go.addEventListener('click', function () { takeCourse(m.dataset.course, +m.dataset.hole); });
+                foot.appendChild(go);
+            }
+        }
     }
 
     /* One card's page. What it is and where, how you have done on it, every

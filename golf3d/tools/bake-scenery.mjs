@@ -24,6 +24,14 @@ const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100
 // Paths the photo shows and OSM has not got, in SWEREF 99 TM metres [E, N],
 // read by eye off Lantmäteriet's 2025-06-22 aerial. [width m, kind, points].
 const TRACED = {
+    // The car park, and the road through the course, which is asphalt.
+    bastad: [
+        [20, 0, [[363651, 6256146], [363709, 6256157]]],
+        [20, 0, [[363654, 6256128], [363711, 6256139]]],
+        [20, 0, [[363656, 6256110], [363711, 6256121]]],
+        [12, 0, [[363673, 6256080], [363689, 6256064], [363721, 6256095]]],
+        [4.6, 0, [[363731, 6256048], [363747, 6256006], [363766, 6255955], [363785, 6255904], [363799, 6255856], [363789, 6255808], [363773, 6255763], [363771, 6255725], [363779, 6255680], [363798, 6255603], [363808, 6255552], [363817, 6255498], [363837, 6255469], [363875, 6255430]]]
+    ],
     // The club's road and its two car parks, and the farm track down from the top.
     sonnertorp: [
         [5, 1, [[362700, 6255511], [362688, 6255525], [362667, 6255534], [362632, 6255531], [362609, 6255532], [362602, 6255541], [362595, 6255567], [362584, 6255589], [362568, 6255615], [362552, 6255636], [362539, 6255648], [362523, 6255655], [362501, 6255655], [362485, 6255647], [362456, 6255615], [362430, 6255589], [362412, 6255568]]],
@@ -58,6 +66,13 @@ STONES.landeryd = STONES['landeryd-classic'];
 // Old farm walls of piled stone, the same way, with the gaps the fairways go
 // through: read by eye off the 2026-04-23 aerial, where they show to the metre.
 const DRYSTONE = {
+    // Along the wood right of 7 and 8, and both edges of the course.
+    bastad: [
+        [[364008, 6255901], [364019, 6255825], [364030, 6255798], [364048, 6255721], [364063, 6255651], [364079, 6255575], [364091, 6255517]],
+        [[364126, 6256420], [364146, 6256374], [364158, 6256349]],
+        [[364214, 6256234], [364232, 6256197], [364252, 6256157]],
+        [[363560, 6255875], [363573, 6255790], [363591, 6255716], [363606, 6255646], [363618, 6255582], [363628, 6255528]]
+    ],
     sonnertorp: [
         [[362208.7, 6255976.8], [362202.1, 6255949.0], [362196.4, 6255926.5], [362190.9, 6255912.3]],
         [[362188.1, 6255898.6], [362178.6, 6255864.9], [362172.7, 6255838.8], [362167.2, 6255821.0]],
@@ -251,6 +266,21 @@ const EXTRAS = {
         cars: [...[0, 1, 2, 3, 4].map((i) => [361979 + i * 1.1, 6139484.5 - i * 2.4, 75]),
             ...Array.from({ length: 22 }, (_, i) => [362002 + i * 0.75, 6139566 + i * 3.4, 255 + (i % 3) * 2]).filter((_, i) => i % 7 !== 3)],
         edging: { all: 0, at: [] }
+    },
+    /* Båstad off the same aerial. The black post mill by 1's tee is the course's
+       landmark, and is drawn after films shot there; that the farm round the
+       clubhouse is whitewashed is a pick. */
+    bastad: {
+        looks: [[363500, 6255990, 363715, 6256105, 'none']],
+        buildings: [[363627.2, 6256074.9, 38, 10, 76, 'whiteTile'], [363615.9, 6256060.2, 22, 10, 166, 'whiteTile'], [363640.9, 6256045.6, 30, 13, 77, 'whiteTile'], [363654.6, 6256064.8, 20, 8, 170, 'whiteTile'],
+            [363666.5, 6256073.0, 20, 8, 76, 'whiteTile'], [363686.6, 6256079.4, 25, 9, 171, 'whiteTile'], [363705.3, 6256083.5, 26, 9, 170, 'whiteTile'], [363628.1, 6256024.6, 20, 5, 166, 'whiteTile'],
+            [363654.3, 6256031.9, 16, 6, 170, 'whiteTile'], [363565.1, 6256057.5, 22, 9, 180, 'whiteTile'], [363587.4, 6256049.3, 28, 10, 178, 'whiteTile'], [363576.9, 6256063.9, 32, 10, 92, 'whiteTile'],
+            [363551.9, 6256077.6, 16, 8, 172, 'whiteTile'], [363531.2, 6256027.3, 41, 12, 80, 'whiteDark'], [363549.5, 6256004.5, 46, 14, 172, 'whiteDark'], [363522.1, 6256007.2, 28, 8, 170, 'whiteDark'],
+            [363575.1, 6256010.9, 12, 8, 176, 'whiteTile'], [363576.0, 6255992.6, 22, 9, 170, 'whiteTile'], [363595.2, 6256014.5, 13, 7, 177, 'falun'], [363606.6, 6256008.1, 10, 8, 170, 'whiteTile'],
+            [363605.3, 6256030.1, 8, 7, 85, 'whiteTile'], [363555.9, 6255899.0, 9, 5, 175, 'falun']],
+        props: [['mill', 363599.8, 6255907.6, 270], ['flagClub', 363663, 6256074, 0], ['flagSwe', 363667, 6256071, 0]],
+        // Five double rows, two in three taken.
+        cars: Array.from({ length: 5 * 15 }, (_, i) => [363644 + (i % 5) * 15.5 + Math.floor(i / 5) * 0.7 - 1.5, 6256152 - Math.floor(i / 5) * 3.4 + (i % 5) * 1.2, 80]).filter((_, i) => (i * 7 + Math.floor(i / 5) * 5) % 9 < 6)
     },
     /* Sönnertorp off the 2026-04-23 aerial; the clubhouse as it stands in the
        club's own film (looked at, not copied). */
@@ -457,7 +487,25 @@ const EXTRAS = {
         oaks: [[541593, 6469173.5, 10.5], [541634, 6469186, 10.5]]
     }),
     'landeryd-classic': LANDERYD,
+    // The village off the 2025-06-22 aerial. The walls, and which roof is whose,
+    // are picks but for the pale house under orange tiles by the round lawn.
     vesterby: {
+        looks: [[539377, 6456119, 'none'], [539309, 6456100, 'none'], [539096, 6455990, 'none'], [539125, 6455965, 'redTile'],
+            [539243, 6456024, 'whiteTile'], [539217, 6455983, 'whiteTile'], [539307, 6456036, 'whiteTile'], [539326, 6455993, 'row'], [539174, 6455899, 'row'],
+            [539132, 6455887, 'cube'], [539064, 6456171, 'darkHall'], [539096, 6456118, 'whiteDark'], [539103, 6456080, 'whiteDark'], [539133, 6456099, 'whiteDark'],
+            [539126, 6456138, 'whiteDark'], [539029, 6455986, 'falun'], [538966, 6455997, 'redTile'], [539168, 6455995, 'falun'],
+            [539465, 6456146, 'whiteTile'], [540154, 6455933, 'falun'], [540108, 6456002, 'falun'], [540054, 6455873, 'falun']],
+        buildings: [[539377.8, 6456108.2, 74, 16, 165, 'paleHall'], [539353, 6456136, 26, 14, 75, 'paleHall'], [539376, 6456082, 34, 16, 75, 'paleHall'], [539309, 6456098, 40, 20, 73, 'paleHall'],
+            [539088, 6456014.6, 84, 19, 72.6, 'redTile'], [539064.7, 6455987.4, 27, 24, 72.6, 'redTile'], [539083.9, 6455968.2, 26, 12, 155, 'redTile'],
+            [539192.7, 6455944.2, 18, 11, 40, 'marquee']],
+        // A flagpole, and the granite post by every tee.
+        props: [['flagNavy', 539248, 6456008, 0],
+            ['hallsten', 539389.1, 6456055.6, 278, 1], ['hallsten', 539914.5, 6456110.7, 355, 2], ['hallsten', 540041.8, 6455759.8, 33, 3],
+            ['hallsten', 539848.4, 6455492.1, 185, 4], ['hallsten', 539843.5, 6455877.1, 78, 5], ['hallsten', 539707.5, 6455805.2, 354, 6],
+            ['hallsten', 539679.5, 6455542.8, 150, 7], ['hallsten', 539517.5, 6455812.1, 258, 8], ['hallsten', 539743.6, 6455899.0, 108, 9],
+            ['hallsten', 539373.1, 6455849.7, 342, 10], ['hallsten', 539692.7, 6455403.2, 285, 11], ['hallsten', 539859.9, 6455327.5, 11, 12],
+            ['hallsten', 539590.1, 6454980.6, 110, 13], ['hallsten', 539085.2, 6455467.8, 156, 14], ['hallsten', 538890.7, 6455795.9, 233, 15],
+            ['hallsten', 539053.3, 6455903.4, 339, 16], ['hallsten', 539231.2, 6455411.9, 270, 17], ['hallsten', 539385.3, 6455507.4, 147, 18]],
         // The boardwalk behind the seventeenth's green.
         bridges: [[[539339.1, 6455360.8], [539375.6, 6455387.6], 2]],
         fountains: [[539234.8, 6455742.1]],
@@ -721,7 +769,7 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
         const [x, z] = game(l[0], l[1]);
         if (l.length > 3) {
             const [x2, z2] = game(l[2], l[3]);
-            houses.forEach((h) => { if (h[5] && (h[0] - x) * (h[0] - x2) < 0 && (h[1] - z) * (h[1] - z2) < 0) h[6] = l[4]; });
+            houses.forEach((h) => { if ((h[5] || l[4] === 'none') && (h[0] - x) * (h[0] - x2) < 0 && (h[1] - z) * (h[1] - z2) < 0) h[6] = l[4]; });
         } else if (houses.some((h) => Math.hypot(h[0] - x, h[1] - z) < 4)) houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a))[6] = l[2];
     }
     houses.push(...added.filter((h) => h[0] > 3 && h[0] < W - 3 && h[1] > 3 && h[1] < H - 3));

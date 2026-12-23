@@ -908,6 +908,8 @@ for (const [cx, cy, v, far] of tops) {
     const [x, z] = toGame(N0 + (cy + 0.5) * CHM_CELL, E0 + (cx + 0.5) * CHM_CELL);
     if (x < 3 || z < 3 || x > W - 3 || z > H - 3 || !clearOf(x, z)) continue;
     if (roofs.some((p) => inPoly(x, z, p) || edgeDist(x, z, p) < 0.4)) continue;     // the laser takes a roof for a crown
+    // `photo.noTree`: [E, N, metres round it] of what else it takes for one, such as a windmill.
+    if ((PHOTO.noTree || []).some((q) => { const [a, b] = toGame(q[1], q[0]); return Math.hypot(a - x, b - z) < q[2] / LONG_M; })) continue;
     if (trees.some((t) => Math.hypot(t[0] - x, t[1] - z) < (REFINED ? 0.85 + Math.max(0, far - 5) * TREE_THIN : 0.75))) continue;
     const u = rnd();
     // Species: 0 pine, 1 birch, 2 broadleaf (tyresoGround's codes).

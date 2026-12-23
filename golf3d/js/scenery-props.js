@@ -325,6 +325,41 @@
         }
     };
 
+    /* An old post mill (Båstad): a tarred box on its trestle, turned into the
+       wind (+w), four lattice sails, and a ladder with its tail pole behind. */
+    S.mill = function (t, x, z, yaw, y) {
+        var g = y(x, z), at = frame(x, z, yaw - Math.PI / 2), TAR = 0x231f1c, WOOD = 0x3a332c, i, k;
+        if (g === null) return;
+        var f = g + 1.9 * M, top = g + 8.6 * M, hub = g + 8 * M, W = 5.8, face = W / 2 + 0.9;
+        function bar(a, b, wide) {      // a lath in the sails' plane, seen from both sides
+            var L = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = -(b[1] - a[1]) / L * wide / 2, dy = (b[0] - a[0]) / L * wide / 2;
+            var q = [[a[0] - dx, a[1] - dy], [b[0] - dx, b[1] - dy], [b[0] + dx, b[1] + dy], [a[0] + dx, a[1] + dy]].map(function (p) { return at(p[0], face, hub + p[1] * M); });
+            t.quad(q[0], q[1], q[2], q[3], WOOD); t.quad(q[3], q[2], q[1], q[0], WOOD);
+        }
+        t.box(x, g - 0.1, z, 6.4 * M, 0.1 + 0.6 * M, 6.4 * M, yaw, 0x5d5a52);
+        for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) box(t, at, yaw - Math.PI / 2, i * 2, k * 2, g, 0.5, 2, 0.5, TAR);
+        box(t, at, yaw - Math.PI / 2, 0, 0, g, 1, 2, 1, TAR);
+        box(t, at, yaw - Math.PI / 2, 0, 0, f - 0.02, W, 0.3, 5, TAR);
+        // The roof in two pitches a side, its ridge the way the mill faces.
+        var P0 = [[-2.5, f], [-2.6, top], [-1.7, top + 1.5 * M], [0, top + 2.3 * M], [1.7, top + 1.5 * M], [2.6, top], [2.5, f]];
+        for (i = 0; i + 1 < P0.length; i++) {
+            var a = P0[i], b = P0[i + 1];
+            t.quad(at(a[0], -W / 2, a[1]), at(a[0], W / 2, a[1]), at(b[0], W / 2, b[1]), at(b[0], -W / 2, b[1]), i === 0 || i === 5 ? TAR : 0x2e2a27);
+            [-1, 1].forEach(function (e) { t.tri(at(0, e * W / 2, f + 3 * M), at(a[0], e * W / 2, a[1]), at(b[0], e * W / 2, b[1]), TAR); });
+        }
+        [-1, 1].forEach(function (e) { t.tri(at(0, e * W / 2, f + 3 * M), at(-2.5, e * W / 2, f), at(2.5, e * W / 2, f), TAR); });
+        for (i = 0; i < 4; i++) {
+            var r = 0.42 + i * Math.PI / 2, c = Math.cos(r), s = Math.sin(r);
+            var p = function (out, off) { return [c * out - s * off, s * out + c * off]; };
+            bar(p(0, 0), p(9, 0), 0.34);
+            bar(p(1.8, 0.95), p(9, 0.95), 0.12); bar(p(1.8, 1.9), p(9, 1.9), 0.14); bar(p(1.8, -0.5), p(9, -0.5), 0.12);
+            for (k = 0; k <= 9; k++) bar(p(1.8 + k * 0.8, -0.5), p(1.8 + k * 0.8, 1.9), 0.13);
+        }
+        t.box(at(0, W / 2 + 0.45, 0)[0], hub - 0.3 * M, at(0, W / 2 + 0.45, 0)[2], 0.6 * M, 0.6 * M, 1.1 * M, yaw, WOOD);
+        // The ladder up to the door.
+        for (k = 0; k < 8; k++) box(t, at, yaw - Math.PI / 2, 0, -W / 2 - 3.4 + k * 0.42, g + (0.1 + k * 0.25) * M, 0.4, 0.1, 1.5, WOOD);
+    };
+
     // A range's shelter of thin posts under a pale corrugated sheet, open to the field (+w).
     S.canopy = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), k, n = Math.round(L / 3);
@@ -537,6 +572,13 @@
     // White walls under orange tiles; a dark low hall; a white marquee.
     S.whiteTile = function (t, q, y) { S.tiled(t, q, y, 0xd5cfbf, 0xa85a35); };
     S.whiteDark = function (t, q, y) { S.tiled(t, q, y, 0xd8d4c8, 0x3d4045); };
+    // A big shed in pale sheet metal.
+    S.paleHall = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
+        if (!g) return;
+        hall(t, at, L, W, g.lo - 0.1, g.hi + 4.2 * M, 2.2, 0.4, 0x9a9f9d, 0x7d898c);
+        for (i = -1; i <= 1; i += 2) windows(t, at, i, W / 2, L, 4, 2.4, g.hi + 0.3 * M, g.hi + 3 * M);
+    };
     S.darkHall = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
         if (!g) return;
@@ -739,6 +781,26 @@
             }
         }
     };
+    /* Vesterby's hole sign: a rough slab of granite on end with a navy board on
+       the face, and the hole's number in white, drawn in strokes. */
+    var STROKES = [[[0, 0, 1, 0], [0, 0, 0, 2], [1, 0, 1, 2], [0, 2, 1, 2]], [[0.5, 0, 0.5, 2]], [[0, 2, 1, 2], [1, 1, 1, 2], [0, 1, 1, 1], [0, 0, 0, 1], [0, 0, 1, 0]],
+        [[0, 2, 1, 2], [1, 0, 1, 2], [0, 1, 1, 1], [0, 0, 1, 0]], [[0, 1, 0, 2], [0, 1, 1, 1], [1, 0, 1, 2]], [[0, 2, 1, 2], [0, 1, 0, 2], [0, 1, 1, 1], [1, 0, 1, 1], [0, 0, 1, 0]],
+        [[0, 2, 1, 2], [0, 0, 0, 2], [0, 1, 1, 1], [1, 0, 1, 1], [0, 0, 1, 0]], [[0, 2, 1, 2], [1, 0, 1, 2]], [[0, 0, 1, 0], [0, 1, 1, 1], [0, 2, 1, 2], [0, 0, 0, 2], [1, 0, 1, 2]],
+        [[0, 0, 1, 0], [0, 1, 1, 1], [0, 2, 1, 2], [0, 1, 0, 2], [1, 0, 1, 2]]];
+    S.hallsten = function (t, x, z, yaw, y, n) {
+        var g = y(x, z), at = frame(x, z, yaw), s = String(n);
+        if (g === null) return;
+        box(t, at, yaw, 0, 0, g - 0.05, 0.62, 1.5 + 0.05 / M, 0.26, 0x77746c);
+        box(t, at, yaw, -0.02, 0.03, g + 1.5 * M, 0.44, 0.07, 0.2, 0x817e75);
+        box(t, at, yaw, 0.14, 0, g + 0.5 * M, 0.46, 0.85, 0.03, 0x1b2c4e);
+        // Read from in front, where left is -w.
+        for (var i = 0; i < s.length; i++) STROKES[+s[i]].forEach(function (q) {
+            var w = i * 0.18 - (s.length - 1) * 0.09 - 0.055, a = w + Math.min(q[0], q[2]) * 0.11, b = w + Math.max(q[0], q[2]) * 0.11;
+            var lo = 0.92 + Math.min(q[1], q[3]) * 0.13, hi = 0.92 + Math.max(q[1], q[3]) * 0.13;
+            box(t, at, yaw, 0.158, (a + b) / 2, g + (lo - 0.015) * M, b - a + 0.03, hi - lo + 0.03, 0.01, WHITE);
+        });
+    };
+
     /* Long low things, laid along the way they face: `len` metres of them. */
     // A brick wall with a tiled top and a pier every so often.
     S.wall = function (t, x, z, yaw, y, len) {

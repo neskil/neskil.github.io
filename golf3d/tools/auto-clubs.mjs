@@ -51,6 +51,8 @@ export const CLUBS = {
         // fairway as a tee; that and two bunkers are traced (trace-kit/bastad).
         trace: 'bastad',
         photo: {
+            level: true, cutBanks: true,
+            noTree: [[363599.8, 6255907.6, 12]],     // the mill
             shift: { 1: [2.1, -2.8], 2: [0.8, -1], 3: [1.2, -1.5], 4: [0.1, -0.7], 5: [0.6, -1.3], 6: [1.8, -1.3],
                 7: [0.2, 0.8], 8: [1.4, -1.1], 9: [1.9, -3.3], 10: [1, -0.8], 11: [1.5, -2.1], 12: [2.4, -3.1],
                 13: [0, 1.8], 14: [1.8, -1.9], 15: [1.6, -2.9], 16: [1.6, -2.8], 17: [-0.8, 0], 18: [1, -3.5] },
@@ -249,7 +251,7 @@ export const CLUBS = {
         place: 'Vesterby Links, south of Linköping',
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#9fc3e6', motif: 'waves' },
-        theme: 'bjare',
+        theme: 'vesterby',
         horizon: true,
         quality: 2,
         south: true,

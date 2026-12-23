@@ -446,7 +446,7 @@
                at the bottom of the well. A flat tone made the mouth a hole
                cut in the bag; the fall-off is what makes it a depth. */
             liner: new THREE.MeshBasicMaterial({ map: linerTexture(), side: THREE.BackSide }),
-            well: new THREE.MeshBasicMaterial({ color: ink(0x191f26) }),
+            well: new THREE.MeshBasicMaterial({ color: ink(0x0a0d11) }),
             crown: metal(L ? L.steel : 0x36435a, fin, { rough: polish(fin, shine) }),
             /* A putter insert is the one part of a club that is deliberately
                soft — a polymer face, there to deaden the strike — so it is
@@ -1119,9 +1119,11 @@
         cv.width = 4; cv.height = 64;
         var g = G3.paper(cv);
         var grd = g.createLinearGradient(0, 0, 0, 64);
-        grd.addColorStop(0, '#5b6773');
-        grd.addColorStop(0.28, '#39424c');
-        grd.addColorStop(1, '#12171d');
+        // All of the fall-off is in the top hand's width: that is what shows.
+        grd.addColorStop(0, '#4c555f');
+        grd.addColorStop(0.045, '#262d34');
+        grd.addColorStop(0.13, '#0e1216');
+        grd.addColorStop(1, '#0a0d11');
         g.fillStyle = grd;
         g.fillRect(0, 0, 4, 64);
         _liner = srgbCanvas(cv);
@@ -2723,8 +2725,8 @@
 
     /* ── the bag's skins (the Pro Shop's Bags shelf, balls.js → BAG_SKINS) ──
 
-       A skin is a repaint of the five materials the body is made of plus a
-       print on the body's cloth, and never a rebuild: every one of the five
+       A skin is a repaint of the six materials the body is made of plus a
+       print on the body's cloth, and never a rebuild: every one of the six
        carries a `map` from the start (a white texel when the skin is plain),
        so changing skins swaps a texture and a few numbers and compiles
        nothing (CLAUDE.md, "Nothing is compiled while a hole is played").
@@ -3174,7 +3176,7 @@
         }
         var BM = {
             body: mk(0.52, 1.0), white: mk(0.6, 0.75), accent: mk(0.5, 0.45),
-            rubber: mk(0.7, 0.8), lid: mk(0.4, 1.0),
+            rubber: mk(0.7, 0.8), lid: mk(0.62, 0.8), pad: mk(0.95, 0.8),
             mono: new THREE.MeshStandardMaterial({
                 map: monogramTexture(), transparent: true, metalness: 0, roughness: 0.6,
                 envMap: studioRadiance(), envMapIntensity: 0.75,
@@ -3184,6 +3186,8 @@
         BM.body.side = THREE.DoubleSide;
         return BM;
     }
+
+    var _padLight = new THREE.Color(0xffffff);
 
     /* Put a skin on a set of bag materials. `skin` null is the stock bag. */
     function paintBag(BM, skin) {
@@ -3201,8 +3205,124 @@
         BM.rubber.color.copy(ink(v('trim')));
         BM.lid.color.copy(ink(k.lid != null ? k.lid : v('trim')));
         BM.lid.metalness = k.lidMetal ? 0.85 : 0;
-        BM.lid.roughness = k.lidMetal ? 0.25 : 0.4;
+        BM.lid.roughness = k.lidMetal ? 0.25 : 0.62;
+        // The padding round the mouth: the trim's own colour, as brushed cloth.
+        BM.pad.color.copy(ink(v('trim'))).lerp(_padLight, 0.035);
         BM.mono.map = monogramTexture(hexStr(v('ink')), hexStr(v('inkAccent')));
+    }
+
+    /* ── the mouth ──
+
+       A padded collar, and dividers the clubs go down between. It was a flat
+       lid to look at (the owner, 2026-12-23: "can the top of the bag be
+       improved"): the lining was one grey as far down as anyone could see, and
+       the clubs came up through a cross that passed behind them.
+
+       DIV is where the walls stand, in metres across the bag. They make
+       nine holes, and SLOTS (by `closedSpot`) has the middle of each, where a
+       shaft comes through. Move one and move the other.
+
+       Two meshes for all of it: what is painted dark (the lining and the
+       walls, wound inside out because the lining's material draws back faces)
+       and what is padded and lit (the collar and the walls' tops). */
+    var DIV = { x: [-0.047, 0.042], z: [-0.055, 0.045], half: 0.0042, deep: 0.20, top: 0.004, sag: 0.005 };
+
+    // Quads between rows of points, `n` to a row, into one indexed geometry.
+    function meshOf(parts) {
+        var pos = [], uv = [], idx = [];
+        parts.forEach(function (p) {
+            var base = pos.length / 3, n = p.rows[0].length;
+            p.rows.forEach(function (row) {
+                row.forEach(function (q) {
+                    pos.push(q[0], q[1], q[2]);
+                    uv.push(0.5, 1 - (BAG_H - q[1]) / WELL);
+                });
+            });
+            for (var r = 0; r + 1 < p.rows.length; r++) {
+                for (var i = 0; i + 1 < n; i++) {
+                    var a = base + r * n + i, b = a + 1, c = a + n, d = c + 1;
+                    if (p.flip) idx.push(a, c, b, b, c, d);
+                    else idx.push(a, b, c, b, d, c);
+                }
+            }
+        });
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    // A profile of [height, radius] turned round the bag's axis, as rows.
+    function ringRows(line, seg) {
+        return line.map(function (p) {
+            var row = [];
+            for (var i = 0; i <= seg; i++) {
+                var a = i / seg * Math.PI * 2;
+                row.push([p[1] * Math.sin(a), p[0], p[1] * Math.cos(a)]);
+            }
+            return row;
+        });
+    }
+
+    function buildMouth() {
+        var R = BAG_R, inner = R * 0.985, inside = [], padding = [], i;
+        inside.push({ rows: ringRows([[BAG_H - WELL - 0.005, R * 0.84], [BAG_H - 0.006, inner]], 48) });
+
+        // The collar: a roll as thick as a thumb, a little flat on top.
+        var roll = [], c = R * 1.065, w = R * 0.085;
+        for (i = 0; i <= 9; i++) {
+            var t = -0.55 + (Math.PI + 1.1) * i / 9;
+            roll.push([BAG_H - 0.002 + 0.0125 * Math.sin(t), c + w * Math.cos(t)]);
+        }
+        padding.push({ rows: ringRows(roll, 48) });
+
+        [['x', DIV.x], ['z', DIV.z]].forEach(function (way) {
+            way[1].forEach(function (at) {
+                var alongX = way[0] === 'z', end = Math.sqrt(inner * inner - at * at), N = 8;
+                // Along the wall, up, and across it, as a point of the bag.
+                var P = function (s, y, o) { return alongX ? [s, y, at + o] : [at + o, y, s]; };
+                var top = function (u) { return BAG_H - DIV.top - DIV.sag * (1 - u * u); };
+                var cap = [], low = [[], []], high = [[], []], k, u;
+                for (k = 0; k <= N; k++) {
+                    u = k / N * 2 - 1;
+                    var row = [];
+                    for (i = 0; i <= 4; i++) {
+                        var b = Math.PI * i / 4;
+                        row.push(P(u * end, top(u) + 0.0052 * Math.sin(b), -DIV.half * 1.25 * Math.cos(b)));
+                    }
+                    cap.push(row);
+                    [-1, 1].forEach(function (sd, j) {
+                        high[j].push(P(u * end, top(u), sd * DIV.half));
+                        low[j].push(P(u * end, BAG_H - DIV.deep, sd * DIV.half));
+                    });
+                }
+                padding.push({ rows: cap, flip: !alongX });
+                [0, 1].forEach(function (j) {
+                    inside.push({ rows: [low[j], high[j]], flip: (j === 1) === alongX });
+                });
+            });
+        });
+        return { inside: meshOf(inside), padding: meshOf(padding) };
+    }
+
+    // The strap's path is half an ellipse over the collar at -x, leaning out.
+    function liftHandle() {
+        var rows = [], N = 16, S = 8, r = BAG_R * 1.075;
+        for (var k = 0; k <= N; k++) {
+            var a = Math.PI * k / N, ca = Math.cos(a), sa = Math.sin(a), row = [];
+            var bow = 0.9 * ca * 0.36, up = 0.050 * sa;      // round the rim, and up off it
+            var grip = 1 + 0.35 * Math.pow(sa, 6);
+            for (var i = 0; i <= S; i++) {
+                var b = i / S * Math.PI * 2;
+                var wide = 0.0105 * grip * Math.cos(b), thick = 0.0050 * grip * Math.sin(b);
+                var rad = r + 0.012 * sa + wide, th = -Math.PI / 2 + bow + thick * ca / r;
+                row.push([rad * Math.sin(th), BAG_H - 0.006 + up + thick * sa, rad * Math.cos(th)]);
+            }
+            rows.push(row);
+        }
+        return meshOf([{ rows: rows }]);
     }
 
     function buildBody(M, BM) {
@@ -3221,26 +3341,21 @@
         wrapUV(cloth.geometry);
         g.add(cloth);
 
-        // The lining, and the floor of the well the grips rest on. Both exist
-        // only so that the mouth reads as an inside.
-        var liner = new THREE.Mesh(
-            new THREE.CylinderGeometry(BAG_R * 0.99, BAG_R * 0.84, WELL + 0.01, 20, 1, true), M.liner);
-        liner.position.y = BAG_H - (WELL + 0.01) / 2 + 0.005;
-        g.add(liner);
-        var floor = new THREE.Mesh(new THREE.CircleGeometry(BAG_R * 0.84, 20), M.well);
+        // The lining, the dividers and the floor of the well (`buildMouth`).
+        var R = BAG_R, mouth = buildMouth();
+        g.add(new THREE.Mesh(mouth.inside, M.liner));
+        g.add(new THREE.Mesh(mouth.padding, BM.pad));
+        var floor = new THREE.Mesh(new THREE.CircleGeometry(R * 0.84, 20), M.well);
         floor.rotation.x = -Math.PI / 2;
         floor.position.y = BAG_H - WELL;
         g.add(floor);
 
-        /* The moulded top: flared a little past the body and rolled over at
-           the lip, which is the curve every cart bag's top has and a cylinder
-           never will. It is the part of the bag that shows on every screen,
-           so it is the part given the most shape. */
-        var R = BAG_R;
+        /* The moulded cuff, flaring out to carry the padded collar. It is the
+           part of the bag that shows on every screen, so it is the part given
+           the most shape. */
         g.add(lathe([
-            [BAG_H - 0.075, R * 0.99], [BAG_H - 0.074, R * 1.02], [BAG_H - 0.05, R * 1.035],
-            [BAG_H - 0.016, R * 1.07], [BAG_H - 0.004, R * 1.085], [BAG_H + 0.005, R * 1.08],
-            [BAG_H + 0.010, R * 1.055], [BAG_H + 0.006, R * 1.0], [BAG_H - 0.01, R * 0.985]
+            [BAG_H - 0.075, R * 0.99], [BAG_H - 0.074, R * 1.02], [BAG_H - 0.046, R * 1.035],
+            [BAG_H - 0.026, R * 1.065], [BAG_H - 0.010, R * 1.11]
         ], lid));
 
         /* The band with the name on it, piped top and bottom. Below about
@@ -3250,7 +3365,11 @@
         g.add(wrap(b0, b1, 0.0012, white));
         g.add(piping(b0, accent));
         g.add(piping(b1, accent));
-        g.add(piping(BAG_H - 0.084, accent));
+        // …and once more in the seam between the cuff and its collar.
+        var seam = new THREE.Mesh(new THREE.TorusGeometry(R * 1.105, 0.0036, 6, 48), accent);
+        seam.rotation.x = Math.PI / 2;
+        seam.position.y = BAG_H - 0.013;
+        g.add(seam);
 
         /* Centred on the face the camera is actually looking at, not on the
            bag's own front: the rig stands turned off-axis so it reads as an
@@ -3260,22 +3379,11 @@
         var mono = wrap(0.605, 0.745, 0.0022, BM.mono, FACING - 0.7, 1.4);
         g.add(mono);
 
-        /* The carry handle over the mouth. It is the one part of a bag nobody
-           mistakes for anything else, and at this crop it is right in the
-           middle of what shows. */
-        var handle = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0095, 8, 20, Math.PI), lid);
-        handle.rotation.y = Math.PI / 2;
-        handle.position.set(-BAG_R * 0.72, BAG_H - 0.01, 0);
+        /* The lift handle: a flat strap standing on the collar at the back,
+           clear of the mouth. It is the one part of a bag nobody mistakes
+           for anything else. */
+        var handle = new THREE.Mesh(liftHandle(), lid);
         g.add(handle);
-
-        // The divider cross. Real bags run fourteen full-length slots; four is
-        // as many as reads at this size, and it is what the clubs sit in.
-        [0, Math.PI / 2].forEach(function (a) {
-            var d = new THREE.Mesh(new THREE.BoxGeometry(BAG_R * 1.94, 0.05, 0.008), M.dark);
-            d.position.y = BAG_H - 0.03;
-            d.rotation.y = a;
-            g.add(d);
-        });
 
         // The foot: a rubber base, rounded under, and proud of the body by a
         // lip so it reads as a separate, harder part.
@@ -3318,7 +3426,7 @@
         hit.userData.bag = true;
         g.add(hit);
 
-        return { group: g, hit: hit, mono: mono };
+        return { group: g, hit: hit, mono: mono, handle: handle };
     }
     function wrapPuff(mesh) { wrapUV(mesh.geometry); return mesh; }
 
@@ -4101,31 +4209,42 @@
         B.settled = false;
     }
 
-    /* Where each club sits when the bag is shut: bunched in its mouth, leaning
-       back, and each one turned to show its own head. The heads hang out to one
-       side of their shafts, so four clubs stood dead straight in a tight bunch
-       simply hide behind each other — splaying them is what makes the bag read
-       as four clubs. */
+    /* The middles of the nine holes the dividers (DIV) make of the mouth, for
+       a bag in the left corner: back row, middle row, front row, left to right. */
+    var SLOTS = [
+        [-0.074, -0.078], [-0.002, -0.088], [0.068, -0.080],
+        [-0.084, -0.005], [-0.002, -0.005], [0.082, -0.005],
+        [-0.072, 0.072], [-0.002, 0.082], [0.068, 0.072]
+    ];
+    /* Which holes a bag of so many clubs uses, longest club first. The row runs
+       long to short, so this is back to front: no head stands before another.
+       The front left hole is the last to be used, being off a phone's edge. */
+    var SLOTTED = [
+        [], [4], [3, 5], [0, 4, 5], [0, 2, 4, 8], [0, 1, 4, 5, 7], [0, 1, 3, 5, 4, 8],
+        [0, 1, 3, 2, 4, 5, 7], [0, 1, 3, 2, 4, 5, 7, 8], [0, 1, 3, 2, 4, 5, 6, 7, 8]
+    ];
+
+    /* Where each club sits when the bag is shut: one to a hole (the owner,
+       2026-12-23: "Spread the clubs out as well in the different holes"),
+       leaning out a little from the well and in towards the screen. Past nine
+       clubs, which no hole hands out, they share. */
     function closedSpot(i, n) {
-        var step = n > 7 ? 6 / (n - 1) : 1;
-        var spread = (i - (n - 1) / 2) * step;
-        var floor = BAG_H - WELL;          // where a grip rests in its well
-        /* Tighter, and leaning less, than the first arrangement. A bunch as
-           wide as this one was put the outer two grips within a centimetre of
-           the wall, and the lean then carried their shafts out across the
-           bag's own silhouette: two clubs in a bag and two propped against
-           it. Everything here now stands inside the mouth it came out of. */
-        /* A right-hander's toes swing out over the edge of a phone's screen,
-           so the long clubs at that end lean back in, about the bag's mouth
-           rather than the well so that no shaft goes through the wall. */
-        var lean = lefty ? 0 : Math.max(0, -spread) * 0.04;
-        return {
-            x: spread * 0.034, y: floor, z: spread * 0.030 + lean * WELL,
-            rz: -0.075 - spread * 0.028, rx: 0.03 - lean, ry: spread * 0.55, scale: 1
-        };
+        var slot = SLOTS[n > 9 ? i % 9 : SLOTTED[n][i]], side = -B.side;
+        var px = slot[0] * side + (i > 8 ? 0.014 : 0), pz = slot[1];
+        // The grip, on the floor of the well: nearer the middle than the hole
+        // is, and nearer the edge of the screen, so the shaft leans off both.
+        var gx = px * 0.55 - 0.042 * side, gz = pz * 0.55 + 0.018;
+        // Each head turned a little further round than the last.
+        var ry = (n > 1 ? i / (n - 1) * 2 - 1 : 0) * 1.1 * side;
+        /* The lean as the group's own angles, which are applied z, y, x: `rz`
+           for how far it goes across, and `rx` for what is left to go forward. */
+        var up = v3(px - gx, WELL, pz - gz).normalize();
+        var rz = -Math.asin(up.x / Math.cos(ry));
+        var rx = Math.atan2(up.z, up.y) - Math.atan2(Math.sin(rz) * Math.sin(ry), Math.cos(rz));
+        return { x: gx, y: BAG_H - WELL, z: gz, rz: rz, rx: rx, ry: ry, scale: 1 };
     }
 
-    /* Where a club rests while the bag is shut: in the bunch, every one of
+    /* Where a club rests while the bag is shut: in its hole, every one of
        them, the club in hand included — though that one is not drawn there
        (see `inHand`). It used to stand beside the bag (`heldSpot`, through
        v1.176.0), which was the one way to tell which club was taken until
@@ -4139,7 +4258,7 @@
     /* The club in hand is in the player's hands, not in the bag: hidden
        while the bag is shut, and back in the row the moment it opens, so
        the picker still shows every club with the one taken lit. It leaves
-       and rejoins at the bag's mouth, where the shut bunch has it, so the
+       and rejoins at its hole in the bag's mouth, so the
        swap happens where the clubs are small and close together. */
     function inHand(c) {
         return c.id === B.selected && B.open01 < 0.04;
@@ -4320,6 +4439,8 @@
         B.rig.add(buildEyes());
         B.pickables.push(body.hit);
         B.mono = body.mono;
+        B.handle = body.handle;
+        turnHandle();
 
         /* The clubs live in a rig of their own so that opening the bag can
            carry *them* into the middle of the view while the bag itself stays
@@ -4925,6 +5046,11 @@
         lightRig();
     }
 
+    // The lift handle stands at the back whichever corner the bag is seen from.
+    function turnHandle() {
+        if (B.handle) B.handle.rotation.y = B.side > 0 ? Math.PI : 0;
+    }
+
     /* Which corner the shut bag stands in: the left, or the right when the
        swing pad has gone to the left (game.js `placeLane`; the owner,
        v1.215.0: "switch side for the bag if you switch the place for the
@@ -4934,6 +5060,8 @@
         side = side > 0 ? 1 : -1;
         if (side === B.side) return false;
         B.side = side;
+        turnHandle();
+        live().forEach(function (c, i, row) { c.spot.closed = closedSpot(i, row.length); });
         if (B.corner) B.corner.position.x = -0.6 * side;
         B.settled = false;
         return true;
@@ -6103,7 +6231,6 @@
             c.headMid.x *= -1;
             c.halo.position.x = c.headMid.x;
         });
-        live().forEach(function (c, i, row) { c.spot.closed = closedSpot(i, row.length); });
         if (B.cols) relayoutOpen(B.cols);
         B.settled = false;
         reletterArt(true);

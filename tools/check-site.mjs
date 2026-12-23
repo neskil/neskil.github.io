@@ -27,6 +27,7 @@ import { join, relative, dirname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './serve.mjs';
 import { shareProblems } from '../golf3d/tools/bake-share.mjs';
+import { mapProblems } from '../golf3d/tools/bake-maps.mjs';
 import { VERSIONED, PAGE_ASSET_RE, rootLinkRe } from './versions.mjs';
 
 const SITE = 'https://neskil.github.io';
@@ -247,6 +248,8 @@ async function main() {
     // ── Every released real course has its share page and picture ─────────
     // golf3d/README.md → "Share links".
     for (const p of shareProblems()) fail('golf3d share links', p);
+    // ── and a map, drawn from the ground as it is now (REAL-COURSES.md, 6) ──
+    for (const p of mapProblems()) fail('golf3d course maps', p);
 
     // The list of projects and pages lives in tools/versions.mjs.
     // ── Cache-busting version sync ───────────────────────────────────────
