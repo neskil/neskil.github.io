@@ -876,6 +876,8 @@
                 }
 
                 kind = shrubs[Math.floor(h4 * shrubs.length) % shrubs.length];
+                // A five-sided straw cone taller than a golfer is a tent (real courses have the real thing: scenery.js).
+                if (kind.shape === 'tussock' && G3.realHole(hole)) continue;
                 size = (kind.size || 0.55) * (0.6 + h1 * 0.8);
                 put(kind.shape === 'bush' ? 'bush' + (Math.floor(h2 * 3) % 3) : kind.shape, kind.colour, x, y, z,
                     size * (0.85 + h2 * 0.3), size * (0.8 + h3 * 0.5), size, h4 * 6.28);

@@ -8159,6 +8159,7 @@
             }
             DW.updateCamera(world.hole, world.ball, dt);
         }
+        DW.nearPlane(world.hole);
         sightBall();
         DW.motionBlur(dt, world, speed);
         if (R.fx && G3.postfx.lens) G3.postfx.lens(DW.lensList());

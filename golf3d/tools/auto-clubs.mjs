@@ -251,7 +251,7 @@ export const CLUBS = {
         place: 'Vesterby Links, south of Linköping',
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#9fc3e6', motif: 'waves' },
-        theme: 'bjare',
+        theme: 'vesterby',
         horizon: true,
         quality: 2,
         south: true,
@@ -568,6 +568,41 @@ export const CLUBS = {
               blurb: 'Holes 1–9 of North Course at Vidbynäs in Nykvarn: round a bunker with an island in it, then up into pine forest and bare rock, where the fairways bend between the trees.' },
             { id: 'vidbynas-north-back', name: 'Vidbynäs North Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of North Course at Vidbynäs in Nykvarn: a long drop off the tenth tee, a short eleventh across the corner of the lake, and out of the forest again at the last.' }
+        ]
+    },
+    mariestad: {
+        scenery: true,
+        horizon: true,
+        name: 'Mariestads GK',
+        short: 'Mariestad',
+        place: 'By Vänern, Mariestad',
+        region: 'Västergötland',
+        flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#e9c46a', motif: 'waves' },
+        theme: 'vanern',
+        quality: 2,
+        south: true,
+        exag: 2,
+        bbox: [13.742, 58.688, 13.777, 58.706],
+        sea: true,          // Vänern, west and north: "lake" in traces/mariestad-land.json
+        // OSM has nearly all of it (par 73), up to three metres north-west of the
+        // photos of 2024 and 2026. The tees are the card's 57.
+        holes: [772856554, 778865046, 778877351, 778877356, 778877361, 778877368, 778900611, 778900616, 778921623,
+            779029666, 779029665, 779029664, -1, 779029661, 779036679, 779036685, 779036694, 779036708],
+        trace: 'mariestad',         // -1: the thirteenth to its new green, with its fairway; and the ditches
+        photo: {
+            shift: { 1: [1, 0], 2: [1.2, -0.3], 3: [1, -0.7], 4: [0.5, -0.2], 5: [4.9, -1], 6: [3.3, 0], 7: [2.8, -1.3], 8: [1.4, 0.6], 9: [1.2, -0.9],
+                10: [3.6, -1.7], 11: [2.7, -0.9], 12: [4.6, -0.7], 13: [3.6, -2.9], 14: [3.4, -1], 15: [1.4, -1.3], 16: [1.8, -1], 17: [1.1, -0.4], 18: [1, -0.8] },
+            water: [1.5, -1],
+            tee: { 1: [-14, 4], 2: [11, -48], 4: [8, -11], 6: [6, -5], 8: [4, 1], 10: [4, 1], 11: [-2, -4], 14: [11, -4], 16: [9, 0] },
+            lane: { 1: 100, 3: 50, 5: 80, 6: 70, 10: 60, 12: 80, 13: 130, 14: 40, 15: 90 },     // tees cut into the wood
+            level: true, cutBanks: true,
+            skip: [1239458, 779028795, 779028796]     // Vänern itself, which `sea` lays; 13's old green and fairway
+        },
+        courses: [
+            { id: 'mariestad', name: 'Mariestad Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 at Mariestads GK by Vänern: down the open park, a loop past two short holes in the pines, and home beside the road by the long ninth.' },
+            { id: 'mariestad-back', name: 'Mariestad Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 at Mariestads GK: over the pond at the eleventh, out to the corner nearest the lake, and three par 5s with the last one up to the clubhouse.' }
         ]
     }
 };

@@ -572,6 +572,13 @@
     // White walls under orange tiles; a dark low hall; a white marquee.
     S.whiteTile = function (t, q, y) { S.tiled(t, q, y, 0xd5cfbf, 0xa85a35); };
     S.whiteDark = function (t, q, y) { S.tiled(t, q, y, 0xd8d4c8, 0x3d4045); };
+    // A big shed in pale sheet metal.
+    S.paleHall = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
+        if (!g) return;
+        hall(t, at, L, W, g.lo - 0.1, g.hi + 4.2 * M, 2.2, 0.4, 0x9a9f9d, 0x7d898c);
+        for (i = -1; i <= 1; i += 2) windows(t, at, i, W / 2, L, 4, 2.4, g.hi + 0.3 * M, g.hi + 3 * M);
+    };
     S.darkHall = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
         if (!g) return;
@@ -774,6 +781,26 @@
             }
         }
     };
+    /* Vesterby's hole sign: a rough slab of granite on end with a navy board on
+       the face, and the hole's number in white, drawn in strokes. */
+    var STROKES = [[[0, 0, 1, 0], [0, 0, 0, 2], [1, 0, 1, 2], [0, 2, 1, 2]], [[0.5, 0, 0.5, 2]], [[0, 2, 1, 2], [1, 1, 1, 2], [0, 1, 1, 1], [0, 0, 0, 1], [0, 0, 1, 0]],
+        [[0, 2, 1, 2], [1, 0, 1, 2], [0, 1, 1, 1], [0, 0, 1, 0]], [[0, 1, 0, 2], [0, 1, 1, 1], [1, 0, 1, 2]], [[0, 2, 1, 2], [0, 1, 0, 2], [0, 1, 1, 1], [1, 0, 1, 1], [0, 0, 1, 0]],
+        [[0, 2, 1, 2], [0, 0, 0, 2], [0, 1, 1, 1], [1, 0, 1, 1], [0, 0, 1, 0]], [[0, 2, 1, 2], [1, 0, 1, 2]], [[0, 0, 1, 0], [0, 1, 1, 1], [0, 2, 1, 2], [0, 0, 0, 2], [1, 0, 1, 2]],
+        [[0, 0, 1, 0], [0, 1, 1, 1], [0, 2, 1, 2], [0, 1, 0, 2], [1, 0, 1, 2]]];
+    S.hallsten = function (t, x, z, yaw, y, n) {
+        var g = y(x, z), at = frame(x, z, yaw), s = String(n);
+        if (g === null) return;
+        box(t, at, yaw, 0, 0, g - 0.05, 0.62, 1.5 + 0.05 / M, 0.26, 0x77746c);
+        box(t, at, yaw, -0.02, 0.03, g + 1.5 * M, 0.44, 0.07, 0.2, 0x817e75);
+        box(t, at, yaw, 0.14, 0, g + 0.5 * M, 0.46, 0.85, 0.03, 0x1b2c4e);
+        // Read from in front, where left is -w.
+        for (var i = 0; i < s.length; i++) STROKES[+s[i]].forEach(function (q) {
+            var w = i * 0.18 - (s.length - 1) * 0.09 - 0.055, a = w + Math.min(q[0], q[2]) * 0.11, b = w + Math.max(q[0], q[2]) * 0.11;
+            var lo = 0.92 + Math.min(q[1], q[3]) * 0.13, hi = 0.92 + Math.max(q[1], q[3]) * 0.13;
+            box(t, at, yaw, 0.158, (a + b) / 2, g + (lo - 0.015) * M, b - a + 0.03, hi - lo + 0.03, 0.01, WHITE);
+        });
+    };
+
     /* Long low things, laid along the way they face: `len` metres of them. */
     // A brick wall with a tiled top and a pier every so often.
     S.wall = function (t, x, z, yaw, y, len) {

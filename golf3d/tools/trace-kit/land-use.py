@@ -27,9 +27,13 @@ NOT = {'ada': [(647437, 6535173, 25), (646263, 6535266, 40), (646243, 6535272, 2
                (647616, 6535087, 25), (646146, 6535139, 30), (646175, 6535149, 20), (647392, 6535149, 30)],
        # The recycling yard, the greenkeepers' yard, the range and the village.
        'loftahammar': [(600192, 6420150, 62), (600342, 6420217, 26), (600690, 6420025, 20), (600360, 6420130, 22), (600545, 6419815, 105), (600450, 6419760, 60), (600665, 6419800, 45), (600685, 6419900, 40), (600775, 6419985, 70)]}
+# Lawns and yards that `by=grain` takes for long grass: [E, N, metres].
+TENDED = {'vesterby': [(539262, 6456000, 82), (539190, 6455925, 50), (539370, 6456110, 65)]}
 # Long grass outlined by hand [metres in the mosaic], where the photo's dry
 # spell has bleached the mown rough to the same colour.
 HAY = {
+    # The rough hollows of 2020, the last year it was mown (mosaic.py --year 2020).
+    'appelgarden': [[(449, 420), (470, 411), (488, 410), (491, 426), (485, 443), (491, 465), (476, 464), (465, 449), (451, 439)], [(230, 610), (270, 613), (323, 616), (324, 636), (297, 638), (243, 628)], [(227, 586), (236, 553), (260, 549), (291, 559), (338, 573), (351, 582), (338, 601), (297, 597), (257, 591)], [(167, 545), (196, 540), (222, 538), (182, 557), (162, 563)], [(485, 654), (500, 659), (505, 682), (493, 676)]],
     'loftahammar': [[(1353, 344), (1378, 342), (1386, 356), (1384, 385), (1370, 396), (1356, 388)],     # either side of 7's tees
                     [(1412, 328), (1432, 326), (1455, 342), (1470, 385), (1466, 412), (1448, 414), (1425, 392), (1412, 360)],
                     # Under the solar panels.
@@ -140,6 +144,9 @@ if opt.get('by') == 'grain':
         for s in range(-12, 45):
             x, y, w = p0[0] + u[0] * s, p0[1] + u[1] * s, 7 + max(0, s) * 0.12
             d.ellipse([x - w, y - w, x + w, y + w], fill=255)
+    for e, n, m in TENDED.get(club, []):
+        x, y = e - J['E0'], J['N1'] - n
+        d.ellipse([x - m, y - m, x + m, y + m], fill=255)
     hay = nd.binary_opening(hay & (np.asarray(clear) == 0), iterations=2)
 else:
     hay = open_ & (far < 45) & (far > 1) & ~nd.binary_dilation(wet, iterations=2) & ~made & ~crop & ~sand
