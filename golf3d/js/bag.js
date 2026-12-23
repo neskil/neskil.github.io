@@ -3218,10 +3218,9 @@
        improved"): the lining was one grey as far down as anyone could see, and
        the clubs came up through a cross that passed behind them.
 
-       DIV is where the walls stand, in metres across the bag. They are placed
-       round where `closedSpot` brings the shafts through the mouth, for a bag
-       of one to nine clubs, so that no shaft stands in a wall and the front
-       wall passes in front of every shaft. Move one and look at the other.
+       DIV is where the walls stand, in metres across the bag. They make
+       nine holes, and SLOTS (by `closedSpot`) has the middle of each, where a
+       shaft comes through. Move one and move the other.
 
        Two meshes for all of it: what is painted dark (the lining and the
        walls, wound inside out because the lining's material draws back faces)
@@ -3383,7 +3382,8 @@
         /* The lift handle: a flat strap standing on the collar at the back,
            clear of the mouth. It is the one part of a bag nobody mistakes
            for anything else. */
-        g.add(new THREE.Mesh(liftHandle(), lid));
+        var handle = new THREE.Mesh(liftHandle(), lid);
+        g.add(handle);
 
         // The foot: a rubber base, rounded under, and proud of the body by a
         // lip so it reads as a separate, harder part.
@@ -3426,7 +3426,7 @@
         hit.userData.bag = true;
         g.add(hit);
 
-        return { group: g, hit: hit, mono: mono };
+        return { group: g, hit: hit, mono: mono, handle: handle };
     }
     function wrapPuff(mesh) { wrapUV(mesh.geometry); return mesh; }
 
@@ -4209,31 +4209,42 @@
         B.settled = false;
     }
 
-    /* Where each club sits when the bag is shut: bunched in its mouth, leaning
-       back, and each one turned to show its own head. The heads hang out to one
-       side of their shafts, so four clubs stood dead straight in a tight bunch
-       simply hide behind each other — splaying them is what makes the bag read
-       as four clubs. */
+    /* The middles of the nine holes the dividers (DIV) make of the mouth, for
+       a bag in the left corner: back row, middle row, front row, left to right. */
+    var SLOTS = [
+        [-0.074, -0.078], [-0.002, -0.088], [0.068, -0.080],
+        [-0.084, -0.005], [-0.002, -0.005], [0.082, -0.005],
+        [-0.072, 0.072], [-0.002, 0.082], [0.068, 0.072]
+    ];
+    /* Which holes a bag of so many clubs uses, longest club first. The row runs
+       long to short, so this is back to front: no head stands before another.
+       The front left hole is the last to be used, being off a phone's edge. */
+    var SLOTTED = [
+        [], [4], [3, 5], [0, 4, 5], [0, 2, 4, 8], [0, 1, 4, 5, 7], [0, 1, 3, 5, 4, 8],
+        [0, 1, 3, 2, 4, 5, 7], [0, 1, 3, 2, 4, 5, 7, 8], [0, 1, 3, 2, 4, 5, 6, 7, 8]
+    ];
+
+    /* Where each club sits when the bag is shut: one to a hole (the owner,
+       2026-12-23: "Spread the clubs out as well in the different holes"),
+       leaning out a little from the well and in towards the screen. Past nine
+       clubs, which no hole hands out, they share. */
     function closedSpot(i, n) {
-        var step = n > 7 ? 6 / (n - 1) : 1;
-        var spread = (i - (n - 1) / 2) * step;
-        var floor = BAG_H - WELL;          // where a grip rests in its well
-        /* Tighter, and leaning less, than the first arrangement. A bunch as
-           wide as this one was put the outer two grips within a centimetre of
-           the wall, and the lean then carried their shafts out across the
-           bag's own silhouette: two clubs in a bag and two propped against
-           it. Everything here now stands inside the mouth it came out of. */
-        /* A right-hander's toes swing out over the edge of a phone's screen,
-           so the long clubs at that end lean back in, about the bag's mouth
-           rather than the well so that no shaft goes through the wall. */
-        var lean = lefty ? 0 : Math.max(0, -spread) * 0.04;
-        return {
-            x: spread * 0.034, y: floor, z: spread * 0.030 + lean * WELL,
-            rz: -0.075 - spread * 0.028, rx: 0.03 - lean, ry: spread * 0.55, scale: 1
-        };
+        var slot = SLOTS[n > 9 ? i % 9 : SLOTTED[n][i]], side = -B.side;
+        var px = slot[0] * side + (i > 8 ? 0.014 : 0), pz = slot[1];
+        // The grip, on the floor of the well: nearer the middle than the hole
+        // is, and nearer the edge of the screen, so the shaft leans off both.
+        var gx = px * 0.55 - 0.042 * side, gz = pz * 0.55 + 0.018;
+        // Each head turned a little further round than the last.
+        var ry = (n > 1 ? i / (n - 1) * 2 - 1 : 0) * 1.1 * side;
+        /* The lean as the group's own angles, which are applied z, y, x: `rz`
+           for how far it goes across, and `rx` for what is left to go forward. */
+        var up = v3(px - gx, WELL, pz - gz).normalize();
+        var rz = -Math.asin(up.x / Math.cos(ry));
+        var rx = Math.atan2(up.z, up.y) - Math.atan2(Math.sin(rz) * Math.sin(ry), Math.cos(rz));
+        return { x: gx, y: BAG_H - WELL, z: gz, rz: rz, rx: rx, ry: ry, scale: 1 };
     }
 
-    /* Where a club rests while the bag is shut: in the bunch, every one of
+    /* Where a club rests while the bag is shut: in its hole, every one of
        them, the club in hand included — though that one is not drawn there
        (see `inHand`). It used to stand beside the bag (`heldSpot`, through
        v1.176.0), which was the one way to tell which club was taken until
@@ -4247,7 +4258,7 @@
     /* The club in hand is in the player's hands, not in the bag: hidden
        while the bag is shut, and back in the row the moment it opens, so
        the picker still shows every club with the one taken lit. It leaves
-       and rejoins at the bag's mouth, where the shut bunch has it, so the
+       and rejoins at its hole in the bag's mouth, so the
        swap happens where the clubs are small and close together. */
     function inHand(c) {
         return c.id === B.selected && B.open01 < 0.04;
@@ -4428,6 +4439,8 @@
         B.rig.add(buildEyes());
         B.pickables.push(body.hit);
         B.mono = body.mono;
+        B.handle = body.handle;
+        turnHandle();
 
         /* The clubs live in a rig of their own so that opening the bag can
            carry *them* into the middle of the view while the bag itself stays
@@ -5033,6 +5046,11 @@
         lightRig();
     }
 
+    // The lift handle stands at the back whichever corner the bag is seen from.
+    function turnHandle() {
+        if (B.handle) B.handle.rotation.y = B.side > 0 ? Math.PI : 0;
+    }
+
     /* Which corner the shut bag stands in: the left, or the right when the
        swing pad has gone to the left (game.js `placeLane`; the owner,
        v1.215.0: "switch side for the bag if you switch the place for the
@@ -5042,6 +5060,8 @@
         side = side > 0 ? 1 : -1;
         if (side === B.side) return false;
         B.side = side;
+        turnHandle();
+        live().forEach(function (c, i, row) { c.spot.closed = closedSpot(i, row.length); });
         if (B.corner) B.corner.position.x = -0.6 * side;
         B.settled = false;
         return true;
@@ -6211,7 +6231,6 @@
             c.headMid.x *= -1;
             c.halo.position.x = c.headMid.x;
         });
-        live().forEach(function (c, i, row) { c.spot.closed = closedSpot(i, row.length); });
         if (B.cols) relayoutOpen(B.cols);
         B.settled = false;
         reletterArt(true);

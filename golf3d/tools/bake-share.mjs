@@ -64,7 +64,7 @@ const CAMERAS = {
     'vidbynas-north': [1, '30,9,0'],
     'vidbynas-north-back': [2, '14,4,0'],
     mariestad: [9, '14,4,0'],
-    'mariestad-back': [2, '14,4,0']
+    'mariestad-back': [8, '14,4,0']
 };
 // The game's own card (assets/og/golf3d.jpg), which every ?course= link shows: --shoot game.
 const GAME = { id: 'ada', camera: [3, '14,4,0'], name: 'Rift Golf', line: 'Real Swedish courses and strange worlds' };

@@ -1454,14 +1454,14 @@ bag be improved as well too look a bit better?" The lining was one grey for as
 far down as the camera sees, and the clubs came up in front of a low cross, so
 they stood *on* something. `buildMouth` draws a padded collar in the trim's
 colour and two walls each way with soft tops, and all of the lining's fall-off
-is in the top hand's width. The walls (`DIV`) stand where `closedSpot` leaves
-room for one to nine clubs, with one wall in front of every shaft: that is what
-makes a shaft go *into* the bag. Move the clubs and the walls have to follow.
-The dark parts are one mesh and the padding another, so it costs one draw call
+is in the top hand's width. The walls (`DIV`) make nine holes, and each club
+stands in one of its own, long clubs at the back (`SLOTS`, `closedSpot`; the
+owner, the same day: "Spread the clubs out as well in the different holes").
+Move the walls and the slots have to follow. The dark parts are one mesh and the padding another, so it costs one draw call
 less than the lid did.
 
-Two smaller things came out of the same pass. The clubs bunch tighter and lean
-less, because the old spread put the outer two grips within a centimetre of the
+Two smaller things came out of the same pass. The clubs lean less (and have
+stood one to a hole since v1.496), because the old spread put the outer two grips within a centimetre of the
 wall and the lean then carried their shafts out across the bag's own silhouette
 — two clubs in a bag and two propped against it. And each club wears its own
 colour as a **ring on its ferrule**, the joint between shaft and hosel: it is
@@ -3913,6 +3913,13 @@ out the clickable area while still being true on the location". And last:
   hole, on the course's own page. That the game is not affiliated with the
   clubs is said once, in About, with the data credits (the owner: "You don't
   need to repeat the disclaimer").
+- **The course from above** (`game.js → courseMap`, `maps/<ground>.svg`), one
+  map per eighteen, above the nines played on it. The owner, 2026-12-23, on
+  the map drawn for Mariestad: "I really likes this viz", and "fine if it only
+  shows if you expand the selector". So the files are ready-made by
+  `tools/bake-maps.mjs`, 15 to 40 KB each, and are fetched when a club's page
+  opens, never for the list. A tap picks the nearest number and offers to
+  start there. North is up, or left on a course much wider than it is tall.
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again
@@ -9362,6 +9369,16 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   u/s at most (17 before), no reversal; the pitch: none, nine units of travel.
   After any long shot the seat stands `ABOVE` higher and comes down over
   `ABOVE_T` once the ball is at rest (render.js `stepAbove`).
+- **Never under the turf** (`nearPlane`, `turfAt` in js/render-camera.js). The
+  near plane was a fixed 0.1, which is 80 cm on a real course. Zoomed in on a
+  putt with the view dragged flat, the eye is 15 to 30 cm up, so the green in
+  front of it was cut away and the pond and the bunkers showed underneath (the
+  owner, 2026-12-23: "still able to see underneath something"). About four in
+  five such views did it, on every real course. The near plane is now set each
+  frame from the eye's height over the drawn ground, down to 0.006, and is 0.1
+  again once the eye is up; the seat also keeps `EYE_FLOOR` over the grass.
+  Mini and long holes never get low enough to need it. Anything that moves the
+  camera after `DW.nearPlane` in render.js has to call it again.
 - **The camera director** (js/director.js, `LONG_CAM.DIRECT`; the Default
   camera on the real courses and the other long ones. The owner, 2026-12-21:
   "I want to have smooth camera and for the camera director to predict the
