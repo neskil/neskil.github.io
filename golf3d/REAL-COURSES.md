@@ -897,19 +897,34 @@ are most of what scenery costs; the lot is six draw calls.
 
 ## Equipment on real courses
 
-During a real hole, choose Bogey (default) or Scratch under Settings & help.
-The device remembers one bag for the two clubs. The range, fictional courses
-and mini golf keep their own gear. The two driver and three-wood totals
-use the men's tee shot and two-shot benchmarks from the
+The clubs' lengths go by a handicap (the owner, 2026-12-23: "As you improve in
+handicap, can you also improve the length of the clubs? … interpolate between
+boogey and scratch"). Under Settings & help during a real hole: **Auto** (the
+default) follows the golf handicap (README → "Handicap"), read as each hole
+loads; **Bogey**, **Scratch** and **Tour pro** are fixed; **My own** is a
+handicap on a slider. The device remembers the choice. `G3.realHcp` is the
+handicap in play and `G3.realBagAt(h)` its bag (`realClubs`, courses.js).
+
+Bogey stands at handicap 20, scratch at 0 and tour at +5, and a handicap
+between them gets the blend. From 20 up to 54 the clubs stay at bogey lengths:
+a new player starts at 54, and shorter clubs than these would put the par
+fours out of reach. The range, fictional courses and mini golf keep their own
+gear, because their holes are drawn round it. The bogey and scratch driver
+and three-wood totals use the men's tee shot and two-shot benchmarks from the
 [USGA Handicap Manual](https://www.usga.org/etc/designs/usga/content/rule-book/handicap-manual-2016/rule-14370.html)
 as design targets. A handicap alone cannot predict an individual's distances.
-The iron and wedge distances are game choices. Putting and accuracy use the
-same rules for both profiles.
+The tour carries, driver to PW, are TrackMan's
+[PGA Tour averages](https://support.trackmangolf.com/hc/en-us/article_attachments/7349802113051).
++5 for a tour player, the tour's roll, and the other iron and wedge distances
+are game choices. Putting and accuracy use the
+same rules for every length.
 
 | Full shot on level fairway, m | Driver carry | Driver total | 3W | 5i | 7i | 9i | PW | SW | LW | PT (green) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Bogey | 160 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 | 22 |
+| Handicap 10 | 183 | 206 | 178 | 153 | 134 | 111 | 93 | 73 | 51 | 22 |
 | Scratch | 206 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 | 22 |
+| Tour pro | 251 | 275 | 241 | 187 | 165 | 141 | 129 | 104 | 77 | 22 |
 
 The flight is a real club's too (the owner, v1.419.0: "fix the ball path for
 all clubs for the different ranges for realistic golf"). Each club leaves the
@@ -926,8 +941,11 @@ bite (`CONFIG.AIR.REAL`, `realClubs`' 4th number). Carry / apex / landing:
 
 Scratch carries 206 / 182 / 160 / 140 / 113 / 98 / 77 / 54 m, apexes of
 25–30 m (lob 14 m), landing 39–54°. Its lift falls off as the swing gets
-quicker (`AIR.REAL_LIFT`), so faster does not balloon. To re-fit: change the
-targets, fit `cl`/`cd`/power and bite per club on a flat real fairway, and
+quicker (`AIR.REAL_LIFT`), so faster does not balloon. The tour bag carries
+251 / 222 / 177 / 157 / 135 / 124 / 100 / 74 m, apexes of 28–39 m (lob 22 m):
+a few metres over the real ones, as the launch angles are shared. To re-fit: change the
+targets, refit the rows at 10 and +2.5 as well (halves of their neighbours,
+there to keep a blend within a metre of its card), fit `cl`/`cd`/power and bite per club on a flat real fairway, and
 the card test in tests.html checks the carries and totals still hold.
 
 On real courses everything is life size (the owner, v1.415.0: "All life

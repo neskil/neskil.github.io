@@ -3832,8 +3832,9 @@ future". Each real course now has its own ground and scorecard. A
 For a new club, start with the [laser and photo survey](LASER-COURSES.md)
 and its command-line tool.
 
-During a real hole, open **Settings & help** to choose the shared
-**Bogey** or **Scratch** bag. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
+The clubs grow as the golf handicap falls. During a real hole, **Settings &
+help** can fix them at **Bogey**, **Scratch**, **Tour pro** or a handicap of
+your own instead. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
 are measured on level ground. The Sveg comparison links in that guide
 let you play the same hole with the terrain at 1× or 2×.
 
@@ -7586,6 +7587,9 @@ Ours, because the game is not a club:
   `tests.html` fails without one.
 - **No stroke index**: the odd strokes go to the longest pars. No playing
   conditions adjustment, since there is one player.
+
+The golf handicap also sets how long the clubs are on the real courses
+([REAL-COURSES.md](REAL-COURSES.md#equipment-on-real-courses)).
 
 A round counts where `finishRound` would keep a record, never for Endless, a
 single hole or a showcase that mixes mini golf with the long game. Rounds from
