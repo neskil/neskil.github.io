@@ -1344,7 +1344,7 @@
             out.push([d, x, z, h1, h2]);
         }
         out.sort(function (a, b) { return a[0] - b[0]; });
-        out.slice(0, INNER.most).forEach(function (q) {
+        out.slice(0, sc.woods || INNER.most).forEach(function (q) {
             var d0 = q[0], x = q[1], z = q[2], a = q[3], b = q[4], g = P.surfaceTop(hole, x, z), h = 2.5 + 1.5 * b;
             if (!g || g.pad.kind !== 'rough') return;
             if (treeHash(z, x) < 0.8) R.pinePool.push({

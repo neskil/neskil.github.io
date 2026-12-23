@@ -19,6 +19,7 @@
     var b = b64Bytes(raw.hb64), h = new Float32Array(b.length >> 1);
     for (var i = 0; i < h.length; i++) h[i] = (b[i * 2] | (b[i * 2 + 1] << 8)) * 0.01 + raw.base;
     raw.h = h;
+    raw.falls = [[-0.7,0.5],[-2.7,-1.3],[-1.0,-0.4],[0.6,2.1],[-2.5,2.6],[-0.4,1.3],[-2.4,-0.1],[-1.4,0.0],[-1.1,-0.2],[-0.3,1.2],[-0.8,-0.4],[0.9,-2.9],[-2.0,-2.2],[1.3,-1.3],[1.2,-1.5],[0.3,-0.6],[-0.5,-1.0],[1.0,-2.7]];
     delete raw.hb64;
     if (raw.detail) {
         var db = b64Bytes(raw.detail.b64), dh = new Float32Array(db.length);

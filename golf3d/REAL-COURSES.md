@@ -455,6 +455,15 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   `js/scenery-props.js` for the house at a point or in a box (`none` leaves it
   out), `props` stands single things, `crags` is granite and `oaks` picks a tree.
   `osmShift` in the recipe moves OSM onto the photo.
+- **What OSM lacks** goes in `buildings` in `EXTRAS` ([E, N, length, width, way,
+  look]); a prop with a fifth value is laid out over that many metres (`wall`,
+  `mats`, `solar`, `court`). `piers` is loose stone in the water, `lilies` rings
+  of lily pads. All of it goes into the meshes that are there already.
+- **A club traced by eye** (no `golf=rough` in OSM): `land-use.py` takes the
+  trace for the mown ground. In a dry summer photo the mown rough is as pale as
+  hay, so its meadows are outlined by hand (`HAY`). `trace-kit/sand.py <club>`
+  grows each oval in `BUNKERS` out to the real edge of the sand and prints the
+  outlines; look at its `look=` sheet, and `None` keeps the oval.
 - **A tree the course is known by** (the pair by the pond on Landeryd Masters
   18, which the owner missed at once): the bake drops any tree within 3 m of
   water, so name it in the recipe's `photo.trees` as [E, N], and in `oaks` with
@@ -910,8 +919,9 @@ the cup is shallower than the ordinary step-down threshold. Test a 1.5 m putt
 with a 32% pull, then repeat it with 55% tempo loss. The weaker stroke should
 roll short.
 
-Measure the pull to the full-power mark. On a level Home Turf green,
-1 m takes about 25% of that travel, 2 m takes 36% and 5 m takes 60%.
+Measure the pull to the full-power mark. On a level Home Turf green
+at a stimp of 8.5, 25% of that travel rolls about 1.5 m, 36% 2.5 m and 60%
+5.5 m; a quicker or slower green moves those by a few tenths of a metre.
 The same pull gives the same power at every distance. This leaves less
 travel for long putts. The power readout still shows club power.
 `swing.puttPower` converts the pull to power and `puttPull` places the
@@ -940,6 +950,39 @@ a third of the old seat, because the ball is a third of its old size). It eases
 between those distances from 12 m in. The lens stays the same and the
 zoom control still reaches the wide view. Check a steep uphill tee and
 a short putt with the corner bag visible when adjusting this camera.
+
+### Green speed and fall
+
+The owner, 2026-12-22: "putting should be a little harder and the ball should
+roll a little slower. Perhaps increase stimp? Different per map, Sveg low
+stimp but Åda a bit higher if the greens are flatter".
+
+**Speed.** `CONFIG.REAL_STIMP.CLUBS` gives every club a stimp, 7.5 (Sveg) to
+10.5 (Falsterbo). `physics.sitOf` turns it into the speed under which the
+grass takes hold of a putt. A quicker green lets go for longer, so the same
+putt starts slower, takes longer to die and turns more. `HOLD` is the same at
+every stimp, so a slope that kept a ball still does. The numbers are picks: flatter
+greens and bigger clubs are quicker. No club's measured speed is in there, and
+the scale is softer than life (a stimpmeter's push rolls about 7 feet at 9.5).
+On the green the pin tag shows the stimp where it shows the wind elsewhere.
+
+**Fall.** Speed alone made nothing harder. The bake levels every imported green
+and the game then raised the same round crown on each, with the pin on its top,
+so every putt from any side ran straight. `tools/bake-falls.py` reads which way
+each green really falls off the height model (`raw.falls`, per cent), and
+`courses.js → greenFall` lays that slope across it, 1.6 times as steep, with
+the last 1.3 m still level. Mean fall, in per cent:
+
+| Falsterbo | Halmstad | Åda, Landeryd | Loftahammar | Classic | Vesterby | Sönnertorp, Båstad, Vårdsberg | Umeå, Linköping, Åtvidaberg | Omberg | Äppelgården | Vreta |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.1 | 1.9 | 2.5 | 2.6 | 2.9 | 3.0 | 3.1–3.2 | 3.3 | 3.4 | 3.8 | 4.2 |
+
+`auto-course.mjs` runs the bake for a new club, which also needs a line in
+`REAL_STIMP`. Sveg and Tyresö keep the slopes of their own bakes.
+
+To measure a change here, play the same putts with errors in the pull and the
+line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; from
+6 m and out, a putt aimed straight at the pin should mostly miss.
 
 ## Wind, lies and the look of a club (v1.436.2)
 
@@ -1391,8 +1434,15 @@ is `trace-kit/loftahammar/make-trace.py`, off the 2025-06-03 photo. Laser 20c005
   drawn like the rest.
 - OSM's farmland is one way over the whole valley, holes and all, so the two
   fields by 6 and 7 are in `FIELDS`. The crops are picks.
-- Not in: the solar panels behind 7's green, the bare rock, the 63 tees that
-  make the second time round a different nine.
+- **The surroundings** ("gotten a lot of love?", the owner) are in
+  `EXTRAS.loftahammar`: the clubhouse with its veranda and red parasols (off a
+  photo on GolfPass, looked at only), the range's bays and the red huts
+  (loftahammarsgk.se), the greenkeepers' yard,
+  village, solar park and padel court. `rock=230 least=45` for the bare rock.
+- Picks: the houses' colours, and which outcrops stand up as rock (`crags`, all
+  30 m or more off play).
+- Not in: the church (31 m past the ground's south edge), the bog in the wood,
+  the 63 tees that make the second time round a different nine.
 
 ## Åtvidabergs golfbana, Villa Baro (quality 2)
 
@@ -1410,5 +1460,11 @@ OSM has the outline and the pond at 4; the rest is
 - 15's green and the shore beside it were moved a few metres apart: the bank
   between them was steeper than the collar holds.
 - The rating is Hole19's yellow (70.3 / 124); 1golf has a slope of 117.
-- Not in: the manor and the hotel as they look (OSM's roofs stand there), the
-  jetties.
+- **The surroundings** are in `EXTRAS.atvidaberg`: the manor, the hotel wing (not
+  in OSM), the yard, the long wall above 16, the hut and stone pier by 18.
+  Sizes, roofs and places are the photo's; the manor's and hotel's fronts are
+  off the pictures on villabaro.se (looked at only; that site is a script app,
+  so its picture names are in its JS bundle). The manor's lake side is a pick
+  below the first floor.
+- OSM's roofs lie 4 m east of the photo's (`osmShift`).
+- Hole19's pictures filed under this club show other courses. Do not use them.

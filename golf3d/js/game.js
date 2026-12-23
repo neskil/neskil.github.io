@@ -6411,7 +6411,10 @@
         } else text = G3.distance.toFlag(run, hole);
         // The wind the ball will feel, as it blows across this view.
         var blow = real && G3.windOf(hole), windText = blow && blow.ms >= 0.5 ? blow.ms + ' m/s' : '';
-        if (pinTag.wind && windText) {
+        // A putt has no wind in it: the green's speed stands there instead.
+        var stimp = real && state.club.id === 'putter' && lieKind() === 'green' ? G3.stimpOf(hole) : 0;
+        if (stimp) windText = 'Stimp ' + stimp;
+        if (pinTag.wind && windText && !stimp) {
             var wt = Math.round((R.viewYaw() - Math.atan2(blow.x, blow.z)) * 180 / Math.PI / 5) * 5;
             if (wt !== pinTag.windTurn) { pinTag.windTurn = wt; pinTag.wind.style.setProperty('--wind-turn', wt + 'deg'); }
         }
@@ -6419,6 +6422,7 @@
         if (windChanged && pinTag.wind) {
             pinTag.windText = windText;
             pinTag.wind.lastElementChild.textContent = windText;
+            pinTag.wind.firstElementChild.hidden = !!stimp;
             pinTag.wind.hidden = !windText;
         }
         var textChanged = text !== pinTag.text || riseText !== pinTag.riseText || windChanged;
@@ -6558,12 +6562,12 @@
         var gain = extraGain(club), real = G3.realHole(state.world.hole);
         // Home Turf's slow rolls sit down in the grass (physics.runOut).
         // Include that drag in the flag marker and sample short putts more finely.
-        var putt = real && club.id === 'putter', steps = putt ? 2 * RUN_STEPS : RUN_STEPS;
-        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real;
+        var stimp = G3.stimpOf(state.world.hole), putt = real && club.id === 'putter', steps = putt ? 2 * RUN_STEPS : RUN_STEPS;
+        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real + '|' + stimp;
         if (runTables[key]) return runTables[key];
         var field = {
             pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
-            water: [], walls: [], gravity: gravity, longGame: !!air, long: putt, estate: real ? { real: true } : null,
+            water: [], walls: [], gravity: gravity, longGame: !!air, long: putt, estate: real ? { real: true, stimp: stimp } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
         var top = maxPower(club), out = [], i, p, s, w;
@@ -6598,7 +6602,7 @@
         // the readout says so rather than promising the fairway's distance.
         var cap = P.lieCeiling(club, lieKind());
         var capped = cap < club.power;
-        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), capped, cap].join('|');
+        var key = [club.id, shapeNow(), kind, hole.gravity || 1, hole.longGame, G3.longHole(hole), G3.stimpOf(hole), capped, cap].join('|');
         if (key === lastRun) return;
         lastRun = key;
         var t = runTable(club, kind, shapeNow(), hole.gravity || 1, G3.longHole(hole));
