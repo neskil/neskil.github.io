@@ -266,7 +266,10 @@ const EXTRAS = {
         // The big oak in front of the first tee; every other tree is dealt its kind.
         oaks: [[646617.5, 6535218]]
     },
-    landeryd: LANDERYD,
+    landeryd: Object.assign({}, LANDERYD, {
+        // The round pair either side of the pond at 18, and how wide each is.
+        oaks: [[541593, 6469173.5, 10.5], [541634, 6469186, 10.5]]
+    }),
     'landeryd-classic': LANDERYD,
     vesterby: {
         // The boardwalk behind the seventeenth's green.
@@ -541,7 +544,7 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
         const turn = (d) => r2(Math.atan2(-Math.sin((d || 0) * Math.PI / 180), Math.cos((d || 0) * Math.PI / 180)));
         raw.scenery.props = (X.props || []).concat((X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d, len]) => [k, ...game(e, n).map(r2), turn(d), ...(len ? [len] : [])]).filter((q) => on(q.slice(1)));
     }
-    if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n]) => game(e, n).map(r2));
+    if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n, across]) => game(e, n).map(r2).concat(across ? [r2(across / 5.5)] : []));
     if (crops.length) raw.scenery.crops = crops;
     if (blocks.length) raw.scenery.blocks = blocks;
     if (rocks.length) raw.scenery.rocks = rocks;

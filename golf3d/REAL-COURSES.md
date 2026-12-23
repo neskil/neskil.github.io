@@ -460,6 +460,11 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   hay, so its meadows are outlined by hand (`HAY`). `trace-kit/sand.py <club>`
   grows each oval in `BUNKERS` out to the real edge of the sand and prints the
   outlines; look at its `look=` sheet, and `None` keeps the oval.
+- **A tree the course is known by** (the pair by the pond on Landeryd Masters
+  18, which the owner missed at once): the bake drops any tree within 3 m of
+  water, so name it in the recipe's `photo.trees` as [E, N], and in `oaks` with
+  the width of its crown in metres. The game's pond bank is wider than the real
+  one, so a trunk on it may need to move a few metres out, or it stands buried.
 - The owner's photos show people. They stay out of the repo, and their GPS
   fields were blank: match a photo by its capture time and the aerial.
 
