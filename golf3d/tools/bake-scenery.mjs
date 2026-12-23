@@ -904,7 +904,7 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
     const land = join(HERE, 'traces', `${id}-land.json`);
     if (existsSync(land)) {
         const L = JSON.parse(readFileSync(land, 'utf8'));
-        for (const k of ['hay', 'rock', 'sand', 'heath', 'reed']) if (L[k]) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, L.coasts ? r1 : r2));
+        for (const k of ['hay', 'rock', 'sand', 'heath', 'reed', 'sedge']) if (L[k]) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, L.coasts ? r1 : r2));
     }
     if (X.woods) raw.scenery.woods = X.woods;      // how many trees the wood off play is filled with
     if (X.meadow) raw.scenery.meadow = 1;      // the long grass is green in the straw, not all straw

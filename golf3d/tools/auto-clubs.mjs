@@ -68,6 +68,7 @@ export const CLUBS = {
         ]
     },
     falsterbo: {
+        ditch: 0.5,
         name: 'Falsterbo GK',
         short: 'Falsterbo',
         place: 'Falsterbonäset',
@@ -124,6 +125,7 @@ export const CLUBS = {
         ]
     },
     appelgarden: {
+        ditch: 0.5,
         name: 'Äppelgårdens GK',
         short: 'Äppelgården',
         place: 'Hemmeslöv, Båstad',
@@ -149,6 +151,7 @@ export const CLUBS = {
         ]
     },
     sonnertorp: {
+        ditch: 0.5,
         scenery: true,
         name: 'Sönnertorps GK',
         short: 'Sönnertorp',
@@ -174,6 +177,7 @@ export const CLUBS = {
         ]
     },
     landeryd: {
+        ditch: 0.5,
         scenery: true, stoneTees: [8, 11],      // walled with fieldstone and a step up; a pick, not a survey
         crops: { 463268968: 'wheat', 229353115: 'oats', 229353118: 'wheat' },
         name: 'Landeryds GK',
@@ -214,6 +218,7 @@ export const CLUBS = {
         ]
     },
     'landeryd-classic': {
+        ditch: 0.5,
         scenery: true, stoneTees: [17],         // in the owner's photo
         crops: { 940580238: 'stubble', 940580239: 'stubble', 940580240: 'stubble' },
         name: 'Landeryds GK Classic',
@@ -242,6 +247,7 @@ export const CLUBS = {
         ]
     },
     vesterby: {
+        ditch: 0.5,
         scenery: true,
         crops: { 941069941: 'stubble' },
         name: 'Landeryds GK Vesterby',
@@ -276,6 +282,7 @@ export const CLUBS = {
         ]
     },
     linkoping: {
+        ditch: 0.5,
         name: 'Linköpings GK',
         short: 'Linköping',
         place: 'Universitetsvägen, Linköping',
@@ -302,6 +309,7 @@ export const CLUBS = {
         ]
     },
     vreta: {
+        ditch: 0.5,
         scenery: true,
         crops: { 545786295: 'wheat', 545786293: 'stubble', 545786296: 'stubble', 545786298: 'stubble', 545786300: 'oats', 545735126: 'stubble', 545735128: 'stubble' },
         name: 'Vreta Kloster GK',
@@ -338,6 +346,7 @@ export const CLUBS = {
         ]
     },
     vardsberg: {
+        ditch: 0.5,
         scenery: true,
         crops: { 463110112: 'wheat', 500524909: 'oats', 500524900: 'wheat', 523476379: 'beet', 510876174: 'oats', 510876149: 'wheat', 499611661: 'wheat' },
         name: 'Vårdsbergs GK',
@@ -361,6 +370,7 @@ export const CLUBS = {
         ]
     },
     omberg: {
+        ditch: 0.5,
         name: 'Omberg Golf Resort',
         short: 'Omberg',
         place: 'By Vättern, Ödeshög',
@@ -400,6 +410,8 @@ export const CLUBS = {
         scenery: true,
         osmShift: [-1.5, 0],
         horizon: true,
+        trace: 'ada',
+        ditch: 0.5,         // all of them dug, two to six metres wide
         crops: { 1190031156: 'wheat', 1190024660: 'oats' },     // over the road by 16 to 18, and west of it
         name: 'Åda Golf & Country Club',
         short: 'Åda',
@@ -423,7 +435,8 @@ export const CLUBS = {
                 13: [-4, 1.5], 14: [-2.4, -0.8], 15: [-1, 1], 16: [-2.3, -0.2], 17: [-2.6, 0], 18: [-2.5, -0.4] },
             tee: { 2: [19, -18], 3: [5, 5], 4: [19, 0], 5: [-30, 32], 6: [21, -20], 7: [-35, 2], 8: [-9, -11], 9: [-22, 4],
                 10: [-3, 9], 12: [-12, 1], 13: [22, -8], 14: [14, -4], 15: [-20, 4], 16: [-6, -19], 17: [30, 17], 18: [6, 4] },
-            skip: [], level: true, cutBanks: true
+            // Two trenches OSM has as ponds, and the streams between them (traces/ada.json).
+            skip: [1329886911, 1329886912, 1329886914, 1329886915, 1329886916], level: true, cutBanks: true
         },
         courses: [
             { id: 'ada', name: 'Åda Front 9', holes: [1, 9],
@@ -433,6 +446,7 @@ export const CLUBS = {
         ]
     },
     umea: {
+        ditch: 0.5,
         scenery: true,
         horizon: true,
         name: 'Umeå GK',
@@ -469,6 +483,7 @@ export const CLUBS = {
         ]
     },
     loftahammar: {
+        ditch: 0.6,         // at 0.5 the face of 7's narrow bunker beside one is too steep for sand
         scenery: true,
         horizon: true,
         name: 'Loftahammars GK',
@@ -491,6 +506,7 @@ export const CLUBS = {
         ]
     },
     atvidaberg: {
+        ditch: 0.5,
         scenery: true,
         horizon: true,
         name: 'Villa Baro Åtvidaberg',
@@ -519,6 +535,7 @@ export const CLUBS = {
         ]
     },
     vidbynas: {
+        ditch: 0.5,
         scenery: true,
         horizon: true,
         name: 'Vidbynäs Golf',
@@ -546,6 +563,7 @@ export const CLUBS = {
         ]
     },
     'vidbynas-north': {
+        ditch: 0.5,
         scenery: true,
         horizon: true,
         name: 'Vidbynäs Golf',
