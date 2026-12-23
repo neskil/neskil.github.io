@@ -451,6 +451,8 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   with `scenery`. Away from the holes they cast no shadow, and Auto draws half,
   then a quarter of them as it steps down (`farKeep`). At Åda they came to 0.2
   to 0.35 million triangles a frame; `INNER` holds the density.
+  `woods` in `EXTRAS` caps the count: Landeryd has 450, since the laser's own
+  1800 stand in front, and uncapped the frame took about a tenth longer.
 - **One building's own look**: `looks` in `EXTRAS` names a builder in
   `js/scenery-props.js` for the house at a point or in a box (`none` leaves it
   out), `props` stands single things, `crags` is granite and `oaks` picks a tree.

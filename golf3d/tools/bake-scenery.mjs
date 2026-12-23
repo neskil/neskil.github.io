@@ -139,7 +139,7 @@ const SPLITS = {
 // board wall are off photos of the club on GolfPass and Hole19).
 const LANDERYD = {
     meadow: true,
-    woods: 1000,        // the laser's own 1800 stand in front of these
+    woods: 450,        // the laser's own 1800 stand in front of these
     bridges: [[[541859.5, 6469370.2], [541864.2, 6469363.5], 2],
         [[542373.5, 6469031.4], [542380.1, 6469034.5], 2.2],
         [[542488.4, 6468845.4], [542497.9, 6468852.1], 2.2],
