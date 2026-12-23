@@ -2339,6 +2339,20 @@
     function standAll(group) {
         var lots = R.standing, key, lot, i, k, part, pos, nor, uv, ix, at, ia, mesh, geo;
         R.standing = null;
+        /* Crowns in five shades of green were five draws a stretch of wood.
+           They are one, with the shade in the vertices (DW.crownMat). */
+        for (key in lots || {}) {
+            var plain = lots[key], kind = plain.mat.userData.crown;
+            if (kind === undefined) continue;
+            var all = lots['crown|' + kind] || (lots['crown|' + kind] = { mat: DW.crownMat(kind), parts: [], verts: 0, idx: 0 });
+            for (i = 0; i < plain.parts.length; i++) {
+                plain.parts[i].tint = plain.mat.color;
+                all.parts.push(plain.parts[i]);
+            }
+            all.verts += plain.verts;
+            all.idx += plain.idx;
+            delete lots[key];
+        }
         for (key in lots || {}) {
             lot = lots[key];
             // On large estates (> 56 u span, >= 24 pieces), split into 36×36 u
@@ -2398,8 +2412,10 @@
                         }
                         if (uv) { U2[(at + k) * 2] = uv.getX(k); U2[(at + k) * 2 + 1] = uv.getY(k); }
                         if (C3) {
-                            C3[(at + k) * 3] = col ? col.getX(k) : 1; C3[(at + k) * 3 + 1] = col ? col.getY(k) : 1;
-                            C3[(at + k) * 3 + 2] = col ? col.getZ(k) : 1;
+                            var tn = part.tint;
+                            C3[(at + k) * 3] = (col ? col.getX(k) : 1) * (tn ? tn.r : 1);
+                            C3[(at + k) * 3 + 1] = (col ? col.getY(k) : 1) * (tn ? tn.g : 1);
+                            C3[(at + k) * 3 + 2] = (col ? col.getZ(k) : 1) * (tn ? tn.b : 1);
                             L1[at + k] = lf ? lf.getX(k) : 1;
                         }
                     }
