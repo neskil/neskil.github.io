@@ -8858,7 +8858,11 @@ its own rate (`SIZES.water` in config.js: 0.7 on a lane, 0.4 on the long game,
 at four metres a second), and wind hurries it only a little. Rain divides that
 rate back out, so its rings keep their own time. A pond on a real course has a
 slower rate still (`pond`, 0.13): the same day, of Åda's first pond, "the
-movement of waves are too speedy here". The open lakes keep 0.35. The rings off a splash are
+movement of waves are too speedy here", and of a creek there "moving so quick
+and is so busy". So every pond and creek on a real course is also `CALM`: under
+half the ripples, the reflection a little out of focus, no caustic web on the
+bed, and the same dark `CRISP` water, which hides where a creek's pieces lie
+over each other. The open lakes keep 0.35. The rings off a splash are
 `groundfx.ring`, spread over about five seconds and nearly evenly (`ease`).
 
 ### Light

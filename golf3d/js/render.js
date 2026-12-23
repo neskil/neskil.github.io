@@ -2650,8 +2650,8 @@
 
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
-        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
+        var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp), calm = !!(opts && opts.calm);
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         var shallow = deep.clone().lerp(DW.lin(0xffffff), 0.18);
@@ -2661,6 +2661,7 @@
         if (shore) defs.SHORE = '';
         if (flow) defs.FLOW = '';
         if (crisp) defs.CRISP = '';
+        if (calm) defs.CALM = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -3245,9 +3246,9 @@
             c = k * nx + i;
             var x = w.x + i * hx, z = w.z + k * hz;
             var edge = Math.min(i * hx, (nx - 1 - i) * hx, k * hz, (nz - 1 - k) * hz);
-            // A river tile ends in open water. Only the terrain crossing
+            // A river tile, or one piece of a creek, ends in open water. Only the terrain crossing
             // makes a bank there, or the shader paints dark seams across it.
-            var m = dep[c] > 0 ? (w.river ? mag[c] : Math.min(mag[c], edge)) : -mag[c];
+            var m = dep[c] > 0 ? (w.river || (w.reach && G3.realHole(hole)) ? mag[c] : Math.min(mag[c], edge)) : -mag[c];
             pos[c * 3] = x; pos[c * 3 + 1] = w.y; pos[c * 3 + 2] = z;
             sh[c * 4] = m; sh[c * 4 + 1] = dep[c];
             if (line) {
@@ -3333,7 +3334,7 @@
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
             var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
-                crisp: w.cut || w.river || drawnLong(hole) });
+                crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });

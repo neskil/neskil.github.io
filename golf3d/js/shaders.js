@@ -388,7 +388,12 @@
         '#ifndef FLOW',
         // Sheltered inland ponds lie like a mirror in light air and roughen up
         // once strong wind builds across the banks.
+        '#ifdef CALM',
+        // A real course's pond, seen life size: the owner found it busy.
+        '  cAmp *= mix(0.09, 0.42, smoothstep(0.45, 1.7, chop));',
+        '#else',
         '  cAmp *= mix(0.20, 0.90, smoothstep(0.45, 1.7, chop));',
+        '#endif',
         '#endif',
         '#endif',
         // Large-scale organic warp so wave crests meander instead of tiling.
@@ -536,7 +541,12 @@
         '    float ec = dot(eo, eo) - envAt.w * envAt.w;',
         '    if (ec < 0.0) { float eb = dot(eo, rs); er = eo + rs * (sqrt(eb * eb - ec) - eb); }',
         '#endif',
+        '#ifdef CALM',
+        // A little out of focus, or single texels glint as the ripples pass.
+        '    vec3 envC = textureCube(envMap, er, 0.8).rgb;',
+        '#else',
         '    vec3 envC = textureCube(envMap, er).rgb;',
+        '#endif',
         '    envC = envC / (vec3(1.0) + envC * 0.55);',
         '    refl = mix(refl, envC, envMix);',
         '  }',
@@ -638,6 +648,7 @@
            ridged noises drifting against each other. Only where it is
            shallow enough to see the bed, only through the water rather than
            off it, and only in sun. */
+        '#ifndef CALM',
         '    if (shal * near > 0.01) {',
         '      vec2 cq = p * 1.9 + g * 2.0;',
         '      float r1 = 1.0 - abs(vnoise2(cq + vec2(t * 0.31, t * 0.12)) * 2.0 - 1.0);',
@@ -645,6 +656,7 @@
         '      float cau = pow(r1 * r2, 5.0);',
         '      col += sunColour * cau * shal * seen * near * gloss * 0.55;',
         '    }',
+        '#endif',
         '#ifdef FLOW',
         '    {',
         // Flecks carried downstream: long along the line, thin across it.
