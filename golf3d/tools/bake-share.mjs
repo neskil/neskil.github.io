@@ -31,7 +31,9 @@ const CAMERAS = {
     tyreso: [1, '16,5,240'],
     'tyreso-back': [1, '16,5,120'],
     ada: [4, '16,5,240'],
-    'ada-back': [9, '14,4,0']
+    'ada-back': [9, '14,4,0'],
+    vidbynas: [9, '16,5,240'],
+    'vidbynas-back': [1, '14,4,0']
 };
 
 /** Every released real course (quality 2 and up), with the words for its card. */
