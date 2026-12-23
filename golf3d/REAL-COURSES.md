@@ -972,8 +972,10 @@ On the green the pin tag shows the stimp where it shows the wind elsewhere.
 and the game then raised the same round crown on each, with the pin on its top,
 so every putt from any side ran straight. `tools/bake-falls.py` reads which way
 each green really falls off the height model (`raw.falls`, per cent), and
-`courses.js → greenFall` lays that slope across it, 1.6 times as steep, with
-the last 1.3 m still level. Mean fall, in per cent:
+`courses.js → greenFall` lays that slope across it (`FALL`), with the last
+1.3 m still level. It was 1.6 times as steep at first; the owner, 2026-12-23,
+wanted putting "slightly easier again", so it is the real fall now, and putts
+break about 40% less. Speed and roll stayed. Mean fall, in per cent:
 
 | Falsterbo | Halmstad | Åda, Landeryd | Loftahammar | Classic | Vesterby | Sönnertorp, Båstad, Vårdsberg | Umeå, Linköping, Åtvidaberg | Omberg | Äppelgården | Vreta |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -983,8 +985,9 @@ the last 1.3 m still level. Mean fall, in per cent:
 `REAL_STIMP`. Sveg and Tyresö keep the slopes of their own bakes.
 
 To measure a change here, play the same putts with errors in the pull and the
-line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; from
-6 m and out, a putt aimed straight at the pin should mostly miss.
+line, from 1.5, 3, 6 and 10 m. Short putts should drop as often as before; a putt
+aimed straight at the pin should drop about half the time from 6 m on Åda, and
+seldom from 10 m.
 
 ## Wind, lies and the look of a club (v1.436.2)
 

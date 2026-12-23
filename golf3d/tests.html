@@ -9533,7 +9533,7 @@
                             var x = h.cup.x + Math.cos(k * Math.PI / 8) * 1.1, z = h.cup.z + Math.sin(k * Math.PI / 8) * 1.1, y = P.padHeight(g, x, z);
                             most = Math.max(most, y); least = Math.min(least, y);
                         }
-                        return P.slopeAt(g, h.cup.x, h.cup.z) < 1e-9 && most - least > 0.02;
+                        return P.slopeAt(g, h.cup.x, h.cup.z) < 1e-9 && most - least > 0.012;
                     }));
             })();
             G3.realBag = 'bogey';
