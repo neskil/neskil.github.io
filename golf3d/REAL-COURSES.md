@@ -127,7 +127,11 @@ views at the same zoom. Record heights separately from plan distances.
   over the course grid as fine grids (`fine`, with `plinths` giving each level
   top). The mown top and `svegSpan` are sized to the plinth. Tee coordinates
   in `courses.js` are typed by hand, the red deck's `red` too: copy them from
-  the bake, or the deck stands beside its own bank. The tee's turf (`TEE_GRASS`) is one calm close cut with soft
+  the bake, or the deck stands beside its own bank.
+  Forward tees are found from the card: go the difference in length up the
+  hole from the back tee, and take the flattest tee-sized patch within five
+  metres. All eight of Sveg's red tees turned up that way, level to 6 cm
+  (entries with `red`: the hole). The tee's turf (`TEE_GRASS`) is one calm close cut with soft
   worn patches: the owner disliked the pale checkerboard it had before, so do
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
@@ -856,12 +860,27 @@ about 91% of the mown mask. The correction for 2 replaces four discs with
 ten, giving 161 on the same ground. Green
 tiers and sand sit above this paint in the surface lookup.
 
-**How to interpret the scan.** The 22 dark components include shadow.
-The checked set has 18 traps, in counts of 2, 3, 4, 0, 1, 2, 0, 4 and 2.
-Some outlines and places use the earlier survey where the scan is ambiguous.
-Sand moves just clear of the playing surfaces. The anchor that needs the
-most vertical adjustment is green 2, about 0.6 m in real elevation.
-Treat the individual tree species, props, bunkers and stream edges as estimates.
+**Greens and sand are traced, not read off the scan** (2026-12-23). The
+greens had been ovals of about 35 m where the real ones are 15–30 m, 6's
+stood 12 m from its place, and some "sand" in the scan's dark spots was
+shade. `tools/traces/sveg.json` holds the nine greens and 20 bunkers (2, 3, 5,
+1, 1, 2, 0, 4 and 2) as rings in SWEREF 99 TM, read off the 2020 and 2023
+aerials; two years side by side show what a shadow hides in one. The bake
+turns them into `shapes`. A bake with `--report` prints the green and pin
+numbers typed into `courses.js`. Each green gets a mown surround of two
+fairway discs. A hollow under sand in mown ground is held to what fairway
+holds (`sinkLaserSand`, `mownLip`).
+Treat the individual tree species, props and stream edges as estimates.
+
+**Round Sveg** (2026-12-23, off the 2023 aerial and the owner's photo from the
+air): the main road, the car park with its cars, the village road, a stubble
+field, the houses across the road and the clubhouse, under `land` in
+`tools/traces/sveg.json`. The bake writes them as `scenery`, as another club
+gets from OSM. The clubhouse (`svegclub` in `scenery-props.js`) follows the club's picture of
+the ninth: two dark red storeys, tiles, a glazed veranda on posts. Roads out
+there are a mesh (`roads`), not paint: the country outside the stakes is
+another material and takes no paint. `blocks: []` keeps the bushes off, which
+are most of what scenery costs; the lot is six draw calls.
 
 - Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
   and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
@@ -882,29 +901,40 @@ Treat the individual tree species, props, bunkers and stream edges as estimates.
   The hand-built pairs of pines at 54 and 70 m frame 12–14 m
   openings. The baker adds estimated neighbours to the thinned scan and
   removes the false mowing on the right meadow. Keep the 41° lens.
-  The short bunker sits 87 m out, 3.2 m left of the line. The two rear
-  traps frame opposite shoulders at 123.5 and 125 m. These centres give
-  the larger game green clearance. Keep the measured locations in the survey.
   The property lines and distant boundary are invisible. The woods are playable. There are no rakes.
-- Keep both pairs of bunkers on 3 until the owner verifies the rear sand.
-  Check the trees around 150 m on 4 in the scan before placing any by hand.
+- Check the trees around 150 m on 4 in the scan before placing any by hand.
 - The crossing on 7 is dry. The only water at Sveg is the short ditch on 9.
 
 ## Equipment on real courses
 
-During a real hole, choose Bogey (default) or Scratch under Settings & help.
-The device remembers one bag for the two clubs. The range, fictional courses
-and mini golf keep their own gear. The two driver and three-wood totals
-use the men's tee shot and two-shot benchmarks from the
+The clubs' lengths go by a handicap (the owner, 2026-12-23: "As you improve in
+handicap, can you also improve the length of the clubs? … interpolate between
+boogey and scratch"). Under Settings & help during a real hole: **Auto** (the
+default) follows the golf handicap (README → "Handicap"), read as each hole
+loads; **Bogey**, **Scratch** and **Tour pro** are fixed; **My own** is a
+handicap on a slider. The device remembers the choice. `G3.realHcp` is the
+handicap in play and `G3.realBagAt(h)` its bag (`realClubs`, courses.js).
+
+Bogey stands at handicap 20, scratch at 0 and tour at +5, and a handicap
+between them gets the blend. From 20 up to 54 the clubs stay at bogey lengths:
+a new player starts at 54, and shorter clubs than these would put the par
+fours out of reach. The range, fictional courses and mini golf keep their own
+gear, because their holes are drawn round it. The bogey and scratch driver
+and three-wood totals use the men's tee shot and two-shot benchmarks from the
 [USGA Handicap Manual](https://www.usga.org/etc/designs/usga/content/rule-book/handicap-manual-2016/rule-14370.html)
 as design targets. A handicap alone cannot predict an individual's distances.
-The iron and wedge distances are game choices. Putting and accuracy use the
-same rules for both profiles.
+The tour carries, driver to PW, are TrackMan's
+[PGA Tour averages](https://support.trackmangolf.com/hc/en-us/article_attachments/7349802113051).
++5 for a tour player, the tour's roll, and the other iron and wedge distances
+are game choices. Putting and accuracy use the
+same rules for every length.
 
 | Full shot on level fairway, m | Driver carry | Driver total | 3W | 5i | 7i | 9i | PW | SW | LW | PT (green) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Bogey | 160 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 | 22 |
+| Handicap 10 | 183 | 206 | 178 | 153 | 134 | 111 | 93 | 73 | 51 | 22 |
 | Scratch | 206 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 | 22 |
+| Tour pro | 251 | 275 | 241 | 187 | 165 | 141 | 129 | 104 | 77 | 22 |
 
 The flight is a real club's too (the owner, v1.419.0: "fix the ball path for
 all clubs for the different ranges for realistic golf"). Each club leaves the
@@ -921,8 +951,11 @@ bite (`CONFIG.AIR.REAL`, `realClubs`' 4th number). Carry / apex / landing:
 
 Scratch carries 206 / 182 / 160 / 140 / 113 / 98 / 77 / 54 m, apexes of
 25–30 m (lob 14 m), landing 39–54°. Its lift falls off as the swing gets
-quicker (`AIR.REAL_LIFT`), so faster does not balloon. To re-fit: change the
-targets, fit `cl`/`cd`/power and bite per club on a flat real fairway, and
+quicker (`AIR.REAL_LIFT`), so faster does not balloon. The tour bag carries
+251 / 222 / 177 / 157 / 135 / 124 / 100 / 74 m, apexes of 28–39 m (lob 22 m):
+a few metres over the real ones, as the launch angles are shared. To re-fit: change the
+targets, refit the rows at 10 and +2.5 as well (halves of their neighbours,
+there to keep a blend within a metre of its card), fit `cl`/`cd`/power and bite per club on a flat real fairway, and
 the card test in tests.html checks the carries and totals still hold.
 
 On real courses everything is life size (the owner, v1.415.0: "All life
@@ -1514,7 +1547,17 @@ South is `vidbynas` and `vidbynas-back`; North is to come as `vidbynas-north`.
   `CLUB_NOTES.<club>.building` is the text that says so, on the club's page,
   both loading screens and the first tee (`game.js → realWip`). Delete that
   line when the club is done.
-- **Picks, not measured:** stimp 10, the wind, the pale tall grass (theme).
+- **The long grass** is `land-use.py vidbynas by=grain east=0 rock=0`, off the photo's
+  own grain, and it makes the course: green play in pale meadow. A meadow with
+  a green or a bunker inside it is one ring that goes in to the hole and out
+  again (`joined`): the game fills each ring by itself, and 17's green was
+  under hay the first time.
+- **The buildings** are in `EXTRAS.vidbynas`: `lodge` is the clubhouse, off the
+  club's flyover of 18 (white boards, dark roof, two glazed gables to the
+  green); `church` is Turinge's; `estate` the manor; `row`, `cube` and `falun`
+  the houses. The bbox reaches west of the course to take the manor in.
+- **Picks, not measured:** stimp 10, the wind, the wall colours of the manor
+  and the houses, the height of the church tower.
 
 ### Flyover videos as a reference
 
@@ -1526,6 +1569,9 @@ the height of the grass, the kind of trees, how deep a bunker is, stone edges.
   `i.ytimg.com/vi/<id>/hq1.jpg` to `hq3.jpg` (a quarter, half and three
   quarters through) and `maxresdefault.jpg`. The watch pages stop answering a
   cloud session after a page or two; leave it there and use the stills.
+- **Check that it is a film.** Båstad's one-per-hole "flyovers" and every
+  "GSPro Course Flyover" are pictures from a golf simulator, somebody else's
+  model of the course. They prove nothing about the real one.
 - **Check which course the video shows** before using it. Vidbynäs has renamed
   and remixed its two courses, so an old "hole 1" is not today's hole 1. Match
   the bunkers and water to the photo first.

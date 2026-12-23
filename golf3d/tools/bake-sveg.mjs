@@ -18,7 +18,8 @@
 //                  tallhed forest-floor shader in shaders.js.
 //       fairways:  greedy inscribed discs [[cx, cz, r], ...] covering the laser-
 //                  strength mown corridors.
-//       bunkers:   [[holeIdx, cx, cz, rx, rz], ...] dark open ovals beside greens
+//       bunkers:   [[holeIdx, cx, cz, rx, rz], ...] the box round each traced one
+//       shapes:    { greens, bunkers }, their outlines as radii in cm (courses.js → cutTo)
 //                  and fairways, matched against the surveyed course.
 //       trees:     packed [x, z, h, species(0=pine,1=birch), crown] from the
 //                  real scan, true height (no 2.5×), clear of pads/lanes.
@@ -60,12 +61,12 @@ const LONG_M = 5.5;
 // of the putting surface keeps its fall, held to GREEN_GRADE, and the bank
 // round it is the scan's. Mown ground is held to MOWN_GRADE. Both stay under
 // CONFIG.REAL_HOLD (green 0.3, fairway 0.42) with the diagonal and the
-// interpolation. CUP_OFF is each pin's offset from its green, as courses.js.
-const CUP_OFF = [[1, -1.1], [0.7, 0.9], [-1.1, 0.9], [-1.1, -0.9], [0.8, -0.8], [1.1, 1], [-1.1, -0.8], [-1.1, 1], [-0.9, -0.8]];
+// interpolation. PIN_SIDE is the side of the green each pin stands on.
+const PIN_SIDE = [[1, -1.1], [0.7, 0.9], [-1.1, 0.9], [-1.1, -0.9], [0.8, -0.8], [1.1, 1], [-1.1, -0.8], [-1.1, 1], [-0.9, -0.8]];
 // Grades in baked (EXAG) units: divide by EXAG for the true grade. MOWN_GRADE
 // was 0.24 (a true 0.096) while the course was played at 2.5× height; at true
 // height (v1.428.0) a fairway may fall a true 0.18, under REAL_HOLD.fairway.
-const POCKET = 1.9, POCKET_EASE = 1.2, GREEN_GRADE = 0.2, MOWN_GRADE = opt('mown', 0.45);
+const POCKET = 1.1, POCKET_EASE = 0.9, GREEN_GRADE = 0.2, MOWN_GRADE = opt('mown', 0.45);
 const REPORT = args.includes('--report');
 const DRY = args.includes('--dry');
 const DUMP_ASSETS = args.includes('--dump-assets');
@@ -101,7 +102,7 @@ const OLD_HOLES = [
     { tee: [21.7, 75.5], green: [4.5, 15.8, 3.8, 3.6] }
 ];
 
-// New true surveyed holes (same green radii as surveyed, true tee & green centres).
+// New true surveyed holes (true tee & green picks; the greens are traced further down).
 const NEW_HOLES = B.HOLES.map((h, i) => {
     const t = toGame(h.tee[0], h.tee[1]);
     const g = toGame(h.green[0], h.green[1]);
@@ -203,18 +204,6 @@ function inOldFairway(ox, oz) {
     return false;
 }
 
-const OLD_BUNKERS = [
-    [1, 53, -5.2, 1.55, 0.92], [1, 56.7, -5.4, 1.2, 0.95],
-    [2, 69.95, 11.9, 0.65, 0.56], [2, 70.15, 19.45, 0.8, 0.68], [2, 75.18, 16.2, 0.75, 1.04],
-    [3, 81, 105.5, 0.94, 1.26], [3, 80.95, 109.95, 0.5, 0.69],
-    [3, 73, 104.6, 1, 1.4], [3, 72.6, 110.4, 0.86, 1.13],
-    [5, 62.35, 27.4, 0.8, 1.03],
-    [6, 50.6, 95.1, 0.82, 1.26], [6, 43.7, 89, 0.91, 1.18],
-    [8, 34.15, 72.9, 0.78, 1.16], [8, 34.55, 74.95, 0.69, 0.81],
-    [8, 36.2, 77.85, 0.79, 1.05], [8, 28.25, 81.9, 0.74, 1.10],
-    [9, 13.35, 43.28, 0.94, 1.35], [9, 12.3, 40.36, 0.99, 1.32]
-];
-
 // Red mat on hole 2: 16 m forward and 2.5 m right of tee 2 along tee 2 -> green 2.
 const RED_MAT = (() => {
     const t = NEW_HOLES[1].tee, g = NEW_HOLES[1].green;
@@ -257,6 +246,70 @@ PLINTHS.forEach(p => {
     NEW_HOLES[p.t.n - 1].tee = toGame(at[0], at[1]).map(round2);
 });
 RED_MAT.splice(0, 2, ...toGame(TEES.mats[1][0], TEES.mats[1][1]).map(round2));
+
+/* The greens and bunkers as they lie, traced off the aerials (2026-12-23). The
+   greens had been ovals twice their real size, 6's twelve metres from its
+   place; the sand was read off the scan's dark spots, some of them shade. */
+const TRACE = JSON.parse(readFileSync(join(here, 'traces', 'sveg.json'), 'utf8'));
+// Radii in cm evenly round a middle that sees the whole ring.
+function radii(ring, c, n) {
+    const p = ring.map(q => toGame(q[0], q[1]));
+    return Array.from({ length: n }, (_, i) => {
+        const a = i / n * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
+        let d = Infinity;
+        for (let q = 0, j = p.length - 1; q < p.length; j = q++) {
+            const ex = p[q][0] - p[j][0], ez = p[q][1] - p[j][1], den = dx * ez - dz * ex;
+            if (Math.abs(den) < 1e-12) continue;
+            const wx = p[j][0] - c[0], wz = p[j][1] - c[1];
+            const t = (wx * ez - wz * ex) / den, u = (wx * dz - wz * dx) / den;
+            if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9) d = Math.min(d, t);
+        }
+        return Math.round(d * 100);
+    });
+}
+function middle(ring) {
+    const p = ring.map(q => toGame(q[0], q[1])), n = p.length;
+    return [0, 1].map(k => round2(p.reduce((t, q) => t + q[k], 0) / n));
+}
+// [x, z, half x, half z], the box round an outline.
+function boxOf(c, r) {
+    const n = r.length, half = f => round2(Math.max(...r.map((v, i) => Math.abs(f(i / n * Math.PI * 2)) * v)) / 100);
+    return [c[0], c[1], half(Math.cos), half(Math.sin)];
+}
+const SHAPES = { greens: [], bunkers: [] };
+const CUP_OFF = NEW_HOLES.map((g, i) => {
+    const c = middle(TRACE.greens[g.n]), r = radii(TRACE.greens[g.n], c, 48);
+    SHAPES.greens.push(r);
+    g.green = boxOf(c, r);
+    // The pin stands a little under halfway out, on the side it always stood.
+    const [ux, uz] = PIN_SIDE[i], a = (Math.atan2(uz, ux) / (Math.PI * 2) + 1) % 1, d = r[Math.round(a * 48) % 48] / 100 * 0.42;
+    // The flat patch the cup is cut out of is a square 0.8 out from the pin, and
+    // has to fit on the green (tests.html); 6's green is narrower than it looks.
+    const fit = (v, half) => round2(Math.sign(v) * Math.min(Math.abs(v), half - 0.86));
+    return [fit(Math.cos(a * Math.PI * 2) * d, g.green[2]), fit(Math.sin(a * Math.PI * 2) * d, g.green[3])];
+});
+const bunkerList = TRACE.bunkers.map(([n, ring]) => {
+    const c = middle(ring), r = radii(ring, c, 72);
+    SHAPES.bunkers.push(r);
+    return [n, ...boxOf(c, r)];
+});
+/* Round the course, off the 2023 aerial and the owner's photo from the air:
+   the road, the car park, the farms and a field (js/scenery.js draws them).
+   [E, N] here, as in tools/bake-scenery.mjs; widths and sizes in metres. */
+const LAND = TRACE.land, flat2 = ps => ps.flatMap(([E, N]) => toGame(N, E).map(round2));
+function yawOf(bearing) {
+    const b = bearing * Math.PI / 180, dN = Math.cos(b), dE = Math.sin(b);
+    return round2(Math.atan2(COS * dN - SIN * dE, SIN * dN + COS * dE));
+}
+const SCENERY = {
+    // [width, 0 asphalt, 1 with lines on it, 2 gravel, line]: a mesh, since most of it runs out past the painted turf.
+    roads: LAND.roads.map(([w, kind, ps]) => [round2(w / LONG_M), kind, flat2(ps)]),
+    paths: LAND.paths.map(([w, kind, ps]) => [round2(w / LONG_M), kind, flat2(ps)]),
+    crops: LAND.crops.map(([kind, ps]) => ({ kind, p: flat2(ps) })),
+    houses: LAND.houses.map(([E, N, l, w, b, home]) => [...toGame(N, E).map(round2), round2(l / LONG_M), round2(w / LONG_M), yawOf(b), home === 1 ? 1 : 0].concat(home === 'svegclub' ? [home] : [])),
+    props: LAND.cars.map(([E, N, b]) => ['car', ...toGame(N, E).map(round2), yawOf(b)]),
+    blocks: []        // no bushes at the trunks: they are most of what scenery costs
+};
 // How far outside a tee's level top a place is, in units (less than nothing on it).
 function offPlinth(p, x, z) {
     const dx = x - p.x, dz = z - p.z;
@@ -660,67 +713,8 @@ while (coveredCount < fwyPixels * 0.91) {
 
 const NEW_DITCH = [[9.6, 23], [10.3, 22.85], [11.1, 22.75]].map(([x, z]) => mapPt(x, z));
 
-// ---- Bunkers: native 2 m dark sand ovals in open bright mown turf ----------
-// Detected directly on byvallen.bin's native 2 m ground-strength grid (before
-// coarse resampling) so crisp 4-10 m sand traps stay sharp: sand reads
-// minS <= 0.42 against surrounding mown grass (>= 0.72), clear of tree crowns.
 const distToFwy = edt(fwyClean, pnx, pnz, 0);
-const bn = model.n, bc = M.cell;
-const crown2m = new Uint8Array(bn * bn);
-const treeNear2m = new Uint8Array(bn * bn);
-for (let i = 0; i < model.trees.count; i++) {
-    const tx = model.trees.x[i], ty = model.trees.y[i], cr = Math.max(1.4, model.trees.crown[i] * 0.78);
-    const ix0 = Math.max(0, Math.floor((tx - cr) / bc)), ix1 = Math.min(bn - 1, Math.ceil((tx + cr) / bc));
-    const iy0 = Math.max(0, Math.floor((ty - cr) / bc)), iy1 = Math.min(bn - 1, Math.ceil((ty + cr) / bc));
-    for (let y = iy0; y <= iy1; y++) for (let x = ix0; x <= ix1; x++) {
-        if (((x + 0.5) * bc - tx) ** 2 + ((y + 0.5) * bc - ty) ** 2 <= cr * cr) crown2m[y * bn + x] = 1;
-    }
-    const sr = cr + 5.5; // tree shadow / needle duff halo (~5.5 m)
-    const sx0 = Math.max(0, Math.floor((tx - sr) / bc)), sx1 = Math.min(bn - 1, Math.ceil((tx + sr) / bc));
-    const sy0 = Math.max(0, Math.floor((ty - sr) / bc)), sy1 = Math.min(bn - 1, Math.ceil((ty + sr) / bc));
-    for (let y = sy0; y <= sy1; y++) for (let x = sx0; x <= sx1; x++) {
-        if (((x + 0.5) * bc - tx) ** 2 + ((y + 0.5) * bc - ty) ** 2 <= sr * sr) treeNear2m[y * bn + x] = 1;
-    }
-}
-const bnk2m = new Uint8Array(bn * bn);
-for (let y = 6; y < bn - 6; y++) for (let x = 6; x < bn - 6; x++) {
-    const k = y * bn + x;
-    if (crown2m[k] || model.water[k]) continue;
-    const s = model.strength[k];
-    if (s > 0.62 || s < 0.14) continue;
-    const E = M.east + (x + 0.5) * bc, N = M.north + (y + 0.5) * bc;
-    const [gx0, gz0] = toGame(N, E);
-    if (gx0 < PBOX.x0 || gx0 > PBOX.x1 || gz0 < PBOX.z0 || gz0 > PBOX.z1) continue;
-    const pi = Math.round((gx0 - PBOX.x0) / PSTEP), pk = Math.round((gz0 - PBOX.z0) / PSTEP);
-    const po = pk * pnx + pi;
-    if (!pPrior[po]) continue;
-    if (NEW_DITCH.some(q => Math.hypot(gx0 - q[0], gz0 - q[1]) < 3.5)) continue;
-    let nearGreen = -1, nearGreenDist = Infinity, blockedPad = false;
-    for (let hi = 0; hi < NEW_HOLES.length; hi++) {
-        const hh = NEW_HOLES[hi], [cx, cz, rx, rz] = hh.green;
-        const dg = Math.hypot(gx0 - cx, gz0 - cz);
-        if (dg < nearGreenDist) { nearGreenDist = dg; nearGreen = hi; }
-        if (((gx0 - cx) / (rx * 0.85)) ** 2 + ((gz0 - cz) / (rz * 0.85)) ** 2 <= 1) blockedPad = true;
-        if (Math.hypot(gx0 - hh.tee[0], gz0 - hh.tee[1]) < 2.8) blockedPad = true;
-    }
-    if (blockedPad || Math.hypot(gx0 - RED_MAT[0], gz0 - RED_MAT[1]) < 2.2) continue;
-    const isGreenside = nearGreen !== 6 && nearGreen !== 8 && nearGreenDist <= (nearGreen === 7 ? 8.5 : 6.8);
-    // Fairway bunkers only occur on Hole 9's left fairway bend (open sand traps).
-    const isFairwaySide = !isGreenside && !treeNear2m[k] && distToFwy[po] <= 2.2 / PSTEP && gx0 < 12 && gz0 > 38 && gz0 < 52;
-    if (!isGreenside && !isFairwaySide) continue;
-    // Count bright mown-grass directions on a 10 m (5-cell) ring.
-    let br = 0;
-    for (let a = 0; a < 16; a++) {
-        const rx = Math.round(x + Math.cos(a * Math.PI / 8) * 5);
-        const ry = Math.round(y + Math.sin(a * Math.PI / 8) * 5);
-        if (rx < 0 || ry < 0 || rx >= bn || ry >= bn) continue;
-        const sv = model.strength[ry * bn + rx];
-        if (sv >= 0.72 && sv >= s + 0.14) br++;
-    }
-    if (isGreenside ? br >= 6 : br >= 7) bnk2m[k] = 1;
-}
 
-const seen2m = new Uint8Array(bn * bn);
 // The meadow beside tee 2 is as bright as mown grass. Replace only the
 // discs centred on that opening with the narrow cut between the tree lines.
 const maskDiscs = fairwayDiscs.length;
@@ -732,6 +726,13 @@ for (const [along, left, radius] of [
     [28, -1, 6.1], [33, -1, 6.5], [39, -0.5, 6.7], [47, 1, 6.5], [54, 1, 6],
     [61, 1.5, 6.5], [69, 2, 6.5], [77, 2, 6.5], [84, 2, 7], [92, 1, 8]
 ]) fairwayDiscs.push([...fromSecondTee(along, left), round2(radius / LONG_M)]);
+
+// The mown surround of each green, in two discs along it.
+NEW_HOLES.forEach((g, i) => {
+    const r = SHAPES.greens[i], n = r.length, long = r.indexOf(Math.max(...r)), a = long / n * Math.PI * 2;
+    const minor = Math.min(...r) / 100, off = Math.max(0, r[long] / 100 - minor);
+    for (const s of [-1, 1]) fairwayDiscs.push([round2(g.green[0] + Math.cos(a) * off * s), round2(g.green[1] + Math.sin(a) * off * s), round2(minor + 0.8)]);
+});
 
 // No fairway on a tee's shoulders: a disc that reaches one is drawn in, or dropped.
 for (let i = fairwayDiscs.length - 1; i >= 0; i--) {
@@ -804,58 +805,6 @@ const fineTees = PLINTHS.map(p => {
     return { x0, z0, d, nx: n, nz: n, exag: EXAG, q: 0.001, b64: Buffer.from(out.buffer).toString('base64') };
 });
 
-const detectedBunkers = [];
-for (let y = 0; y < bn; y++) for (let x = 0; x < bn; x++) {
-    const start = y * bn + x;
-    if (!bnk2m[start] || seen2m[start]) continue;
-    const q = [start]; seen2m[start] = 1;
-    const cells = [];
-    while (q.length) {
-        const cur = q.pop();
-        cells.push(cur);
-        const ux = cur % bn, uy = (cur / bn) | 0;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const xx = ux + dx, yy = uy + dy;
-            if (xx < 0 || yy < 0 || xx >= bn || yy >= bn) continue;
-            const nxt = yy * bn + xx;
-            if (bnk2m[nxt] && !seen2m[nxt]) { seen2m[nxt] = 1; q.push(nxt); }
-        }
-    }
-    const areaM2 = cells.length * bc * bc;
-    if (areaM2 < 20 || areaM2 > 450) continue;
-    let sx = 0, sz = 0, minStr = 1;
-    const pts = cells.map(u => {
-        minStr = Math.min(minStr, model.strength[u]);
-        const E = M.east + (u % bn + 0.5) * bc, N = M.north + (((u / bn) | 0) + 0.5) * bc;
-        return toGame(N, E);
-    });
-    if (minStr > 0.43) continue; // real sand traps dip <= 0.43 (damp grass stays > 0.47)
-    for (const p of pts) { sx += p[0]; sz += p[1]; }
-    const mx = sx / pts.length, mz = sz / pts.length;
-    let vx = 0, vz = 0;
-    for (const p of pts) { vx += (p[0] - mx) ** 2; vz += (p[1] - mz) ** 2; }
-    const rx = Math.max(0.65, Math.min(1.8, 2 * Math.sqrt(vx / pts.length + 0.04)));
-    const rz = Math.max(0.65, Math.min(1.8, 2 * Math.sqrt(vz / pts.length + 0.04)));
-    if (Math.max(rx / rz, rz / rx) > 3.0) continue;
-    // Assign to nearest hole (by distance to green, or tee-green segment).
-    let bestH = 0, bestD = Infinity;
-    NEW_HOLES.forEach((hh, hi) => {
-        const d = Math.hypot(mx - hh.green[0], mz - hh.green[1]);
-        if (d < bestD) { bestD = d; bestH = hi; }
-    });
-    if (bestD > 11) {
-        let bestSeg = Infinity;
-        NEW_HOLES.forEach((hh, hi) => {
-            const dx = hh.green[0] - hh.tee[0], dz = hh.green[1] - hh.tee[1];
-            const t = Math.max(0, Math.min(1, ((mx - hh.tee[0]) * dx + (mz - hh.tee[1]) * dz) / (dx * dx + dz * dz)));
-            const d = Math.hypot(mx - (hh.tee[0] + dx * t), mz - (hh.tee[1] + dz * t));
-            if (d < bestSeg) { bestSeg = d; bestH = hi; }
-        });
-    }
-    detectedBunkers.push({ hole: bestH + 1, x: round2(mx), z: round2(mz), rx: round2(rx), rz: round2(rz), areaM2: Math.round(areaM2), minStr: round2(minStr) });
-}
-detectedBunkers.sort((a, b) => a.hole - b.hole || a.z - b.z);
-
 // ---- Canopy-cover grid (for tallhed forest-floor shader) -------------------
 // Coarse 2-unit grid over BOX: 0 = open meadow/fairway/farmland, 255 = dense
 // pine-heath woods. Computed from real pine/forest trees in byvallen.bin.
@@ -927,33 +876,6 @@ const MIN_TREE_SEP = 0.92; // >= 0.92u (~5 m) prevents audit 'stone-on-stone' ov
 const gridHash = new Map();
 function hKey(ix, iz) { return ix + ',' + iz; }
 
-// Match the dark components to the bunker count in the hole surveys.
-// Shadows beside 4, 5 and 6 and the two dark approaches to 3 are ambiguous.
-// Keep both pairs on 3 and the back-right on 8 using the mapped survey for
-// sand that the 2022 scan did not separate cleanly. Coordinates are in game units.
-const bunkerList = [];
-function sand(n, x, z, rx, rz) { bunkerList.push([n, x, z, rx, rz]); }
-for (const b of detectedBunkers) {
-    if (b.hole === 4 || (b.hole === 5 && b.x < 60) || (b.hole === 6 && b.z < 91)) continue;
-    if (b.hole === 2) continue;
-    if (b.hole === 3 && b.z < 104) sand(3, 74.7, 110.1, 0.72, 0.69);
-    else if (b.hole === 3 && b.x < 68) sand(3, 66.78, 112.02, b.rx, b.rz);
-    else if (b.hole === 6 && b.x < 40) sand(6, 48.75, 98.1, 0.82, 1.1);
-    else if (b.hole === 8 && b.x < 25) sand(8, 24.04, 85.23, b.rx, b.rz);
-    else sand(b.hole, b.x, b.z, b.rx, b.rz);
-}
-// On 2 the low returns include the shaded left tree line. The club
-// foregreen view and aerial agree on one short-left trap and two behind.
-// Retain those bearings with room for the enlarged putting surface.
-sand(2, ...fromSecondTee(87, 3.2), 0.60, 0.55);
-sand(2, ...fromSecondTee(123.5, 16.6), 0.70, 0.54);
-sand(2, ...fromSecondTee(125, -14.2), 0.58, 0.57);
-if (bunkerList.length !== 18) throw new Error('Check new sand candidates against the 9 hole surveys.');
-const mappedOldBunkers = OLD_BUNKERS.map(b => {
-    const [nx0, nz0] = mapPt(b[1], b[2]);
-    return { hole: b[0], x: nx0, z: nz0, rx: b[3], rz: b[4] };
-});
-
 for (const t of sortedTrees) {
     if (t.hm < 3.0) continue; // skip low brush/slash
     if (!insideFence(t.x, t.z, 10)) continue;
@@ -970,7 +892,7 @@ for (const t of sortedTrees) {
     const [N, E] = toReal(t.x, t.z);
     if (realWaterAt(N, E)) continue;
     if (NEW_DITCH.some(q => Math.hypot(t.x - q[0], t.z - q[1]) < 1.5)) continue;
-    // Clear of detected bunkers & mapped bunkers (+0.7u).
+    // Clear of the bunkers (+0.7u).
     if (bunkerList.some(([, x, z, rx, rz]) => ((t.x - x) / (rx + 0.7)) ** 2 + ((t.z - z) / (rz + 0.7)) ** 2 <= 1)) continue;
     // Keep tee-shot and camera lanes clear (reused from old svegGround()).
     let inLane = false;
@@ -1038,6 +960,7 @@ for (const [along, left, height, species = 0] of secondTrees) {
 if (REPORT) {
     let lo = Infinity, hi = -Infinity;
     for (const v of h) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    NEW_HOLES.forEach((g, i) => console.log('green', g.n, g.green, 'pin', CUP_OFF[i])); // typed into courses.js → SVEG
     console.log(`grid ${nx}×${nz} at ${STEP} (${(STEP * LONG_M).toFixed(2)} m), exag ${EXAG}, ${outside} samples outside byvallen`);
     console.log(`steepest before easing ${(steepest0 * 100).toFixed(0)}%, after ${(steepest(h) * 100).toFixed(0)}% (${passes} passes)`);
     console.log(`heights ${lo.toFixed(2)} .. ${hi.toFixed(2)} units (y=0 -> ${floor.toFixed(1)} m a.s.l.)`);
@@ -1058,24 +981,6 @@ if (REPORT) {
         return along > 120 && along < 180 && side < 15;
     });
     console.log('H4 mid-fairway trees (120..180m, side<15m):', h4Trees);
-    console.log(`\ndetected bunkers (${detectedBunkers.length}):`);
-    for (const b of detectedBunkers) {
-        let bestOld = null, bestD = Infinity;
-        for (const o of mappedOldBunkers) {
-            const d = Math.hypot(b.x - o.x, b.z - o.z);
-            if (d < bestD) { bestD = d; bestOld = o; }
-        }
-        console.log(`  H${b.hole} (${b.x}, ${b.z}) r=(${b.rx}, ${b.rz}) area=${b.areaM2}m² minStr=${b.minStr}  [nearest old H${bestOld.hole} d=${bestD.toFixed(1)}u]`);
-    }
-    console.log(`\nspline-mapped old bunkers (${mappedOldBunkers.length}):`);
-    for (const o of mappedOldBunkers) {
-        let bestDet = null, bestD = Infinity;
-        for (const b of detectedBunkers) {
-            const d = Math.hypot(b.x - o.x, b.z - o.z);
-            if (d < bestD) { bestD = d; bestDet = b; }
-        }
-        console.log(`  old H${o.hole} -> (${o.x}, ${o.z}) r=(${o.rx}, ${o.rz})  [nearest detected d=${bestD.toFixed(1)}u]`);
-    }
 }
 
 if (DUMP_ASSETS) {
@@ -1173,9 +1078,7 @@ if (VIZ) {
         const col = t.s === 1 ? [255, 255, 160] : [18, 95, 32];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) put(px + dx, py + dy, col);
     }
-    // Old mapped bunkers (magenta rings) vs detected bunkers (orange filled)
-    for (const o of mappedOldBunkers) drawEllipse(o.x, o.z, o.rx, o.rz, [230, 60, 230], false);
-    for (const b of detectedBunkers) drawEllipse(b.x, b.z, b.rx, b.rz, [255, 165, 40], true);
+    for (const b of bunkerList) drawEllipse(b[1], b[2], b[3], b[4], [255, 165, 40], true);
     // Tees (blue) and Greens (red)
     for (const hh of NEW_HOLES) {
         drawEllipse(hh.green[0], hh.green[1], hh.green[2], hh.green[3], [240, 50, 50], false);
@@ -1210,10 +1113,12 @@ if (!DRY) {
         hb64: hB64,
         canopy: { x0: BOX.x0, z0: BOX.z0, d: CSTEP, nx: cnx, nz: cnz, b64: cB64 },
         // The tees: [hole (0 for one of the second nine's), x, z, half width, half length, bearing].
-        plinths: PLINTHS.map(p => [p.t.n, round2(p.x), round2(p.z), round2(p.w), round2(p.l), round2(Math.atan2(p.uz, p.ux))]),
+        plinths: PLINTHS.map(p => [p.t.n, round2(p.x), round2(p.z), round2(p.w), round2(p.l), round2(Math.atan2(p.uz, p.ux)), ...(p.t.red ? [p.t.red] : [])]),
         fine: fineTees,
         fairways: fairwayDiscs,
         bunkers: bunkerList,
+        shapes: SHAPES,
+        scenery: SCENERY,
         trees: treeList
     };
     const out = join(root, 'golf3d', 'js', 'sveg-ground.js');

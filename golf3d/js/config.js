@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.489.3';
+G3.VERSION = '1.492.3';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -2071,11 +2071,15 @@ G3.CONFIG.AIR = {
        drag (`cd`), and lands at the TrackMan-style carry, apex and landing
        angle in the comment, then runs out to the card's total (courses.js
        `realClubs`, whose 4th number is the check a full shot lands with).
+       The tour bag (+5) peaks at 31 to 39 m and lands at 42° to 60°.
        `cl` is the lift at a strike of `p0`, and goes as (p0 / power) to the
        REAL_LIFT: the scratch bag swings faster but does not balloon. Fitted
        on a flat fairway with the scratchpad fitter; tests.html checks the
        carries and totals still match the card. */
     REAL_LIFT: 1.5,
+    /* The hardest full swing a real course allows for, MAX_POWER's part there
+       (physics.launch): over the tour bag's 3 wood, 36.14, with its overdraw. */
+    REAL_MAX: 39,
     REAL: [
         { deg: 12, launch: 12.5, v: 0.4, cl: 0.424, cd: 0.204, p0: 19.679 }, // driver: bogey 160/183 m, 22 m up, 35° down; scratch 206/229 m, 30 m, 38°
         { deg: 15, launch: 11.5, v: 0.4, cl: 0.449, cd: 0.3, p0: 20.488 }, // 3 wood: 140/155 m, 20 m, 38°; 182/201 m, 28 m, 42°

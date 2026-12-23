@@ -124,7 +124,7 @@ window.G3 = window.G3 || {};
         }
     };
     var STEM = 0x4d8a36, WOOD = 0x8a6440, DARK = 0x2e3236, WHITE = 0xf2f2ee;
-    var MARKER = [0xd9342b, 0xf2f2ee, 0x2f6fd1, 0xf2c230, 0xf2c230];   // 3: yellow; 4: Sveg's yellow wooden bear
+    var MARKER = [0xd9342b, 0xf2f2ee, 0x2f6fd1, 0xf2c230, 0xf2c230, 0x7a1209];   // 3: yellow; 4, 5: Sveg's wooden bears, yellow and red
 
     // Grass is not paint — it has height, and anything meant to be seen
     // standing in it has to stand above it (render.js, SHELL_HEIGHT).
@@ -508,9 +508,9 @@ window.G3 = window.G3 || {};
             });
             return;
         }
-        if (it.variant === 4) {
+        if (it.variant === 4 || it.variant === 5) {
             // Both wooden cutouts face down the hole.
-            var col = MARKER[4], tee = it.at || hole.tee;
+            var col = MARKER[it.variant], tee = it.at || hole.tee;
             var target = hole.aim || hole.cup;
             var yaw = it.at ? it.yaw : Math.atan2(target.x - tee.x, target.z - tee.z);
             bear(b, col, it.x, g.y, it.z, yaw);

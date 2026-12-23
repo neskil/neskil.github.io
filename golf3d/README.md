@@ -3832,8 +3832,9 @@ future". Each real course now has its own ground and scorecard. A
 For a new club, start with the [laser and photo survey](LASER-COURSES.md)
 and its command-line tool.
 
-During a real hole, open **Settings & help** to choose the shared
-**Bogey** or **Scratch** bag. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
+The clubs grow as the golf handicap falls. During a real hole, **Settings &
+help** can fix them at **Bogey**, **Scratch**, **Tour pro** or a handicap of
+your own instead. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
 are measured on level ground. The Sveg comparison links in that guide
 let you play the same hole with the terrain at 1× or 2×.
 
@@ -3848,7 +3849,7 @@ The ground and trees use processed Laserdata Nedladdning, skog © Lantmäteriet 
 | --- | --- | --- | --- |
 | 1 | Sveg 1 | 290 m par 4, index 17 | Drive right of the birches over the meadow crest. Two traps and a deep hollow guard the left of the green. |
 | 2 | Sveg 2 | 115 m par 3, index 15 | From the raised bank beside the two nets, thread the gap in the pines. Carry the ridge and short bunker to the uphill green, with two traps behind. |
-| 3 | Sveg 3 | 530 m par 5, index 3 | Drop into the first bend of the S, then turn back left through the woods. Two pairs of bunkers flank the far green. |
+| 3 | Sveg 3 | 530 m par 5, index 3 | Drop into the first bend of the S, then turn back left through the woods. Five bunkers ring the far green. |
 | 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the pines near 150 m. Carry the dip to a plateau that slopes down to the right. |
 | 5 | Sveg 5 | 155 m par 3, index 13 | Allow for the climb back toward the meadow. Sand guards the front right. |
 | 6 | Sveg 6 | 425 m par 5, index 11 | Drive downhill along the left curve. The approach runs between a short right bunker and a long left one. |
@@ -7609,6 +7610,9 @@ Ours, because the game is not a club:
 - **No stroke index**: the odd strokes go to the longest pars. No playing
   conditions adjustment, since there is one player.
 
+The golf handicap also sets how long the clubs are on the real courses
+([REAL-COURSES.md](REAL-COURSES.md#equipment-on-real-courses)).
+
 A round counts where `finishRound` would keep a record, never for Endless, a
 single hole or a showcase that mixes mini golf with the long game. Rounds from
 before v1.440.0 were saved without a date and are not in the graph.
@@ -10142,8 +10146,9 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
-  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 18–30. The
-  first things cost one good hole. Everything costs about 850, and
+  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 22–30. The
+  first things cost one good hole. Everything costs about 900 (the Legends went up by 4 when
+  Vidbynäs came), and
   `tests.html` holds the sum between 60% and 80% of the stars there are, so
   re-price when the courses grow. **A price may go up**: `save.paid` keeps what
   each item cost its owner, `balls.js → WAS` is what things cost before that
