@@ -5826,6 +5826,8 @@
         var batchLong = !!(hole.open && !sculpted && !R.fold.on && hole.pads.length > 18);
         // Real estates stitch adjacent ground tiles along shared edges.
         R.estateEdges = G3.realHole(hole) ? DW.estateEdges(hole.pads) : null;
+        R.sandIn = hole.open && !R.estateEdges ? DW.sandIn(hole.pads) : null;
+        R.mownAt = hole.open && !R.estateEdges ? DW.mownSteps(hole.pads) : null;
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
@@ -5836,7 +5838,7 @@
                 while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
             }
         }
-        R.estateEdges = null;
+        R.estateEdges = R.mownAt = R.sandIn = null;
         if (batchLong) {
             flushPadBatch(g);
             flushShellBatch(g);

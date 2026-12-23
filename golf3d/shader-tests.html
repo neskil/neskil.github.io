@@ -2613,16 +2613,22 @@
            point of the floor — corners and the middle of each triangle and of
            each side — under the ground wherever there is ground above it. */
         if (glOK && section('THE FLOOR UNDER AN ESTATE', 10)) {
-            var tuckBad = [], tuckChecked = 0, tuckClubs = 0;
+            var tuckBad = [], tuckChecked = 0, tuckClubs = 0, drawnSeen = 0;
             var tuckRan = attempt('the floor is under every real course', function () {
                 var seen = {};
                 G3.COURSES.forEach(function (c) {
                     var h = c.holes && c.holes[0];
-                    if (!h || !G3.realHole || !G3.realHole(h)) return;
+                    if (!h || !G3.realHole) return;
+                    /* …and on two drawn courses with dips below the floor, where
+                       it is cut away under the course instead (cutSurround). A
+                       leaf of it across the edge may stand a little proud. */
+                    var drawn = !G3.realHole(h);
+                    if (drawn && c.id !== 'whinstone' && c.id !== 'lyngvik') return;
+                    if (drawn && c.id === 'whinstone') h = c.holes[2];
                     var club = c.club || c.id;
                     if (seen[club]) return;
                     seen[club] = true;
-                    tuckClubs++;
+                    if (drawn) drawnSeen++; else tuckClubs++;
                     R.buildHole(h, c.theme, null);
                     var floor = null;
                     R.state.scene.traverse(function (o) { if (o.isMesh && o.userData.surround) floor = o; });
@@ -2644,11 +2650,11 @@
                         probe(ox + (ax + bx + dx) / 3, oy + (ay + by + dy) / 3, oz + (az + bz + dz) / 3);
                         probe(ox + (ax + bx) / 2, oy + (ay + by) / 2, oz + (az + bz) / 2);
                     }
-                    if (worst > 0) tuckBad.push(c.id + ' floor ' + worst.toFixed(2) + ' over the ground at ' + at);
+                    if (worst > (drawn ? 0.3 : 0)) tuckBad.push(c.id + ' floor ' + worst.toFixed(2) + ' over the ground at ' + at);
                 });
             });
-            assert('a surveyed estate\'s floor is under its ground at ' + tuckChecked + ' points on ' + tuckClubs + ' clubs',
-                tuckRan.ok && tuckBad.length === 0 && tuckClubs >= 5 && tuckChecked > 10000,
+            assert('the floor is under the ground at ' + tuckChecked + ' points on ' + tuckClubs + ' clubs and ' + drawnSeen + ' drawn courses',
+                tuckRan.ok && tuckBad.length === 0 && drawnSeen === 2 && tuckClubs >= 5 && tuckChecked > 10000,
                 (tuckRan.err ? tuckRan.err.message + ' · ' : '') + tuckBad.join(', '));
 
             /* The real land round a course (render-horizon.js): every vertex a
