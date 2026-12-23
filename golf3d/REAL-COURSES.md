@@ -862,6 +862,16 @@ fairway discs. A hollow under sand in mown ground is held to what fairway
 holds (`sinkLaserSand`, `mownLip`).
 Treat the individual tree species, props and stream edges as estimates.
 
+**Round Sveg** (2026-12-23, off the 2023 aerial and the owner's photo from the
+air): the main road, the car park with its cars, the village road, a stubble
+field, the houses across the road and the clubhouse, under `land` in
+`tools/traces/sveg.json`. The bake writes them as `scenery`, as another club
+gets from OSM. The clubhouse (`svegclub` in `scenery-props.js`) follows the club's picture of
+the ninth: two dark red storeys, tiles, a glazed veranda on posts. Roads out
+there are a mesh (`roads`), not paint: the country outside the stakes is
+another material and takes no paint. `blocks: []` keeps the bushes off, which
+are most of what scenery costs; the lot is six draw calls.
+
 - Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
   and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
   with the same camera. The query scales the graded ground before the course
