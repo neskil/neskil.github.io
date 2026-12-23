@@ -1138,9 +1138,15 @@ middle point, so a bent bunker's middle is the point inside it that sees the
 most, and the horseshoe on 9 is two rings. The turf mesh is refined round
 every bunker: a mesh coarser than the hollow left pale gaps along the sand.
 
-The tall net along the path left of the first tee (`tyresoNet`) is read off its
-shadow in the 2019, 2021 and 2023 aerials: posts 2 m apart, 3 m high, taller
-stayed posts at the ends and the bend. The 2025 photo no longer shows it. For
+Its fences (`tyresoFences`, props `net` with a `line`) are read off the
+aerials of 2019 and 2021: a pale line is the base, and the posts' shadows give
+height and spacing. The iron one left of the old first tee is 4 m of wire
+netting in two runs with a gap, with a red rail fence across the path, and the
+third tee has another on its left. The owner's photos (2026-12-23) settled the
+look: slim grey-green posts, long stays at the ends and the bend. The first
+tee's was taken down before the 2025 photo; the owner wants it kept. The 70 kV
+line's masts are steel lattice with three crossarms (`powerLine(…, 1)` →
+`addLatticeMast`), seven wires each, not Sveg's wooden poles. For
 more detail: YouTube Zgg4IriWOwo is drone footage of this course, and
 PrhGBT6wJ3o and sIF5i2QLWto are rounds on it (look, never copy). The pond by 18 is one
 L round the green, as the drone shows it: `pondLines` in the trace, its
