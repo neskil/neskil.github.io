@@ -28,8 +28,35 @@ const W = 1200, H = 630;
    turntable.html?course=<id>&tile=420&ratio=0.525&views=card,card2,card3&card=14,4,0;16,5,120;16,5,240 */
 const DEFAULT = [1, '14,4,0'];
 const CAMERAS = {
+    sveg: [1, '16,5,240'],
     tyreso: [1, '16,5,240'],
     'tyreso-back': [1, '16,5,120'],
+    bastad: [3, '14,4,0'],
+    falsterbo: [5, '14,4,0'],
+    landeryd: [2, '14,4,0'],
+    'landeryd-classic': [7, '14,4,0'],
+    linkoping: [7, '14,4,0'],
+    vesterby: [5, '14,4,0'],
+    vreta: [7, '14,4,0'],
+    omberg: [3, '14,4,0'],
+    umea: [2, '14,4,0'],
+    loftahammar: [7, '14,4,0'],
+    atvidaberg: [4, '14,4,0'],
+    appelgarden: [2, '14,4,0'],
+    sonnertorp: [1, '16,5,240'],
+    vardsberg: [3, '14,4,0'],
+    'bastad-back': [1, '14,4,0'],
+    'falsterbo-back': [6, '14,4,0'],
+    'landeryd-back': [8, '14,4,0'],
+    'landeryd-classic-back': [8, '14,4,0'],
+    'linkoping-back': [5, '14,4,0'],
+    'vesterby-back': [8, '14,4,0'],
+    'vreta-back': [9, '16,5,240'],
+    'omberg-back': [5, '16,5,240'],
+    'umea-back': [9, '14,4,0'],
+    'appelgarden-back': [9, '14,4,0'],
+    'atvidaberg-back': [9, '14,4,0'],
+    'sonnertorp-back': [4, '16,5,240'],
     ada: [4, '16,5,240'],
     'ada-back': [9, '14,4,0'],
     vidbynas: [9, '16,5,240'],
@@ -37,6 +64,8 @@ const CAMERAS = {
     'vidbynas-north': [1, '30,9,0'],
     'vidbynas-north-back': [2, '14,4,0']
 };
+// The game's own card (assets/og/golf3d.jpg), which every ?course= link shows: --shoot game.
+const GAME = { id: 'ada', camera: [3, '14,4,0'], name: 'Rift Golf', line: 'Real Swedish courses and strange worlds' };
 
 /** Every released real course (quality 2 and up), with the words for its card. */
 export function shareCourses() {
@@ -152,11 +181,11 @@ function finish(name, line, w, h) {
 
 const pause = (ms) => new Promise((go) => setTimeout(go, ms));
 
-async function shoot(origin, course, file, [hole, card] = DEFAULT, name = course.name, line = course.line) {
+async function shoot(origin, course, file, [hole, card] = DEFAULT) {
     const data = await withPage(240000, async (page) => {
         await page.goto(`${origin}/golf3d/turntable.html?course=${course.id}&hole=${hole}&tile=${W}&ratio=${H / W}&weather=clear&views=card&card=${card}`);
         while (!(await page.evaluate('window.DONE === true'))) await pause(250);
-        await page.evaluate(`(${finish})(${JSON.stringify(name)}, ${JSON.stringify(line)}, ${W}, ${H})`);
+        await page.evaluate(`(${finish})(${JSON.stringify(course.name)}, ${JSON.stringify(course.line)}, ${W}, ${H})`);
         for (;;) {
             const got = await page.evaluate('window.CARD');
             if (got === 'no font') throw new Error('Barlow Semi Condensed did not load, so the plate would be in the wrong type');
@@ -180,6 +209,7 @@ async function main() {
         const { origin, close } = await startServer();
         try {
             for (const id of args.slice(1)) {
+                if (id === 'game') { await shoot(origin, GAME, new URL('../golf3d.jpg', PICS), GAME.camera); continue; }
                 const c = courses.find((k) => k.id === id);
                 if (!c) throw new Error(`"${id}" is not a released real course`);
                 await shoot(origin, c, picUrl(id), CAMERAS[id]);

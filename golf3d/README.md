@@ -3936,6 +3936,28 @@ How a club gets on it, and how the tags behave when many clubs sit close
 together, is [REAL-COURSES.md](REAL-COURSES.md) → "6. Putting a club on the
 map".
 
+### Share links
+
+The owner, 2026-12-23: "Can the direct links to the golf courses also have
+better preview when you paste them in" Messenger. A chat app reads the preview
+out of the page's tags without running a script, and GitHub Pages serves the
+same `index.html` whatever the query string says, so `?course=ada` can only
+show the game's own card. Each released real course (quality 2 and up) has a
+small page instead, `golf3d/<course id>/`, with its own title, words and
+1200x630 picture. It sends a person straight on to `?course=<id>` and keeps
+the rest of the link (`&hole=3`). A club's first course carries the club's
+name and all its holes. The others carry their own.
+
+- `tools/bake-share.mjs` writes the pages from the course data and, with
+  `--shoot <id>`, takes the picture from the spot in its `CAMERAS` table.
+  `check-site.mjs` fails when a released real course has no page or picture,
+  or when a name or par has changed since the page was written.
+- **Share this course** on the club's page sends that link, and `syncCanonical`
+  points the page's canonical at it while a real course is played, for a
+  phone browser that shares the canonical address.
+- The pages are neither in the sitemap nor `noindex`: a `noindex` page needs a
+  `robots.txt` rule here, and that would shut the chat apps out too.
+
 ### Magnet strips
 
 v1.290.0, from PLAN's list of one-field surfaces ("a well stretched into a
@@ -9752,6 +9774,18 @@ compiling on the frame something happened. Five changes:
   tips are not solid yet, the whole stack is drawn and the ground is pushed back
   (`polygonOffset`). Do not push it back where only the bare part is drawn:
   the river bed then sinks under the sheet below it and goes dark in patches.
+- **Far grass is one coarse sheet in large pieces** (`render-grass.js →
+  farCells`). Past `FAR_LAWN` the top layer is drawn from a second index in the
+  same buffer, where every flat square of up to 8 by 8 cells is one, and squares
+  of different size share their rim points so nothing gapes. Only the fifth
+  layer used to come in 32 unit pieces, though a low rung draws the second or
+  third all the way out, so Potato made more draw calls than Extreme; now every
+  layer but the roots does. At Potato, main view: Åda 18 605 → 484 calls and
+  1,326k → 1,145k triangles, Landeryd Classic 1 734 → 560 and 1,299k → 1,225k,
+  the map on Landeryd 5 682 → 583 and 1,259k → 1,064k. Not measured on an iPad.
+  About 290k of Landeryd's 785k rough triangles are out of reach of this, most
+  likely the pads' stitched edges. A third, simpler model for trees past 125
+  units was reckoned at 4% on Åda 18 and left out.
 - **Nearest first** (`render.js → DRAW_LATE`, the owner: "performance on iPad
   needs to be better"). Solid things are drawn near to far: trees and golfer,
   the grass from its tips down, the ground, then the sky. It used to be close

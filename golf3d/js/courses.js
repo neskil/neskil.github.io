@@ -11489,7 +11489,7 @@
                     'Pick a side of the pines near 150 m. Carry the dip to a plateau that falls away to the right.'),
                 hole(5, 3, 58.59, 53.69, [58.14, 24.87, 1.39, 1.47], 0.44, -0.44, 0.21,
                     'A long iron through a window in the pines. The front-right bunker guards the flag. There is room to miss left.'),
-                hole(6, 5, 48.57, 19.7, [42.38, 95.71, 1.21, 1.9], 0.44, 0.4, 0.22,
+                hole(6, 5, 48.57, 19.7, [42.38, 95.71, 1.21, 1.9], 0.35, 0.4, 0.22,
                     'From the high tee down the long clearing. Follow the left bow and play between the right bunker short and the left one long.'),
                 hole(7, 4, 40.13, 77.36, [21.2, 18.44, 1.75, 1.64], -0.59, -0.43, 0.22,
                     'Keep right at the bend, then turn left through the gap beside the cabin. A dry ditch wraps round the back of the green.'),

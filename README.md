@@ -111,6 +111,9 @@ inject `animation: none !important` before shooting. `cargo-lander/` has the
 same problem with its first-run modals, which `probe-screenshot.html` already
 shows how to suppress via `localStorage`.
 
+Rift Golf's pictures, its own and one for each real course's share link, come
+from `golf3d/tools/bake-share.mjs` (golf3d/README.md → "Share links").
+
 Absolute URLs are required in the tags; scrapers don't resolve relative paths.
 Test changes with LinkedIn's Post Inspector or Facebook's Sharing Debugger; both
 cache aggressively, so re-scrape after an update.
