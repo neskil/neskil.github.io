@@ -152,7 +152,10 @@
        owner, 2026-12-22: "The colors are a bit off"). Here the grade steps
        back, and an evening is a low, honey-coloured sun rather than an
        orange filter. `lift` is how high that low sun stands (render.js →
-       lights): long shadows, but not a whole fairway in the dark. Built once
+       lights): long shadows, but not a whole fairway in the dark. At 0.46 it
+       stood eight degrees up, and the wood behind a tee shaded all of it: an
+       evening sun with no shadow anywhere (the owner, Mariestad 1: "due to
+       overcast?"). Now it stands about twenty. Built once
        each, because the renderer keeps a club's ground while the weather is
        the same object. */
     var REAL_LOOK = {
@@ -164,7 +167,7 @@
         // cut them off in hard-edged ovals. The air alone does it.
         mist: { label: 'Morning mist', haze: 0, fog: 0.55, sun: 0.75, warm: '#ffe9c8', tintAmt: 0.42, low: 1, lift: 0.55,
             grade: { contrast: 1.0, exposure: 0.76, saturation: 1.02, tint: [1.02, 1.00, 0.98], vignette: 0.22 } },
-        golden: { label: 'Evening sun', warm: '#ffd9ac', tintSky: '#ffc48a', tintAmt: 0.30, sun: 1.22, amb: 1.18, lift: 0.46,
+        golden: { label: 'Evening sun', warm: '#ffd9ac', tintSky: '#ffc48a', tintAmt: 0.30, sun: 1.22, amb: 1.18, lift: 1.15,
             grade: { exposure: 0.78, contrast: 1.0, saturation: 1.08, tint: [1.05, 1.00, 0.945], vignette: 0.26, rays: 0.24, bloom: 0.34,
                 lift: [0.004, 0.003, 0.003] } }
     };

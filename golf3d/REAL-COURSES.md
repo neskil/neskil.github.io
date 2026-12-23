@@ -136,6 +136,16 @@ views at the same zoom. Record heights separately from plan distances.
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
 
+- **Tees on the pipeline's clubs**: `python3 golf3d/tools/bake-tees.py <club>`
+  (or `--all`) does the same for every club in `js/club-*.js` in seconds, off
+  the same 1 m model, and writes one line, `raw.fine`; `auto-course.mjs` runs
+  it. Many tees stood 0.3 to 2 m too low, and 121 tops sloped by 4 cm or more
+  (up to 0.9 m) where 44 do now. It leaves alone a tee within a few metres of
+  a green, pond, river, creek or the border ("no room"), because moved ground
+  beside water spills it. `autoGround` draws a bank finer only if it lifts
+  something by 0.3 m: 3-4% more triangles. Still to do by hand: Åda 9 and
+  Vreta 5, 2.7 m off the grid.
+
 ## 5. Check and ship
 
 `tests.html` (via `tools/run-tests.mjs golf3d`), `green-check.mjs sveg` / `tyreso`,
@@ -345,6 +355,11 @@ laser data"). A course keeps its own theme and gets all of this for nothing:
   is. `node golf3d/tools/auto-course.mjs <club> --shapes` writes only that part
   into the club's file, from the cached map, without the laser. The hollow in
   such a bunker follows its arms (`courses.js → packed`);
+- a tee's box is its mapped width and length (`teeBox`, 6 to 8 m wide), its
+  corners round (`teeCut`) and a mown apron round it (`TEE_APRON`), which fades
+  into the rough. A 10 m wide one with square corners and a hard edge was
+  "weird teebox?" to the owner. Clubs baked before `teeBox` keep 8 by 13 m until
+  they are baked again. A tee mapped as an L needs its bearing in `photo.teeYaw`
 - a first aim down the fairway (`raw.aims` → `hole.aim`; `auto-course.mjs →
   aims`, `--aims` writes only that): the spot 150–215 m out that is mown, far
   along the mapped line and not behind trees. Until then every tee pointed at

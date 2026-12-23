@@ -59,11 +59,12 @@ def bake(club):
     return f'{club:18s} mean fall {sum(s) / len(s):.1f}%, most {max(s):.1f}%, {s.count(0)} without heights'
 
 
-clubs = [a for a in sys.argv[1:] if not a.startswith('--')]
-if '--all' in sys.argv:
-    clubs = [c for c in sorted(os.path.basename(p)[5:-3] for p in glob.glob(os.path.join(HERE, '..', 'js', 'club-*.js')))]
-if not clubs:
-    sys.exit('usage: bake-falls.py <club> [...] | --all')
-with ThreadPoolExecutor(4) as pool:
-    for line in pool.map(bake, clubs):
-        print(line)
+if __name__ == '__main__':
+    clubs = [a for a in sys.argv[1:] if not a.startswith('--')]
+    if '--all' in sys.argv:
+        clubs = [c for c in sorted(os.path.basename(p)[5:-3] for p in glob.glob(os.path.join(HERE, '..', 'js', 'club-*.js')))]
+    if not clubs:
+        sys.exit('usage: bake-falls.py <club> [...] | --all')
+    with ThreadPoolExecutor(4) as pool:
+        for line in pool.map(bake, clubs):
+            print(line)

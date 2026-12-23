@@ -93,6 +93,7 @@
     <script src="js/render-land.js"></script>
     <script src="js/render-horizon.js"></script>
     <script src="js/render-figure.js"></script>
+    <script src="js/render-roots.js"></script>
     <script src="js/render-bunkers.js"></script>
     <script src="js/render-camera.js"></script>
     <script src="js/render.js"></script>
@@ -3132,6 +3133,33 @@
                 });
                 assert('near trees and bushes have a shade that starts at their foot, on the grass',
                     strips > 3 && seen > 50 && stray < seen * 0.05, strips + ' cells, ' + stray + ' of ' + seen + ' off the ground');
+                /* The foot of a near tree (render-roots.js): on the ground, and
+                   round the stem, or a trunk stands in the middle of nothing. */
+                var RT = R.state.roots, footN = 0, footOff = 0, patchN = 0, patchOff = 0;
+                RT.group.children.forEach(function (m) {
+                    if (m.name !== 'tree-ground' && m.name !== 'tree-foot') return;
+                    var q = m.geometry.attributes.position, b = m.geometry.attributes.aBase, patch = m.name === 'tree-ground';
+                    for (var v = 0; v < q.count; v += patch ? 5 : 11) {
+                        if (!patch && b.getW(v) !== 1) continue;
+                        var on = P.surfaceTop(sh0, q.getX(v), q.getZ(v)), off = on ? q.getY(v) - on.y : 9;
+                        if (patch) { patchN++; if (Math.abs(off) > 0.15 || on.pad.kind === 'green' || on.pad.kind === 'sand') patchOff++; }
+                        else { footN++; if (off < -0.15 || off > 0.95) footOff++; }
+                    }
+                });
+                assert('near trees stand on roots and bare ground, laid on the turf and off the greens and bunkers',
+                    footN > 50 && patchN > 50 && footOff < footN * 0.02 && patchOff < patchN * 0.02,
+                    footOff + ' of ' + footN + ' off at the foot, ' + patchOff + ' of ' + patchN + ' on the ground');
+                assert('…and are drawn nearer in on a lower tier', (function () {
+                    var was = R.quality, far = {}, bare = {};
+                    ['high', 'low'].forEach(function (q) {
+                        R.state.quality = q;
+                        for (var i = 0; i < 40; i++) G3.draw.stepRoots(true, sh0, 1 / 10, null, null);
+                        far[q] = RT.reach.foot;
+                        bare[q] = RT.group.children.some(function (m) { return m.name === 'tree-foot' && m.geometry.drawRange.count !== Infinity; });
+                    });
+                    R.state.quality = was;
+                    return far.low < far.high * 0.6 && bare.low && !bare.high;
+                })());
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
                     R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,

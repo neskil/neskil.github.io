@@ -11624,6 +11624,7 @@
     // The collar mown round a green: a fairway disc under it, so the green
     // is feathered into the rough and never sits in it as a cut-out.
     var LASER_COLLAR = 0.3;
+    var TEE_APRON = 0.3;       // the same, round a tee: 1.6 m
     function greenCollar(ground, g, res, shape) {
         var c = inlay(ground, g[0], g[1], g[2] + LASER_COLLAR, fwy, g[3] + LASER_COLLAR);
         if (shape) cutTo(c, shape.map(function (r) { return r + LASER_COLLAR; }));
@@ -11824,13 +11825,14 @@
     function mapped(cm) { return cm ? cm.map(function (v) { return v / 100; }) : null; }
     /* A teeing ground is a mown rectangle, not a disc: `hw` across and `hd`
        along, its long side lying on the bearing `yaw` (atan2(dz, dx)), the
-       corners rounded by the mower. */
+       corners rounded by the mower. At a power of 9 they were as good as
+       square (the owner on Mariestad 1: "weird teebox?"). */
     function teeCut(p, hw, hd, yaw) {
         var radii = [], n = 64, i, a, c, s;
         for (i = 0; i < n; i++) {
             a = i / n * Math.PI * 2 - yaw;
             c = Math.abs(Math.cos(a)) / hd; s = Math.abs(Math.sin(a)) / hw;
-            radii.push(Math.pow(Math.pow(c, 9) + Math.pow(s, 9), -1 / 9));
+            radii.push(Math.pow(Math.pow(c, 5) + Math.pow(s, 5), -1 / 5));
         }
         return cutTo(p, radii);
     }
@@ -11984,10 +11986,11 @@
 
     // The course's ground under a pad, and the fine banks its tees stand on
     // (bake-sveg.mjs → `fine`) wherever one reaches it.
-    function svegField(SG, p) {
-        return [{ grid: SG }].concat((SG.fine || []).map(G3.reliefGrid).filter(function (g) {
+    function svegField(SG, p) { return [{ grid: SG }].concat(finePatches(SG, p)); }
+    function finePatches(SG, p) {
+        return (SG.fine || []).map(G3.reliefGrid).filter(function (g) {
             return g.x0 < p.x + p.w && g.x0 + (g.nx - 1) * g.d > p.x && g.z0 < p.z + p.d && g.z0 + (g.nz - 1) * g.d > p.z;
-        }).map(function (g) { return { grid: g, fine: true }; }));
+        }).map(function (g) { return { grid: g, fine: true }; });
     }
 
     function svegGround() {
@@ -12599,6 +12602,10 @@
         for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
         return false;
     }
+    // The course's grid, its detail, and the banks its tees stand on (tools/bake-tees.py).
+    function autoField(TG, DG, p) {
+        return (DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }]).concat(finePatches(TG, p));
+    }
     /* What grows at each imported club: the share of pine and of birch, the
        rest broadleaf. The laser knows where a tree is and how tall, never what
        it is, so the bake's own guess (t[3]) was the same dice for every club.
@@ -12634,6 +12641,7 @@
             return false;
         });
     }
+    G3.onTrack = onTrack;
     // A lake that runs off the ground to the west, or the south: where its
     // shore is, about, and how high it stands (scenery.js, render-land.js).
     function lakeOf(water, x1, z0) {
@@ -12704,7 +12712,7 @@
                 // auto-course.mjs, v1.430.0) the tile is drawn at its spacing.
                 var fine = DG && autoDetailIn(DG, tx, tz, dw, dh);
                 p.res = fine ? DG.d : inPlay ? 1.25 : 2.4;
-                p.field = DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }];
+                p.field = autoField(TG, DG, p);
                 ground.push(p);
             }
         }
@@ -12769,6 +12777,34 @@
             return fp;
         }).concat(H.map(function (h, i) { return greenCollar(ground, h.green, DG ? DG.d : 0.78, mapped(SH.greens[i])); }));
         var stoneTees = (TG.scenery && TG.scenery.stoneTees) || [], STONE_TEE = 0.16;   // 0.9 m
+        /* Each tee as [half width, half length, bearing]: as mapped where the
+           bake says (`teeBox`), or 8 by 13 m. Two tees side by side share the
+           ground: a rectangle's corner reaches further than the circle the
+           bake left room for. */
+        var teeBoxes = H.map(function (h, i) {
+            var room = Math.max(0.6, H.reduce(function (m, o) { return o === h ? m : Math.min(m, Math.hypot(o.tee[0] - h.tee[0], o.tee[1] - h.tee[1]) / 2.25); }, h.teeR || 1.1));
+            var box = SH.teeBox && SH.teeBox[i], yaw = SH.teeYaw[i];
+            return [box ? Math.min(box[0], room) : room * 0.7, box ? Math.min(box[1], room * 1.12) : room * 1.12,
+                yaw === null || yaw === undefined ? Math.atan2(h.green[1] - h.tee[1], h.green[0] - h.tee[0]) : yaw];
+        });
+        // The mown strip round a tee, which softens its edge as a green's collar does.
+        H.forEach(function (h, i) {
+            if (stoneTees.indexOf(h.n) >= 0) return;
+            var ap = teeCut(inlay(ground, h.tee[0], h.tee[1], 1, fwy), teeBoxes[i][0] + TEE_APRON, teeBoxes[i][1] + TEE_APRON, teeBoxes[i][2]);
+            // It stops at the top of a bank too steep to mow (Umeå 7, by its ditch).
+            cutTo(ap, teeCut(inlay(ground, h.tee[0], h.tee[1], 1, fwy), teeBoxes[i][0], teeBoxes[i][1], teeBoxes[i][2]).wave.shape.map(function (r, k, tee) {
+                var most = ap.wave.shape[k], a = k / tee.length * Math.PI * 2, d, x, z, p;
+                for (d = r; d <= most + 0.15; d += 0.05) {
+                    x = h.tee[0] + Math.cos(a) * d; z = h.tee[1] + Math.sin(a) * d;
+                    p = ground.find(function (q) { return G3.physics.padContains(q, x, z); });
+                    if (!p || G3.physics.slopeAt(p, x, z) > C.REAL_HOLD.fairway * 0.7) return Math.max(r, d - 0.2);
+                }
+                return most;
+            }));
+            ap.res = DG ? DG.d : 0.78;
+            ap.fairwayPaint = true;
+            fwyInlays.push(ap);
+        });
         var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
             var g = h.green;
@@ -12783,10 +12819,7 @@
             gp.grown = true;
             inlays.push(gp);
             var tp = inlay(ground, tee.x, tee.z, h.teeR || 1.1, fwy);
-            // Two tees side by side share the ground: a rectangle's corner
-            // reaches further than the circle the bake left room for.
-            var room = H.reduce(function (m, o) { return o === h ? m : Math.min(m, Math.hypot(o.tee[0] - tee.x, o.tee[1] - tee.z) / 2.25); }, h.teeR || 1.1);
-            if (stoneTees.indexOf(h.n) < 0) teeFrom(tp, Math.max(0.6, room), tee, g, SH.teeYaw[i] === null ? undefined : SH.teeYaw[i]);
+            if (stoneTees.indexOf(h.n) < 0) teeCut(tp, teeBoxes[i][0], teeBoxes[i][1], teeBoxes[i][2]);
             // A tee walled with fieldstone stands a step up (scenery.js, teeWall).
             if (stoneTees.indexOf(h.n) >= 0) sculptGreen(turfHost, tp, [terrace(tee.x, tee.z, (h.teeR || 1.1) + 0.04, 0.3, STONE_TEE)]);
             tp.teeGrass = true;
@@ -12808,9 +12841,21 @@
         (TG.bunkers || []).forEach(function (b, i) { laserSand(ground, inlays, b, holes[b[0] - 1].tee, mapped(SH.bunkers[i])); });
 
         var all = ground.concat(inlays);
+        // An inlay takes its field from one tile, and may lie across two.
+        if (TG.fine) all.forEach(function (p) { if (p.field) p.field = autoField(TG, DG, p); });
         ground.forEach(function (p) {
+            // Each tee's bank is drawn finer than the ground round it. The outer
+            // metres of a patch only ease into the course's grid, and one that
+            // lifts nothing by more than a foot shows no edge to draw.
+            var m = 1.1, drawn = finePatches(TG, p).map(function (t) { return t.grid; }).filter(function (g) {
+                return g.h.some(function (y) { return Math.abs(y) * C.LONG_M > 0.3; });
+            }).map(function (g) {
+                return { x0: g.x0 + m, x1: g.x0 + (g.nx - 1) * g.d - m, z0: g.z0 + m, z1: g.z0 + (g.nz - 1) * g.d - m, res: 0.36 };
+            });
+            drawn.forEach(function (q) { (p.refine || (p.refine = [])).push(q); });
             holes.forEach(function (h) {
                 var qx = h.tee.x, qz = h.tee.z, r = 2.2;
+                if (drawn.some(function (q) { return qx > q.x0 && qx < q.x1 && qz > q.z0 && qz < q.z1; })) return;
                 if (qx + r > p.x && qx - r < p.x + p.w && qz + r > p.z && qz - r < p.z + p.d) {
                     (p.refine || (p.refine = [])).push({ x0: qx - r, x1: qx + r, z0: qz - r, z1: qz + r, res: 0.45 });
                 }
@@ -13747,6 +13792,14 @@
         // brings that when it is fetched (loadClub).
         if (ground) {
             ground.name = meta.short || meta.club.name;
+            // The tees' banks (tools/bake-tees.py), a signed byte a point.
+            (ground.fine || []).forEach(function (g) {
+                if (!g.b64) return;
+                var bin = atob(g.b64);
+                g.h = new Float32Array(bin.length);
+                for (var i = 0; i < bin.length; i++) g.h[i] = (bin.charCodeAt(i) << 24 >> 24) * g.q;
+                delete g.b64;
+            });
             G3.AUTO_GROUNDS[id] = ground;
         }
         if (!G3.realClub(id)) G3.REAL_CLUBS.push(meta.club);

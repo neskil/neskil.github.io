@@ -346,7 +346,9 @@ function shapes(list) {
     return {
         greens: holes.map((h) => h.shape), bunkers: list.map((b) => sandShape.get(b) || 0),
         // A square tee says nothing about which way it lies.
-        teeYaw: teeOf.map((t) => { const b = t && box(t.p); return b && b.l > b.w * 1.25 ? r2(b.yaw) : null; }), tees
+        teeYaw: teeOf.map((t) => { const b = t && box(t.p); return b && b.l > b.w * 1.25 ? r2(b.yaw) : null; }).map((y, i) => (PHOTO.teeYaw && PHOTO.teeYaw[i + 1]) ?? y),
+        // The mown top's own half width and half length, as far as the ground is levelled for it.
+        teeBox: teeOf.map((t) => { const b = t && box(t.p); return b ? [r2(Math.max(0.52, Math.min(0.72, b.w / 2))), r2(Math.max(1, Math.min(1.45, b.l / 2)))] : [0.6, 1.3]; }), tees
     };
 }
 /* Where a tee shot is pointed (`hole.aim`): the game's first look was at the
@@ -1094,3 +1096,5 @@ if (!DRY && R.scenery) execFileSync('node', [join(HERE, 'bake-scenery.mjs'), clu
 if (!DRY && R.horizon) execFileSync('python3', [join(HERE, 'bake-horizon.py'), clubId], { stdio: 'inherit' });
 // Which way each green falls (bake-falls.py; needs numpy, tifffile and imagecodecs).
 if (!DRY) execFileSync('python3', [join(HERE, 'bake-falls.py'), clubId], { stdio: 'inherit' });
+// The banks its tees stand on (bake-tees.py; the same three).
+if (!DRY) execFileSync('python3', [join(HERE, 'bake-tees.py'), clubId], { stdio: 'inherit' });
