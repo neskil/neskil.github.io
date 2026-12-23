@@ -40,8 +40,11 @@ shore = area(WEST + [(-200, 1880), (-200, 0)]) | area(EAST + [(1300, 1880)])
 shore = nd.distance_transform_edt(~shore) < 16
 shore |= nd.distance_transform_edt(shore | land) < 14
 sand = (land & ~town & ~marsh & (L > 146)) | (shore & ~area(TOWN[0]))
-heath = heathland & (L < 90) & (g - r < 11) & ~wet
+heath = heathland & (L < 96) & (g - r < 12) & ~wet
 reed = (marsh & ~nd.binary_opening(wet, iterations=2)) | (reeds & ~wet)
+# The marsh is dark sedge and rush, and only its rim and the lobes by the channel are pale reed, as straw as the dunes.
+pale = reed & (nd.gaussian_filter(L, 3) > 116)
+reed &= ~pale
 straw = land & ~town & ~marsh & ~reeds & ~sand & ~heath & (g - r < 5.5) & (L > 80)
 def rings(m, close, open_, least, tol):
     m = nd.binary_opening(nd.binary_closing(np.pad(m, 2), iterations=close), iterations=open_)
@@ -50,9 +53,9 @@ def rings(m, close, open_, least, tol):
     out = []
     # A ring cannot have a hole in it, so what is hollow is cut into strips.
     for y0 in range(0, m.shape[0], 60):
-        s = np.zeros_like(m); s[y0:y0 + 61] = m[y0:y0 + 61]
+        s = np.zeros_like(m); s[y0:y0 + 63] = m[y0:y0 + 63]     # three metres over the next, or the seam shows as a line
         for x0 in range(0, m.shape[1], 60):
-            t = np.zeros((63, 63), bool); q = s[y0:y0 + 61, x0:x0 + 61]; t[1:1 + q.shape[0], 1:1 + q.shape[1]] = q
+            t = np.zeros((65, 65), bool); q = s[y0:y0 + 63, x0:x0 + 63]; t[1:1 + q.shape[0], 1:1 + q.shape[1]] = q
             if not t.any(): continue
             for c in measure.find_contours(t.astype(float), 0.5):
                 c = measure.approximate_polygon(c, tol)
@@ -62,7 +65,7 @@ def rings(m, close, open_, least, tol):
     return [p for a, p in out if a * sign > 0]
 def metres(p): return [[round(J['E0'] + x * K), round(J['N1'] - y * K)] for x, y in p]
 doc = {'source': "Read off Lantmäteriet's aerial photo of 2026-04-22 (CC BY 4.0) by trace-kit/falsterbo/make-land.py",
-       'coasts': [metres(WEST), metres(EAST)], 'hay': rings(straw, 3, 3, 500, 1.5), 'rock': [],
+       'coasts': [metres(WEST), metres(EAST)], 'hay': rings(straw, 3, 3, 500, 1.5) + rings(pale, 3, 2, 150, 1.2), 'rock': [],
        'sand': rings(sand, 2, 1, 120, 1.0), 'heath': rings(heath, 2, 1, 120, 1.2), 'reed': rings(reed, 2, 1, 200, 1.5)}
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'traces', 'falsterbo-land.json')
 open(out, 'w').write('{' + ',\n'.join(json.dumps(k) + ': ' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) for k, v in doc.items()) + '}\n')

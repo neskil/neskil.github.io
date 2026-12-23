@@ -1559,6 +1559,9 @@ Laser 25a001 (2025-02-16), photo 2026-04-22.
   the two coasts). `bake-scenery.mjs` turns it into marks in the turf map, so it
   costs no geometry but the reed cards. All of it still plays as rough. The
   photo has a cyan cast: the script's thresholds fit this photo only.
+  Get it with `mosaic.py falsterbo 361150 6138900 362480 6140820`.
+- The salt marsh by 4, 5, 11 and 12 is dark sedge (`reed`) with a rim of pale
+  reed, which goes in `hay` with the dune grass. It was lime green all over.
 - A green in April is as pale as straw, and the trace put dune grass on 12's.
   `longGrass` now keeps off anything but rough. After a new trace, look at every
   cup: `shader-tests.html` does, but only in CI.
