@@ -9,23 +9,23 @@
    "mpix": 1.29
   },
   "mariestad:1": {
-   "draws": 256,
-   "shadowDraws": 103,
-   "kTris": 825,
-   "shadowKTris": 323,
-   "geoMB": 160.4,
+   "draws": 255,
+   "shadowDraws": 102,
+   "kTris": 853,
+   "shadowKTris": 325,
+   "geoMB": 160.5,
    "mpix": 1.29
   },
   "landeryd:5": {
-   "draws": 267,
+   "draws": 272,
    "shadowDraws": 101,
-   "kTris": 1022,
-   "shadowKTris": 241,
-   "geoMB": 221.7,
+   "kTris": 1047,
+   "shadowKTris": 242,
+   "geoMB": 221.9,
    "mpix": 1.29
   },
   "tyreso:2": {
-   "draws": 270,
+   "draws": 267,
    "shadowDraws": 81,
    "kTris": 1053,
    "shadowKTris": 484,
@@ -41,8 +41,8 @@
    "mpix": 1.29
   },
   "parkland:2": {
-   "draws": 196,
-   "shadowDraws": 65,
+   "draws": 197,
+   "shadowDraws": 64,
    "kTris": 466,
    "shadowKTris": 269,
    "geoMB": 29.6,
@@ -53,31 +53,31 @@
   "sveg:1": {
    "draws": 232,
    "shadowDraws": 39,
-   "kTris": 708,
+   "kTris": 706,
    "shadowKTris": 267,
    "geoMB": 63.1,
    "mpix": 1.09
   },
   "mariestad:1": {
-   "draws": 261,
-   "shadowDraws": 103,
-   "kTris": 836,
-   "shadowKTris": 324,
-   "geoMB": 160.4,
+   "draws": 257,
+   "shadowDraws": 98,
+   "kTris": 889,
+   "shadowKTris": 320,
+   "geoMB": 154.6,
    "mpix": 1.09
   },
   "landeryd:5": {
-   "draws": 275,
+   "draws": 280,
    "shadowDraws": 101,
-   "kTris": 1048,
-   "shadowKTris": 243,
-   "geoMB": 221.8,
+   "kTris": 1072,
+   "shadowKTris": 244,
+   "geoMB": 217.7,
    "mpix": 1.09
   },
   "tyreso:2": {
-   "draws": 272,
+   "draws": 269,
    "shadowDraws": 81,
-   "kTris": 1057,
+   "kTris": 1055,
    "shadowKTris": 484,
    "geoMB": 101.7,
    "mpix": 1.09
@@ -87,12 +87,12 @@
    "shadowDraws": 91,
    "kTris": 525,
    "shadowKTris": 355,
-   "geoMB": 29.9,
+   "geoMB": 29.8,
    "mpix": 1.09
   },
   "parkland:2": {
-   "draws": 196,
-   "shadowDraws": 65,
+   "draws": 197,
+   "shadowDraws": 64,
    "kTris": 468,
    "shadowKTris": 269,
    "geoMB": 29.6,
@@ -103,31 +103,31 @@
   "sveg:1": {
    "draws": 261,
    "shadowDraws": 39,
-   "kTris": 923,
+   "kTris": 924,
    "shadowKTris": 271,
    "geoMB": 63.1,
    "mpix": 2.1
   },
   "mariestad:1": {
-   "draws": 330,
-   "shadowDraws": 103,
-   "kTris": 1120,
-   "shadowKTris": 353,
-   "geoMB": 160.4,
-   "mpix": 2.8
+   "draws": 317,
+   "shadowDraws": 98,
+   "kTris": 1076,
+   "shadowKTris": 343,
+   "geoMB": 154.6,
+   "mpix": 2.1
   },
   "landeryd:5": {
-   "draws": 481,
+   "draws": 413,
    "shadowDraws": 101,
-   "kTris": 1454,
-   "shadowKTris": 287,
-   "geoMB": 221.7,
+   "kTris": 1517,
+   "shadowKTris": 288,
+   "geoMB": 217.8,
    "mpix": 2.8
   },
   "tyreso:2": {
-   "draws": 306,
+   "draws": 303,
    "shadowDraws": 81,
-   "kTris": 1160,
+   "kTris": 1162,
    "shadowKTris": 484,
    "geoMB": 101.7,
    "mpix": 2.8
@@ -137,12 +137,12 @@
    "shadowDraws": 91,
    "kTris": 604,
    "shadowKTris": 355,
-   "geoMB": 29.8,
+   "geoMB": 29.9,
    "mpix": 2.8
   },
   "parkland:2": {
-   "draws": 202,
-   "shadowDraws": 65,
+   "draws": 203,
+   "shadowDraws": 64,
    "kTris": 538,
    "shadowKTris": 269,
    "geoMB": 29.6,
@@ -153,31 +153,31 @@
   "sveg:1": {
    "draws": 282,
    "shadowDraws": 43,
-   "kTris": 1005,
+   "kTris": 1006,
    "shadowKTris": 274,
-   "geoMB": 75.6,
+   "geoMB": 75.7,
    "mpix": 0.9
   },
   "mariestad:1": {
-   "draws": 333,
-   "shadowDraws": 103,
-   "kTris": 1127,
-   "shadowKTris": 342,
-   "geoMB": 191.4,
+   "draws": 337,
+   "shadowDraws": 102,
+   "kTris": 1185,
+   "shadowKTris": 343,
+   "geoMB": 191.8,
    "mpix": 0.9
   },
   "landeryd:5": {
-   "draws": 482,
+   "draws": 414,
    "shadowDraws": 101,
-   "kTris": 1572,
-   "shadowKTris": 279,
-   "geoMB": 269.7,
+   "kTris": 1633,
+   "shadowKTris": 280,
+   "geoMB": 270,
    "mpix": 0.9
   },
   "tyreso:2": {
-   "draws": 312,
+   "draws": 309,
    "shadowDraws": 81,
-   "kTris": 1308,
+   "kTris": 1309,
    "shadowKTris": 484,
    "geoMB": 118.8,
    "mpix": 0.9
@@ -191,8 +191,8 @@
    "mpix": 0.9
   },
   "parkland:2": {
-   "draws": 210,
-   "shadowDraws": 65,
+   "draws": 211,
+   "shadowDraws": 64,
    "kTris": 554,
    "shadowKTris": 269,
    "geoMB": 31.4,

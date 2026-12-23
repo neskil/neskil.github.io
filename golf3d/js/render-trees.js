@@ -1373,8 +1373,10 @@
        The trees above are too dear to stand that thick, so behind them every
        empty cell of the wood gets a plain crown of leaf cards, 34 triangles,
        dark at the foot, lower than the trees round it and without a shadow.
-       They start CANOPY.from units off the line of play. */
-    var CANOPY = { from: 9, cell: 40 };
+       They start CANOPY.from units off the line of play, and are drawn in
+       squares of CANOPY.cell: at 40 an iPad had 54 draws of them on Åda 1, at
+       60 it has 28; at 80 a phone draws too many it cannot see. */
+    var CANOPY = { from: 9, cell: 60 };
     // Whether something keeps the wood open at a point: a path, a house, a power line.
     function openGround(sc) {
         var hit = {}, C = 1;

@@ -279,6 +279,17 @@ window.G3 = window.G3 || {};
             return;
         }
         var ck, cell, sub, sg, sm, i;
+        /* A cell is worth a draw of its own for what leaving it out saves.
+           Those of under 300 triangles go in one together. */
+        var few = { size: 0, shapes: [] };
+        for (ck in this.buckets) {
+            cell = this.buckets[ck];
+            if (cell.size >= 2700) continue;
+            few.size += cell.size;
+            for (i = 0; i < cell.shapes.length; i++) few.shapes.push(cell.shapes[i]);
+            delete this.buckets[ck];
+        }
+        this.buckets.few = few;
         for (ck in this.buckets) {
             cell = this.buckets[ck];
             if (!cell.size) continue;

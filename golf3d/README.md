@@ -9918,6 +9918,10 @@ for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
   three (`life.js`), and bare ground shares one material per hole.
 - **Crowns are batched on made-up long holes** as on the real ones
   (`crownsTogether`), swaying in the shader.
+- **Water that lies wholly under the ground is not drawn** (`render.js →
+  addWater`). River tiles under their own bank were each a box of six draws
+  that nobody could see: 62 on Landeryd 5. Pond beds are one draw a hole, and
+  cells of props under 300 triangles go in one together (`life.js → addTo`).
 - **Phones and tablets rest at 60** (`game.js → resting`). A 90 or 120 Hz
   screen gets every frame while a finger is down, a ball moves or the camera
   flies, and 60 a second while the player stands and looks. The cap in
