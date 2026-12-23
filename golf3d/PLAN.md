@@ -277,7 +277,7 @@ on `G3.realHole` (golf3d/CLAUDE.md → "Things that will bite").
    tracer fades in at `TRACER.REAL_NEAR`. Still at the old scale: the
    celebration (`celebrate.js`), left at 1.5 for now.
 2. ~~**The flyover draws shadows wrong** on a real course (the intro orbit,
-   flyover.js / render.js shadow camera fit).~~ — v1.506.0, with a new flyover
+   flyover.js / render.js shadow camera fit).~~ — v1.508.1, with a new flyover
    for real courses (README → "A real course is filmed instead").
 3. ~~**The camera that lines up over the tee shot is bad** — the address
    framing / aim-line camera on the tee (owner: "the camera to align over
