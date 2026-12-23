@@ -22,7 +22,7 @@
 //   photo    what the aerial photo settled (metres east, metres north; shift.all for the holes not named):
 //            shift { hole: [e, n] } its green, bunkers and fairway,
 //            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, skip [OSM way or relation ids] not there
-//   sea                   open sea on more than one side, past the coasts in tools/traces/<club>-land.json
+//   sea                   open sea on more than one side, past the coasts (or a great lake's `lake` and `level`) in tools/traces/<club>-land.json
 //   openWest, openSouth   a lake that runs off the ground on that side, out to the horizon
 //   quality  1 unless it has earned more (REAL-COURSES.md §7)
 //   south    true for a club in Götaland: more broadleaf than pine
@@ -577,7 +577,7 @@ export const CLUBS = {
         short: 'Mariestad',
         place: 'By Vänern, Mariestad',
         region: 'Västergötland',
-        flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#e9c46a', motif: 'waves' },
+        flag: { cloth: '#f4f2ea', ink: '#1d3f72', accent: '#1d3f72', motif: 'waves' },
         theme: 'vanern',
         quality: 2,
         south: true,

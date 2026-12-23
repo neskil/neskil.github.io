@@ -49,7 +49,7 @@ const STEP = opt('step', 0.5);
    3×3 smoothing pass is kept. Both were set when the course was played at
    2.5× height: TALUS 0.5 is a true grade of 0.2, which planed every bank and
    crease steeper than that, and the full pass blurred what was left. Played
-   at true height (G3.realRelief, v1.417.0) the rough holds to 0.55
+   at true height (G3.reliefGrid, v1.417.0) the rough holds to 0.55
    (CONFIG.REAL_HOLD), so since v1.428.0 the rough may reach a true 0.45 and
    only a third of the blur is kept. Fairway, green and tee limits below are
    unchanged. */

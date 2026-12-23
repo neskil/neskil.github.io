@@ -4853,8 +4853,7 @@ body.compact-ui .chip-text { display: inline; }
 #real-own:not([hidden]) { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
 #real-own .pen-slider { display: block; height: 40px; }
 #real-reach { margin: 0; font-size: .85rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
-#real-bag > span, #sveg-compare { grid-column: 1/-1; font-size: .88rem; color: inherit; }
-#sveg-compare { text-align: center; padding: .55rem 0; text-underline-offset: .22em; }
+#real-bag > span { grid-column: 1/-1; font-size: .88rem; color: inherit; }
 #real-bag .chip {
     display: flex;
     flex-direction: column;
