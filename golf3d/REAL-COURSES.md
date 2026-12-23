@@ -889,6 +889,13 @@ there are a mesh (`roads`), not paint: the country outside the stakes is
 another material and takes no paint. `blocks: []` keeps the bushes off, which
 are most of what scenery costs; the lot is six draw calls.
 
+**Tall grass** (`land.hay`; the owner: "shouldn't Sveg at least have some tall
+grass in some areas?"): the pale, uncut ground on the 2023 aerial and the
+owner's own photo from the air, which is the hollow between 1, 8's green and
+9, a strip along the road left of 1, behind 1's green, the bank right of 2 and
+the meadow past 9. The holes in the pines have none: the club's pictures show
+short dry turf to the trees, and heath under them.
+
 - Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
   and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
   with the same camera. The query scales the graded ground before the course
@@ -1135,6 +1142,13 @@ middle point, so a bent bunker's middle is the point inside it that sees the
 most, and the horseshoe on 9 is two rings. The turf mesh is refined round
 every bunker: a mesh coarser than the hollow left pale gaps along the sand.
 
+The tall net along the path left of the first tee (`tyresoNet`) is read off its
+shadow in the 2019, 2021 and 2023 aerials: posts 2 m apart, 3 m high, taller
+stayed posts at the ends and the bend. The 2025 photo no longer shows it. For
+more detail: YouTube Zgg4IriWOwo is drone footage of this course, and
+PrhGBT6wJ3o and sIF5i2QLWto are rounds on it (look, never copy). The club's own
+map shows hole 1 shortened by the building work; the game keeps the full hole.
+
 There are 23 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s
@@ -1198,6 +1212,8 @@ The lines come out at 328 286 441 103 224 132 292 300 346 / 120 301 406 164
 332 160 442 98 388 m against the yellow tees above; 10 is the one that is short,
 and its tee is on the only mat the photo shows.
 
+- Only five rough hollows were long grass in 2020 (`HAY` in `land-use.py`).
+  The newer photos are pale all over because it is no longer mown.
 - The photo has a nineteenth green at (712, 180) that matches no hole in the
   guide. It is left out.
 - **Ponds on a slope need `photo: { level: true }`.** The game draws a pond as
@@ -1461,6 +1477,10 @@ wooded island in the eleventh's water (traced as a ring).
 - 15 is a five on the card and a four in OSM (`par` in the recipe).
 - Three of OSM's bunkers have been grassed over.
 - The pay and play nine beside it is only ground and sand here.
+- The long grass by the burns and in the hollows is `land-use.py vreta
+  by=grain east=0`. The clubhouse is an old red grain store (`EXTRAS`).
+  Umeå, Linköping, Omberg and Vårdsberg were tried the same way: there the
+  script finds little but the edges of woods and roads.
 
 ## Vårdsbergs GK (quality 2)
 
@@ -1473,6 +1493,9 @@ within a metre of the 2025-06-22 photo.
 - 7's back tee is on the road's verge, so the hole starts a few metres in.
 - Two of OSM's bunkers are grass now.
 - No rating was found: `handicap.js` has an estimate from the length.
+- Clubhouse, yard and cars are `EXTRAS.vardsberg`: footprints and pale roofs
+  off the aerial, red walls a pick (no picture of them was found; Hole19's page
+  for the club shows another club's house).
 
 ## Omberg Golf Resort (quality 2)
 
@@ -1537,6 +1560,9 @@ Laser 26f036, photo 2024-08-27.
 - 2, 5 and 13 are the hard ones: narrow lanes and water (bot with hands, 5
   rounds: about two over each).
 - No rating was found: `handicap.js` has an estimate.
+- Clubhouse, cabins, yards and cars are `EXTRAS.umea`, off the 2024-08-27
+  aerial. Red walls and orange tiles are from the club's pictures; the club
+  flag's place is a pick.
 
 ## Loftahammars GK (quality 2)
 

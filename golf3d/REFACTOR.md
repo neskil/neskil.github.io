@@ -84,7 +84,7 @@ your task. Don’t start a second copy of the refactor.
   further back on real courses. `inSunBox` now also tests depth, so casters
   past either end are not drawn. Sveg 1 at golden hour, seven headings:
   shadow pass 243–327 thousand triangles before, 282–299 after.
-  `render-figure.js` draws the golfer's and ball's own shade before the main
+  `render-figure.js` draws the golfer's, ball's and near trees' own shade before the main
   draw. No measurable frame time on Sveg 1, Landeryd 1 or Halmstad 1
   (software WebGL). It turns the golfer's `castShadow` off there.
 - **Long course looks (2026-12-22)** — `buildHole` calls `wetBanks` on the
@@ -531,3 +531,12 @@ the four-second lost-release timeout. `startIdlePreload` also checks the
 picker when the idle callback runs. A queued build stayed paused with the
 picker showing and with a pointer down, then resumed on pointer cancel.
 This guard covers speculative builds. Choosing a course still starts it.
+
+### One layer on real greens and tees
+
+- `R.surf.shells.green` and `.tee` hold a single closed layer on real courses
+  (was several); fairway stripes and drifts changed in `shaders.js`
+  (`REAL_FLOOR`) and in the matching near blades. Fewer transparent layers on
+  every green. Frame time on a phone or an iPad is not measured.
+- `tests.html` passes. The shader suite is left to CI: it is too heavy for the
+  cloud session.

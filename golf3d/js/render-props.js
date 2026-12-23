@@ -224,6 +224,7 @@
                 M.post = new THREE.MeshLambertMaterial({ color: 0x9aa0a4 });
                 M.mesh = new THREE.LineBasicMaterial({ color: 0x243828, transparent: true, opacity: 0.42 });
             }
+            if (d.variant >= 2) { addTallNet(dg, d, hole, theme, M); return; }
             // Variant 1 is Sveg 2's: green net sagging between two bare steel
             // posts, 2.6 m high.
             var steel = d.variant === 1, nw = d.w || 3, nh = steel ? 2.5 / G3.CONFIG.LONG_M : 1.5, sag = steel ? 0.16 : 0;
@@ -762,6 +763,44 @@
     }
 
     // The height a prop stands at: its own, or the ground (or water) under it.
+    /* One bay of Tyresö 1's tall net along the path (courses.js → tyresoNet):
+       3 m of dark netting on thin posts every 2 m, over a pale rail at knee
+       height. Variant 3 has a taller, stayed post at its +x end, 4 at its -x
+       end. Sheared to the ground, so the bays meet on a slope. */
+    function addTallNet(dg, d, hole, theme, M) {
+        var U = 1 / G3.CONFIG.LONG_M, w = d.w, H = 3 * U, c = Math.cos(d.yaw || 0), n = Math.sin(d.yaw || 0), i, k;
+        var lie = function (u) { return groundUnder(hole, theme, d.x + c * u, d.z - n * u) - dg.position.y; };
+        var a = lie(-w / 2), b = lie(w / 2), at = function (u) { return a + (b - a) * (u / w + 0.5); };
+        if (!M.tallNet) {
+            M.tallNet = new THREE.MeshLambertMaterial({ color: 0x4a5f4e, transparent: true, opacity: 0.38,
+                side: THREE.DoubleSide, depthWrite: false });
+            M.tallRail = new THREE.MeshLambertMaterial({ color: 0xd2d0c4 });
+        }
+        var cloth = new THREE.PlaneGeometry(w, H), p = cloth.attributes.position;
+        for (i = 0; i < p.count; i++) p.setY(i, at(p.getX(i)) + (p.getY(i) > 0 ? H : 0.02));
+        dg.add(new THREE.Mesh(cloth, M.tallNet));
+        var cords = [], cols = Math.round(w / (0.33 * U));
+        for (i = 0; i <= cols; i++) { var u = (i / cols - 0.5) * w; cords.push(u, at(u), 0, u, at(u) + H, 0); }
+        for (i = 1; i <= 9; i++) cords.push(-w / 2, a + H * i / 9, 0, w / 2, b + H * i / 9, 0);
+        var posts = [], rail, post = function (u, h, r) {
+            var g = new THREE.CylinderGeometry(r, r, h + 0.1, 6); g.translate(u, at(u) + h / 2 - 0.05, 0); posts.push({ geo: g, x: 0, y: 0, z: 0 });
+        };
+        for (k = -1; k <= 1; k++) post(k * w / 2, H, 0.006);
+        if (d.variant > 2) {
+            var e = d.variant === 3 ? w / 2 : -w / 2, in1 = e * 0.05;
+            post(e, 4 * U, 0.011);
+            cords.push(e, at(e) + 4 * U, 0, in1, at(in1), 0, e, at(e) + 4 * U, 0, e * 1.95, at(e), 0);
+        }
+        var weave = new THREE.BufferGeometry();
+        weave.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3));
+        dg.add(new THREE.LineSegments(weave, M.mesh));
+        rail = new THREE.BoxGeometry(w, 0.022, 0.016); p = rail.attributes.position;
+        for (i = 0; i < p.count; i++) p.setY(i, p.getY(i) + at(p.getX(i)) + 0.55 * U);
+        var bars = new THREE.Mesh(DW.mergePlacedGeos(posts, 0, 0, 0), M.post);
+        bars.castShadow = true;
+        dg.add(bars, new THREE.Mesh(rail, M.tallRail));
+    }
+
     function decorY(d, hole, theme) {
         var kind = d.kind;
         var x = d.x, y = d.y, z = d.z;

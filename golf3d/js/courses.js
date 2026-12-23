@@ -12282,6 +12282,17 @@
        its lengths from Caddee & Golf Pad. */
     var tyresoMemo = null, PIN_TILT = 0.02;
 
+    /* The tall net along the path, left of the first tee, off the 2019, 2021
+       and 2023 aerials: 36 m, stayed posts at both ends and at the bend. */
+    function tyresoNet() {
+        var line = [[49.13, 91.27], [48.82, 89.18], [48.58, 87.89], [48.45, 86.98], [48.45, 85.85], [48.49, 84.75]];
+        return line.slice(1).map(function (b, i) {
+            var a = line[i], dx = b[0] - a[0], dz = b[1] - a[1];
+            return net((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
+                { yaw: Math.atan2(-dz, dx), w: Math.hypot(dx, dz), variant: i === 0 ? 4 : i === 2 || i === 4 ? 3 : 2 });
+        });
+    }
+
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
         var TG = G3.reliefGrid(G3.TYRESO_GROUND);
@@ -12448,6 +12459,7 @@
             farmhouse(53.4, 89.2, { yaw: 0.04, variant: 1, scale: 0.32 }),
             farmhouse(54.2, 101.8, { yaw: -0.05, variant: 3, scale: 0.28 })
         ];
+        if (TG) estateDecor = estateDecor.concat(tyresoNet());
         if (TG && TG.bridges) {
             TG.bridges.forEach(function (br) {
                 estateDecor.push(decor('footbridge', br[0], br[1], { yaw: br[2] }));
@@ -12547,7 +12559,8 @@
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
-        vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14]
+        vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
+        mariestad: [0.55, 0.2]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -13631,6 +13644,12 @@
         vidbynas: {
             facts: 'Opened 2004 \u00b7 Designed by Brian Curley and Lee Schmidt', site: 'https://vidbynasgolf.se/',
             text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.'
+        },
+        mariestad: {
+            facts: 'Club formed 1975 \u00b7 All eighteen since 1984', site: 'https://www.mariestadsgk.se/',
+            text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.',
+            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
+            building: 'Early version, 50% done. All 18 holes can be played. The clubhouse, the long grass and the finer detail come next.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',
