@@ -1419,13 +1419,16 @@
         if (!P.launch(c, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return null;
         c.ball.bite = w.ball.bite;
         c.spin = w.spin;
-        var xs = [o.x], ys = [o.y], zs = [o.z], land = -1, i;
+        var xs = [o.x], ys = [o.y], zs = [o.z], land = -1, i, ev, touch = [], holed = -1;
         for (i = 0; i < 40 / SIM_STEP && !P.done(c); i++) {
-            P.advance(c, SIM_STEP, {});
+            P.advance(c, SIM_STEP, ev = {});
+            // At the cup, for the close-up (replay.js closeCall).
+            if (ev.rim || ev.pinHit) touch.push(xs.length);
+            if (ev.holed) holed = xs.length;
             xs.push(c.ball.x); ys.push(c.ball.y); zs.push(c.ball.z);
             if (land < 0 && c.firstLand) land = xs.length - 1;
         }
-        return { dt: SIM_STEP, x: xs, y: ys, z: zs, n: xs.length, land: land < 0 ? xs.length - 1 : land,
+        return { dt: SIM_STEP, x: xs, y: ys, z: zs, n: xs.length, land: land < 0 ? xs.length - 1 : land, touch: touch, holed: holed,
             end: c.sunk ? 'sunk' : c.splash ? 'splash' : c.out ? 'out' : c.moving ? 'moving' : 'rest' };
     }
 
@@ -12429,6 +12432,8 @@
                 var pace = Math.min(1, C.REAL_CUP_PACE / playback(w.hole));
                 if (radii < 4) rollDt *= pace + (1 - pace) * Math.max(0, radii - 1) / 3;
             }
+            // …and slower still for a close call, while the camera is there for it.
+            if (R.closePace) rollDt *= R.closePace();
             var fed = simAcc;
             simAcc = Math.min(simAcc + rollDt, 0.25);
             // The ball's own clock, for the camera director. It runs on past

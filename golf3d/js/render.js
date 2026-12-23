@@ -9236,6 +9236,8 @@
         trackRest: DW.trackRest,
         trackYaw: DW.trackYaw,
         get tracking() { return !!R.dirMove; },
+        // A close call at the cup, live: how slow it is shown just now.
+        closePace: DW.closePace,
         markDrop: DW.markDrop,
         lineCam: DW.lineCam,
         setWindup: DW.setWindup,
