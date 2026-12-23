@@ -8702,6 +8702,8 @@
             gear.visible = kind !== 'ball';
         }
         function clubFor(id) {
+            // Built for the other hand: the golfer has changed since (bag.js `setHand`).
+            if (clubs[id] && clubs[id].hand !== G3.bag.handed()) { clubs[id].dispose(); clubs[id] = null; }
             if (!clubs[id] && G3.bag && G3.bag.showClub) clubs[id] = G3.bag.showClub(id, finish, gearEnv() || null);
             return clubs[id];
         }
@@ -8831,7 +8833,7 @@
             setClub: function (f, id) {
                 finish = f || null;
                 // A new subject starts with its face to the camera, three-quarters on.
-                if (subject !== 'club' || (id && id !== clubId)) gearY = -1.05;
+                if (subject !== 'club' || (id && id !== clubId)) gearY = -1.05 * G3.bag.handed();
                 if (id) clubId = id;
                 if (!frameClub()) return false;
                 showSubject('club');
@@ -8886,7 +8888,7 @@
                 var c = subject === 'club' && clubs[clubId];
                 if (!free || !c) return false;
                 free.q.identity(); free.vx = free.vy = 0; free.zoom = 1;
-                gearY = -1.05;
+                gearY = -1.05 * G3.bag.handed();
                 reaim();
                 c.startShow(onBeat);
                 return true;
@@ -8939,7 +8941,7 @@
                     var faces = subject === 'caddie' && palId;
                     if (free) tickFree(dt, dragging);
                     else {
-                        if (!dragging) gearY += dt * (subject === 'club' ? 0.35 : 0.5);
+                        if (!dragging) gearY += dt * (subject === 'club' ? 0.35 * G3.bag.handed() : 0.5);
                         spin.rotation.set(0, faces ? 0.55 * Math.sin(gearY * 1.1) : gearY, 0);
                         gear.rotation.set(gearX, 0, 0);
                     }

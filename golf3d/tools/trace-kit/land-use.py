@@ -92,6 +92,11 @@ if traced:
     mown = nd.binary_dilation(np.asarray(m) > 0, iterations=int(opt.get('mown', 9)))
 wet = drawn(lambda t: 0 if t.get('natural') == 'water' or t.get('golf') == 'water_hazard' else None)
 sand = drawn(lambda t: 5 if t.get('golf') == 'bunker' or t.get('natural') == 'sand' else None)
+if os.path.exists(TRACE):
+    m = Image.new('L', (W, H), 0)
+    for ring in json.load(open(TRACE)).get('bunker', []):
+        ImageDraw.Draw(m).polygon([(e - J['E0'], J['N1'] - n) for n, e in (to_sweref(*p) for p in ring)], fill=255)
+    sand |= np.asarray(m) > 0
 crop = drawn(lambda t: 0 if t.get('landuse') == 'farmland' else None)
 made = drawn(lambda t: ROAD.get(t.get('highway'), 4) if t.get('highway') or t.get('golf') == 'cartpath' else 12 if t.get('building') else 2 if t.get('amenity') == 'parking' else None)
 
@@ -154,15 +159,41 @@ if opt.get('by') == 'grain':
 rock = nd.binary_dilation(nd.binary_opening(rock), iterations=1) & ~nd.binary_dilation(hay, iterations=3)
 
 
-def rings(mask, least, tol):
+def area(p):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1]))) / 2
+
+
+def joined(outer, holes):
+    """One ring that goes in to each hole and back out along the same line: the
+    game fills a ring by itself, so a hole of its own would be filled as well
+    (Vidbynäs 17's green, in the middle of its meadow, grew hay)."""
+    holes = list(holes)
+    while holes:
+        o = np.array(outer)
+        near = []
+        for k, h in enumerate(holes):
+            d = np.hypot(o[:, None, 0] - np.array(h)[None, :, 0], o[:, None, 1] - np.array(h)[None, :, 1])
+            i, q = np.unravel_index(d.argmin(), d.shape)
+            near.append((d[i, q], k, int(i), int(q)))
+        _, k, i, q = min(near)
+        h = holes.pop(k)
+        outer = outer[:i + 1] + h[q:] + h[:q + 1] + outer[i:]
+    return outer
+
+
+def rings(mask, least, tol, hole=40):
     lab, n = nd.label(mask)
-    size = nd.sum(mask, lab, range(1, n + 1))
     out = []
-    keep = nd.gaussian_filter(np.isin(lab, [i + 1 for i, s in enumerate(size) if s >= least]).astype(float), 0.8)
-    for c in measure.find_contours(keep, 0.5):
-        p = measure.approximate_polygon(c, tol)
-        if len(p) > 4:
-            out.append([[round(J['E0'] + x + 0.5, 1), round(J['N1'] - y - 0.5, 1)] for y, x in p[:-1]])
+    for i, box in enumerate(nd.find_objects(lab)):
+        part = np.pad(lab[box] == i + 1, 4)
+        if part.sum() < least:
+            continue
+        y0, x0 = box[0].start - 4, box[1].start - 4
+        cut = [measure.approximate_polygon(c, tol) for c in measure.find_contours(nd.gaussian_filter(part.astype(float), 0.8), 0.5)]
+        cut = sorted(([[round(float(x + x0), 1), round(float(y + y0), 1)] for y, x in p[:-1]] for p in cut if len(p) > 4), key=area, reverse=True)
+        if cut:
+            p = joined(cut[0], [h for h in cut[1:] if area(h) >= hole])
+            out.append([[round(J['E0'] + x + 0.5, 1), round(J['N1'] - y - 0.5, 1)] for x, y in p])
     return out
 
 

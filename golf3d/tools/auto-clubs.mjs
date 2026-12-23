@@ -512,5 +512,32 @@ export const CLUBS = {
             { id: 'atvidaberg-back', name: 'Åtvidaberg Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Villa Baro in Åtvidaberg: a ditch across the long twelfth, a par 3 over a bay of Bysjön, and home along the shore from a tee out in the lake.' }
         ]
+    },
+    vidbynas: {
+        scenery: true,
+        horizon: true,
+        name: 'Vidbynäs Golf',
+        part: 'South Course',
+        short: 'Vidbynäs South',
+        place: 'South Course, Nykvarn',
+        region: 'Stockholm',
+        flag: { cloth: '#f3ead3', ink: '#4a2f23', accent: '#1f4d3a', motif: 'pennant' },
+        theme: 'vidbynas',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [17.4365, 59.1865, 17.4815, 59.2045],
+        // South Course (par 72). OSM has the club's outline and nothing in it;
+        // all of it is read off the 2025 photos (tools/trace-kit/vidbynas).
+        // Off the photo: tilled ground by the motorway and the church, pasture elsewhere.
+        crops: { 36237034: 'soil', 884228093: 'soil', 36236923: 'pasture', 36237136: 'pasture', 36237140: 'pasture', 36237363: 'pasture', 37372937: 'pasture', 1377021632: 'pasture', 1377021639: 'pasture' },
+        trace: 'vidbynas',
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [] },
+        courses: [
+            { id: 'vidbynas', name: 'Vidbynäs South Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of South Course at Vidbynäs in Nykvarn: deep, many-armed bunkers in tall pale grass, a dip into the forest at the fourth to the seventh, and home beside the pond.' },
+            { id: 'vidbynas-back', name: 'Vidbynäs South Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of South Course at Vidbynäs in Nykvarn: out between two ponds, through a field of sand, and the long eighteenth over the brook to the clubhouse.' }
+        ]
     }
 };

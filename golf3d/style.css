@@ -4849,6 +4849,10 @@ body.compact-ui .chip-text { display: inline; }
 .tm-group { display: none; grid-template-columns: 1fr 1fr; gap: 0.4rem; padding-left: 0.5rem; border-left: 2px solid var(--ov-border); }
 .tm-group.open { display: grid; }
 #real-bag:not([hidden]) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-column: 1/-1; gap: .4rem; margin-bottom: .35rem; }
+#bag-auto, #real-own, #real-reach { grid-column: 1/-1; }
+#real-own:not([hidden]) { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+#real-own .pen-slider { display: block; height: 40px; }
+#real-reach { margin: 0; font-size: .85rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
 #real-bag > span, #sveg-compare { grid-column: 1/-1; font-size: .88rem; color: inherit; }
 #sveg-compare { text-align: center; padding: .55rem 0; text-underline-offset: .22em; }
 #real-bag .chip {
@@ -8264,6 +8268,8 @@ body.compact-ui .inspect-hud { top: 60px; }
 #trip-place, #trip-status { font-weight: 600; letter-spacing: .05em; font-size: .85rem; color: var(--ink-dim); }
 #trip-title { font-size: clamp(1.5rem, 5vmin, 2.4rem); margin: .2em 0 .35em; }
 #trip-status { color: var(--gold); }
+/* A club that is live before it is finished says so (game.js → realWip). */
+#trip-wip, .ld-wip { max-width: 22rem; margin: 1rem auto 0; padding: 0 1rem; font-size: .85rem; line-height: 1.45; text-align: center; color: var(--ink-dim); }
 @keyframes trip-rise { from { transform: translateY(10%); opacity: 0; } }
 @keyframes trip-pop {
     0% { transform: scale(0); animation-timing-function: ease-out; }
@@ -8433,7 +8439,10 @@ button.rm-club-head { width: 100%; padding: 0; font: inherit; text-align: left; 
 button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-offset: 3px; border-radius: 3px; }
 /* A club's own page. */
 .rm-about { margin: 0; line-height: 1.5; }
+.rm-wip { margin: 0; padding: 0.55rem 0.7rem; border-left: 3px solid var(--gold); background: var(--bg-1); font-size: 0.85rem; line-height: 1.45; }
 .rm-site { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--gold); }
+.rm-links { display: flex; flex-wrap: wrap; column-gap: 1.4rem; }
+.rm-share { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
 .rm-blurb { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--ink-dim); }
 .rm-play-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 0.6rem; }
 .rm-play-list .rm-club { grid-template-rows: auto 1fr auto; }

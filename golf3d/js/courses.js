@@ -11477,32 +11477,31 @@
                 cup: { x: green[0] + dx, z: green[1] + dz }, rise: rise, blurb: blurb };
         }
         return {
-            red: { x: 60.05, z: 4.15 },
+            red: { x: 60.47, z: 3.65 },
             holes: [
-                hole(1, 4, 3, 0, [54.69, 0, 3.2, 3.4], 1, -1.1, 0.22,
+                hole(1, 4, 3, 0, [54.81, -0.15, 1.61, 1.41], 0.49, -0.54, 0.22,
                     'Climb the blind meadow crest. Drive right of the birches to open up the approach past the hollow and the two left bunkers.'),
-                hole(2, 3, 59.04, 1.39, [68.64, 18.7, 3.1, 3.2], 0.7, 0.9, 0.10,
+                hole(2, 3, 59.17, 1.05, [68.11, 18.4, 1.2, 1.54], 0.32, 0.41, 0.10,
                     'From the mat, thread the pines and carry the shoulder hiding the green. One trap short, two behind and out of bounds on the left.'),
-                hole(3, 5, 73.75, 17.26, [70.41, 108.66, 3.5, 3.9], -1.1, 0.9, 0.22,
-                    'Down from the bluff into the hollow. Follow the S through the pines, then turn back left to a green flanked by two pairs of traps.'),
-                hole(4, 4, 62.15, 111.56, [69.43, 56.96, 3.6, 3.8], -1.1, -0.9, 0.32,
+                hole(3, 5, 74.32, 17.3, [70.25, 109.05, 1.81, 2.78], -0.74, 0.6, 0.22,
+                    'Down from the bluff into the hollow. Follow the S through the pines, then turn back left to a green ringed by five traps.'),
+                hole(4, 4, 59.76, 114.51, [67.97, 56.69, 1.77, 2.33], -0.38, -0.31, 0.32,
                     'Pick a side of the pines near 150 m. Carry the dip to a plateau that falls away to the right.'),
-                hole(5, 3, 58.59, 53.69, [58.21, 25.42, 3.2, 3.5], 0.8, -0.8, 0.21,
+                hole(5, 3, 58.59, 53.69, [58.14, 24.87, 1.39, 1.47], 0.44, -0.44, 0.21,
                     'A long iron through a window in the pines. The front-right bunker guards the flag. There is room to miss left.'),
-                hole(6, 5, 44.81, 20.71, [44.32, 96.57, 3.5, 4.1], 1.1, 1, 0.22,
+                hole(6, 5, 48.57, 19.7, [42.38, 95.71, 1.21, 1.9], 0.35, 0.4, 0.22,
                     'From the high tee down the long clearing. Follow the left bow and play between the right bunker short and the left one long.'),
-                hole(7, 4, 40.84, 78.24, [20.42, 18.36, 3.7, 3.5], -1.1, -0.8, 0.22,
+                hole(7, 4, 40.13, 77.36, [21.2, 18.44, 1.75, 1.64], -0.59, -0.43, 0.22,
                     'Keep right at the bend, then turn left through the gap beside the cabin. A dry ditch wraps round the back of the green.'),
-                hole(8, 4, 17.93, 32.08, [28.31, 82.92, 3.4, 3.8], -1.1, 1, 0.23,
+                hole(8, 4, 20.54, 31.97, [27.94, 83.27, 1.78, 2.34], -0.39, 0.35, 0.23,
                     'Thread the tee shot through the narrow opening. The fairway swings left past three traps on the left and a fourth behind the green on the right.'),
-                hole(9, 4, 16.14, 77.14, [1.39, 16.83, 3.8, 3.6], -0.9, -0.8, 0.22,
+                hole(9, 4, 15.66, 77.33, [0.84, 16.84, 1.71, 2.22], -0.7, -0.63, 0.22,
                     'Back to the red clubhouse. Pass the two left fairway traps, then keep the approach clear of the water and birches short right.')
             ],
             decor: [
                 // Approximate roof centres from the Byvallen laser returns,
                 // matched to the aerial and property map in the tee 1 frame.
                 // The old spline estimates in bake-sveg predate these fixes.
-                farmhouse(-0.18, 6.07, { yaw: 0.55, variant: 2, scale: 0.31 }),
                 // Farm west of the first fairway and its outbuildings.
                 farmhouse(35.51, -15.74, { yaw: 0.67, scale: 0.27 }),
                 farmhouse(36.48, -19.07, { yaw: -0.97, variant: 1, scale: 0.29 }),
@@ -11530,16 +11529,7 @@
                 decor('svegpost', 63.37, 80.19, { variant: 2 }),
                 decor('svegpost', 50.02, 66.19, { variant: 2 }),
                 decor('svegpost', 30.69, 51.21, { variant: 2 }),
-                decor('svegpost', 4.79, 47.4, { variant: 2 }),
-                decor('svegpost', 3.96, 1.23, { yaw: 1.76, variant: 3 }),
-                decor('svegpost', 58.65, 2.54, { yaw: 0.36, variant: 3 }),
-                decor('svegpost', 72.74, 17.98, { yaw: 0.16, variant: 3 }),
-                decor('svegpost', 61.07, 110.54, { yaw: 3.08, variant: 3 }),
-                decor('svegpost', 60.1, 52.79, { yaw: 3.07, variant: 3 }),
-                decor('svegpost', 43.33, 21.63, { yaw: -0.05, variant: 3 }),
-                decor('svegpost', 42.15, 76.54, { yaw: -3.1, variant: 3 }),
-                decor('svegpost', 16.25, 33.12, { yaw: -0.02, variant: 3 }),
-                decor('svegpost', 17.62, 75.81, { yaw: -2.92, variant: 3 })
+                decor('svegpost', 4.79, 47.4, { variant: 2 })
             // The power line, behind Green 2, past Tees 3 and 5 and on down the
             // cleared strip: poles and wire heights off the laser scan
             // (REAL-COURSES.md → "Power lines").
@@ -11557,33 +11547,49 @@
         };
     })();
     var svegMemo = null;
-    // Home Turf only. Flat, still-air totals in metres, following the USGA
-    // course-rating driver benchmarks. Intermediate clubs are game gapping.
-    // [launch power, measured carry, measured total, landing check] for the
-    // two profiles. The check is the bite a full shot lands with (launch's
-    // `bite`): a wedge stops in a few metres, a driver runs (CONFIG.AIR.REAL).
+    /* Home Turf only. Flat, still-air distances in metres by handicap: the
+       bogey and scratch drives are the USGA course-rating benchmarks, the tour
+       carries TrackMan's PGA Tour averages to the pitch (REAL-COURSES.md →
+       "Equipment on real courses"), the rest game gapping. Each club's rows
+       stand at the handicaps in REAL_AT, and a handicap between two of them
+       gets the blend. The rows at 10 and +2.5 are only the halves of their
+       neighbours, fitted so that a blend flies within a metre of its card.
+       [launch power, measured carry, measured total, landing check]. The
+       check is the bite a full shot lands with (launch's `bite`): a wedge
+       stops in a few metres, a driver runs (CONFIG.AIR.REAL). */
+    var REAL_AT = [20, 10, 0, -2.5, -5];
     var realClubs = {
-        driver: [[19.68, 160.07, 183.11, 0.103], [25.05, 206.00, 229.01, 0.185]],
-        wood3:  [[20.49, 140.08, 155.00, 0.268], [27.61, 182.00, 201.01, 0.180]],
-        iron5:  [[19.91, 125.03, 135.07, 0.404], [26.59, 159.95, 169.99, 0.457]],
-        iron:   [[19.25, 110.03, 118.08, 0.452], [25.48, 139.99, 149.00, 0.446]],
-        iron9:  [[17.31, 93.99, 100.93, 0.474], [21.04, 113.00, 120.00, 0.508]],
-        pitch:  [[16.04, 78.02, 82.01, 0.617], [20.41, 97.96, 102.99, 0.556]],
-        wedge:  [[14.12, 61.00, 63.99, 0.650], [17.84, 77.06, 81.07, 0.575]],
-        lob:    [[11.79, 43.00, 44.99, 0.688], [14.59, 53.95, 56.94, 0.591]],
-        // Putter: 22 m full swing on a flat green (owner, 2026-12-16: 45 m was unrealistic).
-        putter: [[5.51, 0, 22.02], [5.51, 0, 22.02]]
+        driver: [[19.68, 160.07, 183.11, 0.103], [22.26, 183, 206, 0.141], [25.05, 206.00, 229.01, 0.185], [27.97, 228.5, 252, 0.209], [31.14, 251, 275, 0.225]],
+        wood3:  [[20.49, 140.08, 155.00, 0.268], [23.85, 161, 178, 0.215], [27.61, 182.00, 201.01, 0.180], [31.62, 202, 221, 0.203], [36.14, 222, 241, 0.234]],
+        iron5:  [[19.91, 125.03, 135.07, 0.404], [23.07, 142.5, 152.5, 0.427], [26.59, 159.95, 169.99, 0.457], [28.46, 168.5, 178.5, 0.467], [30.44, 177, 187, 0.474]],
+        iron:   [[19.25, 110.03, 118.08, 0.452], [22.20, 125, 133.5, 0.445], [25.48, 139.99, 149.00, 0.446], [27.51, 148.55, 157, 0.483], [29.67, 157, 165, 0.512]],
+        iron9:  [[17.31, 93.99, 100.93, 0.474], [19.11, 103.5, 110.5, 0.483], [21.04, 113.00, 120.00, 0.508], [23.44, 124, 130.5, 0.547], [26.05, 135, 141, 0.580]],
+        pitch:  [[16.04, 78.02, 82.01, 0.617], [18.15, 88, 92.5, 0.592], [20.41, 97.96, 102.99, 0.556], [23.68, 111, 116, 0.587], [27.35, 124, 129, 0.592]],
+        wedge:  [[14.12, 61.00, 63.99, 0.650], [15.91, 68.96, 72.5, 0.613], [17.84, 77.06, 81.07, 0.575], [20.87, 88.5, 92.5, 0.582], [24.30, 99.95, 104, 0.601]],
+        lob:    [[11.79, 43.00, 44.99, 0.688], [13.15, 48.45, 51, 0.639], [14.59, 53.95, 56.94, 0.591], [17.48, 64, 67, 0.599], [20.78, 74, 77, 0.596]]
     };
-    var realBags = [0, 1].map(function (index) {
-        return C.CLUBS.map(function (club) {
-            if (!realClubs[club.id]) return club;
-            var row = realClubs[club.id][index];
+    // Putter: 22 m full swing on a flat green for everybody (owner, 2026-12-16: 45 m was unrealistic).
+    var realPutter = [5.51, 0, 22.02];
+    // The handicaps with a name; the ends are as short and as long as it gets.
+    G3.REAL_LENGTHS = { bogey: REAL_AT[0], scratch: 0, tour: REAL_AT[REAL_AT.length - 1] };
+    // The handicap the real courses' clubs are the length of (game.js → syncRealHcp).
+    G3.realHcp = G3.REAL_LENGTHS.bogey;
+    var realBagMemo = {};
+    G3.realBagAt = function (hcp) {
+        var L = G3.REAL_LENGTHS, h = Math.round(Math.max(L.tour, Math.min(L.bogey, hcp)) * 10) / 10;
+        if (realBagMemo[h]) return realBagMemo[h];
+        var i = 1;
+        while (i < REAL_AT.length - 1 && h < REAL_AT[i]) i++;
+        var u = (REAL_AT[i - 1] - h) / (REAL_AT[i - 1] - REAL_AT[i]);
+        return (realBagMemo[h] = C.CLUBS.map(function (club) {
+            var rows = realClubs[club.id];
+            if (!rows && club.id !== 'putter') return club;
+            var row = rows ? rows[i - 1].map(function (n, k) { return n + (rows[i][k] - n) * u; }) : realPutter;
             var real = { power: row[0], carry: row[1] / C.LONG_M, total: row[2] / C.LONG_M };
             if (row[3] !== undefined) real.bite = row[3];
             return Object.assign({}, club, real);
-        });
-    });
-    G3.realBag = 'bogey';
+        }));
+    };
 
     /* Home Turf's height. Every real course's laser field was baked with its
        heights exaggerated (`exag`: Sveg 2.5, Tyresö and Falsterbo 2, the rest
@@ -11860,7 +11866,8 @@
         });
         // A clipped side pulls its neighbours in, so the cut is a curve.
         cut = cut.map(function (r, i) { return Math.min(r, cut[(i + 1) % n] + 0.16, cut[(i + n - 1) % n] + 0.16); });
-        if (Math.min.apply(null, cut) < 0.3) return false;
+        // Pinched to nothing by a neighbour; a thin bent bunker is no wider than this by itself.
+        if (Math.min.apply(null, cut) < Math.min(0.3, Math.min.apply(null, radii) * 0.9)) return false;
         var sand = cutTo(inlay(ground, x, z, 1, snd), cut);
         sand.from = tee;
         sand.layer = 1;
@@ -11898,7 +11905,7 @@
        oval's long axis, reaching a little past the sand so the lip falls
        into it. SAND_SINK is world units (about 0.6 m at LONG_M). */
     var SAND_SINK = 0.11;
-    function sinkLaserSand(ground, inlays) {
+    function sinkLaserSand(ground, inlays, mownLip) {
         var P = G3.physics, hold = C.HOLD.sand * 0.9, hollows = [];
         inlays.forEach(function (p) {
             if (p.kind !== snd) return;
@@ -11915,7 +11922,13 @@
                     if (P.padContains(p, x, z)) steep = Math.max(steep, P.slopeAt(p, x, z));
                 }
             }
-            var sink = Math.min(SAND_SINK, Math.max(0, hold - steep) * 2 * r / Math.PI);
+            var room = hold - steep;
+            // Sand in mown ground (`mownLip`): the hollow's rim is fairway, which holds less.
+            if (mownLip) for (var a = 0; a < 24; a++) {
+                var c = Math.cos(a * Math.PI / 12), s = Math.sin(a * Math.PI / 12);
+                room = Math.min(room, C.REAL_HOLD.fairway * 0.9 - P.slopeAt(p, cx + c * (rx + 0.05), cz + s * (rz + 0.05)));
+            }
+            var sink = Math.min(SAND_SINK, Math.max(0, room) * 2 * r / Math.PI);
             if (sink < 0.02) return;
             hollows.push(rx >= rz
                 ? trough(cx - run, cz, cx + run, cz, r, -sink)
@@ -11966,6 +11979,14 @@
         return rows;
     }
 
+    // The course's ground under a pad, and the fine banks its tees stand on
+    // (bake-sveg.mjs → `fine`) wherever one reaches it.
+    function svegField(SG, p) {
+        return [{ grid: SG }].concat((SG.fine || []).map(G3.reliefGrid).filter(function (g) {
+            return g.x0 < p.x + p.w && g.x0 + (g.nx - 1) * g.d > p.x && g.z0 < p.z + p.d && g.z0 + (g.nz - 1) * g.d > p.z;
+        }).map(function (g) { return { grid: g, fine: true }; }));
+    }
+
     function svegGround() {
         if (svegMemo) return svegMemo;
         var S = SVEG, H = S.holes, SG = G3.reliefGrid(G3.SVEG_GROUND);
@@ -11990,14 +12011,24 @@
                 return dx * dx + dz * dz < c[2] * c[2];
             });
         }
+        // Under a road the ground is drawn fine enough not to come up through it.
+        function byRoad(x, z, w, d) {
+            return !!(SG && SG.scenery) && SG.scenery.roads.some(function (r) {
+                for (var k = 0, l = r[2]; k + 3 < l.length; k += 2) for (var f = 0; f <= 1; f += 0.1) {
+                    var px = l[k] + (l[k + 2] - l[k]) * f, pz = l[k + 1] + (l[k + 3] - l[k + 1]) * f, m = r[0];
+                    if (px > x - m && px < x + w + m && pz > z - m && pz < z + d + m) return true;
+                }
+                return false;
+            });
+        }
         for (var tz = z0; tz < z1 - 1e-6; tz += td) {
             var dh = Math.min(td, z1 - tz);
             for (var tx = x0; tx < x1 - 1e-6; tx += tw) {
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > -10 && tx < 100 && tz + dh > -20 && tz < 122;
-                p.res = !inPlay ? 2.0 : nearPlay(tx, tz, dw, dh) ? 0.5 : 1.0;
-                if (SG) p.field = [{ grid: SG }];
+                p.res = !inPlay ? byRoad(tx, tz, dw, dh) ? 0.7 : 2.0 : nearPlay(tx, tz, dw, dh) ? 0.5 : 1.0;
+                if (SG) p.field = svegField(SG, p);
                 ground.push(p);
             }
         }
@@ -12020,53 +12051,66 @@
             });
         }
 
+        // The top of hole 2's bank is mown from end to end.
+        if (SG) {
+            // In short pieces: one long outline drawn from its middle leaves slivers at its ends.
+            var ridge2 = SG.plinths[1];
+            for (var m2 = -2; m2 <= 2; m2++) {
+                var off = m2 * (ridge2[4] - 0.45) / 2;
+                var mown = teeCut(inlay(ground, ridge2[1] + off * Math.cos(ridge2[5]), ridge2[2] + off * Math.sin(ridge2[5]), 1, fwy), ridge2[3] + 0.04, 0.5, ridge2[5]);
+                mown.res = 0.16;
+                mown.fairwayPaint = true;
+                fwyInlays.push(mown);
+            }
+        }
+
         var keeps = [], inlays = fwyInlays.slice();
         var turfHost = ground.concat(fwyInlays);
-        H.forEach(function (h) {
+        H.forEach(function (h, i) {
             var g = h.green;
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
+            if (SG) cutTo(gp, mapped(SG.shapes.greens[i]));
             gp.res = 0.15;
             gp.sculpted = true;
             gp.layer = 1;
             gp.grown = true;
             inlays.push(gp);
         });
-        // A teeing ground about nine metres across, on the bake's ten-metre
-        // level (bake-sveg.mjs, TEE_FLAT): 1.16 was a 13 m disc on a 21 m
-        // plateau (the owner, v1.423.0: "tee box too big").
-        H.forEach(function (h, i) {
-            var tp = inlay(ground, h.tee.x, h.tee.z, i === 1 ? 0.86 : 0.85, fwy);
-            if (i === 1) tp.mat = true;
-            else teeFrom(tp, 0.98, h.tee, h.green).teeGrass = true;
+        // The tees, each a mown rectangle on its own level bank, and two more
+        // that the second nine plays from (tools/traces/sveg-tees.json).
+        (SG ? SG.plinths : []).forEach(function (t) {
+            if (t[0] === 2) return;
+            var tp = teeCut(inlay(ground, t[1], t[2], 1, fwy), t[3], t[4], t[5]);
+            tp.teeGrass = true;
+            tp.layer = 1;
+            tp.res = 0.16;
+            inlays.push(tp);
+        });
+        // On hole 2 the bank is grass and the tees are two timber decks on it.
+        [H[1].tee, S.red].forEach(function (q) {
+            var tp = teeCut(inlay(ground, q.x, q.z, 1, fwy), 0.3, 0.42, 1.11);
+            tp.mat = true;
             tp.layer = 1;
             inlays.push(tp);
         });
 
-        // The red mat sits 16 m forward and 2.5 m right of yellow on hole 2.
-        var forward = inlay(ground, S.red.x, S.red.z, 0.75, fwy);
-        forward.mat = true;
-        forward.layer = 1;
-        inlays.push(forward);
-
-        // Bunkers traced from dark open sand ovals in the laser ground strength.
-        (SG && SG.bunkers ? SG.bunkers : []).forEach(function (b) {
-            laserSand(ground, inlays, b, H[b[0] - 1].tee);
+        // Bunkers in the outline they have on the aerials (tools/traces/sveg.json).
+        (SG && SG.bunkers ? SG.bunkers : []).forEach(function (b, i) {
+            laserSand(ground, inlays, b, H[b[0] - 1].tee, mapped(SG.shapes.bunkers[i]));
         });
-        sinkLaserSand(ground, inlays);
+        sinkLaserSand(ground, inlays, true);
         var all = ground.concat(inlays);
-        // Refine host ground pads locally around tee boxes.
-        var teePts = H.map(function (h, hi) { return { x: h.tee.x, z: h.tee.z, r: 2.3, res: (hi === 1 || hi === 5) ? 0.30 : 0.44 }; });
-        teePts.push({ x: S.red.x, z: S.red.z, r: 1.5, res: 0.30 });
+        if (SG) all.forEach(function (p) { if (p.field) p.field = svegField(SG, p); });
+        // Draw each tee's bank at the spacing it was baked at.
+        var banks = (SG ? SG.plinths : []).map(function (t, i) {
+            var c = Math.abs(Math.cos(t[5])), s = Math.abs(Math.sin(t[5])), m = 0.5;
+            var hx = t[4] * c + t[3] * s + m, hz = t[4] * s + t[3] * c + m;
+            return { x0: t[1] - hx, x1: t[1] + hx, z0: t[2] - hz, z1: t[2] + hz, res: Math.max(SG.fine[i].d, 0.16) };
+        });
         ground.forEach(function (p) {
-            teePts.forEach(function (q) {
-                if (q.x + q.r > p.x && q.x - q.r < p.x + p.w &&
-                    q.z + q.r > p.z && q.z - q.r < p.z + p.d) {
-                    (p.refine || (p.refine = [])).push({
-                        x0: q.x - q.r, x1: q.x + q.r,
-                        z0: q.z - q.r, z1: q.z + q.r, res: q.res
-                    });
-                }
+            banks.forEach(function (q) {
+                if (q.x1 > p.x && q.x0 < p.x + p.w && q.z1 > p.z && q.z0 < p.z + p.d) (p.refine || (p.refine = [])).push(Object.assign({}, q));
             });
         });
 
@@ -12083,13 +12127,29 @@
             });
         }
         trees = clearPoles(clearLaserGreens(trees, inlays), S.decor.filter(function (d) { return d.kind === 'pylon'; }));
+        if (SG && SG.scenery) trees = trees.filter(function (t) { 
+            var x = t.x + t.w / 2, z = t.z + t.d / 2;
+            return !onTrack(SG.scenery.paths.concat(SG.scenery.roads), x, z, 0.05) &&
+                !SG.scenery.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] * 0.5 + 0.2; });
+        });
         seatLaserTurf(ground, all, H);
         laserBanks(all, water);
         var padRows = laserCells(all, 0.01);
         lips({ pads: all, water: water, padRows: padRows, estate: { keeps: keeps, real: true } });
         svegMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: S.fence,
-            padRows: padRows, treeRows: laserCells(trees, 1), horizon: SG && SG.horizon, exag: SG && SG.exag };
+            padRows: padRows, treeRows: laserCells(trees, 1), horizon: SG && SG.horizon, exag: SG && SG.exag,
+            scenery: SG && SG.scenery ? Object.assign({}, SG.scenery, { x0: -30, z0: -44, w: 100, d: 122, rails: [], fields: [], ponds: [], trees: trees,
+                tees: H.map(function (h) { return { x: h.tee.x, z: h.tee.z, r: 0.9 }; }), crops: boxed(SG.scenery.crops) }) : null };
         return svegMemo;
+    }
+
+    // A course's crop fields, each with the box round it.
+    function boxed(crops) {
+        return crops && crops.map(function (c) {
+            var b = [Infinity, Infinity, -Infinity, -Infinity];
+            c.p.forEach(function (v, k) { b[k % 2] = Math.min(b[k % 2], v); b[2 + k % 2] = Math.max(b[2 + k % 2], v); });
+            return { kind: c.kind, p: c.p, box: b };
+        });
     }
 
     // The real land round a course (tools/bake-horizon.py), drawn by
@@ -12101,11 +12161,15 @@
         h.landExag = G.exag;
     }
 
+    // Half the gap between a tee's bears: just inside the bank, and on hole 2
+    // just outside the deck's rails.
+    function svegSpan(i) { return i === 1 ? 0.37 : G3.SVEG_GROUND ? Math.min(0.5, G3.SVEG_GROUND.plinths[i][3] - 0.06) : 0.5; }
+
     function svegHole(i) {
         var G = svegGround(), S = SVEG, s = S.holes[i];
         var h = build({
             name: s.name, par: s.par, long: true, shaped: true, open: true,
-            calm: true, estate: { keeps: G.keeps, real: true, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: 0.55, overdrawGain: 0.2, noCreek: true },
+            calm: true, estate: { keeps: G.keeps, real: true, course: 'sveg', noRakes: true, noStakes: true, teeBox: 4, teeSpan: svegSpan(i), overdrawGain: 0.2, noCreek: true },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees, padRows: G.padRows,
             fence: G.fence,
@@ -12120,22 +12184,37 @@
             6: { x: 40.69, z: 50.4 }, 7: { x: 23.98, z: 49.36 } };
         if (targets[i]) h.aim = targets[i];
         landOf(h, G);
+        if (G.scenery) {
+            h.scenery = G.scenery;
+            h.outFields = G.scenery.crops;
+        }
         h.treeRows = G.treeRows;
         var mat = S.holes[1], tee = mat.tee;
         var aim = Math.atan2(mat.cup.x - tee.x, mat.cup.z - tee.z);
         h.dressing.push({ kind: 'teemat', x: tee.x, z: tee.z, yaw: aim },
                         { kind: 'teemat', x: S.red.x, z: S.red.z, yaw: aim, variant: 1 });
-        // Short net along the private property to the player's left.
-        h.decor.push(net(tee.x + 1.95 * Math.cos(aim) + 0.9 * Math.sin(aim),
-                         tee.z - 1.95 * Math.sin(aim) + 0.9 * Math.cos(aim),
-                         { yaw: aim - Math.PI / 2, variant: 1, w: 7.5 / G3.CONFIG.LONG_M }),
-                     decor('footbridge', 14.07, 18.51, { yaw: -0.17 }),
+        // A short net on the left of each deck, at the foot of the bank: the
+        // club's photos and all three aerials show both.
+        [tee, S.red].forEach(function (q) {
+            h.decor.push(net(q.x + 0.56 * Math.cos(aim) + 0.95 * Math.sin(aim),
+                             q.z - 0.56 * Math.sin(aim) + 0.95 * Math.cos(aim),
+                             { yaw: aim - Math.PI / 2, variant: 1, w: 4 / G3.CONFIG.LONG_M }));
+        });
+        // The numbered sign on the right of every tee.
+        S.holes.forEach(function (q, j) {
+            var t = targets[j] || q.cup, a = Math.atan2(t.x - q.tee.x, t.z - q.tee.z), o = svegSpan(j) + (j === 1 ? 0.12 : 0.2);
+            h.decor.push(decor('svegpost', q.tee.x - o * Math.cos(a) + 0.36 * Math.sin(a), q.tee.z + o * Math.sin(a) + 0.36 * Math.cos(a),
+                { yaw: a + Math.PI, variant: 10 + j }));
+        });
+        h.decor.push(decor('svegpost', S.red.x - 0.49 * Math.cos(aim) + 0.36 * Math.sin(aim), S.red.z + 0.49 * Math.sin(aim) + 0.36 * Math.cos(aim),
+            { yaw: aim + Math.PI, variant: 21 }));
+        h.decor.push(decor('footbridge', 14.07, 18.51, { yaw: -0.17 }),
                      decor('footbridge', 9.32, 22.69, { yaw: 1.42 }));
         // The other holes' bear tee markers, so every tee on the estate reads as a tee.
         h.dressing = (h.dressing || []).concat([].concat.apply([], S.holes.map(function (q, j) {
             if (j === i) return [];
             var dx = q.cup.x - q.tee.x, dz = q.cup.z - q.tee.z, n = Math.hypot(dx, dz);
-            var ux = dx / n, uz = dz / n, span = h.estate.teeSpan;
+            var ux = dx / n, uz = dz / n, span = svegSpan(j);
             var target = targets[j] || q.cup;
             return [-1, 1].map(function (k) {
                 return { kind: 'teemarker', x: q.tee.x + (uz * k + ux / 3) * span,
@@ -12144,6 +12223,15 @@
                     at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: span } };
             });
         })));
+        // The red tees, further up each hole, with the club's red bears.
+        (G3.SVEG_GROUND ? G3.SVEG_GROUND.plinths : []).forEach(function (t) {
+            if (!t[6]) return;
+            var ux = Math.cos(t[5]), uz = Math.sin(t[5]);
+            [-1, 1].forEach(function (k) {
+                h.dressing.push({ kind: 'teemarker', x: t[1] + uz * k * 0.3 + ux * 0.2, z: t[2] - ux * k * 0.3 + uz * 0.2,
+                    yaw: Math.atan2(ux, uz), variant: 5, at: { x: t[1], z: t[2], ux: ux, uz: uz, teeSpan: 0.3 } });
+            });
+        });
         // Tallhed forest floor accents around pines along the active hole's
         // corridor (distant holes rely on the zero-cost world-space tallhed
         // turf shader so mobile GPUs stay fast).
@@ -12243,7 +12331,8 @@
                 fwyInlays.push(fp);
             });
         }
-        H.forEach(function (h) { fwyInlays.push(greenCollar(ground, h.green, 0.78)); });
+        var SH = TG && TG.shapes || { greens: [], bunkers: [] };
+        H.forEach(function (h, i) { fwyInlays.push(greenCollar(ground, h.green, 0.78, mapped(SH.greens[i]))); });
 
         var keeps = [], inlays = fwyInlays.slice();
         var turfHost = ground.concat(fwyInlays);
@@ -12274,6 +12363,7 @@
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
+            if (SH.greens[i]) cutTo(gp, mapped(SH.greens[i]));
             gp.res = 0.15;
             gp.sculpted = true;
             gp.layer = 1;
@@ -12293,8 +12383,8 @@
 
         // All the traced bunkers at layer 1.
         if (TG && TG.bunkers) {
-            TG.bunkers.forEach(function (b) {
-                laserSand(ground, inlays, b, holes[b[0] - 1].tee);
+            TG.bunkers.forEach(function (b, i) {
+                laserSand(ground, inlays, b, holes[b[0] - 1].tee, mapped(SH.bunkers[i]));
             });
         }
 
@@ -12306,6 +12396,17 @@
                 if (qx + r > p.x && qx - r < p.x + p.w && qz + r > p.z && qz - r < p.z + p.d) {
                     (p.refine || (p.refine = [])).push({ x0: qx - r, x1: qx + r, z0: qz - r, z1: qz + r, res: 0.45 });
                 }
+            });
+        });
+
+        // And round every bunker: a mesh coarser than the hollow leaves a gap
+        // between the turf and the sand, and the land underneath shows in it.
+        inlays.forEach(function (b) {
+            if (b.kind !== snd) return;
+            var m = 0.7, x0 = b.x - m, x1 = b.x + b.w + m, z0 = b.z - m, z1 = b.z + b.d + m;
+            ground.concat(fwyInlays).forEach(function (p) {
+                if (x1 < p.x || x0 > p.x + p.w || z1 < p.z || z0 > p.z + p.d) return;
+                (p.refine || (p.refine = [])).push({ x0: x0, x1: x1, z0: z0, z1: z1, res: 0.35 });
             });
         });
 
@@ -12440,7 +12541,8 @@
         landeryd: [0.42, 0.16], 'landeryd-classic': [0.42, 0.16],
         linkoping: [0.5, 0.12], vesterby: [0.2, 0.2], vreta: [0.4, 0.2],
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.68, 0.24],
-        loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12]
+        loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
+        vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14]
     };
     function clubTree(id, t) {
         var mix = CLUB_TREES[id];
@@ -12480,10 +12582,10 @@
        at the cup, so the last metre stays flat, and their flanks add up to a
        slope that crosses the whole green. Without it the crown alone fell
        away from the pin the same all round, and no putt on it broke.
-       MORE lays it steeper than it is: the game's greens are slower than life,
-       so at its true fall a putt would hardly turn. LEAST and MOST are per
-       cent after that; a green flatter than LEAST reads flat. */
-    var FALL = { OUT: 0.9, R: 1.6, MORE: 1.6, LEAST: 2, MOST: 7, CROWN: 0.09 };
+       MORE times the real fall: 1.6 at first, until a friend of the
+       owner's found the putts hard ("slightly easier again"), and life's own
+       since. LEAST and MOST are per cent after that; a green flatter than LEAST reads flat. */
+    var FALL = { OUT: 0.9, R: 1.6, MORE: 1, LEAST: 1.5, MOST: 5, CROWN: 0.09 };
     function greenFall(cup, f, i) {
         var s = f ? Math.sqrt(f[0] * f[0] + f[1] * f[1]) : 0;
         if (!s) return [terrace(cup.x, cup.z, REAL_CUP_FLAT, 2.75, 0.15 + (i % 3) * 0.018)];
@@ -12645,11 +12747,7 @@
            props: nothing in it changes how the ground plays. */
         var scenery = TG.scenery ? Object.assign({}, TG.scenery, {
             w: x1, d: z1, ponds: TG.ponds || [], trees: trees,
-            crops: TG.scenery.crops && TG.scenery.crops.map(function (c) {
-                var b = [Infinity, Infinity, -Infinity, -Infinity];
-                c.p.forEach(function (v, k) { b[k % 2] = Math.min(b[k % 2], v); b[2 + k % 2] = Math.max(b[2 + k % 2], v); });
-                return { kind: c.kind, p: c.p, box: b };
-            }),
+            crops: boxed(TG.scenery.crops),
             lake: lakeOf(water, x1, z0),
             tees: holes.map(function (h, i) {
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
@@ -13498,6 +13596,12 @@
         atvidaberg: {
             facts: 'Club formed 1954 \u00b7 Rebuilt 2000 by Peter Nordwall', site: 'http://www.villabaro.se/',
             text: 'A hilly park course among oaks at the Villa Baro hotel, on the shore of Bysj\u00f6n. The holes have names. The first and the tenth are called after barons, and the eleventh is Gruvan, the mine.'
+        },
+        vidbynas: {
+            facts: 'Opened 2004 \u00b7 Designed by Brian Curley and Lee Schmidt', site: 'https://vidbynasgolf.se/',
+            text: 'Two eighteens on the estate at Vidbyn\u00e4s in Nykvarn, by an American pair of architects. South is the open one, all tall grass and big, deep bunkers. North climbs through hilly forest. South was closed for a while to have all its greens rebuilt. This is the course as it was before that.',
+            // An early version, and it says so (realWip, game.js). Goes when the club is finished.
+            building: 'Early version, still being built. All 18 holes on South can be played. North comes next.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',
@@ -14936,7 +15040,7 @@
        not exist should come up short, not come up wrong. */
     G3.bagFor = function (hole) {
         if (!hole) return C.CLUBS;
-        if (G3.realHole(hole)) return realBags[G3.realBag === 'scratch' ? 1 : 0];
+        if (G3.realHole(hole)) return G3.realBagAt(G3.realHcp);
         var ids = hole.bag ||
             (hole.mini ? (hole.needsLoft ? C.MINI_LOFT_BAG : C.MINI_BAG) : null);
         if (!ids) return C.CLUBS;

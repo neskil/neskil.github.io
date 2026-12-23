@@ -696,6 +696,51 @@
         });
     }
 
+    /* A road past the course (`roads`: [width, kind, line]), laid on the ground
+       a little proud of it, because the country outside the stakes takes no
+       paint. Kind 1 is a main road, with its white lines; 2 is gravel. */
+    function road(t, q, y) {
+        var w = q[0], kind = q[1], l = [], i, k, n, o = [];
+        for (i = 0; i < q[2].length; i += 2) l.push([q[2][i], q[2][i + 1]]);
+        for (k = 0; k < 2; k++) {                       // the corners cut twice: a bend
+            for (n = [l[0]], i = 0; i + 1 < l.length; i++) {
+                var a = l[i], b = l[i + 1];
+                n.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+            }
+            n.push(l[l.length - 1]);
+            l = n;
+        }
+        for (i = 0; i + 1 < l.length; i++) {
+            var d = Math.hypot(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]), m = Math.max(1, Math.ceil(d / 0.7));
+            for (k = 0; k < m; k++) o.push([l[i][0] + (l[i + 1][0] - l[i][0]) * k / m, l[i][1] + (l[i + 1][1] - l[i][1]) * k / m]);
+        }
+        var across = Math.max(2, Math.ceil(w / 0.7)), rows = o.map(function (p, i) {
+            var e = o[Math.min(o.length - 1, i + 1)], f = o[Math.max(0, i - 1)], L = Math.hypot(e[0] - f[0], e[1] - f[1]) || 1, row = [];
+            for (var j = 0; j <= across; j++) {
+                var u = (j / across - 0.5) * w, x = p[0] - (e[1] - f[1]) / L * u, z = p[1] + (e[0] - f[0]) / L * u, g = y(x, z);
+                row.push(g === null ? null : [x, g + ROAD_UP, z]);
+            }
+            return row;
+        });
+        function on(row, f) {                           // a place across the road, 0 to 1
+            var j = Math.min(across - 1, Math.floor(f * across)), v = f * across - j, a = row[j], b = row[j + 1];
+            return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v + 0.008, a[2] + (b[2] - a[2]) * v];
+        }
+        function down(p) { return [p[0], p[1] - 0.16, p[2]]; }
+        for (i = 0; i + 1 < rows.length; i++) {
+            var A = rows[i], B = rows[i + 1], shade = 0.94 + 0.12 * hash(Math.round(o[i][0]), Math.round(o[i][1]));
+            if (A.concat(B).indexOf(null) >= 0) continue;
+            for (k = 0; k < across; k++) t.quad(A[k], A[k + 1], B[k + 1], B[k], kind === 2 ? 0x6d6354 : 0x2e3033, shade);
+            t.quad(A[0], B[0], down(B[0]), down(A[0]), 0x4d4a35);
+            t.quad(B[across], A[across], down(A[across]), down(B[across]), 0x4d4a35);
+            if (kind !== 1) continue;
+            [[0.07, 0.022, 1], [0.5, 0.02, 2], [0.93, 0.022, 1]].forEach(function (c) {
+                if (i % c[2] === 0) t.quad(on(A, c[0] - c[1]), on(A, c[0] + c[1]), on(B, c[0] + c[1]), on(B, c[0] - c[1]), 0xb4b4ae);
+            });
+        }
+    }
+    var ROAD_UP = 0.075;
+
     /* A tee held up by fieldstone (`stoneTees` in the recipe): autoGround has
        raised it, and the stones face the bank. Open in front, where the ball
        goes, and low enough behind that none stands over the turf. */
@@ -1008,6 +1053,11 @@
                 train = railcar(group, st);
             }
         });
+        if (sc.roads) {
+            var tar = new Tris();
+            sc.roads.forEach(function (q) { road(tar, q, y); });
+            tar.mesh(group, 'scenery-roads', false, true);
+        }
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
         (sc.houses || []).forEach(function (q) {
             if (lineDist(q[0], q[1]) > NEAR.house || q[6] === 'none') return;

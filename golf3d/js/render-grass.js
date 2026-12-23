@@ -222,7 +222,7 @@
                 x0 = Math.min(x0, p.x - pad); z0 = Math.min(z0, p.z - pad);
                 x1 = Math.max(x1, p.x + p.w + pad); z1 = Math.max(z1, p.z + p.d + pad);
             });
-            if (sc) { x0 = Math.min(x0, 0); z0 = Math.min(z0, 0); x1 = Math.max(x1, sc.w); z1 = Math.max(z1, sc.d); }
+            if (sc) { x0 = Math.min(x0, sc.x0 || 0); z0 = Math.min(z0, sc.z0 || 0); x1 = Math.max(x1, sc.w); z1 = Math.max(z1, sc.d); }
             var nx = Math.min(2048, Math.ceil((x1 - x0) / FWY_CELL) + 1);
             var nz = Math.min(2048, Math.ceil((z1 - z0) / FWY_CELL) + 1);
             var cx = (x1 - x0) / (nx - 1), cz = (z1 - z0) / (nz - 1);

@@ -871,8 +871,12 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   draw, and a shank goes left. Every on-screen word that names a side goes
   out through `sides`, which swaps left and right for a lefty; push, pull,
   draw, fade, hook and slice are already the golfer's and are left alone.
-  The club at the ball is the head as modelled (a left-hander's) rather than
-  its mirror (`bag.js setHand`). Only the touch swing is mirrored; the dev
+  Every club drawn is the head as modelled (a left-hander's) rather than its
+  mirror (`bag.js setHand`, `handed`): at the ball, in the bag, in the open row
+  and its inspect show, and in the Pro Shop. Until v1.489 only the one at the
+  ball was, and a friend of the owner's noticed the righty's bag was "lefty".
+  **A mirrored head writes its lettering backwards**, so the canvas is lettered
+  for the hand (`drvSoleArt`); do the same with any new words on a club. Only the touch swing is mirrored; the dev
   styles stay right-handed. *Swing pad* puts the lane at its natural width
   against the right edge (the default since v1.215.0), in the middle over the
   ball, or against the left edge, no further than `reach` from the middle on a
@@ -884,7 +888,8 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   the panel saves every row at once, so a stored `pad` was mostly the old
   default riding along with some other change.
   *Club side* (v1.192.0) picks which way the club at the ball leans on its
-  own — Golfer (the default: left for a righty, right for a lefty), Left or
+  own — Auto (the default: left for a righty; right for a lefty and whenever
+  the swing pad is on the left, the owner, 2026-12-23), Left or
   Right — because the owner read the righty's club as the wrong way round.
   It only turns the model (`clubRight` → `setHand`); the shot is the
   Golfer's.
@@ -3827,8 +3832,9 @@ future". Each real course now has its own ground and scorecard. A
 For a new club, start with the [laser and photo survey](LASER-COURSES.md)
 and its command-line tool.
 
-During a real hole, open **Settings & help** to choose the shared
-**Bogey** or **Scratch** bag. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
+The clubs grow as the golf handicap falls. During a real hole, **Settings &
+help** can fix them at **Bogey**, **Scratch**, **Tour pro** or a handicap of
+your own instead. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
 are measured on level ground. The Sveg comparison links in that guide
 let you play the same hole with the terrain at 1× or 2×.
 
@@ -3842,8 +3848,8 @@ The ground and trees use processed Laserdata Nedladdning, skog © Lantmäteriet 
 | # | Hole | Real | What it asks |
 | --- | --- | --- | --- |
 | 1 | Sveg 1 | 290 m par 4, index 17 | Drive right of the birches over the meadow crest. Two traps and a deep hollow guard the left of the green. |
-| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised mat beside the timber-post net, thread the gap in the pines. Carry the ridge and short bunker to the uphill green, with two traps behind. |
-| 3 | Sveg 3 | 530 m par 5, index 3 | Drop into the first bend of the S, then turn back left through the woods. Two pairs of bunkers flank the far green. |
+| 2 | Sveg 2 | 115 m par 3, index 15 | From the raised bank beside the two nets, thread the gap in the pines. Carry the ridge and short bunker to the uphill green, with two traps behind. |
+| 3 | Sveg 3 | 530 m par 5, index 3 | Drop into the first bend of the S, then turn back left through the woods. Five bunkers ring the far green. |
 | 4 | Sveg 4 | 315 m par 4, index 9 | Pick a side of the pines near 150 m. Carry the dip to a plateau that slopes down to the right. |
 | 5 | Sveg 5 | 155 m par 3, index 13 | Allow for the climb back toward the meadow. Sand guards the front right. |
 | 6 | Sveg 6 | 425 m par 5, index 11 | Drive downhill along the left curve. The approach runs between a short right bunker and a long left one. |
@@ -3929,6 +3935,28 @@ out the clickable area while still being true on the location". And last:
 How a club gets on it, and how the tags behave when many clubs sit close
 together, is [REAL-COURSES.md](REAL-COURSES.md) → "6. Putting a club on the
 map".
+
+### Share links
+
+The owner, 2026-12-23: "Can the direct links to the golf courses also have
+better preview when you paste them in" Messenger. A chat app reads the preview
+out of the page's tags without running a script, and GitHub Pages serves the
+same `index.html` whatever the query string says, so `?course=ada` can only
+show the game's own card. Each released real course (quality 2 and up) has a
+small page instead, `golf3d/<course id>/`, with its own title, words and
+1200x630 picture. It sends a person straight on to `?course=<id>` and keeps
+the rest of the link (`&hole=3`). A club's first course carries the club's
+name and all its holes. The others carry their own.
+
+- `tools/bake-share.mjs` writes the pages from the course data and, with
+  `--shoot <id>`, takes the picture from the spot in its `CAMERAS` table.
+  `check-site.mjs` fails when a released real course has no page or picture,
+  or when a name or par has changed since the page was written.
+- **Share this course** on the club's page sends that link, and `syncCanonical`
+  points the page's canonical at it while a real course is played, for a
+  phone browser that shares the canonical address.
+- The pages are neither in the sitemap nor `noindex`: a `noindex` page needs a
+  `robots.txt` rule here, and that would shut the chat apps out too.
 
 ### Magnet strips
 
@@ -7582,6 +7610,9 @@ Ours, because the game is not a club:
 - **No stroke index**: the odd strokes go to the longest pars. No playing
   conditions adjustment, since there is one player.
 
+The golf handicap also sets how long the clubs are on the real courses
+([REAL-COURSES.md](REAL-COURSES.md#equipment-on-real-courses)).
+
 A round counts where `finishRound` would keep a record, never for Endless, a
 single hole or a showcase that mixes mini golf with the long game. Rounds from
 before v1.440.0 were saved without a date and are not in the graph.
@@ -10127,8 +10158,9 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
-  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 18–30. The
-  first things cost one good hole. Everything costs about 850, and
+  shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 22–30. The
+  first things cost one good hole. Everything costs about 900 (the Legends went up by 4 when
+  Vidbynäs came), and
   `tests.html` holds the sum between 60% and 80% of the stars there are, so
   re-price when the courses grow. **A price may go up**: `save.paid` keeps what
   each item cost its owner, `balls.js → WAS` is what things cost before that

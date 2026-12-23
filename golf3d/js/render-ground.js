@@ -632,10 +632,17 @@
         if (!R.estateEdges) return;
         var grid = pad.field && pad.field[0] && pad.field[0].grid;
         if (!grid && !pad.fairwayPaint && !any) return;
-        var e = grid ? grid.d : 0.5;
+        var coarse = grid ? grid.d : 0.5, e = coarse;
+        // A tee's own bank (courses.js → svegField) is finer than the course.
+        var banks = (pad.field || []).filter(function (t) { return t.fine; }).map(function (t) { return t.grid; });
         var pos = geo.attributes.position, nor = geo.attributes.normal, i, x, z, gx, gz, l;
         for (i = 0; i < pos.count; i++) {
             x = cx + pos.getX(i); z = cz + pos.getZ(i);
+            e = coarse;
+            for (var b = 0; b < banks.length; b++) {
+                var B = banks[b];
+                if (x > B.x0 && z > B.z0 && x < B.x0 + (B.nx - 1) * B.d && z < B.z0 + (B.nz - 1) * B.d) e = Math.min(e, B.d);
+            }
             gx = (P.padHeight(pad, x + e, z) - P.padHeight(pad, x - e, z)) / (2 * e);
             gz = (P.padHeight(pad, x, z + e) - P.padHeight(pad, x, z - e)) / (2 * e);
             if (!isFinite(gx) || !isFinite(gz)) continue;
@@ -675,6 +682,14 @@
             // polygon rather than as a shape.
             sect = Math.max(28, Math.round(2 * Math.PI * r /
                 Math.min(res, pad.wave ? 0.3 : 0.6)));
+            // A mapped green turns at its own radii (courses.cutTo), so give each
+            // one a vertex: a chord across a corner left the lip below short of it.
+            if (pad.kind === 'green' && pad.wave && pad.wave.shape) {
+                var radii = pad.wave.shape, turn = Math.PI * 2 / radii.length;
+                // Twice that on one with a side running nearly at its middle.
+                var steep = radii.some(function (v, k) { return Math.abs(radii[(k + 1) % radii.length] - v) > v * turn * 0.8; });
+                sect = Math.ceil(sect / radii.length) * radii.length * (steep ? 2 : 1);
+            }
         }
         var pos = [], idx = [], i, j, rr, a, px, pz;
         var rads = new Float32Array(sect), cosA = new Float32Array(sect), sinA = new Float32Array(sect);

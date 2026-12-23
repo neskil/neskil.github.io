@@ -124,7 +124,7 @@ window.G3 = window.G3 || {};
         }
     };
     var STEM = 0x4d8a36, WOOD = 0x8a6440, DARK = 0x2e3236, WHITE = 0xf2f2ee;
-    var MARKER = [0xd9342b, 0xf2f2ee, 0x2f6fd1, 0xf2c230, 0xf2c230];   // 3: yellow; 4: Sveg's yellow wooden bear
+    var MARKER = [0xd9342b, 0xf2f2ee, 0x2f6fd1, 0xf2c230, 0xf2c230, 0x7a1209];   // 3: yellow; 4, 5: Sveg's wooden bears, yellow and red
 
     // Grass is not paint — it has height, and anything meant to be seen
     // standing in it has to stand above it (render.js, SHELL_HEIGHT).
@@ -434,23 +434,44 @@ window.G3 = window.G3 || {};
     }
 
     // Timber-edged wooden plank decks with peeled round log side rails (Svegs GK Hole 2).
+    /* Sveg 2's: a low deck of grey boards between two peeled logs, with a
+       green mat let into it (the club's photo of the red tee). Its top is
+       where render.js sets a ball teed on a `mat` pad down. */
     function teeMat(b, hole, it) {
         var g = groundAt(hole, it.x, it.z);
         if (!g) return;
         var s = Math.sin(it.yaw), c = Math.cos(it.yaw), k;
-        b.add(T.box, 0x8a8378, it.x, g.y + 0.01, it.z, 0.56, 0.055, 0.58, it.yaw);
-        b.add(T.box, 0x202721, it.x, g.y + 0.039, it.z, 0.42, 0.008, 0.42, it.yaw);
-        b.add(T.box, 0x256841, it.x, g.y + 0.044, it.z, 0.38, 0.006, 0.38, it.yaw);
+        var BOARD = [0x625b50, 0x544d43, 0x6a6357, 0x5a5348], LOG = [0x3d352b, 0x473e33];
+        // `across` to the player's left, `along` down the hole.
+        function part(geo, hex, across, y, along, w, h, d, pitch, twist) {
+            b.add(geo, hex, it.x + across * c + along * s, g.y + y, it.z - across * s + along * c, w, h, d, it.yaw + (twist || 0), pitch);
+        }
+        part(T.box, 0x15120e, 0, 0.0, 0, 0.5, 0.05, 0.35);
+        for (k = 0; k < 9; k++) part(T.box, BOARD[(k * 7) % 4], (k - 4) * 0.059, 0.031, 0, 0.056, 0.016, 0.37 + (k % 3) * 0.006);
+        part(T.box, 0x0a4420, 0, 0.0435, 0.005, 0.34, 0.007, 0.33);
         for (k = -1; k <= 1; k += 2) {
-            b.add(T.box, 0x7b5638, it.x + k * 0.31 * c, g.y + 0.03,
-                it.z - k * 0.31 * s, 0.075, 0.075, 0.62, it.yaw);
+            // The log along the side, on the end of the bearer it lies across.
+            part(T.wheel, LOG[(k + 1) / 2], k * 0.285, 0.05, 0.01, 0.024, 0.42, 0.024, Math.PI / 2, k * 0.03);
+            part(T.wheel, 0x84745c, k * 0.285, 0.05, 0.01, 0.019, 0.424, 0.019, Math.PI / 2, k * 0.03);
         }
-        if (it.variant === 1) {
-            for (k = -1; k <= 1; k += 2) {
-                b.add(T.box, 0xb53925, it.x + k * 0.44 * c, g.y + 0.038,
-                    it.z - k * 0.44 * s, 0.045, 0.085, 0.11, it.yaw);
-            }
+        if (it.variant === 1) for (k = -1; k <= 1; k += 2) {
+            bear(b, 0x7a1209, it.x + k * 0.36 * c + 0.1 * s, g.y, it.z - k * 0.36 * s + 0.1 * c, it.yaw);
         }
+    }
+
+    // Sveg's tee marker: a bear sawn out of a board, standing side on to the player.
+    function bear(b, col, x, y0, z, yaw) {
+        var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.085 / 0.285;   // 47 cm tall, off the club's tee photos
+        function pt(along, yOff) { return [x + s * along * K, y0 + yOff * K, z + c * along * K]; }
+        var p;
+        p = pt(0.08, 0.07);  b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.06 * K, yaw);
+        p = pt(-0.08, 0.07); b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.065 * K, yaw);
+        p = pt(0, 0.17);     b.add(T.box, col, p[0], p[1], p[2], 0.05 * K, 0.13 * K, 0.22 * K, yaw);
+        p = pt(-0.09, 0.19); b.add(T.ball, col, p[0], p[1], p[2], 0.028 * K, 0.05 * K, 0.05 * K, yaw);
+        p = pt(0.04, 0.24);  b.add(T.ball, col, p[0], p[1], p[2], 0.032 * K, 0.045 * K, 0.065 * K, yaw);
+        p = pt(0.14, 0.20);  b.add(T.box, col, p[0], p[1], p[2], 0.046 * K, 0.085 * K, 0.095 * K, yaw, 0.22);
+        p = pt(0.19, 0.185); b.add(T.box, col, p[0], p[1], p[2], 0.036 * K, 0.05 * K, 0.055 * K, yaw);
+        p = pt(0.115, 0.255); b.add(T.ball, col, p[0], p[1], p[2], 0.022 * K, 0.024 * K, 0.024 * K, yaw);
     }
 
     function teeMarker(b, hole, it) {
@@ -487,24 +508,12 @@ window.G3 = window.G3 || {};
             });
             return;
         }
-        if (it.variant === 4) {
-            // Both wooden cutouts face down the hole. The highest point
-            // is the shoulder sphere at 0.24 + 0.045 in model coordinates.
-            var col = MARKER[4], tee = it.at || hole.tee;
+        if (it.variant === 4 || it.variant === 5) {
+            // Both wooden cutouts face down the hole.
+            var col = MARKER[it.variant], tee = it.at || hole.tee;
             var target = hole.aim || hole.cup;
             var yaw = it.at ? it.yaw : Math.atan2(target.x - tee.x, target.z - tee.z);
-            var s = Math.sin(yaw), c = Math.cos(yaw), K = 0.20 / 0.285;
-            var y0 = g.y;
-            function pt(along, yOff) { return [it.x + s * along * K, y0 + yOff * K, it.z + c * along * K]; }
-            var p;
-            p = pt(0.08, 0.07);  b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.06 * K, yaw);
-            p = pt(-0.08, 0.07); b.add(T.box, col, p[0], p[1], p[2], 0.045 * K, 0.14 * K, 0.065 * K, yaw);
-            p = pt(0, 0.17);     b.add(T.box, col, p[0], p[1], p[2], 0.05 * K, 0.13 * K, 0.22 * K, yaw);
-            p = pt(-0.09, 0.19); b.add(T.ball, col, p[0], p[1], p[2], 0.028 * K, 0.05 * K, 0.05 * K, yaw);
-            p = pt(0.04, 0.24);  b.add(T.ball, col, p[0], p[1], p[2], 0.032 * K, 0.045 * K, 0.065 * K, yaw);
-            p = pt(0.14, 0.20);  b.add(T.box, col, p[0], p[1], p[2], 0.046 * K, 0.085 * K, 0.095 * K, yaw, 0.22);
-            p = pt(0.19, 0.185); b.add(T.box, col, p[0], p[1], p[2], 0.036 * K, 0.05 * K, 0.055 * K, yaw);
-            p = pt(0.115, 0.255); b.add(T.ball, col, p[0], p[1], p[2], 0.022 * K, 0.024 * K, 0.024 * K, yaw);
+            bear(b, col, it.x, g.y, it.z, yaw);
             return;
         }
         b.add(T.post, DARK, it.x, g.y + (top - g.y) / 2, it.z, 0.025, top - g.y, 0.025);

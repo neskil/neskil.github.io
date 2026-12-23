@@ -1069,6 +1069,19 @@
         sand: '#d3bf9b',
         woods: { density: 0.62, conifer: 0.82, pine: true, h: [3.2, 5.2], reach: 58, leaf: [0x2b4a2e, 0x375936, 0x46703a] }
     });
+    // Vidbynäs: Södermanland again, in long grass that stands pale all summer.
+    G3.THEMES.vidbynas = from('sormland', {
+        sand: '#d8bd92', rough: '#6b7a48',
+        fringe: {
+            shrubs: [
+                { shape: 'bush', colour: 0x47682f, size: 0.5 },
+                { shape: 'tussock', colour: 0xc4b27a, size: 0.55 },
+                { shape: 'tussock', colour: 0xd2c48e, size: 0.48 },
+                { shape: 'tussock', colour: 0xb5a868, size: 0.42 }
+            ],
+            trees: 0.12, conifer: 0.6, leaf: [0x365f30, 0x477338], density: 0.8
+        }
+    });
     // The coast of Norrland, at Umeå: pine, spruce and birch, a cooler light.
     G3.THEMES.norrland = from('ostgota', {
         sky: [0x5a94cf, 0xe0ebf0], fog: 0xe0ebf0,
