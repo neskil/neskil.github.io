@@ -9351,6 +9351,16 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   u/s at most (17 before), no reversal; the pitch: none, nine units of travel.
   After any long shot the seat stands `ABOVE` higher and comes down over
   `ABOVE_T` once the ball is at rest (render.js `stepAbove`).
+- **Never under the turf** (`nearPlane`, `turfAt` in js/render-camera.js). The
+  near plane was a fixed 0.1, which is 80 cm on a real course. Zoomed in on a
+  putt with the view dragged flat, the eye is 15 to 30 cm up, so the green in
+  front of it was cut away and the pond and the bunkers showed underneath (the
+  owner, 2026-12-23: "still able to see underneath something"). About four in
+  five such views did it, on every real course. The near plane is now set each
+  frame from the eye's height over the drawn ground, down to 0.006, and is 0.1
+  again once the eye is up; the seat also keeps `EYE_FLOOR` over the grass.
+  Mini and long holes never get low enough to need it. Anything that moves the
+  camera after `DW.nearPlane` in render.js has to call it again.
 - **The camera director** (js/director.js, `LONG_CAM.DIRECT`; the Default
   camera on the real courses and the other long ones. The owner, 2026-12-21:
   "I want to have smooth camera and for the camera director to predict the
