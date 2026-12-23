@@ -86,6 +86,7 @@ them.
 | `js/replay.js` | The ace replay's tape: every shot recorded a physics step at a time, read back for a hole in one with the cut to the cup and the slow motion timed off it. Pure — `render.js` places the camera, `game.js` plays the tape. |
 | `js/bot.js` | The greedy player: fan out candidate shots, keep the one that finishes nearest the cup, refine twice. And the caddie's [plan](#the-plan-v11280) over it: a graph of where shots come to rest, searched for a route to the cup. Pure — no three.js, no DOM. What proves every hole is solvable in `tests.html`, and what plays for you in [autoplay](#the-caddie-autoplay). |
 | `js/life.js` | What is on a hole that is not the hole: the long game's [dressing](#the-life-on-the-long-game) and its flock, ducks and butterflies, and the [world round each drawn hole](#the-worlds-round-the-drawn-holes) — a recipe per theme. Static props are built as one mesh per hole; what moves is stepped every frame. Loaded before `render.js` on every page that loads it. |
+| `js/snakes.js` | The Easter egg on Tyresö 11: adders asleep in the rough left of the fairway (`hole.snakes`), two of which come to look at a ball that stops near them. Drawn and heard only, never physics. The game does not announce it. |
 | `js/scenery.js` | What stands around a real course beyond its holes: paths and fields painted into the turf map, the railway and its railcar, buildings, stone-walled tees, pond reeds, bushes. Baked by `tools/bake-scenery.mjs`; see REAL-COURSES.md → "Scenery". |
 | `js/scenery-props.js` | Single buildings and things with a look of their own, for `scenery.js`: Åda's clubhouse, black houses, lookout stairs, deck, flags, cars and granite. Positions come from the bake. |
 | `js/sandfx.js` | What a bunker does back: grains ploughed up off both shoulders of a rolling ball at a rate and height set by its speed, a furrow pressed in behind it, and a landing's crown, dust and crater shaped by how fast and how flat the ball came down and how long it had been in the air. Multiply-blended marks that stay for the hole. Nothing in the simulation. Loaded before `render.js`, which runs without it. |
@@ -98,7 +99,7 @@ them.
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
-| `js/render-figure.js` | The shade of the golfer and the ball on a real course. |
+| `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
@@ -3846,8 +3847,7 @@ and its command-line tool.
 The clubs grow as the golf handicap falls. During a real hole, **Settings &
 help** can fix them at **Bogey**, **Scratch**, **Tour pro** or a handicap of
 your own instead. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
-are measured on level ground. The Sveg comparison links in that guide
-let you play the same hole with the terrain at 1× or 2×.
+are measured on level ground.
 
 **Svegs GK** is a par-36 nine at Byvallen, Härjedalen. The yellow
 tee distances below are from the club guide. The game measures directly to
@@ -9808,6 +9808,15 @@ compiling on the frame something happened. Five changes:
   rung takes a tree's shade away. That halved the shadow pass on Sveg 1, from
   about 550,000 triangles to 300,000. **Don't let a rung change what casts or
   the map's size mid-hole.** Those wait for the next hole.
+- **A near shade starts at the foot of what casts it** (the owner: "why does the
+  ball cast a weird shadow?", "the trees got no shadow on sveg?"). Under a low
+  sun every height is six times as long on the ground. So the golfer's and
+  ball's shade is laid on the turf as drawn (`render-figure.js → turf`), which
+  lies up to 0.05 over the ground the ball rolls on, never on the ground itself.
+  And a pine's stem is one texel of the big map, which showed as nothing: near
+  stems and bushes each lay a soft strip from the foot (`footMesh`), built a
+  cell at a time and faded out by 46 units. Trees are planted up to half a unit
+  deep, so a strip takes its height from the lawn and not from the tree.
 - **No ground under a solid lawn** (the owner: "some shimmer bugs on overview,
   and running choppy on iPad again"). Past `solidFrom` the top layer of grass
   covers every pixel, so only the ground that grows nothing (water beds, cuts)

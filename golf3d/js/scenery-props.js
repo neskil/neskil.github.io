@@ -704,6 +704,7 @@
     }
     S.redDark = barn(0x2f3135);
     S.redTile = barn(0x9a4a30);
+    S.redPale = barn(0x87948f);
 
     /* Mariestad's clubhouse, off a photograph across the pond at 18: grey boards
        under dark tiles, a white gable of glass over the terrace, a white wing

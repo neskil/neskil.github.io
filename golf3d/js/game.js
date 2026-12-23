@@ -5004,11 +5004,12 @@
 
     // The slider runs the way the clubs grow: `at` is minus the handicap.
     function syncRealOwn(hcp) {
-        var most = hcp >= G3.REAL_LENGTHS.bogey, name = G3.handicap.format(hcp) + (most ? ' or higher' : '');
+        var name = G3.handicap.format(hcp);
         $('real-own-now').textContent = 'Handicap ' + name;
         $('real-own-slider').value = -hcp;
         $('real-own-slider').setAttribute('aria-valuetext', 'Handicap ' + name + ', ' + realReach(hcp));
-        $('real-reach').textContent = 'Full shots on level turf: ' + realReach(hcp) + '.';
+        $('real-reach').textContent = 'Full shots on level turf: ' + realReach(hcp) + '.' +
+            (realMode === 'auto' ? ' They grow as your handicap falls.' : '');
     }
 
     function syncRealBag(hole) {
@@ -5024,16 +5025,6 @@
         });
         $('real-own').hidden = realMode !== 'own';
         syncRealOwn(realHcpOf(realMode));
-        if (realMode === 'auto' && golfHcp() > G3.REAL_LENGTHS.bogey) {
-            $('real-reach').textContent += ' They grow once your handicap is under ' + G3.REAL_LENGTHS.bogey + '.';
-        }
-        // The way back to each bake's exaggerated hills (courses.js → G3.realRelief).
-        var built = G3.realRelief === 'built';
-        $('sveg-compare').hidden = false;
-        $('sveg-compare').removeAttribute('target');
-        $('sveg-compare').href = '?course=' + state.course.id + '&hole=' + (state.holeIndex + 1) +
-            '&relief=' + (built ? '1' : 'built') + '&fly=0';
-        $('sveg-compare').textContent = built ? 'Hills: as built \u00b7 switch to true height' : 'Hills: true height \u00b7 switch to as built';
     }
 
     function chooseRealBag(name, own) {
@@ -6471,7 +6462,7 @@
                not shown over a bake's exaggerated hills). */
             var m = run * C.LONG_M, up = (hole.cup.y - b.y) * C.LONG_M;
             text = m < 10 ? m.toFixed(1) + ' m' : Math.round(m) + ' m';
-            if (G3.realRelief !== 'built' && Math.abs(up) >= 1) riseText = (up > 0 ? '\u2191' : '\u2193') + Math.round(Math.abs(up)) + ' m';
+            if (Math.abs(up) >= 1) riseText = (up > 0 ? '\u2191' : '\u2193') + Math.round(Math.abs(up)) + ' m';
         } else text = G3.distance.toFlag(run, hole);
         // The wind the ball will feel, as it blows across this view.
         var blow = real && G3.windOf(hole), windText = blow && blow.ms >= 0.5 ? blow.ms + ' m/s' : '';
@@ -13915,8 +13906,7 @@
         var clubs = $('hcp-clubs');
         clubs.hidden = hcpTab !== 'golf';
         clubs.textContent = realMode !== 'auto' ? 'Club lengths on the real courses are set by hand, in Settings & help during a hole there.'
-            : 'Your clubs on the real courses follow this: ' + realReach(golfHcp()) + '.' +
-                (golfHcp() > G3.REAL_LENGTHS.bogey ? ' They grow once it is under ' + G3.REAL_LENGTHS.bogey + '.' : '');
+            : 'Your clubs on the real courses follow this: ' + realReach(golfHcp()) + '. The lower it is, the longer they hit.';
         $('hcp-range').hidden = n <= 20;
         [].forEach.call($('hcp-range').children, function (b) {
             var on = +b.getAttribute('data-n') === hcpSpan;
@@ -14122,11 +14112,6 @@
     async function boot() {
         bootEvents.forEach(function (type) { window.addEventListener(type, blockDuringBoot, true); });
         var q = params();
-        // Real-course hill height: ?relief=1|built switches it and is remembered.
-        try {
-            if (q.relief === '1' || q.relief === 'built') localStorage.setItem('g3-real-relief', q.relief);
-            if (localStorage.getItem('g3-real-relief') === 'built') G3.realRelief = 'built';
-        } catch (e) { if (q.relief === 'built') G3.realRelief = 'built'; }
         loadRealBag();
         REAL_MODES.forEach(function (name) {
             $('bag-' + name).addEventListener('click', function () { chooseRealBag(name); });
