@@ -8216,7 +8216,10 @@ phone's pixel from a putter's height, so on its own it averages out to flat
 paint (the owner, the same day: "the green has no texture now?"). The shader
 lays the sheet twice more, at 1.8 and 6 times the size, with soft drifts and
 half-metre mower passes. Judge it at phone size with the slope grid on: any
-stronger and the grid's lines sink into it. The layer lies 16 mm over
+stronger and the grid's lines sink into it. The drifts and passes gain
+strength with distance (`back`), as the grain fades. A flat green on a
+screenshot whose flag has no shadow is a tab opened before v1.504.1, not this
+shader: date a report by what else its picture shows. The layer lies 16 mm over
 its bed, so it needs its `polygonOffset`: without it the pale bed came through
 in specks from the air. Real fairway stripes are soft and low in contrast, and
 the fairway takes the rough's dry and lush drifts, so it does not read as
