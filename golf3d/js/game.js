@@ -3385,6 +3385,7 @@
     function hintDid(k) { hints.did[k] = true; }
     function hintPoke(e) {
         hints.quiet = performance.now();
+        if (G3.bag && G3.bag.address) G3.bag.address.still();
         if (hints.up) showHints('');
         // A press on the flag help's own button has to find it still there.
         if (find.on && !(e && e.target === $('find-flag'))) findEnd();
@@ -3514,6 +3515,8 @@
 
     function syncFind(now) {
         if (!find.on && now - Math.max(hints.quiet, pinTagAt) < FIND_WAIT) { find.seen = false; return; }
+        // Not while the golfer is down reading the putt: that is the thing to look at.
+        if (!find.on && G3.bag && G3.bag.address && G3.bag.address.reading()) return;
         if (!findCan()) { if (find.on) findEnd(); return; }
         var p = R.pinScreen && R.pinScreen();
         if (!p) return;
@@ -14584,6 +14587,8 @@
         if ($('btn-grid')) $('btn-grid').addEventListener('click', toggleGreenGrid);
         syncFlyover();
         syncGolfer();
+        // The golfer lies down to read a putt only when nothing else has the player's eye.
+        if (G3.bag && G3.bag.address) G3.bag.address.state.may = function () { return !find.on && findCan(); };
         syncGrid();
         syncStyle();
         syncViewCtl();

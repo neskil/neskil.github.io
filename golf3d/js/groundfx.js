@@ -53,6 +53,7 @@
 
     var N = 1100;             // the pool, every kind of particle together
     var RING_N = 32;
+    var WAVE_N = 8;      // splash waves on the water at once (shaders.js → ripA)
     var SHEET_N = 4;     // two splashes' worth: a crown and a jet each
     var MARK_N = 24;
     var SOIL_N = 16;          // patches of bare earth: hard landings and divots
@@ -68,6 +69,7 @@
         points: null, pos: null, col: null, alpha: null, size: null, soft: null, glow: null,
         v: [], live: 0, next: 0, embers: 0,
         light: [1, 1, 1], wet: 0,
+        waves: [], waveOut: null, waveHole: null,
         rings: [], ringAt: 0, ringsLive: 0,
         sheets: [], sheetAt: 0, sheetsLive: 0,
         marks: [], markAt: 0,
@@ -125,6 +127,51 @@
         '}'
     ].join('\n');
 
+    /* The crown and the jet of a splash: a thin film of water, clear where you
+       look through it and white at its edges, its torn lip and its streaks.
+       The shape is made here from an open tube: the crown flares and ends in
+       fingers, the jet has a wide foot, a neck and a drop at its top.
+       `uAge` runs 0..1, and the film tears as it falls back. */
+    var FILM_VERT = [
+        'uniform float uJet, uSeed;',
+        'varying vec3 vN, vE;',
+        'varying vec2 vUv;',
+        'varying float vF;',
+        'void main() {',
+        '  float a = uv.x * 6.28318, v = uv.y;',
+        '  vF = 0.5 + 0.28 * sin(a * 7.0 + uSeed) + 0.22 * sin(a * 12.0 - uSeed * 1.7);',
+        '  vec2 crown = vec2(mix(0.55, 1.0, v * v) + v * v * (vF - 0.5) * 0.18, v * mix(0.68, 1.0, vF * v + 0.5 * (1.0 - v)));',
+        // More of the jet's rings go to its top, or the drop comes to a point.
+        '  float w = 1.0 - (1.0 - v) * (1.0 - v), bead = clamp((w - 0.89) / 0.11, -1.0, 1.0);',
+        '  vec2 jet = vec2(max(mix(1.0, 0.17, smoothstep(0.0, 0.45, w)) * step(w, 0.9), 0.36 * sqrt(1.0 - bead * bead)), w);',
+        '  vec2 q = mix(crown, jet, uJet);',
+        '  vec4 mv = modelViewMatrix * vec4(cos(a) * q.x, q.y, sin(a) * q.x, 1.0);',
+        '  vN = normalMatrix * vec3(cos(a), mix(-0.35, 0.1, uJet), sin(a));',
+        '  vE = -mv.xyz; vUv = vec2(a, v);',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+    ].join('\n');
+    var FILM_FRAG = [
+        'uniform vec3 uLight;',
+        'uniform float uA, uAge, uJet, uSeed;',
+        'varying vec3 vN, vE;',
+        'varying vec2 vUv;',
+        'varying float vF;',
+        'void main() {',
+        '  float rim = 1.0 - abs(dot(normalize(vN), normalize(vE)));',
+        '  float v = vUv.y, a = vUv.x;',
+        '  float streak = 0.5 + 0.5 * sin(a * 19.0 + sin(v * 5.0 + uSeed) * 1.3) * sin(a * 31.0 - uSeed);',
+        '  float lip = smoothstep(0.72, 1.0, v);',
+        '  float thick = 0.12 + rim * rim * 0.5 + streak * streak * 0.2 + lip * 0.25 + uJet * 0.2;',
+        '  thick *= smoothstep(0.0, 0.18, v);',
+        '  float tear = smoothstep(uAge * 1.1 - 0.25, uAge * 1.1 + 0.1, 0.35 * streak + 0.65 * vF + uJet);',
+        '  float al = uA * min(thick, 1.0) * tear;',
+        '  if (al < 0.01) discard;',
+        '  vec3 c = mix(vec3(0.62, 0.76, 0.84), vec3(0.97, 0.99, 1.0), clamp(rim * 0.7 + lip * 0.4 + streak * 0.25, 0.0, 1.0));',
+        '  gl_FragColor = vec4(min(c * uLight, vec3(1.0)), al);',
+        '}'
+    ].join('\n');
+
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
 
@@ -139,8 +186,10 @@
 
     /* ── building ───────────────────────────────────────────────────────── */
 
-    function build(scene) {
+    // `out` holds the wave uniforms every water shader shares (render-state.js).
+    function build(scene, out) {
         S.scene = scene;
+        S.waveOut = out && out.ripN ? out : null;
         var g = new THREE.BufferGeometry(), i;
         S.pos = new Float32Array(N * 3);
         S.col = new Float32Array(N * 3);
@@ -193,17 +242,17 @@
            rather than points (the owner, v1.284.0). A mini golf ball goes in
            at walking pace a long way from the camera, and the drops alone
            read as specks; a wall of water that stands up round the hole and
-           falls back reads at any distance. An open cylinder for the crown
-           (wider at the lip) and a cone for the jet, both stood on their
-           base, in the rings' own material so nothing new is compiled the
-           first time a ball goes in. */
-        var cg = new THREE.CylinderGeometry(1, 0.62, 1, 28, 1, true);
-        cg.translate(0, 0.5, 0);
-        var jg = new THREE.CylinderGeometry(0.25, 1, 1, 12, 1, true);
-        jg.translate(0, 0.5, 0);
+           falls back reads at any distance. Both are one open tube the
+           film's shader bends into shape (FILM_VERT), so there is one program
+           and still one draw call each. Until 2026-12-23 they were flat
+           opaque white and looked like cut paper on the new water. */
+        var tube = new THREE.CylinderGeometry(1, 1, 1, 56, 14, true);
         for (i = 0; i < SHEET_N; i++) {
-            var sm = new THREE.Mesh(i % 2 ? jg : cg, new THREE.MeshBasicMaterial({
-                color: 0xffffff, transparent: true, opacity: 0, depthWrite: false
+            var sm = new THREE.Mesh(tube, new THREE.ShaderMaterial({
+                uniforms: { uLight: S.points.material.uniforms.uLight, uA: { value: 0 }, uAge: { value: 0 },
+                    uJet: { value: i % 2 }, uSeed: { value: 0 } },
+                vertexShader: FILM_VERT, fragmentShader: FILM_FRAG,
+                transparent: true, depthWrite: false, side: THREE.DoubleSide
             }));
             sm.name = i % 2 ? 'splash-jet' : 'splash-crown';
             sm.frustumCulled = false;
@@ -615,7 +664,8 @@
                         // A big drop falling back into the water rings it.
                         if (p.ripple && p.size > 0.04 * p.k && Math.random() < 0.18) {
                             at(p.k, p.x, p.floor, p.z);
-                            ring(p.x, p.floor + 0.03, p.z, 0.03, rnd(0.18, 0.32), rnd(1.2, 1.8), 0.28, [0.92, 0.97, 1], 0, 1.5);
+                            if (S.waveHole) wave(p.x, p.floor, p.z, 0.03, 0.14, 1.6, 0);
+                            else ring(p.x, p.floor + 0.03, p.z, 0.03, rnd(0.18, 0.32), rnd(1.2, 1.8), 0.28, [0.92, 0.97, 1], 0, 1.5);
                         }
                         p.life = 0;
                     }
@@ -689,6 +739,92 @@
         S.ringsLive = any;
     }
 
+    /* ── the waves ──────────────────────────────────────────────────────
+
+       A splash on water the game draws itself is a real train of waves in
+       the water shader, not a ring laid on top. Deep water carries long
+       waves faster than short ones, so from one point the wave number at
+       distance r after t seconds is k = g t² / 4r² (Cauchy and Poisson's
+       old answer). The shader needs only that and one sine per splash; the
+       parts that depend on time alone are worked out here once a frame:
+
+         a     the size of the hole the ball made, which sets the length of
+               the strongest wave: a hard entry makes longer, faster ones
+         reach sqrt(g / k0) t / 2, how far the strongest wave has got
+         slope falls as the ring spreads, and to nothing by the end
+         wear  water's own friction, which takes the short waves first and
+               leaves the middle calm
+
+       Gravity is the earth's at LONG_M metres to the unit on a real course.
+       Elsewhere the ball is drawn ten times over size, so gravity is too,
+       and the waves keep the same timing.
+
+       **Off the bank.** A wave off a straight bank is the wave of a second
+       splash as far behind it, so the nearest banks (`banks`) each get one,
+       weaker: it reaches the water just as the first ring reaches the bank. */
+    function wave(x, y, z, a, slope, life, delay, echo) {
+        var i, w, pick = null;
+        x = fx(x, FX.x); z = fx(z, FX.z);
+        // Drops and echoes never push out a ball's own waves.
+        for (i = 0; i < WAVE_N; i++) {
+            w = S.waves[i] || (S.waves[i] = { life: 0, t: 0, rank: 0 });
+            if (w.life <= 0) { pick = w; break; }
+        }
+        var rank = life < 3 ? 0 : echo ? 1 : 2;
+        if (!pick) {
+            for (i = 0; i < WAVE_N; i++) {
+                w = S.waves[i];
+                if (w.rank <= rank && (!pick || w.rank < pick.rank || (w.rank === pick.rank && w.t / w.life > pick.t / pick.life))) pick = w;
+            }
+            if (!pick) return;
+        }
+        pick.x = x; pick.y = y; pick.z = z;
+        pick.k0 = 1 / (a * FX.k);
+        pick.g = 9.81 / C.LONG_M * FX.k / C.GROUND_FX.REAL;
+        pick.tol = 4 * FX.k; pick.slope = slope; pick.life = life; pick.t = -(delay || 0); pick.rank = rank;
+    }
+
+    function stepWaves(dt) {
+        var out = S.waveOut, n = 0, i, w;
+        if (!out) return;
+        for (i = 0; i < S.waves.length; i++) {
+            w = S.waves[i];
+            if (w.life <= 0) continue;
+            w.t += dt;
+            if (w.t >= w.life) { w.life = 0; continue; }
+            if (w.t <= 0) continue;
+            var u = 1 - w.t / w.life;
+            out.ripA.value[n].set(w.x, w.z, w.k0, w.g * w.t * w.t / (4 * w.k0));
+            out.ripB.value[n].set(w.slope * Math.min(1, w.t / 0.12) * u * Math.sqrt(u) / (1 + w.t * 0.45), 0.05 * w.t, w.y, w.tol);
+            n++;
+        }
+        out.ripN.value = n;
+    }
+
+    /* The two nearest banks round a splash, as unit vectors and distances. */
+    function banks(hole, x, y, z, far) {
+        function wet(r, an) {
+            var px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r, w = P.waterAt(hole, px, pz);
+            if (!w || Math.abs(w.y - y) > 0.1) return false;
+            var s = P.surfaceTop(hole, px, pz);
+            return !s || s.y < w.y;
+        }
+        function edge(an) {
+            var r, d = far / 16;
+            for (r = d; r <= far; r += d) if (!wet(r, an)) return r - d / 2;
+            return Infinity;
+        }
+        var N = 24, hit = [], out = [], i;
+        if (!hole || !wet(0, 0)) return out;
+        for (i = 0; i < N; i++) hit.push({ an: i * Math.PI * 2 / N, r: edge(i * Math.PI * 2 / N) });
+        hit.sort(function (p, q) { return p.r - q.r; });
+        for (i = 0; i < N && out.length < 2; i++) {
+            if (hit[i].r === Infinity) break;
+            if (!out.length || Math.cos(hit[i].an - out[0].an) < 0.2) out.push(hit[i]);
+        }
+        return out;
+    }
+
     /* A crown (jet false) or a jet: stands up to `h` and falls back over
        `dur`, the crown opening from r0 to r1 as it goes. */
     function sheet(jet, x, y, z, r0, r1, h, dur, a0, delay) {
@@ -700,8 +836,7 @@
         if (!r) return;
         x = fx(x, FX.x); y = fx(y, FX.y); z = fx(z, FX.z); r0 *= FX.k; r1 *= FX.k; h *= FX.k;
         r.mesh.position.set(x, y, z);
-        r.mesh.material.color.setRGB(FOAM[0], FOAM[1], FOAM[2]);
-        r.mesh.material.opacity = 0;
+        r.mesh.material.uniforms.uSeed.value = rnd(0, 6.28);
         r.mesh.visible = false;
         r.t = 0; r.delay = delay || 0; r.dur = dur; r.r0 = r0; r.r1 = r1; r.h = h;
         // Not dimmed by GROUND_FX.ALPHA as the specks are: a sheet of water
@@ -726,7 +861,8 @@
             var open = 1 - (1 - u) * (1 - u);
             var rr = r.r0 + (r.r1 - r.r0) * open;
             r.mesh.scale.set(rr, Math.max(0.001, r.h * up), rr);
-            r.mesh.material.opacity = r.a0 * (1 - u * u * u) * Math.min(1, r.t / 0.04);
+            r.mesh.material.uniforms.uA.value = r.a0 * (1 - u * u * u) * Math.min(1, r.t / 0.04);
+            r.mesh.material.uniforms.uAge.value = u;
             r.mesh.visible = true;
         }
         S.sheetsLive = any;
@@ -924,13 +1060,14 @@
 
     /* Into the water. `surf` is the water's surface — the ball is stopped on
        it, which is where game.js hands us the ball. */
-    function splash(x, surf, z) {
+    function splash(x, surf, z, hole) {
         at(S.k || 1, x, surf, z);
         var A = arrival(), i;
         S.air = 0;
         var sp = Math.sqrt(S.vx * S.vx + S.vy * S.vy + S.vz * S.vz);
         var h = Math.max(0.08, clamp01(sp / 18));
         var dx = A.dx, dz = A.dz, flat = A.flat, y = surf + 0.02;
+        S.waveHole = S.waveOut && hole || null;
         /* What is *drawn* never goes below a good plop (the owner, v1.284.0:
            "make an animation if you put it in water"). A mini golf ball
            rolls off a jetty at walking pace, and at its own `h` that was a
@@ -966,7 +1103,9 @@
                         { type: DROP, size: rnd(0.026, 0.055) * big0, life: rnd(0.8, 1.5),
                           col: FOAM, tone: 0.06, grav: 15, drag: 0.8, floor: surf, ripple: true });
                 }
-                ring(x, surf + 0.03, z, 0.05, 0.35 + h * 0.4, 0.6, 0.6, FOAM);
+                // The column falls back in, and sends a second, smaller train.
+                if (S.waveHole) wave(x, surf, z, 0.06 + h * 0.03, 0.16 + h * 0.14, 6, 0.5);
+                else ring(x, surf + 0.03, z, 0.05, 0.35 + h * 0.4, 0.6, 0.6, FOAM);
             });
         }
         // Mist hanging over it.
@@ -978,9 +1117,19 @@
         }
         // The crown as a sheet of water, and the jet that follows it.
         var br = S.br || C.BALL_R;
-        sheet(false, x, surf, z, br * 1.0, br * (3.0 + h * 3), br * (3.0 + h * 4), 0.75 + h * 0.2, 0.95);
-        sheet(true, x, surf, z, br * 0.5, br * 0.35, br * (5.0 + h * 6), 0.9 + h * 0.2, 0.95, 0.18);
-        // The rings across the surface: a white flash of foam, then ripples,
+        sheet(false, x, surf, z, br * 1.0, br * (2.6 + h * 2.6), br * (2.4 + h * 3.4), 0.75 + h * 0.2, 0.95);
+        sheet(true, x, surf, z, br * 1.1, br * 0.8, br * (4.2 + h * 5), 0.9 + h * 0.2, 0.95, 0.18);
+        if (S.waveHole) {
+            var size = 0.06 + h * 0.05, steep = 0.45 + h * 0.4, last = 7 + h * 2;
+            wave(x, surf, z, size, steep, last, 0);
+            banks(hole, x, surf, z, 9 * FX.k).forEach(function (b) {
+                var off = 2 * b.r / FX.k;
+                wave(x + Math.cos(b.an) * off, surf, z + Math.sin(b.an) * off, size, steep * 0.55, last, 0, true);
+            });
+            return hv;
+        }
+        // No water of ours to move (a live world's): the rings across the
+        // surface are drawn on it. A white flash of foam, then ripples,
         // which spread slowly and evenly (the owner, 2026-12-22: "would it be
         // cool if the ripples would be slower").
         ring(x, surf + 0.03, z, 0.06, 0.45 + h * 0.5, 0.45, 0.8, FOAM);
@@ -1181,6 +1330,7 @@
         stepPoints(dt);
         stepRings(dt);
         stepSheets(dt);
+        stepWaves(dt);
         // The grass standing back up: the colours, four times a second.
         if (S.trCount && S.trFade !== 0) {
             S.trTick = (S.trTick || 0) + dt;
@@ -1238,6 +1388,9 @@
         for (i = 0; i < RING_N; i++) { S.rings[i].live = false; S.rings[i].mesh.visible = false; }
         for (i = 0; i < SHEET_N; i++) { S.sheets[i].live = false; S.sheets[i].mesh.visible = false; }
         S.sheetsLive = 0;
+        for (i = 0; i < S.waves.length; i++) S.waves[i].life = 0;
+        if (S.waveOut) S.waveOut.ripN.value = 0;
+        S.waveHole = null;
         for (i = 0; i < MARK_N; i++) S.marks[i].visible = false;
         for (i = 0; i < SOIL_N; i++) S.soils[i].visible = false;
         S.trCount = 0; S.trAt = -1; S.lastTr = null; S.trStrand++; S.trFade = 0;
@@ -1264,6 +1417,7 @@
         knock: knock,
         dropMark: dropMark,
         clear: clear,
+        banks: banks,
         state: S
     };
 })(window.G3 = window.G3 || {});

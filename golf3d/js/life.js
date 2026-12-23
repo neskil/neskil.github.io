@@ -165,7 +165,7 @@ window.G3 = window.G3 || {};
             wheel: new THREE.CylinderGeometry(1, 1, 1, 10).toNonIndexed()
         };
         T.stones = [11, 23, 37, 51, 67].map(function (seed) { return stoneGeo(seed); });
-        T.granite = [13, 29, 43, 53, 71].map(function (seed) { return stoneGeo(seed, true); });
+        T.heather = [5, 19].map(heatherGeo);
         return T;
     }
 
@@ -173,8 +173,8 @@ window.G3 = window.G3 || {};
        it has faces and corners rather than being a ball), its top flattened
        and its vertices shaken — the same shake for every vertex at the same
        place, so no seam opens. Flat-shaded, a dozen facets a side. */
-    function stoneGeo(seed, granite) {
-        var g = new THREE.IcosahedronGeometry(1, granite ? 2 : 1), pa = g.attributes.position;
+    function stoneGeo(seed) {
+        var g = new THREE.IcosahedronGeometry(1, 1), pa = g.attributes.position;
         var rnd = seeded(seed), shake = {}, i, x, y, z, l, key, r;
         function sq(v) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), 0.7); }
         for (i = 0; i < pa.count; i++) {
@@ -188,22 +188,49 @@ window.G3 = window.G3 || {};
             pa.setXYZ(i, x, y, z);
         }
         g.computeVertexNormals();
-        if (granite) {
-            // Soften the chipped edges and bake mineral flecks and moss into
-            // the batch. Repeated face corners share the same local colour.
-            var normal = g.attributes.normal, tint = [], up = new THREE.Vector3(), face = new THREE.Vector3();
-            for (i = 0; i < pa.count; i++) {
-                up.fromBufferAttribute(pa, i);
-                var grain = Math.sin(up.x * 31 + up.z * 19 + seed) * Math.cos(up.y * 27 - up.x * 15);
-                var moss = Math.max(0, Math.min(1, 0.45 - up.y + grain * 0.42));
-                var light = 0.86 + grain * 0.22 - moss * 0.32;
-                tint.push(light, light + moss * 0.08, light - moss * 0.13);
-                face.fromBufferAttribute(normal, i).lerp(up.normalize(), 0.52).normalize();
-                normal.setXYZ(i, face.x, face.y, face.z);
-            }
-            g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
-        }
         return g;
+    }
+
+    /* Small plants out of thin three-sided spikes, which are closed from every
+       side and cost three triangles each. Every point has its own shade, dark
+       at the foot, and leans its light upwards so a clump reads as one soft
+       thing. A unit across the radius and a unit high. */
+    function Spikes() { this.p = []; this.n = []; this.c = []; }
+    Spikes.prototype.tri = function (a, b, c, na, nb, nc, ca, cb, cc) {
+        this.p.push.apply(this.p, a.concat(b, c));
+        this.n.push.apply(this.n, na.concat(nb, nc));
+        this.c.push.apply(this.c, ca.concat(cb, cc));
+    };
+    // From `a`, `r` wide there, to a point at `b`; light `lo` at the foot and `hi` at the tip.
+    Spikes.prototype.spike = function (a, b, r, lo, hi, turn) {
+        var q = [], m = [], k, up = b[1] >= a[1] ? 1 : -1;
+        for (k = 0; k < 3; k++) {
+            var an = turn + up * k * 2.0944, x = Math.cos(an), z = Math.sin(an);
+            q.push([a[0] + x * r, a[1], a[2] + z * r]);
+            m.push([x * 0.6 + a[0] * 0.5, 0.75, z * 0.6 + a[2] * 0.5]);
+        }
+        for (k = 0; k < 3; k++) this.tri(q[(k + 1) % 3], q[k], b, m[(k + 1) % 3], m[k], [b[0] * 0.5, 1, b[2] * 0.5], lo, lo, hi);
+    };
+    Spikes.prototype.geo = function () {
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+        return g;
+    };
+    // Ling: two dozen thin upright sprigs, green below and in flower up the top half. Carries its own colours.
+    function heatherGeo(seed) {
+        var S = new Spikes(), rnd = seeded(seed), i;
+        for (i = 0; i < 24; i++) {
+            var a = i * 2.4 + rnd() * 0.6, q = Math.sqrt((i + 0.4) / 24), h = 0.9 - q * 0.4 + rnd() * 0.35;
+            var foot = [Math.cos(a) * q * 0.72, 0, Math.sin(a) * q * 0.72], lean = 0.25 + rnd() * 0.35;
+            var at = function (t) { return [foot[0] * (1 + lean * t), h * t, foot[2] * (1 + lean * t)]; };
+            var f = 0.72 + rnd() * 0.4, pink = [0.46 * f, 0.25 * f, 0.38 * f], pale = [0.60 * f, 0.38 * f, 0.51 * f];
+            S.spike(foot, at(0.9), 0.12, [0.07, 0.10, 0.04], [0.24, 0.32, 0.13], a);
+            S.spike(at(0.7), at(0.4), 0.045, pale, [0.34, 0.24, 0.22], a + 1);
+            S.spike(at(0.7), at(1), 0.045, pale, pink, a + 1);
+        }
+        return S.geo();
     }
 
     var _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _q = new THREE.Quaternion();
@@ -349,6 +376,7 @@ window.G3 = window.G3 || {};
         var roughH = real
             ? ((G3.render && G3.render.grassHeight && G3.render.grassHeight('rough')) || 0.042)
             : MAT.rough;
+        var paths = (real && hole.scenery && hole.scenery.paths) || [];
         var dst = b.flora || b;
         var n = Math.round(it.r * it.r * 18), i, a, rr, ox, oz, x, z, gy, h, top, sw;
         for (i = 0; i < n; i++) {
@@ -356,6 +384,7 @@ window.G3 = window.G3 || {};
             rr = Math.sqrt(rnd()) * spread;
             ox = Math.cos(a) * rr; oz = Math.sin(a) * rr;
             x = it.x + ox; z = it.z + oz;
+            if (paths.length && G3.onTrack(paths, x, z, 0.03)) continue;     // none out of the paving
             gy = pl.y + ox * pl.dx + oz * pl.dz;
             sw = { x: x, z: z, y0: gy, k: real ? 1.35 : 1.0 };
             // Taller in the middle of a clump than at its edge, and every one
@@ -521,15 +550,14 @@ window.G3 = window.G3 || {};
     }
 
     /* Swedish boreal pine-heath ground cover (tallhed, Svegs GK): lean accent
-       tufts of bilberry/lingonberry scrub, flat silvery-cream reindeer lichen
-       (renlav), dusty-lavender heather sprigs, and occasional granite stones
-       or pine stumps (the continuous moss/duff/lichen carpet is painted in the
-       world-space turf shader at zero geometry cost). */
+       tufts of bilberry/lingonberry scrub, ling in flower, and occasional granite stones
+       (the continuous moss/duff/lichen carpet is painted in the
+       world-space turf shader at zero geometry cost). Lichen is only painted: as
+       a shape in the grass it read as a white slab (the owner: "ugly"), and
+       neither spikes nor cushions of it looked any more like lichen. */
     function tallhed(b, hole, it) {
         var rnd = seeded(it.seed || 77), surface;
         var BIL = [0x3b5723, 0x4a662a, 0x314a1e];
-        var LIC = [0xd6d9c6, 0xdfe2d2, 0xc8ccb8];
-        var HTH = [0x9c6e9c, 0xb084ae, 0x885c8a];
         var r = it.r || 1.6, i, a, rr, x, z, gy, s;
         // Group low bilberry leaves at the trunk, clear of the open rough.
         a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
@@ -539,48 +567,29 @@ window.G3 = window.G3 || {};
             b.bushes.push({ x: x, y: surface.y, z: z, s: 0.08 + rnd() * 0.10,
                 yaw: rnd() * 6.28, hex: BIL[(it.seed || 77) % 3] });
         }
-        // Two pale creamy-white reindeer lichen (renlav) cushions.
-        for (i = 0; i < 2; i++) {
-            a = rnd() * 6.283; rr = (0.13 + rnd() * 0.24) * r;
-            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
-            surface = groundAt(hole, x, z);
-            if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.042 + rnd() * 0.048;
-            b.add(T.tuft, LIC[Math.floor(rnd() * 3)], x, surface.y + 0.012, z, s * 1.55, 0.016, s * 1.3, rnd() * 6.28);
-        }
-        // Small heather bells on a leafy stem, rooted in the rough.
+        // Ling in flower, a low clump of sprigs, rooted in the rough.
         var dst = b.flora || b;
-        for (i = 0; i < 3; i++) {
+        for (i = 0; i < 2; i++) {
             a = rnd() * 6.283; rr = (0.13 + rnd() * 0.21) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') continue;
-            s = 0.036 + rnd() * 0.026;
-            var yaw = rnd() * 6.28;
-            var sw = { x: x, z: z, y0: surface.y, k: 1.15 };
-            dst.add(T.tuft, BIL[i], x, surface.y + s * 0.62, z, s * 0.56, s * 0.8, s * 0.48, yaw, 0, 0, sw);
-            for (var j = 0; j < 3; j++) {
-                var angle = yaw + j * 2.4;
-                dst.add(T.blob, HTH[j], x + Math.cos(angle) * s * 0.19, surface.y + s * (1.18 + j * 0.23),
-                    z + Math.sin(angle) * s * 0.19, s * 0.19, s * 0.26, s * 0.18, angle, 0, 0, sw);
-            }
+            s = 0.05 + rnd() * 0.035;
+            dst.add(T.heather[i % 2], 0xffffff, x, surface.y, z, s, 0.045 + s * 0.45, s, rnd() * 6.28, 0, 0, { x: x, z: z, y0: surface.y, k: 1.15 });
         }
-        // Occasional low mossy granite stone or weathered pine stump.
-        if (rnd() < 0.34) {
+        // Now and then a low mossy granite stone.
+        if (rnd() < 0.23) {
             a = rnd() * 6.283; rr = (0.35 + rnd() * 0.55) * r;
             x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
             surface = groundAt(hole, x, z);
             if (!surface || surface.pad.kind !== 'rough') return;
             gy = surface.y + 0.015;
-            if (rnd() < 0.68) {
-                s = 0.09 + rnd() * 0.11;
-                var turn = rnd() * 6.28, stones = T.granite;
-                b.add(stones[(it.seed || 77) % stones.length], 0x73766e, x, gy + s * 0.15, z, s, s * 0.72, s * 0.82, turn);
-                b.add(stones[((it.seed || 77) + 2) % stones.length], 0x565e45, x + s * 0.76, gy, z + s * 0.32,
-                    s * 0.56, s * 0.46, s * 0.52, turn + 1.2);
-            } else {
-                b.add(T.post, 0x6b533d, x, gy + 0.09, z, 0.13, 0.18, 0.13, rnd() * 6.28);
-            }
+            s = 0.09 + rnd() * 0.11;
+            // scenery.js loads after this file, so its stones are fetched at first use.
+            var turn = rnd() * 6.28, stones = T.granite || (T.granite = G3.scenery ? G3.scenery.stoneGeos() : T.stones);
+            b.add(stones[(it.seed || 77) % stones.length], 0x57554e, x, gy + s * 0.05, z, s, s * 0.72, s * 0.82, turn);
+            b.add(stones[((it.seed || 77) + 2) % stones.length], 0x454c30, x + s * 0.76, gy, z + s * 0.32,
+                s * 0.56, s * 0.46, s * 0.52, turn + 1.2);
         }
     }
 

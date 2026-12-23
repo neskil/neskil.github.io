@@ -70,8 +70,9 @@ views at the same zoom. Record heights separately from plan distances.
   stem under a light crown. `tree(x, z, { pine: true })` (and `forest(..., { pine: true })`)
   is a tall, bare-lower-trunk Scots pine (dark lower bark, warm reddish-orange upper
   bark, high airy crown) so neighbouring fairways show through the trunks.
-  `tallhed` dressing (`life.js`) scatters bilberry scrub, pale reindeer lichen,
-  purple heather, mossy granite boulders and cut stumps on the rough under pines.
+  `tallhed` dressing (`life.js`) scatters bilberry scrub, purple heather
+  and mossy granite stones on the rough under pines. Lichen is only paint in the turf:
+  as a shape it read as a white slab (the owner: "What are those? They are ugly").
   `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
   (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with two short nets protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
   yellow-and-black checkered pin flag.
@@ -1684,11 +1685,20 @@ A par 73 in the woods by Vänern, from OSM, the laser scan and the aerials of
 - **The clubhouse** is `parkclub`, off photographs across 18's pond (looked at,
   not copied): grey boards, a white glass gable, a low white hall, three flags.
 - **The long grass** is `make-hay.py`, the pale patches in the 2024 photo.
+- **Each tree has its own kind** (`raw.kinds`): `trace-kit/mariestad/tree-kinds.py`
+  compares the photo of 17 May with the one of 30 April, when only conifers were
+  green. Kinds are 0 pine, 1 birch, 2 other broadleaf, 3 spruce. A full bake
+  writes the trees anew, so run it again after `auto-course.mjs mariestad`.
+- **The ditch** on 7 and 8 has `ditch: 0.5` in the recipe. Without it no stream
+  is under 13 m from lip to lip, and it read as a river.
+- **Round willows, water lilies, the solar park** are `oaks`, `lilies` and a prop
+  in `bake-scenery.mjs`. The sand's colour is measured in the photo.
+- **Forest floor** (all the pipeline's clubs) is drawn only under groves over
+  600 m² (`GROVE` in `render-grass.js`): under single trees it was a brown stain.
 - **The share picture** is taken on the back nine, by the third item of its
   `CAMERAS` line in `bake-share.mjs`: 18 has the clubhouse and the lake.
 - **No flyover** was found, and the club's own site is blocked from the cloud.
-- **Picks, not measured:** stimp 9, the wind, the villas' walls, the share of
-  birch, the flag.
+- **Picks, not measured:** stimp 9, the wind, the villas' walls, the flag.
 
 ## Vidbynäs Golf, South and North (quality 2)
 
