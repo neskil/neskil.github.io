@@ -584,6 +584,7 @@ export const CLUBS = {
         exag: 2,
         bbox: [13.742, 58.688, 13.777, 58.706],
         sea: true,          // Vänern, west and north: "lake" in traces/mariestad-land.json
+        ditch: 0.5,         // 7 and 8's is dug, five metres from lip to lip
         // OSM has nearly all of it (par 73), up to three metres north-west of the
         // photos of 2024 and 2026. The tees are the card's 57.
         holes: [772856554, 778865046, 778877351, 778877356, 778877361, 778877368, 778900611, 778900616, 778921623,

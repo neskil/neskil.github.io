@@ -3142,6 +3142,15 @@
                     var md = Math.hypot(manP.getX(mp) - manAt.x, manP.getZ(mp) - manAt.z);
                     if (md < nearFoot) { nearFoot = md; offFoot = manP.getY(mp) - manAt.y; }
                 }
+                var pinPx = new Uint8Array(512 * 512 * 4), pinLit = 0, camWas = R.state.camera.position.clone(), pinRt;
+                R.state.camera.position.copy(R.state.pin.position).add(new THREE.Vector3(2, 1, 2));
+                G3.draw.stepFigure(0.016, wFig, false);
+                R.state.camera.position.copy(camWas);
+                pinRt = FG.pin.userData.rt;
+                if (pinRt) renderer.readRenderTargetPixels(pinRt, 0, 0, 512, 512, pinPx);
+                for (var pp = 0; pp < pinPx.length; pp += 4) if (pinPx[pp] > 128) pinLit++;
+                assert('the flag lays a shade from the cup, even hanging still or seen edge on',
+                    FG.pin.visible && pinLit > 300 && pinLit < 30000, 'shown ' + FG.pin.visible + ' texels ' + pinLit);
                 assert('…on the turf they stand on, so it starts at the shoes and under the ball', Math.abs(offFoot) < 0.012, offFoot.toFixed(4));
                 /* "The trees got no shadow on sveg?" A stem is a texel of the
                    sun's map, so each lays a strip of its own from its foot. */

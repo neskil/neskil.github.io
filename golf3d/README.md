@@ -8189,7 +8189,12 @@ on.
 is one closed layer of fine nap (`textures.cutSheet`), not a stack of blades.
 At life size the blade sheet drew 7 cm leaves, and their loose pale tips made a
 rough rim that stood the green up like a slab (the owner, 2026-12-23: "this
-doesn't feel like a green?", "greens are heighten?"). The layer lies 16 mm over
+doesn't feel like a green?", "greens are heighten?"). That nap is finer than a
+phone's pixel from a putter's height, so on its own it averages out to flat
+paint (the owner, the same day: "the green has no texture now?"). The shader
+lays the sheet twice more, at 1.8 and 6 times the size, with soft drifts and
+half-metre mower passes. Judge it at phone size with the slope grid on: any
+stronger and the grid's lines sink into it. The layer lies 16 mm over
 its bed, so it needs its `polygonOffset`: without it the pale bed came through
 in specks from the air. Real fairway stripes are soft and low in contrast, and
 the fairway takes the rough's dry and lush drifts, so it does not read as
@@ -9835,6 +9840,8 @@ compiling on the frame something happened. Five changes:
   short soft shade there (`close`). An evening sun over a real course stands
   about twenty degrees up (`weather.js → REAL_LOOK`): at eight, the wood behind
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
+  The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
+  the owner: "The flag has no shadow?"), within 48 units of the camera.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

@@ -11671,7 +11671,7 @@
             return false;
         }
         (streams || []).forEach(function (s, si) {
-            var all = burn(s.pts, Math.max(1.02, s.w) * CREEK.wide, CREEK.deep, seed + si * 7);
+            var all = burn(s.pts, (s.thin || Math.max(1.02, s.w)) * CREEK.wide, CREEK.deep, seed + si * 7);
             var low = all.map(function (l) {
                 var y = Infinity;
                 for (var k = 0; k < 8; k++) y = Math.min(y, scanY(ground, l[0] + Math.cos(k * 0.785) * l[2], l[1] + Math.sin(k * 0.785) * l[2]));
@@ -12621,9 +12621,10 @@
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
         mariestad: [0.42, 0.34]
     };
-    function clubTree(id, t) {
+    // `kinds`: the bake has each tree's own, off a leafless photo (trace-kit/mariestad/tree-kinds.py).
+    function clubTree(id, t, kinds) {
         var mix = CLUB_TREES[id];
-        if (!mix) return t[3];
+        if (!mix || kinds) return t[3];
         var u = Math.sin(t[0] * 12.9898 + t[1] * 78.233) * 43758.5453;
         u -= Math.floor(u);
         return u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : 2;
@@ -12878,13 +12879,14 @@
         // The landmark ones, which the photos show (bake-scenery.mjs → `oaks`).
         var oaks = (TG.scenery && TG.scenery.oaks) || [];
         var trees = (TG.trees || []).map(function (t) {
-            var kind = clubTree(id, t);
+            var kind = clubTree(id, t, TG.kinds);
             var oak = oaks.filter(function (o) { return Math.hypot(o[0] - t[0], o[1] - t[1]) < 0.9; })[0];
             // One with its crown measured is about as tall as it is wide.
             if (oak) return tree(t[0], t[1], { oak: true, still: true, crown: oak[2], h: Math.max(t[2] * 1.05, (oak[2] || 0) * 0.95), t: 0.42 });
             return tree(t[0], t[1], kind === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                 : kind === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
-                : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
+                : kind === 3 ? { spruce: true, still: true, h: t[2], t: 0.30 + trnd() * 0.12 }
+                : { oak: !!TG.kinds, still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
         });
         trees = clearLaserGreens(trees, inlays);
         if (TG.scenery) trees = trees.filter(function (t) { return !onTrack(TG.scenery.paths, t.x + t.w / 2, t.z + t.d / 2, 0.05); });
