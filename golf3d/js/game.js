@@ -3881,16 +3881,23 @@
         var flagOn = pin > 0 && flagY <= floor && !state.course.isRange;
         $('sw-flag').setAttribute('visibility', flagOn ? 'visible' : 'hidden');
         if (flagOn) {
-            // A tick across the lane at the depth to pull to, and the flag
-            // standing on the end of it, clear of the words "low shot".
-            var lowY = y0 + 0.25 * len * SW.markAt();
-            var fx = x0 + (flagY > lowY - 8 && flagY < lowY + 34 ? 76 : 16);
-            // Right at the low shot's own depth the tick would strike the words out.
-            if (Math.abs(flagY - lowY) < 9) attrs('sw-low', { y: flagY - 5 });
-            var d = 'M' + (x0 - 9) + ',' + flagY.toFixed(1) + ' H' + fx + ' v-24';
+            /* Roughly how far, never exactly (the owner: "more subtle and less
+               super easy so there's still some skill to guess range"). A soft
+               stretch of the lane with the right depth somewhere in it, and
+               the flag beside its middle, which is off the true depth by a
+               share of its own that holds for as long as the ball lies there
+               with this club. A share of the pull, so a putt gets the same
+               help as a drive. */
+            var half = Math.max(9, Math.min(26, (flagY - sy) * 0.15));
+            var luck = Math.sin(b.x * 127.1 + b.z * 311.7 + club.loft * 74.7) * 43758.5453;
+            var midY = flagY + (2 * (luck - Math.floor(luck)) - 1) * 0.65 * half;
+            attrs('sw-flag-zone', { x: x0 - 7, y: midY - half, width: 14, height: 2 * half });
+            var fx = x0 + 15, d = 'M' + fx + ',' + (midY + 8).toFixed(1) + ' v-17';
             $('sw-flag-case').setAttribute('d', d);
             $('sw-flag-pole').setAttribute('d', d);
-            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (flagY - 24).toFixed(1) + ' l17,6 l-17,6 z');
+            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (midY - 9).toFixed(1) + ' l12,4.5 l-12,4.5 z');
+            // "Low shot" stands beside the lane too: the words make room.
+            if (Math.abs(midY - (y0 + 0.25 * len * SW.markAt())) < 16) attrs('sw-low', { x: x0 + 34 });
         }
 
         // The band across the start: the target, which stays on the guide.

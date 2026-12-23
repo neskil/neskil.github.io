@@ -1495,6 +1495,7 @@
         if (o.fir) w.fir = true;                  // …or as a mountain fir
         if (o.birch) w.birch = true;              // …or as a birch, white-stemmed (Home Turf)
         if (o.oak) w.oak = true;                  // …or as a broadleaf for certain
+        if (o.crown) w.crown = o.crown;           // …its crown this many units across, read off a photo
         if (o.pine) w.pine = true;                // …or as a tall bare-trunk Scots pine (Svegs GK)
         if (o.still) w.still = true;              // a thicket's: drawn batched, no sway
         return w;
@@ -12601,7 +12602,9 @@
         var oaks = (TG.scenery && TG.scenery.oaks) || [];
         var trees = (TG.trees || []).map(function (t) {
             var kind = clubTree(id, t);
-            if (oaks.some(function (o) { return Math.hypot(o[0] - t[0], o[1] - t[1]) < 0.9; })) return tree(t[0], t[1], { oak: true, still: true, h: t[2] * 1.05, t: 0.42 });
+            var oak = oaks.filter(function (o) { return Math.hypot(o[0] - t[0], o[1] - t[1]) < 0.9; })[0];
+            // One with its crown measured is about as tall as it is wide.
+            if (oak) return tree(t[0], t[1], { oak: true, still: true, crown: oak[2], h: Math.max(t[2] * 1.05, (oak[2] || 0) * 0.95), t: 0.42 });
             return tree(t[0], t[1], kind === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                 : kind === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
                 : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });

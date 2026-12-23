@@ -1303,7 +1303,7 @@ html.page-full body {
 .club-chip { gap: 0.4rem; }
 .club-ico { flex: none; width: 1.55rem; height: 1.55rem; color: var(--club, var(--ink)); }
 .club-said { display: grid; min-width: 0; text-align: left; line-height: 1.1; }
-.club-chip b { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.club-chip b { color: var(--ink); font-weight: 700; overflow: hidden; text-overflow: ellipsis; padding-bottom: 0.18em; margin-bottom: -0.18em; }   /* room for the g in Wedge */
 .club-sub { display: flex; gap: 0.35rem; font-size: 0.72rem; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 .club-loft { color: var(--ink-dim); }
 .club-chip:active :is(b, .club-ico, .club-sub, .club-loft) { color: inherit; }
@@ -5246,13 +5246,14 @@ body.compact-ui :is(.hole-card, .school, .lm) { left: var(--tb-g); }
 }
 .sw-tick-label.over { fill: var(--over); }
 .sw-tick-label.near { opacity: 0.5; }
-/* How far to pull for the pin. The one mark on the scale that is about this
-   shot, so it is never faint (the owner: "make the flag a bit more clear"):
-   full strength, on a dark casing, with its own tick across the lane. */
+/* About how far to pull for the pin. Clear enough to find on any grass (the
+   owner: "make the flag a bit more clear") but not an answer: a soft stretch
+   of the lane, no line (then: "a bit more subtle … still some skill"). */
+.sw-flag { opacity: 0.85; }
 .sw-flag path { stroke-linecap: round; stroke-linejoin: round; }
-.sw-flag-case { fill: none; stroke: rgba(18, 20, 14, 0.75); stroke-width: 6; }
-.sw-flag-pole { fill: none; stroke: #fffaf0; stroke-width: 2.5; }
-.sw-flag-cloth { fill: #ffd257; stroke: rgba(18, 20, 14, 0.8); stroke-width: 1.5; }
+.sw-flag-case { fill: none; stroke: rgba(18, 20, 14, 0.55); stroke-width: 4.5; }
+.sw-flag-pole { fill: none; stroke: #fffaf0; stroke-width: 2; }
+.sw-flag-cloth { fill: #ffd257; stroke: rgba(18, 20, 14, 0.6); stroke-width: 1.2; }
 .sw-band rect { stroke: rgba(18, 20, 14, 0.35); stroke-width: 1; }
 .sb-miss { fill: var(--over); opacity: 0.55; }
 .sb-near { fill: var(--accent); opacity: 0.75; }
@@ -8642,6 +8643,7 @@ body.compact-ui {
     --tb-gap: 6px;
     --tb-h: 40px;
     --tb-fs: 0.84rem;
+    --tb-cell: 0.3em;
     --tb-full: var(--tb-h);
     --tb-acts: calc(var(--tb-full) + var(--tb-gap) + var(--tb-h));
     --tb-map: var(--tb-acts);
@@ -8659,8 +8661,10 @@ body.compact-ui {
     --tb-prompt-top: var(--tb-row4);
 }
 @media (max-width: 399px) { body.compact-ui { --tb-fs: 0.8rem; } }
+/* A size down, or "Sand Wedge" and "Adjust view" lose their last letters. */
+@media (min-width: 360px) and (max-width: 379px) { body.compact-ui { --tb-fs: 0.76rem; --tb-cam: 20vw; } }
 @media (max-width: 359px) {
-    body.compact-ui { --tb-cam: 18.5vw; }
+    body.compact-ui { --tb-cam: 18.5vw; --tb-cell: 0.1em; }
     /* No room for a picture and a word: the word stays. */
     body.compact-ui :is(.view-toggle, .view-seg, .aim-reset) .ico, body.compact-ui .club-ico { display: none; }
     body.compact-ui .viewctl.off-axis .view-toggle { color: var(--accent); }
@@ -8703,12 +8707,18 @@ body.compact-ui .viewport .topbar.topbar { padding: var(--tb-top) var(--tb-g); g
 body.compact-ui .stage-hud { flex: 1 1 auto; height: var(--tb-h); }
 body.compact-ui .hud-line {
     height: 100%;
-    justify-content: space-between;
-    gap: 0.35em;
-    padding: 0 0.65em;
+    gap: 0;
+    padding: 0;
     font-size: var(--tb-fs);
 }
-body.compact-ui .hud-line span + span { padding-left: 0.5em; }
+/* Four cells, each reading centred in its own, and the room left over dealt
+   out evenly between them. The distance and its arrow share the last one:
+   half its spare room each, on the outside, so the pair stays together. */
+body.compact-ui .hud-line > span,
+body.compact-ui .hud-line > span + span { flex: 1 0 auto; padding: 0 var(--tb-cell); text-align: center; }
+body.compact-ui .hud-line > .hud-player[hidden] + span { padding: 0 var(--tb-cell) !important; }
+body.compact-ui .hud-line > #shud-dist { flex-grow: 0.5; padding-right: 0; text-align: right; }
+body.compact-ui .hud-line > .hud-caret { flex-grow: 0.5; padding: 0 var(--tb-cell) 0 0.4em !important; text-align: left; transform: none; }
 body.compact-ui .topbar-actions { gap: var(--tb-gap); margin-left: auto; }
 body.compact-ui .topbar-actions > button.chip {
     display: inline-flex; align-items: center; justify-content: center; gap: 0.3em;
@@ -8731,7 +8741,10 @@ body.compact-ui .ctl-head > .pill {
     justify-content: center; padding: 0 0.4em; font-size: var(--tb-fs); overflow: hidden;
 }
 body.compact-ui .club-sub { font-size: 0.86em; }
-body.compact-ui .club-ico { width: 1.7em; height: 1.7em; }
+/* The head fills the pill's height, or on a narrow phone what the longest
+   name leaves it. The drawings leave air at both sides of
+   their square, which the margins take back. */
+body.compact-ui .club-ico { --s: min(var(--tb-h) - 10px, var(--tb-club) * 0.26); width: var(--s); height: var(--s); margin: 0 -0.15em; }
 body.compact-ui .view-toggle .ctl-caret { display: none; }
 /* The distance, not the loft: there is room for one. */
 body.compact-ui .club-loft { display: none; }
@@ -8744,6 +8757,7 @@ body.compact-ui .ctl-head > .lie-chip { right: 0; top: calc(100% + var(--tb-gap)
 body.compact-ui .ctl-head > .aim-reset { right: calc(var(--tb-seg) + var(--tb-gap)); top: calc(100% + var(--tb-gap)); width: var(--tb-adjust); min-width: max-content; }
 body.compact-ui .shot-stats { left: var(--tb-g); top: var(--tb-stats-top); width: var(--tb-stats); min-width: 0; min-height: var(--tb-h); padding: 0.3rem 0.6em; font-size: var(--tb-fs); }
 body.compact-ui .ss-head { font-size: 1em; }
+body.compact-ui .ss-head:has(+ .ss-list:empty) { justify-content: center; }
 body.compact-ui .ss-row { gap: 0.4em; }
 
 body.compact-ui :is(.hole-card, .school, .lm) { top: var(--tb-card-top); }
@@ -8753,7 +8767,7 @@ body.compact-ui .picker { padding-top: var(--tb-row2); }
 /* The camera panel open on a phone: what starts under the row starts under it. */
 @media (max-width: 640px) {
     body.compact-ui .ctl-head > .pill { padding: 0 0.2em; gap: 0.3em; }
-    body.compact-ui .club-ico { width: 1.4em; height: 1.4em; }
+    body.compact-ui .ctl-head > .club-chip { padding: 0; gap: 0.3em; }
     body.compact-ui .ctl-head > .lie-chip { padding: 0 0.3em; gap: 0.4em; }
     body.compact-ui .stage:not(.view-collapsed) :is(.hole-card, .school, .lm, .shot-stats) { top: calc(var(--tb-row3) + 94px); }
     body.compact-ui .fs-prompt { top: calc(var(--tb-row3) + 94px); }
@@ -8770,7 +8784,7 @@ body.compact-ui .picker { padding-top: var(--tb-row2); }
     /* Every pill has its own plate, and the scrim would lie over the row. */
     body.compact-ui .viewport .topbar.topbar { background: none; }
     body.compact-ui .stage-hud { flex: 0 0 auto; }
-    body.compact-ui .hud-line { gap: 0.6em; }
+    body.compact-ui { --tb-cell: 0.7em; }
     body.compact-ui .viewctl { top: var(--tb-top); left: auto; right: calc(var(--tb-g) + var(--tb-acts) + var(--tb-gap)); width: max-content; }
     body.compact-ui .ctl-head { grid-template-columns: minmax(9.6em, max-content) max-content var(--tb-seg); font-size: var(--tb-fs); }
     body.compact-ui .ctl-head > .pill { padding: 0 0.75em; }
@@ -8792,7 +8806,8 @@ body.compact-ui .picker { padding-top: var(--tb-row2); }
     body.compact-ui { --tb-cam: 4.8rem; --tb-map: 3.8rem; }
     body.compact-ui .ctl-head { grid-template-columns: minmax(0, 8.4em) max-content var(--tb-seg); }
     body.compact-ui .view-toggle .ico, body.compact-ui .hud-caret { display: none; }
-    body.compact-ui .hud-line { gap: 0.4em; }
+    body.compact-ui { --tb-cell: 0.4em; }
+    body.compact-ui .hud-line > #shud-dist { flex-grow: 1; padding-right: var(--tb-cell); text-align: center; }
 }
 /* The open panel and what hangs under it reach the aim hint on a small screen. */
 @media (max-width: 640px), (max-height: 520px) {

@@ -3908,8 +3908,8 @@ out the clickable area while still being true on the location". And last:
   colours, from a Natural Earth outline baked by
   `tools/bake-sweden-map.mjs`. It uses a transverse Mercator on 15°E,
   SWEREF 99 TM's own meridian. Each club is a pin on its true spot. Each
-  area is a tag in a column east of the pins, with a line to each of its
-  pins, and the panel grows if the column needs more height than the map.
+  area is a tag in a column east of the pins, north to south. Its line runs
+  due east from its pins before it slants to the tag, so lines never cross, and the panel grows if the column needs more height than the map.
 - **Quality** (v1.410.0, updated to icon chips): every real course carries `quality`, 1
   Raw scan (amber warning triangle), 2 Refined (lime diamond) or 3 Hand-tuned
   (gold star) (`G3.REAL_QUALITY`). It is an icon chip on the course's card and its
@@ -5463,6 +5463,11 @@ Map half is as wide as the two buttons over it, so the figures end where Camera
 does, and Stats, Reset aim and the lie each hang in a column of their own. From
 1160 px, and on a phone on its side, it is all one row. An iPad gets 54 px pills
 and 19 px words. Change a size in the variables, never on one pill.
+The hole's figures are four cells that share the spare room evenly, each reading
+centred in its own, with the arrow tight against the distance; the club's head
+fills its pill's height (the owner, 2026-12-23: "use of space and
+padding/margin"). Check a change with "Sand Wedge", 18/18, 12 strokes and two
+players, from 320 px up.
 
 The sprite was gone through at 17 px on 2026-12-22 (the owner: "some are bad").
 The rules it is drawn to: a 24 grid, one 1.8 stroke, solid dots no smaller than
