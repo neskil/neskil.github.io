@@ -832,7 +832,7 @@
                 w = P.waterAt(hole, wx, wz);
                 if (!w) continue;
                 var r = 0.035 + rnd() * 0.035, py = w.y + 0.012, turn = rnd() * 6.283;
-                lilyPad(t, wx, py, wz, r, turn, 0x47652f);
+                lilyPad(t, hole, wx, py, wz, r, turn, 0x2f4a20);
             }
         }
     }
@@ -902,7 +902,8 @@
        darker for its ribs. The camera of a ball in the pond hangs a metre above
        it, so a hexagon with a slice out read as a hole in the picture (Mariestad 2). */
     var RIBS = 11, SLIT = 0.36;
-    function lilyPad(t, x, y, z, r, turn, hex) {
+    function lilyPad(t, hole, x, y, z, r, turn, hex) {
+        for (var c = 0; c < 4; c++) if (!P.waterAt(hole, x + Math.sin(c * 1.571) * r * 1.8, z + Math.cos(c * 1.571) * r * 1.8)) return;      // not up on the bank
         var step = (6.283 - SLIT) / RIBS, dark = ((hex >> 16) * 0.9 << 16) | ((hex >> 8 & 255) * 0.92 << 8) | (hex & 255) * 0.9;
         function rim(k) {
             var a = turn + k * step, l = r * (k === 0 || k === RIBS ? 0.93 : 1 - 0.05 * hash(k + x, z));
@@ -922,8 +923,8 @@
             if (hash(gx * 3, gz) < 0.25 + 0.4 * smooth(x * 0.7, z * 0.7) || !P.inField(q, x, z)) continue;
             var w = P.waterAt(hole, x, z);
             if (!w) continue;
-            var r = 0.05 + 0.045 * hash(z, x), a = hash(x, z) * 6.28, u = w.y + 0.016 + 0.006 * hash(gz, gx), hex = [0x43602a, 0x4c6b2f, 0x587638][Math.floor(hash(gx, gz + 2) * 3)];
-            lilyPad(t, x, u, z, r, a, hex);
+            var r = 0.05 + 0.045 * hash(z, x), a = hash(x, z) * 6.28, u = w.y + 0.016 + 0.006 * hash(gz, gx), hex = [0x2c451d, 0x335022, 0x3d5a28][Math.floor(hash(gx, gz + 2) * 3)];
+            lilyPad(t, hole, x, u, z, r, a, hex);
         }
     }
 
