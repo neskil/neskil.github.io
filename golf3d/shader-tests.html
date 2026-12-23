@@ -1325,10 +1325,18 @@
                     card.position.set(0, 0, -0.2).applyQuaternion(cam.quaternion).add(cam.position);
                     R.frame(0.001, wWorld, wAim);
                 }
-                var bb = G3.bag.screenBox(cam, cam.aspect);
-                var onBag = cardShare(bb.left, bb.right, bb.top, bb.bottom), offBag = cardShare(0.8, 0.95, 0.05, 0.2);
-                assert('nothing on the course covers the shut bag', offBag > 0.9 && onBag < 0.8,
-                    'card over ' + onBag.toFixed(2) + ' of the bag, ' + offBag.toFixed(2) + ' of the corner opposite');
+                /* On the cuff, which is solid. Not the bag's whole box: that is
+                   mostly the gaps between the clubs, where the card rightly shows,
+                   and how much of it they are changes with how the clubs stand. */
+                var bRig = G3.bag.state.rig, onCuff = function (y) {
+                    var q = bRig.localToWorld(new THREE.Vector3(0, y, 0)).project(cam);
+                    return { x: (q.x + 1) / 2, y: (1 - q.y) / 2 };
+                };
+                bRig.updateMatrixWorld(true);
+                var cHi = onCuff(0.86), cLo = onCuff(0.80), cHalf = (cLo.y - cHi.y) * 0.8 / cam.aspect;
+                var onBag = cardShare(cHi.x - cHalf, cHi.x + cHalf, cHi.y, cLo.y), offBag = cardShare(0.8, 0.95, 0.05, 0.2);
+                assert('nothing on the course covers the shut bag', offBag > 0.9 && onBag < 0.1,
+                    'card over ' + onBag.toFixed(2) + ' of the bag\'s cuff, ' + offBag.toFixed(2) + ' of the corner opposite');
                 var range = gl.getParameter(gl.DEPTH_RANGE);
                 assert('…and the depth range is put back after it', range[0] === 0 && range[1] === 1, range.join());
                 R.state.scene.remove(card);
@@ -3084,6 +3092,28 @@
                 assert('the golfer and the ball each lay a shade on a real course',
                     FG.man.visible && FG.ball.visible && figLit > 300 && figLit < 20000 && FG.man.material.uniforms.uDark.value > 0.2,
                     'man ' + FG.man.visible + ' ball ' + FG.ball.visible + ' texels ' + figLit);
+                /* "Why does the ball cast a weird shadow?" A low sun makes six
+                   times any gap in height, so both are laid on the turf as it
+                   is drawn, not on the ground under it. */
+                var manAt = G3.bag.addressRoot().position, manP = FG.man.geometry.attributes.position, nearFoot = 9, offFoot = 9;
+                for (var mp = 0; mp < manP.count; mp++) {
+                    var md = Math.hypot(manP.getX(mp) - manAt.x, manP.getZ(mp) - manAt.z);
+                    if (md < nearFoot) { nearFoot = md; offFoot = manP.getY(mp) - manAt.y; }
+                }
+                assert('…on the turf they stand on, so it starts at the shoes and under the ball', Math.abs(offFoot) < 0.012, offFoot.toFixed(4));
+                /* "The trees got no shadow on sveg?" A stem is a texel of the
+                   sun's map, so each lays a strip of its own from its foot. */
+                var feet = R.state.feet, strips = feet.group.children.length, stray = 0, seen = 0;
+                feet.group.children.forEach(function (m) {
+                    var q = m.geometry.attributes.position, f = m.geometry.attributes.foot;
+                    for (var v = 0; v < q.count; v += 7) if (Math.abs(f.getY(v)) < 0.3) {
+                        var on = P.surfaceTop(sh0, q.getX(v), q.getZ(v));
+                        seen++;
+                        if (!on || Math.abs(q.getY(v) - on.y) > 0.08) stray++;
+                    }
+                });
+                assert('near trees and bushes have a shade that starts at their foot, on the grass',
+                    strips > 3 && seen > 50 && stray < seen * 0.05, strips + ' cells, ' + stray + ' of ' + seen + ' off the ground');
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
                     R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,

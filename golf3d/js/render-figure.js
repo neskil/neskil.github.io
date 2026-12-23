@@ -3,7 +3,8 @@
    map's bias, so it never showed one. Drawing the map finer would cost every
    tree again; this draws the golfer alone, from the sun, into a small texture
    of its own, and lays it on the ground as one patch that follows the turf.
-   The ball needs no texture: from anywhere, its shade is a disc. */
+   The ball needs no texture: from anywhere, its shade is a disc. Stems and
+   bushes, as thin or as low, get a strip each from the foot (footMesh). */
 (function (G3) {
     'use strict';
 
@@ -18,7 +19,7 @@
     var TALL = 0.62;          // the highest thing in it over the ground
     var FAR = 3.4;            // the longest shade laid down, for a sun on the horizon
     var DARK = 0.62;          // how much light it takes away at most, in a full sun
-    var LIFT = 0.015;         // onto the grass, which stands over the ground the ball rolls on
+    var LIFT = 0.004;         // clear of the turf it lies on; not counted in where the shade falls
     var ACROSS = 6, ALONG = 26;
 
     var VS = [
@@ -33,7 +34,7 @@
         '    #include <begin_vertex>',
         '    #include <worldpos_vertex>',
         '    #include <shadowmap_vertex>',
-        '    vec3 d = worldPosition.xyz - uMid;',
+        '    vec3 d = worldPosition.xyz - uMid; d.y -= ' + LIFT.toFixed(4) + ';',
         '    vAt = vec2(dot(d, uRight), dot(d, uUp)); vAlong = along;',
         '    vec4 mv = viewMatrix * worldPosition;',
         // Towards the eye by the depth of the grass, which moves nothing on the screen.
@@ -59,6 +60,7 @@
         '        s = (at(vAt) * 2.0 + at(vAt + vec2(r, 0.0)) + at(vAt - vec2(r, 0.0)) + at(vAt + vec2(0.0, r)) + at(vAt - vec2(0.0, r))',
         '            + at(vAt + 0.7 * r) + at(vAt - 0.7 * r) + at(vAt + vec2(0.7, -0.7) * r) + at(vAt + vec2(-0.7, 0.7) * r)) * 0.1;',
         '    }',
+        '    if (uBall <= 0.0) s *= 1.0 - smoothstep(2.9, 3.6, vAlong);',
         '    s *= uDark;',
         '    if (s < 0.004) discard;',
         // Nothing to take away where a tree already stands in the light.
@@ -88,6 +90,164 @@
         if (R.figure) return;
         R.figure = { man: patch(false), ball: patch(true), rt: null, cam: null, white: null, white2: null, in01: 0, none: null, kept: [] };
         scene.add(R.figure.man, R.figure.ball);
+        // One bare strip, never seen, so the feet's program is compiled here too.
+        R.feet = { mat: footMat(), group: new THREE.Group(), cells: null, hole: null, sun: new THREE.Vector3() };
+        R.feet.group.name = 'tree-feet';
+        R.feet.group.add(footMesh([{ x: 0, z: 0, y: 0, r: 0.01, len: 0.01, bush: 0 }], function () { return -500; }));
+        scene.add(R.feet.group);
+    }
+
+    /* ---- Where a tree stands ----------------------------------------------
+       The sun's map on a real course has texels about as wide as a pine's
+       stem, and its bias starts a shade a stride off under a low sun, so a
+       near tree stood on the grass with no shade at its foot (the owner, on
+       Sveg: "the trees got no shadow on sveg?"). Each stem and bush therefore
+       lays its own strip from its foot, away from the sun: as wide as it is,
+       softer the further it falls, and gone where the crown's shade in the
+       map takes over. The strips are built a cell at a time as the camera
+       first comes near, belong to the ground and not to the view, and fade
+       out with distance before their cell is left out. */
+    var FEET = { cell: 24, far: 46, near: 30, rows: 7, longest: 12 };
+
+    function footMat() {
+        var u = THREE.UniformsUtils.clone(THREE.UniformsLib.lights);
+        u.uDark = { value: 0 };
+        return new THREE.ShaderMaterial({
+            uniforms: u, lights: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+            vertexShader: [
+                'attribute vec4 foot; attribute float bush;',       // across, along, half width, length
+                'varying vec4 vFoot; varying float vBush; varying float vNear;',
+                '#include <common>',
+                '#include <shadowmap_pars_vertex>',
+                'void main() {',
+                '    #include <beginnormal_vertex>',
+                '    #include <defaultnormal_vertex>',
+                '    #include <begin_vertex>',
+                '    #include <worldpos_vertex>',
+                '    #include <shadowmap_vertex>',
+                '    vFoot = foot; vBush = bush;',
+                '    vec4 mv = viewMatrix * worldPosition;',
+                '    vNear = 1.0 - smoothstep(' + FEET.near.toFixed(1) + ', ' + FEET.far.toFixed(1) + ', length(mv.xyz));',
+                '    mv.xyz *= 1.0 - min(0.5, 0.09 / max(0.001, length(mv.xyz)));',
+                '    gl_Position = projectionMatrix * mv;',
+                '}'].join('\n'),
+            fragmentShader: [
+                'uniform float uDark;',
+                'varying vec4 vFoot; varying float vBush; varying float vNear;',
+                '#include <common>',
+                '#include <packing>',
+                '#include <bsdfs>',
+                '#include <lights_pars_begin>',
+                '#include <shadowmap_pars_fragment>',
+                '#include <shadowmask_pars_fragment>',
+                'void main() {',
+                '    float t = vFoot.y, w = vFoot.z, k = clamp(t / vFoot.w, 0.0, 1.0);',
+                '    w *= mix(1.0, sqrt(max(0.0, 1.0 - k * k)), vBush);',
+                // The edge of a shade that far from its caster, blurred evenly.
+                '    float e = 2.0 * (0.008 + 0.012 * max(0.0, t) + 0.25 * vBush * vFoot.z);',
+                '    float s = clamp((w - vFoot.x) / e + 0.5, 0.0, 1.0) - clamp((-w - vFoot.x) / e + 0.5, 0.0, 1.0);',
+                '    s *= smoothstep(-vFoot.z, 0.0, t) * (1.0 - smoothstep(0.6, 1.0, k)) * vNear * uDark;',
+                '    if (s < 0.004) discard;',
+                '    gl_FragColor = vec4(0.0, 0.0, 0.0, s * getShadowMask());',
+                '}'].join('\n')
+        });
+    }
+
+    function footMesh(list, ground) {
+        var S = R.sunDir || { x: 0, y: 1, z: 1 }, h = Math.hypot(S.x, S.z) || 1, ax = -S.x / h, az = -S.z / h;
+        var rows = FEET.rows, n = list.length * (rows + 1) * 2, pos = new Float32Array(n * 3), up = new Float32Array(n * 3);
+        var foot = new Float32Array(n * 4), bush = new Float32Array(n), idx = [], k = 0;
+        list.forEach(function (f) {
+            // From the lawn at its foot: a tree is planted deep, half a unit on a slope.
+            var top = R.hole && G3.physics.surfaceTop(R.hole, f.x, f.z), y = top ? (typeof top === 'number' ? top : top.y) : f.y;
+            for (var j = 0; j <= rows; j++) {
+                // Rows closer together at the foot, where it is looked at.
+                var q = j / rows, t = -f.r + (f.len + f.r) * q * (0.4 + 0.6 * q), half = f.r * (1 + 0.5 * f.bush) + 0.01 + 0.012 * Math.max(0, t);
+                for (var i = -1; i <= 1; i += 2, k++) {
+                    var px = f.x + ax * t - az * half * i, pz = f.z + az * t + ax * half * i, g = ground(px, pz, y);
+                    if (g !== null && Math.abs(g - y) < 1.5) { if (i > 0) y = g; } else g = y;
+                    pos[k * 3] = px; pos[k * 3 + 1] = g + LIFT; pos[k * 3 + 2] = pz; up[k * 3 + 1] = 1;
+                    foot[k * 4] = half * i; foot[k * 4 + 1] = t; foot[k * 4 + 2] = f.r; foot[k * 4 + 3] = f.len; bush[k] = f.bush;
+                    if (j && i > 0) idx.push(k - 3, k - 2, k - 1, k - 2, k, k - 1);
+                }
+            }
+        });
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(up, 3));
+        geo.setAttribute('foot', new THREE.BufferAttribute(foot, 4));
+        geo.setAttribute('bush', new THREE.BufferAttribute(bush, 1));
+        geo.setIndex(idx);
+        var m = new THREE.Mesh(geo, R.feet ? R.feet.mat : footMat());
+        m.name = 'tree-feet'; m.receiveShadow = true; m.renderOrder = -1;
+        m.userData.noSSAO = true;
+        return m;
+    }
+
+    // Every stem and bush of the hole by the cell it stands in.
+    function footCells() {
+        var S = R.sunDir, slope = Math.hypot(S.x, S.z) / S.y, cells = {}, size = FEET.cell;
+        function add(x, y, z, r, tall, bush) {
+            var key = Math.floor(x / size) + ',' + Math.floor(z / size), c = cells[key];
+            if (!c) c = cells[key] = { x: (Math.floor(x / size) + 0.5) * size, z: (Math.floor(z / size) + 0.5) * size, list: [], mesh: null };
+            c.list.push({ x: x, y: y, z: z, r: r, len: Math.min(FEET.longest, tall * slope), bush: bush });
+        }
+        // Half the width of the stem at its foot, and how high it is bare.
+        [[R.pineLOD, 0.03, 0.46], [R.birchLOD, 0.036, 0.42]].forEach(function (k) {
+            if (k[0]) k[0].items.forEach(function (t) {
+                if (!t.far) add(t.x, t.mT[13], t.z, Math.hypot(t.mT[0], t.mT[2]) * k[1], t.mT[5] * k[2], 0);
+            });
+        });
+        (R.bushFeet || []).forEach(function (b) { add(b.x, b.y, b.z, b.r, b.h, 1); });
+        return Object.keys(cells).map(function (k) { return cells[k]; });
+    }
+
+    function dropFeet(F) {
+        F.group.children.slice().forEach(function (m) { F.group.remove(m); m.geometry.dispose(); });
+        F.cells = null; F.hole = null;
+    }
+
+    function stepFeet(on, hole, dark) {
+        var F = R.feet;
+        if (!F) return;
+        F.group.visible = on;
+        if (!on) { if (F.cells && F.hole !== hole) dropFeet(F); return; }
+        if (F.hole !== hole || !F.cells || F.trees !== R.pineLOD || F.sun.distanceToSquared(R.sunDir) > 1e-6) {
+            dropFeet(F);
+            F.hole = hole; F.trees = R.pineLOD; F.sun.copy(R.sunDir); F.cells = footCells(); F.first = true;
+        }
+        F.mat.uniforms.uDark.value = dark;
+        // What stands right by the camera at once, the rest a cell a frame.
+        var cam = R.camera.position, left = 1, side = FEET.cell * 0.71;
+        F.cells.forEach(function (c) {
+            var d = Math.hypot(c.x - cam.x, c.z - cam.z) - side;
+            if (!c.mesh && d < FEET.far + FEET.longest && (F.first ? d < 6 : left-- > 0)) {
+                c.mesh = footMesh(c.list, turf(hole));
+                c.mesh.geometry.computeBoundingSphere();
+                F.group.add(c.mesh);
+            }
+            if (!c.mesh) return;
+            var b = c.mesh.geometry.boundingSphere;
+            c.mesh.visible = b.center.distanceTo(cam) < FEET.far + b.radius;
+        });
+        F.first = false;
+    }
+
+    /* The turf as it is drawn. Greens, fairways and mats lie a little over the
+       ground the ball rolls on (render.js, rollBall lifts the ball by the same),
+       and a low sun makes six times that of it along the ground: a shade laid
+       on the ground itself lay well away from the ball and the shoes. */
+    var _topHole = null, _top = null;
+    function turf(hole) {
+        if (hole !== _topHole) {
+            _topHole = hole;
+            var ground = DW.footGround(hole);
+            _top = function (x, z, y) {
+                var g = ground(x, z, y), t = g === null ? null : G3.physics.surfaceUnder(hole, x, z, y + 1.2 * R.look);
+                return t && t.pad.inlay ? g + (t.pad.mat ? 0.047 : DW.discLift(t.pad)) : g;
+            };
+        }
+        return _top;
     }
 
     /* The patch on the ground: a strip from `back` before the point under the
@@ -177,10 +337,11 @@
         var on = !!(hole && hole.estate && !R.bay && !R.live && !R.fold.on && R.sun && S.y > 0.02 && world && world.ball && DW.footGround(hole));
         var man = on && root, ball = on && R.ball && R.ball.visible && !world.sunk;
         if (root && !man) mute(root, false);
-        if (!on) { F.man.visible = F.ball.visible = false; return; }
-        var ground = DW.footGround(hole), slope = Math.hypot(S.x, S.z) / S.y;
+        if (!on) { F.man.visible = F.ball.visible = false; stepFeet(false, hole, 0); return; }
+        var ground = turf(hole), slope = Math.hypot(S.x, S.z) / S.y;
         // As much as the sun has of the light: under a cloud there is little to take.
         var dark = DARK * Math.min(1, (R.sun.userData.base || R.sun.intensity) / 0.9);
+        stepFeet(true, hole, dark);
         if (man) {
             var p = root.position;
             lay(F.man, p.x, p.y, p.z, HALF, 0.3, Math.min(FAR, TALL * slope) + 0.3, ground);
@@ -195,12 +356,20 @@
         F.man.visible = !!man;
         if (ball) {
             var b = R.ball.position, r = R.ball.scale.x * G3.CONFIG.BALL_R, y = ground(b.x, b.z, b.y);
-            var high = y === null ? 9 : b.y - y;
+            // Its middle over the turf: a radius when it lies there, and then
+            // the shade starts right under it.
+            var high = y === null ? 9 : Math.max(r, b.y - y);
             if (high > 2) ball = false;
             else {
-                var way = high * slope, h = Math.hypot(S.x, S.z) || 1, gx = b.x - S.x / h * way, gz = b.z - S.z / h * way, gy = ground(gx, gz, b.y);
-                if (gy === null) gy = y;
-                lay(F.ball, gx, gy, gz, r * 1.4, r * (1 + 1.4 * slope), r * (1 + 1.4 * slope), ground);
+                // Down a slope the shade falls further on and is drawn out by as much.
+                var way = high * slope, h = Math.hypot(S.x, S.z) || 1, gx, gz, gy, k = 1;
+                for (var n = 0; n < 4; n++) {
+                    gx = b.x - S.x / h * way; gz = b.z - S.z / h * way; gy = ground(gx, gz, b.y);
+                    if (gy === null) { gy = y; break; }
+                    if (n < 3) { k = Math.max(0.5, Math.min(3, (high + y - gy) / high)); way = high * k * slope; }
+                }
+                var long = r * (1 + 1.4 * slope * Math.max(1, k * 1.2));
+                lay(F.ball, gx, gy, gz, r * 1.4, long, long, ground);
                 aim(F.ball, b.x, b.y, b.z);
                 F.ball.material.uniforms.uBall.value = r;
                 F.ball.material.uniforms.uDark.value = dark;
