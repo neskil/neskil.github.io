@@ -896,19 +896,24 @@
             }
         };
         if (DW.grassStyle === GRASS.real) {
-            /* A tee is the fairway's own turf cut a little closer, with no
-               pattern in it. From v1.434.3 it was a mint chequerboard with
-               pale flecks (the owner, 2026-12-22: "dont like the grass style
-               on the tee"): the checks and the tint are gone, and the blades
-               run at TEE_CALM of the green's contrast, because the camera
-               stands closer to this grass than to any other. */
-            var calmed = GRASS.real.contrast.green;
-            GRASS.real.contrast.green = calmed * TEE_CALM;
-            var tee = shells('green', TX.shellFor('green'),
-                new THREE.Color(theme.grass[1]).multiplyScalar(0.88).getStyle(), SHELL_LAYERS, 0, 0, 0);
-            GRASS.real.contrast.green = calmed;
-            tee.forEach(function (m) { m.defines.TEE_GRASS = ''; });
-            R.surf.shells.tee = tee;
+            /* Greens and tees: one closed layer of close-cut turf each
+               (textures.js, cutSheet). A tee has no pattern in it. From
+               v1.434.3 it was a mint chequerboard with pale flecks (the owner,
+               2026-12-22: "dont like the grass style on the tee"); the checks
+               went first and the flecks, loose blade tips on the upper
+               layers, with this. */
+            var cut = TX.cutSheet(sheetMean(TX.shellFor('green')));
+            R.surf.shells.tee = shells('green', cut, new THREE.Color(theme.grass[1]).multiplyScalar(0.88).getStyle(), 1, 0, 0, 0);
+            R.surf.shells.tee[0].defines.TEE_GRASS = '';
+            R.surf.shells.green = shells('green', cut, theme.grass[1], 1, 0, 0, theme.tallhed ? 1 : theme.meadow ? 1.25 : 0);
+            [R.surf.shells.tee[0], R.surf.shells.green[0]].forEach(function (m) {
+                m.defines.CLOSE_CUT = '';
+                // The mat lies 16 mm over its bed: from up high the two shared a
+                // depth, and the pale bed came through in specks.
+                m.polygonOffset = true;
+                m.polygonOffsetFactor = -2;
+                m.polygonOffsetUnits = -8;
+            });
         }
         ['green', 'fairway', 'rough'].forEach(function (k) {
             R.surf.fins[k] = finMaterial(R.surf.shells[k], k);
@@ -1076,7 +1081,6 @@
     // uniform per kind so a change of scale reaches every layer at once.
     var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
     DW.grassStyle = GRASS.mini;
-    var TEE_CALM = 0.45;
     function setGrass(hole) {
         var g = GRASS[G3.sizes(hole).kind], k;
         DW.grassStyle = g;
@@ -1355,8 +1359,10 @@
         }
         // For flushPadBatch: which of this ground a far lawn covers.
         if (shape) shape.userData.growth = growth || true;
-        var tile = TX.SHELL_SCALE[cutKind] * (DW.grassStyle.tile ? DW.grassStyle.tile[cutKind] : 1);
-        var sway = SHELL_SWAY[cutKind];
+        // One layer is a mat: no lean, and never put away with distance (updateLOD).
+        var mat1 = set.length === 1;
+        var tile = mat1 ? TX.CUT_SCALE * (pad.teeGrass ? 1.6 : 1) : TX.SHELL_SCALE[cutKind] * (DW.grassStyle.tile ? DW.grassStyle.tile[cutKind] : 1);
+        var sway = mat1 ? 0 : SHELL_SWAY[cutKind];
         // A phase per pad, off its own corner, so the ripple crosses the hole
         // rather than every green waving in unison.
         var phase = (pad.x * 0.7 + pad.z * 1.3) % 6.283;
