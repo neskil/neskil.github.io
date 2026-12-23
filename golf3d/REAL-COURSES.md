@@ -574,7 +574,7 @@ golden and mist.
 
 **One number sets the height for every course**: `LAND_HEIGHT` in
 `js/render-horizon.js`, 1 being true to life, as the ground of the courses is
-(`G3.realRelief`).
+(`G3.reliefGrid`).
 
 - **Sources**: heights from Lantmäteriet's Markhöjdmodell (`dtm-cog`), read as
   16–32 m overviews, so about 40 tiles take under a minute. What is wood,
@@ -791,7 +791,7 @@ corner and let `trace-kit/photo_trace.py` turn them into WGS 84.
 A recipe with a `photo` also bakes the river (an OSM water relation, laid as
 level tiles, `rivers`), centres areas on their middle, and spends the tree
 budget outwards from the holes instead of on the tallest wood.
-`G3.reliefGrid` scales the ground by the relief setting, so any absolute height
+`G3.reliefGrid` brings the ground down to true height, so any absolute height
 in a club file has to be scaled with it: the river first came out buried.
 caddee.se/klubb/<name>-golfklubb (the names are on /karta; the lengths of
 every tee are in the page's `__NEXT_DATA__`) has a card and a drawing of every hole for every Swedish club, and
@@ -830,7 +830,7 @@ Tee 1 at N 6876750, E 471859 maps to (3, 0). Its green is at (54.69, 0).
 The rotation uses that pair and 5.5 m per unit for every horizontal distance.
 The spline in the baker only locates the old mowing corridors and props.
 Ground and trees go straight from SWEREF 99 TM into the rotated frame.
-Ground heights use 2.5× relief and a grid interval of 2.75 m. Trees retain
+Ground heights are baked at 2.5× (played at 1×, `G3.reliefGrid`) with a grid interval of 2.75 m. Trees retain
 their own vertical scale. The canopy texture drives the forest floor.
 
 **Rebuilding.** Run `node golf3d/tools/bake-sveg.mjs --report` from the
@@ -859,8 +859,7 @@ left from when the course was played at 2.5× height:
 Measured against the scan (local relief: height less a 22 m blur, inside
 the stakes), the ground was 0.35 m rms off and is 0.14 m now; the worst
 10 × 10 block went from 1.12 m to 0.58 m, and what remains is the levelled
-greens and tees. At 2.5× (`?relief=built`) a few fairway cells are now
-steeper than they hold. The renderer draws ground within four units of a
+greens and tees. The renderer draws ground within four units of a
 fairway, five of a green or tee, at the grid's 0.5 (2.75 m) and the rest of
 the estate at 1.0. Bot with hands, 8 rounds: 41.0 before, 40.5 after. The 155 overlapping discs trace
 about 91% of the mown mask. The correction for 2 replaces four discs with
@@ -896,11 +895,6 @@ owner's own photo from the air, which is the hollow between 1, 8's green and
 the meadow past 9. The holes in the pines have none: the club's pictures show
 short dry turf to the trees, and heath under them.
 
-- Compare [1×](https://neskil.se/golf3d/?course=sveg&relief=1&fly=0&weather=clear)
-  and [2×](https://neskil.se/golf3d/?course=sveg&relief=2&fly=0&weather=clear)
-  with the same camera. The query scales the graded ground before the course
-  builds its cups, ditch and trees. Local putting contours remain unchanged.
-  The setting lasts for this page only. Ordinary Sveg links retain 2.5×.
 - The stock Bogey drive on 1 at 0.06 radians right carries about 159 m
   and finishes around 193 m on the regular ground. Compare a recorded
   finish with total distance. Keep the horizontal scale fixed.
@@ -929,10 +923,12 @@ loads; **Bogey**, **Scratch** and **Tour pro** are fixed; **My own** is a
 handicap on a slider. The device remembers the choice. `G3.realHcp` is the
 handicap in play and `G3.realBagAt(h)` its bag (`realClubs`, courses.js).
 
-Bogey stands at handicap 20, scratch at 0 and tour at +5, and a handicap
-between them gets the blend. From 20 up to 54 the clubs stay at bogey lengths:
-a new player starts at 54, and shorter clubs than these would put the par
-fours out of reach. The range, fictional courses and mini golf keep their own
+The bogey bag stands at handicap 54, scratch at 0 and tour at +5, and a
+handicap between them gets the blend. A real bogey golfer is about 20, and
+until v1.500 the bag stood there and nothing grew from 54 to 20; the owner
+wanted every step to count ("gradually improve from 54 to 0"). Nobody is
+shorter than bogey, which would put the par fours out of a new player's
+reach. The range, fictional courses and mini golf keep their own
 gear, because their holes are drawn round it. The bogey and scratch driver
 and three-wood totals use the men's tee shot and two-shot benchmarks from the
 [USGA Handicap Manual](https://www.usga.org/etc/designs/usga/content/rule-book/handicap-manual-2016/rule-14370.html)
@@ -946,7 +942,7 @@ same rules for every length.
 | Full shot on level fairway, m | Driver carry | Driver total | 3W | 5i | 7i | 9i | PW | SW | LW | PT (green) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Bogey | 160 | 183 | 155 | 135 | 118 | 101 | 82 | 64 | 45 | 22 |
-| Handicap 10 | 183 | 206 | 178 | 153 | 134 | 111 | 93 | 73 | 51 | 22 |
+| Handicap 27 | 183 | 206 | 178 | 153 | 134 | 111 | 93 | 73 | 51 | 22 |
 | Scratch | 206 | 229 | 201 | 170 | 149 | 120 | 103 | 81 | 57 | 22 |
 | Tour pro | 251 | 275 | 241 | 187 | 165 | 141 | 129 | 104 | 77 | 22 |
 
@@ -968,7 +964,7 @@ Scratch carries 206 / 182 / 160 / 140 / 113 / 98 / 77 / 54 m, apexes of
 quicker (`AIR.REAL_LIFT`), so faster does not balloon. The tour bag carries
 251 / 222 / 177 / 157 / 135 / 124 / 100 / 74 m, apexes of 28–39 m (lob 22 m):
 a few metres over the real ones, as the launch angles are shared. To re-fit: change the
-targets, refit the rows at 10 and +2.5 as well (halves of their neighbours,
+targets, refit the rows at 27 and +2.5 as well (halves of their neighbours,
 there to keep a blend within a metre of its card), fit `cl`/`cd`/power and bite per club on a flat real fairway, and
 the card test in tests.html checks the carries and totals still hold.
 

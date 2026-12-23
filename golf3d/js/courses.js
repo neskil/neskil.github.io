@@ -11552,12 +11552,14 @@
        carries TrackMan's PGA Tour averages to the pitch (REAL-COURSES.md →
        "Equipment on real courses"), the rest game gapping. Each club's rows
        stand at the handicaps in REAL_AT, and a handicap between two of them
-       gets the blend. The rows at 10 and +2.5 are only the halves of their
+       gets the blend. The bogey bag stands at 54, where everybody starts, so every
+       step down adds a little (the owner, 2026-12-23: "i want to to gradually
+       improve from 54 to 0"). The rows at 27 and +2.5 are only the halves of their
        neighbours, fitted so that a blend flies within a metre of its card.
        [launch power, measured carry, measured total, landing check]. The
        check is the bite a full shot lands with (launch's `bite`): a wedge
        stops in a few metres, a driver runs (CONFIG.AIR.REAL). */
-    var REAL_AT = [20, 10, 0, -2.5, -5];
+    var REAL_AT = [54, 27, 0, -2.5, -5];
     var realClubs = {
         driver: [[19.68, 160.07, 183.11, 0.103], [22.26, 183, 206, 0.141], [25.05, 206.00, 229.01, 0.185], [27.97, 228.5, 252, 0.209], [31.14, 251, 275, 0.225]],
         wood3:  [[20.49, 140.08, 155.00, 0.268], [23.85, 161, 178, 0.215], [27.61, 182.00, 201.01, 0.180], [31.62, 202, 221, 0.203], [36.14, 222, 241, 0.234]],
@@ -11595,20 +11597,17 @@
        heights exaggerated (`exag`: Sveg 2.5, Tyresö and Falsterbo 2, the rest
        1.5), which read right when the ball and camera were drawn big. With
        everything life size the hills looked huge (the owner, v1.417.0: "the
-       world looks huge … Perhaps try 1x?"), so real courses are now played at
-       true height, G3.realRelief = 1, and 'built' keeps each bake's own
-       exaggeration as the way back (game.js → the real-course panel's link,
-       `?relief=built`, remembered). Only the graded field is scaled, before
-       the inlays, channels, cups and tree bases are made from it, so greens,
-       water and trees seat themselves on the new ground. */
-    G3.realRelief = 1;
+       world looks huge … Perhaps try 1x?"), so real courses are played at true
+       height. The switch back to the bake's hills went on 2026-12-23 (the
+       owner: "we should remove this option"). Only the graded field is scaled,
+       before the inlays, channels, cups and tree bases are made from it, so
+       greens, water and trees seat themselves on the true ground. */
     var reliefMemo = [];
     G3.reliefGrid = function (grid) {
-        var want = G3.realRelief === 'built' ? null : +G3.realRelief;
-        if (!grid || !want || !grid.exag || want === grid.exag) return grid;
-        for (var i = 0; i < reliefMemo.length; i++) if (reliefMemo[i][0] === grid && reliefMemo[i][1] === want) return reliefMemo[i][2];
-        var out = Object.assign({}, grid, { exag: want, h: grid.h.map(function (y) { return y * want / grid.exag; }) });
-        reliefMemo.push([grid, want, out]);
+        if (!grid || !grid.exag || grid.exag === 1) return grid;
+        for (var i = 0; i < reliefMemo.length; i++) if (reliefMemo[i][0] === grid) return reliefMemo[i][1];
+        var out = Object.assign({}, grid, { exag: 1, h: grid.h.map(function (y) { return y / grid.exag; }) });
+        reliefMemo.push([grid, out]);
         return out;
     };
 

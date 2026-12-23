@@ -3846,8 +3846,7 @@ and its command-line tool.
 The clubs grow as the golf handicap falls. During a real hole, **Settings &
 help** can fix them at **Bogey**, **Scratch**, **Tour pro** or a handicap of
 your own instead. The [club distances](REAL-COURSES.md#equipment-on-real-courses)
-are measured on level ground. The Sveg comparison links in that guide
-let you play the same hole with the terrain at 1× or 2×.
+are measured on level ground.
 
 **Svegs GK** is a par-36 nine at Byvallen, Härjedalen. The yellow
 tee distances below are from the club guide. The game measures directly to
