@@ -30,11 +30,8 @@ burn". The work, in this order:
    the same hole on every course that has one: a carry at one distance and
    nothing else to decide. Each wants a line that bends through where the
    shots come down, so it asks a question off the tee *and* on the approach,
-   as Burnside's does. Still straight (v1.359.0): The Cannon,
-   The Perch, High Pasture (two),
-   Knife Edge, Kindling, The Avenue, Switchback Ridge, Zeno's Bridge (two,
-   mini), and the two `h.river` holes (The Ravine, Manor Home) — check each
-   one's line before assuming.
+   as Burnside's does. The long game's bend since v1.514.0. Still
+   straight, both mini: The Cannon and Zeno's Bridge (two).
 3. **Holes whose neighbours share their challenge.** Look at a course's
    contact sheet (`turntable.mjs <course> --views plan`) and name each hole's
    challenge in one sentence; two the same means one changes.
@@ -51,15 +48,8 @@ burn". The work, in this order:
    time), The Slide (table green behind the pond), The Punchbowl (a spur
    off the rim), Kindling (knoll), Twin Lakes (hogback), Twin Passes (swale
    short of the green — card unchanged: its approaches are never short).
-   Next, in this order (open polish-queue rows first, then the courses with
-   the flattest contact sheets):
-
-   | Hole | Note | Move to try |
-   | --- | --- | --- |
-   | Two Brooks (`blossom:0`) | — | a crest or a knoll where the drive finishes |
-   | Caldera Crossing (`hakone:1`) | — | amphitheatre green |
-   | Switchback, The Hollow (`emberwood:2,3`) | — | whatever the landings say; not a dell (Mill Pond has it) |
-   | Coral Keys (`keys`, all six) | no bunkers at all | dunes and side ridges; it is the flattest long course |
+   The list that was here shipped with the sculpted greens (§0). Pick the next
+   from new ratings.
 
 5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of
    something looks off and add that to the todo"). Write each one here the
@@ -445,15 +435,19 @@ The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, whe
 - **Room around the green**: widen surrounding mounds/trees/bunkers intentionally per hole rather than shrinking a green to fit a tight ring; measure with `green-check.mjs`, `par-check.mjs`, `human-check.mjs`, and a close-up screenshot with green slope lines on.
 - **Name clash**: `courses.js` is one scope, and it already has a `tier()` (a mini-golf pad) and a `bank()` (an angled wall) — that is why the plateau is `terrace` and the arc `backstop`. A helper that shadows another breaks every hole that called the old one (NaN heights, gates that never open); grep `function <name>` before adding one.
 
-### Rollout checklist (hand-craft course by course)
+### Rolled out to all ten made-up long courses (v1.507.0–v1.515.0)
 
-- [x] **Ashdown Park (`parkland`)** — all six (table above).
-- [ ] **Coral Keys (`keys`)** — H1–H6 (respect lagoon island rims).
-- [ ] **Alpenglow Pass (`alpine`)** — H1–H6 (combine cleanly with existing mountain tilts).
-- [ ] **Emberwood Vale (`emberwood`)** — H1–H6.
-- [ ] **Blossom Brook (`blossom`)** — H1–H6.
-- [ ] **Lyngvik Links (`lyngvik`)** — H1–H6 on the shared estate (`lyngGround`).
-- [ ] **Hakone Peaks (`hakone`)** — H1–H6.
+What each green is stands under its course in README ("Sculpted greens").
+`courses.js → tourGreen` lays disc, outline and contours in one call; its
+`host` lets a green on a mesa share its contours with the mesa.
+
+- **Open: a second contour.** Most greens outside Ashdown have one shape, and
+  rule 2 above asks for two. Add one where a green plays flat away from its pin.
+- **A bank that feeds the ball in makes a hole easier**; a plateau, a false
+  front, or a pin tucked behind sand or a hump makes it harder.
+- **Lay the green before the bunkers** (they take its contours), end every
+  contour inside a mesa's rim, and keep trees out of the grown green's box.
+  `green-check.mjs` sees none of these. `tests.html?part=4/8` does.
 
 ---
 

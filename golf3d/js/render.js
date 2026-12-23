@@ -3579,7 +3579,7 @@
         var slim = drawnLong(hole);
         if (n < 2) return;
         var wet = R.weather ? (R.weather.wet || 0) : 0;
-        var mud = new THREE.Color(spec.mud || 0x6a5a40).multiplyScalar(0.85 * (1 - wet * 0.25));
+        var mud = new THREE.Color(spec.mud || 0x6a5a40).multiplyScalar((scanned ? 0.5 : 0.85) * (1 - wet * 0.25));
         var grit = new THREE.Color(spec.stone || 0x8a857c).lerp(mud, 0.35);
         var pos = [], col = [], idx = [], reeds = [], k, side, j;
         function top(x, z) {
@@ -3596,12 +3596,19 @@
             return null;
         }
         for (side = -1; side <= 1; side += 2) {
-            var run = [];
+            var run = [], lip = [];
+            /* On a scanned course the bank wobbles and the creek comes in short
+               pieces: the wash follows the bank's even run and fades at both
+               ends, or it was a row of pale wedges. */
+            for (k = 0; scanned && k < n; k++) {
+                var a0 = line[Math.max(0, k - 1)], a1 = line[Math.min(n - 1, k + 1)], al0 = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1;
+                lip.push(shoreAt(line[k][0], line[k][1], -(a1[1] - a0[1]) / al0 * side, (a1[0] - a0[0]) / al0 * side));
+            }
             for (k = 0; k < n; k++) {
                 var p0 = line[Math.max(0, k - 1)], p1 = line[Math.min(n - 1, k + 1)];
                 var tx = p1[0] - p0[0], tz = p1[1] - p0[1], tl = Math.hypot(tx, tz) || 1;
                 var nx = -tz / tl * side, nz = tx / tl * side, px = line[k][0], pz = line[k][1];
-                var d0 = shoreAt(px, pz, nx, nz);
+                var d0 = scanned ? lip[k] : shoreAt(px, pz, nx, nz);
                 if (d0 === null) { run.push(null); continue; }
                 var reach = Math.max(0, Math.min(1, (DW.surNoise(px * 0.11 + side * 13, pz * 0.11 - side * 7) - 0.25) * 1.6));
                 var gravel = DW.surNoise(px * 0.07 - 21, pz * 0.07 + side * 5) > 0.58 && reach > 0.3;
@@ -3610,7 +3617,12 @@
                 var bw = scanned ? 0.22 : slim ? 0.55 : 1;
                 var outs = [d0 - 0.25 * bw, d0 + (0.1 + reach * 0.5) * bw, d0 + (0.25 + reach * 1.2) * bw];
                 var al = [0.25 + 0.6 * reach, 0.1 + 0.6 * reach, 0];
-                var c = gravel ? grit : mud, base = pos.length / 3;
+                if (scanned) {
+                    var by = [lip[k - 1], lip[k + 1]].filter(function (v) { return v !== null && v !== undefined; });
+                    var even = by.reduce(function (s, v) { return s + v; }, d0) / (by.length + 1), ends = Math.min(1, Math.min(k, n - 1 - k) / 2);
+                    for (j = 0; j < 3; j++) { outs[j] += even - d0; al[j] *= 0.5 * ends * (by.length > 1 ? 1 : 0); }
+                }
+                var c = gravel && !scanned ? grit : mud, base = pos.length / 3;
                 for (j = 0; j < 3; j++) {
                     var qx = px + nx * outs[j], qz = pz + nz * outs[j], su = top(qx, qz);
                     var y = su ? Math.max(su.y, w.y) + (su.y > w.y ? DW.turfTop(su.pad) * 0.5 : 0) + 0.02 : w.y + 0.02;
@@ -3621,7 +3633,7 @@
                 // Reeds where the bank is reedy: a clump at the waterline.
                 var reedy = DW.surNoise(px * 0.13 + side * 3, pz * 0.13 - side * 11);
                 var h1 = DW.treeHash(px * 1.7 + side, pz * 2.3);
-                if (reedy > 0.5 && h1 < 0.8 && !(hole.scenery && hole.scenery.sedge)) {
+                if (reedy > 0.5 && h1 < 0.8 && !(hole.scenery && hole.scenery.belts)) {
                     var nb = (5 + Math.floor(h1 * 7)) * (slim ? 2 : 1), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
                     for (var q = 0; q < nb; q++) {
                         var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * DW.treeHash(q + rcx, rcz - q);

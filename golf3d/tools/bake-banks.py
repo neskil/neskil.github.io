@@ -142,15 +142,17 @@ def bake(club):
         maps = [falls.sheet(tn, te, box, work) for tn in range(int(box[1] // 1e4), int(box[3] // 1e4) + 1)
                 for te in range(int(box[0] // 1e4), int(box[2] // 1e4) + 1)]
 
+    # One picture of all the sheets: read one by one, a green across a seam has a metre missing.
+    e0, n1, res = min(j['E0'] for _, j in maps), max(j['N1'] for _, j in maps), maps[0][1]['res']
+    put = [(m, round((n1 - j['N1']) / res), round((j['E0'] - e0) / res)) for m, j in maps]
+    land = np.full((max(r + m.shape[0] for m, r, c in put), max(c + m.shape[1] for m, r, c in put)), np.nan)
+    for m, r, c in put:
+        land[r:r + m.shape[0], c:c + m.shape[1]] = m
+
     def scan(x, z):
-        y = np.full(np.shape(x), np.nan)
-        for m, j in maps:
-            col = (f['e'] - x * M - j['E0']) / j['res'] - 0.5
-            row = (j['N1'] - f['n'] - z * M) / j['res'] - 0.5
-            on = (col >= 0) & (row >= 0) & (col < m.shape[1] - 1) & (row < m.shape[0] - 1)
-            v = bilinear(m, col, row, 0, 0, 1)
-            y = np.where(on & np.isnan(y), v, y)
-        return y * ex / M
+        col, row = (f['e'] - x * M - e0) / res - 0.5, (n1 - f['n'] - z * M) / res - 0.5
+        on = (col >= 0) & (row >= 0) & (col < land.shape[1] - 1) & (row < land.shape[0] - 1)
+        return np.where(on, bilinear(land, col, row, 0, 0, 1), np.nan) * ex / M
 
     # The bake's zero: the fairways lie where the scan has them.
     fw = np.array([d[:2] for d in raw['fairways']], float)
