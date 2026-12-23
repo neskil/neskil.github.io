@@ -273,6 +273,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'keys:0': ['1.510.0', '2026-12-23T19:03Z', 'A bigger green shaped like a turtle shell.'],
+        'keys:1': ['1.510.0', '2026-12-23T19:03Z', 'A dip across the middle of a longer green, and a dune across the low road.'],
+        'keys:2': ['1.510.0', '2026-12-23T19:03Z', 'A bigger green with a hump in the middle and the pin behind it.'],
+        'keys:3': ['1.510.0', '2026-12-23T19:03Z', 'A bank round the back of a bigger green, and a dune where the drive finishes.'],
+        'keys:4': ['1.510.0', '2026-12-23T19:03Z', 'A raised green with a false front, and a dune across the landing.'],
+        'keys:5': ['1.510.0', '2026-12-23T19:03Z', 'Two knobs on the clifftop green with the pin between them, and a dune down the middle of the arm.'],
         'redstone:0': ['1.509.0', '2026-12-23T18:54Z', 'A dry wash runs across the green on the slant, with the pin behind it.'],
         'redstone:1': ['1.509.0', '2026-12-23T18:54Z', 'The green on the point is shaped like a turtle shell: a miss runs towards the drop.'],
         'redstone:2': ['1.509.0', '2026-12-23T18:54Z', 'Two knobs on the green, with the pin in the gap between them.'],
