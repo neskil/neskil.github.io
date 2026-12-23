@@ -553,7 +553,8 @@ async function want2(id) {
     const def = defFor(id);
     const job = loading = E._load(def, seedOf(id));
     let W = null;
-    try { W = await job; } catch (e) { failed[id] = true; console.warn('backdrop: ' + id + ' did not build', e); }
+    try { W = await job; } catch (e) { if (E === engine) failed[id] = true; console.warn('backdrop: ' + id + ' did not build', e); }
+    if (E !== engine) return false;     // built for a context that is gone (reboot)
     if (loading === job) loading = null;
     if (!W) return false;
     learn(id);
@@ -564,6 +565,20 @@ async function want2(id) {
     cur = W;
     cur.anchor = null;
     return true;
+}
+
+/* The browser took the graphics context and gave it back (render.js
+   `afterLoss`). The engine calls itself lost for good then — Portals' own
+   page reloads — and a build it was in the middle of never finishes. So it
+   is let go of whole, and the next `want` makes a new one. */
+function reboot() {
+    const old = engine;
+    if (!old) return;
+    engine = cur = spare = loading = aside = null;
+    early = false;
+    glColor = glDepth = lastDepthTex = null;
+    old._tick = old._resize = () => {};
+    try { old.renderer.dispose(); } catch (e) { /* its things went with the context */ }
 }
 
 /* Build the next hole's world while this one is still on screen — from the
@@ -583,7 +598,8 @@ async function prepare(id) {
     const was = wanted;
     const job = loading = E._load(def, seedOf(id));
     let W = null;
-    try { W = await job; } catch (e) { failed[id] = true; console.warn('backdrop: ' + id + ' did not build', e); }
+    try { W = await job; } catch (e) { if (E === engine) failed[id] = true; console.warn('backdrop: ' + id + ' did not build', e); }
+    if (E !== engine) return false;
     if (loading === job) loading = null;
     early = false; aside = null;
     if (!W) return false;
@@ -1112,7 +1128,7 @@ function ceilAt(place) {
 }
 
 G3.backdrop = {
-    canvas, want, prepare, frame, info, floorAt, ceilAt,
+    canvas, want, prepare, reboot, frame, info, floorAt, ceilAt,
     get shared() { return shared; },
     get glColor() { return glColor; },
     get glDepth() { return glDepth; },

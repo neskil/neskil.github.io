@@ -1,0 +1,266 @@
+/* The real land round a real course: the ridge it lies under, the plain in
+   front of it, the bay past that. Off the height model
+   (tools/bake-horizon.py → raw.horizon), and in place of the made-up range
+   and ridges for a club that has it. REAL-COURSES.md → "The view past the
+   course" says how to give a club one. */
+(function (G3) {
+    'use strict';
+
+    var P = G3.physics;
+    var SH = G3.shaders;
+    var DW = G3.draw;
+    var R = DW.R;
+
+    DW.landRound = landRound;
+    DW.addLand = addLand;
+    DW.landFog = landFog;
+    /* The theme's floor, as it is worn here and by the strip of the course's own
+       ground past the stakes (render-ground.js): the plain floor is a pale
+       mint, and drew a line round the property. */
+    DW.LAND_TINT = new THREE.Color(0.58, 0.60, 0.40);
+
+    var WATER = 0, WOOD = 1, FIELD = 2, GRASS = 3, TOWN = 4, HEATH = 5;
+    // One number for every course: how tall the land is drawn, 1 being true.
+    var LAND_HEIGHT = 1;
+    var SECT = 720;         // half a degree, the bake's own spacing
+    var WEDGES = 16;        // drawn in slices, so the ones behind the camera are not
+    var TRUE_OUT = 50;      // this far past the property it lies where it really does
+    var TRUE_MAX = 225;     // …or this far from the hole, at most
+    var RIM = 292;          // and everything further is drawn in by here
+    var FAR_M = 25000;
+    var FAR_RINGS = 26;
+    var NEAR_AT = [-2, 1, 4, 8, 13, 19, 26, 34, 42, 50];
+    var EASE = 45;          // the property's edge is levelled: the land's own height comes back over this
+    var UNDER = 7;          // how far the old flat floor is sunk out there
+    var CANOPY_M = 14;
+
+    function bytes(b64) {
+        var s = atob(b64), a = new Uint8Array(s.length);
+        for (var i = 0; i < a.length; i++) a[i] = s.charCodeAt(i);
+        return a;
+    }
+
+    function smooth(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
+
+    /* The land as one hole sees it. A camera with 400 units of depth cannot
+       hold 25 km, and does not have to: what is far off only has to be in the
+       right direction and at the right angle above the eye. So each bearing
+       from the hole's middle is true to the metre for TRUE_OUT units past the
+       property, and from there the distance is squeezed into what is left
+       before RIM, with every height scaled to keep its angle. */
+    function landRound(hole) {
+        var Z = hole.horizon;
+        if (!Z) return null;
+        if (hole._land) return hole._land;
+        if (!Z.H) { Z.H = bytes(Z.h); Z.K = bytes(Z.k); }
+        // x0…x1 and z0…z1 are the property. `turn` is how the game lies on the map.
+        var x0 = Z.x0, z0 = Z.z0, x1 = x0 + Z.w, z1 = z0 + Z.d, sn = Z.turn[0], cs = Z.turn[1];
+        var up = hole.landExag * LAND_HEIGHT / Z.m, step = Math.log(Z.r1 / Z.r0) / (Z.rings - 1);
+        var vx = (hole.tee.x + hole.cup.x) / 2, vz = (hole.tee.z + hole.cup.z) / 2;
+        vx = Math.max(x0 + 4, Math.min(x1 - 4, vx)); vz = Math.max(z0 + 4, Math.min(z1 - 4, vz));
+        var under = P.surfaceUnder(hole, vx, vz, Infinity);
+        var lake = hole.scenery && hole.scenery.lake;
+        var eye = (under ? under.y : 0) + 0.5, far = FAR_M / Z.m;
+
+        // Height (m over the property's edge), and how much of it is each kind
+        // of country, at a real place given in the game's units.
+        var out = { h: 0, wood: 0, kind: 0 };
+        function real(x, z) {
+            var dx = (x - (x0 + x1) / 2) * Z.m, dz = (z - (z0 + z1) / 2) * Z.m;
+            var e = cs * dz - sn * dx, n = cs * dx + sn * dz, d = Math.max(Z.r0, Math.hypot(e, n));
+            var a = Math.atan2(e, n) / (Math.PI * 2) * Z.ang, i = Math.min(Z.rings - 1.001, Math.log(d / Z.r0) / step);
+            a = (a + Z.ang) % Z.ang;
+            var a0 = Math.floor(a), i0 = Math.floor(i), fa = a - a0, fi = i - i0, a1 = (a0 + 1) % Z.ang;
+            var p = i0 * Z.ang + a0 % Z.ang, q = i0 * Z.ang + a1, r = p + Z.ang, s = q + Z.ang, T = Z.H, K = Z.K;
+            out.h = ((T[p] * (1 - fa) + T[q] * fa) * (1 - fi) + (T[r] * (1 - fa) + T[s] * fa) * fi) * Z.q - Z.base;
+            out.wood = ((K[p] === WOOD) * (1 - fa) + (K[q] === WOOD) * fa) * (1 - fi) + ((K[r] === WOOD) * (1 - fa) + (K[s] === WOOD) * fa) * fi;
+            out.kind = K[(fi < 0.5 ? 0 : Z.ang) + (fa < 0.5 ? p : q)];
+            return out;
+        }
+        // A level sheet of water at a real distance, as drawn at r.
+        function sheetY(level, dist, r) {
+            return eye + (level - dist * dist * Z.m * Z.m / 14.6e6 * up - eye) * r / dist;
+        }
+        // Where the property ends on a bearing.
+        function exit(ux, uz) {
+            var tx = ux > 1e-6 ? (x1 - vx) / ux : ux < -1e-6 ? (x0 - vx) / ux : Infinity;
+            var tz = uz > 1e-6 ? (z1 - vz) / uz : uz < -1e-6 ? (z0 - vz) / uz : Infinity;
+            return Math.min(tx, tz);
+        }
+        function trueTo(ex) { return Math.min(ex + TRUE_OUT, TRUE_MAX); }
+        // What is drawn `r` from the middle, `past` the property: how far off
+        // it really is, and its height as drawn.
+        function put(ux, uz, r, ex, floor) {
+            var rT = trueTo(ex), dist = r <= rT ? r : rT * Math.pow(far / rT, (r - rT) / (RIM - rT));
+            var s = real(vx + ux * dist, vz + uz * dist), x = vx + ux * r, z = vz + uz * r;
+            var gap = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, z0 - z, z - z1));
+            // The far side of the bay is partly under the bulge of the sea.
+            var h = s.h - dist * dist * Z.m * Z.m / 14.6e6;
+            var y = eye + (h * up - eye) * r / dist;
+            y = floor + (y - floor) * smooth(gap / EASE);
+            /* A lake that runs off the ground (Omberg's) has a sheet of its
+               own out to the horizon (lakeSheet): the water here goes under
+               it, and what stands above it is the far shore. */
+            if (lake && s.kind === WATER && (lake.south ? z < lake.z1 : x > lake.x - 8)) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
+            return { y: y, dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
+        }
+        hole._land = {
+            x: vx, z: vz, x0: x0, z0: z0, x1: x1, z1: z1, exit: exit, trueTo: trueTo, put: put, up: up, sheetY: sheetY,
+            // For the trees: the ground, and how wooded it is, at a place as drawn.
+            at: function (x, z, floor) {
+                var dx = x - vx, dz = z - vz, r = Math.hypot(dx, dz) || 1e-6, ux = dx / r, uz = dz / r;
+                return put(ux, uz, r, exit(ux, uz), floor);
+            }
+        };
+        return hole._land;
+    }
+
+    /* A lake out to the horizon, for scenery.js: level where the land lies true
+       and drawn in with it past that. A flat sheet instead is cut off by the
+       camera's far plane, which leaves a strip of sky under the horizon. */
+    function lakeSheet(hole, lake) {
+        var L = landRound(hole);
+        if (!L) return null;
+        var pos = [], idx = [], ROWS = 26, N = 240, i, j, a, r, q, ux, uz, from, to, cut, v, t;
+        var out = lake.south ? L.z - lake.z1 : lake.x0 - L.x;
+        for (j = 0; j <= N; j++) {
+            a = j / N * Math.PI * 2; ux = Math.cos(a); uz = Math.sin(a);
+            // `out`: how far it is to the lake's side; `t`: how much of the bearing goes there.
+            t = lake.south ? -uz : ux;
+            cut = out / (t || 1e-9);
+            from = 0; to = RIM;
+            if (t > 1e-6) from = Math.min(RIM, Math.max(0, cut));
+            else if (out > 0) from = RIM;
+            else if (t < -1e-6) to = Math.min(RIM, cut);
+            for (i = 0; i <= ROWS; i++) {
+                r = from + (to - from) * i / ROWS;
+                q = L.put(ux, uz, Math.max(r, 1e-3), L.exit(ux, uz), 0);
+                pos.push(L.x + ux * r, L.sheetY(lake.y, q.dist, Math.max(r, 1e-3)), L.z + uz * r);
+                if (i < ROWS && j < N) {
+                    v = j * (ROWS + 1) + i;
+                    idx.push(v, v + ROWS + 1, v + 1, v + 1, v + ROWS + 1, v + ROWS + 2);
+                }
+            }
+        }
+        var g = new THREE.BufferGeometry(), up = new Float32Array(pos.length), uv = new Float32Array(pos.length / 3 * 2);
+        for (i = 0; i < up.length; i += 3) { up[i + 1] = 1; uv[i / 3 * 2] = pos[i]; uv[i / 3 * 2 + 1] = pos[i + 2]; }
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(up, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        return g;
+    }
+
+    /* How far you can see, in units: 35 km on a clear day, under two in a
+       mist. The scene's own fog is written for made-up country and is solid at
+       280 units, which is the foot of the ridge. */
+    function sight(weather) { return 1500 * Math.pow(weather.fog, 2.6); }
+    function landFog(hole, weather) {
+        if (!hole.horizon || weather.fog < 0.8) return;     // a mist stays as thick as it was
+        var v = sight(weather);
+        R.fogNear = Math.max(R.fogNear, v * 0.05);
+        R.fogFar = Math.max(R.fogFar, v * 1.5);
+    }
+
+    DW.lakeSheet = lakeSheet;
+    function material() {
+        var mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+        mat.onBeforeCompile = landShader;
+        return mat;
+    }
+    function landShader(shader) {
+        shader.vertexShader = 'attribute vec3 land;\nvarying vec3 vLand;\n' + SH.SUR_VS_HEAD +
+            shader.vertexShader.replace('#include <begin_vertex>', SH.SUR_VS_BODY + '\n\tvLand = land;');
+        shader.fragmentShader = 'varying vec3 vLand;\n' + SH.SUR_FS_HEAD + shader.fragmentShader
+            .replace('#include <map_fragment>', SH.LAND_FS_BODY)
+            .replace('#include <fog_fragment>', SH.LAND_FS_FOG);
+    }
+
+    function addLand(group, hole, theme, weather, surround) {
+        var L = landRound(hole);
+        if (!L) return false;
+        var floor = -0.15, i, j, a, r, q, v, n = NEAR_AT.length, rows = n + FAR_RINGS;
+
+        // The flat floor goes down out of the way outside the property.
+        var sp = surround.geometry.attributes.position, sx, sz;
+        for (i = 0; i < sp.count; i++) {
+            sx = surround.position.x + sp.getX(i); sz = surround.position.z + sp.getZ(i);
+            if (sx < L.x0 || sz < L.z0 || sx > L.x1 || sz > L.z1) sp.setY(i, Math.min(sp.getY(i), -UNDER - 12));
+        }
+        R.groundAt = function (x, z) { return L.at(x, z, floor).y; };
+
+        // Darker than they look here: the palette is read as linear light
+        // (README → "Light"), and the floor's own texture halves its green.
+        var C = {}, c = new THREE.Color();
+        C[WATER] = new THREE.Color('#3a5a70'); C[WOOD] = new THREE.Color('#263a18');
+        C[FIELD] = new THREE.Color('#8a7a3c'); C[GRASS] = new THREE.Color(theme.floor).multiply(DW.LAND_TINT);
+        C[TOWN] = new THREE.Color('#5c5444'); C[HEATH] = new THREE.Color('#5a5a34');
+        var green = C[GRASS].clone().multiplyScalar(1.2);
+        var S1 = SECT + 1, N = rows * S1;
+        var pos = new Float32Array(N * 3), tru = new Float32Array(N * 3), col = new Float32Array(N * 3), land = new Float32Array(N * 3);
+        var v0 = sight(weather);
+        for (j = 0; j <= SECT; j++) {
+            a = (j % SECT) / SECT * Math.PI * 2;
+            var ux = Math.cos(a), uz = Math.sin(a), ex = L.exit(ux, uz), rT = L.trueTo(ex);
+            for (i = 0; i < rows; i++) {
+                r = i < n ? ex + NEAR_AT[i] * (rT - ex) / TRUE_OUT : rT + (RIM - rT) * (i - n + 1) / FAR_RINGS;
+                q = L.put(ux, uz, r, ex, floor);
+                v = (i * S1 + j) * 3;
+                /* A wood's first rows are trees (addWoods) and the rest of it is
+                   its height, each crown a little different or it is a wall
+                   with a level top. */
+                var tall = q.wood * smooth((q.gap - 9) / 12) * CANOPY_M * L.up * q.k *
+                    (0.7 + 0.6 * DW.surNoise(j * 0.83 + i * 7.1, i * 3.7 + j * 0.31));
+                pos[v] = ux * r; pos[v + 1] = q.y + tall; pos[v + 2] = uz * r;
+                tru[v] = ux * q.dist; tru[v + 1] = q.h * L.up + (q.kind === WATER ? 0 : tall / q.k * 0.5); tru[v + 2] = uz * q.dist;
+                // Which crop grows in a field is a slow noise's to say.
+                c.copy(C[q.kind]);
+                if (q.kind === FIELD && DW.surNoise((L.x + ux * q.dist) * 0.021, (L.z + uz * q.dist) * 0.021) > 0.45) c.copy(green);
+                if (q.kind !== WOOD && q.kind !== WATER) c.lerp(C[GRASS], 1 - smooth(q.gap / 30));
+                c.lerp(C[WOOD], q.kind === WATER ? 0 : q.wood * 0.95);
+                col[v] = c.r; col[v + 1] = c.g; col[v + 2] = c.b;
+                land[v] = q.kind === WATER ? 0 : q.wood;
+                land[v + 1] = q.kind === WATER ? 1 : 0;
+                land[v + 2] = 1 - Math.exp(-q.dist / v0);
+            }
+        }
+        // Lit by the slope it really has, not the one it is squeezed to.
+        var idx = [];
+        for (i = 0; i < rows - 1; i++) for (j = 0; j < SECT; j++) {
+            v = i * S1 + j;
+            idx.push(v, v + 1, v + S1 + 1, v, v + S1 + 1, v + S1);
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(tru, 3));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        var nrm = g.attributes.normal, mat = material(), per = SECT / WEDGES, w;
+        for (i = 0; i < rows; i++) {        // the first bearing and the last are one
+            v = i * S1;
+            nrm.setXYZ(v + SECT, nrm.getX(v), nrm.getY(v), nrm.getZ(v));
+        }
+        function cut(src, w0) {
+            var o = new Float32Array(rows * (per + 1) * 3);
+            for (var k = 0; k < rows; k++) o.set(src.subarray((k * S1 + w0) * 3, (k * S1 + w0 + per + 1) * 3), k * (per + 1) * 3);
+            return new THREE.BufferAttribute(o, 3);
+        }
+        var six = [];
+        for (i = 0; i < rows - 1; i++) for (j = 0; j < per; j++) {
+            v = i * (per + 1) + j;
+            six.push(v, v + 1, v + per + 2, v, v + per + 2, v + per + 1);
+        }
+        for (w = 0; w < WEDGES; w++) {
+            var part = new THREE.BufferGeometry();
+            part.setAttribute('position', cut(pos, w * per));
+            part.setAttribute('normal', cut(nrm.array, w * per));
+            part.setAttribute('color', cut(col, w * per));
+            part.setAttribute('land', cut(land, w * per));
+            part.setIndex(six);
+            var mesh = new THREE.Mesh(part, mat);
+            mesh.position.set(L.x, 0, L.z);
+            mesh.name = 'land-round';
+            group.add(mesh);
+        }
+        return true;
+    }
+})(window.G3);

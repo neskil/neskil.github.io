@@ -240,7 +240,7 @@
     function render(hole, w, h, themeName, markerScale) {
         var cv = document.createElement('canvas');
         cv.width = w; cv.height = h;
-        var g = cv.getContext('2d');
+        var g = G3.paper(cv);
         var img = g.createImageData(w, h);
         var d = img.data;
 

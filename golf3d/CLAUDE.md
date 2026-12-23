@@ -705,6 +705,15 @@ looks like one hole on a big lawn.
   buffer `postfx.js` never reads. `renderToRT` binds `FX.rt` first (so first-use
   `setupRenderTarget` allocates the 24-bit MSAA depth-stencil buffer), then
   clears both flags around `r.render()` and restores them in `finally`.
+- **A phone takes the graphics memory from a background tab, and canvases come
+  back blank with it.** So a canvas texture is made with `G3.paper` and
+  `G3.paperTex` (`config.js`), never `new THREE.CanvasTexture`, and anything
+  *rendered* into a texture once is redone in `render.js → afterLoss`.
+  Without that the course, flag and bag are black until a reload
+  (2026-12-22). `WEBGL_lose_context` does not show it: it leaves the canvases
+  alone. Send `Browser.crashGpuProcess` over a browser-level CDP session
+  (Playwright `browser.newBrowserCDPSession()`), wait for
+  `webglcontextrestored`, and compare screenshots.
 - **Keep per-frame `rAF` free of DOM layout reads and hidden CSS animations.**
   Reading `offsetWidth` / `clientHeight` inside `loop()` / `frame()` right after
   HUD updates causes forced synchronous layout reflows (`render.js` caches

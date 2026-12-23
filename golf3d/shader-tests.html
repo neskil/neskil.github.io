@@ -58,6 +58,10 @@
     <script src="js/club-vreta.js"></script>
     <script src="js/club-vardsberg.js"></script>
     <script src="js/club-omberg.js"></script>
+    <script src="js/club-ada.js"></script>
+    <script src="js/club-umea.js"></script>
+    <script src="js/club-loftahammar.js"></script>
+    <script src="js/club-atvidaberg.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/textures.js"></script>
     <script src="js/shaders.js"></script>
@@ -66,6 +70,7 @@
     <script src="js/models.js"></script>
     <script src="js/life.js"></script>
     <script src="js/scenery.js"></script>
+    <script src="js/scenery-props.js"></script>
     <script src="js/worlds.js"></script>
     <script src="js/sandfx.js"></script>
     <script src="js/groundfx.js"></script>
@@ -82,6 +87,8 @@
     <script src="js/render-props.js"></script>
     <script src="js/render-machines.js"></script>
     <script src="js/render-land.js"></script>
+    <script src="js/render-horizon.js"></script>
+    <script src="js/render-figure.js"></script>
     <script src="js/render-bunkers.js"></script>
     <script src="js/render-camera.js"></script>
     <script src="js/render.js"></script>
@@ -1124,6 +1131,17 @@
                     renderer.render(kScene, R.state.camera);
                     if (kProgs < 0) kProgs = renderer.info.programs.length;
                 });
+                /* "What's up with the spot light on the guy? No natural
+                   lighting?": the bag's own lamps, which kept their reach on a
+                   real course where the bag is a fifth of the size. */
+                var lBag = G3.bag.state, lFar = [true, false].map(function (real) {
+                    G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, real);
+                    return [lBag.corner, lBag.lamp, lBag.fill, lBag.rim].map(function (l) { return l.distance / lBag.rig.scale.x; });
+                });
+                G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, true);
+                assert('the bag\'s lamps reach no further from a small bag than from a big one, and the golfer is in the course\'s shade',
+                    lFar[0].every(function (d, i) { return Math.abs(d - lFar[1][i]) < 1e-6; }) && lBag.lamp.distance < 1.5 && AD.man.mesh.receiveShadow,
+                    lFar.map(function (f) { return f.map(function (d) { return d.toFixed(1); }).join(' '); }).join(' | '));
                 assert('every caddie answers every kind of shot and gets over it', !kBad.length, kBad.slice(0, 4).join(', '));
                 assert('a caddie is a small mesh, and changing one for another compiles nothing', kMost < 11000 && renderer.info.programs.length === kProgs,
                     kMost + ' vertices, ' + kProgs + ' to ' + renderer.info.programs.length);
@@ -1550,6 +1568,22 @@
                 R.frame(0.5, world, { yaw: yaw + 0.6, power: 0 });
                 assert('turning the shot does not turn the map', R.state.camera.position.distanceTo(was) < 0.05,
                     [was, R.state.camera.position].map(function (v) { return v.toArray().map(function (n) { return n.toFixed(2); }).join(' '); }).join(' → '));
+                // Bars far thicker at one end than the other: still clear of them.
+                R.setCam({ yaw: yaw });
+                R.setMapRect(0.06, 0.34, 0.94, 0.96);
+                for (n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
+                [h.tee, h.cup].forEach(function (o, i) {
+                    var q = R.screenAt(o.x, o.y, o.z), y = q.y / q.h;
+                    assert('…and with a deep top bar the ' + (i ? 'cup' : 'tee') + ' is too', y > 0.34 && y < 0.96, y.toFixed(2));
+                });
+                // Two fingers (game.js → mapPinch): what was under them stays there.
+                var from = R.groundAt(0.2, 0.1);
+                R.mapMove(0.2, 0.1, -0.3, -0.2, 2);
+                for (n = 0; n < 24; n++) R.frame(0.5, world, { yaw: yaw, power: 0 });
+                var to = R.groundAt(-0.3, -0.2);
+                assert('a pinch carries the ground under it', Math.hypot(from.x - to.x, from.z - to.z) < L * 0.03,
+                    Math.hypot(from.x - to.x, from.z - to.z).toFixed(2));
+                R.mapReset();
                 R.setCam({ mode: 'follow', yaw: 0 });
             });
             if (!ranSeats.ok) assert('view seats move the camera', false, ranSeats.err);
@@ -2476,6 +2510,45 @@
             assert('a surveyed estate\'s floor is under its ground at ' + tuckChecked + ' points on ' + tuckClubs + ' clubs',
                 tuckRan.ok && tuckBad.length === 0 && tuckClubs >= 5 && tuckChecked > 10000,
                 (tuckRan.err ? tuckRan.err.message + ' · ' : '') + tuckBad.join(', '));
+
+            /* The real land round a course (render-horizon.js): every vertex a
+               number, none of it past the camera's reach, and the right way
+               round — Hallandsåsen is south of Äppelgården (low z) and the
+               bay north. Mirrored or turned, it would still look like land. */
+            var landTop = { s: -99, n: -99 }, landN = 0, landFar = 0, landNaN = 0;
+            var landRan = attempt('the land round Äppelgården', function () {
+                R.buildHole(G3.courseById('appelgarden').holes[2], 'skane', null);
+                R.state.scene.traverse(function (o) {
+                    if (o.name !== 'land-round') return;
+                    var p = o.geometry.attributes.position, c = o.geometry.attributes.color;
+                    for (var i = 0; i < p.count; i++) {
+                        var x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z);
+                        landN++;
+                        if (!isFinite(x + y + z + c.getX(i))) landNaN++;
+                        landFar = Math.max(landFar, r);
+                        if (r > 200 && Math.abs(x) < 60) landTop[z < 0 ? 's' : 'n'] = Math.max(landTop[z < 0 ? 's' : 'n'], y);
+                    }
+                });
+            });
+            assert('Äppelgården has its real ridge to the south and low land to the north',
+                landRan.ok && landN > 10000 && !landNaN && landFar < 300 && landTop.s > landTop.n + 8,
+                (landRan.err ? landRan.err.message + ' · ' : '') + landN + ' vertices, ' + landNaN + ' NaN, out to ' + landFar.toFixed(0) +
+                ', south ' + landTop.s.toFixed(1) + ', north ' + landTop.n.toFixed(1));
+
+            // Omberg's lake runs to the horizon, short of the camera's far
+            // plane (400), and rises to the eye without passing it.
+            var lakeFar = 0, lakeTop = -99, lakeNaN = 0;
+            var lakeRan = attempt('the lake at Omberg', function () {
+                var h = G3.courseById('omberg').holes[1], g = R.lakeSheet(h, h.scenery.lake), p = g.attributes.position;
+                for (var i = 0; i < p.count; i++) {
+                    if (!isFinite(p.getX(i) + p.getY(i) + p.getZ(i))) lakeNaN++;
+                    lakeFar = Math.max(lakeFar, Math.hypot(p.getX(i) - h._land.x, p.getZ(i) - h._land.z));
+                    lakeTop = Math.max(lakeTop, p.getY(i) - h.scenery.lake.y);
+                }
+            });
+            assert('Omberg\'s lake is one sheet out to the horizon',
+                lakeRan.ok && !lakeNaN && lakeFar > 285 && lakeFar < 300 && lakeTop > 1,
+                (lakeRan.err ? lakeRan.err.message + ' · ' : '') + lakeNaN + ' NaN, out to ' + lakeFar.toFixed(0) + ', rises ' + lakeTop.toFixed(1));
         }
 
         /* No daylight round a disc on a surveyed estate (render.js →
@@ -2484,6 +2557,27 @@
            nothing under its edge, which showed the trees through it from
            below (the owner's screenshot, Sveg 1). So just outside every rim
            there is ground, and every green's own turf ends below it. */
+        if (glOK && section('A CANVAS THE BROWSER TOOK BACK', 1)) {
+            // A lost context blanks every canvas (config.js → paperTex). The texture must not go blank with it.
+            var pcv = document.createElement('canvas');
+            pcv.width = pcv.height = 4;
+            var pen = G3.paper(pcv);
+            pen.fillStyle = '#ff0000';
+            pen.fillRect(0, 0, 4, 4);
+            var ptex = G3.paperTex(pcv);
+            renderer.initTexture(ptex);
+            pen.clearRect(0, 0, 4, 4);
+            var pver = ptex.version;
+            G3.mendPaper();
+            assert('a texture painted on a canvas keeps its picture when the canvas is blanked',
+                ptex.image.data && ptex.image.data[0] === 255 && ptex.image.data[3] === 255 && ptex.version > pver);
+            var pgl = renderer.getContext();
+            pgl.getError();
+            renderer.initTexture(ptex);
+            var pmade = pgl.getError();
+            assert('and the copy uploads', !pmade, 'gl error ' + pmade);
+        }
+
         if (glOK && section('NO GAP UNDER A GREEN', 10)) {
             var gapBad = [], gapChecked = 0, lipChecked = 0;
             var wireBad = [], spans = 0;
@@ -2940,15 +3034,29 @@
                    (the owner: "the shadows move depending on the camera
                    angle"), and it reaches back past its own middle for the
                    trees behind the tee that a low sun throws across it. */
-                var yawWas = R.state.cam.yaw, sunAts = [0, 0.8, 1.6].map(function (turn) {
+                var turnCast = [], yawWas = R.state.cam.yaw, sunAts = [0, 0.8, 1.6].map(function (turn) {
                     R.setCam({ yaw: yawWas + turn });
                     for (var ti = 0; ti < 40; ti++) R.frame(1 / 15, wGo, null);
+                    turnCast.push(pL.sC.count + '/' + bL.sC.count);
                     return sunT.clone();
                 });
                 R.setCam({ yaw: yawWas });
                 assert('turning the camera does not move the shadow map',
                     sunAts[0].distanceTo(sunAts[1]) < 0.1 && sunAts[0].distanceTo(sunAts[2]) < 0.1,
                     sunAts.map(function (v) { return v.x.toFixed(2) + ',' + v.z.toFixed(2); }).join(' '));
+                assert('…nor drop a tree from it for being out of sight',
+                    pL.sC.count > 0 && turnCast[0] === turnCast[1] && turnCast[0] === turnCast[2], turnCast.join(' '));
+                /* The golfer is too thin for that map and has a shade of
+                   their own (render-figure.js), as has the ball. */
+                var wFig = P.createWorld(sh0, sh0.tee, 0), figAim = { show: true, yaw: yawWas, power: 0, loft: 0, bite: 0, over: 0, bend: 0, spin: 0, topped: false };
+                for (var fi = 0; fi < 120; fi++) R.frame(1 / 30, wFig, figAim);
+                var FG = R.state.figure, figPx = new Uint8Array(256 * 256 * 4), figLit = 0;
+                if (FG.rt) renderer.readRenderTargetPixels(FG.rt, 0, 0, 256, 256, figPx);
+                for (var fp = 0; fp < figPx.length; fp += 4) if (figPx[fp] > 128) figLit++;
+                assert('the golfer and the ball each lay a shade on a real course',
+                    FG.man.visible && FG.ball.visible && figLit > 300 && figLit < 20000 && FG.man.material.uniforms.uDark.value > 0.2,
+                    'man ' + FG.man.visible + ' ball ' + FG.ball.visible + ' texels ' + figLit);
+                assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
                     R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,
                     'near ' + R.state.sun.shadow.camera.near.toFixed(1));
@@ -3059,7 +3167,14 @@
                 assert('Sveg 2 opens with the ball centred even after a turn on the first green',
                     wasTurning && !R.state.turning && Math.abs(teeBall.x) < 0.001, 'x = ' + teeBall.x);
 
-                // No face on the first tee frame, one per frame thereafter.
+                // Ground a far lawn covers is left out (render.js, bareFirst).
+                var gs2 = R.state.grounds, lens = function () { return gs2.map(function (q) { return q.mesh.geometry.drawRange.count; }); };
+                var part = gs2.filter(function (q) { return q.mesh.geometry.drawRange.count === q.bare; }).length;
+                assert('Sveg 2 skips the covered ground far off and draws all of it at the ball',
+                    gs2.length > 4 && part > 0 && part < gs2.length &&
+                    gs2.every(function (q) { return q.bare % 3 === 0 && q.bare < q.mesh.geometry.index.count; }), part + ' of ' + gs2.length + ': ' + lens().join());
+
+                // No face on the first tee frame, one per 50 ms thereafter.
                 // Never sample a cube containing faces from two holes.
                 var cube = R.state.waterCubeCam, target = R.state.waterEnvRT;
                 var origin = R.state.waterEnvAt, drawScene = renderer.render, faces = [];

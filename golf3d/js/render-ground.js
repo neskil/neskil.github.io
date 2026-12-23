@@ -1435,6 +1435,7 @@
 
         if (wild) {
             var landMat = DW.groundMaterial(theme);
+            if (R.country.horizon) landMat.color.copy(DW.LAND_TINT);
             if (R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
                 wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
                 var wbKey = landMat.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
@@ -1454,7 +1455,7 @@
             var baseCS = !pad.field && !pad.inlay;
             var pbKey = mat.uuid + '|' + (baseCS ? '1' : '0') + '|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
             var pbLot = R.padBatch[pbKey] || (R.padBatch[pbKey] = { mat: mat, castShadow: baseCS, parts: [] });
-            pbLot.parts.push({ geo: geo, x: cx, y: cy + lift, z: cz, keep: canCache });
+            pbLot.parts.push({ geo: geo, x: cx, y: cy + lift, z: cz, keep: canCache, lawn: !bareOob && grassOn === geo });
         } else {
             var mesh = new THREE.Mesh(geo, mat);
             mesh.position.set(cx, cy + lift, cz);
@@ -1557,12 +1558,12 @@
         if (!_shallowTex) {
             var cv = document.createElement('canvas');
             cv.width = 4; cv.height = 64;
-            var g2 = cv.getContext('2d'), gr = g2.createLinearGradient(0, 0, 0, 64);
+            var g2 = G3.paper(cv), gr = g2.createLinearGradient(0, 0, 0, 64);
             gr.addColorStop(0, 'rgba(255,255,255,0.75)');
             gr.addColorStop(0.35, 'rgba(255,255,255,0.4)');
             gr.addColorStop(1, 'rgba(255,255,255,0)');
             g2.fillStyle = gr; g2.fillRect(0, 0, 4, 64);
-            _shallowTex = new THREE.CanvasTexture(cv);
+            _shallowTex = G3.paperTex(cv);
         }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

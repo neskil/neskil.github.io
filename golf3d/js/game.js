@@ -1784,6 +1784,7 @@
             var wait = landed && M.AT_REST[t.k];
             return '<span class="ss-row"><i>' + t.label + '</i><b>' + (wait ? '–' : esc(t.value) + (t.unit ? '<small>' + t.unit + '</small>' : '')) + '</b></span>';
         }).join('');
+        if (!$('swing-card').hidden && laneSide()) placeSwingCard();     // it stands under this plate
     }
 
     function toggleStatsPad(open) {
@@ -2531,6 +2532,15 @@
         return !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (min-width: 700px) and (min-height: 560px)').matches);
     }
 
+    /* A tablet on its side: the pad has one edge of the screen and the other is
+       empty but for Stats and the bag, so the stroke card and the coach's
+       bubble go there (the owner, 2026-12-22, on an iPad: "the shot info
+       should be on top left here"). */
+    function laneSide() {
+        var st = $('stage');
+        return laneBig() && st.clientWidth > st.clientHeight;
+    }
+
     // The lane's width before the bag has its say; style.css's `.swipe`.
     function laneNatural(stage) {
         if (laneBig()) return Math.min(stage.width * 0.44, 360);
@@ -2610,6 +2620,8 @@
            capture then brings the rest of the gesture with it. */
         // Not through the stroke card, which on a phone is drawn over the bag.
         var onCard = $('swing-card').contains(e.target);
+        // Across the screen from the pad it is only a card: a press puts it away.
+        if (onCard && laneSide()) { e.preventDefault(); e.stopPropagation(); hideSwingCard(); return; }
         if (!onCard && R.pickAt && R.pickAt(ndcX(e), ndcY(e))) { onDown(e); return; }
         e.preventDefault();
         e.stopPropagation();
@@ -2899,13 +2911,41 @@
     function placeSwingCard() {
         var card = $('swing-card'), lane = $('swipe');
         if (card.hidden) return;
-        lane.classList.add('carded');
+        // Beside the pad and not on it, the pad keeps its scale.
+        var side = laneSide();
+        lane.classList.toggle('carded', !side);
         var lr = lane.getBoundingClientRect();
         if (!lr.width) { caddieSeat(null); return; }
+        if (side) {
+            lane.classList.remove('roomy');
+            caddieSeat(null);
+            seatCardAside(card, lr);
+            return;
+        }
+        $('stage').classList.remove('stats-away');
+        card.style.top = card.style.width = '';
         seatSwingCard(card, lr);
         caddieSeat(card);
         // Room over the card for the pad's own "Press here" (style.css).
         lane.classList.toggle('roomy', card.offsetTop >= 100);
+    }
+    /* On the side the pad is not, under Stats. Where that would reach the bag
+       (an iPad with Safari's bars on it) the plate stands down for as long as
+       the card is up: carry and total are on both. */
+    function seatCardAside(card, lr) {
+        var lane = $('swipe'), st = $('stage').getBoundingClientRect(), M = 10, GAP = 8, w = Math.min(CARD_MAX, st.width * 0.36);
+        var x = lr.left + lr.width / 2 > st.left + st.width / 2 ? M : st.width - M - w;
+        card.style.right = card.style.bottom = 'auto';
+        card.style.width = Math.round(w) + 'px';
+        card.style.left = Math.round(st.left + x - lr.left - lane.clientLeft) + 'px';
+        var bag = G3.bag && G3.bag.screenBox && R.state.camera
+            ? G3.bag.screenBox(R.state.camera, st.width / Math.max(1, st.height)) : null;
+        var foot = bag && bag.left * st.width < x + w && bag.right * st.width > x ? bag.top * st.height : st.height - 60;
+        function top() { tagBarsAt = 0; return barsFoot(x, x + w, st.height) + GAP; }
+        $('stage').classList.remove('stats-away');
+        var y = top();
+        if (y + card.offsetHeight > foot) { $('stage').classList.add('stats-away'); y = top(); }
+        card.style.top = Math.round(st.top + y - lr.top - lane.clientTop) + 'px';
     }
     // The caddie companion sits on top of the card, which stands where it was (bag.js `placeCaddie`).
     function caddieSeat(card) {
@@ -2948,6 +2988,7 @@
         $('swing-card').hidden = true;
         $('swing-card').classList.remove('fading');
         $('swipe').classList.remove('carded', 'roomy');
+        $('stage').classList.remove('stats-away');
         caddieSeat(null);
     }
 
@@ -3111,7 +3152,7 @@
        does it — aim (the line turns), swing (a strike; while the thumb is
        pulled back it says what to do next), a good swing (a strike graded
        good or better), the bag (a club is changed), and where the settings
-       are. "Got it" moves on without doing it, "Skip tutorial" ends it, and
+       are. "Got it" moves on without doing it, "Skip" ends it, and
        the Swing panel's "Show the tutorial again" starts it over on the next
        shot. The swing steps carry "Show me", which plays a ghost thumb down
        and up the swing pad (`playSwingDemo`). It is the touch swing's, so it
@@ -3188,26 +3229,18 @@
     // A new round, or being asked for, brings it back.
     function tutorWake() { tutorRest = tutorShown = tutorTries = 0; }
 
-    // What a good swing is, said once here and once in How to play.
-    var GOOD_SWING = 'A good swing is straight, quick and through: pull down smoothly, then snap back up the ' +
-        'dashed line about 2–3× quicker, and on past the top. The lean sets where the ball starts; coming up ' +
-        'beside the way down curves it. Too slow loses distance; too quick makes any miss bigger. ' +
-        'The card after each shot says what happened.';
-
+    /* One short line a step (the owner, 2026-12-22: "must be more concise and
+       fewer words and bigger font and clearer buttons"). The why of it, the
+       zoom and the grades are How to play's; the ghost swing shows the rest. */
     function tutorText() {
-        if (tutor === 0) return 'Hi, I’m your bag! Swipe left or right on the course to aim — the white line is where the ball starts. ' +
-            'Drag up or down to look higher or lower, and pinch to zoom.';
+        if (tutor === 0) return 'Swipe left or right to aim.';
         if (tutor === TUTOR_SWING) {
-            if (swipe && !swipe.needle && state.aim.power >= minPower()) {
-                return 'Now swipe straight back up through the line at the top — quicker than you pulled down.';
-            }
-            return 'Put your thumb in the swing pad and pull straight down to set the power — the ticks say how far. ' +
-                'Then swipe straight back up to hit.';
+            return swipe && !swipe.needle && state.aim.power >= minPower()
+                ? 'Now swipe straight up!' : 'Pull down, then swipe straight up.';
         }
-        if (tutor === TUTOR_GOOD) return sides(GOOD_SWING);
-        if (tutor === TUTOR_BAG && bag().length < 2) return 'That’s me down here! There’s one club for this shot. When there are more, tap me or swipe across me to change.';
-        if (tutor === TUTOR_BAG) return 'That’s me down here! Tap me for another club, or swipe across me to step through them.';
-        return 'That’s all from me. Swing in ☰ sets your hand, where the pad sits and how strict the swing is — and can show this again.';
+        if (tutor === TUTOR_GOOD) return 'Pull down slowly. Swipe up fast.';
+        if (tutor === TUTOR_BAG) return bag().length < 2 ? 'I carry your clubs.' : 'Tap me to change club.';
+        return 'Help and settings are in ☰.';
     }
 
     /* ── swing tips ──
@@ -3248,19 +3281,14 @@
         ['start', 'junk', 'loop', 'rushed', 'lazy'].forEach(function (k) { if (n[k] > most) { most = n[k]; best = k; } });
         if (n.left + n.right > most) best = 'line';
         var say = {
-            start: 'You are starting too far from the top line, and the club misses the middle of the ball. Press on the marked patch, then pull down.',
-            junk: 'Those were not read as swings. Make it one smooth stroke: pull straight down, then straight back up.',
-            loop: 'Your swipe comes back up beside the way it went down, and that curves the ball. Come back up the same line.',
-            rushed: tune.timing === 'tempo'
-                ? 'You are swiping up too quickly, which makes every lean and curve bigger. Pull down slower, or come up a little gentler.'
-                : 'You are swiping up too fast, which makes every lean and curve bigger. Come up at the speed you pulled down.',
-            lazy: tune.timing === 'tempo'
-                ? 'You are swiping up too slowly, and it comes up short. Snap up about 2–3× quicker than you pulled down.'
-                : 'You are swiping up too slowly, and it comes up short. Come up at the speed you pulled down.',
-            line: 'Your swipe leans ' + (n.right >= n.left ? 'right' : 'left') + ', and the ball goes the way it leans. ' +
-                'Keep your thumb on the dashed line, straight up through the green.'
+            start: 'Press on the marked patch, then pull down.',
+            junk: 'One smooth stroke: straight down, straight up.',
+            loop: 'Swipe up the same line you pulled down.',
+            rushed: tune.timing === 'tempo' ? 'Swipe up a little slower.' : 'Swipe up as fast as you pull down.',
+            lazy: tune.timing === 'tempo' ? 'Swipe up faster.' : 'Swipe up as fast as you pull down.',
+            line: 'You lean ' + (n.right >= n.left ? 'right' : 'left') + '. Swipe straight up the dashed line.'
         }[best];
-        return { text: 'Psst! ' + sides(say) };
+        return { text: sides(say) };
     }
 
     /* ── the shaping lesson ──
@@ -3278,14 +3306,14 @@
        on the next hole that asks for it. */
     var SHAPING = {
         bend: [
-            { say: 'To bend the ball, bend your swipe. Pull straight down, then curve out to one side on the way back up.', demo: 'bow' },
-            { say: 'The ball comes back the other way. Curve out left and it bends right. Aim where you want it to land.', demo: 'bow' }
+            { say: 'Curve your swipe up to bend the ball.', demo: 'bow' },
+            { say: 'Curve left and the ball bends right.', demo: 'bow' }
         ],
         low: [
-            { say: 'To keep the ball low, start your swing lower. Press on the “low shot” mark, then pull down and swipe up as usual.', demo: 'low' }
+            { say: 'Start on “low shot” to keep the ball low.', demo: 'low' }
         ],
         spin: [
-            { say: 'To stop the ball fast, let go early: about three quarters of the way back up.', demo: 'spin' }
+            { say: 'Let go early on the way up to stop the ball fast.', demo: 'spin' }
         ]
     };
     var shaping = { known: {}, hole: null, said: {} };
@@ -3612,8 +3640,8 @@
         for (var k = 0; k < laps; k++) {
             var s0 = k * one;
             line(under ? '1 · Press lower' : '1 · Press', s0);
-            line('2 · Pull straight down', s0 + lead);
-            line(bowed ? '3 · Curve out on the way up' : early ? '3 · Snap up and let go early' : '3 · Snap straight back up, 2–3× quicker', s0 + lead + down + hold);
+            line('2 · Pull down', s0 + lead);
+            line(bowed ? '3 · Curve on the way up' : early ? '3 · Swipe up, let go early' : '3 · Swipe up fast', s0 + lead + down + hold);
         }
         say.textContent = '';
         demoTimers.push(setTimeout(stopSwingDemo, one * laps + 60));
@@ -3669,7 +3697,9 @@
         var sc = $('swing-card'), cardUp = !sc.hidden && !sc.classList.contains('fading');
         // Where the bag will stand is part of the key: the hole's lens and the
         // clubs in the bag both settle after the bubble first shows.
-        var bag = (lesson || tutor === TUTOR_BAG) && G3.bag && G3.bag.screenBox && R.state.camera
+        // On a tablet on its side every line is said over the bag: over the pad
+        // the longest ran up through the lie and Map (`laneSide`).
+        var bag = (lesson || tutor === TUTOR_BAG || laneSide()) && G3.bag && G3.bag.screenBox && R.state.camera
             ? G3.bag.screenBox(R.state.camera, stage.width / Math.max(1, stage.height), true) : null;
         var key = tutor + '|' + text + '|' + Math.round(lr.left) + '|' + Math.round(lr.top) + '|' + Math.round(stage.width) + '|' + cardUp +
             '|' + (bag ? Math.round(bag.top * stage.height / 4) : '');
@@ -3679,12 +3709,12 @@
         if (tutorDemoDue && tutor === TUTOR_SWING && !swipe) { tutorDemoDue = false; playSwingDemo(); }
         if (key === tutorSaid) return;
         tutorSaid = key;
-        $('coach-step').textContent = lesson && lesson.lesson ? 'Your bag · shaping a shot' + (lesson.of > 1 ? ' · ' + (lesson.step + 1) + ' of ' + lesson.of : '')
-            : lesson ? 'Your bag · a tip' : 'Your bag · ' + (tutor + 1) + ' of ' + TUTOR_STEPS;
+        $('coach-step').textContent = lesson ? 'Tip' + (lesson.of > 1 ? ' · ' + (lesson.step + 1) + ' of ' + lesson.of : '')
+            : (tutor + 1) + ' of ' + TUTOR_STEPS;
         $('coach-text').textContent = text;
         $('coach-next').textContent = lesson && lesson.step + 1 < lesson.of ? 'Next' : lesson ? 'Got it' : tutor === TUTOR_STEPS - 1 ? 'Play' : 'Got it';
         $('coach-show').hidden = !(lesson || tutor === TUTOR_SWING || tutor === TUTOR_GOOD);
-        $('coach-skip').textContent = lesson && lesson.lesson ? 'Skip' : lesson ? 'No more tips' : 'Skip tutorial';
+        $('coach-skip').textContent = lesson && lesson.lesson ? 'Skip' : lesson ? 'No more tips' : 'Skip';
         coach.classList.toggle('coach-tip', !!lesson);
         /* Stood by what it is about: over the bag for the bag, otherwise
            just over the swing pad, kept inside the stage. A swing tip is the
@@ -3704,6 +3734,10 @@
         var floor = 70;
         if (lesson) fadeSwingCard();
         left = Math.round(Math.max(10, Math.min(stage.width - w - 10, left)));
+        // Clear of the pills over it too, where there is room between them and the pad.
+        tagBarsAt = 0;
+        var foot = barsFoot(left, left + w, stage.height) + 6;
+        if (bag || foot + h <= lr.top - stage.top + 2) floor = Math.max(floor, foot);
         top = Math.round(Math.max(floor, top));
         coach.style.left = left + 'px';
         coach.style.top = top + 'px';
@@ -5827,7 +5861,8 @@
     function toggleMap(force) {
         if (!state || !state.world || demo) return;
         var want = typeof force === 'boolean' ? force : !mapUp();
-        if (want === mapUp()) return;
+        // Pressed again on the map, it goes back to the whole hole.
+        if (want === mapUp()) { if (want) resetMap(); return; }
         if (want) { skipFly(); hideHoleCard(); }
         leaveFlight();
         look = null;
@@ -5836,7 +5871,14 @@
         if (want) frameMap();
         R.setSeat(want ? 'over' : 'follow');
         syncSeat();
-        if (want && !mapSaid) { mapSaid = true; toast('Tap or drag on the map to aim'); }
+        if (want && !mapSaid) { mapSaid = true; toast('Tap or drag to aim. Two fingers move and zoom the map'); }
+    }
+
+    function resetMap() { R.mapReset(); syncZoom(); }
+    // Two fingers on the map: what was under them stays under them.
+    function mapPinch(was, now, ratio) {
+        R.mapMove(ndcX(was), ndcY(was), ndcX(now), ndcY(now), ratio);
+        syncZoom();
     }
 
     /* The room between the bars, handed to the camera. Read off the page only
@@ -5928,9 +5970,10 @@
         }
         var gone = !!w.sunk || (!!w.warping && P.warpPhase(w.warping).phase === 'dark');
         var key = [at, b.y.toFixed(2), aim, gone, state.aim.yaw.toFixed(4), mapReach.toFixed(2),
-            cp.x.toFixed(2), cp.y.toFixed(2), cp.z.toFixed(2), R.state.camera.aspect.toFixed(3), R.state.cssW].join();
+            pinTagOn && pinTag.tx, pinTagOn && pinTag.ty, cp.x.toFixed(2), cp.y.toFixed(2), cp.z.toFixed(2), R.state.camera.aspect.toFixed(3), R.state.cssW].join();
         if (key === mapInkKey) return;
         mapInkKey = key;
+        syncZoom();
         drawMapInk(ink, w.hole, b, aim, gone);
     }
 
@@ -5962,10 +6005,22 @@
             twice(colour, 1.8, function () { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); });
             g.setLineDash([]);
         }
-        function tag(x, y, text) {
+        /* The words keep off each other and off the flag's own tag: each is
+           given its places in order of liking, and one with nowhere to go is
+           left out unless it `must` be read. */
+        var taken = pinTagOn && pinTag.w ? [[pinTag.tx, pinTag.ty, pinTag.w, pinTag.h]] : [];
+        function tag(places, text, must) {
             g.font = '600 12px "Barlow Semi Condensed", system-ui, sans-serif';
             var tw = g.measureText(text).width + 12, th = 19;
-            var lx = Math.max(4, Math.min(W - tw - 4, x - tw / 2)), ly = Math.max(4, Math.min(H - th - 4, y - th / 2));
+            function put(q) { return [Math.max(4, Math.min(W - tw - 4, q[0] - tw / 2)), Math.max(4, Math.min(H - th - 4, q[1] - th / 2)), tw, th]; }
+            var spot = places.map(put).filter(function (s) {
+                return s[1] > barsFoot(s[0], s[0] + tw, H) && !taken.some(function (o) {
+                    return s[0] < o[0] + o[2] + 4 && s[0] + tw > o[0] - 4 && s[1] < o[1] + o[3] + 5 && s[1] + th > o[1] - 5;
+                });
+            })[0] || (must ? put(places[0]) : null);
+            if (!spot) return;
+            taken.push(spot);
+            var lx = spot[0], ly = spot[1];
             g.fillStyle = 'rgba(24,27,19,0.9)'; g.strokeStyle = 'rgba(201,163,82,0.7)'; g.lineWidth = 1;
             g.beginPath();
             if (g.roundRect) g.roundRect(lx, ly, tw, th, 3); else g.rect(lx, ly, tw, th);
@@ -5996,15 +6051,17 @@
             if (long) leg(ball, at, '#e8cf7e');
             if (left > t.d * 0.06 && Math.hypot(cup.x - at.x, cup.y - at.y) > 34) {
                 leg(at, cup, 'rgba(244,241,230,0.85)', [5, 5]);
-                if (Math.hypot(cup.x - at.x, cup.y - at.y) > 130) {
-                    tag((at.x + cup.x) / 2, (at.y + cup.y) / 2, mapMetres(left, hole) + ' left');
-                }
             }
             twice('#e8cf7e', 2, function () { g.beginPath(); g.arc(at.x, at.y, 11, 0, 6.283); });
             g.fillStyle = '#e8cf7e';
             g.beginPath(); g.arc(at.x, at.y, 2.4, 0, 6.283); g.fill();
             var word = lieWord(hole, t.x, t.z);
-            tag(at.x, at.y + 26, mapMetres(t.d, hole) + (word ? ' · ' + word : ''));
+            tag([[at.x, at.y + 26], [at.x, at.y - 26]], mapMetres(t.d, hole) + (word ? ' · ' + word : ''), true);
+            if (left > t.d * 0.06 && Math.hypot(cup.x - at.x, cup.y - at.y) > 90) {
+                tag([0.5, 0.4, 0.6, 0.3, 0.7].map(function (f) {
+                    return [at.x + (cup.x - at.x) * f, at.y + (cup.y - at.y) * f];
+                }), mapMetres(left, hole) + ' left');
+            }
         }
         // The ball, at a size that can be found from up here.
         if (long) {
@@ -6980,6 +7037,7 @@
     var pinchIds = null;     // the two the pinch is measuring, so lifting a
                              // third finger cannot swap the pair under it
     var pinchDist = 0;       // their spread at the last sample; 0 = unseeded
+    var pinchMid = null;     // …and the point between them, for the map
     var pinching = false;    // a pinch owns the input until the glass clears
 
     /* ── keeping the ledger honest ──────────────────────────────────────────
@@ -7025,12 +7083,18 @@
         return Math.hypot(a.x - b.x, a.y - b.y);
     }
 
+    function pinchMiddle() {
+        var a = pinchIds && pointers[pinchIds[0]], b = pinchIds && pointers[pinchIds[1]];
+        return a && b ? { clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 } : null;
+    }
+
     // Pick the pair to measure and reseed the spread, so the first move after
     // a change of fingers is a delta of zero rather than a lurch.
     function seedPinch() {
         var k = Object.keys(pointers);
         pinchIds = k.length >= 2 ? [k[0], k[1]] : null;
         pinchDist = pinchSpread();
+        pinchMid = pinchMiddle();
     }
 
     // Pointer position as three.js wants it: -1..1 with y up.
@@ -7167,8 +7231,11 @@
 
         if (pinching) {
             var d = pinchSpread();
-            if (pinchDist > 0 && d > 0) zoom((pinchDist - d) * 0.02);
+            var mid = pinchMiddle();
+            if (mapUp()) { if (mid && pinchMid && pinchDist > 0 && d > 0) mapPinch(pinchMid, mid, d / pinchDist); }
+            else if (pinchDist > 0 && d > 0) zoom((pinchDist - d) * 0.02);
             pinchDist = d;
+            pinchMid = mid;
             return;
         }
 
@@ -7515,6 +7582,7 @@
     function zoomNear() { return realPutt() ? ZOOM_NEAR_PUTT : ZOOM_NEAR; }
     function zoom(delta) {
         hintDid('zoom');
+        if (mapUp()) { R.mapMove(0, 0, 0, 0, Math.exp(-delta * 0.2)); syncZoom(); return; }
         setZoom(R.cam.dist + delta);
     }
     function setZoom(d) {
@@ -7528,7 +7596,7 @@
     function syncZoom() {
         var k = $('zoom-knob');
         if (!k) return;
-        var f = (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - zoomNear());
+        var f = mapUp() ? Math.max(0, Math.min(1, R.mapZoomed().at)) : (ZOOM_FAR - R.cam.dist) / (ZOOM_FAR - zoomNear());
         k.style.left = (f * 100) + '%';
         $('zoom-track').setAttribute('aria-valuenow', String(Math.round(f * 100)));
     }
@@ -7537,6 +7605,12 @@
         var r = $('zoom-track').getBoundingClientRect();
         if (!r.width) return;
         var f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        if (mapUp()) {
+            var z = R.mapZoomed();
+            R.mapMove(0, 0, 0, 0, Math.pow(z.span, f - z.at));
+            syncZoom();
+            return;
+        }
         setZoom(ZOOM_FAR - f * (ZOOM_FAR - zoomNear()));
     }
     function onZoomDown(e) {
@@ -7643,6 +7717,7 @@
         R.cam.pitch = defaultPitch(state.world && state.world.hole);
         if (look) look.pitch = R.cam.pitch;
         R.setLock(false);
+        if (mapUp()) resetMap();
         setView(0);
         A.tick(0.5);
     }
@@ -8083,6 +8158,7 @@
 
     function syncSeat() {
         var mode = R.cam.mode, map = mode === 'over';
+        syncZoom();
         $('view-word').textContent = map ? 'Camera' : R.viewLabel(mode);
         $('btn-view').classList.toggle('on', !map);
         $('btn-view').setAttribute('aria-pressed', map ? 'false' : 'true');
@@ -13904,6 +13980,7 @@
         canvas.addEventListener('wheel', function (e) {
             e.preventDefault();
             if (R.cam.mode === 'flight') moveFlight(-e.deltaY * 0.015, 0, 0);
+            else if (mapUp()) mapPinch(e, e, Math.exp(-e.deltaY * 0.0015));
             else zoom(e.deltaY * 0.004);
         }, { passive: false });
         window.addEventListener('keydown', onKey);

@@ -418,7 +418,7 @@
         var cw = Math.ceil(spanX / px), ch = Math.ceil(spanZ / px);
         var cv = document.createElement('canvas');
         cv.width = cw; cv.height = ch;
-        var ctx = cv.getContext('2d');
+        var ctx = G3.paper(cv);
         if (!ctx) return;
         // Drawn far off the canvas and thrown back on as its shadow, so all
         // that lands is the blur — one fill, so overlaps are a union.
@@ -525,7 +525,7 @@
         geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         geo.setAttribute('foot', new THREE.Float32BufferAttribute(kk, 1));
         geo.setIndex(idx);
-        var tex = new THREE.CanvasTexture(cv);
+        var tex = G3.paperTex(cv);
         tex.minFilter = THREE.LinearFilter;
         tex.generateMipmaps = false;
         var mat = new THREE.ShaderMaterial({

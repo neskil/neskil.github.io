@@ -900,7 +900,7 @@
         if (_magWashTex) return _magWashTex;
         var c = document.createElement('canvas');
         c.width = 128; c.height = 64;
-        var x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 128, 0);
+        var x = G3.paper(c), gr = x.createLinearGradient(0, 0, 128, 0);
         gr.addColorStop(0, 'rgba(255,255,255,0)');
         gr.addColorStop(0.22, 'rgba(255,255,255,0.18)');
         gr.addColorStop(0.42, 'rgba(255,255,255,0.6)');
@@ -914,7 +914,7 @@
         x.globalCompositeOperation = 'destination-out';
         x.fillStyle = 'rgba(0,0,0,0.55)';
         for (var k = 0; k < 4; k++) x.fillRect(0, k * 16 + 10, 128, 6);
-        _magWashTex = new THREE.CanvasTexture(c);
+        _magWashTex = G3.paperTex(c);
         _magWashTex.wrapS = THREE.ClampToEdgeWrapping;
         _magWashTex.wrapT = THREE.RepeatWrapping;
         return _magWashTex;

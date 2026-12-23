@@ -208,14 +208,16 @@ Swedish ones.
 | Vreta Kloster GK | Östergötland | the same | holes, greens and sand, no fairways: traced | **2** |
 | Vårdsbergs GK | Östergötland | the same, nine holes | hole lines split at the doglegs: joined | **2** |
 | Omberg Golf Resort | Östergötland | the owner has played it (5 rounds), Ödeshög by Lake Vättern; asked for again 2026-12-22 | 23 greens, 57 tees, 30 bunkers, 9 fairways, no hole lines: traced | **2** |
-| Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | check | next batch |
-| Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | check | next batch |
+| Åda Golf & Country Club | Södermanland | the owner has played it (4 rounds), Trosa | hole by hole | **2** |
+| Loftahammars GK | Småland | the owner's ask (2026-12-22) | outline only: traced | **2** |
+| Åtvidabergs GK (Villa Baro) | Östergötland | the owner's ask (2026-12-22) | outline and one pond: traced | **2** |
+| Vidbynäs GK, South course | Stockholm (Nykvarn) | the owner has played it (4 rounds) | nothing in OSM (59.2019, 17.4406): a hand trace off the photo | next batch |
 | Göteborgs GK (Hovås) | Västra Götaland | the oldest club, rock and sea | check | next batch |
-| Rättviks GK | Dalarna | by Lake Siljan, between Stockholm and Sveg | check | next batch |
-| Kalmar GK | Småland | the east coast, south of Stockholm | check | next batch |
-| Bro Hof Slott | Stockholm | the big modern parkland, Stadium course | check | |
-| Östersund-Frösö GK | Jämtland | on Frösön in Storsjön, Sveg's neighbour to the north | check | |
-| Umeå GK | Västerbotten | the north coast, so the top half has more than Sveg | check | |
+| Rättviks GK | Dalarna | by Lake Siljan, between Stockholm and Sveg | outline only: a hand trace | next batch |
+| Kalmar GK | Småland | the east coast, south of Stockholm | both eighteens, hole by hole (56.7168, 16.3477) | next batch |
+| Bro Hof Slott | Stockholm | the big modern parkland, Stadium course | hole by hole (59.4941, 17.6240; keep the box small) | |
+| Östersund-Frösö GK | Jämtland | on Frösön in Storsjön, Sveg's neighbour to the north | outline and 7 bunkers: a hand trace | |
+| Umeå GK | Västerbotten | the north coast, so the top half has more than Sveg | 27 holes with lines, no pars | Blå and Gul at **2**; Röd later |
 | Flommens GK | Skåne | links beside Falsterbo, in the same download | 18, hole by hole | |
 | Ljunghusens GK | Skåne | heath links next door to Falsterbo | check (the box needs to be smaller: the API refuses over 50,000 nodes) | |
 | Visby GK | Gotland | cliff-top links on the Baltic | 3 hole lines only: a hand trace, not a pipeline club | |
@@ -681,17 +683,6 @@ Each is concrete and was left on purpose when the work around it shipped.
 - **Level-editor gaps** (optional, CLAUDE.md says never a constraint):
   slingshots, firing bats, round bumpers and posts, and the decor kinds added
   since v1.100.
-- **Low priority: the course goes nearly black in a stale tab** (the owner,
-  2026-12-22: "this can happen when you open a 'stale' browser tab"). Seen on
-  Android Chrome, on the first green of a nine-hole course: the ground, flag,
-  club and bag are almost black, while the green's grid, the golfer, ball,
-  flagpole and UI look normal. Not reproduced, cause unknown. A guess to test
-  first: the browser drops the WebGL context of a background tab, and what is
-  rendered once (the environment cubemap, the bag's PMREM, shadow maps) comes
-  back empty. The game's own `js/` has no `webglcontextlost` or
-  `webglcontextrestored` handler. To force it, call `loseContext()` then
-  `restoreContext()` on `WEBGL_lose_context` and compare a frame before and
-  after. Until then, reloading the page should clear it.
 
 ---
 

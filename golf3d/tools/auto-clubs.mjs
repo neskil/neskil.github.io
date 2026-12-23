@@ -21,7 +21,8 @@
 //   par      { hole: par } where OSM and the card differ
 //   photo    what the aerial photo settled (metres east, metres north; shift.all for the holes not named):
 //            shift { hole: [e, n] } its green, bunkers and fairway,
-//            tee { hole: [e, n] } its tee, skip [OSM way ids] not there
+//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, skip [OSM way or relation ids] not there
+//   openWest, openSouth   a lake that runs off the ground on that side, out to the horizon
 //   quality  1 unless it has earned more (REAL-COURSES.md §7)
 //   south    true for a club in Götaland: more broadleaf than pine
 //   flag     the club's colours for flag.js: cloth, ink, accent and a motif
@@ -34,6 +35,7 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#2d6a4f', ink: '#f6f1e1', accent: '#e9c46a', motif: 'pennant' },
         theme: 'skane',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 1.5,
@@ -69,6 +71,7 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#c8102e', ink: '#ffffff', accent: '#ffffff', motif: 'waves' },
         theme: 'falsterbo',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 2,
@@ -131,6 +134,7 @@ export const CLUBS = {
         bbox: [12.905, 56.417, 12.937, 56.433],
         trace: 'appelgarden',
         scenery: true,
+        horizon: true,           // Hallandsåsen and the bay (bake-horizon.py)
         photo: { shift: {}, tee: {}, level: true, cutBanks: true, skip: [1070276613, 1070276614, 1070276615] },   // the ponds, traced again
         courses: [
             { id: 'appelgarden', name: 'Äppelgården Front 9', holes: [1, 9],
@@ -147,13 +151,14 @@ export const CLUBS = {
         region: 'Skåne',
         flag: { cloth: '#1f4e3d', ink: '#ffffff', accent: '#d4a017', motif: 'pennant' },
         theme: 'bjare',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 1.5,               // Båstad's, on the same peninsula
         // Twelve holes, not in OSM at all: read off the 2026 aerial photo
         // (tools/trace-kit/sonnertorp).
         // The skipped bunkers guard a green of the course next door.
-        photo: { level: true, skip: [1570148036, 1570148037, 1570148038] },
+        photo: { level: true, cutBanks: true, skip: [1570148036, 1570148037, 1570148038] },
         bbox: [12.758, 56.421, 12.780, 56.432],
         trace: 'sonnertorp',
         courses: [
@@ -173,6 +178,7 @@ export const CLUBS = {
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#e0b23c', motif: 'pennant' },
         theme: 'landeryd',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 1.5,
@@ -212,6 +218,7 @@ export const CLUBS = {
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#7fb069', motif: 'pennant' },
         theme: 'ostgota',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 1.5,
@@ -239,6 +246,7 @@ export const CLUBS = {
         region: 'Östergötland',
         flag: { cloth: '#1d3f72', ink: '#ffffff', accent: '#9fc3e6', motif: 'waves' },
         theme: 'bjare',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 2,
@@ -268,6 +276,8 @@ export const CLUBS = {
         region: 'Östergötland',
         flag: { cloth: '#0d4ea6', ink: '#ffffff', accent: '#f2c230', motif: 'stripes' },
         theme: 'ostgota',
+        horizon: true,
+        scenery: true, town: true,
         quality: 2,
         south: true,
         exag: 2,
@@ -277,7 +287,7 @@ export const CLUBS = {
             351908584, 351908710, 351908781, 351908850, 351908869, 351909067, 351909894, 351909912,
             351909986, 351910128],
         // The 2025-06-21 flight has the sand where OSM has it, to half a metre.
-        photo: { shift: {}, tee: { 11: [-5, -63] }, skip: [95007200] },      // a "fairway" that is the dry practice field
+        photo: { shift: {}, tee: { 11: [-5, -63] }, skip: [95007200], level: true, cutBanks: true },      // a "fairway" that is the dry practice field
         courses: [
             { id: 'linkoping', name: 'Linköping Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Linköpings GK, the old park course from 1949 on the west edge of the city.' },
@@ -294,6 +304,7 @@ export const CLUBS = {
         region: 'Östergötland',
         flag: { cloth: '#5b1f2e', ink: '#f6efe0', accent: '#d9a441', motif: 'pennant' },
         theme: 'ostgota',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 2,
@@ -309,6 +320,7 @@ export const CLUBS = {
         trace: 'vreta',
         par: { 15: 5 },             // the card's; OSM has the 469 m fifteenth as a four
         photo: {
+            level: true, cutBanks: true,
             shift: { all: [0, -1.9] }, tee: { 2: [-7, 8], 5: [-8, -8], 10: [-6, 0] },
             skip: [264470783, 264470768, 264470756, 1370147037]
         },
@@ -328,6 +340,7 @@ export const CLUBS = {
         region: 'Östergötland',
         flag: { cloth: '#2f6b3a', ink: '#ffffff', accent: '#e8c84a', motif: 'pennant' },
         theme: 'ostgota',
+        horizon: true,
         quality: 2,
         south: true,
         exag: 2,
@@ -335,7 +348,7 @@ export const CLUBS = {
         // Nine holes (par 34) on the plain east of Linköping. OSM has it all
         // but whole hole lines (tools/trace-kit/vardsberg).
         trace: 'vardsberg',
-        photo: { shift: {}, tee: {}, skip: [463110092, 463110108] },      // two bunkers that are grass now
+        photo: { shift: {}, tee: {}, skip: [463110092, 463110108], level: true, cutBanks: true },      // two bunkers that are grass now
         courses: [
             { id: 'vardsberg', name: 'Vårdsberg', holes: [1, 9],
               blurb: 'All nine at Vårdsbergs GK on the plain east of Linköping: short, level, doglegs round the tree rows and a pond at the fourth.' }
@@ -348,6 +361,7 @@ export const CLUBS = {
         region: 'Östergötland',
         flag: { cloth: '#123a56', ink: '#ffffff', accent: '#d8b45a', motif: 'waves' },
         theme: 'ostgota',
+        horizon: true,
         quality: 2,
         south: true,
         openWest: true,                 // Vättern: no border on that side, open water to the horizon
@@ -368,12 +382,133 @@ export const CLUBS = {
         // (tools/trace-kit/omberg). Nor is Vättern a closed way in the box:
         // its shore is traced too.
         trace: 'omberg',
-        photo: { shift: {}, tee: {}, skip: [] },
+        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true },
         courses: [
             { id: 'omberg', name: 'Omberg Front 9', holes: [1, 9],
               blurb: 'Holes 1–9 of Omberg Golf Resort south of Omberg by Ödeshög: down from the clubhouse, round the ponds and out towards Vättern.' },
             { id: 'omberg-back', name: 'Omberg Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 of Omberg Golf Resort: the par 5 fourteenth runs down to a green on the cliffs over Vättern.' }
+        ]
+    },
+    ada: {
+        scenery: true,
+        osmShift: [-1.5, 0],
+        horizon: true,
+        crops: { 1190031156: 'wheat', 1190024660: 'oats' },     // over the road by 16 to 18, and west of it
+        name: 'Åda Golf & Country Club',
+        short: 'Åda',
+        place: 'Trosa',
+        region: 'Södermanland',
+        flag: { cloth: '#1f4d3a', ink: '#ffffff', accent: '#d9b44a', motif: 'pennant' },
+        theme: 'sormland',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [17.526, 58.924, 17.579, 58.941],
+        // The eighteen (par 72), a line to a hole.
+        holes: [1329697208, 1329737856, 1329762512, 1329766124, 1329767685, 1329769660, 1329772221, 1329773644,
+            1329774970, 1329775795, 1329886925, 1329890725, 1329896174, 1329911967, 1329911973, 1329917571,
+            1329924283, 1329938438],
+        // Off the 2025-05-31 flight: OSM sits two metres east of the ground, and
+        // its lines start at the longest tee. The tees are the card's 57s.
+        photo: {
+            shift: { 1: [-1.9, 0.1], 2: [-1, 2.8], 3: [-2.6, -0.4], 4: [-2, 1.6], 5: [-1.2, 4], 6: [2.4, 6.5],
+                7: [-0.6, 2.6], 8: [-1.2, 2.6], 9: [-2, 5.5], 10: [-1.6, 1.1], 11: [-0.8, 2.3], 12: [-1.1, 2.5],
+                13: [-4, 1.5], 14: [-2.4, -0.8], 15: [-1, 1], 16: [-2.3, -0.2], 17: [-2.6, 0], 18: [-2.5, -0.4] },
+            tee: { 2: [19, -18], 3: [5, 5], 4: [19, 0], 5: [-30, 32], 6: [21, -20], 7: [-35, 2], 8: [-9, -11], 9: [-22, 4],
+                10: [-3, 9], 12: [-12, 1], 13: [22, -8], 14: [14, -4], 15: [-20, 4], 16: [-6, -19], 17: [30, 17], 18: [6, 4] },
+            skip: [], level: true, cutBanks: true
+        },
+        courses: [
+            { id: 'ada', name: 'Åda Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Åda Golf & Country Club outside Trosa: down the valley from the clubhouse, round the pond at the far end and back through the pines.' },
+            { id: 'ada-back', name: 'Åda Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Åda Golf & Country Club outside Trosa: up through the old deer park, past the ponds and out of the wood to the long bend home.' }
+        ]
+    },
+    umea: {
+        scenery: true,
+        horizon: true,
+        name: 'Umeå GK',
+        short: 'Umeå',
+        place: 'Lövön, Holmsund',
+        region: 'Västerbotten',
+        flag: { cloth: '#1c4f8c', ink: '#ffffff', accent: '#f0c93a', motif: 'pennant' },
+        theme: 'norrland',
+        quality: 2,
+        exag: 2,
+        bbox: [20.386, 63.704, 20.429, 63.726],
+        // Two of the club's three nines: Blå (1 to 9, par 35) and Gul (10 to
+        // 18, par 36). OSM's Röd does not match the card's second and eighth.
+        holes: [1578757909, 1578757910, 1578757911, 1578757912, 1578757913, 1578757914, 1578757915, 1578757916,
+            1578757917, 1578757918, 1578757919, 1578757920, 1578757921, 1578757922, 1578757923, 1578757924,
+            1578757925, 1578757926],
+        par: { 1: 3, 2: 4, 3: 4, 4: 4, 5: 5, 6: 3, 7: 5, 8: 4, 9: 3, 10: 5, 11: 4, 12: 3, 13: 4, 14: 5, 15: 3, 16: 4, 17: 5, 18: 3 },
+        trace: 'umea',              // one bunker OSM has not got
+        // Off the 2024-08-27 flight: OSM sits three to four metres east of the
+        // ground everywhere, water too. The tees are the card's yellow ones.
+        photo: {
+            shift: { all: [-3.2, -1.1], 1: [-4, -1], 4: [-2.6, -1.8], 5: [-4, -1], 12: [-1, -1.5], 14: [-3.8, -0.9], 15: [-2.8, -1.5],
+                16: [-4.3, 0], 17: [-4, -0.6], 18: [-3.6, 0] },
+            water: [-3.2, -1.1],
+            tee: { 1: [-2, 9], 2: [67, 5], 3: [-9, -36], 4: [-4, -4], 5: [-6, -14], 6: [-8, 2], 7: [22, 13], 8: [-7, -3], 9: [15, -20],
+                10: [9, 0], 11: [9, -5], 12: [-2, 10], 13: [-7, 25], 14: [-2, 2], 15: [17, 20], 17: [-2, 6], 18: [4, 7] },
+            skip: [], level: true, cutBanks: true
+        },
+        courses: [
+            { id: 'umea', name: 'Umeå Blå', holes: [1, 9],
+              blurb: 'Blå, the blue nine at Umeå GK on Lövön by Holmsund: ponds, narrow lanes through the pines, and a green on the water at the second.' },
+            { id: 'umea-back', name: 'Umeå Gul', holes: [10, 18],
+              blurb: 'Gul, the yellow nine at Umeå GK on Lövön by Holmsund: out past the long water, then home through the forest by three par 5s.' }
+        ]
+    },
+    loftahammar: {
+        scenery: true,
+        horizon: true,
+        name: 'Loftahammars GK',
+        short: 'Loftahammar',
+        place: 'Loftahammar, Västervik',
+        region: 'Småland',
+        flag: { cloth: '#1b4f72', ink: '#ffffff', accent: '#e4c25a', motif: 'waves' },
+        theme: 'sormland',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [16.672, 57.903, 16.709, 57.919],
+        // Nine holes (par 36). OSM has the outline of the property only; the
+        // rest is read off the 2025-06-03 photo (tools/trace-kit/loftahammar).
+        trace: 'loftahammar',
+        photo: { shift: {}, tee: {}, skip: [], level: true, cutBanks: true },
+        courses: [
+            { id: 'loftahammar', name: 'Loftahammar', holes: [1, 9],
+              blurb: 'All nine at Loftahammars GK in the archipelago north of Västervik: up from the clubhouse, over the road and through narrow lanes between bare rock and pine.' }
+        ]
+    },
+    atvidaberg: {
+        scenery: true,
+        horizon: true,
+        name: 'Villa Baro Åtvidaberg',
+        short: 'Åtvidaberg',
+        place: 'By Bysjön, Åtvidaberg',
+        region: 'Östergötland',
+        flag: { cloth: '#7a1f2b', ink: '#ffffff', accent: '#e8c84a', motif: 'pennant' },
+        theme: 'ostgota',
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [15.956, 58.189, 15.988, 58.207],
+        openSouth: true,                // Bysjön: open water past the ground's south edge
+        // The eighteen (par 71). OSM has the outline and the pond at the
+        // fourth; the rest, and the shore of Bysjön, is read off the
+        // 2025-07-01 photo (tools/trace-kit/atvidaberg).
+        trace: 'atvidaberg',
+        photo: { shift: {}, tee: {}, skip: [15730068, 1481674233],     // OSM's Bysjön (the traced shore is closer) and the river's line through it
+            level: true, cutBanks: true },
+        courses: [
+            { id: 'atvidaberg', name: 'Åtvidaberg Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Villa Baro in Åtvidaberg: away from the old manor and round the park, past ponds and big oaks.' },
+            { id: 'atvidaberg-back', name: 'Åtvidaberg Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Villa Baro in Åtvidaberg: a ditch across the long twelfth, a par 3 over a bay of Bysjön, and home along the shore from a tee out in the lake.' }
         ]
     }
 };

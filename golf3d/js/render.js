@@ -191,6 +191,7 @@
         R.renderer = gl2
             ? new THREE.WebGLRenderer({ canvas: canvas, context: gl2, antialias: false, alpha: false })
             : new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+        canvas.addEventListener('webglcontextrestored', afterLoss);
         R.renderer.setPixelRatio(DW.dprFor());
         R.renderer.shadowMap.enabled = true;
         // The soft filter (softShadowChunk) rides on the PCF branch; if the
@@ -474,6 +475,7 @@
         R.ball.castShadow = true;
         applyBallStyleTo(R.ball, R.ballMats, R.ballStyleId, R.ballTintHex);
         R.scene.add(R.ball);
+        DW.buildFigure(R.scene);
     }
 
     function buildAim() {
@@ -1306,8 +1308,8 @@
     function celeCanvas(draw) {
         var c = document.createElement('canvas');
         c.width = c.height = 128;
-        draw(c.getContext('2d'));
-        return new THREE.CanvasTexture(c);
+        draw(G3.paper(c));
+        return G3.paperTex(c);
     }
 
     function buildCelebration() {
@@ -1657,6 +1659,10 @@
         for (i = 0; i < list.length; i++) {
             c = list[i];
             if (!c.mesh) continue;
+            // What casts into the sun's shadow map stays drawn wherever the
+            // camera is or looks: a caster dropped for being off the screen, or
+            // far from the camera, takes its shade out of the picture with it.
+            if (c.shadow && sb && inSunBox(sb, c.cx, c.cy, c.cz, c.r)) { c.mesh.visible = true; continue; }
             if (!over && c.maxDist > 0) {
                 dx = c.cx - cx; dz = c.cz - cz;
                 if (dx * dx + dz * dz > c.maxDist * c.maxDist) {
@@ -1664,10 +1670,6 @@
                     continue;
                 }
             }
-            // What casts into the sun's shadow map stays drawn wherever the
-            // camera looks: a caster dropped for being off the screen takes
-            // its shade out of the picture with it.
-            if (c.shadow && sb && inSunBox(sb, c.cx, c.cy, c.cz, c.r)) { c.mesh.visible = true; continue; }
             _cullSph.center.set(c.cx, c.cy, c.cz);
             _cullSph.radius = c.r + 3.5;
             vis = _cullFrust.intersectsSphere(_cullSph);
@@ -1756,17 +1758,15 @@
             out = 0;
             for (i = 0; i < n; i++) {
                 x = xs[i]; z = zs[i];
-                if (maxD > 0) {
-                    dx = x - cx; dz = z - cz;
-                    if (dx * dx + dz * dz > maxD2) continue;
+                dx = x - cx; dz = z - cz;
+                inF = !(maxD > 0 && dx * dx + dz * dz > maxD2);
+                if (inF) {
+                    _cullSph.center.set(x, ys[i] + yOff, z);
+                    _cullSph.radius = r + 5;
+                    inF = _cullFrust.intersectsSphere(_cullSph);
                 }
-                _cullSph.center.set(x, ys[i] + yOff, z);
-                _cullSph.radius = r + 5;
-                inF = _cullFrust.intersectsSphere(_cullSph);
-                if (!inF) {
-                    if (!sh) continue;
-                    if (!inSunBox(sb, x, ys[i] + yOff, z, r)) continue;
-                }
+                // Out of sight or too far off to draw, it still casts.
+                if (!inF && !(sh && inSunBox(sb, x, ys[i] + yOff, z, r))) continue;
                 outM.set(m16.subarray(i * 16, i * 16 + 16), out * 16);
                 if (outC) {
                     outC[out * 3] = c3[i * 3];
@@ -2019,13 +2019,38 @@
             lot = batch[key];
             if (!lot.parts.length) continue;
             geo = mergePlacedGeos(lot.parts, 0, 0, 0);
+            var bare = bareFirst(geo, lot.parts);
             mesh = new THREE.Mesh(geo, lot.mat);
             mesh.receiveShadow = true;
             mesh.castShadow = !!lot.castShadow;
             mesh.frustumCulled = true;
             mesh.renderOrder = DRAW_LATE.ground;
             group.add(mesh);
+            if (bare < geo.index.count) {
+                var gs = geo.boundingSphere;
+                R.grounds.push({ mesh: mesh, x: gs.center.x, z: gs.center.z, r: gs.radius, bare: bare });
+            }
         }
+    }
+
+    /* Puts the triangles no grass covers first in the index and says how many
+       indices they take, so ground under a lawn that is a solid mat from here
+       (render-trees.js, solidFrom) is left out by drawing only those. */
+    var COVERED = 0.1;
+    function bareFirst(geo, parts) {
+        var I = geo.index.array, out = new I.constructor(I.length), n = 0, end = I.length, i, k, at = 0, ia = 0;
+        for (i = 0; i < parts.length; i++) {
+            var p = parts[i], own = p.geo, ic = own.index ? own.index.count : own.attributes.position.count;
+            var gr = p.lawn ? own.userData.growth : null, all = gr === true;
+            for (k = ia; k < ia + ic; k += 3) {
+                if (all || (gr && gr[I[k] - at] >= COVERED && gr[I[k + 1] - at] >= COVERED && gr[I[k + 2] - at] >= COVERED)) {
+                    out[--end] = I[k + 2]; out[--end] = I[k + 1]; out[--end] = I[k];
+                } else { out[n++] = I[k]; out[n++] = I[k + 1]; out[n++] = I[k + 2]; }
+            }
+            ia += ic; at += own.attributes.position.count;
+        }
+        I.set(out);
+        return n;
     }
 
     function flushShellBatch(group) {
@@ -2582,6 +2607,32 @@
         return on;
     }
 
+    /* The browser took the graphics memory (a phone does, from a tab left in
+       the background) and has given it back. three.js uploads its geometry
+       and textures again by itself, but the canvases the textures were
+       painted on may be blank by then (config.js → `paperTex`). What was *drawn* into a
+       texture once is gone, and is drawn again here: the bag's studio room
+       and the pond's surroundings. The shadow map and the post chain draw
+       themselves every frame. Runs after three.js's own handler. */
+    function afterLoss() {
+        glOwner = 'golf';
+        keptProgLen = 0;
+        // Coats still compiling went with the old context: put them on as they are.
+        if (latePending) { latePending = null; wearLate(); }
+        G3.mendPaper();
+        TX.forget();
+        try { if (G3.bag && G3.bag.relight) G3.bag.relight(R.renderer); } catch (e) { console.warn('relight', e); }
+        for (var i = 0; i < R.waterMats.length; i++) R.waterMats[i].uniforms.envMix.value = 0;
+        R.waterCapture = { at: null, face: 0, mix: 0 };
+        R.waterEnvDirty = true;
+        // A live world is built again behind the stand-in, and comes up when it is ready.
+        if (G3.backdrop && G3.backdrop.shared) {
+            G3.backdrop.reboot();
+            if (R.place) setPlace(R.hole);
+        }
+        govReset(3);
+    }
+
     /* One reusable environment cubemap for water reflections. Baked once per
        hole (bakeWaterEnv) so every pond, burn and sea reflects the real sky
        dome, clouds, trees, banks and clubhouse at zero per-frame render cost. */
@@ -2667,6 +2718,10 @@
         }
         var at = job ? job.at : reflectionPoint(R.hole, R.theme);
         if (!job || job.face < 6) {
+            // A face is a second drawing of the course on top of the frame's
+            // own, so they are kept apart: never two frames running.
+            if (job && (job.rest = (job.rest || 0) - dt) > 1e-6) return;
+            if (job) job.rest = 0.05;
             bakeWaterEnv(at, job ? job.face : null);
             if (job && ++job.face < 6) return;
             // Retained materials all hold this same vector.
@@ -3278,7 +3333,7 @@
         var sheet = hole && hole.open && theme.surround !== 'water' ? shoreSheet(w, hole, depthOpen) : null;
         if (sheet) {
             var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
-                crisp: w.cut || drawnLong(hole) });
+                crisp: w.cut || w.river || drawnLong(hole) });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -4091,7 +4146,7 @@
         var canvas = document.createElement('canvas');
         canvas.width = canvas.height = lo ? 512 : 1024;      // a power of two, for the mips
         G3.flag.paint(canvas, design, DW.FLAG_W / FLAG_H);
-        var tex = new THREE.CanvasTexture(canvas);
+        var tex = G3.paperTex(canvas);
         var aniso = R.renderer && R.renderer.capabilities ? R.renderer.capabilities.getMaxAnisotropy() : 1;
         tex.anisotropy = Math.min(lo ? 2 : 8, aniso || 1);
         // Painted again once the typeface has arrived, if it had not yet.
@@ -4395,7 +4450,7 @@
         var cv = document.createElement('canvas');
         cv.width = 256;
         cv.height = 128;
-        var c = cv.getContext('2d');
+        var c = G3.paper(cv);
         // A painted yardage board: club green, a cream rule, cream figures.
         c.fillStyle = '#1f3a26';
         c.beginPath();
@@ -4413,7 +4468,7 @@
         c.textAlign = 'center';
         c.textBaseline = 'middle';
         c.fillText(text, 128, 68);
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         t.anisotropy = 4;
         boardFaces[text] = t;
         return t;
@@ -4544,7 +4599,7 @@
            behind it is still seen. */
         var rc = document.createElement('canvas');
         rc.width = 512; rc.height = 96;
-        var rtex = new THREE.CanvasTexture(rc);
+        var rtex = G3.paperTex(rc);
         var rw = Math.min(3.4, iw * 0.8), rh = rw * rc.height / rc.width;
         var read = new THREE.Mesh(new THREE.PlaneGeometry(rw, rh),
             new THREE.MeshBasicMaterial({ map: rtex, transparent: true, depthWrite: false }));
@@ -4678,7 +4733,7 @@
         }
         if (Rd.next === Rd.text) return;
         Rd.text = Rd.next;
-        var parts = Rd.text.split('|'), c = Rd.canvas, g = c.getContext('2d');
+        var parts = Rd.text.split('|'), c = Rd.canvas, g = G3.paper(c);
         g.clearRect(0, 0, c.width, c.height);
         g.fillStyle = 'rgba(7, 12, 10, 0.55)';
         g.fillRect(0, 0, c.width, c.height);
@@ -5633,6 +5688,7 @@
         }
         R.joins = null;
         standAll(g);
+        DW.innerWoods(hole);
         DW.buildPineLOD(g);
         DW.buildBirchLOD(g);
         if (share) estateGround.walls = {
@@ -5653,7 +5709,7 @@
         R.cupD = G3.cupDepth(hole);
         DW.openCup(hole);
         var theme = G3.themeFor(themeName);
-        DW.syncCanopy(theme);
+        DW.syncCanopy(theme, hole);
         DW.syncFairwayEdge(hole);
         DW.setGrass(hole);
         if (drawnLong(hole)) wetBanks(hole);
@@ -5698,6 +5754,7 @@
         R.warpCam = null;
         R.waterHidden = false;
         R.shells = [];
+        R.grounds = [];
         R.grassBlades = null;
         R.bladeState = null;
         R.bladeZone.value.set(0, 0, 0, 0);
@@ -5747,6 +5804,7 @@
                hole. Every course before them starts its fade short of this. */
             R.fogNear = Math.min(R.fogNear, R.fogFar * 0.75);
         }
+        DW.landFog(hole, weather);
         R.scene.fog = new THREE.Fog(DW.skyTint(theme.fog, weather, false), R.fogNear, R.fogFar);
         /* Everything that is the place rather than the hole — sky, ground
            out to the horizon, ridges, a world's set piece — goes in a group of
@@ -5757,11 +5815,18 @@
         R.outer = og;
         og.add(skyDome(theme, weather));
         lights(g, hole, theme, weather);
-        var skirt = DW.skirtPlan(hole, theme);
+        // A real course with its real land round it (render-horizon.js) has no
+        // bank to a flat floor, and no range or ridges of its own.
+        var skirt = hole.horizon ? null : DW.skirtPlan(hole, theme);
         DW.addSurround(og, hole, theme, skirt);
         DW.addSkirt(og, hole, theme, skirt);
-        addRidges(og, hole, theme, weather);
-        DW.addRange(og, hole, theme, skirt);
+        if (hole.horizon) {
+            R.rangeAt = null;
+            DW.addLand(og, hole, theme, weather, og.children.filter(function (m) { return m.userData.surround; })[0]);
+        } else {
+            addRidges(og, hole, theme, weather);
+            DW.addRange(og, hole, theme, skirt);
+        }
         addCreek(og, hole, theme, skirt);
 
         var i;
@@ -5791,6 +5856,7 @@
             // Only these layers belong to the ground. Bunker fringes and
             // other per-hole layers will be appended again below.
             R.shells = estateGround.shells.slice();
+            R.grounds = estateGround.grounds;
             R.shells.forEach(function (sh) {
                 sh.mesh.position.x = sh.x;
                 sh.mesh.position.z = sh.z;
@@ -5802,7 +5868,7 @@
             var lawn = new THREE.Group();
             g.add(lawn);
             buildGround(lawn, hole, theme, sculpted);
-            estateGround = { group: lawn, shells: R.shells.slice(), lowQ: R.quality === 'low' };
+            estateGround = { group: lawn, shells: R.shells.slice(), grounds: R.grounds, lowQ: R.quality === 'low' };
         } else {
             prepareEstateCache(hole, themeName, sculpted);
             buildGround(g, hole, theme, sculpted);
@@ -6305,6 +6371,10 @@
         done = latePending;
         latePending = null;
         for (i = 0; i < done.length; i++) if (!linkCheck(gl, done[i])) return;
+        wearLate();
+    }
+
+    function wearLate() {
         lateReg.forEach(function (e) {
             if (!e.issued) return;
             e.m.userData.late = false;
@@ -8189,6 +8259,7 @@
         stepWaterEnv(dt, still);
         if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);
+        DW.stepFigure(dt, world, rest);
         if (rest) R.renderer.shadowMap.autoUpdate = false;
         var drawn = R.fx && G3.postfx.render(R.scene, R.camera, R.live ? null : sunOnScreen(), dt, front, !!R.fold.on);
         if (!drawn) {
@@ -8598,6 +8669,9 @@
             }
             return env;
         }
+        canvas.addEventListener('webglcontextrestored', function () {
+            if (env) G3.bag.refilter(gl, env);
+        });
         var clubs = {}, bagShow = null, subject = 'ball', clubId = 'iron', finish = null, skin = null, person = null, outfit = null, pal = null, palId = null;
         var fit = { r: 0.1, y: 0.05, k: 2.6 };
         function showSubject(kind) {
@@ -9063,7 +9137,9 @@
         addWorldSway: DW.addWorldSway,
         // For scenery.js: a lake to the horizon, and turbines past the ground.
         waterMaterial: waterMaterial,
+        lakeSheet: function (hole, lake) { return DW.lakeSheet(hole, lake); },
         addTurbine: DW.addTurbine,
+        standingGrass: function (map) { return DW.standingGrass(map); },
         grassLift: DW.grassLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
         discLift: DW.discLift,
@@ -9133,6 +9209,9 @@
         cycleView: DW.cycleView,
         setSeat: DW.setSeat,
         setMapRect: DW.setMapRect,
+        mapMove: DW.mapMove,
+        mapReset: DW.mapReset,
+        mapZoomed: DW.mapZoomed,
         groundAt: DW.groundAt,
         viewLabel: DW.viewLabel,
         enterFlight: DW.enterFlight,

@@ -167,6 +167,7 @@ const W = (eMax - eMin) / LONG_M + 2 * MARGIN, H = (nMax - nMin) / LONG_M + 2 * 
 const STEP = Math.max(1, Math.ceil(Math.sqrt(W * H / CELLS) * 20) / 20);
 const nx = Math.ceil(W / STEP) + 1, nz = Math.ceil(H / STEP) + 1;
 const r2 = (v) => Math.round(v * 100) / 100;
+const RAYS = 40;           // radii to a mapped outline
 
 /* ── Geometry helpers (game units) ─────────────────────────────────── */
 
@@ -245,8 +246,11 @@ const waterOsm = of((t) => t.golf === 'water_hazard' || t.golf === 'lateral_wate
 // the canal through Vesterby's lake cut a straight line over the course.
 const runs = (l) => l.reduce((o, p) => { if (inGrid(p)) o[o.length - 1].push(p); else if (o[o.length - 1].length) o.push([]); return o; }, [[]]).filter((q) => q.length > 1);
 const roofs = REFINED ? of((t) => t.building).map((f) => f.p) : [];
+// `photo.water` moves the water as `shift` moves the rest; a trace is off the photo already.
+const wetShift = (w, p) => PHOTO.water && w.id > 0 ? p.map((q) => [q[0] - PHOTO.water[0] / LONG_M, q[1] + PHOTO.water[1] / LONG_M]) : p;
+waterOsm.forEach((f) => { f.p = wetShift(f.w, f.p); });
 const streamsOsm = [...osm.ways.values()].filter((w) => /^(stream|ditch|drain|canal)$/.test(w.tags.waterway || '') && !closed(w) && !PHOTO.skip.includes(w.id) &&
-    !(REFINED && w.tags.tunnel)).flatMap((w) => runs(w.ll.map(gx)));
+    !(REFINED && w.tags.tunnel)).flatMap((w) => runs(wetShift(w, w.ll.map(gx))));
 
 const COMPASS = ['north', 'north-west', 'west', 'south-west', 'south', 'south-east', 'east', 'north-east'];
 const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
@@ -258,7 +262,8 @@ const holes = holeWays.map((w, i) => {
     const gp = greensOsm.find((g) => inPoly(end[0], end[1], g.p)) ||
         greensOsm.map((g) => ({ g, d: Math.hypot(centroid(g.p)[0] - end[0], centroid(g.p)[1] - end[1]) })).sort((a, b) => a.d - b.d).filter((q) => q.d < 8).map((q) => q.g)[0];
     const green = gp ? ellipse(gp.p, 1.7, 4.2) : [r2(end[0]), r2(end[1]), 2.3, 2.3];
-    const tp = teesOsm.find((t) => inPoly(tee[0], tee[1], t.p));
+    const tp = teesOsm.find((t) => inPoly(tee[0], tee[1], t.p)), first = tee.slice();
+    const shape = gp ? outline(gp.p, green, 1.2, 0.5) : 0;
     const teeR = tp ? Math.max(0.8, Math.min(1.3, Math.sqrt(area(tp.p) / Math.PI))) : 1.1;
     const par = (R.par && R.par[i + 1]) || +w.tags.par || (metres < 230 ? 3 : metres < 440 ? 4 : 5);
     const ts = PHOTO.tee[i + 1], gs = gp && gp.w.id < 0 ? null : shiftOf(i + 1);
@@ -269,7 +274,7 @@ const holes = holeWays.map((w, i) => {
         metres = 0;
         for (let k = 1; k < line.length; k++) metres += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]) * LONG_M;
     }
-    return { n: i + 1, par, line, tee: [r2(tee[0]), r2(tee[1])], teeR: r2(teeR), green, metres: Math.round(metres), osm: w.id, matched: !!gp };
+    return { n: i + 1, par, line, tee: [r2(tee[0]), r2(tee[1])], teeR: r2(teeR), green, metres: Math.round(metres), osm: w.id, matched: !!gp, shape, first };
 });
 
 // What a hole's own features move by, in units (metres east and north in the
@@ -289,8 +294,119 @@ sandOsm.forEach((s) => {
     if (bd >= 20) return;
     const sh = s.w.id < 0 ? null : shiftOf(best + 1);     // a trace is off the photo already
     if (sh) { e[0] = r2(e[0] - sh[0] / LONG_M); e[1] = r2(e[1] + sh[1] / LONG_M); }
-    bunkers.push([best + 1].concat(e));
+    const b = [best + 1].concat(e);
+    b.shape = outline(s.p, e, 0.32, 0.6);
+    bunkers.push(b);
 });
+/* The mapped outlines (v1.479.0): a green or a bunker was an oval of its
+   area, and every tee a disc. Now each goes out as 40 radii in cm round its
+   middle, and the club's other tees as [x, z, half width, half length,
+   bearing] (courses.js → cutTo, teeCut). The oval stays: the ground is
+   levelled for it, so an outline keeps within reach of it. */
+function outline(p, e, lo, over) {
+    const c = middle(p), k = Math.sqrt(e[2] * e[3] * Math.PI / Math.max(1e-6, area(p)));
+    if (!inPoly(c[0], c[1], p)) return 0;
+    const raw = Array.from({ length: RAYS }, (_, i) => {
+        const a = i / RAYS * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
+        let d = Infinity;
+        for (let q = 0, j = p.length - 1; q < p.length; j = q++) {
+            const ex = p[q][0] - p[j][0], ez = p[q][1] - p[j][1], den = dx * ez - dz * ex;
+            if (Math.abs(den) < 1e-12) continue;
+            const wx = p[j][0] - c[0], wz = p[j][1] - c[1], t = (wx * ez - wz * ex) / den, u = (wx * dz - wz * dx) / den;
+            if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9) d = Math.min(d, t);
+        }
+        const oval = e[2] * e[3] / Math.hypot(e[3] * dx, e[2] * dz);
+        return Math.max(lo, Math.min(oval + over, d * k));
+    });
+    // A mapper's corners, taken off.
+    return raw.map((r, i) => Math.round((r * 2 + raw[(i + 1) % RAYS] + raw[(i + RAYS - 1) % RAYS]) * 25));
+}
+function box(p) {
+    const c = middle(p);
+    let best = null;
+    for (let k = 0; k < 90; k++) {
+        const a = k / 90 * Math.PI, ux = Math.cos(a), uz = Math.sin(a);
+        const s = p.map((q) => (q[0] - c[0]) * ux + (q[1] - c[1]) * uz), t = p.map((q) => (q[1] - c[1]) * ux - (q[0] - c[0]) * uz);
+        const l = Math.max(...s) - Math.min(...s), w = Math.max(...t) - Math.min(...t);
+        if (l >= w && (!best || l * w < best.l * best.w)) best = { x: c[0], z: c[1], l, w, yaw: a };
+    }
+    return best;
+}
+const sandShape = new Map(bunkers.map((b) => [b, b.shape]));
+function shapes(list) {
+    const teeOf = holes.map((h) => teesOsm.find((t) => inPoly(h.first[0], h.first[1], t.p)));
+    const tees = [];
+    teesOsm.forEach((t) => {
+        if (teeOf.includes(t)) return;
+        const b = box(t.p), s = t.w.id < 0 ? [0, 0] : nudge(b.x, b.z), x = b.x + s[0], z = b.z + s[1];
+        if (!holes.some((h) => lineDist(x, z, h.line) < 5 && Math.hypot(x - h.tee[0], z - h.tee[1]) < Math.max(12, h.metres / LONG_M * 0.4))) return;
+        if (b.w < 0.45 || b.l > 9) return;
+        tees.push([r2(x), r2(z), r2(Math.min(1.1, b.w / 2)), r2(Math.min(2.4, b.l / 2)), r2(b.yaw)]);
+    });
+    return {
+        greens: holes.map((h) => h.shape), bunkers: list.map((b) => sandShape.get(b) || 0),
+        // A square tee says nothing about which way it lies.
+        teeYaw: teeOf.map((t) => { const b = t && box(t.p); return b && b.l > b.w * 1.25 ? r2(b.yaw) : null; }), tees
+    };
+}
+/* Where a tee shot is pointed (`hole.aim`): the game's first look was at the
+   flag, which on a dogleg is over the trees or into the pond (the owner on
+   Landeryd Masters 10: "initial aim might be off"). The best spot a driver
+   reaches: on fairway, far along the mapped line, with no tree on the way out
+   and clear of sand and water. 0: the flag, on a par three, where the flag is
+   in reach, or where the two agree to 1.5 degrees. */
+const DRIVE = [150, 215];     // metres from the tee, looked at for a landing
+function aims(raw) {
+    const discs = (list, x, z, more) => list.some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] + more);
+    const water = (raw.ponds || []).flat().concat((raw.streams || []).flatMap((q) => q.pts.map((p) => [p[0], p[1], q.w])));
+    const sand = raw.bunkers.map((b) => [b[1], b[2], Math.max(b[3], b[4])]);
+    return holes.map((h) => {
+        const [tx, tz] = h.tee, to = Math.hypot(h.green[0] - tx, h.green[1] - tz), flagAt = Math.atan2(h.green[0] - tx, h.green[1] - tz);
+        const blocked = (a, r) => raw.trees.filter((t) => { const u = (t[0] - tx) * Math.sin(a) + (t[1] - tz) * Math.cos(a), v = (t[0] - tx) * Math.cos(a) - (t[1] - tz) * Math.sin(a); return u > 1 && u < r - 1 && Math.abs(v) < 1.1; }).length;
+        if (h.par === 3 || (to < DRIVE[1] / LONG_M && !blocked(flagAt, to))) return 0;
+        const along = (x, z) => {
+            let best = [Infinity, 0], s = 0;
+            for (let i = 1; i < h.line.length; i++) {
+                const [a, b] = [h.line[i - 1], h.line[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6;
+                const t = Math.max(0, Math.min(1, ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / L / L)), d = Math.hypot(a[0] + t * (b[0] - a[0]) - x, a[1] + t * (b[1] - a[1]) - z);
+                if (d < best[0]) best = [d, s + t * L];
+                s += L;
+            }
+            return best;
+        };
+        let best = null;
+        for (let a = flagAt - 1; a <= flagAt + 1; a += 0.01) {
+            const trees = Math.min(4, blocked(a, 30));
+            for (let r = DRIVE[0] / LONG_M; r <= Math.min(DRIVE[1] / LONG_M, to - 3); r += 1) {
+                const x = tx + Math.sin(a) * r, z = tz + Math.cos(a) * r, [off, s] = along(x, z);
+                if (off > 7) continue;
+                let mown = 0;
+                for (let k = 0; k < 12; k++) for (const q of [1.2, 2.6]) if (discs(raw.fairways, x + Math.cos(k * Math.PI / 6) * q, z + Math.sin(k * Math.PI / 6) * q, 0)) mown += 1 / 24;
+                const score = 3 * mown + s * 0.07 - off * 0.12 - trees * 0.6 - (discs(water, x, z, 1.5) ? 2 : 0) - (discs(sand, x, z, 1) ? 0.6 : 0);
+                if (!best || score > best.score) best = { score, x, z, a, mown, trees };
+            }
+        }
+        return best && Math.abs(best.a - flagAt) > 0.026 ? [r2(best.x), r2(best.z)] : 0;
+    });
+}
+// --aims: only the aims, into the club's file as it stands.
+// --shapes: only these, into the club's file as it stands (no laser needed).
+if (flag('shapes') || flag('aims')) {
+    const file = join(ROOT, 'golf3d', 'js', `club-${clubId}.js`), text = readFileSync(file, 'utf8');
+    const at = text.indexOf('var raw = ') + 10, end = text.indexOf('\n', at);
+    const raw = JSON.parse(text.slice(at, end).replace(/;\s*$/, ''));
+    // The bake may have slid a bunker off a bank or left it out.
+    const list = raw.bunkers.map((b) => bunkers.filter((q) => q[0] === b[0] && q[3] === b[3] && q[4] === b[4])
+        .map((q) => [q, Math.hypot(q[1] - b[1], q[2] - b[2])]).filter((q) => q[1] < 5).sort((p, q) => p[1] - q[1]).map((q) => q[0])[0]);
+    if (flag('shapes')) raw.shapes = shapes(list);
+    raw.aims = aims(raw);
+    const off = holes.filter((h, i) => Math.hypot(h.green[0] - raw.holes[i].green[0], h.green[1] - raw.holes[i].green[1]) > 0.05);
+    if (off.length) throw new Error(`the map has moved since the bake: greens ${off.map((h) => h.n).join(', ')}`);
+    if (!DRY) writeFileSync(file, text.slice(0, at) + JSON.stringify(raw) + ';' + text.slice(end));
+    console.log(`${clubId} aims, degrees off the flag: ${raw.aims.map((q, i) => { const h = holes[i], f = Math.atan2(h.green[0] - h.tee[0], h.green[1] - h.tee[1]); return q ? `${h.n}:${Math.round((Math.atan2(q[0] - h.tee[0], q[1] - h.tee[1]) - f) * 57.3)}` : ''; }).filter(Boolean).join(' ')}`);
+    if (flag('shapes')) console.log(`${clubId}: ${raw.shapes.greens.filter(Boolean).length} of ${holes.length} greens, ${raw.shapes.bunkers.filter(Boolean).length} of ${list.length} bunkers with their outline, ${raw.shapes.tees.length} more tees, ${raw.shapes.teeYaw.filter((v) => v !== null).length} tees with a bearing`);
+    process.exit(0);
+}
 // Ponds as packed lobes [x, z, r]; streams as lines.
 const ponds = [], lakes = [], LAKE = 1200;       // units²: past this a pond is laid as a river is
 waterOsm.forEach((wt) => {
@@ -301,21 +417,32 @@ waterOsm.forEach((wt) => {
 const rivers = [], REACH = 8, RIVER_DEEP = 0.5;
 // A river is a relation, and its outline runs for kilometres either way: only
 // the reach inside the ground's level part is water here, in bigger lobes.
-if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water').forEach((q) => {
+if (REFINED) osm.rels.filter((q) => q.tags.natural === 'water' && !PHOTO.skip.includes(q.id)).forEach((q) => {
     const ways = (role) => q.members.filter((m) => m.type === 'way' && m.role === role).map((m) => osm.ways.get(m.ref)).filter((w) => w && closed(w));
     ways('outer').forEach((w) => { const k = lakes.findIndex((l) => l.w === w); if (k >= 0) lakes.splice(k, 1); });
     bigWater('relation ' + q.id, ways('outer').map(poly), ways('inner').map(poly));
 });
 lakes.forEach((l) => bigWater('way ' + l.w.id, [l.p], []));
+// How far (x, z) lies inside a river's mapped outline; negative on land.
+function riverIn(q, x, z) {
+    const d = Math.min(...q.rings.concat(q.isles).map((p) => edgeDist(x, z, p)));
+    if (!q.rings.some((p) => inPoly(x, z, p)) || q.isles.some((p) => inPoly(x, z, p))) return -d;
+    // The tiles follow the lobes, which stop at the ground's edge and where it
+    // is too narrow for one. A bed that ran on would let the water out.
+    return Math.min(d, 0.5 + Math.max(...q.lobes.map((l) => l[2] - Math.hypot(x - l[0], z - l[1]))));
+}
 function bigWater(name, rings, isles) {
     // A lake to the west (`openWest`) runs to the ground's own edge, and off it.
-    const far = R.openWest ? W : W - FADE - 2, lo = R.openWest ? 0 : FADE + 2, hi = R.openWest ? H : H - FADE - 2;
-    const inside = (p) => p[0] > FADE + 2 && p[0] < far && p[1] > lo && p[1] < hi;
+    // One to the south (`openSouth`, Åtvidaberg's Bysjön) runs off that edge and
+    // as far as it reaches along the two beside it. Only the lake that is there.
+    const south = !!R.openSouth && rings.some((p) => p.some((q) => q[1] < 0)), open = R.openWest || south;
+    const far = open ? W : W - FADE - 2, lo = open ? 0 : FADE + 2, hi = R.openWest ? H : H - FADE - 2, near = south ? 0 : FADE + 2;
+    const inside = (p) => p[0] > near && p[0] < far && p[1] > lo && p[1] < hi;
     const lobes = [];
     rings.forEach((p) => {
         if (!p.some(inside)) return;
         const cand = [];
-        for (let z = lo; z <= hi; z += 0.8) for (let x = FADE + 2; x <= far; x += 0.8) {
+        for (let z = lo; z <= hi; z += 0.8) for (let x = near; x <= far; x += 0.8) {
             if (!inPoly(x, z, p) || isles.some((k) => inPoly(x, z, k))) continue;
             const d = Math.min(edgeDist(x, z, p), ...isles.map((k) => edgeDist(x, z, k)));
             if (d > 1) cand.push([x, z, d]);
@@ -335,11 +462,11 @@ function bigWater(name, rings, isles) {
     lobes.forEach((l) => {
         for (let a = Math.floor((l[0] - l[2] - 1.5 * STEP) / REACH); a <= Math.floor((l[0] + l[2] + 1.5 * STEP) / REACH); a++)
             for (let b = Math.floor((l[1] - l[2] - 1.5 * STEP) / REACH); b <= Math.floor((l[1] + l[2] + 1.5 * STEP) / REACH); b++) {
-            if (!R.openWest || (a * REACH < W && b * REACH < H && a >= 0 && b >= 0)) tiles.add(a + ',' + b);
+            if (!open || (a * REACH < W && b * REACH < H && a >= 0 && b >= 0)) tiles.add(a + ',' + b);
         }
     });
     ponds.push(lobes);
-    rivers.push({ lobes, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
+    rivers.push({ lobes, rings, isles, south, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
     console.log(`big water: ${name}, ${lobes.length} lobes over ${tiles.size} tiles`);
 }
 const streams = streamsOsm.map((l) => ({ w: 0.7, pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
@@ -549,11 +676,17 @@ rivers.forEach((q) => {
     banks.sort((a, b) => a - b);
     const L = q.level = banks[Math.floor(banks.length / 4)];
     // By an open lake no land lies under the water, tile or no tile.
-    const shoreX = Math.min(...q.tiles.map((b) => b[0])) - 2 * STEP;
+    const shoreX = Math.min(...q.tiles.map((b) => b[0])) - 2 * STEP, shoreZ = Math.max(...q.tiles.map((b) => b[1])) + REACH + 2 * STEP;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const x = i * STEP, z = j * STEP, k = j * nx + i;
-        if (q.lobes.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2])) h[k] = L - RIVER_DEEP;
-        else if ((R.openWest && x > shoreX) || q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
+        // The bank is a slope through the mapped line, not a step at the
+        // nearest grid point, or the waterline comes out as stairs.
+        const f = q.lobes.some((l) => Math.hypot(x - l[0], z - l[1]) < l[2] + 3 * STEP) ? riverIn(q, x, z) / (1.3 * STEP) : -1;
+        if (f >= 1) h[k] = L - RIVER_DEEP;
+        else if (f > -1) {
+            const s = Math.max(0, -f), line = L - RIVER_DEEP * f;
+            h[k] = line + (Math.max(h[k], L) - line) * s * s * (3 - 2 * s);
+        } else if ((R.openWest && x > shoreX) || (q.south && z < shoreZ) || q.tiles.some((b) => x > b[0] - STEP && x < b[0] + REACH + STEP && z > b[1] - STEP && z < b[1] + REACH + STEP)) h[k] = Math.max(h[k], L);
     }
     console.log(`  river level ${r2(L)}`);
 });
@@ -629,7 +762,7 @@ for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     if (d >= FADE) continue;
     // …nor is it dammed where it leaves the ground north and south.
     let wet = 0;
-    if (R.openWest) for (const q of rivers) for (const l of q.lobes) wet = Math.max(wet, 1 - (Math.hypot(i * STEP - l[0], j * STEP - l[1]) - l[2]) / 6);
+    for (const q of rivers) if (R.openWest || q.south) for (const l of q.lobes) wet = Math.max(wet, 1 - (Math.hypot(i * STEP - l[0], j * STEP - l[1]) - l[2]) / 6);
     h[j * nx + i] *= Math.max(sstep(d / FADE), Math.min(1, wet));
 }
 
@@ -741,6 +874,22 @@ for (const [cx, cy, v, far] of tops) {
     trees.push([r2(x), r2(z), r2(Math.min(30, v) / LONG_M), sp]);
 }
 
+/* Where the wood stands, a bit to a cell: the laser's trees are spent within
+   ten units of play, and past them render-trees.js (innerWoods) grows its own
+   and the turf takes a forest floor. */
+const WOOD_D = 1.3, wnx = Math.floor(W / WOOD_D) + 1, wnz = Math.floor(H / WOOD_D) + 1, woodBits = new Uint8Array(Math.ceil(wnx * wnz / 8));
+for (let j = 0; j < wnz; j++) for (let i = 0; i < wnx; i++) {
+    const [n, e] = fromGame(i * WOOD_D, j * WOOD_D), cx = Math.round((e - E0) / CHM_CELL), cy = Math.round((n - N0) / CHM_CELL);
+    let tall = 0, all = 0;
+    for (let b = -5; b <= 5; b++) for (let a = -5; a <= 5; a++) {
+        const x = cx + a, y = cy + b;
+        if (x < 0 || y < 0 || x >= cn || y >= cn) continue;
+        all++;
+        if (chm[y * cn + x] > 3) tall++;
+    }
+    if (tall > all * 0.42 && all) woodBits[(j * wnx + i) >> 3] |= 1 << ((j * wnx + i) & 7);
+}
+
 /* ── Write ─────────────────────────────────────────────────────────── */
 
 const centre = (() => { const t = holes[0].tee, [n, e] = fromGame(t[0], t[1]); return Places.toWgs(n, e); })();
@@ -832,14 +981,16 @@ const payload = {
     x0: 0, z0: 0, d: STEP, nx, nz, exag: EXAG, base: r2(lo),
     frame: { e: Math.round(E_REF), n: Math.round(N_REF), m: LONG_M },
     holes: holes.map((hl, i) => ({ n: hl.n, par: hl.par, m: hl.metres, tee: hl.tee, teeR: hl.teeR, green: hl.green, blurb: blurb(hl, i) })),
-    fairways, bunkers, ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
+    fairways, bunkers, shapes: shapes(bunkers), ponds: ponds.filter((p) => !rivers.some((q) => q.lobes === p)), streams,
     ...(PHOTO.cutBanks ? { cutBanks: true, pondY: boxes.map((b) => r2(b.y)) } : {}),
-    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : {}) })) } : {}),
+    ...(rivers.length ? { rivers: rivers.map((q) => ({ y: r2(q.level), d: REACH, tiles: q.tiles, ...(R.openWest ? { lake: true } : q.south ? { lake: 'south' } : {}) })) } : {}),
     trees, turbines: turbines.map((t) => t.slice(0, 4)),
+    wood: { d: WOOD_D, nx: wnx, nz: wnz, b64: Buffer.from(woodBits).toString('base64') },
     fence: [{ x: FADE / 2, z: FADE / 2, w: r2(W - FADE), d: r2(H - FADE) }],
     hb64: Buffer.from(hU16.buffer).toString('base64'),
     detail: { x0: 0, z0: 0, d: DS, nx: dnx, nz: dnz, exag: EXAG, q: DETAIL_Q, b64: Buffer.from(detail.buffer).toString('base64') }
 };
+payload.aims = aims(payload);
 const meta = {
     club: { id: clubId, of: R.of, part: R.part, name: R.name, place: R.place, region: R.region, lat: +centre[0].toFixed(4), lon: +centre[1].toFixed(4) },
     short: R.short || R.name, theme: R.theme || 'nordic', quality: R.quality || 1,
@@ -891,3 +1042,5 @@ if (REPORT) {
 if (!DRY) { writeFileSync(outPath, text); console.log(`wrote ${outPath} (${(text.length / 1024).toFixed(0)} KB)`); }
 // Paths, railway, fields and buildings (bake-scenery.mjs), for a recipe that asks.
 if (!DRY && R.scenery) execFileSync('node', [join(HERE, 'bake-scenery.mjs'), clubId], { stdio: 'inherit' });
+// The real land round it, likewise (bake-horizon.py; needs rasterio, tifffile and imagecodecs).
+if (!DRY && R.horizon) execFileSync('python3', [join(HERE, 'bake-horizon.py'), clubId], { stdio: 'inherit' });

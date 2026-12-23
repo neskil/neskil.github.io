@@ -64,7 +64,7 @@
         if (_fallTex) return _fallTex;
         var c = document.createElement('canvas'), g, i, x;
         c.width = 64; c.height = 128;
-        g = c.getContext('2d');
+        g = G3.paper(c);
         g.fillStyle = 'rgba(214,240,240,0.55)';
         g.fillRect(0, 0, 64, 128);
         for (i = 0; i < 46; i++) {
@@ -72,7 +72,7 @@
             g.fillStyle = 'rgba(255,255,255,' + (0.25 + ((i * 13) % 7) / 10) + ')';
             g.fillRect(x, ((i * 53) % 128) - 40, 1 + (i % 3), 50 + (i * 29) % 70);
         }
-        _fallTex = new THREE.CanvasTexture(c);
+        _fallTex = G3.paperTex(c);
         _fallTex.wrapS = _fallTex.wrapT = THREE.RepeatWrapping;
         return _fallTex;
     }
@@ -174,12 +174,12 @@
                 if (!M.svegFlag) {
                     var fc = document.createElement('canvas');
                     fc.width = 64; fc.height = 40;
-                    var fctx = fc.getContext('2d');
+                    var fctx = G3.paper(fc);
                     for (var fy = 0; fy < 4; fy++) for (var fx = 0; fx < 6; fx++) {
                         fctx.fillStyle = (fx + fy) % 2 ? '#1a1b1e' : '#f2c835';
                         fctx.fillRect(fx * 11, fy * 10, 11, 10);
                     }
-                    var ftex = new THREE.CanvasTexture(fc);
+                    var ftex = G3.paperTex(fc);
                     ftex.minFilter = THREE.LinearFilter;
                     M.svegFlag = DW.addFlagSway(new THREE.MeshLambertMaterial({ map: ftex, side: THREE.DoubleSide }));
                 }
@@ -971,7 +971,7 @@
         var cv = document.createElement('canvas'), g2, i, j, rnd = seededRandom(name.length * 97 + 13);
         if (name === 'windows') {
             cv.width = 64; cv.height = 64;
-            g2 = cv.getContext('2d');
+            g2 = G3.paper(cv);
             g2.fillStyle = '#120a1f'; g2.fillRect(0, 0, 64, 64);
             var lit = ['#ffd58a', '#ffe9b8', '#7fe8ff', '#ff8fd0'];
             for (i = 0; i < 4; i++) for (j = 0; j < 8; j++) {
@@ -981,7 +981,7 @@
             }
         } else if (name === 'screen') {
             cv.width = 64; cv.height = 64;
-            g2 = cv.getContext('2d');
+            g2 = G3.paper(cv);
             var gr = g2.createLinearGradient(0, 0, 0, 64);
             gr.addColorStop(0, '#1b0e3d'); gr.addColorStop(1, '#3a1260');
             g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
@@ -989,7 +989,7 @@
             for (i = 0; i < 6; i++) { g2.fillStyle = i % 2 ? '#3ee0ff' : '#ffd23f'; g2.fillRect(10 + i * 8, 14 + (i % 3) * 6, 5, 5); }
         } else if (name === 'reels') {
             cv.width = 192; cv.height = 64;
-            g2 = cv.getContext('2d');
+            g2 = G3.paper(cv);
             for (i = 0; i < 3; i++) {
                 g2.fillStyle = '#fbf6ea'; g2.fillRect(i * 64 + 4, 2, 56, 60);
                 g2.fillStyle = '#d8283a'; g2.font = 'bold 48px sans-serif';
@@ -999,7 +999,7 @@
         } else {
             // A marquee's words, in neon: the glow is the canvas's own shadow.
             cv.width = 512; cv.height = 96;
-            g2 = cv.getContext('2d');
+            g2 = G3.paper(cv);
             g2.fillStyle = '#0d0618'; g2.fillRect(0, 0, 512, 96);
             g2.font = 'bold 62px sans-serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle';
             g2.shadowColor = '#ff4fa3'; g2.shadowBlur = 18;
@@ -1007,7 +1007,7 @@
             g2.strokeStyle = '#3ee0ff'; g2.lineWidth = 4; g2.shadowColor = '#3ee0ff';
             g2.strokeRect(8, 8, 496, 80);
         }
-        var tex = new THREE.CanvasTexture(cv);
+        var tex = G3.paperTex(cv);
         if (name === 'windows') { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; }
         _arcadeTex[name] = tex;
         return tex;
@@ -1186,7 +1186,7 @@
         if (!_dialFace) {
             var cv = document.createElement('canvas'), s = 1024, c = s / 2, i, a, k;
             cv.width = cv.height = s;
-            var g = cv.getContext('2d'), NUM = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+            var g = G3.paper(cv), NUM = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
             g.strokeStyle = g.fillStyle = '#e0bb62';
             [[0.985, 9], [0.90, 4], [0.66, 6]].forEach(function (r) {
                 g.lineWidth = r[1]; g.beginPath(); g.arc(c, c, c * r[0], 0, 6.2832); g.stroke();
@@ -1204,7 +1204,7 @@
                 g.save(); g.translate(c + Math.sin(a) * c * 0.78, c - Math.cos(a) * c * 0.78); g.rotate(a);
                 g.fillText(NUM[i], 0, 0); g.restore();
             }
-            var tex = new THREE.CanvasTexture(cv);
+            var tex = G3.paperTex(cv);
             tex.anisotropy = 4;
             _dialFace = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false,
                 polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -1224,7 +1224,7 @@
         if (!_hand) {
             var cv = document.createElement('canvas');
             cv.width = 1024; cv.height = 48;
-            var g = cv.getContext('2d');
+            var g = G3.paper(cv);
             g.fillStyle = '#23262c'; g.fillRect(0, 0, 1024, 48);
             g.fillStyle = '#d9ad4e';
             g.beginPath();
@@ -1232,7 +1232,7 @@
             g.lineTo(1016, 24); g.lineTo(904, 44); g.lineTo(924, 31); g.lineTo(100, 31); g.lineTo(120, 44);
             g.closePath(); g.fill();
             var side = new THREE.MeshPhongMaterial({ color: 0x2b2f37, shininess: 40, specular: 0x444a55 });
-            var top = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) });
+            var top = new THREE.MeshLambertMaterial({ map: G3.paperTex(cv) });
             _hand = [side, side, top, side, side, side];   // BoxGeometry's faces: ±x, +y, -y, ±z
         }
         return _hand;

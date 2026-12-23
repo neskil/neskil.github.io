@@ -1012,9 +1012,14 @@
                     '  float gSun = dot(geometry.normal, directionalLights[0].direction);',
                     // Blood in the skin, just the dark side of where the sun stops.
                     '  float gBand = smoothstep(-0.45, 0.05, gSun) * (1.0 - smoothstep(0.05, 0.55, gSun));',
-                    '  reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(0.30, 0.10, 0.05) * gBand * vStuff.y;',
+                    // How much of the sun gets to them past the trees: three.js has it already, but keeps it to itself.
+                    '  float gSunned = 1.0;',
+                    '  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0',
+                    '    if (receiveShadow) gSunned = getShadow(directionalShadowMap[0], directionalLightShadows[0].shadowMapSize, directionalLightShadows[0].shadowBias, directionalLightShadows[0].shadowRadius, vDirectionalShadowCoord[0]);',
+                    '  #endif',
+                    '  reflectedLight.directDiffuse += directionalLights[0].color * diffuseColor.rgb * vec3(0.30, 0.10, 0.05) * gBand * vStuff.y * gSunned;',
                     // The ring of light round a head of hair, broken up by the strands.
-                    '  reflectedLight.directDiffuse += directionalLights[0].color * (diffuseColor.rgb * 0.38 + 0.008) * gLock.y * smoothstep(-0.2, 0.7, gSun);',
+                    '  reflectedLight.directDiffuse += directionalLights[0].color * (diffuseColor.rgb * 0.38 + 0.008) * gLock.y * smoothstep(-0.2, 0.7, gSun) * gSunned;',
                     // Rough things are flatter in the sun than Lambert has them: no hot spot in the middle of a shirt.
                     '  reflectedLight.directDiffuse *= 1.0 - 0.22 * smoothstep(0.15, 1.0, gSun) * (1.0 - min(1.0, vStuff.x * 1.5));',
                     '#endif',
@@ -1235,7 +1240,8 @@
         var bones = BONES.map(function () { var b = new THREE.Bone(); b.matrixAutoUpdate = false; root.add(b); return b; });
         var mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), mat);
         mesh.bind(new THREE.Skeleton(bones, bones.map(function () { return new THREE.Matrix4(); })), new THREE.Matrix4());
-        mesh.castShadow = true;
+        // Shaded by the trees like the grass they stand on. What they cast is render-figure.js's.
+        mesh.castShadow = mesh.receiveShadow = true;
         mesh.frustumCulled = false;      // its box is the pose it was modelled in
         root.add(mesh);
         /* Something to stand on where the hole has no ground beside the ball. */
@@ -1639,7 +1645,8 @@
             var flat = W.flat || 1;
             setBone(P, 'smoke', at.clone().add(V(0, W.puffY || 0, 0)), Q(Y, a.t * 2), V(0, PUFF_Y, 0), null, flat, W.puff * w);
         }
-        P.mesh.castShadow = p > 0.6;
+        // On a real course the shade is drawn by render-figure.js, which reads this.
+        P.mesh.castShadow = P.mesh.userData.shade = p > 0.6;
         busy = busy || b || p < 1 || W.ring * w > 0.01 || W.mound * w > 0.01 || c.warp.value.z >= 0 || W.puff * w > 0.01;
         if (busy && !P.fx) {
             P.fx = new THREE.SkinnedMesh(effects(P.mesh.geometry), P.mat);

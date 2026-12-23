@@ -145,11 +145,22 @@
         R.cupHole.value.set(c.x, c.y, c.z, G3.holeR(hole));
     }
 
+    // A club's wood (tools/auto-course.mjs → `wood`), its bits as such a grid.
+    function woodGrid(w) {
+        if (w.v) return w;
+        var bin = atob(w.b64), n = w.nx * w.nz, i;
+        w.x0 = w.z0 = 0;
+        w.v = new Uint8Array(n);
+        for (i = 0; i < n; i++) w.v[i] = bin.charCodeAt(i >> 3) >> (i & 7) & 1 ? 255 : 0;
+        return w;
+    }
+    DW.woodGrid = woodGrid;
+
     // Laser canopy cover texture (the baked ground's `canopy`), which says
     // where the rough is forest floor: Sveg's tallhed, Tyresö's woods.
-    function syncCanopy(theme) {
+    function syncCanopy(theme, hole) {
         var ground = theme && (theme.tallhed ? G3.SVEG_GROUND : theme.meadow ? G3.TYRESO_GROUND : null);
-        var Cg = ground && ground.canopy;
+        var Cg = ground ? ground.canopy : hole && hole.wood && woodGrid(hole.wood);
         if (!Cg || !Cg.v) { R.canopyBox.value.set(0, 0, 0, 0); return; }
         if (!Cg.tex) {
             var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i;
@@ -217,14 +228,15 @@
             var cx = (x1 - x0) / (nx - 1), cz = (z1 - z0) / (nz - 1);
             var far = 1e3, d = new Float32Array(nx * nz).fill(far), k = FWY_FILLET;
             discs.forEach(function (p) {
-                var rx = p.w / 2, rz = p.d / 2, ox = p.x + rx, oz = p.z + rz, rm = Math.min(rx, rz);
+                var cut = p.wave && p.wave.shape, rx = p.w / 2, rz = p.d / 2, ox = p.x + rx, oz = p.z + rz, rm = Math.min(rx, rz);
                 var i0 = Math.max(0, Math.floor((p.x - pad - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((p.x + p.w + pad - x0) / cx));
                 var j0 = Math.max(0, Math.floor((p.z - pad - z0) / cz)), j1 = Math.min(nz - 1, Math.ceil((p.z + p.d + pad - z0) / cz));
                 for (var j = j0; j <= j1; j++) {
                     var qz = (z0 + j * cz - oz) / rz;
                     for (var i = i0; i <= i1; i++) {
                         var qx = (x0 + i * cx - ox) / rx;
-                        var b = (Math.sqrt(qx * qx + qz * qz) - 1) * rm, at = j * nx + i, a = d[at];
+                        var b = cut ? Math.hypot(qx * rx, qz * rz) - G3.physics.padRadius(p, Math.atan2(qz * rz, qx * rx)) :
+                            (Math.sqrt(qx * qx + qz * qz) - 1) * rm, at = j * nx + i, a = d[at];
                         // Polynomial smooth minimum (Quilez): min(a, b) less a
                         // bulge where the two are close — the fillet.
                         var h = Math.max(k - Math.abs(a - b), 0) / k;
@@ -286,7 +298,7 @@
     // The colour a blade sheet averages to, which is what its small mips draw.
     function sheetMean(tex) {
         if (tex.userData && tex.userData.mean) return tex.userData.mean;
-        var c = tex.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, m = [0, 0, 0], n = 0, i;
+        var c = tex.image, d = (c.data || c.getContext('2d').getImageData(0, 0, c.width, c.height).data), m = [0, 0, 0], n = 0, i;
         for (i = 0; i < d.length; i += 4 * 37) { m[0] += d[i]; m[1] += d[i + 1]; m[2] += d[i + 2]; n++; }
         m = m.map(function (v) { return Math.max(1, v / n); });
         (tex.userData || (tex.userData = {})).mean = m;
@@ -427,6 +439,15 @@
         mat.userData.tip = set.tip;
         return mat;
     }
+
+    // Cards of long grass (scenery.js): the fins' shader, one side a face.
+    DW.standingGrass = function (map) {
+        var mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: 0.42, alphaToCoverage: true });
+        mat.extensions = { derivatives: true };
+        mat.onBeforeCompile = finShader('rough');
+        mat.customProgramCacheKey = function () { return 'fin-sway'; };
+        return mat;
+    };
 
     function buildSurfaces(theme) {
         var traced = DW.grassStyle === GRASS.real && R.fwyBox.value.z > 0;
@@ -1259,6 +1280,8 @@
                 shape.userData._shellCache = { growth: growth, grown: grown, rooted: rooted };
             }
         }
+        // For flushPadBatch: which of this ground a far lawn covers.
+        if (shape) shape.userData.growth = growth || true;
         var tile = TX.SHELL_SCALE[cutKind] * (DW.grassStyle.tile ? DW.grassStyle.tile[cutKind] : 1);
         var sway = SHELL_SWAY[cutKind];
         // A phase per pad, off its own corner, so the ripple crosses the hole

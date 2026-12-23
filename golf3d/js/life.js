@@ -474,6 +474,19 @@ window.G3 = window.G3 || {};
             b.add(T.box, 0xd9a92c, it.x - Math.sin(ly) * 0.019, g.y + 0.045, it.z - Math.cos(ly) * 0.019, 0.1, 0.018, 0.012, ly, -0.15);
             return;
         }
+        if (hole.scenery && /^ada(-back)?$/.test((hole.estate && hole.estate.course) || '')) {
+            // Åda's: a round black sign on a short peg, the tee's number in white.
+            var ay = it.at ? Math.atan2(it.at.ux, it.at.uz) : Math.atan2(hole.cup.x - hole.tee.x, hole.cup.z - hole.tee.z);
+            var as = Math.sin(ay), ac = Math.cos(ay);
+            b.add(T.post, 0x141414, it.x, g.y + 0.04, it.z, 0.018, 0.1, 0.018);
+            b.add(T.post, 0x141414, it.x, g.y + 0.14, it.z, 0.15, 0.022, 0.15, ay, Math.PI / 2);
+            // 57 in strokes: [across, up, wide, high].
+            [[-0.027, 0.028, 0.036, 0.01], [-0.040, 0.016, 0.01, 0.03], [-0.027, 0.003, 0.036, 0.01], [-0.014, -0.011, 0.01, 0.03], [-0.027, -0.025, 0.036, 0.01],
+                [0.027, 0.028, 0.036, 0.01], [0.040, 0.012, 0.01, 0.03], [0.032, -0.014, 0.01, 0.032]].forEach(function (q) {
+                b.add(T.box, 0xf2f0ea, it.x - as * 0.013 - ac * q[0], g.y + 0.14 + q[1], it.z - ac * 0.013 + as * q[0], q[2], q[3], 0.006, ay);
+            });
+            return;
+        }
         if (it.variant === 4) {
             // Both wooden cutouts face down the hole. The highest point
             // is the shoulder sphere at 0.24 + 0.045 in model coordinates.
@@ -2126,7 +2139,7 @@ window.G3 = window.G3 || {};
 
     // The earth: ocean, land and cloud painted on a canvas, turning slowly.
     function earth(w, x, y, z) {
-        var cv = document.createElement('canvas'), W = 512, H = 256, c = cv.getContext('2d'), rnd = w.rnd, i;
+        var cv = document.createElement('canvas'), W = 512, H = 256, c = G3.paper(cv), rnd = w.rnd, i;
         c.fillStyle = '#1f5fae'; c.fillRect(0, 0, W, H);
         for (i = 0; i < 26; i++) {
             c.fillStyle = rnd() < 0.5 ? '#3f7d43' : '#8a7a4a';
@@ -2143,7 +2156,7 @@ window.G3 = window.G3 || {};
         c.fillStyle = '#f4f8ff'; c.fillRect(0, 0, W, 14); c.fillRect(0, H - 14, W, 14);
         var g = spinner(w.group, x, y, z, 'y', 0.015, 0);
         g.add(new THREE.Mesh(new THREE.SphereGeometry(34, 40, 24),
-            new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), fog: false, emissive: 0x0b1a33 })));
+            new THREE.MeshLambertMaterial({ map: G3.paperTex(cv), fog: false, emissive: 0x0b1a33 })));
         g.add(new THREE.Mesh(new THREE.SphereGeometry(35.6, 40, 24),
             new THREE.MeshBasicMaterial({ color: 0x6fb8ff, transparent: true, opacity: 0.16, fog: false, side: THREE.BackSide })));
     }
@@ -2305,7 +2318,7 @@ window.G3 = window.G3 || {};
         if (dialTex) return dialTex;
         var cv = document.createElement('canvas'), s = 1024, c = s / 2, g, i, a, r;
         cv.width = cv.height = s;
-        g = cv.getContext('2d');
+        g = G3.paper(cv);
         function ring(r0, col) { g.beginPath(); g.arc(c, c, r0, 0, 6.2832); g.fillStyle = col; g.fill(); }
         ring(c, '#22170a');           // the bronze rim
         ring(c * 0.965, '#1c140c');
@@ -2338,7 +2351,7 @@ window.G3 = window.G3 || {};
             g.fillText(NUM[i], 0, 0);
             g.restore();
         }
-        dialTex = new THREE.CanvasTexture(cv);
+        dialTex = G3.paperTex(cv);
         dialTex.anisotropy = 4;
         return dialTex;
     }
@@ -2771,7 +2784,7 @@ window.G3 = window.G3 || {};
     // A neon sign: the word on a canvas, the tube's own colour as a blur
     // round a white-hot core, added on so it glows against the dark.
     function neonSign(text, hex) {
-        var cv = document.createElement('canvas'), g = cv.getContext('2d'), col = '#' + ('00000' + hex.toString(16)).slice(-6);
+        var cv = document.createElement('canvas'), g = G3.paper(cv), col = '#' + ('00000' + hex.toString(16)).slice(-6);
         cv.width = 512; cv.height = 128;
         // As big as fits: a long word is set smaller rather than cut off.
         var px = 84;
@@ -2789,7 +2802,7 @@ window.G3 = window.G3 || {};
         g.lineWidth = 3;
         g.strokeStyle = '#ffffff';
         g.strokeText(text, 256, 66);
-        var t = new THREE.CanvasTexture(cv);
+        var t = G3.paperTex(cv);
         return new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending,
             depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide });
     }

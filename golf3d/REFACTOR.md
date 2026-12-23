@@ -74,6 +74,9 @@ your task. Don’t start a second copy of the refactor.
   further back on real courses. `inSunBox` now also tests depth, so casters
   past either end are not drawn. Sveg 1 at golden hour, seven headings:
   shadow pass 243–327 thousand triangles before, 282–299 after.
+  `render-figure.js` draws the golfer's and ball's own shade before the main
+  draw. No measurable frame time on Sveg 1, Landeryd 1 or Halmstad 1
+  (software WebGL). It turns the golfer's `castShadow` off there.
 - **Long course looks (2026-12-22)** — `buildHole` calls `wetBanks` on the
   made-up long courses (it writes `pad.banks`), and `buildHoleWater` ends with
   one `shore-stones` mesh from `scenery.shoreStones`. Home Turf takes neither
@@ -91,6 +94,11 @@ your task. Don’t start a second copy of the refactor.
   the sky. The rough shader has three more noise lookups. Software WebGL,
   390 × 700, Landeryd 1 from the rough, median of nine frames, three runs each:
   337, 298, 356 ms before and 342, 277, 363 after. Not timed on a phone.
+- **Real outlines (2026-12-22)** — `physics.js → padRadius` has a third kind of
+  outline, `wave.shape`: a table of radii, for real courses' greens, bunkers and
+  tees. Anything that works out a disc's edge must call it, not compare with `r`
+  or the oval. The pads are still discs with a box, so batching is unchanged;
+  forward tees add up to 31 small pads to a club.
 - **Courses and transitions** — `js/courses.js` shares pad and water arrays
   across real holes. Cloning them defeats reuse. When changing shared data,
   check Sveg and Landeryd 1 → 2 and a club switch for stale geometry.
@@ -350,6 +358,11 @@ trees in the water readable. A GPU may split this differently.
 `scenery.build` with the edges, stones and fountains took 42–57 ms a hole on
 Landeryd 1 to 3 (23,000 to 54,000 triangles, 17 to 19 meshes).
 
+Linköping's paths, houses and offices (`town`, `scenery-town` meshes in chunks
+of 64 units) add 4 to 8 draw calls and at most 5,000 triangles to a view from
+the tee, shadows included: 157–393 calls and 0.5–1.7 M triangles in all
+(counted in software rendering, four holes, eight directions each).
+
 On Landeryd 1 → 2 through `buildHole` and `frame`, all three water materials
 were kept, the capture ran again, and `envAt` moved from the pond by 1 to the
 one by 2's green on every material. This skips the score banner, so it says
@@ -383,6 +396,15 @@ capture. Sveg uses the same ditch on both holes. Landeryd changes ponds.
 Inspected the two tees and the Landeryd 2 pond, including its timber edge,
 fountain and reflections, at 300 × 450. The shader suite checks face order,
 mipmap generation and the fade on Sveg 2.
+
+The faces are now at least 50 ms apart (every third frame at 60 fps). Six in
+a row was a visible stutter on the owner's iPad at the start of a hole.
+
+`tuckSurround` keeps the last sweep of an estate's ground, and `scenery.js →
+outline` the outer points of each pond, so neither is found again on the next
+hole. Landeryd 4 → 5, single software samples at Low: `buildHole` 457 → 370 ms.
+Stone, house and reed vertices hashed the same on Landeryd 1, 2, 5 and 7. What
+is left is mostly `life.js`, the fringe and woods, bunker shade and warmup.
 
 ### Retained estate trees
 
