@@ -704,10 +704,23 @@
         if (!u.card) {
             u.card = leafify(new THREE.MeshLambertMaterial({ color: plain.color.clone() }));
             if (u.card.color) u.card.color.multiplyScalar(1.35);   // the cards' baked shade darkens it
+            u.card.userData.crown = 'still';
             plain.addEventListener('dispose', function () { if (u.card) { u.card.dispose(); u.card = null; } });
         }
         return u.card;
     }
+    /* The same in white, for crowns of every colour in one mesh: standAll puts
+       each crown's colour in its vertices, where the material's would have
+       multiplied them. `kind` is what cardLeaf and cardLeafSway wrote in
+       `userData.crown`. */
+    var _crownMats = {};
+    DW.crownMat = function (kind) {
+        if (!_crownMats[kind]) {
+            var m = _crownMats[kind] = leafify(new THREE.MeshLambertMaterial());
+            if (kind !== 'still') addWorldSway(m, kind, 0.75);
+        }
+        return _crownMats[kind];
+    };
     // Swaying variant of cardLeaf for static merged thicket crowns (`standAll`).
     function cardLeafSway(plain, amp) {
         var u = plain.userData, key = 'cardSway_' + amp;
@@ -715,6 +728,7 @@
             var mat = leafify(new THREE.MeshLambertMaterial({ color: plain.color.clone() }));
             if (mat.color) mat.color.multiplyScalar(1.35);
             addWorldSway(mat, amp, 0.75);
+            mat.userData.crown = amp;
             u[key] = mat;
             plain.addEventListener('dispose', function () { if (u[key]) { u[key].dispose(); u[key] = null; } });
         }

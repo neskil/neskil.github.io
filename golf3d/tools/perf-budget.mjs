@@ -57,6 +57,13 @@ async function measure(id, n, rows) {
     const R = G3.render, S = R.state, gl = S.renderer, course = G3.courseById(id);
     if (!course) throw new Error('no course ' + id);
     if (!G3.clubReady(course)) await new Promise((go) => G3.loadClub(course, go));
+    /* The same picture every time: Auto held at the step the device starts on,
+       or it follows how busy this machine is, and one sky and one scatter of
+       everything that is drawn by lot. */
+    S.govTest = true;
+    R.setAutoStep(S.liveCoarse ? 1 : 0);
+    let seed = 7;
+    Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     G3.game.newRound(id, n - 1);
     const st = G3.game.state;
     const frame = () => {

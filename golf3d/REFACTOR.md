@@ -40,7 +40,11 @@ your task. Don’t start a second copy of the refactor.
   counts batched crowns, which left `R.canopies`. Nothing is measured on a
   real device. Landeryd 5 on iPad and PC then went from 481 to 395 by leaving
   out buried water. What is left there is mostly turf and trees, in cells
-  that are culled one by one.
+  that are culled one by one. Then one mesh for crowns of all colours and
+  larger ground cells: Landeryd Classic 1 559 to 486 on iPad, Åda 1 474 to
+  437, Landeryd 5 411 to 374, with the same triangles. The tool now holds
+  Auto's step and the seed, so two runs agree to 0.2%. Counts before that
+  moved with how busy the machine was.
 
 - **Pond motion, 2026-12-23** — `render.js` sets the prevailing wind on
   every hole build, including retained water. Keep the bearing fixed during
