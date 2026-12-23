@@ -11,6 +11,8 @@
     // Used by the other drawing files.
     DW.discLift = discLift;
     DW.estateEdges = estateEdges;
+    DW.mownSteps = mownSteps;
+    DW.sandIn = sandIn;
     DW.fenceDist = fenceDist;
     DW.countryLine = countryLine;
     DW.addFins = addFins;
@@ -64,6 +66,9 @@
            the sand stood up off the turf as a raised plate where a bunker's
            grass should stand over the sand at its edge. */
         if (pad.kind === 'sand' && R.sandFlush) return SAND_LIFT;
+        // Ground of its own (a mesa) is the bed, not laid into one. Lifted too,
+        // it lay level with its bunkers and grew through them (The Rim).
+        if (pad.stands && !pad.inlay && !pad.layer) return 0;
         return pad.r ? INLAY_LIFT * (1 + (pad.layer || 0)) : 0;
     }
     var SAND_LIFT = 0.0004;
@@ -71,11 +76,27 @@
     // The outline of a pad, as world-space points, going round once. Used for
     // the skirt below and nowhere else — everything that needs the *inside*
     // of a pad asks physics.
-    function padOutline(pad, step) {
+    function padOutline(pad, step, lined) {
         var pts = [], i, n, a;
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         if (pad.lane) return P.laneOutline(pad.lane, Math.min(step, 0.25));
         if (pad.mask) return pad.rings[0];
+        /* Ground drawn on lines of its own is walled along the same ones: a
+           wall on finer steps than the turf stood out past it as a bright hair. */
+        var g = lined && !pad.round && gridLines(pad, step);
+        if (g) {
+            var nx = g.xs.length - 1, nz = g.zs.length - 1;
+            var point = function (x, z) {
+                if (!pad.west && !pad.east) { pts.push([x, z]); return; }
+                var e = edgesAt(pad, z);
+                pts.push([e[0] + (x - pad.x) / pad.w * (e[1] - e[0]), z]);
+            };
+            for (i = 0; i < nx; i++) point(g.xs[i], g.zs[0]);
+            for (i = 0; i < nz; i++) point(g.xs[nx], g.zs[i]);
+            for (i = nx; i > 0; i--) point(g.xs[i], g.zs[nz]);
+            for (i = nz; i > 0; i--) point(g.xs[0], g.zs[i]);
+            return pts;
+        }
         if (pad.r) {
             n = Math.max(24, Math.ceil(2 * Math.PI * pad.r / step));
             for (i = 0; i < n; i++) {
@@ -207,7 +228,7 @@
            a two-unit chord across the hollow between two mounds stood up out
            of the grass as a dark sliver (The Summit Shrine's ring). */
         var humps = pad.bumps && pad.bumps.length && !pad.field;
-        var pts = padOutline(pad, humps ? terrainRes(pad) : TERRAIN_RES * 2);
+        var pts = padOutline(pad, humps ? terrainRes(pad) : TERRAIN_RES * 2, humps);
         var n = pts.length;
         var pos = new Float32Array(n * 6 * 3);
         var i, j = 0, a, b, ay, by;
@@ -270,7 +291,7 @@
        triangle that shares it and the mat cannot tear. What comes out is grass
        that stops exactly where the green starts, on the same curve the disc is
        drawn from and with no ground showing between the two. */
-    var COVER_STEPS = 8, COVER_INSET = 0.04;
+    var COVER_STEPS = 8, COVER_INSET = 0.04, SAND_CLEAR = 0.15;
     function cutUnder(geo, cover, cx, cz, any, pad, cy) {
         var pos = geo.attributes.position, idx = geo.index;
         if (!idx || !cover.length) return geo;
@@ -367,6 +388,16 @@
                 if (inside[i] && stays[i]) {
                     conform(pos, i, cover[inside[i] - 1], cx, cz, pad, cy);
                 }
+            }
+            pos.needsUpdate = true;
+        } else if (!R.estateEdges) {
+            /* The ground under a bunker's rim is lowered instead. The sand is
+               dished and the grid is coarse, so a corner left at its own
+               height spanned the dish with a flat triangle, and it stood up
+               through the sand as a chip of grass. (A surveyed estate cuts
+               its bunkers in the shader.) */
+            for (i = 0; i < vCount; i++) {
+                if (inside[i] && stays[i] && cover[inside[i] - 1].kind === 'sand') pa[i * 3 + 1] -= SAND_CLEAR;
             }
             pos.needsUpdate = true;
         }
@@ -486,6 +517,141 @@
        on a shared vertex averages the faces that meet there, and on a
        non-indexed grid every triangle would get its own normal and a dune
        would come out looking like a pile of shards. */
+    /* Fine rows and columns only where the small humps are (v1.519.0).
+
+       One bunker's lip in a long row asks for half-unit cells, and used to get
+       them from end to end, with every layer of grass over it paying again.
+       So the grid is planned as if the small humps were not there, and drawn
+       fine through the bands of it they stand in. Null where that saves less
+       than a fifth. */
+    var SMALL = [1.6, 2.2, 3];
+    // The humps under `small` wide, and the step the rest of them ask for.
+    function sorted(humps, small) {
+        var least = Infinity, little = [], i;
+        for (i = 0; i < humps.length; i++) {
+            if (sizeOf(humps[i]) < small) little.push(humps[i]); else least = Math.min(least, sizeOf(humps[i]));
+        }
+        return { little: little, base: Math.max(TERRAIN_MIN, Math.min(TERRAIN_RES, least / 3)) };
+    }
+    function fineSpans(pad, res) {
+        var on = humpsOn(pad), best = null, all = pad.w * pad.d / (res * res);
+        SMALL.forEach(function (small) {
+            var s = sorted(on, small), base = s.base;
+            if (!s.little.length || base <= res) return;
+            var x = bands(s.little, 'cx', pad.x, pad.x + pad.w), z = bands(s.little, 'cz', pad.z, pad.z + pad.d);
+            var cells = ((pad.w - x.len) / base + x.len / res) * ((pad.d - z.len) / base + z.len / res);
+            if (cells < all * 0.8 && (!best || cells < best.cells)) best = { cells: cells, base: base, x: x, z: z };
+        });
+        return best;
+    }
+    /* Pads either side of a mown line meet along a curve, so they have to walk
+       it by the same steps, or slits of sky open between two chords. The
+       ground that one line joins up shares one set of steps, fine where any of
+       it has to be, whatever lengths its pads were cut to. */
+    function mownSteps(pads) {
+        var plain = pads.filter(function (p) {
+            return (p.west || p.east) && !p.r && !p.inlay && !p.lane && !p.res && !p.resZ && !p.field && !p.voids && !p.refine;
+        });
+        var lines = [], sets = [], at = new Map();
+        function group(line) {
+            var i = lines.indexOf(line);
+            if (i < 0) { i = lines.length; lines.push(line); sets.push(i); }
+            while (sets[i] !== i) i = sets[i];
+            return i;
+        }
+        plain.forEach(function (p) {
+            if (p.west && p.east) sets[group(p.west.r)] = group(p.east.r);
+        });
+        var joined = {};
+        plain.forEach(function (p) {
+            var g = group((p.west || p.east).r);
+            (joined[g] || (joined[g] = [])).push(p);
+        });
+        Object.keys(joined).forEach(function (g) {
+            var ends = [], out = [];
+            joined[g].forEach(function (p) { ends.push(p.z, p.z + p.d); });
+            ends.sort(function (a, b) { return a - b; });
+            ends = ends.filter(function (z, i) { return !i || z - ends[i - 1] > 1e-4; });
+            for (var i = 0; i + 1 < ends.length; i++) out.push(steps(joined[g], ends[i], ends[i + 1]));
+            joined[g].forEach(function (p) {
+                var zs = [p.z];
+                out.forEach(function (o) {
+                    if (o.z0 > p.z - 1e-4 && o.z1 < p.z + p.d + 1e-4) zs = zs.concat(o.zs);
+                });
+                at.set(p, zs);
+            });
+        });
+        // From one end of a pad in the group to the next: the steps after z0.
+        function steps(all, z0, z1) {
+            var humps = [], res = TERRAIN_RES, base, spans = [], least;
+            all.forEach(function (p) {
+                if (p.z > z0 + 1e-4 || p.z + p.d < z1 - 1e-4) return;
+                humpsOn(p).forEach(function (h) {
+                    if (h.cz + h.r > z0 && h.cz - h.r < z1 && humps.indexOf(h) < 0) humps.push(h);
+                });
+            });
+            humps.forEach(function (h) { res = Math.max(TERRAIN_MIN, Math.min(res, sizeOf(h) / 3)); });
+            base = res; least = (z1 - z0) / res;
+            SMALL.forEach(function (small) {
+                var s = sorted(humps, small), z, n;
+                if (!s.little.length || s.base <= res) return;
+                z = bands(s.little, 'cz', z0, z1);
+                n = (z1 - z0 - z.len) / s.base + z.len / res;
+                if (n < least) { least = n; base = s.base; spans = z; }
+            });
+            return { z0: z0, z1: z1, zs: stepped(z0, z1, base, res, spans).slice(1) };
+        }
+        return at;
+    }
+    // Where the grid lines of a plain pad run, in the world; null for the rest.
+    function gridLines(pad, res) {
+        if (pad.r || pad.inlay || pad.lane || pad.res || pad.resZ || pad.field || pad.voids || pad.refine) return null;
+        var zs = R.mownAt && R.mownAt.get(pad), fine = fineSpans(pad, res);
+        if (!zs && !fine) return null;
+        return {
+            xs: stepped(pad.x, pad.x + pad.w, fine ? fine.base : res, res, fine ? fine.x : []),
+            zs: zs || stepped(pad.z, pad.z + pad.d, fine.base, res, fine.z)
+        };
+    }
+    // The stretches of one side of a pad that some hump stands in, joined up.
+    function bands(humps, mid, lo, hi) {
+        var out = [], len = 0;
+        humps.map(function (h) { return [Math.max(lo, h[mid] - h.r), Math.min(hi, h[mid] + h.r)]; })
+            .filter(function (s) { return s[1] > s[0]; })
+            .sort(function (p, q) { return p[0] - q[0]; })
+            .forEach(function (s) {
+                var last = out[out.length - 1];
+                if (last && s[0] < last[1] + TERRAIN_RES) last[1] = Math.max(last[1], s[1]);
+                else out.push(s);
+            });
+        // A sliver left over at an end would be a row of needles.
+        if (out.length && out[0][0] < lo + TERRAIN_RES) out[0][0] = lo;
+        if (out.length && out[out.length - 1][1] > hi - TERRAIN_RES) out[out.length - 1][1] = hi;
+        out.forEach(function (s) { len += s[1] - s[0]; });
+        out.len = len;
+        return out;
+    }
+    // Those lines round the pad's own middle, with the cup's square left out.
+    function around(lines, mid, cut, at) {
+        var v = lines.map(function (t) { return t - mid; });
+        if (!cut) return v;
+        v = v.filter(function (t) { return t < at - cut.h - 1e-4 || t > at + cut.h + 1e-4; });
+        v.push(at - cut.h, at + cut.h);
+        return v.sort(function (p, q) { return p - q; });
+    }
+    // One axis: `base` cells, and `res` ones through the bands.
+    function stepped(a, b, base, res, spans) {
+        var v = [a], at = a;
+        function run(to, step) {
+            var n = Math.max(1, Math.round((to - at) / step)), from = at, i;
+            if (to - at < 1e-4) return;
+            for (i = 1; i <= n; i++) v.push(i === n ? to : from + (to - from) * i / n);
+            at = to;
+        }
+        spans.forEach(function (s) { run(s[0], base); run(s[1], res); });
+        run(b, base);
+        return v;
+    }
     // Grid tiles meet at full edges. Tee and stream refinements subdivide
     // just one side of an edge, leaving open cracks if the coarser neighbour
     // spans that elevation change with a single straight triangle.
@@ -495,6 +661,8 @@
         // The lines the cup's square drops leave a coarse row and column right
         // across the pad; a drain in one of them (pad.voids) needs them kept.
         var keep = !!pad.voids;
+        var lines = gridLines(pad, res);
+        if (lines) return { xs: around(lines.xs, cx, cut, cut && cut.x), zs: around(lines.zs, cz, cut, cut && cut.z) };
         return {
             xs: axis(-pad.w / 2, pad.w / 2, res, cut && [cut.x - cut.h, cut.x + cut.h], xSpans, keep),
             zs: axis(-pad.d / 2, pad.d / 2, pad.resZ || res, cut && [cut.z - cut.h, cut.z + cut.h], zSpans, keep)
@@ -1031,6 +1199,27 @@
         return true;
     }
 
+    /* Does this hump really stand on this pad? One lying in the next pad and
+       only just reaching over the seam has next to no height left here, and a
+       bunker's lip doing that made whole rows of Lyngvik twice as fine each
+       way, grass and all. */
+    function onPad(pad, h) {
+        return Math.hypot(Math.max(pad.x - h.cx, 0, h.cx - pad.x - pad.w),
+            Math.max(pad.z - h.cz, 0, h.cz - pad.z - pad.d)) < h.r * 0.8;
+    }
+    /* …and the bunkers cut into it, which want a fine grid round the rim as
+       much as their lips do (R.sandIn, set while a hole's ground is built). */
+    var SAND_SIZE = 1.4;
+    function sizeOf(h) { return h.size || h.r; }
+    function sandIn(pads) {
+        return pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; }).map(function (p) {
+            return { cx: p.x + p.w / 2, cz: p.z + p.d / 2, r: p.r + 0.3, size: SAND_SIZE };
+        });
+    }
+    function humpsOn(pad) {
+        return (pad.bumps || []).concat(pad.inlay ? [] : R.sandIn || []).filter(function (h) { return onPad(pad, h); });
+    }
+
     /* How finely to subdivide a piece of ground — asked of the ground rather
        than fixed, because the two things that are made of it are three
        different sizes now.
@@ -1051,8 +1240,8 @@
         // A function surface has no smallest hump to read a scale off, and its
         // waves are a few units long: a fixed fine grid, at the floor.
         if (pad.field) return TERRAIN_MIN;
-        var b = pad.bumps, i, least = Infinity;
-        for (i = 0; i < (b || []).length; i++) least = Math.min(least, b[i].r);
+        var least = Infinity;
+        humpsOn(pad).forEach(function (h) { least = Math.min(least, sizeOf(h)); });
         if (!isFinite(least)) return TERRAIN_RES;
         return Math.max(TERRAIN_MIN, Math.min(TERRAIN_RES, least / 3));
     }

@@ -56,19 +56,9 @@ burn". The work, in this order:
    moment a before/after or turntable shot shows it:
    - **The Avenue**: a hard diagonal mowing edge runs across the bank to
      the left of the green — the mow line should follow the contour there.
-   - **The Ait** (`whinstone:4`), from short of the green: a flat grey band
-     runs dead straight across the island's front, and a faint dotted line
-     hangs over the water below it (seen 2026-12-22, there before that too).
    - (Not a fault: a dry-stone wall that "sinks" behind a new bank or
      plateau is hidden by it, not buried — `life.wall` seats every stone on
      the ground. Check from behind before chasing it.)
-   - **The Sandhill**: the swale's far bank catches the light as a pale
-     band from the landing — darker mow on its floor would read as a dip.
-     (Its first, ruled-straight version looked like a road across the
-     fairway; it is diagonal since v1.396.1.)
-   - **The Sandhill, from the tee**: the tee box in the foreground is a
-     pale, pock-marked disc that reads as a different material from the
-     turf round it.
 
 6. **Graphics & visual polish queue (from owner's Sveg screenshots, 2026-12-15)** — ship incrementally, one or two items per commit + merge to `master`, deleting each item as it lands:
    - **Sveg 1 green at Low quality.** The widespread pale streaks in the elevated approach came from using the close-up camera's 0.012 near plane. At the game's 0.1, only scattered flecks remain by the pin, also present before the feather. Keep the normal near plane for checks from (38, −3), 4.5 units up, looking toward (45, −3). Check the base material under the green shells if the remaining flecks are distracting in play.
@@ -445,10 +435,7 @@ What each green is stands under its course in README ("Sculpted greens").
   got one more knob, hollow or ridge there. The human bot scored them the same,
   so it is for the look and the long putt, not the score. Keep a hollow off a
   sand host (it counts as a too deep bunker) and any contour off a tilted row.
-- **What contours cost.** A knob costs next to nothing in a green's own mesh.
-  A small bump or a bunker lip in a wide shared row makes the whole row finer,
-  and every grass shell draws it again: Lyngvik's scene grew by a fifth that
-  way. Its six greens are meshed at 0.45 for that reason.
+- **What contours cost**: README → "The grid under the grass".
 - **A bank that feeds the ball in makes a hole easier**; a plateau, a false
   front, or a pin tucked behind sand or a hump makes it harder.
 - **Lay the green before the bunkers** (they take its contours), end every
@@ -488,10 +475,11 @@ The shared-ground course (README → "Lyngvik Links") shipped in v1.341.0;
 v1.345.1 fixed multi-rect dressing (flowers, scrub and field walls), the
 hole-centred intro flyover, and active-hole shadow frustum. What is left:
 
-- **Phone frame rate & minimap check**: live headless checks show ~1.09–1.20M
-  scene triangles with six holes of ground, trees and fescue drawn at once
-  (twice Ashdown 2 / Blossom 5). Play it on a phone (`?course=lyngvik&hole=N`)
-  to check real-device FPS and the minimap framing.
+- **Phone frame rate & minimap check**: six holes of ground, trees and fescue
+  are drawn at once. Since the grid went coarse between bunkers a frame at the
+  tee is 390 to 530 thousand triangles on an iPhone's screen, level with
+  Blossom 5 (`perf-budget.mjs --device iphone lyngvik:3`). Not yet played on a
+  phone (`?course=lyngvik&hole=N`) for the real frame rate and the minimap.
 - **It may play a little easy.** With the wrong-green fix (v1.341.1) the
   bot with hands finishes every round and averages 17.8 against par 23
   (`human-check.mjs lyngvik --rounds 12`), 5.2 under — inside the long

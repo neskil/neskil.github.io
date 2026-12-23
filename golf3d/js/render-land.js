@@ -191,6 +191,77 @@
         geo.computeVertexNormals();
     }
 
+    /* The same fault on a drawn course: the floor is half a unit under
+       Whinstone and Lyngvik, their dips go three and a half down, and the
+       floor was drawn over the bottom of every one as a pale, pitted sheet.
+       A drawn course is smaller than an estate and its bank meets the floor
+       at the floor's own height, so tucking would open a gap round it. The
+       floor is cut away under the course instead: what is wholly under its
+       ground goes, and what straddles the edge is quartered until the pieces
+       are small. It is flat there, so the pieces cannot part. One plain
+       sheet of it lies deep under the course, so a hair of a gap between two
+       rows of ground shows earth and not sky. */
+    var FLOOR_LEAF = 0.8, FLOOR_DEEP = 5;
+    function cutSurround(geo, hole, cx, cz) {
+        var pads = hole.pads.filter(function (p) { return !p.stands && !p.inlay && !p.hover; });
+        var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        pads.forEach(function (p) {
+            x0 = Math.min(x0, p.x - cx); x1 = Math.max(x1, p.x + p.w - cx);
+            z0 = Math.min(z0, p.z - cz); z1 = Math.max(z1, p.z + p.d - cz);
+        });
+        if (!(x1 > x0 && z1 > z0)) return;
+        var seen = {};
+        function under(x, z) {
+            var key = Math.round(x * 64) + ',' + Math.round(z * 64);
+            if (seen[key] === undefined) {
+                seen[key] = pads.some(function (p) { return P.padContains(p, cx + x, cz + z); });
+            }
+            return seen[key];
+        }
+        var pos = Array.prototype.slice.call(geo.attributes.position.array);
+        var uv = Array.prototype.slice.call(geo.attributes.uv.array);
+        var old = geo.index.array, idx = [], mids = {}, i;
+        function mid(a, b) {
+            var key = a < b ? a + ',' + b : b + ',' + a, k;
+            if (mids[key] === undefined) {
+                mids[key] = pos.length / 3;
+                for (k = 0; k < 3; k++) pos.push((pos[a * 3 + k] + pos[b * 3 + k]) / 2);
+                for (k = 0; k < 2; k++) uv.push((uv[a * 2 + k] + uv[b * 2 + k]) / 2);
+            }
+            return mids[key];
+        }
+        function walk(a, b, c) {
+            var ax = pos[a * 3], az = pos[a * 3 + 2], bx = pos[b * 3], bz = pos[b * 3 + 2];
+            var qx = pos[c * 3], qz = pos[c * 3 + 2];
+            var lx = Math.min(ax, bx, qx), hx = Math.max(ax, bx, qx), lz = Math.min(az, bz, qz), hz = Math.max(az, bz, qz);
+            if (hx <= x0 || lx >= x1 || hz <= z0 || lz >= z1) { idx.push(a, b, c); return; }
+            // A lattice about a leaf apart over the triangle.
+            var n = Math.max(2, Math.ceil(Math.max(hx - lx, hz - lz) / FLOOR_LEAF)), all = true, some = false, u, v, w, t;
+            for (u = 0; u <= n && (all || !some); u++) {
+                for (v = 0; v <= n - u; v++) {
+                    w = n - u - v;
+                    t = under((ax * u + bx * v + qx * w) / n, (az * u + bz * v + qz * w) / n);
+                    if (t) some = true; else all = false;
+                }
+            }
+            if (all) return;
+            if (!some || Math.max(hx - lx, hz - lz) <= FLOOR_LEAF) { idx.push(a, b, c); return; }
+            var ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+            walk(a, ab, ca); walk(ab, b, bc); walk(ca, bc, c); walk(ab, bc, ca);
+        }
+        for (i = 0; i < old.length; i += 3) walk(old[i], old[i + 1], old[i + 2]);
+        var q = pos.length / 3;
+        [[x0, z0], [x0, z1], [x1, z1], [x1, z0]].forEach(function (c) {
+            pos.push(c[0], -FLOOR_DEEP, c[1]);
+            uv.push((cx + c[0]) / SUR_TILE, (cz + c[1]) / SUR_TILE);
+        });
+        idx.push(q, q + 1, q + 2, q, q + 2, q + 3);
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+        geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+    }
+
     /* The splice that de-tiles it, as one function every surround points at —
        the same plumbing as `turfShader`, and for the same reason: three keys
        its program cache on this function's source, so every course in a round
@@ -444,6 +515,7 @@
         };
         var geo = surroundGeometry(amp, flatR, cx, cz);
         if (G3.realHole && G3.realHole(hole)) tuckSurround(geo, hole, theme, cx, cz);
+        else if (hole.open) cutSurround(geo, hole, cx, cz);
         var lake = hole.scenery && hole.scenery.lake;
         if (lake) {
             // The open side of a lake: the country goes down under it at the shore.

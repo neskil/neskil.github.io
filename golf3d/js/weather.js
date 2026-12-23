@@ -719,7 +719,9 @@
         var k = W.now;
 
         if (k.rain) buildRain(g, k.rain, theme.rain);
-        if (k.haze) buildMist(g, hole, theme, k.haze);
+        // Not on a long hole: the banks are flat sheets, and rolling ground cuts
+        // them off in hard-edged ovals. Its fog alone does it.
+        if (k.haze && !hole.open) buildMist(g, hole, theme, k.haze);
         // A theme may refuse them: in the grid world a drifting pollen mote is
         // a soft white smudge across the glass, nearest the camera of all.
         // …or name its own, whatever the sky (the volcano's embers).
