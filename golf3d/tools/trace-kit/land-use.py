@@ -1,8 +1,10 @@
-# The long grass and the bare rock round a course, off the aerial photo, for a
-# club whose mown rough is in OSM (`golf=rough`): what is open ground, and not
-# mown, not wood, not water, path, field or garden. Out: rings of SWEREF 99 TM
+# The long grass and the bare rock round a course, off the aerial photo: what is
+# open ground, and not mown, not wood, not water, path, field or garden. What is
+# mown comes from OSM (`golf=rough`); for a club that has none there, `by=grain`
+# tells it by its look instead: from the air, long grass is grainy at a third of
+# a metre and mown grass is smooth (Landeryd: 5 to 10 against 2 to 4). Out: rings of SWEREF 99 TM
 # metres [E, N] in tools/traces/<club>-land.json, which bake-scenery.mjs reads.
-# usage: python3 -I land-use.py <club> [east=1.5] [north=0] [look=out.png]
+# usage: python3 -I land-use.py <club> [by=grain] [east=1.5] [north=0] [look=out.png]
 #   mosaic.py <club> and bake-scenery.mjs <club> first: this reads their caches.
 #   east, north: how far OSM lies off the photo, taken off again here.
 # Look at look=…: the limits below fit a flight in late May, and a clearing or
@@ -72,8 +74,47 @@ made = drawn(lambda t: ROAD.get(t.get('highway'), 4) if t.get('highway') or t.ge
 open_ = (nd.gaussian_filter(L, 2) > 84) & (nd.gaussian_filter(tex, 2) < 13)
 open_ = nd.binary_opening(nd.binary_closing(open_, iterations=2), iterations=3)
 far = nd.distance_transform_edt(~mown)
-hay = open_ & (far < 45) & (far > 1) & ~nd.binary_dilation(wet, iterations=2) & ~made & ~crop & ~sand
-hay = nd.binary_opening(hay, iterations=2)
+if opt.get('by') == 'grain':
+    # What is played, off the baked club, for how far out to look.
+    js = open(os.path.join(HERE, '..', '..', 'js', f'club-{club}.js')).read()
+    club_ = json.loads(re.search(r'var raw = (\{.*\});?\n', js)[1])
+    fr, play = club_['frame'], Image.new('L', (W, H), 0)
+    d = ImageDraw.Draw(play)
+
+    def px(x, z):
+        return fr['e'] - x * fr['m'] - J['E0'], J['N1'] - fr['n'] - z * fr['m']
+
+    for q in [(*h['tee'], h['teeR']) for h in club_['holes']] + [(*h['green'][:2], max(h['green'][2:4])) for h in club_['holes']] + [f[:3] for f in club_['fairways']]:
+        (x, y), m = px(q[0], q[1]), q[2] * fr['m']
+        d.ellipse([x - m, y - m, x + m, y + m], fill=255)
+    mown = np.asarray(play) > 0
+    far = nd.distance_transform_edt(~mown)
+    fine = np.asarray(im.convert('L'), np.float32)
+    grain = nd.gaussian_filter(np.asarray(Image.fromarray(np.abs(fine - nd.uniform_filter(fine, 5))).resize((W, H), Image.BOX)), 2.5)
+    soft = [nd.gaussian_filter(rgb[..., i], 2.5) for i in range(3)]
+    Ls = sum(soft) / 3
+    wood = nd.binary_dilation(nd.binary_opening((Ls < 74) & (grain > 4)), iterations=2)
+    homes = nd.binary_dilation(drawn(lambda t: 0 if t.get('building') else None), iterations=14)
+    hay = (Ls > 74) & (Ls < 135) & (grain > 4.7) & (soft[2] < 0.93 * soft[1]) & ~wood
+    hay = nd.binary_opening(nd.binary_closing(hay, iterations=2), iterations=3) & (far < 130) & (far > 2) & ~homes
+    rail = drawn(lambda t: 14 if t.get('railway') else None)
+    hay &= ~rail & ~nd.binary_dilation(wet, iterations=2) & ~nd.binary_dilation(made, iterations=1) & ~crop & ~nd.binary_dilation(sand, iterations=6)
+    # None round a tee or on the way out from it: knee-high grass hides the
+    # shot from an eye that is no higher than the golfer's.
+    clear = Image.new('L', (W, H), 0)
+    d = ImageDraw.Draw(clear)
+    for i, h in enumerate(club_['holes']):
+        p0, p1, m = px(*h['tee']), px(*((club_.get('aims') or [0] * 99)[i] or h['green'][:2])), h['teeR'] * fr['m'] + 9
+        k = math.dist(p0, p1)
+        u = ((p1[0] - p0[0]) / k, (p1[1] - p0[1]) / k)
+        d.ellipse([p0[0] - m, p0[1] - m, p0[0] + m, p0[1] + m], fill=255)
+        for s in range(-12, 45):
+            x, y, w = p0[0] + u[0] * s, p0[1] + u[1] * s, 7 + max(0, s) * 0.12
+            d.ellipse([x - w, y - w, x + w, y + w], fill=255)
+    hay = nd.binary_opening(hay & (np.asarray(clear) == 0), iterations=2)
+else:
+    hay = open_ & (far < 45) & (far > 1) & ~nd.binary_dilation(wet, iterations=2) & ~made & ~crop & ~sand
+    hay = nd.binary_opening(hay, iterations=2)
 
 # Granite is grey and bright where all else is green or brown.
 grey = np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)
@@ -82,6 +123,9 @@ rock &= ~mown & ~wet & ~sand & ~crop & ~nd.binary_dilation(made, iterations=5)
 ys, xs = np.mgrid[0:H, 0:W]
 for e, n, m in NOT.get(club, []):
     rock &= np.hypot(xs - (e - J['E0']), ys - (J['N1'] - n)) > m
+if opt.get('by') == 'grain':
+    # Only in or beside a wood: elsewhere it is sand, yard, tee or railway.
+    rock &= nd.binary_dilation(wood, iterations=6) & (far > 6) & ~homes & ~rail
 # In the long grass it is bare earth or bleached straw, not rock.
 rock = nd.binary_dilation(nd.binary_opening(rock), iterations=1) & ~nd.binary_dilation(hay, iterations=3)
 
@@ -98,7 +142,7 @@ def rings(mask, least, tol):
     return out
 
 
-land = {'hay': rings(hay, 90, 0.8), 'rock': rings(rock, 16, 0.6)}
+land = {'hay': rings(hay, 250 if opt.get('by') == 'grain' else 90, 1.2 if opt.get('by') == 'grain' else 0.8), 'rock': rings(rock, 16, 0.6)}
 path = os.path.join(HERE, '..', 'traces', f'{club}-land.json')
 with open(path, 'w') as f:
     f.write('{\n' + ',\n'.join(f'"{k}": [\n' + ',\n'.join(json.dumps(p, separators=(',', ':')) for p in v) + '\n]' for k, v in land.items()) + '\n}\n')

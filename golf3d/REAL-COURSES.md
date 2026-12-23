@@ -442,6 +442,10 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   takes it from there. Both are paint in the turf map (A 190 and 64); straw
   cards stand in the long grass near the hole being played. It needs the club's
   mown rough (`golf=rough`) in OSM, and a look at its `look=` picture.
+  Without that mapping, `by=grain` tells long grass by its look (Landeryd):
+  grainy at a third of a metre where mown grass is smooth. It keeps tees, the
+  way out from them and railways clear: the first bake put knee-high straw on
+  the tee of Classic 13. `meadow` in `EXTRAS` makes it green in the straw (A 201).
 - **The wood off play**: `auto-course.mjs` bakes a `wood` mask off the laser and
   `render-trees.js → innerWoods` fills it with trees nobody can hit, for clubs
   with `scenery`. Away from the holes they cast no shadow, and Auto draws half,
@@ -1205,8 +1209,15 @@ line from each tee; the recipe takes the yellow ones. Laser 21c011
   timber, not stone, and a wall of upright boards holds up the bank under 2's
   green (`edging` 2 and `boards`). One more shows a creek dammed with piled
   stones below a green with bare rock behind; which hole is not settled.
+- **The club behind 18 and Classic 1** is off the photo: the round restaurant,
+  the red farm under tiles, the two-storey range, the car park (`LANDERYD` in
+  `bake-scenery.mjs`, drawn by `scenery-props.js`). Picks: their walls and
+  windows, which no photo shows, the flags' cloth, the parasols. The hall south
+  of the car park was a building site, and is left out.
 - Not in: the waterfall on 7 (reviews mention it; the photo does not show it).
   Classic's holes are rough in between.
+- A rebake needs `bake-horizon.py`'s Python packages; without them carry the
+  `raw.horizon` line over from the old file, as the bake drops it.
 
 ## Landeryds GK, Classic (quality 2)
 

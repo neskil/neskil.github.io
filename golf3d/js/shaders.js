@@ -895,6 +895,9 @@
             '  float scDry = smoothstep(0.04, 0.28, scFm.b) * (scFm.a > 0.85 ? 1.0 : 0.3);',
             // Long grass (scenery.js, `hay`) is straw, whatever the turf is.
             '  float scHay = smoothstep(0.18, 0.34, scFm.b) * (1.0 - scPath) * smoothstep(0.6, 0.7, scFm.a) * (1.0 - smoothstep(0.8, 0.9, scFm.a));',
+            // …or, marked a little higher, a meadow: green in the straw, in patches.
+            '  float scGr = smoothstep(0.76, 0.78, scFm.a) * (0.72 + 0.28 * sin(' + pos + '.x * 0.61 + 1.7 * sin(' + pos + '.z * 0.37)) * sin(' + pos + '.z * 0.53 + 1.3 * sin(' + pos + '.x * 0.29)));',
+            '  vec3 scStraw = mix(vec3(0.50, 0.42, 0.235), vec3(0.29, 0.335, 0.13), scGr);',
             '  vec2 scC = floor(' + pos + '.xz * 26.0);',
             '  float scN = fract(sin(dot(scC, vec2(12.9898, 78.233))) * 43758.5453);',
             '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), clamp(scFm.a * 2.0, 0.0, 1.0)) * (0.9 + 0.2 * scN);',
@@ -914,7 +917,7 @@
         '#ifdef SAND_CUT',
         '  if (scFm.b > 0.02) {',
         PATH_GLSL('vCupW'),
-        '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), vec3(0.50, 0.42, 0.235) * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
+        '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scStraw * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
         '  }',
         '#endif',
         '#include <alphatest_fragment>'
@@ -927,7 +930,7 @@
         '  if (scFm.b > 0.02) {',
         PATH_GLSL('vTurf'),
         '    if (scPath > 0.5 && solid < 0.4) discard;',
-        '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), vec3(0.50, 0.42, 0.235) * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
+        '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scStraw * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
         '  }',
         '#endif'
     ].join('\n');

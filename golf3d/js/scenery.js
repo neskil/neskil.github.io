@@ -66,8 +66,10 @@
         (sc.fields || []).forEach(function (f) { fill(f, Math.round(FIELD * 255), 255); });
         // Long grass has a mark of its own (190) laid a little wide, or its
         // edge blends through the dry field's yellow.
-        (sc.hay || []).forEach(function (f) { fill(inset(f, -0.4), 0, 190); });
-        (sc.hay || []).forEach(function (f) { fill(f, 105, 190); });
+        // 201 is a meadow in June, green in the straw (`meadow`).
+        var hayMark = sc.meadow ? 201 : 190;
+        (sc.hay || []).forEach(function (f) { fill(inset(f, -0.4), 0, hayMark); });
+        (sc.hay || []).forEach(function (f) { fill(f, 105, hayMark); });
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
         (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
         // Under a crop the ground is bare earth, with no turf on it.
@@ -332,7 +334,7 @@
         hayTex.userData = { keep: true };
         return hayTex;
     }
-    function longGrass(group, rings, hole, lineDist, y) {
+    function longGrass(group, rings, hole, lineDist, y, meadow) {
         var spots = [], i, k;
         rings.forEach(function (f) {
             var b = [Infinity, Infinity, -Infinity, -Infinity], q = [{ p: f, box: b }];
@@ -351,13 +353,15 @@
             var x = s[1], z = s[2], g = y(x, z);
             if (g === null || P.waterAt(hole, x, z)) return;
             var a = hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
+            // The card is straw; a meadow's is turned green, unevenly.
+            var gr = meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
             for (k = 0; k < 2; k++, a += 1.57) {
                 var dx = Math.sin(a) * HAY.w * big / 2, dz = Math.cos(a) * HAY.w * big / 2, h = HAY.h * big;
                 pos.push(x - dx, g - 0.01, z - dz, x + dx, g - 0.01, z + dz, x + dx, g + h, z + dz, x - dx, g + h, z - dz);
                 uv.push(0, 0, 1, 0, 1, 1, 0, 1);
                 for (i = 0; i < 4; i++) {
                     var foot = i < 2 ? 0.62 : 1;     // shaded at the root
-                    col.push(v * foot, v * foot, v * foot * 0.97);
+                    col.push(v * foot * (1 - 0.34 * gr), v * foot * (1 - 0.1 * gr), v * foot * 0.97 * (1 - 0.3 * gr));
                     nor.push(0, 1, 0);
                 }
                 // Both ways round: a double-sided face goes dark behind.
@@ -980,7 +984,7 @@
                 }
             }
         });
-        if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y);
+        if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y, sc.meadow);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
         // The lake, one level sheet out to where the air takes it.
         if (sc.lake && G3.render.waterMaterial) {

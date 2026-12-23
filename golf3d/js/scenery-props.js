@@ -143,17 +143,72 @@
     };
 
     /* One of the red-roofed houses in the wood: plaster or red boards. */
-    S.tiled = function (t, q, y) {
+    S.tiled = function (t, q, y, wall0, roof0) {
         var L = q[2] / M, W = Math.min(11, q[3] / M), yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), k, i;
         if (!g) return;
-        var p = hash(q[0], q[1]), wall = p < 0.4 ? 0x7c2a1c : p < 0.75 ? 0xc9c2b0 : 0xb99b5c, floor = (g.lo + g.hi) / 2 + 0.06, top = floor + (L > 18 ? 2.7 : 3.4) * M;
-        hall(t, at, L, W, g.lo - 0.08, top, Math.min(3.4, W * 0.34), 0.5, wall, hash(q[1], q[0]) < 0.75 ? 0x9a4f30 : 0x35373b);
+        var p = hash(q[0], q[1]), wall = wall0 || (p < 0.4 ? 0x7c2a1c : p < 0.75 ? 0xc9c2b0 : 0xb99b5c), floor = (g.lo + g.hi) / 2 + 0.06, top = floor + (L > 18 ? 2.7 : 3.4) * M;
+        hall(t, at, L, W, g.lo - 0.08, top, Math.min(3.4, W * 0.34), 0.5, wall, roof0 || (hash(q[1], q[0]) < 0.75 ? 0x9a4f30 : 0x35373b));
         var n = Math.max(2, Math.round(L / 3.4));
         for (i = -1; i <= 1; i += 2) for (k = 0; k < n; k++) {
             var u = -L / 2 + L * (k + 0.5) / n;
             pane(t, at, false, i, W / 2, u - 0.68, u + 0.68, floor + 0.85 * M, floor + 2.3 * M, WHITE);
             pane(t, at, false, i, W / 2 + 0.03, u - 0.52, u + 0.52, floor + 1 * M, floor + 2.18 * M, GLASS);
         }
+    };
+    // Falu red under orange tiles, as the old farm at Landeryd is; and a long one.
+    S.falun = function (t, q, y) { S.tiled(t, q, y, 0x7a2418, 0x8c4529); };
+    S.barn = function (t, x, z, yaw, y) { S.tiled(t, [x, z, 40 * M, 11 * M, yaw], y, 0x7a2418, 0x6b4433); };
+
+    /* A round restaurant: eight glazed sides under a shallow slate roof with a
+       lantern on it, and tables on the terrace. */
+    S.rotunda = function (t, x, z, yaw, y) {
+        var at = frame(x, z, yaw), g = under(y, at, 16, 16), n = 8, i;
+        if (!g) return;
+        var floor = g.hi + 0.05, top = floor + 3 * M, roof = top + 2.6 * M;
+        function pt(i, r, up) { var a = (i + 0.5) / n * 6.2832; return at(Math.sin(a) * r, Math.cos(a) * r, up); }
+        for (i = 0; i < n; i++) {
+            var j = i + 1;
+            // The terrace, paved, on a low wall of its own.
+            t.quad(pt(j, 13.4, g.lo - 0.2), pt(i, 13.4, g.lo - 0.2), pt(i, 13.4, floor), pt(j, 13.4, floor), 0x6f6a61);
+            t.tri(pt(j, 13.4, floor), pt(i, 13.4, floor), at(0, 0, floor), 0x9a9080);
+            t.quad(pt(j, 8.6, floor - 0.03), pt(i, 8.6, floor - 0.03), pt(i, 8.6, top), pt(j, 8.6, top), 0x7a2418);
+            // Glass between two white rails, a post at each corner.
+            t.quad(pt(j - 0.06, 8.68, floor + 0.5 * M), pt(i + 0.06, 8.68, floor + 0.5 * M), pt(i + 0.06, 8.68, top - 0.35 * M), pt(j - 0.06, 8.68, top - 0.35 * M), GLASS);
+            t.quad(pt(i + 0.05, 8.72, floor), pt(i - 0.05, 8.72, floor), pt(i - 0.05, 8.72, top), pt(i + 0.05, 8.72, top), WHITE);
+            t.quad(pt(j, 10, top - 0.06), pt(i, 10, top - 0.06), pt(i, 1.5, roof), pt(j, 1.5, roof), i % 2 ? 0x5d6266 : 0x54595d);
+            t.quad(pt(j, 10, top - 0.1), pt(i, 10, top - 0.1), pt(i, 10, top - 0.06), pt(j, 10, top - 0.06), WHITE);
+            t.quad(pt(j, 1.4, roof - 0.02), pt(i, 1.4, roof - 0.02), pt(i, 1.4, roof + 0.9 * M), pt(j, 1.4, roof + 0.9 * M), 0x8d979c);
+            t.tri(pt(j, 1.8, roof + 0.9 * M), pt(i, 1.8, roof + 0.9 * M), at(0, 0, roof + 1.9 * M), 0x4b4f53);
+        }
+        // Tables, and a parasol over every one, round the side that looks out.
+        for (i = 0; i < 9; i++) {
+            var a = -1.5 + i * 0.375, u = Math.sin(a) * 11.4, w = Math.cos(a) * 11.2, f = floor, k;
+            box(t, at, yaw, u, w, f, 0.9, 0.72, 0.9, 0xd9d6cc);
+            box(t, at, yaw, u, w, f, 0.07, 2.4, 0.07, 0x8d897f);
+            for (k = 0; k < 4; k++) {
+                var e = [[-1.3, -1.3], [1.3, -1.3], [1.3, 1.3], [-1.3, 1.3]], p = e[k], q = e[(k + 1) % 4];
+                t.tri(at(u + q[0], w + q[1], f + 2.2 * M), at(u + p[0], w + p[1], f + 2.2 * M), at(u, w, f + 2.8 * M), 0xded9cb);
+                t.tri(at(u + p[0], w + p[1], f + 2.2 * M), at(u + q[0], w + q[1], f + 2.2 * M), at(u, w, f + 2.8 * M), 0xb8b3a6);
+            }
+        }
+    };
+    /* A driving range on two floors: bays open to the range under a green deck
+       that is hit from too. Its open side is the one yaw turns `w` towards. */
+    S.range = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, n = Math.round(L / 3.4);
+        if (!g) return;
+        var f = g.hi + 0.03, up = f + 3 * M;
+        box(t, at, yaw, 0, 0, g.lo - 0.1, W, (f - g.lo + 0.1) / M, L, 0x8b867c);
+        box(t, at, yaw, 0, 0, up, W, 0.35, L, 0x2f4a38);
+        box(t, at, yaw, 0, 0, up + 0.35 * M, W - 0.4, 0.04, L - 0.4, 0x2f6b45);
+        box(t, at, yaw, 0, -W / 2 + 0.15, f, 0.3, 3, L, 0x7a2418);
+        for (i = 0; i <= n; i++) {
+            var u = -L / 2 + 0.15 + (L - 0.3) * i / n;
+            box(t, at, yaw, u, W * 0.1, f, W * 0.7, i % n ? 1.4 : 3, 0.08, 0x5b4a36);
+            box(t, at, yaw, u, W / 2 - 0.2, f, 0.16, 3, 0.16, 0x3b3a38);
+            box(t, at, yaw, u, -W / 2 + 0.1, up + 0.35 * M, 0.06, 1.05, 0.06, 0xc9c4b6);
+        }
+        box(t, at, yaw, 0, -W / 2 + 0.1, up + 1.35 * M, 0.08, 0.06, L, 0xc9c4b6);
     };
     // A dark hut with a low roof.
     S.shed = function (t, q, y) {
@@ -263,11 +318,11 @@
         }
     };
     /* A flagpole, its cloth standing in the breeze. */
-    function flag(t, x, z, y, yaw, swedish) {
+    function flag(t, x, z, y, yaw, swedish, bands) {
         var g = y(x, z), H = 9 * M, W = 2.7 * M, h = 1.7 * M, n = 8, i, k;
         if (g === null) return;
         t.box(x, g - 0.02, z, 0.022, H, 0.022, yaw, 0xe4e2da);
-        var rows = swedish ? [[0, 0.4, 0x1f5c9e], [0.4, 0.6, 0xe5b92e], [0.6, 1, 0x1f5c9e]] : [[0, 0.3, 0xe6e4dc], [0.3, 0.7, 0x23513d], [0.7, 1, 0xe6e4dc]];
+        var rows = swedish ? [[0, 0.4, 0x1f5c9e], [0.4, 0.6, 0xe5b92e], [0.6, 1, 0x1f5c9e]] : bands || [[0, 0.3, 0xe6e4dc], [0.3, 0.7, 0x23513d], [0.7, 1, 0xe6e4dc]];
         function pt(u, v) { var s = Math.sin(u * 6 + x) * 0.05 * u; return [x + Math.cos(0.9) * W * u + s, g + H - 0.03 - h * v - u * u * 0.05, z + Math.sin(0.9) * W * u + s]; }
         rows.forEach(function (r) {
             for (i = 0; i < n; i++) {
@@ -277,6 +332,7 @@
         });
     }
     S.flagSwe = function (t, x, z, yaw, y) { flag(t, x, z, y, yaw, true); };
+    S.flagNavy = function (t, x, z, yaw, y) { flag(t, x, z, y, yaw, false, [[0, 0.82, 0x1b2c4e], [0.82, 1, 0xd9ad3c]]); };
     S.flagClub = function (t, x, z, yaw, y) { flag(t, x, z, y, yaw, false); };
 
     var PAINT = [0xd8d8d4, 0xd8d8d4, 0x2a2c30, 0x3a3f46, 0x7e8388, 0x9c2018, 0x27405e, 0x1e1f22];

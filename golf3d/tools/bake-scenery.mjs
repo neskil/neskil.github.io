@@ -138,6 +138,7 @@ const SPLITS = {
 // boulders set by the water, the fountains, and the ponds edged in dark timber (that and the
 // board wall are off photos of the club on GolfPass and Hole19).
 const LANDERYD = {
+    meadow: true,
     bridges: [[[541859.5, 6469370.2], [541864.2, 6469363.5], 2],
         [[542373.5, 6469031.4], [542380.1, 6469034.5], 2.2],
         [[542488.4, 6468845.4], [542497.9, 6468852.1], 2.2],
@@ -163,6 +164,16 @@ const LANDERYD = {
         [541561.3, 6469527.9],
         [541213.1, 6469023.4],
         [542336.7, 6468735.0]],
+    // The club behind Masters 18 and Classic 1: the round restaurant, the old
+    // red farm under tiles, the two-storey range, the pavilions and the car park.
+    looks: [[541563, 6469075, 'falun'], [541539, 6469067, 'falun'], [541517, 6469096, 'falun'], [541493, 6469092, 'falun'], [541476, 6469063, 'falun'],
+        [541510, 6469065, 'falun'], [541544, 6469036, 'falun'], [541523, 6469183, 'falun'], [541541, 6469176, 'falun'], [541437, 6469124, 'range'],
+        [541476, 6469005, 'none']],     // a building site in the photo
+    props: [['rotunda', 541556, 6469095, 60], ['barn', 541481, 6469020, 72], ['kiosk', 541560, 6469127, 0], ['kiosk', 541578, 6469035, 0],
+        ['flagSwe', 541548, 6469110], ...[0, 1, 2, 3, 4].map((i) => ['flagNavy', 541451 + i * 6.2, 6469056 - i * 2.8]), ...[0, 1, 2, 3, 4].map((i) => ['flagNavy', 541453 + i * 11, 6469025 + i * 2.8])],
+    // Four rows, with gaps where nobody has parked.
+    cars: [[541361, 6469038, 541424, 6469053, 17], [541391, 6469034, 541434, 6469044, 16], [541387, 6469026, 541436, 6469037, 18], [541375, 6469013, 541434, 6469027, 20]]
+        .flatMap(([e, n, e2, n2, k], j) => Array.from({ length: k }, (_, i) => [e + (e2 - e) * i / (k - 1), n + (n2 - n) * i / (k - 1), j % 2 ? 166 : 346]).filter((_, i) => (i * 7 + j * 3) % 5)),
     // The stone chute from the pond at Masters 13 down to the weir.
     beds: [[[542476.4, 6468872.6], [542491.3, 6468849.3], 3.4]],
     // The board wall under Masters 2's green, seen from the seventeenth's.
@@ -472,6 +483,7 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
         const L = JSON.parse(readFileSync(land, 'utf8'));
         for (const k of ['hay', 'rock']) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, r2));
     }
+    if (X.meadow) raw.scenery.meadow = 1;      // the long grass is green in the straw, not all straw
     if (yards.length) raw.scenery.yards = yards;
     // [E, N, look]: the building there is drawn as `look` (scenery-props.js).
     // A box [E, N, E, N, look] says it for every one in it.
@@ -480,7 +492,7 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
         if (l.length > 3) {
             const [x2, z2] = game(l[2], l[3]);
             houses.forEach((h) => { if (h[5] && (h[0] - x) * (h[0] - x2) < 0 && (h[1] - z) * (h[1] - z2) < 0) h[6] = l[4]; });
-        } else houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a))[6] = l[2];
+        } else if (houses.some((h) => Math.hypot(h[0] - x, h[1] - z) < 4)) houses.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? b : a))[6] = l[2];
     }
     // Single things: [kind, E, N, the way it faces in degrees from north] or, for
     // cars, [E, N, way].
