@@ -471,7 +471,9 @@ function bigWater(name, rings, isles) {
     rivers.push({ lobes, rings, isles, south, tiles: [...tiles].map((k) => k.split(',').map((v) => v * REACH)) });
     console.log(`big water: ${name}, ${lobes.length} lobes over ${tiles.size} tiles`);
 }
-const streams = streamsOsm.map((l) => ({ w: 0.7, pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
+// `ditch`: the half width of a dug ditch, for a club whose streams are only that;
+// the game else draws no burn narrower than 13 m from lip to lip (Mariestad 7 and 8).
+const streams = streamsOsm.map((l) => ({ w: 0.7, ...(R.ditch ? { thin: R.ditch } : {}), pts: l.filter(inGrid).map((p) => [r2(p[0]), r2(p[1])]) })).filter((s) => s.pts.length > 1);
 // Fairway paint: each mapped fairway near the holes, filled with discs that
 // stop short of the water. A mapped fairway runs on over the pond in it, and
 // paint over the pond's bowl is a bank the ball will not sit on (Falsterbo 1
@@ -1096,5 +1098,5 @@ if (!DRY && R.scenery) execFileSync('node', [join(HERE, 'bake-scenery.mjs'), clu
 if (!DRY && R.horizon) execFileSync('python3', [join(HERE, 'bake-horizon.py'), clubId], { stdio: 'inherit' });
 // Which way each green falls (bake-falls.py; needs numpy, tifffile and imagecodecs).
 if (!DRY) execFileSync('python3', [join(HERE, 'bake-falls.py'), clubId], { stdio: 'inherit' });
-// The banks its tees stand on (bake-tees.py; the same three).
-if (!DRY) execFileSync('python3', [join(HERE, 'bake-tees.py'), clubId], { stdio: 'inherit' });
+// The banks its tees and greens stand on, and the greens' shapes (bake-banks.py; scipy too).
+if (!DRY) execFileSync('python3', [join(HERE, 'bake-banks.py'), clubId], { stdio: 'inherit' });

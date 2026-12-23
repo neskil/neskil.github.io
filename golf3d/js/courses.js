@@ -11671,7 +11671,7 @@
             return false;
         }
         (streams || []).forEach(function (s, si) {
-            var all = burn(s.pts, Math.max(1.02, s.w) * CREEK.wide, CREEK.deep, seed + si * 7);
+            var all = burn(s.pts, (s.thin || Math.max(1.02, s.w)) * CREEK.wide, CREEK.deep, seed + si * 7);
             var low = all.map(function (l) {
                 var y = Infinity;
                 for (var k = 0; k < 8; k++) y = Math.min(y, scanY(ground, l[0] + Math.cos(k * 0.785) * l[2], l[1] + Math.sin(k * 0.785) * l[2]));
@@ -11787,7 +11787,7 @@
         // Level the interpolated field around the pin, including the host
         // and every overlapping inlay so none can poke through the green.
         (holes || []).forEach(function (h) {
-            var c = h.cup, r = 0.75;
+            var c = h.cup, r = h.ease || 0.75;
             var green = all.find(function (p) { return p.kind === grn && G3.physics.padContains(p, c.x, c.z); });
             if (!green || !green.field) return;
             var mask = { x: c.x, z: c.z, r0: REAL_CUP_FLAT, r1: r,
@@ -12602,7 +12602,7 @@
         for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
         return false;
     }
-    // The course's grid, its detail, and the banks its tees stand on (tools/bake-tees.py).
+    // The course's grid, its detail, and the banks its tees and greens stand on (tools/bake-banks.py).
     function autoField(TG, DG, p) {
         return (DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }]).concat(finePatches(TG, p));
     }
@@ -12621,9 +12621,10 @@
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
         mariestad: [0.42, 0.34]
     };
-    function clubTree(id, t) {
+    // `kinds`: the bake has each tree's own, off a leafless photo (trace-kit/mariestad/tree-kinds.py).
+    function clubTree(id, t, kinds) {
         var mix = CLUB_TREES[id];
-        if (!mix) return t[3];
+        if (!mix || kinds) return t[3];
         var u = Math.sin(t[0] * 12.9898 + t[1] * 78.233) * 43758.5453;
         u -= Math.floor(u);
         return u < mix[0] ? 0 : u < mix[0] + mix[1] ? 1 : 2;
@@ -12663,7 +12664,7 @@
         }
         return lake.south ? lake.z - z : x - lake.x;
     };
-    /* An imported green, which the bake left level: a low crown with the pin
+    /* An imported green without a shape of its own (raw.shaped): a low crown with the pin
        on it, and the way the real green falls (raw.falls, tools/bake-falls.py).
        The fall is two tables, one sunk on the low side of the pin and one
        standing on the high side, each just reaching past it: both are level
@@ -12805,7 +12806,7 @@
             ap.fairwayPaint = true;
             fwyInlays.push(ap);
         });
-        var keeps = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
+        var keeps = [], shaped = [], inlays = fwyInlays.slice(), turfHost = ground.concat(fwyInlays);
         var holes = H.map(function (h, i) {
             var g = h.green;
             var cup = { x: g[0] + (i % 3 === 0 ? 0.25 : i % 3 === 1 ? -0.25 : 0.1), z: g[1] + (i % 2 === 0 ? -0.2 : 0.2) };
@@ -12814,7 +12815,20 @@
             // The imported courses have a sculpted crown over a level grid.
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
             if (SH.greens[i]) cutTo(gp, mapped(SH.greens[i]));
-            sculptGreen(turfHost, gp, greenFall(cup, TG.falls && TG.falls[i], i));
+            // Its own shape off the height model (tools/bake-banks.py), or a made-up one.
+            if (TG.shaped && TG.shaped.indexOf(h.n) >= 0) {
+                gp.res = 0.32;
+                gp.sculpted = true;
+                // Level at the cup, easing out as far as the green reaches there.
+                var reach = 1.1, onGreen = function (r) {
+                    for (var q = 0; q < 16; q++) {
+                        if (!G3.physics.padContains(gp, cup.x + Math.cos(q * Math.PI / 8) * r, cup.z + Math.sin(q * Math.PI / 8) * r)) return false;
+                    }
+                    return true;
+                };
+                while (reach > 0.75 && !onGreen(reach)) reach -= 0.05;
+                shaped.push({ cup: cup, ease: reach });
+            } else sculptGreen(turfHost, gp, greenFall(cup, TG.falls && TG.falls[i], i));
             gp.layer = 1;
             gp.grown = true;
             inlays.push(gp);
@@ -12865,13 +12879,14 @@
         // The landmark ones, which the photos show (bake-scenery.mjs → `oaks`).
         var oaks = (TG.scenery && TG.scenery.oaks) || [];
         var trees = (TG.trees || []).map(function (t) {
-            var kind = clubTree(id, t);
+            var kind = clubTree(id, t, TG.kinds);
             var oak = oaks.filter(function (o) { return Math.hypot(o[0] - t[0], o[1] - t[1]) < 0.9; })[0];
             // One with its crown measured is about as tall as it is wide.
             if (oak) return tree(t[0], t[1], { oak: true, still: true, crown: oak[2], h: Math.max(t[2] * 1.05, (oak[2] || 0) * 0.95), t: 0.42 });
             return tree(t[0], t[1], kind === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                 : kind === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
-                : { still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
+                : kind === 3 ? { spruce: true, still: true, h: t[2], t: 0.30 + trnd() * 0.12 }
+                : { oak: !!TG.kinds, still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
         });
         trees = clearLaserGreens(trees, inlays);
         if (TG.scenery) trees = trees.filter(function (t) { return !onTrack(TG.scenery.paths, t.x + t.w / 2, t.z + t.d / 2, 0.05); });
@@ -12895,7 +12910,7 @@
                 return { x: h.tee.x, z: h.tee.z, cx: h.cup.x, cz: h.cup.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
             })
         }) : null;
-        seatLaserTurf(ground, all);
+        seatLaserTurf(ground, all, shaped);
         laserBanks(all, water);
         levelLaserWater(ground, water, lobes);
         var padRows = laserCells(all, 0.01);
@@ -13792,7 +13807,7 @@
         // brings that when it is fetched (loadClub).
         if (ground) {
             ground.name = meta.short || meta.club.name;
-            // The tees' banks (tools/bake-tees.py), a signed byte a point.
+            // The tees' and greens' banks (tools/bake-banks.py), a signed byte a point.
             (ground.fine || []).forEach(function (g) {
                 if (!g.b64) return;
                 var bin = atob(g.b64);

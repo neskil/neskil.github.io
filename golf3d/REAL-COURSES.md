@@ -136,12 +136,12 @@ views at the same zoom. Record heights separately from plan distances.
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
 
-- **Tees on the pipeline's clubs**: `python3 golf3d/tools/bake-tees.py <club>`
+- **Tees on the pipeline's clubs**: `python3 golf3d/tools/bake-banks.py <club>`
   (or `--all`) does the same for every club in `js/club-*.js` in seconds, off
   the same 1 m model, and writes one line, `raw.fine`; `auto-course.mjs` runs
   it. Many tees stood 0.3 to 2 m too low, and 121 tops sloped by 4 cm or more
   (up to 0.9 m) where 44 do now. It leaves alone a tee within a few metres of
-  a green, pond, river, creek or the border ("no room"), because moved ground
+  a pond, river, creek or the border ("no room"), because moved ground
   beside water spills it. `autoGround` draws a bank finer only if it lifts
   something by 0.3 m: 3-4% more triangles. The most any
   tee moved is 2.7 m: Åda 9 lies at the foot of a cliff that had pulled it up,
@@ -1044,18 +1044,30 @@ greens and bigger clubs are quicker. No club's measured speed is in there, and
 the scale is softer than life (a stimpmeter's push rolls about 7 feet at 9.5).
 On the green the pin tag shows the stimp where it shows the wind elsewhere.
 
-**Fall.** Speed alone made nothing harder. The bake levels every imported green
-and the game then raised the same round crown on each, with the pin on its top,
-so every putt from any side ran straight. `tools/bake-falls.py` reads which way
-each green really falls off the height model (`raw.falls`, per cent), and
-`courses.js → greenFall` lays that slope across it (`FALL`), with the last
-1.3 m still level. It was 1.6 times as steep at first; the owner, 2026-12-23,
-wanted putting "slightly easier again", so it is the real fall now, and putts
-break about 40% less. Speed and roll stayed. Mean fall, in per cent:
+**Fall.** A green has the shape the 1 m height model gives it, bank included
+(`tools/bake-banks.py`, patches in `raw.fine`; `raw.shaped` lists the holes).
+Until v1.503 the bake levelled every imported green and the game raised the
+same dome on each, up to 50 cm with the pin on top. A friend of the owner's,
+2026-12-23: putts "som borde gå nedför stannade och vice versa, upphöjda greener
+var platta". Of the 3, 5 and 7 m putts with a real rise or fall over 6 cm, 61 to
+70% went the right way; now 99 to 100% do. Things to know:
 
-| Falsterbo | Halmstad | Åda, Landeryd | Loftahammar | Classic | Vesterby | Sönnertorp, Båstad, Vårdsberg | Umeå, Linköping, Åtvidaberg | Omberg | Äppelgården | Vreta |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1.1 | 1.9 | 2.5 | 2.6 | 2.9 | 3.0 | 3.1–3.2 | 3.3 | 3.4 | 3.8 | 4.2 |
+- Directions are real, steepness is not quite. The owner wanted putting "slightly
+  easier again", and a true slope breaks a putt sideways where the dome never did:
+  with true slopes a putt aimed straight at the pin dropped 56% of the time from
+  3 m at Vreta (100% before). So a green sloping more than `MEAN` (2.4%) on the
+  whole is made gentler, shape kept, and no spot is over `STEEP` (4.5% an axis).
+  From 3 m a straight putt always drops again; from 6 m about 20% do at Åda and
+  Mariestad (35 to 45% before). To put more height in, raise `MEAN`.
+- The last 1.3 m round the pin is still level: `seatLaserTurf` gets the shaped
+  holes and lays its `calm` mask on them, out to 1.1 units if the green reaches that
+  far (0.75 made a 3 m putt break hard at the end). Banks stop at `HOLD`, which a ball rests on.
+- The scan has the real bunkers in it. The bake fills them level with their
+  lips, since the game digs its own.
+- Beside water the bank starts inside the green, or the last metre is a step.
+- A green the model has a hole in (Falsterbo 5 and 10, Vidbynäs South 8) keeps the
+  old dome, with the mean fall from `tools/bake-falls.py` laid across it
+  (`raw.falls`, `greenFall`).
 
 `auto-course.mjs` runs the bake for a new club, which also needs a line in
 `REAL_STIMP`. Sveg and Tyresö keep the slopes of their own bakes.
@@ -1672,11 +1684,20 @@ A par 73 in the woods by Vänern, from OSM, the laser scan and the aerials of
 - **The clubhouse** is `parkclub`, off photographs across 18's pond (looked at,
   not copied): grey boards, a white glass gable, a low white hall, three flags.
 - **The long grass** is `make-hay.py`, the pale patches in the 2024 photo.
+- **Each tree has its own kind** (`raw.kinds`): `trace-kit/mariestad/tree-kinds.py`
+  compares the photo of 17 May with the one of 30 April, when only conifers were
+  green. Kinds are 0 pine, 1 birch, 2 other broadleaf, 3 spruce. A full bake
+  writes the trees anew, so run it again after `auto-course.mjs mariestad`.
+- **The ditch** on 7 and 8 has `ditch: 0.5` in the recipe. Without it no stream
+  is under 13 m from lip to lip, and it read as a river.
+- **Round willows, water lilies, the solar park** are `oaks`, `lilies` and a prop
+  in `bake-scenery.mjs`. The sand's colour is measured in the photo.
+- **Forest floor** (all the pipeline's clubs) is drawn only under groves over
+  600 m² (`GROVE` in `render-grass.js`): under single trees it was a brown stain.
 - **The share picture** is taken on the back nine, by the third item of its
   `CAMERAS` line in `bake-share.mjs`: 18 has the clubhouse and the lake.
 - **No flyover** was found, and the club's own site is blocked from the cloud.
-- **Picks, not measured:** stimp 9, the wind, the villas' walls, the share of
-  birch, the flag.
+- **Picks, not measured:** stimp 9, the wind, the villas' walls, the flag.
 
 ## Vidbynäs Golf, South and North (quality 2)
 
