@@ -3616,6 +3616,8 @@ and a half to two.
 | 5 | Switchback | 5 | Up four benches of a cliff band, east, west and east again, each a unit and four tenths over the last and a slot clear of it. Every shot is a full one; a ball that comes back off a face goes down the slot. |
 | 6 | Redstone | 5 | Up the east of a temple fourteen units high, round its north shoulder, then over the canyon to a green on a mesa two units over the shelf you play from and seven over the floor. |
 
+**Sculpted greens (v1.509.0, PLAN.md §0).** First Cut has a dry wash across it, The Rim a turtleback out on the point, Stone Bridge a saddle, Long Way Round a sunken pocket at the front, Switchback a ridge up the middle and Redstone a small top tier. Every contour dies out inside the mesa's rim (`tourGreen`'s `host`). The human bot went from 22.2 to 23.1 against par 25.
+
 Three rules came out of building it:
 
 - **No tall wall stands on ground a ball can lie on.** The foot of every face

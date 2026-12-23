@@ -273,6 +273,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'redstone:0': ['1.509.0', '2026-12-23T18:54Z', 'A dry wash runs across the green on the slant, with the pin behind it.'],
+        'redstone:1': ['1.509.0', '2026-12-23T18:54Z', 'The green on the point is shaped like a turtle shell: a miss runs towards the drop.'],
+        'redstone:2': ['1.509.0', '2026-12-23T18:54Z', 'Two knobs on the green, with the pin in the gap between them.'],
+        'redstone:3': ['1.509.0', '2026-12-23T18:54Z', 'The pin is down in a bowl at the front of a bigger green.'],
+        'redstone:4': ['1.509.0', '2026-12-23T18:54Z', 'A ridge up the middle of the green, with the pin on the left of it.'],
+        'redstone:5': ['1.509.0', '2026-12-23T18:54Z', 'The pin is on a small top tier at the back right, with a hollow at the front left.'],
         'dunmore:0': ['1.508.0', '2026-12-23T18:51Z', 'A bigger green in two tiers, with the pin on the top one.'],
         'dunmore:1': ['1.508.0', '2026-12-23T18:51Z', 'A bigger kidney-shaped green with a pot bunker in its bay, the pin behind the sand, and a burn that bends.'],
         'dunmore:2': ['1.508.0', '2026-12-23T18:51Z', 'A wider green banked towards the tarn, with the pin on the water side.'],
