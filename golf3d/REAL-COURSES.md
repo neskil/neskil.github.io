@@ -1393,6 +1393,9 @@ half a metre, so nothing is shifted.
 - A mapped "fairway" in the middle is the dry practice field, left out.
 - The clubhouse, the motorway to the north and the university and offices
   round the course come from OSM (`town`, section 8, "Scenery").
+- The clubhouse, range and cars are `EXTRAS.linkoping` off the 2025-06-21
+  aerial. No picture of the house was found (Hole19's are other clubs), so the
+  dark walls are a pick. A `looks` box of 'none' takes a town's blocks too.
 
 ## Landeryds GK, Vesterby (quality 2)
 
@@ -1521,6 +1524,9 @@ shore are `trace-kit/omberg/make-trace.py`, off the 2025-06-14 photo. Laser
 - The green between 6 and 8, the one by the range and the three beside the
   machine shed are practice greens, left as ground.
 - No rating was found: `handicap.js` has an estimate.
+- The inns, restaurant, car park and padel courts are `EXTRAS.omberg`: places
+  off the aerial, looks off stills of the club's drone film (YouTube
+  nkgCez_mZN4). `S.inn` has its porch on +w: turn the bearing by 180 to move it.
 - From these two on the bake drops trees that stand on a roof in OSM (the
   laser takes a roof for a crown).
 
