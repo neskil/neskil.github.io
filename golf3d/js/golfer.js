@@ -76,6 +76,7 @@
     ['lead', 'trail'].forEach(function (n) {
         ['Upper', 'Fore', 'Hand', 'Thigh', 'Shin', 'Foot'].forEach(function (p) { BONES.push(n + p); });
     });
+    BONES.push('hem');           // the bottom of the shirt: with the hips, and drawn in to them when they lie down (`K.tuck`)
     BONES.push('smoke', 'fire', 'ring', 'mound', 'bottle', 'cork');     // nothing, until something goes bang or somebody arrives (`effects`)
     var B = {};
     BONES.forEach(function (n, i) { B[n] = i; });
@@ -132,6 +133,8 @@
             var of = stuff || this.of(name);
             this.m.push(sheen(of), of[1], of[2], 1);
             this.l.push(this.zone, SLACK[this.zone] ? SLACK[this.zone](y) * this.loose : 0, this.strand || (PRINTED[name] ? 1 : 0));
+            // …or as many as four bones and their shares, as two lists.
+            if (w.bones) { this.si.push(w.bones[0], w.bones[1], w.bones[2], 0); this.sw.push(w.by[0], w.by[1], w.by[2], 0); continue; }
             this.si.push(w[0], w[1], 0, 0);
             this.sw.push(1 - w[2], w[2], 0, 0);
         }
@@ -232,13 +235,13 @@
        neck and legs are, and the hair. */
     var BODIES = {
         m: { deep: 0.74, arm: 1, sleeve: 1, neck: 1, leg: function () { return 1; }, belt: 1,
-            seat: [[0, HIP_Y - 0.100], [0.048, HIP_Y - 0.093], [0.096, HIP_Y - 0.050], [0.128, HIP_Y + 0.00], [0.130, HIP_Y + 0.05], [0, HIP_Y + 0.07]],
+            seat: [[0, HIP_Y - 0.100], [0.048, HIP_Y - 0.093], [0.096, HIP_Y - 0.050], [0.128, HIP_Y + 0.00], [0.130, HIP_Y + 0.05], [0.126, HIP_Y + 0.10], [0, HIP_Y + 0.125]],
             shirt: [[0.172, HIP_Y + 0.043], [0.174, HIP_Y + 0.045], [0.170, HIP_Y + 0.07], [0.158, HIP_Y + 0.13], [0.149, 1.08], [0.158, 1.20], [0.172, 1.30],
                 [0.176, 1.37], [0.156, 1.42], [0.100, 1.460], [0.056, 1.486], [0, 1.49]],
             bust: function () { return 0; }, hair: shortHair, brow: 'hair' },
         f: { deep: 0.74, arm: 0.87, sleeve: 0.92, neck: 0.86, belt: 0.90, hair: longHair, brow: 'auburn',
             leg: function (y) { return mix(0.90, 1.03, ease((y - 0.40) / 0.35)); },
-            seat: [[0, HIP_Y - 0.100], [0.050, HIP_Y - 0.093], [0.100, HIP_Y - 0.050], [0.134, HIP_Y + 0.00], [0.134, HIP_Y + 0.05], [0, HIP_Y + 0.07]],
+            seat: [[0, HIP_Y - 0.100], [0.050, HIP_Y - 0.093], [0.100, HIP_Y - 0.050], [0.134, HIP_Y + 0.00], [0.134, HIP_Y + 0.05], [0.120, HIP_Y + 0.10], [0, HIP_Y + 0.125]],
             shirt: [[0.177, HIP_Y + 0.038], [0.179, HIP_Y + 0.040], [0.172, HIP_Y + 0.07], [0.150, HIP_Y + 0.13], [0.134, 1.095], [0.144, 1.19], [0.157, 1.28],
                 [0.163, 1.36], [0.146, 1.418], [0.092, 1.460], [0.050, 1.486], [0, 1.49]],
             bust: function (a, y) { return 0.030 * hump(y, y > 1.275 ? 1.275 : 1.268, y > 1.275 ? 0.075 : 0.048) * (hump(a, 0.44, 0.40) + hump(a, -0.44, 0.40)); } }
@@ -250,9 +253,10 @@
         var k = new Kit(look, body), O = k.body, L = k.look, legs = L.legs || 'long', long = L.sleeve === 'long';
 
         // The trousers' seat, and the shirt hanging out over it.
+        var hips = hipped(O, thinner(LEG[legs] || LEG.long, O.leg)), seat = turned(O.seat, 24, 4);
+        seat.applyMatrix4(at(0, 0, SEAT_Z, 1, 1, SEAT_DEEP));
         k.zone = 7;
-        k.add(turned(O.seat),
-            'trousers', B.pelvis, at(0, 0, 0.012, 1, 1, 0.70));
+        k.add(hips.smooth(seat), 'trousers', function (x, y) { return hips.skin(x, y, x < 0 ? -1 : 1); });
         k.zone = 0;
         k.add(folded(turned(O.shirt, 36, 5), function (a, y) {
             // Hanging in soft pleats at the hem, and pulling from the arms.
@@ -262,7 +266,7 @@
                 0.0030 * Math.sin(a * 4 + y * 24) * hump(y, 1.30, 0.08);
         }, [1.245, 1.300]),
             function (x, y) { return !L.plain && y > 1.245 && y < 1.300 ? 'trim' : 'shirt'; }, function (x, y) {
-                return y < BELLY_Y + 0.04 ? [B.pelvis, B.belly, ease((y - HIP_Y - 0.03) / (BELLY_Y + 0.01 - HIP_Y))] :
+                return y < BELLY_Y + 0.04 ? [B.hem, B.belly, ease((y - HIP_Y - 0.03) / (BELLY_Y + 0.01 - HIP_Y))] :
                     [B.belly, B.chest, ease((y - BELLY_Y - 0.04) / (CHEST_Y + 0.05 - BELLY_Y - 0.04))];
             }, at(0, 0, 0, 1, 1, O.deep));
         k.zone = -1;
@@ -289,7 +293,7 @@
             // Legs, a little wider at the cuff than the shin inside it.
             var hx = s * HIP_X, ax = s * ANKLE_X, th = B[n + 'Thigh'], sh = B[n + 'Shin'];
             if (legs === 'shorts' || legs === 'plus') bareLeg(k, legs, s, hx, ax, th, sh);
-            var leg = folded(turned(thinner(LEG[legs] || [[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.085, 0.79], [0.086, 0.87], [0.074, HIP_Y + 0.025], [0, HIP_Y + 0.05]], O.leg), 22, 5), function (a, y) {
+            var leg = folded(turned(thinner(LEG[legs] || LEG.long, O.leg), 22, 5), function (a, y) {
                 // Behind the knee, stacked on the shoe, drawn from the crotch, and a pressed crease.
                 return 0.0042 * Math.sin((y - KNEE_Y) * 120 + 2.2 * Math.cos(a)) * hump(y, KNEE_Y, 0.075) +
                     0.0050 * Math.sin(y * 150 + 2.4 * Math.cos(a + s)) * hump(y, 0.135, 0.045) +
@@ -300,9 +304,8 @@
             k.zone = s > 0 ? 3 : 4;
             // Nothing blows about that is short, gathered at the knee or tucked in a boot.
             k.loose = legs === 'long' ? 1 : 0;
-            // The top of a leg goes half with the hips, so that the one runs into the other.
             var knee = bend(th, sh, KNEE_Y, 0.06);
-            k.add(along(leg, ax, hx), 'trousers', function (x, y, z) { return y > 0.78 ? [th, B.pelvis, 0.6 * ease((y - 0.78) / 0.15)] : knee(x, y, z); });
+            k.add(hips.smooth(along(leg, ax, hx)), 'trousers', function (x, y, z) { return y > 0.66 ? hips.skin(x, y, s) : knee(x, y, z); });
             k.zone = -1; k.loose = 1;
             if (legs === 'boots') k.add(along(turned(thinner([[0.050, 0.055], [0.062, 0.06], [0.065, 0.14], [0.067, 0.25], [0.071, 0.325], [0.074, 0.333], [0.071, 0.341], [0.058, 0.338]], O.leg), 18, 3), ax, hx), 'shoe', sh);
             // Shoes: a round toe on a bright sole, turned out a little.
@@ -454,6 +457,57 @@
         }
         k.add(ball(0.0145, 10, 8), ink, bone, at(X - s * 0.020, hy - 0.022, -0.030, 0.95, 2.0, 0.95, 0.30, 0, s * 0.35));
     }
+    /* The seat and the tops of both legs as one skin. They are three turned
+       shapes, and lying down with a leg out to the side (ACTS.read) they looked
+       it: a ball on a pipe. So near the hips every point of each is moved on to
+       the one smooth surface round all three (`smooth`), and what a point goes
+       with is by where it is and not by whose it is (`skin`), so that where
+       they overlap they stay together however the legs go. */
+    var SEAT_Z = 0.012, SEAT_DEEP = 0.70, MELT = 0.075;
+    function hipped(O, leg) {
+        // How far outside a turned shape: across, and past its ends.
+        function outside(pts, across, y) {
+            var n = pts.length - 1, i = 0;
+            if (y <= pts[0][1]) return Math.max(across - pts[0][0], 0) + pts[0][1] - y;
+            if (y >= pts[n][1]) return across + y - pts[n][1];
+            while (y > pts[i + 1][1]) i++;
+            return across - mix(pts[i][0], pts[i + 1][0], (y - pts[i][1]) / (pts[i + 1][1] - pts[i][1]));
+        }
+        function both(a, b) { var h = Math.max(0, MELT - Math.abs(a - b)) / MELT; return Math.min(a, b) - h * h * MELT / 4; }
+        function far(x, y, z) {
+            var c = mix(ANKLE_X, HIP_X, (y - ANKLE_Y) / (HIP_Y - ANKLE_Y));
+            var one = Math.abs(x), z2 = (z - SEAT_Z) / SEAT_DEEP;
+            // The legs do not melt into each other below the seat.
+            return both(outside(O.seat, Math.sqrt(x * x + z2 * z2), y), outside(leg, Math.sqrt((one - c) * (one - c) + z * z), y));
+        }
+        function slope(p) {
+            var e = 0.002;
+            return V(far(p.x + e, p.y, p.z) - far(p.x - e, p.y, p.z), far(p.x, p.y + e, p.z) - far(p.x, p.y - e, p.z), far(p.x, p.y, p.z + e) - far(p.x, p.y, p.z - e)).multiplyScalar(0.5 / e);
+        }
+        return {
+            smooth: function (geo) {
+                var P = geo.attributes.position, N = geo.attributes.normal, p = V(0, 0, 0);
+                for (var i = 0; i < P.count; i++) {
+                    p.fromBufferAttribute(P, i);
+                    var k = ease((p.y - 0.68) / 0.09), d = far(p.x, p.y, p.z);
+                    // What is well inside is never seen, and has no one way out.
+                    if (!k || d < -MELT * 0.28) continue;
+                    var q = p.clone();
+                    for (var j = 0; j < 5; j++) { var g = slope(q); q.addScaledVector(g, -far(q.x, q.y, q.z) / Math.max(0.2, g.lengthSq())); }
+                    p.lerp(q, k);
+                    P.setXYZ(i, p.x, p.y, p.z);
+                    var n = V(N.getX(i), N.getY(i), N.getZ(i)).normalize().lerp(slope(q).normalize(), k).normalize();
+                    N.setXYZ(i, n.x, n.y, n.z);
+                }
+                return geo;
+            },
+            // `s` is whose leg it is, below the seat where there are two.
+            skin: function (x, y, s) {
+                var up = ease((y - 0.74) / (HIP_Y + 0.05 - 0.74)), lead = mix(s > 0 ? 1 : 0, ease((x + 0.035) / 0.07), ease((y - 0.77) / 0.05));
+                return { bones: [B.pelvis, B.leadThigh, B.trailThigh], by: [up, (1 - up) * lead, (1 - up) * (1 - lead)] };
+            }
+        };
+    }
     // A leg turned about its own middle, moved out to where the leg is.
     function along(geo, ax, hx) {
         var p = geo.attributes.position;
@@ -470,8 +524,9 @@
        a `hat` and any `extras`. Only the clothes: the body, the face and
        everything they do are the same person's in all of them. */
 
-    // Trouser cuts, [radius, height]; a long leg is the one in `shapes`.
+    // Trouser cuts, [radius, height].
     var LEG = {
+        long: [[0, ANKLE_Y - 0.01], [0.051, ANKLE_Y - 0.008], [0.057, ANKLE_Y + 0.012], [0.056, 0.22], [0.060, 0.36], [0.060, KNEE_Y], [0.073, 0.65], [0.085, 0.79], [0.086, 0.87], [0.074, HIP_Y + 0.025], [0, HIP_Y + 0.05]],
         shorts: [[0.066, 0.553], [0.084, 0.548], [0.089, 0.556], [0.088, 0.65], [0.088, 0.79], [0.087, 0.87], [0.074, HIP_Y + 0.025], [0, HIP_Y + 0.05]],
         // Plus fours: gathered under the knee and hanging over the band.
         plus: [[0.056, 0.392], [0.062, 0.394], [0.064, 0.412], [0.082, 0.432], [0.093, 0.480], [0.092, 0.560], [0.089, 0.680], [0.087, 0.790], [0.086, 0.87], [0.074, HIP_Y + 0.025], [0, HIP_Y + 0.05]]
@@ -1548,6 +1603,7 @@
             a.sole[n].slerp(b.sole[n], k);
         });
         if (a.sway) a.sway.multiplyScalar(1 - k);
+        a.tuck = (b.tuck || 0) * k;
         if (k > 0.5) { a.up = b.up; a.bang = b.bang; a.glide = b.glide; a.bottle = b.bottle; }
         torso(a);
         return a;
@@ -1573,6 +1629,7 @@
         return K;
     }
 
+    var TUCK = 0.21;             // how much narrower a tucked shirt's hem is
     // The bones where a figure says.
     /* ACTS.boom taken to pieces, after the pose has put the bones where they
        belong: what goes where from the middle of each (metres a second and
@@ -1584,7 +1641,7 @@
     function bits() {
         if (BITS) return BITS;
         var all = BITS = [{ of: ['head'], at: V(0, HEAD_Y, 0), v: [0.25, 5.4, -0.5], turn: [1, 0.2, 0.1], by: 1, r: HEAD_R },
-            { of: ['pelvis', 'belly', 'chest'], at: V(0, 1.18, 0), v: [0, 1.6, 0.5], turn: [1, 0, 0.2], by: 0.25, r: 0.13 }];
+            { of: ['pelvis', 'hem', 'belly', 'chest'], at: V(0, 1.18, 0), v: [0, 1.6, 0.5], turn: [1, 0, 0.2], by: 0.25, r: 0.13 }];
         SIDEs(function (n, s) {
             all.push({ of: [n + 'Upper', n + 'Fore', n + 'Hand'], at: V(s * SHOULDER_X, 1.14, 0), v: [s * 1.5, 3.7 - s * 0.4, -0.5], turn: [0.3, 0, s], by: 1.25, r: 0.06 });
             all.push({ of: [n + 'Thigh', n + 'Shin', n + 'Foot'], at: V(s * 0.09, 0.45, 0), v: [s * 1.1, 2.5 + s * 0.4, s * 0.6], turn: [1, 0, s * 0.4], by: 0.75, r: 0.08 });
@@ -1673,6 +1730,12 @@
     function rig(P, K) {
         if (K.sway) K.hip.add(K.sway);
         setBone(P, 'pelvis', K.hip, K.hips, V(0, HIP_Y, 0));
+        // On all fours a shirt hangs off the hips like a bell, and the camera
+        // is behind it: it is drawn in to them, and does not swing.
+        P.tuck = K.tuck || 0;
+        P.bones[B.hem].matrix.copy(P.bones[B.pelvis].matrix);
+        if (P.tuck) P.bones[B.hem].matrix.multiply(new THREE.Matrix4().makeTranslation(0, 0, SEAT_Z * P.tuck)).multiply(new THREE.Matrix4().makeScale(1 - TUCK * P.tuck, 1, 1 - (TUCK + 0.04) * P.tuck));
+        P.bones[B.hem].matrixWorldNeedsUpdate = true;
         setBone(P, 'belly', K.pBelly, K.belly, V(0, BELLY_Y, 0));
         setBone(P, 'chest', K.pChest, K.chest, V(0, CHEST_Y, 0));
         P.stretch = 0; P.straight = 1;
@@ -1759,6 +1822,7 @@
                     _hf.addScaledVector(_hd, _hf.dot(_hd) * (H.lie / into - 1));
                 }
             }
+            if (!i && P.tuck) _hf.multiplyScalar(1 - 0.9 * P.tuck);
             P.cloth.sway.value[i].set(_hf.x, _hf.y, _hf.z, Math.min(0.010, 0.0012 + 0.10 * Math.min(off, H.most)));
         }
     }
@@ -2358,7 +2422,7 @@
                 F.knee[n].lerp(F.R(s * 0.25, -1, -0.15), k);
             });
             // The outside leg, out to the side and clear of the grass.
-            var side = F.W(0.62, 0.30, 0.62);
+            var side = F.W(0.52, 0.27, 0.72);
             side.y += turf(side);
             F.foot.lead.lerp(side, leg); F.knee.lead.lerp(F.R(0.9, 0.35, -0.5), leg);
             F.sole.lead.slerp(Q(Y, yaw - 0.9).multiply(Q(X, -1.0)), leg);
@@ -2373,7 +2437,7 @@
             home.y = rise;
             A.shifted(F, home, true);
             F.up = V(0, 1, 0).applyAxisAngle(F.look.clone().normalize(), tip);
-            F.glide = true;
+            F.glide = true; F.tuck = down;
             return F;
         } },
 
