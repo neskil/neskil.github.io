@@ -444,7 +444,6 @@ The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, whe
 ### Rollout checklist (hand-craft course by course)
 
 - [x] **Ashdown Park (`parkland`)** — all six (table above).
-- [ ] **Lyngvik Links (`lyngvik`)** — H1–H6 on the shared estate (`lyngGround`).
 - [ ] **Hakone Peaks (`hakone`)** — H1–H6.
 
 ---

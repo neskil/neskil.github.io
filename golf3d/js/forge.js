@@ -273,6 +273,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'lyngvik:0': ['1.514.0', '2026-12-23T19:26Z', 'A bigger green with a false front and the pin on a shelf at the back, and a knoll where the drive finishes.'],
+        'lyngvik:1': ['1.514.0', '2026-12-23T19:26Z', 'A ridge across a bigger green, with the pin just over it.'],
+        'lyngvik:2': ['1.514.0', '2026-12-23T19:26Z', 'A pot bunker short and another long, a hump on the green with the pin behind it, and the tee two units further back.'],
+        'lyngvik:3': ['1.514.0', '2026-12-23T19:26Z', 'The green is a plateau now: what misses the top runs off it.'],
+        'lyngvik:4': ['1.514.0', '2026-12-23T19:26Z', 'A bunker right in front of a bigger green with two knobs, and a hogback where the drive finishes.'],
+        'lyngvik:5': ['1.514.0', '2026-12-23T19:26Z', 'The green bends round a front bunker, with the pin behind the sand.'],
         'blossom:0': ['1.513.0', '2026-12-23T19:17Z', 'Both brooks bend. The first slants to where the drive lands, so the carry is short on one side and long on the other, and the pin sits between two knobs.'],
         'blossom:1': ['1.513.0', '2026-12-23T19:17Z', 'A knoll where the drive finishes, and a bigger two-level green with the pin on top.'],
         'blossom:2': ['1.513.0', '2026-12-23T19:17Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross.'],
