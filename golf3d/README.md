@@ -3913,6 +3913,13 @@ out the clickable area while still being true on the location". And last:
   hole, on the course's own page. That the game is not affiliated with the
   clubs is said once, in About, with the data credits (the owner: "You don't
   need to repeat the disclaimer").
+- **The course from above** (`game.js → courseMap`, `maps/<ground>.svg`), one
+  map per eighteen, above the nines played on it. The owner, 2026-12-23, on
+  the map drawn for Mariestad: "I really likes this viz", and "fine if it only
+  shows if you expand the selector". So the files are ready-made by
+  `tools/bake-maps.mjs`, 15 to 40 KB each, and are fetched when a club's page
+  opens, never for the list. A tap picks the nearest number and offers to
+  start there. North is up, or left on a course much wider than it is tall.
 - **Areas, not clubs, on the map** (the owner, 2026-12-22, on eleven club tags
   on a phone: "This is a mess and laggy selector"). The tags ran off the
   plate, their lines crossed the country, and every club was listed again

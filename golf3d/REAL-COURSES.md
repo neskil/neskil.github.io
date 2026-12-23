@@ -170,6 +170,13 @@ from two pieces of data in `js/courses.js`:
    club (a back nine, a second loop) the same `club`. It becomes another
    button on the club's card rather than a second pin.
 
+3. **The course map** on the club's page: run
+   `node golf3d/tools/bake-maps.mjs`, which draws `golf3d/maps/<id>.svg` for
+   every ground whose map is missing or older than its holes, fairways, sand
+   or water. `check-site` (and so `ship.mjs`) fails until you do. Heights,
+   trees and scenery can change without it. A ground that is not from the
+   pipeline needs its compass frame in that file's `FRAMES`.
+
 Then run `tests.html`. In the Home Turf section, "every real club has a
 name, a region and a pin inside the map of Sweden, and a course" and
 "every real course names its club in G3.REAL_CLUBS" fail on a missing
