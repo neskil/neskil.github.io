@@ -8459,7 +8459,7 @@ button.rm-club-head:focus-visible { outline: 2px solid var(--cg-tint); outline-o
 .cm-hole circle { fill: #d9b45a; stroke: #1c1f17; stroke-width: 1; }
 .cm-hole text { font: 700 12.5px "Barlow Semi Condensed", sans-serif; text-anchor: middle; fill: #1c1f17; }
 .cm-hole.on circle { fill: #f1ead8; stroke: #d9b45a; stroke-width: 3; }
-.cm .cm-hole:focus-visible { outline: none !important; box-shadow: none; }
+.cm-hole, .cm-hole:focus, .cm-hole circle, .cm-hole text { outline: none; }
 .cm-hole:focus-visible circle { stroke: #f1ead8; stroke-width: 3; }
 .cm figcaption { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; min-height: 46px; font-size: 0.85rem; color: var(--ink-dim); }
 .cm figcaption b { color: var(--ink); }
