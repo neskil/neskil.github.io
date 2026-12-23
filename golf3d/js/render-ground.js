@@ -680,6 +680,14 @@
             // polygon rather than as a shape.
             sect = Math.max(28, Math.round(2 * Math.PI * r /
                 Math.min(res, pad.wave ? 0.3 : 0.6)));
+            // A mapped green turns at its own radii (courses.cutTo), so give each
+            // one a vertex: a chord across a corner left the lip below short of it.
+            if (pad.kind === 'green' && pad.wave && pad.wave.shape) {
+                var radii = pad.wave.shape, turn = Math.PI * 2 / radii.length;
+                // Twice that on one with a side running nearly at its middle.
+                var steep = radii.some(function (v, k) { return Math.abs(radii[(k + 1) % radii.length] - v) > v * turn * 0.8; });
+                sect = Math.ceil(sect / radii.length) * radii.length * (steep ? 2 : 1);
+            }
         }
         var pos = [], idx = [], i, j, rr, a, px, pz;
         var rads = new Float32Array(sect), cosA = new Float32Array(sect), sinA = new Float32Array(sect);
