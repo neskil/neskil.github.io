@@ -8177,6 +8177,18 @@ stripes survive into the distance after the shells have mipped away.
 `textures.MOW` and `MOW_WIDE` are the numbers the three of them have to agree
 on.
 
+**Real courses cut it closer (`CLOSE_CUT`, `REAL_FLOOR`).** A real green or tee
+is one closed layer of fine nap (`textures.cutSheet`), not a stack of blades.
+At life size the blade sheet drew 7 cm leaves, and their loose pale tips made a
+rough rim that stood the green up like a slab (the owner, 2026-12-23: "this
+doesn't feel like a green?", "greens are heighten?"). The layer lies 16 mm over
+its bed, so it needs its `polygonOffset`: without it the pale bed came through
+in specks from the air. Real fairway stripes are soft and low in contrast, and
+the fairway takes the rough's dry and lush drifts, so it does not read as
+painted from afar. The long pale grass, the rough and the sand the owner called
+"nice": leave them. The fringe's straw cones are not drawn on real holes, where
+they stood 2.7 m tall and read as tents.
+
 #### The turf shader
 
 The rest is four fragments of GLSL spliced into three.js's own Lambert with

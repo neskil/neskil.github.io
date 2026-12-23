@@ -1128,6 +1128,13 @@ middle point, so a bent bunker's middle is the point inside it that sees the
 most, and the horseshoe on 9 is two rings. The turf mesh is refined round
 every bunker: a mesh coarser than the hollow left pale gaps along the sand.
 
+The tall net along the path left of the first tee (`tyresoNet`) is read off its
+shadow in the 2019, 2021 and 2023 aerials: posts 2 m apart, 3 m high, taller
+stayed posts at the ends and the bend. The 2025 photo no longer shows it. For
+more detail: YouTube Zgg4IriWOwo is drone footage of this course, and
+PrhGBT6wJ3o and sIF5i2QLWto are rounds on it (look, never copy). The club's own
+map shows hole 1 shortened by the building work; the game keeps the full hole.
+
 There are 23 sand inlays. Neighbouring tees and
 greens are close at 7/13 and 15/16. Preserve the surveyed centres.
 Fit the pads and sand around them. Keep the red domes inside each tee’s

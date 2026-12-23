@@ -1004,7 +1004,9 @@
     var TRACK_LIFE = 4.5;
 
     // The two ends of a real course's rough (REAL_ROUGH).
-    var ROUGH_ENDS = 'const vec3 ROUGH_LUSH = vec3(0.85, 0.93, 0.85);\nconst vec3 ROUGH_DRY = vec3(1.15, 1.06, 0.95);';
+    var ROUGH_ENDS = 'const vec3 ROUGH_LUSH = vec3(0.85, 0.93, 0.85);\nconst vec3 ROUGH_DRY = vec3(1.15, 1.06, 0.95);\n' +
+        // …and of its fairways, which dry out in the same drifts.
+        'const vec3 FWY_LUSH = vec3(0.93, 0.96, 0.95);\nconst vec3 FWY_DRY = vec3(1.05, 0.99, 0.96);';
 
     var TURF_FS_HEAD = [
         ROUGH_ENDS,
@@ -1084,6 +1086,12 @@
         '#else',
         '  float mow = smoothstep(-0.45, 0.45, sin(vTurf.z * mowK));',
         '#endif',
+        // A real fairway's stripes are a hint in the light with soft seams. At
+        // the game's own strength they were hard even bars that looked painted
+        // on from the next hole (the owner, 2026-12-23: "looks off").
+        '#ifdef REAL_FLOOR',
+        '  mow = mix(0.18, 0.82, smoothstep(-0.8, 0.8, sin(vTurf.z * mowK)));',
+        '#endif',
         '#if defined(FWY_EDGE) || defined(FWY_RIM)',
         // Wobble the boundary most at half coverage, never in the interior.
         '  float wobble = 4.0 * fwy * (1.0 - fwy);',
@@ -1132,6 +1140,10 @@
         '  }',
         // Real-course rough varies in clumps across tile boundaries. The
         // taller tufts darken, and finer dry patches thin out near the ball.
+        '#ifdef REAL_FLOOR',
+        '  float rDry = smoothstep(0.34, 0.74, turfNoise(vTurf.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + turfNoise(vTurf.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
+        '  diffuseColor.rgb *= mix(vec3(1.0), mix(FWY_LUSH, FWY_DRY, rDry) * (0.95 + 0.10 * turf), fwy);',
+        '#endif',
         '#ifdef REAL_ROUGH',
         // From above and across the hole it is lush in the hollows and dry on
         // the rises, in drifts of 10 to 50 m with darker tussocks a couple of
@@ -1140,7 +1152,6 @@
         // (BLADE_VS_COLOR).
         '  float wild = 1.0 - fwy;',
         '  if (wild > 0.0) {',
-        '    float rDry = smoothstep(0.34, 0.74, turfNoise(vTurf.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + turfNoise(vTurf.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
         '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px));',
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
         // Under a wood (render-grass.js → woodGrid) it is bilberry, moss and
@@ -1183,6 +1194,10 @@
         // rough (REAL_FLOOR), patch or no patch, so nothing shows where the
         // patch ends or when it fades (turfBladeShow, updateGrassBlades).
         '  float bzFloor = 0.0;',
+        // A real course's green is one closed mat, whatever the distance.
+        '#ifdef CLOSE_CUT',
+        '  diffuseColor.a = 1.0;',
+        '#endif',
         '#ifdef REAL_FLOOR',
         '  if (shellF < 0.05) diffuseColor.a = 1.0;',
         '#endif',
@@ -1214,6 +1229,9 @@
         // (Home Turf's long flat views, where the band is a ring on the grass).
         // The blade patch's floor has had its own already (bzFloor).
         '  float tone = solid;',
+        '#ifdef CLOSE_CUT',
+        '  tone = 1.0;',
+        '#endif',
         '#ifdef REAL_FLOOR',
         '  tone = max(solid, mix(TONE_MIN, 1.0, smoothstep(LOD_TONE, LOD_NEAR, px)));',
         '#endif',
@@ -2878,11 +2896,11 @@
         // Colour matched to the underlying turf stack, biome & mower stripes,
         // with deep dark mossy roots and lush sunlit olive-emerald tips.
         'float bPatch = bNoise(bRoot.xz * 0.30) * 0.62 + bNoise(bRoot.xz * 1.4) * 0.38;',
-        'float bMow = mix(0.5, smoothstep(-0.45, 0.45, sin(bRoot.z * uBladeMowK)), bFwy);',
+        'float bMow = mix(0.5, mix(0.18, 0.82, smoothstep(-0.8, 0.8, sin(bRoot.z * uBladeMowK))), bFwy);',
         'vec3 bCol = mix(uBladeColRough, uBladeColFwy, bFwy);',
         'bCol *= mix(0.90, 1.10, bMow) * (0.95 + 0.10 * bPatch);',
         'float bWild = smoothstep(0.34, 0.74, bNoise(bRoot.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + bNoise(bRoot.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
-        'bCol *= mix(mix(ROUGH_LUSH, ROUGH_DRY, bWild), vec3(1.0), bFwy);',
+        'bCol *= mix(mix(ROUGH_LUSH, ROUGH_DRY, bWild), mix(FWY_LUSH, FWY_DRY, bWild), bFwy);',
         'if (uBladeBiome > 0.5) {',
         '  float bMac = bNoise(bRoot.xz * 0.075);',
         '  float bMid = bNoise(bRoot.xz * 0.21 + vec2(17.3, 9.1));',
