@@ -130,7 +130,7 @@ window.G3 = window.G3 || {};
     // standing in it has to stand above it (render.js, SHELL_HEIGHT).
     var MAT = { fairway: 0.165, rough: 0.26, green: 0.115 };
 
-    function lookFor(name) { return LOOK[name] || LOOK.parkland; }
+    function lookFor(name) { return LOOK[name] || LOOK[(G3.THEMES[name] || {}).kin] || LOOK.parkland; }
 
     // A small seeded generator, so a patch of flowers is the same patch on
     // every load. Same shape as the one courses.js uses.

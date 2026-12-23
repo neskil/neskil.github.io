@@ -1112,6 +1112,20 @@
     });
     // Landeryd Masters: crushed white marble in every bunker.
     G3.THEMES.landeryd = from('ostgota', { sand: '#ece8dc' });
+    // The other clubs' sand, off the aerials with Landeryd's marble as white
+    // (REAL-COURSES.md → "Sand"). `kin` is whose flowers and scrub they grow.
+    [
+        ['vreta', 'ostgota', '#ece7dc'],
+        ['omberg', 'ostgota', '#e9e1d0'],
+        ['vardsberg', 'ostgota', '#d2b89c'],
+        ['linkoping', 'ostgota', '#c3a285'],
+        ['atvidaberg', 'ostgota', '#c0a07f'],
+        ['landeryd-classic', 'ostgota', '#dccdb5'],
+        ['loftahammar', 'sormland', '#d6c4ab'],
+        ['umea', 'norrland', '#c08c68'],
+        ['appelgarden', 'skane', '#c9c2ac'],
+        ['bastad', 'skane', '#c8beae']
+    ].forEach(function (t) { G3.THEMES[t[0]] = from(t[1], { sand: t[2], kin: t[1] }); });
     // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along
     // the stone walls, purple heather in the rough.
     G3.THEMES.bjare = from('nordic', {

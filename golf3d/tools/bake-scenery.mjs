@@ -274,6 +274,7 @@ const LANDERYD = {
 };
 
 // Off the owner's photos of 18 and the 2020-06-02 aerial, in SWEREF metres.
+// `poles`: a power line, [E, N, height] a pole (REAL-COURSES.md → "Power lines").
 // `bridges`: [from, to, width]; `decks`: [E, N, width], a railed deck along the
 // wall of the nearest building that faces the point; `boulders`: [E, N, radius];
 // `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
@@ -430,6 +431,7 @@ const EXTRAS = {
     },
     // Linköping off the 2025-06-21 aerial. Its walls are a pick.
     linkoping: {
+        poles: [[532392.4, 6473980.4, 13.5], [532487.6, 6473911.9, 13.3], [532580.0, 6473842.9, 16.9], [532475.6, 6473652.4, 17], [532388.5, 6473489.3, 12.5], [532305.8, 6473332.5, 12.4]],
         looks: [[533296, 6473530, 533372, 6473575, 'none'], [533377, 6473604, 533399, 6473634, 'none']],
         buildings: [[533342.4, 6473553.1, 43, 20, 98, 'darkHall'], [533309.9, 6473559.7, 13, 9, 98, 'darkHall'], [533354.4, 6473648.0, 25, 7, 252, 'bays'],
             [533388.0, 6473629.1, 25, 11, 97, 'darkHall'], [533384.8, 6473609.1, 15, 6, 5, 'shed'], [533296.0, 6473666.4, 12, 5, 176, 'shed'],
@@ -478,6 +480,7 @@ const EXTRAS = {
        cabins' red is a pick. */
     vreta: {
         meadow: true,
+        poles: [[529716.0, 6486781.8, 13], [529859.1, 6486856.2, 13], [530030.3, 6486944.9, 13], [530159.5, 6487011.4, 13], [530300.2, 6487084.5, 13], [530398.3, 6487135.6, 13]],
         looks: [[530188, 6487609, 'redDark'], [530242, 6487521, 'redDark'], [530215, 6487651, 'falun'], [530234, 6487654, 'falun'], [530253, 6487656, 'falun'],
             [530242, 6487685, 'darkHall'], [530171, 6487695, 'darkHall'], [530240, 6487715, 'darkHall'], [530167, 6487641, 'shed'], [530181, 6487646, 'shed']],
         props: [['parasol', 530170.5, 6487618.2, 0], ['parasol', 530174.7, 6487619.3, 0], ['parasol', 530171.8, 6487623.8, 0],
@@ -895,6 +898,9 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
         }
         raw.scenery.edging = share;
     }
+    // A power line's poles, height in metres. The last ones may stand off the
+    // ground, so that the wires leave the view and not the last pole.
+    if (X.poles) raw.scenery.poles = X.poles.map(([e, n, h]) => [...game(e, n), h / F.m].map(r2));
     if (X.boards) raw.scenery.boards = X.boards.map(([a, b, h]) => [...game(...a), ...game(...b), h / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.beds) raw.scenery.beds = X.beds.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.crags) raw.scenery.crags = X.crags.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
