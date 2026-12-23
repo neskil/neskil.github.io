@@ -8189,7 +8189,12 @@ on.
 is one closed layer of fine nap (`textures.cutSheet`), not a stack of blades.
 At life size the blade sheet drew 7 cm leaves, and their loose pale tips made a
 rough rim that stood the green up like a slab (the owner, 2026-12-23: "this
-doesn't feel like a green?", "greens are heighten?"). The layer lies 16 mm over
+doesn't feel like a green?", "greens are heighten?"). That nap is finer than a
+phone's pixel from a putter's height, so on its own it averages out to flat
+paint (the owner, the same day: "the green has no texture now?"). The shader
+lays the sheet twice more, at 1.8 and 6 times the size, with soft drifts and
+half-metre mower passes. Judge it at phone size with the slope grid on: any
+stronger and the grid's lines sink into it. The layer lies 16 mm over
 its bed, so it needs its `polygonOffset`: without it the pale bed came through
 in specks from the air. Real fairway stripes are soft and low in contrast, and
 the fairway takes the rough's dry and lush drifts, so it does not read as

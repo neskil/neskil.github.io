@@ -903,11 +903,14 @@
                went first and the flecks, loose blade tips on the upper
                layers, with this. */
             var cut = TX.cutSheet(sheetMean(TX.shellFor('green')));
+            // Weights that bring the sheet's own mean to 1.
+            var cm = sheetMean(cut), cutLuma = 'vec3(' + cm.map(function (v) { return (85 / v).toFixed(5); }).join(', ') + ')';
             R.surf.shells.tee = shells('green', cut, new THREE.Color(theme.grass[1]).multiplyScalar(0.88).getStyle(), 1, 0, 0, 0);
             R.surf.shells.tee[0].defines.TEE_GRASS = '';
             R.surf.shells.green = shells('green', cut, theme.grass[1], 1, 0, 0, theme.tallhed ? 1 : theme.meadow ? 1.25 : 0);
             [R.surf.shells.tee[0], R.surf.shells.green[0]].forEach(function (m) {
                 m.defines.CLOSE_CUT = '';
+                m.defines.CUT_LUMA = cutLuma;
                 // The mat lies 16 mm over its bed: from up high the two shared a
                 // depth, and the pale bed came through in specks.
                 m.polygonOffset = true;
