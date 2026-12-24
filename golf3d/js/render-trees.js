@@ -74,62 +74,82 @@
     var _atlas = null;
     function leafAtlas() {
         if (_atlas) return _atlas;
-        var S = 128, cv = document.createElement('canvas');
+        var S = 256, cv = document.createElement('canvas');
         cv.width = S * 4; cv.height = S * 2;
         var g = G3.paper(cv), i, a, r, x, y, len, wd, v, k;
         var rnd = (function () { var s = 7; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
         function shade(v) { var c = Math.round(255 * v); return 'rgb(' + c + ',' + c + ',' + c + ')'; }
-        // A cluster of leaves: forty-odd pointed ovals radiating from the
-        // middle of the cell, lighter towards the top, each with a midrib.
+        /* A spray of leaves. A card is some 5 m across on a grown tree, so a
+           leaf is drawn small, a twentieth of the cell: at a tenth, pointing
+           out from the middle, every card read as one leaf shaped like a hand.
+           Nine sprigs round a tenth, each lit on top and dark
+           underneath, leave bays in the outline for the sky to show in. */
+        var sprigs = [{ x: 0, y: 0, r: S * 0.23 }];
+        for (k = 0; k < 9; k++) {
+            a = (k + (rnd() - 0.5) * 0.5) / 9 * Math.PI * 2; r = S * (0.24 + rnd() * 0.12);
+            sprigs.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, r: S * (0.075 + rnd() * 0.05) });
+        }
+        sprigs.sort(function (p, q) { return q.y - p.y; });
         g.save();
         g.translate(S / 2, S / 2);
-        for (i = 0; i < 90; i++) {
-            a = rnd() * Math.PI * 2;
-            r = Math.sqrt(rnd()) * S * 0.36;
-            x = Math.cos(a) * r; y = Math.sin(a) * r;
-            len = S * (0.075 + rnd() * 0.04); wd = len * (0.55 + rnd() * 0.15);
-            v = 0.62 + 0.38 * (0.5 - y / S) + (rnd() - 0.5) * 0.18;
-            g.save();
-            g.translate(x, y);
-            g.rotate(a + Math.PI / 2 + (rnd() - 0.5) * 0.9);
-            g.beginPath();
-            g.moveTo(0, -len);
-            g.quadraticCurveTo(wd, -len * 0.2, 0, len);
-            g.quadraticCurveTo(-wd, -len * 0.2, 0, -len);
-            g.fillStyle = shade(Math.min(1, v));
-            g.fill();
-            g.strokeStyle = shade(Math.max(0, v - 0.25));
-            g.lineWidth = 1;
-            g.beginPath(); g.moveTo(0, -len * 0.8); g.lineTo(0, len * 0.9); g.stroke();
-            g.restore();
-        }
+        sprigs.forEach(function (sp) {
+            var n = Math.round(sp.r * sp.r * 0.105), lv = [];
+            for (i = 0; i < n; i++) {
+                a = rnd() * Math.PI * 2; r = Math.sqrt(rnd()) * sp.r;
+                lv.push({ x: sp.x + Math.cos(a) * r, y: sp.y + Math.sin(a) * r, up: -Math.sin(a) * r / sp.r });
+            }
+            // The low leaves first, so the lit ones lie over them.
+            lv.sort(function (p, q) { return p.up - q.up; });
+            lv.forEach(function (q) {
+                len = S * (0.022 + rnd() * 0.013); wd = len * (0.75 + rnd() * 0.35);
+                v = 0.74 + 0.2 * q.up - 0.22 * q.y / S + (rnd() - 0.5) * 0.3;
+                g.save();
+                g.translate(q.x, q.y);
+                g.rotate(rnd() * Math.PI * 2);
+                g.beginPath();
+                g.moveTo(0, -len);
+                g.quadraticCurveTo(wd, -len * 0.2, 0, len);
+                g.quadraticCurveTo(-wd, -len * 0.2, 0, -len);
+                g.fillStyle = shade(Math.max(0.36, Math.min(1, v)));
+                g.fill();
+                g.restore();
+            });
+        });
         g.restore();
-        // A conifer bough: a stem from the bottom of the cell to its top with
-        // needles swept forward off both sides, narrowing to the tip.
+        /* A spruce bough: a stem from the bottom of the cell to its top, twigs
+           off both sides swept forward, and each twig a brush of short
+           needles, pale at its tip where the year's growth is. */
         g.save();
         g.translate(S * 1.5, S);
         g.lineCap = 'round';
-        for (k = 0; k < 5; k++) {
-            var side = [0, -1, 1, -2, 2][k];
-            var sx = side * S * 0.1;
-            for (i = 0; i < 52; i++) {
-                var t = i / 52, py = -t * S * 0.94 - S * 0.03;
-                var px = sx * (1 - t * 0.8) + Math.sin(t * 3) * 2;
-                var nl = S * 0.24 * (1 - t * 0.7) * (side ? (Math.abs(side) > 1 ? 0.6 : 0.85) : 1);
-                v = 0.55 + 0.4 * t + (rnd() - 0.5) * 0.15;
-                g.strokeStyle = shade(Math.min(1, v));
-                g.lineWidth = 3.2;
-                for (var sd = -1; sd <= 1; sd += 2) {
-                    g.beginPath();
-                    g.moveTo(px, py);
-                    g.lineTo(px + sd * nl * 0.85, py - nl * 0.55);
+        function sprig(x0, y0, x1, y1, hw, lo, rise) {
+            var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, n = Math.ceil(L / 1.7), q, e, w;
+            dx /= L; dy /= L;
+            for (q = 0; q <= n; q++) {
+                var t = q / n, bx = x0 + dx * L * t, by = y0 + dy * L * t;
+                w = hw * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75))) * (0.8 + rnd() * 0.4);
+                for (e = -1; e <= 1; e += 2) {
+                    g.strokeStyle = shade(Math.max(0.1, Math.min(1, lo + rise * t * t + (rnd() - 0.5) * 0.16)));
+                    g.lineWidth = 1.9;
+                    g.beginPath(); g.moveTo(bx, by);
+                    g.lineTo(bx + (dx * 0.75 - dy * e) * w, Math.max(-S + 3, by + (dy * 0.75 + dx * e) * w));
                     g.stroke();
                 }
             }
-            g.strokeStyle = shade(0.4);
-            g.lineWidth = 3;
-            g.beginPath(); g.moveTo(sx, -S * 0.03); g.lineTo(0, -S * 0.97); g.stroke();
         }
+        // The shade between the twigs is needles too, dark ones: open gaps
+        // would show the core, and one even tone reads as a fern.
+        var twigs = [];
+        for (i = 0; i < 11; i++) {
+            var up = i / 11, reach = S * 0.43 * Math.pow(1 - up, 0.75) * Math.min(1, 0.62 + up * 2.6) + S * 0.03;
+            for (k = -1; k <= 1; k += 2) {
+                len = Math.min(S * 0.46, reach * (0.8 + rnd() * 0.38)); y = -S * (0.02 + up * 0.86 + (k > 0 ? 0.035 : 0));
+                twigs.push([y, k * len, Math.max(-S * 0.96, y - len * (0.42 + rnd() * 0.2)), up]);
+            }
+        }
+        twigs.forEach(function (q) { sprig(0, q[0], q[1] * 0.86, q[0] + (q[2] - q[0]) * 0.86, S * 0.055, 0.12, 0.1); });
+        twigs.forEach(function (q) { sprig(0, q[0], q[1], q[2], S * 0.026, 0.3 + 0.12 * q[3], 0.55); });
+        sprig(0, 0, 0, -S * 0.95, S * 0.03, 0.3, 0.5);
         g.restore();
         // A Scots pine spray occupies the last atlas cell. Forks and groups
         // of needles leave daylight between the tufts on a mature crown.
@@ -160,7 +180,7 @@
         }
         g.restore();
         /* Scots pine needle clusters (v1.413, from the owner's Sveg photos):
-           two rounded 128×128 needle-tuft clouds in the bottom row (`pad` and
+           two rounded needle-tuft clouds in the bottom row (`pad` and
            `rosette`). Each is a dense, bushy mass of chunky radiating pine
            shoots — opaque in the middle so mipmaps never turn to dark dust at
            distance, ragged with spiky needle tufts around the rim, lit warm on
@@ -177,7 +197,7 @@
                     x0: cx + Math.cos(th) * r0, y0: cy + Math.sin(th) * r0,
                     x1: cx + Math.cos(th) * (r0 + ln), y1: cy + Math.sin(th) * (r0 + ln),
                     v: lo + (hi - lo) * (0.5 + 0.5 * uy) + (rnd() - 0.5) * 0.14,
-                    w: 1.7 + rnd() * 1.4
+                    w: 2 + rnd() * 1.4
                 });
             }
             nd.sort(function (p1, p2) { return p1.v - p2.v; });
@@ -199,7 +219,7 @@
             tufts.sort(function (p1, p2) { return p2.y - p1.y; });
             tufts.forEach(function (t2) {
                 var lift = 0.5 - t2.y / S;
-                brush(t2.x, t2.y, t2.r, 48, 0.44 + 0.12 * lift, 0.86 + 0.15 * lift);
+                brush(t2.x, t2.y, t2.r, 120, 0.44 + 0.12 * lift, 0.86 + 0.15 * lift);
             });
             g.restore();
         }
@@ -208,6 +228,12 @@
         // Solid white, for the bark and the core.
         g.fillStyle = '#ffffff';
         g.fillRect(S * 2, 0, S, S);
+        // Under it all a grey far below the cut-out: clear canvas is black, and
+        // the smaller copies seen from afar would darken every fine edge with it.
+        g.globalCompositeOperation = 'destination-over';
+        g.fillStyle = 'rgba(96,96,96,0.04)';
+        g.fillRect(0, 0, cv.width, cv.height);
+        g.globalCompositeOperation = 'source-over';
         _atlas = G3.paperTex(cv);
         _atlas.anisotropy = 2;
         return _atlas;
@@ -348,7 +374,9 @@
     }
     /* A conifer one unit tall: a straight stem, a dark spire of a core, and
        whorls of drooping bough cards, long at the bottom and short at the
-       top, each whorl turned from the last. With `crownOnly`, no stem and the
+       top, each whorl turned from the last. The boughs lie like shingles, wide
+       enough to meet their neighbours and hanging past the whorl below, or the
+       smooth cone inside shows between them. With `crownOnly`, no stem and the
        foliage from y = 0 up. */
     function boughCard(G, base, tip, side, hw, up, lo2, hi2, cell) {
         var i0 = G.v([base[0] - side[0] * hw * 0.35, base[1] - side[1] * hw * 0.35, base[2] - side[2] * hw * 0.35], up, lo2, [cell[0], cell[1]], 1);
@@ -358,15 +386,15 @@
         G.quad(i0, i1, i2, i3);
     }
     function coniferTree(seed, lo, crownOnly) {
-        var G = new TreeBuilder(), rnd = tseed(seed + 23), T = lo ? 6 : 10, per = lo ? 5 : 7, i, j;
+        var G = new TreeBuilder(), rnd = tseed(seed + 23), T = lo ? 8 : 12, per = lo ? 5 : 6, i, j;
         var y0 = crownOnly ? 0 : 0.14, y1 = 1;
         if (!crownOnly) barkTube(G, [[0, 0, 0], [0, 0.5, 0], [0, 0.9, 0]], [0.032, 0.02, 0.006], lo ? 5 : 6);
         // The core: a dark cone so the crown is never see-through.
-        var core = new THREE.ConeGeometry(0.17, (y1 - y0) * 0.9, lo ? 6 : 8, 1, true), cp = core.attributes.position, cn = core.attributes.normal;
+        var core = new THREE.ConeGeometry(0.13, (y1 - y0) * 0.9, lo ? 6 : 8, 1, true), cp = core.attributes.position, cn = core.attributes.normal;
         var cb = G.count, cidx = core.index.array;
         for (i = 0; i < cp.count; i++) {
             var yy = cp.getY(i) + y0 + (y1 - y0) * 0.45;
-            var f = 0.26 + 0.16 * (yy - y0) / (y1 - y0);
+            var f = 0.15 + 0.12 * (yy - y0) / (y1 - y0);
             G.v([cp.getX(i), yy, cp.getZ(i)], [cn.getX(i), cn.getY(i), cn.getZ(i)], [f, f, f], SOLID, 1);
         }
         for (i = 0; i < cidx.length; i++) G.i.push(cb + cidx[i]);
@@ -376,18 +404,18 @@
             var L = 0.3 * Math.pow(1 - t, 0.9) + 0.05, wd = L * 1.05, a0 = rnd() * 6.28;
             for (j = 0; j < per; j++) {
                 var a = a0 + j / per * 6.28 + (rnd() - 0.5) * 0.4, dx = Math.cos(a), dz = Math.sin(a);
-                var droop = 0.25 + rnd() * 0.25, L2 = L * (0.85 + rnd() * 0.3);
-                var base = [dx * 0.02, y, dz * 0.02], tip = [dx * L2, y - L2 * droop, dz * L2];
+                var droop = 0.45 + rnd() * 0.25, L2 = L * (0.85 + rnd() * 0.3);
+                var base = [dx * 0.02, y, dz * 0.02], tip = [dx * L2, Math.max(y0 - 0.09, y - L2 * droop), dz * L2];
                 // Rolled about its own length, so a whorl reads from the side as well as from above.
-                var roll = (j % 2 ? 1 : -1) * (0.35 + rnd() * 0.25);
+                var roll = (j % 2 ? 1 : -1) * (0.12 + rnd() * 0.22);
                 var side = [-dz * Math.cos(roll), Math.sin(roll), dx * Math.cos(roll)];
-                var hw = wd * 0.5;
+                var hw = wd * 0.62;
                 var up = [dx * 0.4, 1, dz * 0.4];
                 var lit = (0.66 + 0.34 * t) * (0.88 + rnd() * 0.24), lo2 = [lit * 0.7, lit * 0.7, lit * 0.7], hi2 = [lit * 1.05, lit * 1.05, lit * 1.05];
                 boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
                 // …crossed by a second, rolled the other way and steeper, so
                 // a bough still has body when it is seen end on.
-                if (!lo) boughCard(G, base, tip, [-dz * Math.cos(-roll * 2.2), Math.sin(-roll * 2.2), dx * Math.cos(-roll * 2.2)], hw * 0.8, up, lo2, hi2, cell);
+                if (!lo) boughCard(G, base, tip, [-dz * Math.cos(-roll * 4), Math.sin(-roll * 4), dx * Math.cos(-roll * 4)], hw * 0.8, up, lo2, hi2, cell);
             }
         }
         // …and the leader: one upright card at the top.
