@@ -202,6 +202,31 @@
                     }
                     fBase += (seg + 1) * 2;
                 });
+                /* A real course's sand lies flush and the turf beside it is
+                   drawn in coarser cells, which can stand a hair over the rim.
+                   From a ball low in a bunker the camera looked in between the
+                   two and out at the country, in pale slivers (Vreta 7). So a
+                   strip of solid turf, off the blades' roots, runs from the rim
+                   out under the ground. */
+                if (real) {
+                    for (i = 0; i <= seg; i++) {
+                        var e = rimData[i % seg], shade = 0.8;
+                        [[0.15, -0.02], [-0.005, 0.0015]].forEach(function (q) {
+                            var ex = bx + e.cs * (e.rr + q[0]), ez = bz + e.sn * (e.rr + q[0]);
+                            fPos.push(ex, P.padHeight(b, ex, ez) + sandLift + q[1], ez);
+                            fNor.push(0, 1, 0);
+                            fUv.push(i * 0.1, 0.02);
+                            fCol.push((roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * e.fwyW) * shade,
+                                (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * e.fwyW) * shade,
+                                (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * e.fwyW) * shade);
+                        });
+                    }
+                    for (i = 0; i < seg; i++) {
+                        var u0 = fBase + i * 2;
+                        fIdx.push(u0, u0 + 3, u0 + 2, u0, u0 + 1, u0 + 3);
+                    }
+                    fBase += (seg + 1) * 2;
+                }
             }
         });
 

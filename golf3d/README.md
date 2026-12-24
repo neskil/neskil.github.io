@@ -8451,7 +8451,11 @@ move only to the new tree model, it looks so much better."
 - **Trunks** (`stemShape`, `barkify`, render-trees.js). A trunk is as thick at
   the foot as the ball meets it (`physics.isTrunk`), which is over a metre, and
   drawn that thick all the way up it was a pillar. It draws in to two thirds
-  over the root flare and forks into three limbs under the crown. The limbs are
+  over the root flare and forks into three limbs that end inside the crown. Where
+  it forks is worked out from the crown (`fork`, `reach` in `addTree`): at one
+  height for all, the limbs stood out bare under a small crown on a tall stem
+  (v1.528.0, Båstad 8). A crown's core is textured with leaves too (`coreUv`): in
+  one colour it showed between the cards as a smooth dark ball. The limbs are
   cut level, not square to their length: the shape is scaled some thirty times
   more in height than in width, which makes a blade of a square cut. The bark is
   worked out in the shader from the angle round the stem and the height, so it
@@ -8530,6 +8534,14 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   behind, then wanders. Muddy banks with stones and reeds; the water lies
   level across its bed. Scenery only — out of bounds the whole way — and the
   woods and fringe ask `R.creekAt` to leave its line clear.
+- **Bare patches beside a real course's bunker** had two causes, and look alike.
+  One is turf that does not grow: a triangle with every corner inside some cut
+  (bunker, green) got no blades though its middle is open ground (`undercoat`,
+  render-grass.js; Båstad 8). The other is a hole: the sand is flush and the
+  ground beside it coarser, so from low in the bunker one looked in between them
+  at the country. A strip of solid turf in `bunker-fringe` runs from the rim out
+  under the ground (Vreta 7). Running the sand itself on instead left white chips
+  in the grass. To tell which it is, hide the `surround` meshes: a hole changes.
 - **Deeper bunkers**, two ways. The sand is an inlay and must lie flush (see
   "Round greens and oval bunkers"), so `courses.lips` raises the *grass*:
   a ring of raised cosines just outside each long-game bunker, taller at the

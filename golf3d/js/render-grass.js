@@ -1255,6 +1255,35 @@
         return out;
     }
 
+    /* A triangle between two cuts, a bunker on one side and a green on the
+       other, can have every corner inside one of them, and so nothing growing
+       on the open turf in its middle: a bare chip beside the sand (Båstad 8).
+       It gets a short coat of its own instead. */
+    var UNDERCOAT = 0.15, STUBBLE = 0.05, BALD_COAT = 0.35, BALD_STEPS = 4;
+    function undercoat(index, pos, growth, cuts, cx, cz) {
+        var bald = [], i, a, b, c, n = BALD_STEPS;
+        function open(x, z) {
+            for (var k = 0; k < cuts.length; k++) {
+                var d = cuts[k];
+                if (x >= d.x && x <= d.x + d.w && z >= d.z && z <= d.z + d.d && P.padContains(d, x, z)) return false;
+            }
+            return true;
+        }
+        for (i = 0; i < index.length; i += 3) {
+            a = index[i]; b = index[i + 1]; c = index[i + 2];
+            if (growth[a] || growth[b] || growth[c]) continue;
+            for (var u = 0, found = false; u <= n && !found; u++) {
+                for (var v = 0; v <= n - u && !found; v++) {
+                    var w = n - u - v;
+                    found = open(cx + (pos[a * 3] * u + pos[b * 3] * v + pos[c * 3] * w) / n,
+                        cz + (pos[a * 3 + 2] * u + pos[b * 3 + 2] * v + pos[c * 3 + 2] * w) / n);
+                }
+            }
+            if (found) bald.push(a, b, c);
+        }
+        for (i = 0; i < bald.length; i++) growth[bald[i]] = BALD_COAT;
+    }
+
     /* The same lawn with fewer triangles, for far off. A traced course is a
        grid of half-unit cells, most of them on ground that hardly bends inside
        four units. So wherever a square of 8, 4 or 2 cells a side is whole,
@@ -1369,10 +1398,17 @@
                         if (P.padContains(cc, x, z)) {
                             // Keep a short undercoat between overlapping mowing
                             // discs. Bare triangles show through as the turf sways.
-                            growth[v] = estateCover && cc.kind === 'fairway' ? 0.15 : 0;
+                            // At nothing at all, the blades lie level with the
+                            // ground, which is drawn after them and wins: pale
+                            // slivers along the sand (Vreta 7).
+                            growth[v] = !estateCover ? 0 : cc.kind === 'fairway' ? UNDERCOAT : STUBBLE;
                             break;
                         }
                     }
+                }
+                if (cutLen && shape.index) undercoat(shape.index.array, ba, growth, cuts, cx, cz);
+                for (v = 0; bankLen && v < bCount; v++) {
+                    x = cx + ba[v * 3]; z = cz + ba[v * 3 + 2];
                     for (var k = 0; k < bankLen; k++) {
                         var w = pad.banks[k];
                         if (x < w.x || x > w.x + w.w || z < w.z || z > w.z + w.d) continue;

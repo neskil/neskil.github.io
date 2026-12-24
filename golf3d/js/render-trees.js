@@ -296,12 +296,21 @@
             rings.push(ring);
         }
     }
+    var CORE = 1.35;        // what the leaves painted on a core take off its shade
     var _ico = {};
     function icoDirs(detail) {
         if (_ico[detail]) return _ico[detail];
         var g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, out = [];
         for (var k = 0; k < p.count; k++) out.push([p.getX(k), p.getY(k), p.getZ(k)]);
         return (_ico[detail] = out);
+    }
+    /* Where corner `k` of a core's faces falls in the atlas: each face takes a
+       piece of the dense middle of a leaf cell, turned its own way. A core was
+       one flat tone, and wherever the cards part, or from underneath, a smooth
+       ball showed in the crown. */
+    function coreUv(cell, k) {
+        var f = Math.floor(k / 3), a = f * 2.39996 + (k % 3) * 2.0944, w = cell[2] - cell[0], h = cell[3] - cell[1];
+        return [(cell[0] + cell[2]) / 2 + Math.cos(a) * w * 0.25, (cell[1] + cell[3]) / 2 + Math.sin(a) * h * 0.25];
     }
     /* One clump of foliage: a lumpy dark core and `cards` leaf cards
        shingled over its upper surface. `crown` is the middle of the whole
@@ -316,7 +325,7 @@
             var s = lump(d) * 0.82, p = [c[0] + d[0] * r * s, c[1] + d[1] * r * s * (d[1] < 0 ? 0.7 : 1), c[2] + d[2] * r * s];
             var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
             var f = (0.3 + 0.18 * (d[1] * 0.5 + 0.5)) * (0.55 + 0.45 * Math.min(1, ql / crownR));
-            G.v(p, [d[0] * 0.6 + q[0] / ql * 0.4, d[1] * 0.6 + q[1] / ql * 0.4, d[2] * 0.6 + q[2] / ql * 0.4], [f, f, f], SOLID, 1);
+            G.v(p, [d[0] * 0.6 + q[0] / ql * 0.4, d[1] * 0.6 + q[1] / ql * 0.4, d[2] * 0.6 + q[2] / ql * 0.4], [f * CORE, f * CORE, f * CORE], coreUv(cell, k), 1);
         }
         for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
         // The cards: a golden-angle spiral down from the top, over the upper
@@ -523,7 +532,7 @@
                 var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
                 var f = (0.44 + 0.22 * (d[1] * 0.5 + 0.5)) * (0.76 + 0.24 * topK) * (0.76 + 0.24 * Math.min(1, ql / crownR));
                 G.v(p, [d[0] * 0.45 + qv[0] / ql * 0.55, d[1] * 0.45 + qv[1] / ql * 0.55 + 0.12, d[2] * 0.45 + qv[2] / ql * 0.55],
-                    [f, f, f], SOLID, 1);
+                    [f * CORE, f * CORE, f * CORE], coreUv(L === 2 && seed % 2 ? ATLAS_CELL.leaf : PAD, k), 1);
             }
             for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
 
@@ -724,8 +733,8 @@
        flare, as a stem does, and forks into the crown. A conifer's is straight
        and thins evenly. */
     var STEM = { broad: [[0, 1], [0.05, 0.8], [0.16, 0.66], [0.42, 0.56], [0.72, 0.38], [1, 0.2]], straight: [[0, 1], [1, 0.6]] };
-    function stemShape(kind, variant, lo) {
-        var key = 'stem' + kind + variant + (lo ? 'l' : 'h');
+    function stemShape(kind, variant, lo, fork, reach) {
+        var key = 'stem' + kind + variant + (lo ? 'l' : 'h' + fork + ',' + reach);
         if (_treeCache[key]) return _treeCache[key];
         var G = new TreeBuilder(), rnd = tseed(variant * 23 + 9), P0 = STEM[kind], i;
         function col(u) { var c = 0.86 + 0.2 * u; return [c, c, c]; }
@@ -740,10 +749,10 @@
             }
             for (k = 0; k < 5; k++) G.quad(b + k, b + 5 + k, b + 5 + (k + 1) % 5, b + (k + 1) % 5);
         }
-        // The limbs, out from under the crown's foot: `lo` is a stem alone.
+        // The limbs, up into the crown from `fork`, `reach` stems out: `lo` is a stem alone.
         for (i = 0; kind === 'broad' && !lo && i < 3; i++) {
-            var a = i * 2.1 + rnd() * 0.9, y = 0.42 + i * 0.07, out = 3.2 + rnd() * 1.6;
-            limb([0, y, 0], [Math.cos(a) * out, y + 0.24 + rnd() * 0.08, Math.sin(a) * out], 0.4, 0.14);
+            var a = i * 2.1 + rnd() * 0.9, y = fork + i * 0.04, out = reach * (0.7 + rnd() * 0.3);
+            limb([0, y, 0], [Math.cos(a) * out, y + (1 - fork) * (0.4 + rnd() * 0.12), Math.sin(a) * out], 0.4, 0.14);
         }
         return (_treeCache[key] = G.geometry());
     }
@@ -1659,7 +1668,7 @@
         } else {
             // A spruce's is lost among its boughs, and its top is all needles.
             var stem = wall.spruce ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? 'straight' : 'broad';
-            DW.stand(group, stemShape(sk, Math.floor(a * 6) % 3, lo), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
+            if (sk === 'straight') DW.stand(group, stemShape(sk, 0, lo, 0, 0), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
             // Its foot is drawn on a real course (render-roots.js), but for a spruce's, which its boughs cover.
             if (R.stems && wall.still && !wall.spruce) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: STEM[sk].map(function (q) {
                 return { x: B.cx, y: B.base + h * q[0], z: B.cz, r: foot * q[1] };
@@ -1754,6 +1763,14 @@
                 mesh.position.y = lift - h * 0.4;
             }
             mesh.rotation.y = b * 6.283;
+            /* Its stem forks just under the crown and the limbs end inside it.
+               At one height for every tree they stood out bare under a small
+               crown on a tall stem (Båstad 8). In steps, to share the shapes. */
+            var under = (crownAt.position.y + mesh.position.y - mesh.scale.y * 0.34 - B.base) / h;
+            var fork = Math.round(Math.min(0.8, Math.max(0.3, under)) * 20) / 20;
+            var reach = Math.max(1, Math.min(5, Math.round(mesh.scale.x * 0.34 / (trunkR * 1.15))));
+            DW.stand(group, stemShape('broad', Math.floor(a * 6) % 3, lo, fork, reach), R.surf.trunkBark,
+                B.cx, B.base, B.cz, 0, b * 6.283, 0, trunkR * 1.15, h, trunkR * 1.15);
         }
         mesh.castShadow = true;
         mesh.customDepthMaterial = leafDepth();

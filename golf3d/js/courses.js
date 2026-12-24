@@ -12227,7 +12227,7 @@
             var ridge2 = SG.plinths[1];
             for (var m2 = -2; m2 <= 2; m2++) {
                 var off = m2 * (ridge2[4] - 0.45) / 2;
-                var mown = teeCut(inlay(ground, ridge2[1] + off * Math.cos(ridge2[5]), ridge2[2] + off * Math.sin(ridge2[5]), 1, fwy), ridge2[3] + 0.04, 0.5, ridge2[5]);
+                var mown = teeCut(inlay(ground, ridge2[1] + off * Math.cos(ridge2[5]), ridge2[2] + off * Math.sin(ridge2[5]), 1, fwy), ridge2[3], 0.5, ridge2[5]);
                 mown.res = 0.16;
                 mown.fairwayPaint = true;
                 fwyInlays.push(mown);
