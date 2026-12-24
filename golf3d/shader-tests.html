@@ -3014,6 +3014,10 @@
                 R.frame(0.016, wSSAO, null);
                 var sMed = !G3.postfx.state.ssaoActive && G3.postfx.state.ssaoWant === 0;
                 R.setQuality('high');
+                var builtLayers = G3.draw.SHELL_LAYERS;
+                G3.draw.SHELL_LAYERS = 4;       // what a touch screen builds
+                assert('High never asks a touch screen for a grass layer it did not build', G3.draw.shellCountFor() === 4);
+                G3.draw.SHELL_LAYERS = builtLayers;
                 R.frame(0.016, wSSAO, null);
                 var sHi = G3.postfx.state.ssaoWant > 0 && (!G3.postfx.state.hasDepthTex || G3.postfx.state.ssaoActive);
                 R.setQuality('ultra');

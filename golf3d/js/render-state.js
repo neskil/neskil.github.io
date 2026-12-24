@@ -124,7 +124,11 @@
 
     function shellCountFor() {
         var T = C.QUALITY_TIERS && C.QUALITY_TIERS[R.quality];
-        if (T && R.quality !== 'auto' && T.shells) return T.shells;
+        /* Never more than were built: a touch screen builds four, High asks for
+           six, and the sixth is the one layer kept far off (render-trees.js,
+           updateLOD). It was not there, so past the solid mat neither grass
+           nor the ground under it was drawn, and Ashdown's greens were pits. */
+        if (T && R.quality !== 'auto' && T.shells) return Math.min(DW.SHELL_LAYERS, T.shells);
         if (R.quality === 'auto' && R.autoStep !== undefined && C.QUALITY_AUTO) return Math.min(DW.SHELL_LAYERS, DW.autoRung().shells || DW.SHELL_LAYERS);
         return DW.SHELL_LAYERS;
     }
