@@ -265,7 +265,7 @@ current architecture.
 - [x] Counts per device on seven holes: `node golf3d/tools/perf-budget.mjs`.
   Landeryd 5's shadow triangles on Android and iPhone were raised by hand to 291k
   and 293k: 289k was already used by the woods and trunks since the baseline, and
-  the moulded golf cart by the tee (1,900 triangles, trimmed from 2,900) adds 2k.
+  the moulded golf cart by the tee (1,924 triangles, trimmed from 2,494 or more) adds 2k.
   No other count was reset.
   Timings on real hardware are still missing.
 - [ ] Use those measurements to choose the next renderer improvement. For
