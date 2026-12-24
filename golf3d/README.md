@@ -9628,8 +9628,12 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   holds. A 15 m chip "still takes too long" with the walk timed to the ball
   stopping, so it now sets off `EARLY`, before the landing, and rides along
   with the roll: there 0.3 s after a chip stops (it was 1 s), and round 1.4 s
-  after a lob over the flag does (it was 5.1). **Do not make it wait again.** Putts kept half of
-  the slowing (`PUTT_TURN`); full shots are back where they were.
+  after a lob over the flag does (it was 5.1). **Do not make it wait again.** Then a 7 iron
+  past the flag on Sveg 2: "after you miss flag. The turn around speed of the
+  camera is too slow" (the owner, 2026-12-24). A full shot's way round now sets
+  off `EARLY` before the landing and takes 2 s for a half turn, not 2.8
+  (`TURN`), and a putt's 1.8, not 2.2: there 0.8 s after a 9 iron over the flag
+  stops, not 1.6. At 1.9 s that turn broke the jolt limit in the tests (260°/s²).
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If
