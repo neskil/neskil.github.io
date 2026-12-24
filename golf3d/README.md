@@ -8440,6 +8440,14 @@ move only to the new tree model, it looks so much better."
   conifers are whorls of crossed, drooping bough cards over a dark spire.
   `aLeaf` lets the instance colour tint the foliage and not the bark, so a
   whole tree is one instanced draw; `leafDepth` cuts the shadow out too.
+- **How fine the leaves are** is the atlas's alone and costs no triangle. A card
+  is some 5 m across on a grown tree, so what is drawn at a tenth of the cell is
+  a leaf half a metre long: the first atlas had ovals that size pointing out from
+  the middle, and each card read as one hand-shaped leaf. Now a leaf is a
+  twentieth. A conifer's boughs lie like shingles with dark needles painted
+  between the twigs; with gaps there, the smooth cone inside showed. Behind the
+  cut-outs is a near-clear grey: canvas is black where it is clear, and the
+  mipmaps drag that into every fine edge. Its shade sets how dark a far wood is.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`

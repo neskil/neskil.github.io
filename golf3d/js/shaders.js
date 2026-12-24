@@ -962,7 +962,7 @@
     var PATH_GLSL = function (pos) {
         return [
             '  float scPath = smoothstep(0.44, 0.56, scFm.b);',
-            '  float scDry = smoothstep(0.04, 0.28, scFm.b) * (scFm.a > 0.85 ? 1.0 : 0.3);',
+            '  float scDry = smoothstep(0.04, 0.28, scFm.b) * 0.3;     // a field is pasture, only a shade drier than the rough (Vreta 5 was mustard)',
             // Long grass (scenery.js, `hay`) is straw, whatever the turf is.
             '  float scHay = smoothstep(0.18, 0.34, scFm.b) * (1.0 - scPath) * smoothstep(0.6, 0.7, scFm.a) * (1.0 - smoothstep(0.8, 0.9, scFm.a));',
             // The wet foot of a pond's bank (scenery.js, `margin`): dark, and no dry verge.
@@ -1185,7 +1185,9 @@
         '    if (forestA.w > 0.5) {',
         '      vec4 grows = texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0));',
         '      vec3 fFloor = mix(mix(mix(FLOOR_NEEDLES, forestB.rgb, grows.a), FLOOR_BERRY, grows.g), forestA.rgb, grows.b);',
-        '      fFloor = mix(FLOOR_STRAW, fFloor, smoothstep(0.30, 0.72, grows.r));',
+        // The straw comes and goes: unbroken, it drew a tan line round every wood seen from afar.
+        '      float strawK = (1.0 - smoothstep(0.30, 0.72, grows.r)) * mix(0.15, 0.85, smoothstep(0.48, 0.78, turfNoise(vTurf.xz * 0.31 + vec2(17.3, 2.6))));',
+        '      fFloor = mix(fFloor, FLOOR_STRAW, strawK);',
         '      fFloor *= (0.80 + 0.40 * turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7))) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
         '      diffuseColor.rgb = mix(diffuseColor.rgb, fFloor, smoothstep(0.10, 0.34, grows.r) * wild);',
         '    }',
