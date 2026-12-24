@@ -2232,6 +2232,9 @@
             mesh.frustumCulled = true;
             mesh.renderOrder = DRAW_LATE.ground;
             group.add(mesh);
+            if (R.farTurf && !lot.castShadow) {
+                farMember('ground|' + lot.mat.uuid, mesh, geo.boundingSphere.center.x, geo.boundingSphere.center.z, geo.boundingSphere.radius, 0, bare);
+            }
             if (bare < geo.index.count) {
                 var gs = geo.boundingSphere;
                 R.grounds.push({ mesh: mesh, x: gs.center.x, z: gs.center.z, r: gs.radius, bare: bare });
@@ -2304,12 +2307,115 @@
             mesh.matrixAutoUpdate = false;
             mesh.updateMatrix();
             group.add(mesh);
+            if (R.farTurf) farMember('grass|' + lot.mat.uuid + '|' + lot.layer, mesh, sx, sz, maxR, farN ? full : 0, farN || full, lot.layer);
             R.shells.push({
                 mesh: mesh, x: sx, z: sz, r: maxR, layer: lot.layer, batched: true, full: full, far: farN,
                 k: lot.k, phase: (sx * 0.7 + sz * 1.3) % 6.283 + lot.f * 1.4
             });
         }
     }
+
+    /* ── turf far off is one mesh a block ──────────────────────────────
+
+       The cells above are small so that near the ball only what is in the
+       picture is drawn, at the detail it needs. Most of them are far away,
+       though, on a hole with its neighbours round it: 250 of the 590 draws on
+       Landeryd's thirteenth, each a few hundred triangles. Past `solidFrom` a
+       cell draws one known piece of itself (the top layer of its far lawn, or
+       the ground no grass covers), so those pieces are copied into one mesh
+       for each block of FAR_BLOCK, and stepFarTurf swaps the two. The cells
+       are put away by their layers: `visible` is the rung's and the live
+       world's (syncShellLayers, keptOff). */
+    var FAR_BLOCK = 96, FAR_STILL = 48;      // FAR_STILL: from here on no blade sways (swayShells)
+    function farMember(kind, mesh, x, z, r, start, count, layer) {
+        var key = kind + '|' + Math.floor(x / FAR_BLOCK) + ',' + Math.floor(z / FAR_BLOCK);
+        var b = R.farTurf[key] || (R.farTurf[key] = { layer: layer, parts: [], mesh: null, on: false });
+        b.parts.push({ mesh: mesh, x: x, z: z, r: r, start: start, count: count });
+    }
+
+    // The blocks, once every cell is in: a middle and a reach each. One cell alone needs none.
+    function farBlocks(group) {
+        var all = R.farTurf, out = [], key;
+        R.farTurf = null;
+        for (key in all || {}) {
+            var b = all[key], x = 0, z = 0, r = 0, n = 0;
+            b.parts.forEach(function (p) { x += p.x; z += p.z; n += p.count; });
+            if (b.parts.length < 2 || !n) continue;
+            x /= b.parts.length; z /= b.parts.length;
+            b.parts.forEach(function (p) { r = Math.max(r, Math.hypot(p.x - x, p.z - z) + p.r); });
+            b.x = x; b.z = z; b.r = r; b.group = group;
+            out.push(b);
+        }
+        R.farBlocks = out;
+        // The top layer of the rung the hole opens on, behind the loading screen.
+        var top = DW.shellCountFor() - 1;
+        out.forEach(function (b) { if (b.layer === undefined || b.layer === top) farMesh(b); });
+    }
+
+    function farMesh(b) {
+        var first = b.parts[0].mesh, names = Object.keys(first.geometry.attributes), verts = 0, count = 0, at = 0, ia = 0;
+        names = names.filter(function (k) { return b.parts.every(function (p) { return p.mesh.geometry.attributes[k]; }); });
+        // Only the points those triangles use.
+        var maps = b.parts.map(function (p) {
+            var I = p.mesh.geometry.index.array, m = new Int32Array(p.mesh.geometry.attributes.position.count).fill(-1), n = 0, k;
+            for (k = p.start; k < p.start + p.count; k++) if (m[I[k]] < 0) m[I[k]] = n++;
+            verts += n; count += p.count;
+            return m;
+        });
+        var geo = new THREE.BufferGeometry(), index = verts > 65535 ? new Uint32Array(count) : new Uint16Array(count);
+        names.forEach(function (k) {
+            var a = first.geometry.attributes[k];
+            geo.setAttribute(k, new THREE.BufferAttribute(new a.array.constructor(verts * a.itemSize), a.itemSize, a.normalized));
+        });
+        b.parts.forEach(function (p, i) {
+            var g = p.mesh.geometry, I = g.index.array, m = maps[i], n = 0, v, k, s, size, from, to;
+            for (v = 0; v < m.length; v++) if (m[v] >= 0) n++;
+            names.forEach(function (name) {
+                size = g.attributes[name].itemSize; from = g.attributes[name].array; to = geo.attributes[name].array;
+                for (v = 0; v < m.length; v++) if (m[v] >= 0) for (s = 0; s < size; s++) to[(at + m[v]) * size + s] = from[v * size + s];
+                // A cell of grass stands on its own middle; the block's points are the world's.
+                if (name === 'position' && b.layer !== undefined) for (v = at; v < at + n; v++) { to[v * 3] += p.x; to[v * 3 + 2] += p.z; }
+            });
+            for (k = p.start; k < p.start + p.count; k++) index[ia++] = m[I[k]] + at;
+            at += n;
+        });
+        geo.setIndex(new THREE.BufferAttribute(index, 1));
+        geo.computeBoundingSphere();
+        var mesh = b.mesh = new THREE.Mesh(geo, first.material);
+        mesh.name = 'far-turf';
+        mesh.receiveShadow = true;
+        mesh.renderOrder = first.renderOrder;
+        mesh.matrixAutoUpdate = false;
+        mesh.layers.mask = 0;
+        b.group.add(mesh);
+    }
+
+    /* Which blocks are drawn whole, from here. `solid` is solidFrom's: nearer
+       than that a cell draws more than its far piece. After a change of rung
+       the new top layer's meshes are made one a call. */
+    DW.stepFarTurf = function (cx, cz, solid, top) {
+        var made = false;
+        (R.farBlocks || []).forEach(function (b) {
+            var d = Math.hypot(b.x - cx, b.z - cz) - b.r;
+            var on = (b.layer === undefined || b.layer === top) && d > solid && d > FAR_STILL;
+            if (on && !b.mesh) {
+                if (made) on = false;
+                else { farMesh(b); made = true; }
+            }
+            if (b.mesh && DW.keptOff(b.parts[0].mesh)) on = false;
+            if (on !== b.on) {
+                b.on = on;
+                b.mesh.layers.mask = on ? 1 : 0;
+                b.parts.forEach(function (p) { p.mesh.userData.far = on; p.mesh.layers.mask = on ? 0 : 1; });
+            }
+            // One set at a time: a rung's top layer is some 10 MB of a big hole.
+            if (b.mesh && b.layer !== undefined && b.layer !== top) {
+                b.group.remove(b.mesh);
+                b.mesh.geometry.dispose();
+                b.mesh = null;
+            }
+        });
+    };
 
     var _standAt = new THREE.Object3D();
     function stand(group, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz, swayY) {
@@ -3070,6 +3176,7 @@
         // pad underneath is the same green, so skipping them cuts bake fill
         // rate sharply on phones and SwiftShader with no visible difference.
         for (i = 0; i < (R.shells || []).length; i++) hide(R.shells[i].mesh);
+        for (i = 0; i < (R.farBlocks || []).length; i++) if (R.farBlocks[i].layer !== undefined && R.farBlocks[i].mesh) hide(R.farBlocks[i].mesh);
 
         var skyMesh = R.skyMesh, prevSkyPos = null;
         if (skyMesh) {
@@ -5846,6 +5953,7 @@
         R.mownAt = hole.open && !R.estateEdges ? DW.mownSteps(hole.pads) : null;
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
+        R.farTurf = batchLong && !R.place ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
             n0 = g.children.length;
             DW.addPad(g, hole.pads[i], theme, hole.cup, hole.pads);
@@ -5858,6 +5966,7 @@
         if (batchLong) {
             flushPadBatch(g);
             flushShellBatch(g);
+            farBlocks(g);
         }
         DW.addFins(g, hole);
     }
@@ -6032,6 +6141,7 @@
         R.waterHidden = false;
         R.shells = [];
         R.grounds = [];
+        R.farBlocks = [];
         R.grassBlades = null;
         R.bladeState = null;
         R.bladeZone.value.set(0, 0, 0, 0);
@@ -6134,6 +6244,7 @@
             // other per-hole layers will be appended again below.
             R.shells = estateGround.shells.slice();
             R.grounds = estateGround.grounds;
+            R.farBlocks = estateGround.far;
             R.shells.forEach(function (sh) {
                 sh.mesh.position.x = sh.x;
                 sh.mesh.position.z = sh.z;
@@ -6145,7 +6256,7 @@
             var lawn = new THREE.Group();
             g.add(lawn);
             buildGround(lawn, hole, theme, sculpted);
-            estateGround = { group: lawn, shells: R.shells.slice(), grounds: R.grounds, lowQ: R.quality === 'low' };
+            estateGround = { group: lawn, shells: R.shells.slice(), grounds: R.grounds, far: R.farBlocks, lowQ: R.quality === 'low' };
         } else {
             prepareEstateCache(hole, themeName, sculpted);
             buildGround(g, hole, theme, sculpted);
