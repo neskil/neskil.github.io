@@ -457,6 +457,15 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   channels of the fairway map the turf already reads (B is where, A is
   asphalt, gravel or field), so they cost no draw call and no texture read.
   A ball on a path still plays as rough.
+  Gravel is smooth noise at two sizes, the stones fading before they are finer
+  than a pixel (`PATH_GLSL`, shaders.js). It was one flat grey to a 21 cm square,
+  which from standing height made every path a floor of tiles.
+- **Boards, tiles and sheet metal are drawn in the shader** (`cladding`,
+  scenery.js) off the place in the world, so a building has no texture and no
+  draw of its own. A face takes what `t.clad` says while it is laid (`cladOf`
+  picks by colour); `hall`, `hip` and `house` set it, so a new clubhouse made of
+  those has it for free. Boards are 34 cm, wider than life: at true width they
+  are under a pixel from where one stands.
 - **The rest is one merged mesh per kind** (`js/scenery.js`), and nothing low
   casts a shadow. Bushes grow only at tree trunks within 17 units of the hole
   being played. On three holes it came to 6 to 9 draw calls and 1 to 3% more
