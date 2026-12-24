@@ -1001,8 +1001,9 @@
                     var conifer = treeHash(x + 0.5, z - 0.5) < (spec.conifer === undefined ? 0.5 : spec.conifer);
                     // A leaf-card tree (v1.315.0), trunk and all: see leafAtlas.
                     var fv = Math.floor(h4 * 3) % 3;
-                    if (conifer) put('ftreeC' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 1.6, th * 1.25, cr * 1.6, h2 * 6.28);
-                    else put('ftreeB' + fv, spec.leaf[h3 < w / 2 ? 0 : 1], x, y - 0.05, z, cr * 2.2, th * 1.05, cr * 2.2, h2 * 6.28);
+                    var fl = spec.leaf[h3 < w / 2 ? 0 : 1];
+                    if (conifer) put('ftreeC' + fv, turned(fl) ? NEEDLES : fl, x, y - 0.05, z, cr * 1.6, th * 1.25, cr * 1.6, h2 * 6.28);
+                    else put('ftreeB' + fv, fl, x, y - 0.05, z, cr * 2.2, th * 1.05, cr * 2.2, h2 * 6.28);
                     continue;
                 }
 
@@ -1297,6 +1298,11 @@
         return mix;
     }
 
+    /* A leaf no needle has: the reds and golds of autumn, a white cherry. On a
+       spruce of boughs it is a painted tree (Blossom, v1.529.0). */
+    function turned(hex) { return (hex >> 16) > ((hex >> 8) & 255) * 0.9; }
+    var NEEDLES = 0x2c5638;
+
     function addWoods(group, hole, theme, plan) {
         var spec = theme.woods;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
@@ -1307,7 +1313,7 @@
         var density = (spec.density || 0.6) * mix.amount;
         var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
         var lo = spec.h ? spec.h[0] : 3, hi = spec.h ? spec.h[1] : 5.5;
-        var leaves = spec.leaf, wet = R.weather ? (R.weather.wet || 0) : 0;
+        var leaves = spec.leaf, mostlyGreen = leaves.filter(turned).length * 2 < leaves.length, wet = R.weather ? (R.weather.wet || 0) : 0;
         var lots = {}, count = 0, trees = [], tr;
         // Each tree's parts are kept together until the end, so a hole with
         // more than WOODS_MAX of them can be thinned evenly over the whole
@@ -1389,6 +1395,8 @@
                 cr = th * (0.24 + h1 * 0.1);
                 con = treeHash(x - 0.7, z + 0.9) < conifer;
                 leaf = leaves[Math.floor(h2 * leaves.length) % leaves.length];
+                // Among green woods it is a maple or a cherry; in an autumn wood the conifers stay green.
+                if (con && turned(leaf)) { if (mostlyGreen) con = false; else leaf = NEEDLES; }
                 trees.push(tr = []);
                 leanX = (treeHash(x * 0.61, z * 1.7) - 0.5) * 0.12;
                 leanZ = (treeHash(z * 0.83, x * 1.3) - 0.5) * 0.12;
@@ -1620,6 +1628,7 @@
         var h = wall.h * (wall.pine || wall.spruce ? (0.95 + a * 0.25) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
+        if (isCon && R.theme && R.theme.leaf && turned(R.theme.leaf[a < 0.5 ? 0 : 1])) leaf = R.surf.fir;
 
         // The trunk stands still, with every other trunk on the hole (stand).
         /* …and drawn at the foot exactly as thick as the ball meets it

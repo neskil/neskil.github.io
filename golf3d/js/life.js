@@ -165,8 +165,53 @@ window.G3 = window.G3 || {};
             head: new THREE.OctahedronGeometry(1, 0),
             wheel: new THREE.CylinderGeometry(1, 1, 1, 10).toNonIndexed()
         };
+        T.wisp = wispGeo();
+        T.petals = petalGeo();
         T.stones = [11, 23, 37, 51, 67].map(function (seed) { return stoneGeo(seed); });
         return T;
+    }
+
+    /* Five blades of long grass from one root, a unit tall and reaching a
+       unit out: flat, pointed, seen from both sides, dark at the foot. Lit
+       from above all over, or each blade is a plank with a lit side. */
+    function wispGeo() {
+        var pos = [], nor = [], col = [], k, a, c, s, w = 0.13, out, up, tri, j;
+        for (k = 0; k < 5; k++) {
+            a = k * 2.513 + 0.4; c = Math.cos(a); s = Math.sin(a);
+            out = 0.35 + 0.65 * ((k * 0.618) % 1); up = 1 - 0.38 * ((k * 0.382) % 1);
+            tri = [[c * 0.12 - s * w, 0, s * 0.12 + c * w], [c * 0.12 + s * w, 0, s * 0.12 - c * w], [c * out, up, s * out]];
+            [0, 1, 2, 1, 0, 2].forEach(function (v) {
+                for (j = 0; j < 3; j++) { pos.push(tri[v][j]); col.push(v === 2 ? 1.08 : 0.55); }
+                nor.push(c * 0.3, 0.9, s * 0.3);
+            });
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return g;
+    }
+
+    /* A flower: five petals open round a dark eye, a unit across from the eye
+       to a tip, seen from above and below. No dearer than the eight-faced
+       lozenge it took over from by more than two triangles; on a stem that
+       one was a toadstool. */
+    function petalGeo() {
+        var pos = [], nor = [], col = [], k, j, tri;
+        function at(a, r, y) { return [Math.cos(a) * r, y, Math.sin(a) * r]; }
+        for (k = 0; k < 5; k++) {
+            var a = k * Math.PI * 0.4;
+            tri = [at(a, 0.1, -0.5), at(a - 0.5, 1, 0.5), at(a + 0.5, 1, 0.5)];
+            [0, 2, 1, 0, 1, 2].forEach(function (v) {
+                for (j = 0; j < 3; j++) { pos.push(tri[v][j]); col.push(v ? 1.05 : 0.45); }
+                nor.push(0, 1, 0);
+            });
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return g;
     }
 
     /* A fieldstone, unit-sized: an icosphere squared off (a superellipsoid, so
@@ -362,12 +407,12 @@ window.G3 = window.G3 || {};
                 h = roughH + (0.04 + 0.14 * (1 - rr / spread) * rnd() + 0.04 * rnd()) * k;
                 dst.add(T.stem, STEM, x, gy + h / 2 - 0.005, z, 0.0014, h, 0.0014, 0, (rnd() - 0.5) * 0.35, (rnd() - 0.5) * 0.35, sw);
                 top = gy + h;
-                dst.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.0065, 0.0045, 0.0065, rnd() * 6.28, 0, 0, sw);
+                dst.add(T.petals, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.0085, 0.005, 0.0085, rnd() * 6.28, 0, 0, sw);
             } else {
                 h = roughH + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
                 dst.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, sw);
                 top = gy + h;
-                dst.add(T.head, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.06, 0.03, 0.06, rnd() * 6.28, 0, 0, sw);
+                dst.add(T.petals, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.075, 0.05, 0.075, rnd() * 6.28, 0.35, 0, sw);
             }
         }
     }
@@ -390,9 +435,9 @@ window.G3 = window.G3 || {};
             x = it.x + ox; z = it.z + oz;
             gy = pl.y + ox * pl.dx + oz * pl.dz;
             h = MAT.rough + 0.2 + 0.42 * (1 - 0.6 * rr / it.r) * (0.6 + 0.4 * rnd());
-            lean = 0.15 + rnd() * 0.35;
-            dst.add(T.stem, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, gy + h / 2 - 0.03, z,
-                0.032, h, 0.032, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3, { x: x, z: z, y0: gy, k: 0.85 });
+            lean = (rnd() - 0.5) * 0.5;
+            dst.add(T.wisp, pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length], x, gy - 0.03, z,
+                0.16, h, 0.16, rnd() * 6.28, lean, (rnd() - 0.5) * 0.3, { x: x, z: z, y0: gy, k: 0.85 });
         }
     }
 

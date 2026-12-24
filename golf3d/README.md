@@ -3598,8 +3598,9 @@ built **the other way up**:
   Redwall to the plateaus, red Supai and Hermit beds up the rims, the pale
   Coconino, the buff Kaibab cap — and `render.strataOn` colours the cut-earth
   material by *world* height, so one bed runs level across every face on the
-  hole. Finer bedding inside each bed and a faint vertical streak keep it from
-  reading as stripes.
+  hole. Finer bedding inside each bed, stains down the face and cracks keep it
+  from reading as stripes. They are noise since v1.529.0: two sines crossed
+  into a plaid on a face as big as Alpenglow 2's cliff.
 - **The walls are weathered** (v1.133.0). An extruded disc is a drum, and a
   butte drawn as one read as a stack of tins whatever its beds were. A `butte`
   is marked `weathered`, and `render.weatherWall` draws its wall in rings and
@@ -3618,6 +3619,8 @@ built **the other way up**:
   running along the outline, since The Shelf is four times as long as it is
   wide. Coral Keys' `cliff` is weathered now too, in the lagoon theme's own
   reef `strata`, and a pad with a sea `shelf` gets a notch eaten into its foot.
+  A `beach` runs on down under the water (`addBeachFoot`, v1.529.0), drawn over
+  the slab's side, which alone made each island a coin stood in the lagoon.
 
 What decides how high anything can be is the bag. **No club lifts a ball more
 than about three and a half units off flat ground**, so a piece of ground two
@@ -8466,6 +8469,12 @@ move only to the new tree model, it looks so much better."
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
   trees, whose crowns `standAll` merges with their vertex colours and `aLeaf`
   and gives a cut-out shadow. Palms keep the lagoon's palm model.
+  A conifer never wears a red, gold or white leaf (`turned`, v1.529.0): with
+  boughs of needles it is a painted spruce. In a green wood that tree is a
+  maple or a cherry instead; in Emberwood's the conifers stay green.
+- **Long grass and flowers** (life.js `wispGeo`, `petalGeo`, v1.529.0) are flat
+  pointed blades and five open petals. As round stems and lozenges they were
+  lolly sticks and toadstools on the long courses, where a unit is 5.5 m.
 - **Level of detail**: the woods past 14 units from the stakes, and every tree
   on the low quality setting, use the cheap cut (`lo`: fewer whorls, one
   clump). Moving the faceted holes to cards cost them 13–26% more scene

@@ -1932,6 +1932,41 @@
         }));
         mesh.renderOrder = 2;
         group.add(mesh);
+        if (pad.beach) addBeachFoot(group, pad, pts);
+    }
+
+    /* The beach running down under the water. The island is a slab to the
+       ball, and drawn as one it was a coin of concrete stood in the lagoon
+       (Coral Keys, until v1.529.0); this goes over its side: steep off the
+       rim, where a ball going in drops, then out flat into the shallows,
+       wet sand at the foot. */
+    var BEACH_FOOT = [[0, 0, 1], [0.1, 0.35, 0.97], [0.3, 0.72, 0.86], [0.75, 1.12, 0.66]];
+    function addBeachFoot(group, pad, pts) {
+        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2, n = pts.length, m = BEACH_FOOT.length;
+        var pos = [], col = [], idx = [], i, k, b = pad.y - pad.shelf.y;
+        for (i = 0; i < n; i++) {
+            var p = pts[i], dx = p[0] - cx, dz = p[1] - cz, l = Math.hypot(dx, dz) || 1;
+            var y = P.padHeight(pad, p[0], p[1]), wide = 0.75 + 0.5 * DW.surNoise(p[0] * 0.3, p[1] * 0.3);
+            for (k = 0; k < m; k++) {
+                var f = BEACH_FOOT[k], q = [p[0] + dx / l * f[0] * wide, p[1] + dz / l * f[0] * wide];
+                pos.push(q[0], y - f[1] * (y - pad.y + b), q[1]);
+                col.push(f[2], f[2], f[2]);
+                if (k < m - 1) {
+                    var A = i * m + k, B = (i + 1) % n * m + k;
+                    idx.push(A, B, A + 1, B, B + 1, A + 1);
+                }
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        var sand = DW.padMaterial('sand', 'slab')[0];
+        var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: sand.color, vertexColors: true }));
+        mesh.receiveShadow = true;
+        mesh.name = 'beach-foot';
+        group.add(mesh);
     }
 
     function addPad(group, pad, theme, cup, pads) {
