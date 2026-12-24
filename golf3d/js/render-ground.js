@@ -1479,7 +1479,7 @@
     }
     function addFins(group, hole) {
         var long = G3.longHole(hole);
-        var acc = {}, i, k, pad, pts, n, a, b, L, tx, tz, nx, nz, mx, mz, ya, yb, ym, top, H, lift, run, o, kind, mat;
+        var acc = {}, i, k, pad, pts, n, a, b, L, tx, tz, nx, nz, mx, mz, ya, yb, ym, top, H, lift, run, o, kind, mat, wild;
         for (i = 0; i < hole.pads.length; i++) {
             pad = hole.pads[i];
             kind = pad.kind;
@@ -1490,6 +1490,7 @@
             pts = padOutline(pad, FIN_STEP);
             n = pts.length;
             if (n < 3) continue;
+            wild = R.country && kind === 'rough' && !pad.inlay && !pad.r && !pad.lane ? P.fenceRects(R.country) : null;
             o = acc[kind] || (acc[kind] = { pos: [], uv: [], col: [], idx: [], run: 0 });
             for (k = 0; k < n; k++) {
                 a = pts[k]; b = pts[(k + 1) % n];
@@ -1512,6 +1513,10 @@
                    is a hedge across the line of play. There they stand at the
                    course's own edge and over a real drop — a canyon's lip. */
                 if (long && top && top.y > ym - FIN_LONG_DROP) continue;
+                /* Past the ragged line the bed is drawn as the country's own
+                   ground (splitCountry), so blades along its edge were a
+                   ruler-straight green hedge across the heather. */
+                if (wild && countryAt(wild, mx, mz)) continue;
                 if (walledAt(hole, mx, mz)) continue;
                 ya = P.padHeight(pad, a[0], a[1]) + lift;
                 yb = P.padHeight(pad, b[0], b[1]) + lift;

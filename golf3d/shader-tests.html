@@ -2859,7 +2859,9 @@
                     island: finsOn(fj.hole, fj.theme),
                     railed: finsOn(G3.courseById('works').holes[0], G3.courseById('works').theme),
                     parkland: finsOn(G3.courseById('parkland').holes[0], G3.courseById('parkland').theme,
-                        G3.courseById('parkland').holes[0].tee, 8)
+                        G3.courseById('parkland').holes[0].tee, 8),
+                    // The Avenue: 1880 before the rule, 71 where the rough does reach the edge.
+                    woods: finsOn(G3.courseById('emberwood').holes[1], G3.courseById('emberwood').theme)
                 };
             });
             var F = window.__fins || {};
@@ -2868,6 +2870,7 @@
             assert('a railed mini golf hole grows none (' + F.railed + ')', finRan.ok && F.railed === 0);
             assert('a tee box a few centimetres proud of the fairway grows none (' + F.parkland + ' within 8 of the tee)',
                 finRan.ok && F.parkland === 0);
+            assert('nor does the property line out in the woods (' + F.woods + ')', finRan.ok && F.woods < 200);
         }
 
         if (glOK && G3.BALLS && section('GOLF BALL COSMETICS & SHADERS', 5)) {

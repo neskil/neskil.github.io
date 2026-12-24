@@ -30,8 +30,9 @@ burn". The work, in this order:
    the same hole on every course that has one: a carry at one distance and
    nothing else to decide. Each wants a line that bends through where the
    shots come down, so it asks a question off the tee *and* on the approach,
-   as Burnside's does. The long game's bend since v1.514.0. Still
-   straight, both mini: The Cannon and Zeno's Bridge (two).
+   as Burnside's does. The long game's bend since v1.514.0. Left straight
+   on purpose: The Cannon (rated 9, "keep the hole") and Zeno's Bridge (the
+   straight, halving bridge is the hole).
 3. **Holes whose neighbours share their challenge.** Look at a course's
    contact sheet (`turntable.mjs <course> --views plan`) and name each hole's
    challenge in one sentence; two the same means one changes.
