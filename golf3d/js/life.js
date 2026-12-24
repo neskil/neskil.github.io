@@ -191,16 +191,15 @@ window.G3 = window.G3 || {};
         return g;
     }
 
-    /* A flower: five petals open round a dark eye, a unit across from the eye
-       to a tip, seen from above and below. No dearer than the eight-faced
-       lozenge it took over from by more than two triangles; on a stem that
-       one was a toadstool. */
+    /* A flower: four petals open round a dark eye, a unit from the eye to a
+       tip, seen from above and below. As many triangles as the lozenge it took
+       over from, which on a stem was a toadstool. */
     function petalGeo() {
         var pos = [], nor = [], col = [], k, j, tri;
         function at(a, r, y) { return [Math.cos(a) * r, y, Math.sin(a) * r]; }
-        for (k = 0; k < 5; k++) {
-            var a = k * Math.PI * 0.4;
-            tri = [at(a, 0.1, -0.5), at(a - 0.5, 1, 0.5), at(a + 0.5, 1, 0.5)];
+        for (k = 0; k < 4; k++) {
+            var a = k * Math.PI * 0.5;
+            tri = [at(a, 0.1, -0.5), at(a - 0.62, 1, 0.5), at(a + 0.62, 1, 0.5)];
             [0, 2, 1, 0, 1, 2].forEach(function (v) {
                 for (j = 0; j < 3; j++) { pos.push(tri[v][j]); col.push(v ? 1.05 : 0.45); }
                 nor.push(0, 1, 0);

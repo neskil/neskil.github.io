@@ -2914,6 +2914,30 @@
             });
             assert('no grass lies over any of Lyngvik\'s ' + sandSeen + ' bunkers', sandRan.ok && sandSeen > 10 && !buried.length,
                 (sandRan.err ? sandRan.err.message + ' ' : '') + buried.join(' '));
+            /* …and none is missing beside one: a triangle with its corners in
+               a bunker and a fairway was dropped with the gap between them
+               (render-ground.js, `pockets`; 6 of 288 spots before). */
+            var beside = 0, bald = 0;
+            var pocketRan = attempt('pockets build', function () {
+                var c = G3.courseById('blossom'), h = c.holes[4], T = window.THREE, turf = [];
+                R.buildHole(h, c.theme, null);
+                R.state.scene.updateMatrixWorld(true);
+                R.state.scene.traverse(function (o) {
+                    if (o.isMesh && !o.isInstancedMesh && o.renderOrder >= 0.95 && o.renderOrder <= 1 && o.material.isMeshLambertMaterial) turf.push(o);
+                });
+                h.pads.forEach(function (p) {
+                    if (p.kind !== 'sand' || !p.r || !p.inlay) return;
+                    for (var k = 0; k < 72; k++) for (var m = 1; m <= 4; m++) {
+                        var a = k / 72 * Math.PI * 2, r = P.padRadius(p, a) + m * 0.15;
+                        var x = p.x + p.w / 2 + Math.cos(a) * r, z = p.z + p.d / 2 + Math.sin(a) * r, top = P.surfaceTop(h, x, z);
+                        if (!top || top.pad.kind === 'sand') continue;
+                        beside++;
+                        if (!new T.Raycaster(new T.Vector3(x, top.y + 3, z), new T.Vector3(0, -1, 0), 0, 4).intersectObjects(turf, false).length) bald++;
+                    }
+                });
+            });
+            assert('and none is missing beside a bunker on Blossom 5 (' + bald + ' of ' + beside + ' spots bare)',
+                pocketRan.ok && beside > 200 && bald <= beside * 0.004, pocketRan.err ? pocketRan.err.message : bald);
         }
 
         if (glOK && G3.BALLS && section('GOLF BALL COSMETICS & SHADERS', 5)) {

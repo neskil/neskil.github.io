@@ -8473,7 +8473,7 @@ move only to the new tree model, it looks so much better."
   boughs of needles it is a painted spruce. In a green wood that tree is a
   maple or a cherry instead; in Emberwood's the conifers stay green.
 - **Long grass and flowers** (life.js `wispGeo`, `petalGeo`, v1.529.0) are flat
-  pointed blades and five open petals. As round stems and lozenges they were
+  pointed blades and four open petals. As round stems and lozenges they were
   lolly sticks and toadstools on the long courses, where a unit is 5.5 m.
 - **Level of detail**: the woods past 14 units from the stakes, and every tree
   on the low quality setting, use the cheap cut (`lo`: fewer whorls, one

@@ -364,7 +364,7 @@
                 }
             }
         }
-        var keep = [], stays = new Uint8Array(vCount), a, b, c, n;
+        var keep = [], pockets = {}, stays = new Uint8Array(vCount), a, b, c, n;
         // Under a disc and clear of its rim: the disc is drawn as a polygon,
         // whose sides fall a little inside the curve physics uses.
         function inCover(x, z) {
@@ -401,6 +401,7 @@
             }
             return true;
         }
+        function round(v) { return !!cover[inside[v] - 1].r; }
         // All of it inside one disc's inner circle: no lattice needed.
         function deep(a, b, c) {
             var ia0 = inside[a];
@@ -427,7 +428,9 @@
             // a dark patch (Sveg 5's approach).
             // One disc's waved rim is not convex either, so the same goes for
             // three corners in the same disc.
-            if (n === 3 && (any || !R.estateEdges || deep(a, b, c) || covered(a, b, c))) continue;
+            if (n === 3 && (any && R.estateEdges || !R.estateEdges && !(round(a) && round(b) && round(c)) || deep(a, b, c) || covered(a, b, c))) continue;
+            // …and is cut finer below: the pocket between two of them.
+            if (!R.estateEdges && (n === 3 || n === 2 && inside[a] !== inside[b] && inside[b] !== inside[c] && inside[a] !== inside[c])) pockets[keep.length] = true;
             keep.push(a, b, c);
             stays[a] = stays[b] = stays[c] = 1;
         }
@@ -446,7 +449,7 @@
             }
             pos.needsUpdate = true;
         }
-        if (discs.length) cutRound(geo, discs, cx, cz, cy, any ? pad : null);
+        if (discs.length) cutRound(geo, discs, cx, cz, cy, any ? pad : null, pockets);
         return geo;
     }
 
@@ -459,9 +462,13 @@
        itself, and round greens and fairways the same way: pulling its corners
        out to the rim (`conform`) left triangles lying right across a bunker
        smaller than two cells (one of Lyngvik's was all but buried), and
-       folded cells over each other beside a green, in bright square chips. */
+       folded cells over each other beside a green, in bright square chips.
+       A triangle with its corners in different discs (`pockets`) can hold a
+       gap between them that no corner sees: it is quartered three times
+       first. Dropped, it left bare wedges between a bunker and the edge of a
+       fairway (Blossom 5, until v1.529.2). */
     var SAND_TUCK = 0.03;
-    function cutRound(geo, discs, cx, cz, cy, turf) {
+    function cutRound(geo, discs, cx, cz, cy, turf, pockets) {
         var tuck = turf ? 0 : SAND_TUCK;
         var idx = geo.index.array, pos = geo.attributes.position, n0 = pos.count, keep = [], made = {}, count = n0;
         // How far outside the nearest rim a point is; under it is < 0.
@@ -477,7 +484,7 @@
             }
             return least;
         }
-        var s = new Float32Array(n0), any = false, v, t;
+        var s = [], any = false, v, t;
         for (v = 0; v < n0; v++) {
             s[v] = off(cx + pos.getX(v), cz + pos.getZ(v));
             if (s[v] < 0) any = true;
@@ -487,37 +494,55 @@
             var a = geo.attributes[k];
             return { name: k, size: a.itemSize, src: a, data: Array.prototype.slice.call(a.array, 0, a.count * a.itemSize), norm: a.normalized };
         });
+        var P3 = attrs[names.indexOf('position')].data, mids = {};
+        function between(a, b, f) {
+            for (var k = 0; k < attrs.length; k++) {
+                var A = attrs[k];
+                for (var i = 0; i < A.size; i++) A.data.push(A.data[a * A.size + i] + (A.data[b * A.size + i] - A.data[a * A.size + i]) * f);
+            }
+            return count++;
+        }
+        function mid(a, b) {
+            var key = Math.min(a, b) + '_' + Math.max(a, b);
+            if (mids[key] === undefined) {
+                var m = mids[key] = between(a, b, 0.5);
+                s[m] = off(cx + P3[m * 3], cz + P3[m * 3 + 2]);
+            }
+            return mids[key];
+        }
         function cut(a, b) {
             var t2;
             if (a > b) { t2 = a; a = b; b = t2; }
-            var key = a + '_' + b, lo = 0, hi = 1, m, n, i, k, A, f, who = {};
+            var key = a + '_' + b, lo = 0, hi = 1, m, n, f, who = {};
             if (made[key] !== undefined) return made[key];
-            var ax = cx + pos.getX(a), az = cz + pos.getZ(a), bx = cx + pos.getX(b), bz = cz + pos.getZ(b), under = s[a] < 0;
+            var ax = cx + P3[a * 3], az = cz + P3[a * 3 + 2], bx = cx + P3[b * 3], bz = cz + P3[b * 3 + 2], under = s[a] < 0;
             // The rim is a curve, so it is searched for rather than read off.
             for (n = 0; n < 12; n++) {
                 m = (lo + hi) / 2;
                 if ((off(ax + (bx - ax) * m, az + (bz - az) * m) < 0) === under) lo = m; else hi = m;
             }
             f = (lo + hi) / 2;
-            for (k = 0; k < attrs.length; k++) {
-                A = attrs[k];
-                for (i = 0; i < A.size; i++) A.data.push(A.data[a * A.size + i] + (A.data[b * A.size + i] - A.data[a * A.size + i]) * f);
-            }
+            m = between(a, b, f);
+            s[m] = 0;
             off(ax + (bx - ax) * f, az + (bz - az) * f, who);
-            A = attrs[names.indexOf('position')].data;
-            A[count * 3 + 1] = P.padHeight(turf || who.at, ax + (bx - ax) * f, az + (bz - az) * f) - cy - (turf ? 0 : 0.004);
-            made[key] = count;
-            return count++;
+            P3[m * 3 + 1] = P.padHeight(turf || who.at, ax + (bx - ax) * f, az + (bz - az) * f) - cy - (turf ? 0 : 0.004);
+            return (made[key] = m);
         }
-        for (t = 0; t < idx.length; t += 3) {
+        function clip(T, finer) {
             var poly = [], i, a, b;
+            if (finer) {
+                var ab = mid(T[0], T[1]), bc = mid(T[1], T[2]), ca = mid(T[2], T[0]);
+                [[T[0], ab, ca], [ab, T[1], bc], [ca, bc, T[2]], [ab, bc, ca]].forEach(function (q) { clip(q, finer - 1); });
+                return;
+            }
             for (i = 0; i < 3; i++) {
-                a = idx[t + i]; b = idx[t + (i + 1) % 3];
+                a = T[i]; b = T[(i + 1) % 3];
                 if (s[a] >= 0) poly.push(a);
                 if ((s[a] >= 0) !== (s[b] >= 0)) poly.push(cut(a, b));
             }
             for (i = 1; i + 1 < poly.length; i++) keep.push(poly[0], poly[i], poly[i + 1]);
         }
+        for (t = 0; t < idx.length; t += 3) clip([idx[t], idx[t + 1], idx[t + 2]], pockets[t] ? 3 : 0);
         if (count > n0) attrs.forEach(function (A) {
             geo.setAttribute(A.name, new THREE.BufferAttribute(new A.src.array.constructor(A.data), A.size, A.norm));
         });
