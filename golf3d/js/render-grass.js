@@ -863,13 +863,15 @@
             }),
             // A birch's white bark and light leaf (courses.tree `birch`, Home Turf).
             birchBark: new THREE.MeshLambertMaterial({ color: new THREE.Color(0xe6e2d8).multiplyScalar(1 - wet * 0.2) }),
-            birchBarkVC: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.18) }),
+            birchBarkVC: DW.barkify(new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.18) }), 'birch'),
+            // Every other tree's trunk (render-trees.js, stemShape), its shade in the vertices.
+            trunkBark: DW.barkify(new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0x6b503a).multiplyScalar(1 - wet * 0.25) }), 'oak'),
             birchLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x5a8238).multiplyScalar(1 - wet * 0.22) }),
             // A Scots pine (courses.tree `pine`, Svegs GK): smooth vertex-coloured
             // charcoal-grey lower bark to dusty cinnamon upper bark, tiered needle boughs.
             pineLower: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x4b3f36).multiplyScalar(1 - wet * 0.2) }),
             pineUpper: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x98603c).multiplyScalar(1 - wet * 0.2) }),
-            pineBark: new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.2) }),
+            pineBark: DW.barkify(new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.2) }), 'pine'),
             pineLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2c4a2d).multiplyScalar(1 - wet * 0.22) }),
             pineLeaves: [
                 new THREE.MeshLambertMaterial({ color: new THREE.Color(0x223d26).multiplyScalar(1 - wet * 0.22) }),

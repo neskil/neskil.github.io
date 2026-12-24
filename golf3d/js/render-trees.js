@@ -19,6 +19,7 @@
     DW.innerWoods = innerWoods;
     DW.treeHash = treeHash;
     DW.addTree = addTree;
+    DW.barkify = barkify;
     DW.buildPineLOD = buildPineLOD;
     DW.buildBirchLOD = buildBirchLOD;
     DW.updateLOD = updateLOD;
@@ -208,18 +209,23 @@
             g.beginPath(); g.rect(ox + 2, S + 2, S - 4, S - 4); g.clip();
             g.translate(ox + S * 0.5, S * 1.5);
             g.lineCap = 'round';
+            // Dark needles behind, and small tufts of new shoots standing out
+            // on them, each lit on top: seven big pale ones read as a cloud.
             var tufts = [];
-            for (k = 0; k < 7; k++) {
-                var ra = k / 7 * Math.PI * 2 + (rnd() - 0.5) * 0.55;
-                var rd = S * (0.20 + rnd() * 0.09);
-                tufts.push({ x: Math.cos(ra) * rd, y: Math.sin(ra) * rd * 0.86, r: S * (0.16 + rnd() * 0.055) });
+            for (k = 0; k < 9; k++) {
+                var ra = k / 9 * Math.PI * 2 + (rnd() - 0.5) * 0.4, rd = S * (0.20 + rnd() * 0.07);
+                brush(Math.cos(ra) * rd, Math.sin(ra) * rd * 0.86, S * (0.13 + rnd() * 0.04), 60, 0.32, 0.48);
             }
-            tufts.push({ x: (rnd() - 0.5) * S * 0.08, y: -S * 0.03, r: S * 0.21 });
+            brush(0, 0, S * 0.22, 90, 0.32, 0.46);
+            for (k = 0; k < 24; k++) {
+                var ta = k * 2.39996 + rnd() * 0.4, td = S * 0.34 * Math.sqrt((k + 0.5) / 24);
+                tufts.push({ x: Math.cos(ta) * td, y: Math.sin(ta) * td * 0.88, r: S * (0.075 + rnd() * 0.035) });
+            }
             // Lower tufts first so upper sunlit shoots sit cleanly in front.
             tufts.sort(function (p1, p2) { return p2.y - p1.y; });
             tufts.forEach(function (t2) {
                 var lift = 0.5 - t2.y / S;
-                brush(t2.x, t2.y, t2.r, 120, 0.44 + 0.12 * lift, 0.86 + 0.15 * lift);
+                brush(t2.x, t2.y, t2.r, 42, 0.38 + 0.14 * lift, 0.84 + 0.2 * lift);
             });
             g.restore();
         }
@@ -673,6 +679,74 @@
         return g;
     }
     var _treeCache = {};
+    /* Bark, worked out in the shader: furrows down the stem that wander, split
+       and join, broken across into plates. By the angle round the stem and the
+       height up it, so it needs no picture, no texture coordinates and no draw
+       of its own. A pine's is broad plates low down and smooth above, where the
+       colour turns; a birch's only its rough black foot. It goes where a furrow
+       is thinner than a pixel, so a far wood does not glitter. */
+    var BARKS = { oak: { n: 19, y: 6.5, deep: 0.6 }, pine: { n: 11, y: 7.5, deep: 0.5 }, birch: { n: 9, y: 9, deep: 0.45 } };
+    function barkify(m, kind) {
+        var B = BARKS[kind], prev = m.onBeforeCompile;
+        m.extensions = { derivatives: true };
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec4 vBark;')
+                .replace('#include <begin_vertex>', ['#include <begin_vertex>',
+                    'vBark = vec4(normal, position.y);',
+                    '#ifdef USE_INSTANCING',
+                    'vBark.w *= length(instanceMatrix[1].xyz);',
+                    '#endif'].join('\n'));
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', '#include <common>\nvarying vec4 vBark;')
+                .replace('#include <color_fragment>', ['#include <color_fragment>',
+                    'float bkN = ' + B.n.toFixed(1) + ';',
+                    'float bkPx = max(length(fwidth(vBark.xz)) * bkN * 0.16, fwidth(vBark.w) * ' + (B.y * 0.8).toFixed(2) + ');',
+                    'float bkIn = ' + B.deep.toFixed(2) + ' * (1.0 - smoothstep(0.22, 0.7, bkPx));',
+                    kind === 'oak' ? '' : 'bkIn *= ' + (kind === 'pine' ? '1.0 - 0.8 * smoothstep(0.34, 0.52, vColor.r)' : '1.0 - smoothstep(0.25, 0.5, vColor.r)') + ';',
+                    'if (bkIn > 0.01) {',
+                    '  float bkA = atan(vBark.x, vBark.z), bkY = vBark.w * ' + B.y.toFixed(2) + ';',
+                    '  float bkT = bkA * bkN * 0.15915494 + 0.30 * sin(bkY * 0.7 + bkA * 2.0) + 0.24 * sin(bkY * 1.9 - bkA * 5.0) + 0.12 * sin(bkY * 5.3 + bkA * 8.0);',
+                    '  float bkR = abs(fract(bkT) - 0.5) * 2.0;',
+                    '  float bkI = mod(floor(bkT), bkN);',
+                    '  float bkC = abs(fract(bkY * 0.8 + fract(bkI * 0.618) + 0.12 * sin(bkA * 9.0)) - 0.5) * 2.0;',
+                    '  float bkG = (1.0 - smoothstep(0.52, 0.96, bkR)) * mix(1.0, 1.0 - smoothstep(0.80, 0.98, bkC), 0.6);',
+                    '  diffuseColor.rgb *= mix(1.0, 0.45 + 0.95 * bkG + 0.12 * sin(bkI * 2.4), bkIn);',
+                    '}'].join('\n'));
+        };
+        var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+        m.customProgramCacheKey = function () { return key + '|bark-' + kind; };
+        return m;
+    }
+    /* A broadleaf's stem, one unit tall and one unit thick at the foot, which
+       is what the ball meets (physics.isTrunk). It draws in fast over the root
+       flare, as a stem does, and forks into the crown. A conifer's is straight
+       and thins evenly. */
+    var STEM = { broad: [[0, 1], [0.05, 0.8], [0.16, 0.66], [0.42, 0.56], [0.72, 0.38], [1, 0.2]], straight: [[0, 1], [1, 0.6]] };
+    function stemShape(kind, variant, lo) {
+        var key = 'stem' + kind + variant + (lo ? 'l' : 'h');
+        if (_treeCache[key]) return _treeCache[key];
+        var G = new TreeBuilder(), rnd = tseed(variant * 23 + 9), P0 = STEM[kind], i;
+        function col(u) { var c = 0.86 + 0.2 * u; return [c, c, c]; }
+        barkTube(G, P0.map(function (q) { return [0, q[0], 0]; }), P0.map(function (q) { return q[1]; }), 7, col);
+        /* Cut level at both ends: a stem is some thirty times taller than it is
+           thick, and a cut square to the limb is drawn out into a blade. */
+        function limb(p, q, r0, r1) {
+            var b = G.count, k, c = col(0.6);
+            for (k = 0; k < 10; k++) {
+                var an = k % 5 / 5 * 6.2832, ca = Math.cos(an), sa = Math.sin(an), e = k < 5 ? p : q, w = k < 5 ? r0 : r1;
+                G.v([e[0] + ca * w, e[1], e[2] + sa * w], [ca, 0, sa], c, SOLID, 0);
+            }
+            for (k = 0; k < 5; k++) G.quad(b + k, b + 5 + k, b + 5 + (k + 1) % 5, b + (k + 1) % 5);
+        }
+        // The limbs, out from under the crown's foot: `lo` is a stem alone.
+        for (i = 0; kind === 'broad' && !lo && i < 3; i++) {
+            var a = i * 2.1 + rnd() * 0.9, y = 0.42 + i * 0.07, out = 3.2 + rnd() * 1.6;
+            limb([0, y, 0], [Math.cos(a) * out, y + 0.24 + rnd() * 0.08, Math.sin(a) * out], 0.4, 0.14);
+        }
+        return (_treeCache[key] = G.geometry());
+    }
     function treeShape(kind, variant, lo, crownOnly) {
         var lodTag = typeof lo === 'number' ? 'L' + lo : (lo ? 'l' : 'h');
         var key = kind + variant + lodTag + (crownOnly ? 'c' : '');
@@ -1584,12 +1658,12 @@
                 B.cx, B.base, B.cz, 0, b * 6.283, 0, bScale, h, bScale);
         } else {
             // A spruce's is lost among its boughs, and its top is all needles.
-            var stem = wall.spruce ? h * 0.5 : h;
-            DW.stand(group, new THREE.CylinderGeometry(trunkR * 0.7, trunkR * 1.15, stem, 7),
-                R.surf.walls.tree, B.cx, B.base + stem / 2, B.cz);
+            var stem = wall.spruce ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? 'straight' : 'broad';
+            DW.stand(group, stemShape(sk, Math.floor(a * 6) % 3, lo), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
             // Its foot is drawn on a real course (render-roots.js), but for a spruce's, which its boughs cover.
-            if (R.stems && wall.still && !wall.spruce) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: [
-                { x: B.cx, y: B.base, z: B.cz, r: trunkR * 1.15 }, { x: B.cx, y: B.base + h, z: B.cz, r: trunkR * 0.7 }] });
+            if (R.stems && wall.still && !wall.spruce) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: STEM[sk].map(function (q) {
+                return { x: B.cx, y: B.base + h * q[0], z: B.cz, r: foot * q[1] };
+            }) });
         }
 
         // Its foot, for the shade there (render-figure.js): how thick, and how high it is bare.
@@ -1833,8 +1907,8 @@
         // trunk bows gently above y = 0.15 with zero flutter, and the crown
         // (seated at ~0.44h with height ~0.60h) picks up the exact same lean
         // at its base (0.48 * 0.60h ≈ 0.29h) plus subtle needle-tuft flutter.
-        var bark0 = addSway(addLodFade(R.surf.pineBark.clone(), 0), 0.030, 0.15, 0);
-        var bark1 = addSway(addLodFade(R.surf.pineBark.clone(), 1), 0.030, 0.15, 0);
+        var bark0 = addSway(addLodFade(barkify(R.surf.pineBark.clone(), 'pine'), 0), 0.030, 0.15, 0);
+        var bark1 = addSway(addLodFade(barkify(R.surf.pineBark.clone(), 'pine'), 1), 0.030, 0.15, 0);
         var crown0 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 0), 0.030, -0.48, 0.55);
         var crown1 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: 0xffffff })), 1), 0.030, -0.48, 0.45);
         function makeInst(geo, mat, shadow, depth, hasCol) {
@@ -1885,8 +1959,8 @@
         // Birches are more supple than Scots pines: crown center sits at 0.62h
         // with height ~0.64h, matching trunk lean (0.47h ≈ 0.74 * 0.64h) plus
         // graceful weeping-foliage flutter.
-        var bark0 = addSway(addLodFade(R.surf.birchBarkVC.clone(), 0), 0.044, 0.15, 0);
-        var bark1 = addSway(addLodFade(R.surf.birchBarkVC.clone(), 1), 0.044, 0.15, 0);
+        var bark0 = addSway(addLodFade(barkify(R.surf.birchBarkVC.clone(), 'birch'), 0), 0.044, 0.15, 0);
+        var bark1 = addSway(addLodFade(barkify(R.surf.birchBarkVC.clone(), 'birch'), 1), 0.044, 0.15, 0);
         var bCol = R.surf.birchLeaf.color.clone().multiplyScalar(1.35);
         var crown0 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 0), 0.044, -0.74, 0.85);
         var crown1 = addSway(addLodFade(leafify(new THREE.MeshLambertMaterial({ color: bCol.clone() })), 1), 0.044, -0.74, 0.65);

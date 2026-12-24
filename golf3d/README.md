@@ -8448,6 +8448,15 @@ move only to the new tree model, it looks so much better."
   between the twigs; with gaps there, the smooth cone inside showed. Behind the
   cut-outs is a near-clear grey: canvas is black where it is clear, and the
   mipmaps drag that into every fine edge. Its shade sets how dark a far wood is.
+- **Trunks** (`stemShape`, `barkify`, render-trees.js). A trunk is as thick at
+  the foot as the ball meets it (`physics.isTrunk`), which is over a metre, and
+  drawn that thick all the way up it was a pillar. It draws in to two thirds
+  over the root flare and forks into three limbs under the crown. The limbs are
+  cut level, not square to their length: the shape is scaled some thirty times
+  more in height than in width, which makes a blade of a square cut. The bark is
+  worked out in the shader from the angle round the stem and the height, so it
+  needs no texture or draw, and fades where a furrow is under a pixel. A cloned
+  material loses it (three.js does not copy `onBeforeCompile`): wrap the clone.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
