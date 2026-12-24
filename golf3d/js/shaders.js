@@ -1538,7 +1538,7 @@
         '	float lMid = surNoise(vSur.xz * 0.23 + vSur.y * 0.4);',
         '	float lFine = surNoise(vec2(vSur.x + vSur.z, vSur.y * 1.6 + vSur.x - vSur.z) * 0.9);',
         '	float lLeaf = surNoise(vec2(vSur.x - vSur.z, vSur.y * 1.6 + vSur.x + vSur.z) * 2.1);',
-        '	diffuseColor.rgb *= mix(0.80 + 0.26 * lBig + 0.16 * lMid, 0.52 + 0.22 * lBig + 0.42 * lFine + 0.36 * lLeaf, vLand.x);',
+        '	diffuseColor.rgb *= mix(0.80 + 0.26 * lBig + 0.16 * lMid, 0.30 + 0.30 * lBig + 0.50 * lFine + 0.62 * lLeaf, vLand.x);',
         '	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.46, 0.58), vLand.y * 0.6);'
     ].join('\n');
     var LAND_FS_FOG = [

@@ -505,6 +505,13 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   a roof once. The second writes `wood.fir`, conifer or not per cell, off the
   April photo (Umeå and Falsterbo have none). Woods are kept clear of the line
   of play round a dogleg's corner (`aims`), not of the straight line to the green.
+- **Young trees**: the full bake drops all under 4.5 m as bushes, and planted
+  rows with them. `bake-young.mjs <club>` adds the low crowns near play; then run
+  `kinds.py`. Vårdsberg, Omberg and Äppelgården have them. `--dry` first: at
+  Falsterbo it finds parked cars, at Sönnertorp reeds and bushes in the walls, so
+  they have none, and most clubs are at their 1800 trees already.
+- **The forest past the course's edge** (`woodTone` in `render-horizon.js`) has to
+  be as dark as the crowns inside it, or it reads as meadow from above.
 - **`P.waterAt` answers for the whole box round a lake**, slopes and all. Compare
   the ground with its `y` before leaving something out (`drowned` in
   `render-trees.js`): woods and long grass were missing round every lake.

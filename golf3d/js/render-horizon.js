@@ -218,6 +218,14 @@
             .replace('#include <fog_fragment>', SH.LAND_FS_FOG);
     }
 
+    // As dark as the crowns on the course (render-trees.js, fillCanopy), or the
+    // forest turns to meadow at its edge: conifers or leafy by its own trees.
+    function woodTone(hole) {
+        var trees = hole.scenery && hole.scenery.trees || [], fir = 0;
+        trees.forEach(function (t) { if (t.pine || t.spruce) fir++; });
+        return new THREE.Color('#1c2c10').lerp(new THREE.Color('#0c180e'), trees.length ? fir / trees.length : 1);
+    }
+
     function addLand(group, hole, theme, weather, surround) {
         var L = landRound(hole);
         if (!L) return false;
@@ -234,7 +242,7 @@
         // Darker than they look here: the palette is read as linear light
         // (README → "Light"), and the floor's own texture halves its green.
         var C = {}, c = new THREE.Color();
-        C[WATER] = new THREE.Color('#3a5a70'); C[WOOD] = new THREE.Color('#263a18');
+        C[WATER] = new THREE.Color('#3a5a70'); C[WOOD] = woodTone(hole);
         C[FIELD] = new THREE.Color('#8a7a3c'); C[GRASS] = new THREE.Color(theme.floor).multiply(DW.LAND_TINT);
         C[TOWN] = new THREE.Color('#5c5444'); C[HEATH] = new THREE.Color('#5a5a34');
         var green = C[GRASS].clone().multiplyScalar(1.2);
