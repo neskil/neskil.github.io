@@ -456,7 +456,7 @@
             (0.15 + (0.20 - 0.15) * m) * fiss
         ];
     }
-    function buildScotsTrunk(G, rnd, lod) {
+    function buildScotsTrunk(G, rnd, lod, cast) {
         var L = lod === true ? 1 : (lod || 0);
         if (L >= 2) {
             barkTube(G, [[0, 0, 0], [0, 0.50, 0], [0, 0.92, 0]], [0.032, 0.020, 0.008], 4, scotsBarkCol);
@@ -470,7 +470,8 @@
         }
         var ys = L === 1 ? [0, 0.35, 0.68, 0.95] : [0, 0.22, 0.44, 0.66, 0.84, 0.96];
         var rs = L === 1 ? [0.032, 0.022, 0.014, 0.005] : [0.032, 0.025, 0.020, 0.015, 0.010, 0.004];
-        barkTube(G, ys.map(stemAt), rs, L === 1 ? 5 : 6, scotsBarkCol);
+        if (cast) { ys = [0, 0.45, 0.95]; rs = [0.036, 0.022, 0.006]; }
+        barkTube(G, ys.map(stemAt), rs, cast ? 3 : L === 1 ? 5 : 6, scotsBarkCol);
         if (L >= 1) return;
         // Short weathered lower deadwood stubs (LOD 0 only); the crown
         // carries its own branches (scotsPineTree).
@@ -646,21 +647,26 @@
     function birchTrunkShape(variant, lo) {
         var key = 'birchtrunk' + variant + (lo ? 'l' : 'h');
         if (_treeCache[key]) return _treeCache[key];
-        var G = new TreeBuilder(), rnd = tseed(variant * 17 + 67);
+        var G = new TreeBuilder();
+        buildBirchTrunk(G, tseed(variant * 17 + 67), lo);
+        return (_treeCache[key] = G.geometry());
+    }
+    function buildBirchTrunk(G, rnd, lo, cast) {
         var leanX = (rnd() - 0.5) * 0.05, leanZ = (rnd() - 0.5) * 0.05;
         function stemAt(y) { return [leanX * y * (0.6 + 0.4 * y), y, leanZ * y * (0.6 + 0.4 * y)]; }
         var ys = [0, 0.12, 0.24, 0.40, 0.56, 0.72, 0.86];
         var rs = [0.042, 0.035, 0.030, 0.024, 0.017, 0.010, 0.004];
-        barkTube(G, ys.map(stemAt), rs, lo ? 5 : 7, birchBarkCol);
+        if (cast) { ys = [0, 0.12, 0.45, 0.86]; rs = [0.047, 0.040, 0.025, 0.005]; }
+        barkTube(G, ys.map(stemAt), rs, cast ? 3 : lo ? 5 : 7, birchBarkCol);
         var nf = lo ? 2 : 4, i;
         for (i = 0; i < nf; i++) {
             var yb = 0.36 + i * 0.09 + rnd() * 0.04, a = i * 2.39996 + rnd() * 0.6;
             var b0 = stemAt(yb), out = 0.12 + rnd() * 0.06;
             var mid = [b0[0] + Math.cos(a) * out * 0.55, yb + 0.16, b0[2] + Math.sin(a) * out * 0.55];
             var tip = [b0[0] + Math.cos(a) * out, Math.min(0.90, yb + 0.28 + rnd() * 0.08), b0[2] + Math.sin(a) * out];
-            barkTube(G, [b0, mid, tip], [0.012, 0.007, 0.003], 4, birchBarkCol);
+            if (cast) barkTube(G, [b0, mid, tip], [0.013, 0.008, 0.003], 3, birchBarkCol);
+            else barkTube(G, [b0, mid, tip], [0.012, 0.007, 0.003], 4, birchBarkCol);
         }
-        return (_treeCache[key] = G.geometry());
     }
     function birchTree(seed, lo, crownOnly) {
         var G = new TreeBuilder(), rnd = tseed(seed + 71), i;
@@ -1908,6 +1914,19 @@
         return m;
     }
 
+    /* The stem in that light model: three-sided, and jointed only where it
+       bends. A stem is about a texel wide in the sun's map, so the rings that
+       carry the bark's colour are lost there. The radii are 1.13 of the drawn
+       stem's: a triangle is that much narrower than the pentagon round it. */
+    function castStem(kind) {
+        var key = 'caststem-' + kind;
+        if (_treeCache[key]) return _treeCache[key];
+        var G = new TreeBuilder();
+        if (kind === 'scots') buildScotsTrunk(G, tseed(41), 1, true);
+        else buildBirchTrunk(G, tseed(67), true, true);
+        return (_treeCache[key] = G.geometry());
+    }
+
     function buildPineLOD(group) {
         var pool = R.pinePool;
         R.pinePool = null;
@@ -1959,7 +1978,7 @@
         var c1 = makeInst(treeShape('scots', 0, 1, true), crown1, false, true, true);
         t0a.userData.standing = n;
         R.pineLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1,
-            sT: castOnly(group, scotsTrunkShape(0, 1), n, false), sC: castOnly(group, treeShape('scots', 0, 1, true), n, true) };
+            sT: castOnly(group, castStem('scots'), n, false), sC: castOnly(group, treeShape('scots', 0, 1, true), n, true) };
     }
 
     function buildBirchLOD(group) {
@@ -2009,7 +2028,7 @@
         var c1 = makeInst(treeShape('birch', 0, true, true), crown1, false, true);
         t0a.userData.standing = n;
         R.birchLOD = { items: items, t0a: t0a, c0a: c0a, t0b: t0b, c0b: c0b, t1: t1, c1: c1,
-            sT: castOnly(group, birchTrunkShape(0, true), n, false), sC: castOnly(group, treeShape('birch', 0, true, true), n, true) };
+            sT: castOnly(group, castStem('birch'), n, false), sC: castOnly(group, treeShape('birch', 0, true, true), n, true) };
     }
 
     // How much of the wood off play is drawn: all of it, half or a quarter,

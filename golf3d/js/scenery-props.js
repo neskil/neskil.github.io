@@ -51,6 +51,11 @@
     // A pane in a wall: on side `i` (a long wall) or an end when `end` is set.
     function pane(t, at, end, side, half, a, b, lo, hi, hex) {
         var o = side * (half + 0.05);
+        if (hex === GLASS) {
+            if (end) t.pane(at(o, a, lo), at(o, b, lo), at(o, b, hi), at(o, a, hi), hex);
+            else t.pane(at(a, o, lo), at(b, o, lo), at(b, o, hi), at(a, o, hi), hex);
+            return;
+        }
         if (end) t.quad(at(o, a, lo), at(o, b, lo), at(o, b, hi), at(o, a, hi), hex);
         else t.quad(at(a, o, lo), at(b, o, lo), at(b, o, hi), at(a, o, hi), hex);
     }
@@ -984,16 +989,59 @@
     S.flagClub = function (t, x, z, yaw, y) { flag(t, x, z, y, yaw, false); };
 
     var PAINT = [0xd8d8d4, 0xd8d8d4, 0x2a2c30, 0x3a3f46, 0x7e8388, 0x9c2018, 0x27405e, 0x1e1f22];
+    /* A parked car, some 200 triangles: [u, half width, how high the paint
+       goes] from the tail to the nose, the sides bulging at the door, and the
+       glasshouse on it. A saloon, a hatchback, an estate or something taller. */
+    var HULL = [[-2.18, 0.72, 0.84], [-2.05, 0.84, 0.94], [-1.35, 0.9, 0.96], [0.75, 0.9, 0.93], [1.45, 0.88, 0.83], [2.0, 0.82, 0.72], [2.2, 0.66, 0.6]];
+    var CABIN = [[-1.75, -1.0, 0.25, 1.05, 1.45], [-2.02, -1.6, 0.15, 0.95, 1.47], [-2.1, -1.85, 0.25, 1.05, 1.48], [-2.05, -1.8, 0.2, 0.95, 1.7]];
     function car(t, p, g, yaw, pick) {
-        var at = frame(p[0], p[2], yaw), hex = PAINT[Math.floor(pick * PAINT.length)], i, k, roof = 1.42;
-        box(t, at, yaw, 0, 0, g + 0.2 * M, 1.78, 0.62, 4.4, hex);
-        // The cabin: glass that leans in, and the roof on it.
-        var lo = g + 0.82 * M, hi = g + roof * M, F = [[-1.75, 0.84], [1.05, 0.84], [0.35, 0.68], [-1.35, 0.68]];
-        for (i = -1; i <= 1; i += 2) t.quad(at(F[0][0], i * F[0][1], lo), at(F[1][0], i * F[1][1], lo), at(F[2][0], i * F[2][1], hi), at(F[3][0], i * F[3][1], hi), 0x1d252b);
-        t.quad(at(1.05, -0.84, lo), at(1.05, 0.84, lo), at(0.35, 0.68, hi), at(0.35, -0.68, hi), 0x2b3840);
-        t.quad(at(-1.75, 0.84, lo), at(-1.75, -0.84, lo), at(-1.35, -0.68, hi), at(-1.35, 0.68, hi), 0x2b3840);
-        t.quad(at(-1.35, -0.68, hi), at(-1.35, 0.68, hi), at(0.35, 0.68, hi), at(0.35, -0.68, hi), hex);
-        for (i = -1; i <= 1; i += 2) for (k = -1; k <= 1; k += 2) box(t, at, yaw, k * 1.35, i * 0.8, g, 0.24, 0.62, 0.62, 0x17181a);
+        var at = frame(p[0], p[2], yaw), hex = PAINT[Math.floor(pick * PAINT.length)], i, k, n, from;
+        var C = CABIN[Math.floor(pick * 97) % 4], tall = C[4] > 1.6 ? 0.12 : 0;
+        function up(m) { return g + m * M; }
+        function belt(h) { return h[2] + tall; }
+        from = t.p.length / 3;
+        for (i = -1; i <= 1; i += 2) for (k = 0; k + 1 < HULL.length; k++) {
+            var a = HULL[k], b = HULL[k + 1], m = 0.56 + tall;
+            t.quad(at(a[0], i * a[1] * 0.95, up(0.24)), at(b[0], i * b[1] * 0.95, up(0.24)), at(b[0], i * b[1], up(m)), at(a[0], i * a[1], up(m)), hex);
+            t.quad(at(a[0], i * a[1], up(m)), at(b[0], i * b[1], up(m)), at(b[0], i * b[1] * 0.93, up(belt(b))), at(a[0], i * a[1] * 0.93, up(belt(a))), hex);
+        }
+        for (k = 0; k + 1 < HULL.length; k++) {
+            a = HULL[k]; b = HULL[k + 1];
+            t.quad(at(a[0], -a[1] * 0.93, up(belt(a))), at(a[0], a[1] * 0.93, up(belt(a))), at(b[0], b[1] * 0.93, up(belt(b))), at(b[0], -b[1] * 0.93, up(belt(b))), hex);
+        }
+        [HULL[0], HULL[HULL.length - 1]].forEach(function (e) {
+            t.quad(at(e[0], -e[1] * 0.95, up(0.24)), at(e[0], e[1] * 0.95, up(0.24)), at(e[0], e[1] * 0.93, up(belt(e))), at(e[0], -e[1] * 0.93, up(belt(e))), hex);
+        });
+        t.soft.push([from, t.p.length / 3]);
+        // The glasshouse, with its pillars left in the paint, and the roof.
+        var lo = up(0.92 + tall), hi = up(C[4]), w0 = 0.8, w1 = 0.62, dark = 0x1a2126;
+        for (i = -1; i <= 1; i += 2) {
+            t.quad(at(C[0], i * w0, lo), at(C[3], i * w0, lo), at(C[2], i * w1, hi), at(C[1], i * w1, hi), hex);
+            var side = function (u, f) { return at(C[0] + (C[3] - C[0]) * u + (C[1] + (C[2] - C[1]) * u - C[0] - (C[3] - C[0]) * u) * f, i * (w0 + (w1 - w0) * f + 0.012), lo + (hi - lo) * f); };
+            t.pane(side(0.1, 0.06), side(0.5, 0.06), side(0.48, 0.86), side(0.12, 0.86), dark, true);
+            t.pane(side(0.535, 0.06), side(0.93, 0.06), side(0.9, 0.86), side(0.52, 0.86), dark, true);
+            var e = i < 0 ? [C[0], C[1]] : [C[3], C[2]];
+            t.quad(at(e[0], -w0, lo), at(e[0], w0, lo), at(e[1], w1, hi), at(e[1], -w1, hi), hex);
+            t.pane(at(e[0] + i * 0.02, -w0 * 0.9, lo + 0.01), at(e[0] + i * 0.02, w0 * 0.9, lo + 0.01), at(e[1] + i * 0.02, w1 * 0.9, hi - 0.012), at(e[1] + i * 0.02, -w1 * 0.9, hi - 0.012), dark, true);
+        }
+        t.quad(at(C[1], -w1, hi), at(C[1], w1, hi), at(C[2], w1, hi), at(C[2], -w1, hi), hex);
+        for (i = -1; i <= 1; i += 2) {
+            // Lamps fore and aft, wrapped round the corners, and the number plates.
+            [[2.21, 0.36, 2.21, 0.68, 0.46, 0.58, 0xdfe3e2], [2.21, 0.68, 2.02, 0.845, 0.46, 0.6, 0xdfe3e2],
+                [-2.19, 0.44, -2.19, 0.735, 0.6, 0.78, 0x8e1512], [-2.19, 0.735, -2.06, 0.85, 0.6, 0.78, 0x8e1512]].forEach(function (l) {
+                t.quad(at(l[0], i * l[1], up(l[4] + tall)), at(l[2], i * l[3], up(l[4] + tall)), at(l[2], i * l[3], up(l[5] + tall)), at(l[0], i * l[1], up(l[5] + tall)), l[6]);
+            });
+            t.quad(at(i * 2.215, -0.26, up(0.38)), at(i * 2.215, 0.26, up(0.38)), at(i * 2.215, 0.26, up(0.49)), at(i * 2.215, -0.26, up(0.49)), 0xd5d5cf);
+            box(t, at, yaw, 0.72, i * 0.97, up(0.92 + tall), 0.16, 0.12, 0.14, hex);
+            // Wheels in dark arches: a tyre and its rim, seen from outside.
+            for (k = -1; k <= 1; k += 2) for (n = 0; n < 10; n++) {
+                var c0 = Math.cos(n * 0.6283), s0 = Math.sin(n * 0.6283), c1 = Math.cos((n + 1) * 0.6283), s1 = Math.sin((n + 1) * 0.6283), u = k * 1.33;
+                t.tri(at(u, i * 0.892, up(0.32)), at(u + c0 * 0.33, i * 0.892, up(0.32 + s0 * 0.33)), at(u + c1 * 0.33, i * 0.892, up(0.32 + s1 * 0.33)), 0x141517);
+                t.tri(at(u, i * 0.902, up(0.32)), at(u + c0 * 0.2, i * 0.902, up(0.32 + s0 * 0.2)), at(u + c1 * 0.2, i * 0.902, up(0.32 + s1 * 0.2)), n % 2 ? 0x8d9194 : 0x6b6f72);
+                // The tread, where it shows under the sill.
+                if (n > 4) t.quad(at(u + c0 * 0.33, i * 0.892, up(0.32 + s0 * 0.33)), at(u + c1 * 0.33, i * 0.892, up(0.32 + s1 * 0.33)), at(u + c1 * 0.33, i * 0.68, up(0.32 + s1 * 0.33)), at(u + c0 * 0.33, i * 0.68, up(0.32 + s0 * 0.33)), 0x141517);
+            }
+        }
     }
     S.car = function (t, x, z, yaw, y) { var g = y(x, z); if (g !== null) car(t, [x, 0, z], g + 0.01, yaw, hash(x, z)); };
 })(window.G3);
