@@ -1349,9 +1349,15 @@
         var W = DW.woodGrid(hole.wood), sc = hole.scenery, taken = {}, out = [], fill = [], open = openGround(sc), firs = coniferShare(sc.trees, W);
         sc.trees.forEach(function (t) { taken[Math.floor((t.x + t.w / 2) / INNER.step) + ',' + Math.floor((t.z + t.d / 2) / INNER.step)] = 1; });
         // From the nearest hole of the whole property: the trees are built once for all of them.
+        // A dogleg goes by its corner: the straight line to the cup runs through the wood it bends round.
+        var legs = [];
+        sc.tees.forEach(function (t) {
+            if (t.aim) legs.push([t.x, t.z, t.aim.x, t.aim.z], [t.aim.x, t.aim.z, t.cx, t.cz]);
+            else legs.push([t.x, t.z, t.cx, t.cz]);
+        });
         function off(x, z) {
-            return Math.sqrt(sc.tees.reduce(function (o, t) {
-                var dx = t.cx - t.x, dz = t.cz - t.z, k = Math.max(0, Math.min(1, ((x - t.x) * dx + (z - t.z) * dz) / (dx * dx + dz * dz || 1e-6))), a = t.x + dx * k - x, b = t.z + dz * k - z;
+            return Math.sqrt(legs.reduce(function (o, l) {
+                var dx = l[2] - l[0], dz = l[3] - l[1], k = Math.max(0, Math.min(1, ((x - l[0]) * dx + (z - l[1]) * dz) / (dx * dx + dz * dz || 1e-6))), a = l[0] + dx * k - x, b = l[1] + dz * k - z;
                 return Math.min(o, a * a + b * b);
             }, 1e9));
         }

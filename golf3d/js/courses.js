@@ -13073,7 +13073,7 @@
             lake: lakeOf(water, x1, z0),
             tees: holes.map(function (h, i) {
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, n = Math.hypot(dx, dz) || 1;
-                return { x: h.tee.x, z: h.tee.z, cx: h.cup.x, cz: h.cup.z, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
+                return { x: h.tee.x, z: h.tee.z, cx: h.cup.x, cz: h.cup.z, aim: h.aim, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
             })
         }) : null;
         seatLaserTurf(ground, all, shaped);

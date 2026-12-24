@@ -56,7 +56,7 @@ for (const id of process.argv.slice(2)) {
 
     const old = Buffer.from(w.b64, 'base64'), was = (k) => old[k >> 3] >> (k & 7) & 1, wood = new Uint8Array(n);
     const seg = (x, z, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1e-6))); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); };
-    const lines = raw.holes.map((h) => { const p = raw.aims && raw.aims[h.n - 1]; return [h.tee, h.green, p]; });
+    const lines = raw.holes.flatMap((h, i) => { const p = raw.aims && raw.aims[i]; return p ? [[h.tee, p], [p, h.green]] : [[h.tee, h.green]]; });     // round a dogleg's corner
     const mown = (x, z) => lines.some(([a, b]) => seg(x, z, a, b) < PLAY) || raw.fairways.some((d) => Math.hypot(d[0] - x, d[1] - z) < d[2] + 2.2) || raw.ponds.some((p) => p.some((l) => Math.hypot(l[0] - x, l[1] - z) < l[2] + 0.3)) ||
         (raw.scenery && raw.scenery.houses || []).some((q) => Math.hypot(q[0] - x, q[1] - z) < q[2] / 2 + 1);
     for (let j = 0; j < w.nz; j++) for (let i = 0; i < w.nx; i++) {

@@ -503,7 +503,8 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   bare broadleaf woods came out as grass. The first counts the laser returns over
   3 m, and leaves out roofs: a pulse through a crown comes back several times, off
   a roof once. The second writes `wood.fir`, conifer or not per cell, off the
-  April photo (Umeå and Falsterbo have none).
+  April photo (Umeå and Falsterbo have none). Woods are kept clear of the line
+  of play round a dogleg's corner (`aims`), not of the straight line to the green.
 - **`P.waterAt` answers for the whole box round a lake**, slopes and all. Compare
   the ground with its `y` before leaving something out (`drowned` in
   `render-trees.js`): woods and long grass were missing round every lake.
@@ -1750,6 +1751,7 @@ A par 73 in the woods by Vänern, from OSM, the laser scan and the aerials of
   compares the photo of 17 May with the one of 30 April, when only conifers were
   green. Kinds are 0 pine, 1 birch, 2 other broadleaf, 3 spruce. A full bake
   writes the trees anew, so run it again after `auto-course.mjs mariestad`.
+  `trace-kit/kinds.py mariestad` does only the wood off play here.
 - **The ditch** on 7 and 8 has `ditch: 0.5` in the recipe. Without it no stream
   is under 13 m from lip to lip, and it read as a river.
 - **Round willows, water lilies, the solar park** are `oaks`, `lilies` and a prop

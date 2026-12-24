@@ -28,6 +28,8 @@ CLUBS = {
     'atvidaberg': (2023, 42, 235, -20, 0.15), 'bastad': (2022, 50, 235, -14, 0.2),
     'landeryd': (2023, 40, 260, -20, 0.35),
     'landeryd-classic': (2023, 40, 260, -20, 0.35), 'linkoping': (2023, 44, 290, -60, 0.3),
+    # Its trees have their kind from two photos (mariestad/tree-kinds.py): only the wood is read here.
+    'mariestad': (2026, 12, 230, -40, None),
     'loftahammar': (2023, 34, 185, -20, 0.35), 'omberg': (2023, 42, 275, -10, 0.25),
     'sonnertorp': (2022, 55, 240, -14, 0.45), 'vardsberg': (2023, 48, 250, -20, 0.5),
     'vesterby': (2023, 42, 255, -20, 0.3), 'vidbynas': (2021, 30, 255, -75, 0.4),
@@ -68,7 +70,7 @@ def kinds(club):
     trees, count = raw['trees'], [0, 0, 0, 0]
     xy = np.array([t[:2] for t in trees])
     own = np.array([score(t) for t in trees])
-    for k, t in enumerate(trees):
+    for k, t in enumerate(trees if birch is not None else []):
         by = np.hypot(xy[:, 0] - t[0], xy[:, 1] - t[1]) < 2.4
         near = by.sum() - 1
         around = (own[by].sum() - own[k]) / near if near else own[k]
