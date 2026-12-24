@@ -311,7 +311,7 @@
             var a = groundAt(hole, q.x, q.z, 0) + q.h, b = q.to ? groundAt(hole, to.x, to.z, 0) + to.h : a;
             for (k = 0; k <= n; k++) {
                 u = n ? k / n : 0;
-                add(q.x + (to.x - q.x) * u, q.z + (to.z - q.z) * u, (q.arm || 1) / 2, a + (b - a) * u, true);
+                add(q.x + (to.x - q.x) * u, q.z + (to.z - q.z) * u, 1.6, a + (b - a) * u, true);
             }
         });
         return out;

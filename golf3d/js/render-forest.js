@@ -29,6 +29,7 @@
         { floor: 25, sprigs: 7, fine: 5, stones: [1, 45] },
         { floor: 36, sprigs: 11, fine: 9, stones: [2, 60] }
     ];
+    var FILM = { floor: 64, sprigs: 20, fine: 1e9, stones: [8, 1e9] };       // the flyover
     /* Whose woods have one, and its look: `heath` is Sveg's, dry pine on sand
        or rock with heather and lichen. `wood` is richer ground under spruce
        and pine, with moss for the lichen, and leaf litter and fern for the
@@ -608,9 +609,11 @@
         if (!F) return;
         F.group.visible = !!(on && F.on);
         if (!F.group.visible) return;
-        var L = LOD[DW.lodProfile().tier], cam = R.camera.position, side = CELL * 0.71, next = null, near = 1e9;
-        // A change of tier draws in or out over a second.
-        var k = F.reach ? 1 - Math.exp(-3 * (dt || 0)) : 1;
+        var prof = DW.lodProfile(), film = !!prof.film, cut = film !== !!F.film;
+        var L = film ? FILM : LOD[prof.tier], cam = R.camera.position, side = CELL * 0.71, next = null, near = 1e9;
+        // A change of tier draws in or out over a second, the flyover's at its cuts.
+        var k = F.reach && !cut ? 1 - Math.exp(-3 * (dt || 0)) : 1;
+        F.film = film;
         F.reach = F.reach || { floor: 0, sprigs: 0 };
         F.reach.floor += (L.floor - F.reach.floor) * k;
         F.reach.sprigs += (L.sprigs - F.reach.sprigs) * k;
@@ -621,10 +624,14 @@
             u.uClear.value.set(ball ? ball.x : 1e6, ball ? ball.z : 1e6, man ? man.x : 1e6, man ? man.z : 1e6);
             q[0].color.setScalar(damp);
         });
+        // Before it sets off, the floor it is about to see; and the tee's at the other cut.
+        if (cut) DW.layAhead(F.cells, F.reach.floor + 5, function (c) { return Math.hypot(c.x0 + CELL / 2 - cam.x, c.z0 + CELL / 2 - cam.z) - side; },
+            function (c) { return [c.x0 + CELL / 2, c.z0 + CELL / 2]; }, CELL, function (c, until) { build(F, c, hole, until); });
         F.cells.forEach(function (c) {
             var d = Math.hypot(c.x0 + CELL / 2 - cam.x, c.z0 + CELL / 2 - cam.z) - side;
-            if (!c.done && d < F.reach.floor + 5 && d < near) { near = d; next = c; }
-            if (d > KEEP && (c.done || c.work)) letGo(F, c);
+            if (!c.done && d < F.reach.floor + 5 && d < near && (!film || DW.inFront(c.x0 + CELL / 2, c.z0 + CELL / 2, CELL))) { near = d; next = c; }
+            // The flyover comes back to the tee it left: that is kept.
+            if (!film && d > KEEP && (c.done || c.work)) letGo(F, c);
             if (c.floor) {
                 var off = c.floor.geometry.boundingSphere.center.distanceTo(cam) - c.floor.geometry.boundingSphere.radius;
                 c.floor.visible = off < F.reach.floor;
@@ -641,6 +648,6 @@
             b.fine.visible = off < L.stones[0];
             b.coarse.visible = !b.fine.visible && off < L.stones[1];
         });
-        if (next) build(F, next, hole, performance.now() + SLICE);
+        if (next) build(F, next, hole, performance.now() + (film ? SLICE * 2 : SLICE));
     }
 })(window.G3);

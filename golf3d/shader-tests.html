@@ -1600,6 +1600,23 @@
             assert('a named preset is left alone', R.autoStep === null);
             R.govRelease();
             R.setQuality('auto');
+            // The flyover: further than any tier, on every rung, until its cut; and it is not judged.
+            var flyWas = R.state.fly;
+            [0, 2, steps - 1].forEach(function (rung) {
+                R.setAutoStep(rung);
+                var own = G3.draw.lodProfile();
+                R.state.fly = {};
+                var film = G3.draw.lodProfile();
+                R.govFeed(200, 60);
+                assert('the flyover holds its detail on rung ' + rung, film.film && film.rIn > own.rIn && film.rIn >= 170, own.rIn + ' to ' + film.rIn);
+                assert('…and its slow frames cost play nothing', R.autoStep === rung, 'rung ' + R.autoStep);
+                R.state.fly = { arrive: {} };
+                var tee = G3.draw.lodProfile();
+                assert('…and the wipe uncovers the tee as it is played', !tee.film && tee.rIn === own.rIn, own.rIn + ', ' + tee.rIn);
+                R.state.fly = flyWas;
+                R.govRelease();
+            });
+            R.setAutoStep(1);
 
             }
 

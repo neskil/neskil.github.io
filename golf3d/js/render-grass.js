@@ -2203,7 +2203,7 @@
             var topB = P.surfaceTop(bs.hole, bx, bz);
             airH = topB ? (world.ball.y - topB.y) : 99;
         }
-        var highCam = !!(R.cam.mode === 'over' || (R.lift || 0) > 0.35 || R.fly || airH > 1.2 ||
+        var highCam = !!(R.cam.mode === 'over' || (R.lift || 0) > 0.35 || (R.fly && !R.fly.arrive) || airH > 1.2 ||
             (R.camera && R.ball && R.camera.position.y - R.ball.position.y > 2.4));
 
         /* The patch never moves while it can be seen. It used to follow a
@@ -2221,7 +2221,8 @@
         }
         var step = Math.min(dt || 0, 0.05);
         if (stale || highCam) bs.show = Math.max(0, bs.show - step / BLADE_SINK);
-        else bs.show = Math.min(1, bs.show + step / BLADE_GROW);
+        // Behind the flyover's cut it is simply there.
+        else bs.show = R.fly ? 1 : Math.min(1, bs.show + step / BLADE_GROW);
         R.bladeShow.value = bladeSmooth01(bs.show);
         R.grassBlades.visible = bs.show > 0;
 

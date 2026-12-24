@@ -2094,7 +2094,8 @@
     }
 
     function lodProfile() {
-        var flying = !!R.fly;
+        // The cut ends it: what the wipe uncovers is the tee as it is played.
+        var flying = !!(R.fly && !R.fly.arrive);
         var q = R.quality;
         var step = (q === 'auto' && R.autoStep !== undefined) ? R.autoStep : (R.liveCoarse ? 1 : 0);
         var liftOver = (R.lift || 0) > 0.3;
@@ -2103,13 +2104,17 @@
         // shell stacks and long LOD 0 tree reach so flyover sweeps and normal
         // play on fast hardware never show mid-field tile seams or tree-LOD
         // snaps. Only step LOD distances down when graphics quality drops.
+        // `film` is the flyover's own reach, further than any tier's: it goes
+        // the length of the hole in seconds, so whatever swaps by distance is
+        // seen swapping (README → "The flyover holds its detail").
         if (q === 'ultra' || q === 'high' || (q === 'auto' && step === 0) || (flying && q !== 'low')) {
             var ultraOrFly = q === 'ultra' || flying;
             return {
                 tier: 2, flying: flying,
                 over: !flying && liftOver && q !== 'ultra' && q !== 'high',
-                rIn: ultraOrFly ? 105 : 82,
-                rOut: ultraOrFly ? 135 : 110,
+                film: flying,
+                rIn: flying ? 170 : ultraOrFly ? 105 : 82,
+                rOut: flying ? 210 : ultraOrFly ? 135 : 110,
                 ahead: 32, maxAhead: 52,
                 sNear: 1e6
             };
@@ -2193,7 +2198,8 @@
         var ahead = prof.ahead;
         var tbx = hLen > 0.05 ? cx + (fx / hLen) * ahead : cx;
         var tbz = hLen > 0.05 ? cz + (fz / hLen) * ahead : cz;
-        if (ballPos && !over) {
+        // The ball is behind the flyover, on the tee.
+        if (ballPos && !over && !flying) {
             var bdx = ballPos.x - cx, bdz = ballPos.z - cz;
             var bDist = Math.hypot(bdx, bdz);
             var maxAhead = prof.maxAhead;
@@ -2203,7 +2209,7 @@
                 tbz = cz + bdz * sc;
             }
         }
-        if (force || !R.lodEnd) {
+        if (force || !R.lodEnd || (R.lodCam && R.lodCam.flying !== flying)) {
             R.lodEnd = { x: tbx, z: tbz };
         } else {
             R.lodEnd.x += (tbx - R.lodEnd.x) * 0.18;
@@ -2238,7 +2244,7 @@
         packTrees(hasFrust, sb);
 
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
-        DW.updateInstCull(cx, cz, over, hasFrust, sb);
+        DW.updateInstCull(cx, cz, over || !!prof.film, hasFrust, sb);
 
         // 3. Grass shell distance LOD on multi-pad long courses: disabled at
         //    top performance tiers and during non-Low flyovers (sNear = 1e6),

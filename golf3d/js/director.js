@@ -129,9 +129,9 @@
         var P0 = { x: p.x[0], y: p.y[0], z: p.z[0] }, A = pose(q.from.ex, q.from.ey, q.from.ez, q.from.lx, q.from.ly, q.from.lz);
         function at(j) { return j < 0 ? 0 : j > r ? r : j; }
 
-        /* Where the second half starts: the landing; for a putt, not before the ball is as near the cup as it is
+        /* Where the second half starts: a moment before the landing; for a putt, not before the ball is as near the cup as it is
            going to get, or the view would turn off the hole as it goes in. */
-        var from2 = land;
+        var from2 = Math.max(0, land - Math.round((K.EARLY || 0) / ws));
         if (q.putt && q.cup) {
             var best = Infinity, bi = r;
             for (i = 0; i <= r; i++) {
