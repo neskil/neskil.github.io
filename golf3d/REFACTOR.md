@@ -263,10 +263,14 @@ current architecture.
   quality, viewport and whether rendering uses a hardware GPU. Track memory
   across repeated hole changes.
 - [x] Counts per device on seven holes: `node golf3d/tools/perf-budget.mjs`.
-  Landeryd 5's shadow triangles on Android and iPhone were raised by hand to 291k
-  and 293k: 289k was already used by the woods and trunks since the baseline, and
-  the moulded golf cart by the tee (1,924 triangles, trimmed from 2,494 or more) adds 2k.
-  No other count was reset.
+  Landeryd 5's shadow triangles on Android and iPhone were raised by hand to
+  291k and 293k for the oaks' limbs and the moulded cart, and are back at 263k
+  and 265k: the birch and pine stems in the sun's map are now three-sided
+  (`render-trees.js → castStem`), 42 and 12 triangles instead of 92 and 30.
+  That takes 10k off there, 16k off Mariestad 1 (which was 4k from its limit)
+  and 23k off Tyresö 2. Landeryd 5 now stands at 281k of the 289k allowed.
+  Next to cut, if it grows: the oaks' stems with limbs, about 25k there, which
+  cast from the drawn mesh.
   Timings on real hardware are still missing.
 - [ ] Use those measurements to choose the next renderer improvement. For
   trees see [the existing detail proposal](PLAN.md#4-smaller-things-and-loose-ends).
