@@ -273,6 +273,11 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'seaside:1': ['1.531.0', '2026-12-24T23:26Z', 'A new hole, The Whale: cut the corner on her back while she is up, or walk round. She blows before she dives.'],
+        'parlour:0': ['1.531.0', '2026-12-24T23:26Z', 'Two ramps and two lamps. One lamp gets you up one ramp, or light both on one slanted line.'],
+        'tidewater:4': ['1.531.0', '2026-12-24T23:26Z', 'Three waves to roll over, with the pin in the dip after the second. Too hard goes over the third, into the sea.'],
+        'orbital:0': ['1.531.0', '2026-12-24T23:26Z', 'The pin is up on a round wall with nothing past its edge. Too hard goes over into space.'],
+        'orbital:5': ['1.531.0', '2026-12-24T23:26Z', 'The far end of the underside is open now, so too hard goes off into space.'],
         'hakone:0': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half. The green has a hollow on the right as well.'],
         'hakone:1': ['1.517.0', '2026-12-23T22:29Z', 'A knoll on the far shore where the second finishes, and a small crater in a bigger green with the pin beyond it. The green has a low ridge along the back as well.'],
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],

@@ -2062,7 +2062,12 @@
        aims (game.js) and is the one the renderer reads the crust's glow off,
        so the crust you see is the crust the ball meets. The picture leads
        the melt by CRUST_WARN: the seams glow for that long before the crust
-       goes, so nobody is drowned by a change they could not see coming. */
+       goes, so nobody is drowned by a change they could not see coming.
+
+       The same gate stands in the sea at Seaside Green (`seaside` 2): a
+       `tide` rectangle is water drawn at `low` and played as if it were
+       flush with the ground, and what comes and goes in it is a whale's
+       back, a crust with a `pad` of its own for its shape. */
     function crustSet(c, t) {
         var u = (t + (c.phase || 0)) % c.period;
         if (u < 0) u += c.period;
@@ -2088,7 +2093,9 @@
         if (!cs) return null;
         for (i = 0; i < cs.length; i++) {
             c = cs[i];
-            if (x >= c.x && x <= c.x + c.w && z >= c.z && z <= c.z + c.d) return c;
+            // A crust with a pad of its own (the whale) is that pad's shape.
+            if (c.pad ? padContains(c.pad, x, z)
+                : x >= c.x && x <= c.x + c.w && z >= c.z && z <= c.z + c.d) return c;
         }
         return null;
     }
@@ -3423,7 +3430,7 @@
         var w = waterAt(world.hole, b.x, b.z);
         if (!w || b.y - G3.ballR(world.hole) > w.y) return false;
         // A crust that has set is ground, whatever is under it.
-        if (w.lava && world.hole.crusts) {
+        if ((w.lava || w.tide) && world.hole.crusts) {
             var cr = crustAt(world.hole, b.x, b.z);
             if (cr && crustSet(cr, world.time)) return false;
         }
@@ -3438,7 +3445,7 @@
             var cdx = b.x - cup.x, cdz = b.z - cup.z;
             if (cdx * cdx + cdz * cdz < G3.holeR(world.hole) * G3.holeR(world.hole)) return false;
         }
-        b.y = w.y;
+        b.y = w.low === undefined ? w.y : w.low;
         b.vx = b.vy = b.vz = 0;
         world.splash = true;
         world.moving = false;
@@ -4003,7 +4010,7 @@
                hole lab exactly as it is to the player watching it go. */
             if (settled && hole.crusts && crustAt(hole, b.x, b.z)) {
                 var lw = waterAt(hole, b.x, b.z);
-                if (lw && lw.lava && b.y - G3.ballR(hole) <= lw.y) settled = false;
+                if (lw && (lw.lava || lw.tide) && b.y - G3.ballR(hole) <= lw.y) settled = false;
             }
             if (settled) {
                 b.vx = b.vy = b.vz = 0;
@@ -4131,7 +4138,7 @@
         // Half the mini golf ball, at either size: a question about how far
         // the ground sits over the water, not about the ball (see stepUp).
         if (w && s.y <= w.y + C.BALL_R * 0.5) {
-            if (!(w.lava && hole.crusts)) return null;
+            if (!((w.lava || w.tide) && hole.crusts)) return null;
             var cr = crustAt(hole, x, z);
             if (!cr) return null;
         }

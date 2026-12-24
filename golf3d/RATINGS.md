@@ -149,7 +149,7 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
-## Where it stands (2026-12-22, v1.476.0)
+## Where it stands (2026-12-24, v1.531.0)
 
 **Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
 the one list: the game shows it as ☰ → Dev menu → To review, sets the old
@@ -158,8 +158,15 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
 
 **Left to do**, worst first (score):
 
-- 5: The Bend (no comment, asked)
-- Nothing else: every other row in the queue below is done and waits for a new score.
+- Nothing with a note: every row in the queue below is done and waits for a
+  new score.
+- From test play instead (the owner, 2026-12-24: "Nice nice. More!" and "Do you
+  think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a
+  hole, picks out the dull ones by how often it aces them. The commonest fault
+  was a 45° bank round a corner, on six holes. Done in v1.531.0: The Bend,
+  Rollover Lane, Under the Boardwalk, Bulkhead, Overhang. Next, never scored
+  and still aced half the time: Hang Time, Slipway, Loop the Loop, Inside Out,
+  The Springboard. And Ducks and Drakes is too hard (4.2 strokes).
 
 ## The polish queue (released holes, worst first)
 
@@ -212,12 +219,12 @@ later copy, and its new score moves it in the queue.
 | 41 | Loop and Rink (`world-carnival:0`) | 4 | doesn't make sense | — | **reworked v1.474.0**: boards funnel to the loop, an angled board turns the ball to a flag on a round mound; the hidden rise in the ice is gone. The bot with hands 1.38. Not yet re-rated |
 | 42 | Wool on the Thorn (`world-moor:0`) | 4 | invisible hill outlines on the fairways | — | **fixed v1.474.0**: they were the world's own soft halo shells round its cushions (`cushion-halo`), seen through the plate; hidden by name (`place.hide`, a leading `*` takes every object of that name). Not yet re-rated |
 | 43 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | **reworked v1.381.0**: the mallet off the tee was done in v1.356.0; now the bank climbs 1.5 to the kerb instead of 0.8, over the same run, so it stands up round the far half like the side of a bowl. Hole lab 0.48% → 0.37%; the bot with hands 1.65 → 1.80. Not yet re-rated |
-| 44 | The Bend (`seaside:1`) | 5 | (no note) | — | looked at v1.382.0 and left: easy for the bot with hands (26 aces in 40), but taking the end rail off over the sea changed nothing — the 45° bank leaves the ball slow enough to drop at any weight, on a line straight over the cup. Waiting for a note. Its comment had left and right swapped (fixed) |
+| 44 | The Bend (`seaside:1`) | 5 | (no note) | — | **reworked v1.531.0** (now **The Whale**): a whale comes up across the corner of the harbour and goes down again; over her back in time, or round the quay. Bot with hands 1.45 → 2.13. Not yet re-rated |
 | 45 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | **reworked v1.382.0**: a rail keeps 62% of the pace square to it, so a bollard at exactly 45° turned the ball 13° short of square — the line along the pier climbed off it, missed the second bollard and went in at every weight (the hole lab found no ace). Each bollard turned 0.12 rad so a ball through its middle leaves square along the next plank; the pier, last plank and stage two units nearer so the line is a firm mallet. Through the middle (±1°) holes, ±2° stops by the flag, ±3° is in the sea. Hole lab 0 → 0.11% (a closer); the bot with hands 2.77 → 1.57 (its aim is tighter than a thumb). Not yet re-rated |
 | 46 | The Stepped Side (`world-pyramid:0`) | 5 | nothing special; the lob cheats it; are worlds running fast? | — | **reworked v1.383.0**: the slope up to the cap was a governor — any pitch reached the top at a crawl and stopped by the flag at its front edge. The flag is at the back of the cap now with no kerb behind it, so the pitch-and-run is a weight: soft stops short, firm is off the back of the pyramid. Putter and mallet alone were tried and the ramps do not carry a rolled ball round the zig-zag (even the perfect bot gave up), so the wedge stays. The bot with hands 1.80 → 2.30, the lab's ace share 0.03%. The physics speed question not looked at. Not yet re-rated |
 | 47 | The Tree City (`world-treecity:0`) | 5 | a little boring; no fairway paint, all fairway | — | **paint reworked v1.356.0** (all fairway, no band paint) |
 | 48 | Midnight (`clockwork:5`) | 5 | fun; visuals could be better | the hole | **visuals v1.475.0**: its own theme (`midnight`, the court after dark), and the two sliding blocks are clock pendulums, the far one under a dial at twelve. Same boxes, same lines. The bot with hands 1.65. Not yet re-rated |
-| 49 | Rollover Lane (`parlour:0`) | 5 | ok | — | — |
+| 49 | Rollover Lane (`parlour:0`) | 5 | ok | — | **reworked v1.531.0**: two ramps with a lamp before each, one stroke a lamp or both on one slant. Bot with hands 1.10 → 1.95. Not yet re-rated |
 | 50 | Bumper City (`parlour:2`) | 5 | easy and ok | — | **reworked v1.475.0**: a turning ring with two doors (`dial`) stands round the pin instead of the block of bumpers. The drains were never cut in the picture (terrain cells wider than the drain); they are now, and no rain indoors. The bot with hands 1.57, aces 0.39% → 0.10%. Not yet re-rated |
 | 51 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | **reworked v1.395.0**: a swale a unit deep across the hole where the drives finish; a full drive runs into it and leaves a blind pitch, a 3 wood stays up. Bot with hands 2.75 → 2.92. **v1.507.0**: A bigger long green with a dip across its waist and the pin on the far half. Bot with hands 2.92 → 3.08. Not yet re-rated |
 | 52 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | **eased v1.475.0**: starts with the chipper (`teeClub`), islands dished to hold a chip, a bigger one round the flag. The bot with hands 2.10 → 1.77. Not yet re-rated |
@@ -414,6 +421,9 @@ Kept in HANDOFF.md, one section per copy ("From the forge's feedback …").
 Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
+
+- **v1.531.0**: five mini holes reworked for how they play (above), none from a
+  new score. The Bend is now The Whale.
 
 - v1.472.5 corrected the straight shot on Three Against Two and separated
   the new bunker from the green on Crimson Bridge. Both await review.

@@ -4,7 +4,7 @@
     'use strict';
     G3.CLUB_FILES = {"sveg":"sveg-ground.js","tyreso":"tyreso-ground.js","bastad":"club-bastad.js","falsterbo":"club-falsterbo.js","halmstad":"club-halmstad.js","appelgarden":"club-appelgarden.js","sonnertorp":"club-sonnertorp.js","landeryd":"club-landeryd.js","landeryd-classic":"club-landeryd-classic.js","linkoping":"club-linkoping.js","vesterby":"club-vesterby.js","vreta":"club-vreta.js","vardsberg":"club-vardsberg.js","omberg":"club-omberg.js","ada":"club-ada.js","umea":"club-umea.js","loftahammar":"club-loftahammar.js","atvidaberg":"club-atvidaberg.js","vidbynas":"club-vidbynas.js","vidbynas-north":"club-vidbynas-north.js","mariestad":"club-mariestad.js"};
     G3.COURSE_CARDS = {
-        "seaside": [{"name":"Sea Legs","par":3},{"name":"The Bend","par":3},{"name":"The Hairpin","par":3},{"name":"The Lighthouse","par":3},{"name":"Island Green","par":3},{"name":"The Jetty","par":4}],
+        "seaside": [{"name":"Sea Legs","par":3},{"name":"The Whale","par":3},{"name":"The Hairpin","par":3},{"name":"The Lighthouse","par":3},{"name":"Island Green","par":3},{"name":"The Jetty","par":4}],
         "halfmoon": [{"name":"Half Moon","par":3},{"name":"The Bay","par":3},{"name":"The Bowl","par":3},{"name":"The Gateway","par":3},{"name":"The Terrace","par":3},{"name":"Over the Top","par":3}],
         "quarry": [{"name":"The Backboard","par":3},{"name":"The Drop","par":3},{"name":"Switchback","par":3},{"name":"The Spoil Tip","par":3},{"name":"The Ledge","par":3},{"name":"The Cannon","par":3}],
         "tidewater": [{"name":"Stepping Stones","par":3},{"name":"Short Side","par":3},{"name":"The Letterbox","par":3},{"name":"Tabletop","par":3},{"name":"Under the Boardwalk","par":3},{"name":"Ducks and Drakes","par":3}],

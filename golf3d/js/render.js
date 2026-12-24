@@ -3490,6 +3490,11 @@
        the clock physics.drown asks — so what is drawn is what the ball
        meets: the seams start to glow CRUST_WARN before the melt. */
     function addCrust(group, c, hole, theme) {
+        if (c.whale) {
+            var wh = DW.addWhale(group, c.whale);
+            R.crusts.push({ crust: c, mesh: wh.body, step: wh.step });
+            return;
+        }
         var lw = P.waterAt(hole, c.x + c.w / 2, c.z + c.d / 2);
         var y = (lw ? lw.y : 0) + 0.006;
         var geo = new THREE.PlaneGeometry(c.w, c.d);
@@ -3517,6 +3522,7 @@
         for (k = 0; k < (R.crusts || []).length; k++) {
             c = R.crusts[k];
             f = P.crustPhase(c.crust, world ? world.time : R.clock, _crust);
+            if (c.step) { c.step(f, c.crust, R.clock); continue; }
             // It sets at once (the physics does), and so does the picture;
             // molten, the sheet is simply not there.
             fade = f.set;
@@ -3649,6 +3655,8 @@
     }
 
     function addWater(group, w, theme, hole) {
+        // The sea under a whale is played flush with the quay and lies below it.
+        if (w.tide && w.y !== w.low) { var sea = Object.assign({}, w); sea.y = w.low; w = sea; }
         if (w.grid) { addPondOnGrid(group, w, theme); return; }
         if (w.lava) { addLava(group, w, theme); return; }
         /* A box rather than a plane: the pads reach down to the surrounding

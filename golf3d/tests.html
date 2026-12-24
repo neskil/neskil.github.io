@@ -7104,7 +7104,7 @@
                the greedy player shot for shot — which is what keeps it from
                the first plan's third of a stroke a hole on Coral Keys, where
                the wider pool of perfect lines was the trouble. */
-            var OPEN = hole('seaside', 'The Bend');
+            var OPEN = hole('seaside', 'Sea Legs');
             var gr = BOT.play(OPEN, MAX, G3.bagFor(OPEN), { fan: C.BOT_FAN, hands: C.BOT_HANDS, rng: rng(11) });
             var pr = BOT.play(OPEN, MAX, G3.bagFor(OPEN), { fan: C.BOT_FAN, plan: true, hands: C.BOT_HANDS, rng: rng(11) });
             assert('with hands, on a hole with no trap, the caddie is the greedy player shot for shot',
@@ -7114,7 +7114,7 @@
                (BOT_HANDS.time, bot.js `late`), and only where something
                moves: a still hole draws nothing extra, so it plays exactly
                the round it did without, and a hole with a clock does not. */
-            var still = hole('seaside', 'The Bend'), clock = hole('clockwork', 'Pendulum');
+            var still = hole('seaside', 'The Hairpin'), clock = hole('clockwork', 'Pendulum');
             var noTime = { yaw: C.BOT_HANDS.yaw, power: C.BOT_HANDS.power, putt: C.BOT_HANDS.putt, time: 0 };
             function handsRound(h, hands) {
                 return BOT.play(h, MAX, G3.bagFor(h), { fan: C.BOT_FAN, hands: hands, rng: rng(23) });
@@ -7156,7 +7156,7 @@
             var OPEN = [];   // empty since v1.146.0: Apogee was the last
             // The Mill is off it by the owner's word (v1.374.0: "you should ace it if you can go
             // straight and not hit the windmill"): its pin is straight through the door.
-            var CLOCKED = ['works/First Gear', 'works/Turnstile', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Change Ringing', 'clockwork/Midnight'];
+            var CLOCKED = ['works/First Gear', 'works/Turnstile', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Change Ringing', 'clockwork/Midnight', 'seaside/The Whale'];
             assert('the lab module is loaded', !!L);
             var b0 = performance.now(), held = 0, asked = 0;
             ALL.forEach(function (entry) {

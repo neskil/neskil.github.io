@@ -5,6 +5,7 @@
 
     var C = G3.CONFIG;
     var P = G3.physics;
+    var TX = G3.textures;
     var DW = G3.draw;
     var R = DW.R;
 
@@ -15,6 +16,7 @@
     DW.glowPosts = glowPosts;
     DW.slopeTop = slopeTop;
     DW.addWall = addWall;
+    DW.addWhale = addWhale;
     DW.trainSeen = trainSeen;
 
     /* A rock.
@@ -1344,6 +1346,127 @@
             lamps.push({ mesh: m, k: lamps.filter(function (l) { return !l.blink; }).length });
         }
     }
+
+    /* The whale whose back is a crust (courses.js, seaside 2). `o` is where
+       her back starts, the way it runs, its width and its length; built
+       along local +z with the flat of it a hair under the quay, so the quays
+       lie over her two ends. `step` takes the crust's phase: she is up
+       exactly while the crust is set, comes up over the RISE seconds before
+       and goes down over the RISE after, and blows while the crust warns. */
+    var WHALE_RISE = 0.7, WHALE_DEEP = 1.7, WHALE_JET = 24;
+    function addWhale(group, o) {
+        var g = new THREE.Group(), body = new THREE.Group(), i, k, a;
+        g.position.set(o.x, 0, o.z);
+        g.userData.moves = true;   // or render.js freezes her where she was built
+        g.rotation.y = o.yaw;
+        g.add(body);
+        var hl = o.len / 2, hw = o.w / 2, N = 56;
+        // Rings from the middle of the back out over the shoulder and down.
+        var RINGS = [[0, -0.02, 0x46687f], [1, -0.02, 0x46687f], [1.05, -0.05, 0x3d5c73],
+            [1.12, -0.18, 0x36536a], [1.17, -0.42, 0x2f485d], [1.12, -0.7, 0x9fb4bb], [0.9, -1.0, 0xc4d2d4]];
+        var pos = [], col = [], idx = [], c = new THREE.Color();
+        RINGS.forEach(function (r) {
+            c.setHex(r[2]).convertSRGBToLinear();
+            for (i = 0; i < N; i++) {
+                a = i / N * Math.PI * 2;
+                var ca = Math.cos(a), sa = Math.sin(a);
+                var x = Math.sign(ca) * Math.pow(Math.abs(ca), 0.4) * hw, z = Math.sign(sa) * Math.pow(Math.abs(sa), 0.4) * hl;
+                // The shoulder goes out by as much on every side.
+                var out = r[0] > 1 ? (r[0] - 1) * 1.6 : 0;
+                pos.push(x * Math.min(1, r[0]) + ca * out, r[1], hl + z * Math.min(1, r[0]) + sa * out);
+                col.push(c.r, c.g, c.b);
+            }
+        });
+        for (k = 0; k < RINGS.length - 1; k++) for (i = 0; i < N; i++) {
+            var p = k * N + i, q = k * N + (i + 1) % N;
+            idx.push(p, q, p + N, q, q + N, p + N);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        var skin = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        var hide = new THREE.MeshLambertMaterial({ color: 0x2a4256, side: THREE.DoubleSide });
+        var white = new THREE.MeshLambertMaterial({ color: 0xeef3f2 });
+        var dark = new THREE.MeshLambertMaterial({ color: 0x141c24 });
+        var back = new THREE.Mesh(geo, skin);
+        back.receiveShadow = true;
+        body.add(back);
+        function ball(mat, r, x, y, z, sx, sy, sz) {
+            var m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12), mat);
+            m.position.set(x, y, z);
+            m.scale.set(sx, sy, sz);
+            body.add(m);
+            return m;
+        }
+        // An eye either side near the far quay, and a flipper behind each.
+        [-1, 1].forEach(function (s) {
+            ball(white, 0.13, s * (hw + 0.2), -0.24, o.len * 0.7, 0.6, 1, 1);
+            ball(dark, 0.08, s * (hw + 0.27), -0.23, o.len * 0.7, 0.6, 1, 1);
+            ball(hide, 0.5, s * (hw + 0.55), -0.5, o.len * 0.5, 1.25, 0.16, 0.6).rotation.set(0, s * 0.5, -s * 0.3);
+        });
+        // The blowhole.
+        var hole = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), dark);
+        hole.rotation.x = -Math.PI / 2;
+        hole.scale.y = 1.4;
+        hole.position.set(0, -0.012, o.len * 0.62);
+        body.add(hole);
+        // The tail, out of the water on the harbour side.
+        var way = new THREE.CatmullRomCurve3([[0.4, -0.5, 1.5], [1.4, -0.62, 1.0], [2.2, -0.35, 0.7], [2.6, 0.35, 0.6], [2.55, 0.95, 0.6]]
+            .map(function (v) { return new THREE.Vector3(v[0], v[1], v[2]); }));
+        var tube = new THREE.TubeGeometry(way, 28, 1, 12, false), tp = tube.attributes.position, at = new THREE.Vector3();
+        for (i = 0; i <= 28; i++) {
+            way.getPointAt(i / 28, at);
+            var fat = 0.52 - 0.40 * i / 28;
+            for (k = 0; k <= 12; k++) {
+                var n = i * 13 + k;
+                tp.setXYZ(n, at.x + (tp.getX(n) - at.x) * fat, at.y + (tp.getY(n) - at.y) * fat, at.z + (tp.getZ(n) - at.z) * fat);
+            }
+        }
+        tube.computeVertexNormals();
+        body.add(new THREE.Mesh(tube, hide));
+        var fl = new THREE.Shape();
+        fl.moveTo(0, -0.1);
+        fl.bezierCurveTo(0.25, 0.1, 0.7, 0.15, 0.95, 0.5);
+        fl.bezierCurveTo(0.6, 0.5, 0.25, 0.42, 0, 0.26);
+        fl.bezierCurveTo(-0.25, 0.42, -0.6, 0.5, -0.95, 0.5);
+        fl.bezierCurveTo(-0.7, 0.15, -0.25, 0.1, 0, -0.1);
+        var fluke = new THREE.Mesh(new THREE.ExtrudeGeometry(fl, { depth: 0.05, bevelEnabled: true,
+            bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 10 }), hide);
+        fluke.position.set(2.55, 0.92, 0.57);
+        fluke.rotation.y = -0.5;
+        body.add(fluke);
+        // The spout.
+        var jet = [], mist = new THREE.SpriteMaterial({ map: TX.dot, color: 0xf2fbff, transparent: true, opacity: 0.55, depthWrite: false });
+        for (i = 0; i < WHALE_JET; i++) {
+            var sp = new THREE.Sprite(mist);
+            sp.visible = false;
+            g.add(sp);
+            jet.push(sp);
+        }
+        group.add(g);
+        function ease(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+        return {
+            body: body,
+            step: function (f, cr, clock) {
+                var up = f.set ? 1 : f.age < cr.open + WHALE_RISE ? 1 - ease((f.age - cr.open) / WHALE_RISE)
+                    : ease((f.age - cr.period + WHALE_RISE) / WHALE_RISE);
+                body.position.y = -WHALE_DEEP * (1 - up);
+                body.visible = up > 0.001;
+                var blow = f.set ? f.warn : 0;
+                for (var j = 0; j < WHALE_JET; j++) {
+                    var s = jet[j], t = (clock * 1.5 + j / WHALE_JET) % 1, b = j * 2.4;
+                    s.visible = blow > 0.02;
+                    if (!s.visible) continue;
+                    var h = 4 * t * (1.25 - t) * 1.1, w = 0.03 + t * t * 0.55;
+                    s.position.set(Math.cos(b) * w, h * (0.4 + 0.6 * blow), o.len * 0.62 + Math.sin(b) * w);
+                    s.scale.setScalar(0.1 + t * 0.2);
+                }
+            }
+        };
+    }
+
 
     /* A clock's face let into a floor (The Carousel): the chapter ring, the
        minute track and the numerals in old brass, and nothing between them, so

@@ -1845,7 +1845,7 @@ ball, which is what the classic shelf promises.
 | Hole | What to read | The safe way | The ace (hole lab, coarse) |
 | --- | --- | --- | --- |
 | Sea Legs | a block standing on the line, tee and pin both on the middle of the lane | up either side of the block, then a tap in | off the side rail beside the block and back across onto the pin (1.18%: an opener, and generous on purpose) |
-| The Bend | a dogleg with its outside corner cut off at 45° | to the corner, then along the top leg | up the left side into the angle, which turns it on to the pin (0.67%) |
+| The Whale | an L of quay round a corner of the harbour, and a whale that comes up across the corner for 3.6 s in every 7 (a crust in a `tide`; she blows before she dives) | round the two legs | over her back while she is up and off the back rail to the pin (0.15%; a putt at the flag slides off her flank). Replaced The Bend, a dogleg with a 45° bank, v1.531.0 |
 | The Hairpin | a divider up the middle and a semicircular end: one curved rail | up, round with a putt short of the curve, then down | the mallet up the left rail, riding the whole curve and back down to the pin (0.26%) |
 | The Lighthouse | a striped tower on its own base in the lane, low rails from the base to the edges, its one door left of the middle (0.95 wide), and a 45° bank in the far left corner behind it (reworked v1.372.0: the base was a white slab right across the lane) | through the door, then back across | through the door and off the bank, which turns it right along the top to the pin (0.06%; the bot with hands 1.88, was 1.60) |
 | Island Green | a railed footbridge to an island, open at the front, and a kicker where the bridge lands | along the bridge, then a putt | straight up the bridge into the kicker, which turns it east to the pin (0.32%, and every miss of the bridge is a stroke) |
@@ -1927,12 +1927,12 @@ Since v1.288.0 the second stone leans and stands off the line, and a rubber
 face throws a ball back off itself (`physics` → the landing, reflected about
 the face's normal), so the skip is turned to a pin on the far side and the
 chip straight at the flag drowns. And then
-**Under the Boardwalk**, which is the joke at the course's expense: a bar too
-tall to fly across the leg of a dogleg, standing high enough off the ground
-that a putt runs under it. Since v1.288.0 it is a par three with only the
-putter and mallet in the bag — the one hole on the loft course where nothing
-flies — a short leg with a round end, a 45° bank in the corner for the safe
-two, and the mallet off the leg's back rail and under the bar for the ace.
+**Under the Boardwalk**, the one hole on the loft course with nothing in the
+bag that flies. Since v1.531.0 three waves of ground lie across the lane with
+the pin in the dip between the second and the third: a ball just over the
+second is caught in the dip, one struck much harder runs over the third, which
+is lower, and into the sea (`SWELL`; the bot with hands 1.25 → 2.10). It was a
+dogleg round a 45° bank.
 
 Highland turned the same screw with ground instead of water; The Backboard
 and Over the Top (The Spoil Tip since v1.283.0) are on Quarry Ridge now, and the other four went in v1.122.0.
@@ -2021,8 +2021,8 @@ pace of its own, and it lights and rings as it does (`render.bumped`,
 `audio.pop`). `post` is the same circle with no coil, a rubber ring that gives
 back a rail's share, and it is what stands in front of the bumpers: a kick on
 the line from the tee made every glancing putt an ace at any weight. The course
-runs in order of what it adds — Rollover Lane (speed tiles: a ramp too steep for the
-putter, climbed off a rollover at its foot, v1.280.0, replacing Plunger Lane), The Slingshots
+runs in order of what it adds — Rollover Lane (speed tiles: two ramps too steep for the
+putter with a shelf between them, and a lamp before each, v1.531.0; one lamp buys one ramp, and one slanted line lights both), The Slingshots
 (kickers), Bumper City (a turning ring with two doors round the pin, banked into
 off a side rail, v1.475.0), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
 The Flippers (bats that fire) and Jackpot (a pipe, a vault, a magnet at the
@@ -2415,7 +2415,7 @@ next.
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
 | **Gravity** | One number on the hole: `hole.gravity` | `physics.gravityOf` | Carry goes as 1/g and so does apex, so two fifths of a g is two and a half times both. The gradient a surface holds a ball on does not move at all. |
 | **Lava** | A water rectangle drawn hot: `lava: true` (`lavaRect()` in courses.js) | `physics.drown`, `render.addLava`, `SH.LAVA_FS` | Plays exactly as a pond does — a stroke and the shot again — so the bot, the drop and the hole lab need nothing new. See [Lava, and the crust](#lava-and-the-crust). |
-| **Crust** | A rectangle of a lava pool that sets on a cycle: `hole.crusts = [{ x, z, w, d, period, open, phase }]`, `crust()` | `physics.crustSet` / `crustPhase` | Solid for `open` seconds of every `period` off the world's own clock; the seams glow for `CONFIG.CRUST_WARN` (1.1 s) before it melts. A ball that stops on it is not at rest until the melt. |
+| **Crust** | A rectangle of a lava pool that sets on a cycle: `hole.crusts = [{ x, z, w, d, period, open, phase }]`, `crust()` | `physics.crustSet` / `crustPhase` | Solid for `open` seconds of every `period` off the world's own clock; the seams glow for `CONFIG.CRUST_WARN` (1.1 s) before it melts. A ball that stops on it is not at rest until the melt. With a `pad` of its own (`crusts[i].pad`) it is that pad's shape, and in a `tide` rectangle (sea drawn at `low`, played as flush with the quay) it is The Whale's back (`seaside` 2, `DW.addWhale`, v1.531.0). |
 
 Three details in those are load-bearing.
 
@@ -2950,12 +2950,12 @@ a ceiling's lip on to the roof, and round the far edge on to the underside.
 
 | # | Hole | Profile | Ace (coarse lab) | What it does |
 | --- | --- | --- | --- | --- |
-| 1 | Bulkhead | +90 | 0.29% opener | The pin is on the wall; a bank at the foot turns the ball up to it. |
+| 1 | Bulkhead | +90 | 0.31% opener | The pin is on the wall, a round plate with no rail along its top: too firm goes over into space. Two beacons before the flag (v1.531.0; it was an L with a 45° bank). |
 | 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; a bumper on the roof. |
 | 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a wall block on the first tread. |
 | 4 | Blast Doors | +90 +90 | 0.28% skill | Up the wall and across the ceiling under two sliding doors. |
 | 5 | Inside Out | +90 +90 −180 | 0.17% skill | Up, across the ceiling, round its lip on to the roof. |
-| 6 | Overhang | +90 −90 −180 | 0.13% closer | Up on to a ledge, round its far edge on to the underside, through an aperture. |
+| 6 | Overhang | +90 −90 −180 | 0.09% closer | Up on to a ledge, through an aperture, round its far edge on to the underside, which is open at its far end since v1.531.0. |
 
 Two engine changes came with it. `FOLD_MAX` went from 12 to 20 segments, so a
 hole may have up to nine hinges. And the camera now follows the ball round a
@@ -5875,7 +5875,7 @@ hide there. The plan's own choice, its misses drawn from a seed of its own, is
 played instead only when the plan rates the greedy shot's intended finish half a
 stroke worse, floored at the eye's estimate so a perfect strike's shortcut is no
 reason. Where the plan has nothing to say it is the greedy player shot for shot
-(`tests.html` holds it on The Bend).
+(`tests.html` holds it on Sea Legs).
 
 **The wait is spent where nobody is waiting.** A long bag's budget shrinks with
 the bag (two sevenths of a mini hole's), a long bag's inner nodes get a coarser

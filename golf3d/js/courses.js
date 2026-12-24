@@ -4282,6 +4282,9 @@
     function allRound(r) { return { sw: r, se: r, nw: r, ne: r }; }
 
     var JT = { y1: -Math.PI / 4 + 0.12, y2: -Math.PI / 4 - 0.12, dz: -2, cz: 17.4 };
+    // The Whale's back: where she comes up, how long for, and the quay round her (seaside 2).
+    var WHALE = { x: 3.3, z: 3.0, yaw: 0.64, len: 7.2, w: 1.7, period: 7, open: 3.6, z0: 1.2, z1: 8.2, d: 3.6, x1: 12, cx: 10.6, cz: 10.2 };
+
     var seaside = function () { return [
         build({
             /* The opener, and the oldest hole there is: a straight lane with
@@ -4311,37 +4314,57 @@
                 boat(8.2, 9.4, { yaw: -0.4 })
             ]
         }),
-        build({
-            /* The dogleg: up one leg, round a right-angled corner, along the
-               other. The outside corner is cut off by a bank at forty-five
-               degrees, which turns a ball running north into one running
-               east — so the shot is aimed at the corner, not at the flag,
-               and the corner does the turning.
+        build((function () {
+            /* The whale. An L of quay round a corner of the harbour: up one
+               leg, round, and along the other. The safe two is the walk
+               round. The bold line cuts the corner over the water, on the
+               back of a whale that comes up between the two legs, lies there
+               for WHALE.open seconds and goes down again — a gate in time laid
+               on the floor (physics → "lava, and the crust"; `tide`). She
+               blows before she dives, so nobody is drowned without warning.
 
-               The safe two is a putt up to the corner and a putt along the
-               top leg. The ace is the bank: struck up the right side of the
-               lane (the bank is at small x, which is the player's right; the
-               top leg turns left) hard enough to come off the angle and run
-               the length of the top leg. A putt at the flag goes straight
-               into the inside rail. (Until v1.381.0 this said "left side".) */
-            name: 'The Bend', par: 3,
-            blurb: 'Aim at the corner, not the flag. The angle turns it for you.',
-            pads: [
-                pad(0, 0, 4, 5.5),
-                pad(0, 5.5, 7.8, 3.6)
-            ],
-            extra: [
-                bank(0.9, 8.2, 2.6, -Math.PI / 4, { t: 0.3, h: 0.55 })
-            ],
-            tee: { x: 2, z: 1.0 }, cup: { x: 6.1, z: 7.5 },
-            decor: [
-                buoy(6.4, 3.0, { variant: 1 }),
-                piling(-1.6, 4.5),
-                boat(-3.2, 2.4, { yaw: 0.6 }),
-                boat(9.8, 7.4, { yaw: 1.5 }),
-                sailboat(10.5, 2.5, { yaw: -1.2 })
-            ]
-        }),
+               The line at the flag misses her: she lies a few degrees off
+               it, so a putt at the pin slides off her flank. Straight along
+               her back is the shot, at the weight that comes off the back
+               rail on to the pin and no more, because neither leg has a rail
+               on the harbour side.
+
+               The Bend stood here to v1.530.2 (the owner, 5, no note): the
+               same L with a 45° bank across the corner, holed 11 rounds in
+               20 by the bot with hands, and the sixth bank of that kind on
+               the mini courses. */
+            var W = WHALE, a = W.yaw;
+            var back = road({ x: W.x, z: W.z, dir: a, w: W.w, kind: 'crust' }, [['line', W.len]]);
+            // Only between the quays: her ends run on under both.
+            back.w += back.x - 3.8; back.x = 3.8;
+            back.d = W.z1 - back.z;
+            var sea = rect(3.8, W.z0, W.x1 - 3.8, W.z1 - W.z0, 0.003);
+            sea.tide = true;
+            sea.low = -0.55;
+            var up = crust(0, 0, 0, 0, W.period, W.open, 0);
+            up.pad = back;
+            up.whale = { x: W.x, z: W.z, yaw: a, w: W.w, len: W.len };
+            return {
+                name: 'The Whale', par: 3,
+                blurb: 'Cut the corner on the whale\u2019s back while she is up. She blows before she dives. Or walk round.',
+                pads: [
+                    rounded(pad(0, 0, 3.8, W.z1 + W.d), { nw: 2.4 }),
+                    rounded(pad(3.8, W.z1, W.x1 - 3.8, W.d), { ne: 1.4 }),
+                    back
+                ],
+                water: [sea],
+                gaps: [rect(3.4, W.z0 + 0.2, W.x1 - 3.4, W.z1 - W.z0 + 0.3)],
+                crusts: [up],
+                tee: { x: 1.6, z: 1.4 }, cup: { x: W.cx, z: W.cz },
+                decor: [
+                    buoy(9.4, 3.2, -0.55, { variant: 1 }),
+                    piling(-1.6, 4.5),
+                    boat(-3.2, 2.4, { yaw: 0.6 }),
+                    piling(W.x1 + 0.5, W.z1 - 0.8, -0.55),
+                    sailboat(13.5, 2.0, { yaw: -1.2 })
+                ]
+            };
+        })()),
         build({
             /* The hairpin: up one side of a long divider, round a
                semicircular end, and back down the other side to a pin
@@ -5280,8 +5303,8 @@
     var SLING = { cx: 6.4, cz: 5.2, dx: 6.1, dz: 3.4, dr: 0.9, ex: 4.9, ez: 8.8, er: 1.0 };
     var BATS = { s: 2.4, ph: 0, dx: 3.5, dz: 10.2, dr: 0.9 };
 
-    // Under the Boardwalk's east leg, bar and pin (tidewater 5).
-    var BWALK = { len: 6.5, bar: 7.6, cx: 8.4, cz: 9.0 };
+    // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
+    var SWELL = { z1: 5, z2: 9, z3: 14.8, r: 1.6, a: 0.36, a3: 0.2, end: 16.6, tx: 1.4, cx: 3.4, cz: 11.9, px: 2.7, pz: 8.0, qx: 4.2, qz: 9.6 };
 
     // Ducks and Drakes' second stone and pin (tidewater 6).
     var DUCK = { x: 2.2, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.3, flank: 0.7 };
@@ -5520,41 +5543,40 @@
             ]
         }),
         build({
-            /* The joke at the course's expense: the one hole on the loft
-               course with nothing in the bag that flies. A classic dogleg —
-               up a lane, round the corner, along a leg with a round end —
-               with the boardwalk standing across the leg in front of the
-               pin, too tall to fly and high enough off the boards that a
-               putt runs under it. The safe way is two putts: up the lane
-               off the 45° bank in the corner, and along under the bar. The
-               bold one is the mallet on the slant off the leg's back rail,
-               past the inside corner and under the bar to the pin (0.12%).
+            /* The one hole on the loft course with nothing in the bag that
+               flies, because what flies here is the ground: three waves lie
+               across the lane, and the pin is in the dip between the second
+               and the third. So the whole shot is the weight. Too soft and a
+               wave hands the ball back; just over the second and it is caught
+               in the dip, rocking; much more than that and it runs on over
+               the third, which is lower, and off the open end into the sea.
 
-               It was a par four to v1.288.0: sand across the lane, a long
-               leg, and a pitch over the corner as the ace, which measured
-               0.03% and, once the leg was short enough to reach, was a
-               straight chip at the flag. A lofted club on a water hole does
-               that (CLAUDE.md → "Classic mini golf"), so the hole lost its
-               own bag and plays with mini golf's, the putter and mallet. */
+               The boardwalk crosses over the dip on its piles, and two posts
+               stand between the tee and the flag, so the ace is the right
+               weight off a side rail or on the slant past them. The safe two is anything into the dip and a tap in.
+
+               To v1.530.2 this was a dogleg round a 45° bank (the course's
+               and half the game's favourite corner) and the bot with hands
+               holed it 15 rounds in 20. */
             name: 'Under the Boardwalk', par: 3,
-            blurb: 'Nothing in the bag flies today. Round the corner and under the boardwalk — off the bank, or off the back rail if you dare.',
-            pads: [
-                rounded(pad(0, 1.8, 5, 10.2), { sw: 2.5, se: 2.5 }),
-                rounded(pad(5, 7, BWALK.len, 5), { ne: 2.5, se: 2.5 })
-            ],
-            water: [rect(5, -2, BWALK.len + 2, 9, -0.7)],
-            /* The bar stops short of the rails on both sides. Partly so there
-               is a second way through for anyone who would rather thread a
-               gap than trust the run-out, and partly for the camera: a bar
-               this tall spanning the whole lane hides the flag behind it. */
-            extra: beam(BWALK.bar, 7.6, 0.5, 3.8).concat([bank(1.1, 10.9, 3.1, -Math.PI / 4)]),
-            tee: { x: 2.5, z: 3.4 }, cup: { x: BWALK.cx, z: BWALK.cz },
+            blurb: 'Nothing in the bag flies today. Roll over two waves and stop in the dip under the boardwalk. Over the third, and you are in the sea.',
+            pads: [(function () {
+                var p = rounded(pad(0, 0, 5, SWELL.end), { sw: 1.6, se: 1.6 });
+                p.bumps = [SWELL.z1, SWELL.z2, SWELL.z3].map(function (z, i) { return trough(-3, z, 8, z, SWELL.r, i < 2 ? SWELL.a : SWELL.a3); });
+                return p;
+            })()],
+            water: [rect(-3, SWELL.end, 11, 4, -0.7)],
+            gaps: [rect(-0.5, SWELL.end - 0.5, 6, 1)],
+            extra: beam(0.1, SWELL.cz + 1.2, 4.8, 1.1, { base: 0.95, h: 0.22, post: 0.24 }).concat([
+                post(SWELL.px, SWELL.pz, 0.5), post(SWELL.qx, SWELL.qz, 0.5)
+            ]),
+            tee: { x: SWELL.tx, z: 1.6 }, cup: { x: SWELL.cx, z: SWELL.cz },
             decor: [
-                piling(7.5, 3.0, -0.7),
-                piling(11.0, 3.0, -0.7),
-                buoy(9.2, 5.0, -0.7, { variant: 1 }),
-                palm(-1.8, 9.6),
-                palm(BWALK.len + 6.4, 12.4, { yaw: 1.1 })
+                piling(-1.2, SWELL.cz + 1.5, -0.7),
+                piling(6.2, SWELL.cz + 1.5, -0.7),
+                buoy(6.8, 5.0, -0.7, { variant: 1 }),
+                palm(-2.2, 4.6),
+                palm(7.4, 10.4, { yaw: 1.1 })
             ]
         }),
         build({
@@ -7184,43 +7206,48 @@
         return out;
     }
 
+    // Rollover Lane's two lamps, their kicks, the ramps' rise and the pin (parlour 1).
+    var LAMPS = { tx: 5.4, ax: 4.2, az: 4.4, ka: 9, bx: 2.0, bz: 10.5, kb: 9, h: 1.0, px: 5.6, pz: 16.6, qx: 1.6, qz: 19.0, cx: 2.6, cz: 18.6 };
+
     var parlour = function () { return [
         build({
             /* The opener, and the course's first lesson: on a pinball table
-               the table gives the ball its pace. A green ramp climbs to the
-               pin's table, too steep for a putter on its own — the best one
-               struck dies half way and rolls back to your feet — and at its
-               foot two rollovers are set in the floor (`rollover`, physics
-               "a speed tile"). Cross one and it adds its kick to the ball
-               along whatever line it is already on: the direction is yours,
-               only the pace is the table's. Up top three pins stand round the
-               cup, so the line through the rollover is the shot.
+               the table gives the ball its pace. Two ramps with a shelf
+               between them, each too steep for a putter on its own, and two
+               lamps set in the floor (`rollover`, physics "a speed tile"):
+               one before the first ramp, one across the shelf before the
+               second. Cross a lamp and it adds its kick along whatever line
+               the ball is already on.
 
-               It replaced Plunger Lane (a sloped chute into three pins), and
-               the putter is the whole bag, as a plunger is the whole of a
-               pinball's launch: there is no club here that climbs the ramp
-               unaided. A ball that comes back down crosses a rollover again
-               and is kicked back towards the tee, which is the pinball's
-               drain, and a stroke. */
+               So one lamp buys one ramp. The safe way is a lamp at a time:
+               up on to the shelf, then over the second lamp from there. The
+               bold one is a single slant that lights both and comes out on
+               the top table off the side rail, on to the pin. A ball that
+               misses its lamp rolls back down, which is the pinball's drain.
+
+               The putter is the whole bag, as a plunger is the whole of a
+               pinball's launch. To v1.530.2 it was one ramp and two lamps
+               abreast at its foot, straight up to the pin (the owner, 5:
+               "ok"): the bot with hands holed it 18 rounds in 20. */
             name: 'Rollover Lane', par: 3,
             bag: ['putter'],
-            blurb: 'The ramp is too steep for a putt. Roll over a lamp at its foot and the table gives you the pace.',
+            blurb: 'Each ramp is too steep for a putt, and each lamp gives you the pace for one. Light both on one slanted line, or take them one at a time.',
             pads: [
-                pad(0, 0, 7, 7),
-                rollover(2.0, 5.6, 0.6, 10),
-                rollover(5.0, 5.6, 0.6, 10),
-                pad(0, 7, 7, 4.5, 0, 'wood', 0, 0.3),
-                pad(0, 11.5, 7, 6.5, 1.35)
-            ],
-            // Everything up top stands on the table, 1.35 up: a wall's base is
-            // a height, not an offset, and at the default it is buried.
+                pad(0, 0, 7, 6),
+                rollover(LAMPS.ax, LAMPS.az, 0.6, LAMPS.ka),
+                pad(0, 6, 7, 3, 0, 'wood', 0, LAMPS.h / 3),
+                pad(0, 9, 7, 3, LAMPS.h),
+                rollover(LAMPS.bx, LAMPS.bz, 0.6, LAMPS.kb, LAMPS.h),
+                pad(0, 12, 7, 3, LAMPS.h, 'wood', 0, LAMPS.h / 3),
+                rounded(pad(0, 15, 7, 6), { nw: 2.5, ne: 2.5 })
+            ].map(function (p, i) { if (i === 6) p.y = 2 * LAMPS.h; return p; }),
+            // Everything up top stands on the table: a wall's base is a
+            // height, not an offset, and at the default it is buried.
             extra: [
-                bank(1.0, 13.2, 2.6, -0.93),
-                bank(6.0, 13.2, 2.6, 0.93),
-                bumper(2.3, 16.3, 0.6), bumper(4.7, 16.3, 0.6), bumper(3.5, 13.4, 0.5)
-            ].map(function (w) { w.base += 1.35; return w; }),
-            decor: arcadeRoom(7, 18, 'ROLLOVER LANE', 0),
-            tee: { x: 3.5, z: 1.4 }, cup: { x: 3.5, z: 14.9 }
+                bumper(LAMPS.px, LAMPS.pz, 0.6), bumper(LAMPS.qx, LAMPS.qz, 0.5)
+            ].map(function (w) { w.base += 2 * LAMPS.h; return w; }),
+            decor: arcadeRoom(7, 21, 'ROLLOVER LANE', 0),
+            tee: { x: LAMPS.tx, z: 1.4 }, cup: { x: LAMPS.cx, z: LAMPS.cz }
         }),
         (function () {
             /* The table the slingshots are named for, and the first on the
@@ -8642,25 +8669,34 @@
 
        Putter and mallet only (CONFIG.MINI_BAG): a lofted ball would fly
        straight across a fold. */
+    // Bulkhead's wall, beacon and pin, and Overhang's rack and pin (orbital 1 and 6).
+    var HATCH = { z: 5, d: 5.8, lip: 1.4, tx: 2.2, px: 3.1, pz: 6.3, qx: 5.2, qz: 7.0, cx: 4.0, cz: 8.8 };
+    var RACK = { gap: 1.6, at: 1.15, cx: 2.9, cz: 16.0 };
+
     var orbital = function () { return [
         build({
-            /* The opener: one fold, and the cup is in it. An L of floor, the
-               tee at its west end, and the bulkhead rising off its east half
-               with the pin part way up it — the flag sticks out of the wall
-               at you. The putt at the flag meets the floor's north rail,
-               where there is no wall to climb; the bank in the corner turns
-               a ball up the bulkhead, and short of the pin it waits on the
-               wall for the next putt. */
+            /* The opener: one fold, and the cup is in it. A square of floor
+               and the bulkhead rising off its far side, a round plate with
+               nothing past its edge but space: the flag sticks out of the
+               wall at you, near the top. A ball holds on the wall wherever
+               it stops, so the question is the weight, and it has a cliff on
+               the far side of it. Short waits on the wall for the next putt;
+               long goes over the edge.
+
+               Two beacons stand before the flag, so the ace is past them
+               on the slant or off a floor rail. To v1.530.2 it was an L with
+               a 45° bank in the corner and a railed wall (the bot with hands
+               12 rounds in 20). */
             name: 'Bulkhead', par: 3,
-            blurb: 'The pin is in the wall. Off the corner bank, up the bulkhead, and let it stop on the wall.',
+            blurb: 'The pin is in the wall. Roll up the bulkhead and stop before the top: past the edge is open space.',
             pads: [
-                pad(0, 0, 5, 3.4),
-                pad(5, 0, 5, 4.5),
-                pad(5, 4.5, 5, 8)
+                pad(0, 0, 7, HATCH.z),
+                rounded(pad(0, HATCH.z, 7, HATCH.d), { nw: 3.4, ne: 3.4 })
             ],
-            faces: { x0: -1, x1: 11, hinges: [{ z: 4.5, angle: Math.PI / 2 }] },
-            extra: [bank(8.6, 2.0, 3.0, -Math.PI / 4)],
-            tee: { x: 1.5, z: 1.7 }, cup: { x: 8.6, z: 7.4 }
+            faces: { x0: -1, x1: 8, hinges: [{ z: HATCH.z, angle: Math.PI / 2 }] },
+            gaps: [rect(-1, HATCH.z + HATCH.lip, 9, HATCH.d)],
+            extra: [bumper(HATCH.px, HATCH.pz, 0.7), bumper(HATCH.qx, HATCH.qz, 0.7)],
+            tee: { x: HATCH.tx, z: 1.6 }, cup: { x: HATCH.cx, z: HATCH.cz }
         }),
         build({
             /* Up the front of a block, across its top, down its back and on
@@ -8756,9 +8792,11 @@
                where the pin hangs over the drop. A rack stands across the
                shelf with one gap in it, off the line; through it and round
                the lip at the right weight is the ace, and too hard runs on
-               along the underside into the back rail. */
+               along the underside and off its open end (a rail stood there
+               to v1.530.2, and handed every firm shot back to the pin: the
+               bot with hands 12 rounds in 20). */
             name: 'Overhang', par: 3,
-            blurb: 'Up the wall, across the shelf, through the gap and round the lip. The pin hangs underneath.',
+            blurb: 'Up the wall, across the shelf, through the gap and round the lip. The pin hangs underneath, and past it is open space.',
             pads: [
                 pad(0, 0, 7, 5),
                 pad(0, 5, 7, 4.5, 0, 'wood'),
@@ -8769,8 +8807,9 @@
                 { z: 5, angle: Math.PI / 2 }, { z: 9.5, angle: -Math.PI / 2 },
                 { z: 14, angle: -Math.PI, r: 0.45 }
             ] },
-            extra: aperture(0, 11.6, 7, 0.4, { gap: 1.6, at: 1.15, h: 0.6 }),
-            tee: { x: 3.5, z: 1.6 }, cup: { x: 2.9, z: 16.0 }
+            gaps: [rect(-0.6, 17.1, 8.2, 1)],
+            extra: aperture(0, 11.6, 7, 0.4, { gap: RACK.gap, at: RACK.at, h: 0.6 }),
+            tee: { x: 3.5, z: 1.6 }, cup: { x: RACK.cx, z: RACK.cz }
         })
     ]; };
 
