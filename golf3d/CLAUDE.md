@@ -483,6 +483,13 @@ looks like one hole on a big lawn.
   they are; `CONFIG.BALL_R`, `HOLE_R`, `CUP_DEPTH` and `STEP_UP` are the mini
   golf numbers, right only for something that is only ever on a lane. README →
   "The long game is drawn at its own scale".
+- **A touch screen builds four grass layers, a computer six**
+  (`DW.SHELL_LAYERS`), and far off only the top one is drawn, over ground that
+  is left out. So a count of layers from anywhere else has to be capped by it:
+  High asked for six, and for two days phones and iPads on High had no far
+  greens or fairways (v1.483.0 to v1.522.1). A blank brown wall across a hole
+  is the inside of missing ground. Take pictures on High with touch emulated
+  (`hasTouch`, `isMobile`) as well as on Auto and Low.
 - **The renderer is several files** (v1.437.0): `render.js` and the
   `render-*.js` beside it (README → the file table). Docs and comments that
   say "render.js → addTree" may mean one of them; grep `js/render*.js`. A merge

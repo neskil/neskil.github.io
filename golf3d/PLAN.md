@@ -56,6 +56,9 @@ burn". The work, in this order:
    moment a before/after or turntable shot shows it:
    - **The Avenue**: a hard diagonal mowing edge runs across the bank to
      the left of the green — the mow line should follow the contour there.
+   - **The Ait** (Whinstone 5): the little island is a drum with a flat, bare
+     side. Painting soil and hanging grass on the face was tried (2026-12-24)
+     and read as paint; it wants a bank that slopes to the water instead.
    - (Not a fault: a dry-stone wall that "sinks" behind a new bank or
      plateau is hidden by it, not buried — `life.wall` seats every stone on
      the ground. Check from behind before chasing it.)
@@ -485,9 +488,6 @@ hole-centred intro flyover, and active-hole shadow frustum. What is left:
   easy, lengthen those two first.
 - **Fescue is scenery only.** A stand plays as the rough under it. A deeper
   lie in fescue would be a new surface (§2 below), not a dressing change.
-- **The club's shadow under a low sun** draws a long dark wedge across the
-  tee on holes that play east (Lyngvik 2 and 4 show it clearly). This was
-  there before Lyngvik; it is just most visible here.
 - **Load cost**: building the shared ground, its lips and the fescue adds
   about 0.6 s to loading `courses.js` (`lyngGround` is memoised, so it is
   paid once, not six times). The bunker lips are most of that.
