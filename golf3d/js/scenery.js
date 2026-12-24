@@ -1321,7 +1321,7 @@
             }
         });
         if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y, sc.meadow);
-        if (sc.reed) longGrass(group, sc.reed, hole, lineDist, y, true, REEDS);
+        if (sc.reed) longGrass(group, sc.reed, hole, lineDist, y, false, REEDS);
         // Green reeds along a creek (Tyresö): cards only, the ground under them stays grass.
         if (sc.sedge) longGrass(group, sc.sedge, hole, lineDist, y, true, REEDS, true);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);

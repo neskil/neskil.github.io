@@ -1677,7 +1677,9 @@
             geo.attributes.position && geo.attributes.normal && geo.attributes.uv && !geo.attributes.color;
         if (batchBase) {
             var baseCS = !pad.field && !pad.inlay;
-            var pbKey = mat.uuid + '|' + (baseCS ? '1' : '0') + '|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+            // The rough is most of what is far off, and past the near lawn little of it is drawn.
+            var pbCell = pad.kind === 'rough' ? 48 : 32;
+            var pbKey = mat.uuid + '|' + (baseCS ? '1' : '0') + '|' + Math.floor(cx / pbCell) + ',' + Math.floor(cz / pbCell);
             var pbLot = R.padBatch[pbKey] || (R.padBatch[pbKey] = { mat: mat, castShadow: baseCS, parts: [] });
             pbLot.parts.push({ geo: geo, x: cx, y: cy + lift, z: cz, keep: canCache, lawn: !bareOob && grassOn === geo });
         } else {

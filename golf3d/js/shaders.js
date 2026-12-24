@@ -995,8 +995,8 @@
             '    float scU = 0.5 + 0.5 * sin(scQ.x * 0.83 + 1.9 * sin(scQ.y * 0.47)) * sin(scQ.y * 0.71 + 1.6 * sin(scQ.x * 0.39));',
             '    float scM = 0.88 + 0.24 * scN;',
             '    scCol = mix(scCol, mix(vec3(0.60, 0.54, 0.43), vec3(0.70, 0.65, 0.54), scU) * (0.95 + 0.1 * scN), scSd);',
-            '    scCol = mix(scCol, mix(vec3(0.15, 0.125, 0.065), vec3(0.215, 0.12, 0.125), scU) * scM, scHt);',
-            '    scCol = mix(scCol, mix(vec3(0.27, 0.32, 0.10), vec3(0.42, 0.41, 0.17), scU) * scM, scRd);',
+            '    scCol = mix(scCol, mix(vec3(0.115, 0.095, 0.06), vec3(0.17, 0.112, 0.098), scU) * scM, scHt);',
+            '    scCol = mix(scCol, mix(vec3(0.185, 0.155, 0.085), vec3(0.27, 0.225, 0.125), scU) * scM, scRd);',
             '  }'
         ].join('\n');
     };
