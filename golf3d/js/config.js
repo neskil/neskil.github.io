@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.530.2';
+G3.VERSION = '1.530.4';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1950,7 +1950,8 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    much of a curving shot's turn the view makes, off chords CHORD either
    side; LEAD looks ahead of the ball; LOOK gives back the address's look
    over the ball. TURN and PUTT_TURN are how long the way round to the next
-   shot takes for none at all and for a half turn, WALK the least for coming
+   shot takes for none at all and for a half turn, EARLY how long before a
+   flight lands it sets off, WALK the least for coming
    in after a flight, SETTLE the least after the ball has stopped, PASS
    the beat before turning from a putt that has gone by the cup. FRAME how near the edge of the
    picture (1) the ball may get before the camera makes room, WIDE the lens
@@ -1962,7 +1963,7 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    way round to the next address then takes for no turn and for a half turn,
    and IN the share of that spent coming in to the ball. */
 G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [1.1, 2.8], PUTT_TURN: [1, 2.2], WALK: 2.2, SETTLE: 0.5, PASS: 0.3, FRAME: 0.7,
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [0.9, 2], EARLY: 0.15, PUTT_TURN: [0.9, 1.8], WALK: 1.5, SETTLE: 0.3, PASS: 0.2, FRAME: 0.7,
     PASSES: 8, WIDE: 4, RISE: 0.6,
     WATCH: { FROM: 50, VIEW: 0.3, GO: 0.55, EARLY: 0.3, WALK: [1.2, 2.3], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
