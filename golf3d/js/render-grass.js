@@ -360,9 +360,12 @@
        height, not of the face — the same bed comes out at the same level on
        every cliff on the hole, which is exactly what makes it read as rock
        laid down rather than paint put on. Each stop is [y, colour], the
-       colour from that height up; the boundaries wander a little with x and
-       z, every bed carries finer bedding inside it, and a faint vertical
-       streak (the desert varnish a wall wears) breaks the bands up. The
+       colour from that height up; the boundaries wander with x and z, every
+       bed carries finer bedding inside it, stains run down the face (the
+       desert varnish a wall wears) and cracks run through it, fading out
+       with distance before they are finer than a pixel. All of it is noise:
+       as two sines, bedding and stains crossed into a plaid on a big face
+       (Alpenglow 2's cliff, until v1.529.0). The
        colours are baked into the source — one program, keyed by the palette
        and how wet it is — so there is no uniform to keep in step. */
     function strataOn(mat, stops, damp) {
@@ -373,8 +376,15 @@
         }
         var src = [
             'varying vec3 vStrata;',
+            'float rkH(vec3 i) { i = fract(i * 0.3183 + vec3(0.71, 0.113, 0.419)); i *= 17.0; return fract(i.x * i.y * i.z * (i.x + i.y + i.z)); }',
+            'float rkN(vec3 p) {',
+            '    vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+            '    return mix(mix(mix(rkH(i), rkH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(rkH(i + vec3(0.0, 1.0, 0.0)), rkH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),',
+            '        mix(mix(rkH(i + vec3(0.0, 0.0, 1.0)), rkH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(rkH(i + vec3(0.0, 1.0, 1.0)), rkH(i + vec3(1.0)), f.x), f.y), f.z);',
+            '}',
             'vec3 strataAt(vec3 p) {',
             '    float h = p.y + 0.22 * sin(p.x * 0.21 + p.z * 0.09) + 0.16 * sin(p.z * 0.33 - p.x * 0.12);',
+            '    float mott = rkN(p * vec3(0.8, 0.5, 0.8)); h += (mott - 0.5) * 0.7;',
             '    vec3 c = ' + col(stops[0][1]) + ';'
         ], i;
         for (i = 1; i < stops.length; i++) {
@@ -382,9 +392,12 @@
                 f(stops[i][0] - 0.12) + ', ' + f(stops[i][0] + 0.12) + ', h));');
         }
         src.push(
-            '    float bed = 0.95 + 0.05 * sin(h * 7.0 + sin(p.x * 0.6 + p.z * 0.4) * 1.4);',
-            '    float streak = 0.93 + 0.07 * sin(p.x * 2.7 + p.z * 1.9 + sin(p.x * 0.5 - p.z * 0.7) * 2.0);',
-            '    return c * bed * streak;',
+            '    float bed = 0.86 + 0.26 * rkN(vec3(p.x * 0.3, h * 4.2, p.z * 0.3));',
+            '    float stain = 0.8 + 0.36 * rkN(vec3(p.x * 2.1, p.y * 0.2 + mott, p.z * 2.1));',
+            '    float seam = abs(rkN(vec3(p.x * 0.75 + mott, p.y * 0.32, p.z * 0.75)) - 0.5);',
+            '    float near = 1.0 - smoothstep(35.0, 90.0, distance(cameraPosition, p));',
+            '    float crack = 1.0 - 0.3 * near * smoothstep(0.35, 0.65, mott) * (1.0 - smoothstep(0.008, 0.04, seam));',
+            '    return c * bed * stain * crack;',
             '}', '');
         var key = 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):

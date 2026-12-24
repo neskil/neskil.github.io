@@ -2013,6 +2013,22 @@
                 assert(id + ': none of it in the clearing round the tee', nearTee >= 14.99, nearTee.toFixed(2));
                 assert(id + ': and none of it in the water', wet === 0, wet);
             });
+            // A spruce in October red or cherry white is a painted tree (v1.529.0).
+            ['blossom', 'hakone', 'emberwood'].forEach(function (id) {
+                var c = G3.courseById(id), red = 0, con = 0, turned = 0, col = new THREE.Color();
+                R.buildHole(c.holes[1], c.theme, null);
+                R.state.scene.traverse(function (o) {
+                    var m = /^(?:woods-(con|bro)F?|fringe-ftree([CB]))\d$/.exec(o.name);
+                    if (!m || !o.instanceColor) return;
+                    for (var i = 0; i < o.count; i++) {
+                        o.getColorAt(i, col);
+                        if (m[1] === 'con' || m[2] === 'C') { con++; if (col.r > col.g) red++; }
+                        else if (col.r > col.g) turned++;
+                    }
+                });
+                assert(id + ': its conifers are green, and the colour is on its broadleaves (' + con + ' and ' + turned + ')',
+                    con > 20 && red === 0 && turned > 10, red + ' of ' + con + ', ' + turned);
+            });
             /* A links is open country: it had no wood at all until v1.310.0,
                when the owner asked for more trees on every map. It has a thin
                scatter of wind-bent pine on the far dunes now — and it is
