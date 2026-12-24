@@ -434,7 +434,51 @@
 
     /* ── one mesh of flat-shaded, painted triangles ─────────────────────── */
 
-    function Tris() { this.p = []; this.c = []; this.soft = []; this.round = []; }
+    function Tris() { this.p = []; this.c = []; this.soft = []; this.round = []; this.s = []; this.clad = 0; }
+    /* What a face is clad in (`clad` while it is laid, `aClad` in the mesh):
+       boards up to 1, by how plainly they show, tiles 2, sheet metal 3. Drawn
+       in the shader off the place in the world, so a wall costs no texture, no
+       draw and no triangle, and each fades out before it is finer than a pixel. */
+    function cladOf(hex, roof) {
+        var r = hex >> 16, g = hex >> 8 & 255, b = hex & 255;
+        if (roof) return r > b * 1.3 ? 2 : 3;
+        return r > g * 1.5 || r + g + b < 330 ? 1 : 0.4;    // red or dark: wood. Pale may be plaster.
+    }
+    G3.cladOf = cladOf;
+    function cladding(m) {
+        m.onBeforeCompile = function (sh) {
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nattribute float aClad;\nvarying float vClad;\nvarying vec3 vCladP;\nvarying vec3 vCladN;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvClad = aClad;\n\tvCladP = (modelMatrix * vec4(position, 1.0)).xyz;\n\tvCladN = normal;');
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', '#include <common>\nvarying float vClad;\nvarying vec3 vCladP;\nvarying vec3 vCladN;')
+                .replace('#include <color_fragment>', ['#include <color_fragment>',
+                    'vec2 cdT = normalize(vec2(vCladN.z, -vCladN.x) + 1e-5);',
+                    'float cdU = dot(vCladP.xz, cdT), cdV = vCladP.y / max(0.15, sqrt(1.0 - min(0.98, vCladN.y * vCladN.y)));',
+                    'float cdPu = fwidth(cdU), cdPv = fwidth(cdV);',                 // how much of each a pixel spans
+                    'if (vClad > 0.1) {',
+                    '  float cdK = 1.0;',
+                    '  if (vClad < 1.5) {',
+                    // Broad boards, each its own shade, with a lath and its shadow over the joint.
+                    '    float cdB = cdU / 0.062, cdF = fract(cdB);',
+                    '    float cdG = 0.24 * fract(sin(floor(cdB) * 12.99) * 437.58) - 0.06 - 0.5 * smoothstep(0.70, 0.76, cdF) * (1.0 - smoothstep(0.84, 0.90, cdF)) + 0.16 * smoothstep(0.88, 0.92, cdF);',
+                    '    cdK += cdG * vClad * (1.0 - smoothstep(0.007, 0.024, cdPu));',
+                    '  } else if (vClad < 2.5) {',
+                    // Rows of tiles, bowed across, a shadow under each row's edge.
+                    '    float cdR = cdV / 0.085, cdC = cdU / 0.06, cdS = fract(cdR);',
+                    '    float cdH = fract(sin(dot(floor(vec2(cdR, cdC)), vec2(12.99, 78.23))) * 437.58);',
+                    '    cdK += (0.26 * (cdH - 0.5) - 0.36 * (1.0 - smoothstep(0.08, 0.30, cdS)) + 0.08) * (1.0 - smoothstep(0.014, 0.045, cdPv));',
+                    '    cdK += 0.18 * cos(cdC * 6.2832) * (1.0 - smoothstep(0.012, 0.030, cdPu));',
+                    '  } else {',
+                    // Sheet metal, a standing seam to every half metre.
+                    '    float cdM = fract(cdU / 0.11);',
+                    '    cdK += (0.25 * smoothstep(0.86, 0.90, cdM) - 0.32 * smoothstep(0.70, 0.76, cdM) * (1.0 - smoothstep(0.86, 0.90, cdM))) * (1.0 - smoothstep(0.012, 0.045, cdPu));',
+                    '  }',
+                    '  diffuseColor.rgb *= cdK;',
+                    '}'].join('\n'));
+        };
+        m.customProgramCacheKey = function () { return 'clad'; };
+    }
     // Rounds one stretch of the mesh off: corners that meet share a normal and a colour.
     function soften(at, from, to) {
         var sum = {}, P = at.position, i, k;
@@ -456,6 +500,7 @@
         _c.setHex(hex).multiplyScalar(k || 1);
         this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
         for (var i = 0; i < 3; i++) this.c.push(_c.r, _c.g, _c.b);
+        this.s.push(this.clad);
     };
     Tris.prototype.quad = function (a, b, c, d, hex, k) { this.tri(a, b, c, hex, k); this.tri(a, c, d, hex, k); };
     // A box `l` along yaw, `w` across, standing on y; no underside.
@@ -490,6 +535,12 @@
         }
         g.computeBoundingSphere();
         var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: skin || null, side: both ? THREE.DoubleSide : THREE.FrontSide }));
+        if (this.s.some(function (v) { return v > 0; })) {
+            var clad = new Float32Array(this.s.length * 3);
+            for (i = 0; i < clad.length; i++) clad[i] = this.s[Math.floor(i / 3)];
+            g.setAttribute('aClad', new THREE.BufferAttribute(clad, 1));
+            cladding(m.material);
+        }
         m.name = name;
         m.castShadow = !!cast;
         m.receiveShadow = true;
@@ -773,11 +824,17 @@
         var top = (lo + hi) / 2 + Math.min(1.05, 0.34 + 0.11 * W + (home ? 0.14 : 0)), rise = Math.min(1.1, W * 0.3), o = 0.07;
         // Walls, gables, roof.
         for (i = -1; i <= 1; i += 2) {
+            t.clad = cladOf(wall);
             t.quad(at(-L / 2, i * W / 2, lo - 0.05), at(L / 2, i * W / 2, lo - 0.05), at(L / 2, i * W / 2, top), at(-L / 2, i * W / 2, top), wall);
             t.quad(at(i * L / 2, -W / 2, lo - 0.05), at(i * L / 2, W / 2, lo - 0.05), at(i * L / 2, W / 2, top), at(i * L / 2, -W / 2, top), wall);
             t.tri(at(i * L / 2, -W / 2, top), at(i * L / 2, W / 2, top), at(i * L / 2, 0, top + rise), wall);
+            t.clad = cladOf(roof, true);
             var ey = top - o * rise / (W / 2);
             t.quad(at(-L / 2 - o, i * (W / 2 + o), ey), at(L / 2 + o, i * (W / 2 + o), ey), at(L / 2 + o, 0, top + rise + 0.01), at(-L / 2 - o, 0, top + rise + 0.01), roof);
+            t.clad = 0;
+            // The stone foot it stands on, showing where the ground falls away.
+            t.quad(at(-L / 2, i * (W / 2 + 0.004), lo - 0.05), at(L / 2, i * (W / 2 + 0.004), lo - 0.05), at(L / 2, i * (W / 2 + 0.004), hi + 0.05), at(-L / 2, i * (W / 2 + 0.004), hi + 0.05), 0x77746c);
+            t.quad(at(i * (L / 2 + 0.004), -W / 2, lo - 0.05), at(i * (L / 2 + 0.004), W / 2, lo - 0.05), at(i * (L / 2 + 0.004), W / 2, hi + 0.05), at(i * (L / 2 + 0.004), -W / 2, hi + 0.05), 0x77746c);
             // Solar panels on the big barns' sunny side.
             if (tiles && L > 4 && i > 0 && pick < 0.6) {
                 var e0 = W * 0.42, e1 = W * 0.12, r0 = top + rise * (1 - e0 / (W / 2)) + 0.03, r1 = top + rise * (1 - e1 / (W / 2)) + 0.03;
@@ -791,9 +848,19 @@
             var n = Math.min(12, Math.max(2, Math.round(L / 0.75))), wy = (hi + top) / 2 - 0.1;
             for (k = 0; k < n; k++) {
                 var u = -L / 2 + L * (k + 0.5) / n;
+                // One of them is the door, on the side it faces.
+                if (i === (pick < 0.5 ? 1 : -1) && k === Math.floor(n / 2)) {
+                    t.quad(at(u - 0.115, i * (W / 2 + 0.008), hi + 0.04), at(u + 0.115, i * (W / 2 + 0.008), hi + 0.04), at(u + 0.115, i * (W / 2 + 0.008), hi + 0.45), at(u - 0.115, i * (W / 2 + 0.008), hi + 0.45), 0xbdb9ae);
+                    t.quad(at(u - 0.085, i * (W / 2 + 0.012), hi + 0.04), at(u + 0.085, i * (W / 2 + 0.012), hi + 0.04), at(u + 0.085, i * (W / 2 + 0.012), hi + 0.42), at(u - 0.085, i * (W / 2 + 0.012), hi + 0.42), pick < 0.25 ? 0x2f4a3a : 0x4a3426);
+                    continue;
+                }
                 t.quad(at(u - 0.115, i * (W / 2 + 0.008), wy - 0.02), at(u + 0.115, i * (W / 2 + 0.008), wy - 0.02), at(u + 0.115, i * (W / 2 + 0.008), wy + 0.25), at(u - 0.115, i * (W / 2 + 0.008), wy + 0.25), 0xbdb9ae);
                 t.quad(at(u - 0.09, i * (W / 2 + 0.012), wy), at(u + 0.09, i * (W / 2 + 0.012), wy), at(u + 0.09, i * (W / 2 + 0.012), wy + 0.23), at(u - 0.09, i * (W / 2 + 0.012), wy + 0.23), 0x20282d);
             }
+        }
+        if (home && L > 1) {
+            var ch = at(L * 0.18, 0, 0);
+            t.box(ch[0], top + rise - 0.12, ch[2], 0.13, 0.3, 0.13, yaw, 0x5f3427);
         }
     }
 

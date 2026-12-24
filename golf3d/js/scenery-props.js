@@ -33,11 +33,14 @@
     function hall(t, at, L, W, foot, top, rise, over, wall, roof, u0) {
         var i, o = over, u = u0 || 0, a = u - L / 2, b = u + L / 2, r = rise * M, low = top - o * r / (W / 2);
         for (i = -1; i <= 1; i += 2) {
+            t.clad = G3.cladOf(wall);
             t.quad(at(a, i * W / 2, foot), at(b, i * W / 2, foot), at(b, i * W / 2, top), at(a, i * W / 2, top), wall);
             var e = i < 0 ? a : b;
             t.quad(at(e, -W / 2, foot), at(e, W / 2, foot), at(e, W / 2, top), at(e, -W / 2, top), wall);
             t.tri(at(e, -W / 2, top), at(e, W / 2, top), at(e, 0, top + r), wall);
+            t.clad = G3.cladOf(roof, true);
             t.quad(at(a - o, i * (W / 2 + o), low), at(b + o, i * (W / 2 + o), low), at(b + o, 0, top + r + 0.012), at(a - o, 0, top + r + 0.012), roof);
+            t.clad = 0;
             // The boards along the verge, a shade under the roof.
             var v = i < 0 ? a - o : b + o;
             [-1, 1].forEach(function (k) {
@@ -621,8 +624,10 @@
         var a = u0 - over, b = u1 + over, c = w0 - over, d = w1 + over, L = b - a, W = d - c, in1 = Math.min(L, W) / 2, long = L >= W, top = eave + rise * M;
         var p = long ? at(a + in1, (c + d) / 2, top) : at((a + b) / 2, c + in1, top), r = long ? at(b - in1, (c + d) / 2, top) : at((a + b) / 2, d - in1, top);
         var A = at(a, c, eave), B = at(b, c, eave), C = at(b, d, eave), D = at(a, d, eave);
+        t.clad = G3.cladOf(hex, true);
         if (long) { t.tri(A, D, p, hex); t.tri(B, C, r, hex); t.quad(A, B, r, p, hex); t.quad(D, C, r, p, hex); }
         else { t.tri(A, B, p, hex); t.tri(D, C, r, hex); t.quad(A, D, r, p, hex); t.quad(B, C, r, p, hex); }
+        t.clad = 0;
         box(t, at, yaw, (a + b) / 2, (c + d) / 2, eave - 0.035, W, 0.2, L, WHITE);
     }
     // A white balcony rail round the outside of a floor, [u, w] by [u, w].
@@ -641,7 +646,7 @@
         var yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, 46, 18), k;
         if (!g) return;
         var WALL = 0x25231f, ROOF = 0x3b4a31, foot = g.lo - 0.1, floor = g.hi + 0.04, one = floor + 3.3 * M, two = one + 3 * M;
-        function mass(u0, u1, w0, w1, lo, hi) { box(t, at, yaw, (u0 + u1) / 2, (w0 + w1) / 2, lo, w1 - w0, (hi - lo) / M, u1 - u0, WALL); }
+        function mass(u0, u1, w0, w1, lo, hi) { t.clad = 1; box(t, at, yaw, (u0 + u1) / 2, (w0 + w1) / 2, lo, w1 - w0, (hi - lo) / M, u1 - u0, WALL); t.clad = 0; }
         function win(end, side, half, c, wide, lo) {
             pane(t, at, end, side, half, c - wide / 2 - 0.16, c + wide / 2 + 0.16, lo + 0.7 * M, lo + 2.55 * M, WHITE);
             for (var i = 0; i < 2; i++) pane(t, at, end, side, half + 0.04, c + (i - 1) * wide / 2 + 0.06, c + i * wide / 2 - 0.06, lo + 0.86 * M, lo + 2.4 * M, GLASS);
