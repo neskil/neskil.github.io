@@ -9973,7 +9973,7 @@ the four things that can move it says otherwise.
 About four fifths of a frame's JavaScript is three.js setting up one draw
 after another, so on every device the **number of draws** is what the CPU pays
 for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
-17 to 45% off the six holes it measures, with the same picture:
+17 to 45% off the six holes it measured then, with the same picture:
 
 - **A still club is one draw** (`bag.js → fuseBag`, `fuseHeld`). The shut
   bag's clubs and the club at the ball are copied into one mesh, with colour
@@ -9995,6 +9995,13 @@ for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
   material's would have multiplied them. The rough's ground is batched in
   cells of 48. Its grass stays at 32: at 48 the near blades reached further,
   a tenth more triangles on Åda and Mariestad.
+- **Turf far off is one mesh a block** (`render.js → farBlocks`,
+  `stepFarTurf`). Past the solid mat a cell draws only its top layer, so on
+  the estates those are copied into 96-unit blocks, made the first time a
+  block is far enough away, one an update. A block and its cells are never
+  both drawn: `userData.far` marks a cell its block stands in for, and
+  `updateLOD` leaves its `layers.mask` alone. The blocks belong to the lawn,
+  which outlives the hole, so they must not depend on the hole played.
 - **Phones and tablets rest at 60** (`game.js → resting`). A 90 or 120 Hz
   screen gets every frame while a finger is down, a ball moves or the camera
   flies, and 60 a second while the player stands and looks. The cap in

@@ -1,201 +1,233 @@
 {
  "android": {
   "sveg:1": {
-   "draws": 230,
+   "draws": 225,
    "shadowDraws": 39,
-   "kTris": 714,
+   "kTris": 705,
    "shadowKTris": 266,
-   "geoMB": 63.2,
+   "geoMB": 66.1,
    "mpix": 1.29
   },
   "mariestad:1": {
-   "draws": 247,
+   "draws": 245,
    "shadowDraws": 88,
-   "kTris": 938,
-   "shadowKTris": 329,
-   "geoMB": 154.7,
+   "kTris": 947,
+   "shadowKTris": 335,
+   "geoMB": 170,
    "mpix": 1.29
   },
   "landeryd:5": {
-   "draws": 258,
+   "draws": 250,
    "shadowDraws": 79,
-   "kTris": 1035,
+   "kTris": 1079,
    "shadowKTris": 263,
-   "geoMB": 217.6,
+   "geoMB": 237.2,
    "mpix": 1.29
   },
   "tyreso:2": {
-   "draws": 252,
+   "draws": 246,
    "shadowDraws": 77,
-   "kTris": 1048,
-   "shadowKTris": 486,
-   "geoMB": 98.6,
+   "kTris": 1046,
+   "shadowKTris": 491,
+   "geoMB": 105,
    "mpix": 1.29
   },
   "blossom:5": {
    "draws": 206,
-   "shadowDraws": 89,
-   "kTris": 514,
-   "shadowKTris": 355,
-   "geoMB": 25.9,
+   "shadowDraws": 86,
+   "kTris": 516,
+   "shadowKTris": 357,
+   "geoMB": 26.2,
    "mpix": 1.29
   },
   "parkland:2": {
-   "draws": 194,
+   "draws": 199,
    "shadowDraws": 60,
-   "kTris": 440,
-   "shadowKTris": 265,
-   "geoMB": 25.1,
+   "kTris": 442,
+   "shadowKTris": 266,
+   "geoMB": 25.6,
+   "mpix": 1.29
+  },
+  "ada:7": {
+   "draws": 433,
+   "shadowDraws": 87,
+   "kTris": 2162,
+   "shadowKTris": 400,
+   "geoMB": 233.1,
    "mpix": 1.29
   }
  },
  "iphone": {
   "sveg:1": {
-   "draws": 230,
+   "draws": 225,
    "shadowDraws": 39,
-   "kTris": 720,
+   "kTris": 713,
    "shadowKTris": 267,
-   "geoMB": 63.2,
+   "geoMB": 66.1,
    "mpix": 1.09
   },
   "mariestad:1": {
-   "draws": 249,
+   "draws": 246,
    "shadowDraws": 88,
-   "kTris": 941,
-   "shadowKTris": 329,
-   "geoMB": 154.7,
+   "kTris": 952,
+   "shadowKTris": 336,
+   "geoMB": 170,
    "mpix": 1.09
   },
   "landeryd:5": {
-   "draws": 265,
+   "draws": 257,
    "shadowDraws": 79,
-   "kTris": 1072,
+   "kTris": 1113,
    "shadowKTris": 265,
-   "geoMB": 217.6,
+   "geoMB": 237.2,
    "mpix": 1.09
   },
   "tyreso:2": {
-   "draws": 253,
+   "draws": 247,
    "shadowDraws": 77,
    "kTris": 1048,
-   "shadowKTris": 486,
-   "geoMB": 98.5,
+   "shadowKTris": 491,
+   "geoMB": 105,
    "mpix": 1.09
   },
   "blossom:5": {
-   "draws": 207,
-   "shadowDraws": 89,
-   "kTris": 518,
-   "shadowKTris": 355,
-   "geoMB": 25.9,
+   "draws": 208,
+   "shadowDraws": 86,
+   "kTris": 521,
+   "shadowKTris": 357,
+   "geoMB": 26.2,
    "mpix": 1.09
   },
   "parkland:2": {
-   "draws": 194,
+   "draws": 199,
    "shadowDraws": 60,
-   "kTris": 442,
-   "shadowKTris": 265,
-   "geoMB": 25,
+   "kTris": 444,
+   "shadowKTris": 266,
+   "geoMB": 25.6,
+   "mpix": 1.09
+  },
+  "ada:7": {
+   "draws": 442,
+   "shadowDraws": 87,
+   "kTris": 2198,
+   "shadowKTris": 400,
+   "geoMB": 233.1,
    "mpix": 1.09
   }
  },
  "ipad": {
   "sveg:1": {
-   "draws": 259,
+   "draws": 250,
    "shadowDraws": 39,
-   "kTris": 938,
+   "kTris": 931,
    "shadowKTris": 271,
-   "geoMB": 63.2,
+   "geoMB": 66.1,
    "mpix": 2.1
   },
   "mariestad:1": {
-   "draws": 304,
+   "draws": 297,
    "shadowDraws": 88,
-   "kTris": 1134,
-   "shadowKTris": 352,
-   "geoMB": 154.7,
+   "kTris": 1193,
+   "shadowKTris": 359,
+   "geoMB": 170,
    "mpix": 2.1
   },
   "landeryd:5": {
-   "draws": 374,
+   "draws": 340,
    "shadowDraws": 79,
-   "kTris": 1491,
-   "shadowKTris": 309,
-   "geoMB": 217.6,
+   "kTris": 1493,
+   "shadowKTris": 310,
+   "geoMB": 237.3,
    "mpix": 2.1
   },
   "tyreso:2": {
-   "draws": 282,
+   "draws": 275,
    "shadowDraws": 77,
-   "kTris": 1138,
-   "shadowKTris": 486,
-   "geoMB": 98.6,
+   "kTris": 1141,
+   "shadowKTris": 491,
+   "geoMB": 105.1,
    "mpix": 2.1
   },
   "blossom:5": {
-   "draws": 251,
-   "shadowDraws": 89,
-   "kTris": 599,
-   "shadowKTris": 355,
-   "geoMB": 25.9,
+   "draws": 252,
+   "shadowDraws": 86,
+   "kTris": 611,
+   "shadowKTris": 357,
+   "geoMB": 26.3,
    "mpix": 2.1
   },
   "parkland:2": {
-   "draws": 199,
+   "draws": 205,
    "shadowDraws": 60,
-   "kTris": 512,
-   "shadowKTris": 265,
-   "geoMB": 25.1,
+   "kTris": 519,
+   "shadowKTris": 266,
+   "geoMB": 25.6,
+   "mpix": 2.1
+  },
+  "ada:7": {
+   "draws": 516,
+   "shadowDraws": 87,
+   "kTris": 2576,
+   "shadowKTris": 448,
+   "geoMB": 233.1,
    "mpix": 2.1
   }
  },
  "pc": {
   "sveg:1": {
-   "draws": 280,
+   "draws": 271,
    "shadowDraws": 43,
-   "kTris": 1020,
+   "kTris": 1012,
    "shadowKTris": 274,
-   "geoMB": 75.7,
+   "geoMB": 78.6,
    "mpix": 0.9
   },
   "mariestad:1": {
-   "draws": 324,
-   "shadowDraws": 92,
-   "kTris": 1242,
-   "shadowKTris": 352,
-   "geoMB": 191.9,
+   "draws": 319,
+   "shadowDraws": 93,
+   "kTris": 1306,
+   "shadowKTris": 360,
+   "geoMB": 207.6,
    "mpix": 0.9
   },
   "landeryd:5": {
-   "draws": 381,
+   "draws": 348,
    "shadowDraws": 79,
-   "kTris": 1698,
-   "shadowKTris": 301,
-   "geoMB": 270.3,
+   "kTris": 1694,
+   "shadowKTris": 302,
+   "geoMB": 290.2,
    "mpix": 0.9
   },
   "tyreso:2": {
-   "draws": 305,
+   "draws": 298,
    "shadowDraws": 78,
-   "kTris": 1295,
-   "shadowKTris": 486,
-   "geoMB": 119.2,
+   "kTris": 1296,
+   "shadowKTris": 491,
+   "geoMB": 125.7,
    "mpix": 0.9
   },
   "blossom:5": {
-   "draws": 261,
-   "shadowDraws": 89,
-   "kTris": 609,
-   "shadowKTris": 355,
-   "geoMB": 30.8,
+   "draws": 262,
+   "shadowDraws": 86,
+   "kTris": 621,
+   "shadowKTris": 357,
+   "geoMB": 31.1,
    "mpix": 0.9
   },
   "parkland:2": {
-   "draws": 207,
+   "draws": 213,
    "shadowDraws": 60,
-   "kTris": 520,
-   "shadowKTris": 265,
-   "geoMB": 30,
+   "kTris": 527,
+   "shadowKTris": 266,
+   "geoMB": 30.6,
+   "mpix": 0.9
+  },
+  "ada:7": {
+   "draws": 538,
+   "shadowDraws": 89,
+   "kTris": 2988,
+   "shadowKTris": 445,
+   "geoMB": 287.5,
    "mpix": 0.9
   }
  }

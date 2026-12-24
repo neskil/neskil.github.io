@@ -26,7 +26,7 @@ const DEVICES = {
     pc: { width: 1920, height: 1080, dpr: 1, touch: false },
 };
 // Two pine courses, a parkland one, a dense one, and two made-up long holes.
-const HOLES = ['sveg:1', 'mariestad:1', 'landeryd:5', 'tyreso:2', 'blossom:5', 'parkland:2'];
+const HOLES = ['sveg:1', 'mariestad:1', 'landeryd:5', 'ada:7', 'tyreso:2', 'blossom:5', 'parkland:2'];
 const SLACK = 1.10;
 const KEYS = ['draws', 'shadowDraws', 'kTris', 'shadowKTris', 'geoMB'];
 

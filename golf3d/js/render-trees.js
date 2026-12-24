@@ -2228,6 +2228,9 @@
             }
         }
 
+        // Cells that far off go in one mesh a block (render.js, farMesh).
+        if (sh && sh.length > 24 && want > 0) DW.stepFarTurf(cx, cz, solid, want - 1);
+
         /* …and the ground under a mat that solid is not drawn at all, bar what
            grows nothing. From overhead it was also what shimmered: the grass
            stands a few thousandths of a unit over it, less than the depth
@@ -2238,7 +2241,10 @@
         var gr = R.grounds || [], back = map && solid > 0;
         for (i = 0; i < gr.length; i++) {
             var gd = gr[i], gm = gd.mesh.material;
-            gd.mesh.geometry.setDrawRange(0, Math.hypot(gd.x - cx, gd.z - cz) - gd.r > solid ? gd.bare : Infinity);
+            var covered = Math.hypot(gd.x - cx, gd.z - cz) - gd.r > solid;
+            gd.mesh.geometry.setDrawRange(0, covered ? gd.bare : Infinity);
+            // Nothing left of it is still a draw to three.js, which sets all of it up first.
+            gd.mesh.layers.mask = gd.mesh.userData.far || covered && !gd.bare ? 0 : 1;
             if (gm.polygonOffset !== back) { gm.polygonOffset = back; gm.polygonOffsetFactor = 1; gm.polygonOffsetUnits = 12; }
         }
 

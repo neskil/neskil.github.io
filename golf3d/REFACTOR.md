@@ -46,6 +46,16 @@ your task. Don’t start a second copy of the refactor.
   Auto's step and the seed, so two runs agree to 0.2%. Counts before that
   moved with how busy the machine was.
 
+- **Far turf in blocks, 2026-12-24** — All 351 real holes were counted on
+  iPad settings: 344 draws on average, 39 over 450, and most of the heavy
+  ones' draws were grass and ground cells far off. In blocks, iPad draws went
+  Åda 7 631 to 516, Vidbynäs North 2 631 to 481, Umeå 6 607 to 513,
+  Landeryd back 4 589 to 464, Halmstad 1 555 to 389. Android falls 8 to 24%
+  on the same holes. It costs 13 to 19 MB of geometry there (6 to 8%) and up
+  to 8% more triangles, because a block is culled as one. `ada:7` is now one
+  of the tool's holes. Flags on neighbouring greens (about 14 draws) could
+  still be instanced. Nothing is measured on a real device.
+
 - **Pond motion, 2026-12-23** — `render.js` sets the prevailing wind on
   every hole build, including retained water. Keep the bearing fixed during
   gusts (see [water pace](README.md#the-water)). The capture schedule, target
@@ -251,7 +261,7 @@ current architecture.
   Ashdown 2, Blossom 5, a shared estate and a live world. Record device,
   quality, viewport and whether rendering uses a hardware GPU. Track memory
   across repeated hole changes.
-- [x] Counts per device on six holes: `node golf3d/tools/perf-budget.mjs`.
+- [x] Counts per device on seven holes: `node golf3d/tools/perf-budget.mjs`.
   Timings on real hardware are still missing.
 - [ ] Use those measurements to choose the next renderer improvement. For
   trees see [the existing detail proposal](PLAN.md#4-smaller-things-and-loose-ends).
