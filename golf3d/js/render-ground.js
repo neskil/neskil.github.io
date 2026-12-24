@@ -223,6 +223,11 @@
     /* The wall of earth under a piece of terrain: one quad per outline segment,
        from the ground down to `base`. A box would not do — the top of a box is
        flat and the whole point of this pad is that its top is not. */
+    // The seam of two strips can run on under a bunker, whose dish is finer
+    // than the wall's steps: there it stood up through the sand as a dark slit.
+    function sunk(pad, q) {
+        return !pad.inlay && R.sandIn && R.sandIn.some(function (h) { return P.padContains(h.pad, q[0], q[1]); }) ? 0.15 : 0;
+    }
     function skirtGeometry(pad, base, cx, cy, cz) {
         if (pad.weathered && pad.r && !pad.facets) return weatheredSkirt(pad, base, cx, cy, cz);
         /* On ground with humps the rim is walked at the terrain's own step:
@@ -235,8 +240,8 @@
         var i, j = 0, a, b, ay, by;
         for (i = 0; i < n; i++) {
             a = pts[i]; b = pts[(i + 1) % n];
-            ay = P.padHeight(pad, a[0], a[1]) - cy;
-            by = P.padHeight(pad, b[0], b[1]) - cy;
+            ay = P.padHeight(pad, a[0], a[1]) - cy - sunk(pad, a);
+            by = P.padHeight(pad, b[0], b[1]) - cy - sunk(pad, b);
             var ax = a[0] - cx, az = a[1] - cz, bx = b[0] - cx, bz = b[1] - cz;
             // Never above the rim: where a shaped green dips under `base` the
             // wall stood up out of it as a dark lip.
@@ -339,7 +344,7 @@
        triangle that shares it and the mat cannot tear. What comes out is grass
        that stops exactly where the green starts, on the same curve the disc is
        drawn from and with no ground showing between the two. */
-    var COVER_STEPS = 8, COVER_INSET = 0.04, SAND_CLEAR = 0.15;
+    var COVER_STEPS = 8, COVER_INSET = 0.04;
     function cutUnder(geo, cover, cx, cz, any, pad, cy) {
         var pos = geo.attributes.position, idx = geo.index;
         if (!idx || !cover.length) return geo;
@@ -431,25 +436,92 @@
            in a second pass, so that a vertex is moved once whichever of its
            triangles is walked first, and so that the walk above sees every
            triangle in the shape it was built with. */
+        // A surveyed estate cuts its bunkers in the shader.
+        var discs = R.estateEdges ? [] : cover.filter(function (d) { return d.r && (any || d.kind === 'sand'); });
         if (any) {
             for (i = 0; i < vCount; i++) {
-                if (inside[i] && stays[i]) {
+                if (inside[i] && stays[i] && !(!R.estateEdges && cover[inside[i] - 1].r)) {
                     conform(pos, i, cover[inside[i] - 1], cx, cz, pad, cy);
                 }
             }
             pos.needsUpdate = true;
-        } else if (!R.estateEdges) {
-            /* The ground under a bunker's rim is lowered instead. The sand is
-               dished and the grid is coarse, so a corner left at its own
-               height spanned the dish with a flat triangle, and it stood up
-               through the sand as a chip of grass. (A surveyed estate cuts
-               its bunkers in the shader.) */
-            for (i = 0; i < vCount; i++) {
-                if (inside[i] && stays[i] && cover[inside[i] - 1].kind === 'sand') pa[i * 3 + 1] -= SAND_CLEAR;
-            }
-            pos.needsUpdate = true;
         }
+        if (discs.length) cutRound(geo, discs, cx, cz, cy, any ? pad : null);
         return geo;
+    }
+
+    /* The ground stops at a bunker's rim. The sand is dished and the grid is
+       coarse, so a triangle across the rim spanned the dish and stood up out
+       of the sand as a wedge of grass. Lowering its inner corner (v1.519.0)
+       only made the wedge thinner. It is cut along the rim instead, a hair
+       inside it, and the cut edge lies just under the sand, so there is
+       neither a chip nor a gap. The turf (`turf`, its pad) is cut on the rim
+       itself, and round greens and fairways the same way: pulling its corners
+       out to the rim (`conform`) left triangles lying right across a bunker
+       smaller than two cells (one of Lyngvik's was all but buried), and
+       folded cells over each other beside a green, in bright square chips. */
+    var SAND_TUCK = 0.03;
+    function cutRound(geo, discs, cx, cz, cy, turf) {
+        var tuck = turf ? 0 : SAND_TUCK;
+        var idx = geo.index.array, pos = geo.attributes.position, n0 = pos.count, keep = [], made = {}, count = n0;
+        // How far outside the nearest rim a point is; under it is < 0.
+        function off(x, z, who) {
+            var least = Infinity, k, d, dx, dz, o;
+            for (k = 0; k < discs.length; k++) {
+                d = discs[k];
+                dx = x - d.x - d.w / 2; dz = z - d.z - d.d / 2;
+                o = Math.sqrt(dx * dx + dz * dz);
+                if (o > d.r + 6) continue;
+                o -= P.padRadius(d, Math.atan2(dz, dx)) - tuck;
+                if (o < least) { least = o; if (who) who.at = d; }
+            }
+            return least;
+        }
+        var s = new Float32Array(n0), any = false, v, t;
+        for (v = 0; v < n0; v++) {
+            s[v] = off(cx + pos.getX(v), cz + pos.getZ(v));
+            if (s[v] < 0) any = true;
+        }
+        if (!any) return;
+        var names = Object.keys(geo.attributes), attrs = names.map(function (k) {
+            var a = geo.attributes[k];
+            return { name: k, size: a.itemSize, src: a, data: Array.prototype.slice.call(a.array, 0, a.count * a.itemSize), norm: a.normalized };
+        });
+        function cut(a, b) {
+            var t2;
+            if (a > b) { t2 = a; a = b; b = t2; }
+            var key = a + '_' + b, lo = 0, hi = 1, m, n, i, k, A, f, who = {};
+            if (made[key] !== undefined) return made[key];
+            var ax = cx + pos.getX(a), az = cz + pos.getZ(a), bx = cx + pos.getX(b), bz = cz + pos.getZ(b), under = s[a] < 0;
+            // The rim is a curve, so it is searched for rather than read off.
+            for (n = 0; n < 12; n++) {
+                m = (lo + hi) / 2;
+                if ((off(ax + (bx - ax) * m, az + (bz - az) * m) < 0) === under) lo = m; else hi = m;
+            }
+            f = (lo + hi) / 2;
+            for (k = 0; k < attrs.length; k++) {
+                A = attrs[k];
+                for (i = 0; i < A.size; i++) A.data.push(A.data[a * A.size + i] + (A.data[b * A.size + i] - A.data[a * A.size + i]) * f);
+            }
+            off(ax + (bx - ax) * f, az + (bz - az) * f, who);
+            A = attrs[names.indexOf('position')].data;
+            A[count * 3 + 1] = P.padHeight(turf || who.at, ax + (bx - ax) * f, az + (bz - az) * f) - cy - (turf ? 0 : 0.004);
+            made[key] = count;
+            return count++;
+        }
+        for (t = 0; t < idx.length; t += 3) {
+            var poly = [], i, a, b;
+            for (i = 0; i < 3; i++) {
+                a = idx[t + i]; b = idx[t + (i + 1) % 3];
+                if (s[a] >= 0) poly.push(a);
+                if ((s[a] >= 0) !== (s[b] >= 0)) poly.push(cut(a, b));
+            }
+            for (i = 1; i + 1 < poly.length; i++) keep.push(poly[0], poly[i], poly[i + 1]);
+        }
+        if (count > n0) attrs.forEach(function (A) {
+            geo.setAttribute(A.name, new THREE.BufferAttribute(new A.src.array.constructor(A.data), A.size, A.norm));
+        });
+        geo.setIndex(keep);
     }
 
     /* One vertex of the grass mat, pushed out of an inlay and onto its edge.
@@ -1261,7 +1333,7 @@
     function sizeOf(h) { return h.size || h.r; }
     function sandIn(pads) {
         return pads.filter(function (p) { return p.kind === 'sand' && p.r && p.inlay; }).map(function (p) {
-            return { cx: p.x + p.w / 2, cz: p.z + p.d / 2, r: p.r + 0.3, size: SAND_SIZE };
+            return { cx: p.x + p.w / 2, cz: p.z + p.d / 2, r: p.r + 0.3, size: SAND_SIZE, pad: p };
         });
     }
     function humpsOn(pad) {
@@ -1765,12 +1837,19 @@
            fades flush into the surround need no invisible underground skirts
            around every interior seam. */
         if (skirtGeo) {
+            /* An inlay's wall is only the hair it is lifted by. In the colour
+               of earth that was a pale line drawn round every green and
+               fairway, so on mown ground it is mown too (as the flat inlays
+               are: render-grass.js, `inlay`), and so is the seam along a
+               mown line. */
+            var mown = pad.inlay ? pad.kind !== 'sand' : (pad.west || pad.east) && !pad.rock && !pad.oob;
+            var wallMat = mown && !pad.stands && !pad.hover ? mat : R.surf.side;
             if (R.padBatch && !pad.hover && !pad.ghost && skirtGeo.attributes.position && skirtGeo.attributes.normal) {
-                var skKey = R.surf.side.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
-                var skLot = R.padBatch[skKey] || (R.padBatch[skKey] = { mat: R.surf.side, castShadow: false, parts: [] });
+                var skKey = 'wall|' + wallMat.uuid + '|0|' + Math.floor(cx / 32) + ',' + Math.floor(cz / 32);
+                var skLot = R.padBatch[skKey] || (R.padBatch[skKey] = { mat: wallMat, castShadow: false, parts: [] });
                 skLot.parts.push({ geo: skirtGeo, x: cx, y: cy + lift, z: cz, keep: canCache });
             } else {
-                var skirt = new THREE.Mesh(skirtGeo, R.surf.side);
+                var skirt = new THREE.Mesh(skirtGeo, wallMat);
                 skirt.position.set(cx, cy + lift, cz);
                 skirt.receiveShadow = true;
                 group.add(skirt);

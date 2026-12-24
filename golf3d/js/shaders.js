@@ -1448,6 +1448,56 @@
        Spliced at `<map_fragment>`, the first moment the texture has been read
        and the last before the light gets hold of the result. */
 
+    /* The mountains behind a drawn long course (render-land.js → addRange):
+       what lies where, by height, by how steep the ground is, and by noise. */
+    var RANGE_VS_HEAD = 'attribute float steep;\nvarying vec4 vRange;\n';
+    var RANGE_VS_BODY = [
+        '#include <begin_vertex>',
+        '\tvRange = vec4( ( modelMatrix * vec4( transformed, 1.0 ) ).xyz, steep );'
+    ].join('\n');
+    var RANGE_FS_HEAD = [
+        'varying vec4 vRange;',
+        'uniform vec3 rgRock, rgSnow, rgWood, rgSand;',
+        'uniform vec4 rgBands[6];',
+        'uniform vec4 rgLine;',
+        LATTICE,
+        ''
+    ].join('\n');
+    var RANGE_FS_BODY = [
+        '{',
+        '  vec2 rp = vRange.xz + vRange.y * vec2(0.7, -0.4);',
+        '  float broad = latticeNoise(rp * 0.07) - 0.5;',
+        '  float mid = latticeNoise(rp * 0.31 + 9.1) - 0.5;',
+        '  float fine = latticeNoise(rp * 1.3 - 4.7) - 0.5;',
+        '  float peak = abs(rgLine.w), y = vRange.y;',
+        '  float wob = broad * 0.16 + mid * 0.09 + fine * 0.03;',
+        '  vec3 hill;',
+        '  if (rgLine.w < 0.0) {',
+        // Bedded rock: level, a little warped, and a shade darker on the risers.
+        '    float at = y + peak * wob * 0.22;',
+        '    hill = rgBands[0].rgb;',
+        '    for (int i = 1; i < 6; i++) hill = mix(hill, rgBands[i].rgb, smoothstep(-0.12, 0.12, at - rgBands[i].w));',
+        '    hill *= mix(0.88, 1.05, smoothstep(0.6, 0.9, vRange.w)) * (1.0 + mid * 0.16 + fine * 0.12);',
+        '  } else {',
+        '    float flat_ = vRange.w + mid * 0.14 + fine * 0.1;',
+        '    hill = rgRock * (0.98 + broad * 0.3 + mid * 0.22 + fine * 0.14);',
+        // Steep rock is cracked down the fall of it, in light and dark ribs.
+        '    float along = vRange.x * 0.8 + vRange.z * 0.6, across = vRange.z * 0.8 - vRange.x * 0.6;',
+        '    float ribs = latticeNoise(vec2(along * 0.55 + mid, y * 0.09)) + latticeNoise(vec2(across * 0.55 - mid, y * 0.09 + 5.0));',
+        '    ribs += 0.5 * (latticeNoise(vec2(along * 1.7, y * 0.22 + 3.0)) + latticeNoise(vec2(across * 1.7, y * 0.22)));',
+        '    float crag = 1.0 - smoothstep(0.35, 0.62, vRange.w);',
+        '    hill *= mix(1.0, 0.55 + 0.3 * ribs, crag);',
+        // The woods thin out towards their top instead of stopping.
+        '    float wood = (1.0 - smoothstep(-0.05, 0.05, (y - rgLine.y) / peak + wob)) * smoothstep(0.5, 0.64, flat_);',
+        '    hill = mix(hill, rgWood * (1.0 + mid * 0.34 + fine * 0.3), wood);',
+        '    float snow = smoothstep(-0.012, 0.03, (y - rgLine.x) / peak + wob) * smoothstep(0.4, 0.5, flat_ + 0.3 * (y - rgLine.x) / peak);',
+        '    hill = mix(hill, rgSnow * (0.98 + fine * 0.05), snow);',
+        '    hill = mix(hill, rgSand * (1.0 + fine * 0.08), 1.0 - smoothstep(-0.15, 0.15, y - rgLine.z - broad * 1.2 - mid * 0.6));',
+        '  }',
+        '  diffuseColor.rgb *= hill;',
+        '}'
+    ].join('\n');
+
     var SUR_VS_HEAD = 'varying vec3 vSur;\n';
     var SUR_VS_BODY = [
         '#include <begin_vertex>',
@@ -3047,6 +3097,10 @@
         RIM_TINT: RIM_TINT,
         PATH_GROUND: PATH_GROUND, CUP_FS_BODY: CUP_FS_BODY,
         cupTest: CUP_TEST,
+        RANGE_VS_HEAD: RANGE_VS_HEAD,
+        RANGE_VS_BODY: RANGE_VS_BODY,
+        RANGE_FS_HEAD: RANGE_FS_HEAD,
+        RANGE_FS_BODY: RANGE_FS_BODY,
         SUR_VS_HEAD: SUR_VS_HEAD,
         SUR_VS_BODY: SUR_VS_BODY,
         SUR_FS_HEAD: SUR_FS_HEAD,

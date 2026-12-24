@@ -2871,6 +2871,33 @@
             assert('a tee box a few centimetres proud of the fairway grows none (' + F.parkland + ' within 8 of the tee)',
                 finRan.ok && F.parkland === 0);
             assert('nor does the property line out in the woods (' + F.woods + ')', finRan.ok && F.woods < 200);
+
+            /* No turf lies over a bunker. One of Lyngvik's was all but buried
+               until v1.525.0 (render-ground.js, cutRound). */
+            var buried = [], sandSeen = 0;
+            var sandRan = attempt('bunkers build', function () {
+                var c = G3.courseById('lyngvik'), h = c.holes[0], T = window.THREE, turf = [];
+                R.buildHole(h, c.theme, null);
+                R.state.scene.updateMatrixWorld(true);
+                R.state.scene.traverse(function (o) {
+                    if (o.isMesh && !o.isInstancedMesh && o.renderOrder >= 0.95 && o.renderOrder <= 1 && o.material.isMeshLambertMaterial) turf.push(o);
+                });
+                h.pads.forEach(function (p) {
+                    if (p.kind !== 'sand' || !p.r || !p.inlay) return;
+                    sandSeen++;
+                    for (var k = 0; k < 9; k++) {
+                        var a = k * Math.PI / 4, f = k === 8 ? 0 : 0.35;
+                        var ray = new T.Raycaster(new T.Vector3(p.x + p.w / 2 + Math.cos(a) * p.w * f, 20, p.z + p.d / 2 + Math.sin(a) * p.d * f),
+                            new T.Vector3(0, -1, 0), 0, 30);
+                        if (turf.some(function (o) { return ray.intersectObject(o, false).length; })) {
+                            buried.push((p.x + p.w / 2).toFixed(1) + ',' + (p.z + p.d / 2).toFixed(1));
+                            break;
+                        }
+                    }
+                });
+            });
+            assert('no grass lies over any of Lyngvik\'s ' + sandSeen + ' bunkers', sandRan.ok && sandSeen > 10 && !buried.length,
+                (sandRan.err ? sandRan.err.message + ' ' : '') + buried.join(' '));
         }
 
         if (glOK && G3.BALLS && section('GOLF BALL COSMETICS & SHADERS', 5)) {

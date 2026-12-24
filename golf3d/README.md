@@ -8474,9 +8474,13 @@ Three things decide how a drawn long course's ground meets what is laid in it
   Now only the bands with small humps or bunkers in them are fine, and pads
   joined by a mown line share their steps, or slits open along the curve. On
   an iPhone's screen Lyngvik draws 16 to 19% fewer triangles, The Sandhill 19%.
-- **The ground dips under a bunker's rim** (`cutUnder`, `SAND_CLEAR`), or its
-  flat triangles stand up through the dished sand as chips of grass. A mesa is
-  not lifted like an inlay (`discLift`): it lay level with its own bunkers.
+- **Ground and turf are cut along the rim of what is laid in them**
+  (`cutUnder` → `cutRound`, v1.525.0). A triangle across a bunker's rim spans
+  its dish and stands up out of the sand. Lowering or pulling its corners only
+  moved the fault: one of Lyngvik's bunkers was all but buried in grass. The
+  hair of wall under a green is drawn as turf, or it is a pale line round it.
+  A mesa is not lifted like an inlay (`discLift`): it lay level with its own
+  bunkers.
 
 Mist on a long hole is fog alone: the drifting banks are flat sheets, and
 rolling ground cut them off in hard-edged ovals.
@@ -8495,6 +8499,9 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   `terrace` benches for Redstone's mesas (coloured by `bands`, the canyon's
   beds), and `patchy` islands for Coral Keys (`beach` puts sand at the
   waterline). Only an open hole draws one, so the mini lagoon has none.
+  What lies where on them is chosen a pixel at a time (`rangeShader`,
+  v1.525.0), by height, steepness and noise. A colour a triangle drew every
+  snow line and beach as a row of spikes.
 - **More trees.** Denser `woods` and fringe trees on the park, the heath and
   the pass, and the woods reach far enough out to climb the new hills
   (`rangeAt`). Whinstone has a thin scatter of wind-bent pine now —

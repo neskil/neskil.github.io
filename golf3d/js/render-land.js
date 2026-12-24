@@ -790,6 +790,39 @@
         return out;
     }
 
+    /* What grows or lies where on the mountains, a pixel at a time (v1.525.0).
+       It was a colour a triangle, chosen by the height of its middle, so a
+       snow line, a beach or the top of the woods ran along the triangles'
+       edges as a row of spikes: white ones on Coral Keys, green on Dunmore.
+       Now each line is a height with some noise in it, and the faces only
+       shape the light. */
+    var RANGE_BANDS = 6;
+    function rangeUniforms(R, base) {
+        function col(c) { c = new THREE.Color(c); return new THREE.Vector3(c.r, c.g, c.b); }
+        var bands = [], i, b;
+        for (i = 0; i < RANGE_BANDS; i++) {
+            b = R.bands && R.bands[Math.min(i, R.bands.length - 1)];
+            var v = b ? col(b[1]) : new THREE.Vector3();
+            bands.push(new THREE.Vector4(v.x, v.y, v.z, b && i < R.bands.length ? base + R.peak * b[0] : 1e6));
+        }
+        return {
+            rgRock: { value: col(R.rock || '#6f737a') }, rgSnow: { value: col(R.snow || '#f2f6fa') },
+            rgWood: { value: col(R.forest || '#2e4a34') }, rgSand: { value: col(R.sand || '#e3d3a0') },
+            rgBands: { value: bands },
+            // The heights: snow, trees, beach; and the peak, or 0 without beds.
+            rgLine: { value: new THREE.Vector4(base + R.peak * (R.snowline || 0.5), base + R.peak * (R.treeline || 0.2),
+                R.beach ? base + 1.5 + R.beach : -1e6, R.peak * (R.bands ? -1 : 1)) }
+        };
+    }
+    function rangeShader(shader) {
+        var u = this.userData.range, k;
+        for (k in u) shader.uniforms[k] = u[k];
+        shader.vertexShader = SH.RANGE_VS_HEAD +
+            shader.vertexShader.replace('#include <begin_vertex>', SH.RANGE_VS_BODY);
+        shader.fragmentShader = SH.RANGE_FS_HEAD +
+            shader.fragmentShader.replace('#include <color_fragment>', SH.RANGE_FS_BODY);
+    }
+
     function addRange(group, hole, theme, plan) {
         var R = theme.range;
         G3.render.state.rangeAt = null;
@@ -847,42 +880,52 @@
             }
             rings.push(ring);
         }
-        var pos = [], col = [], c = new THREE.Color();
-        var rock = new THREE.Color(R.rock || '#6f737a'), snow = new THREE.Color(R.snow || '#f2f6fa');
-        var wood = new THREE.Color(R.forest || '#2e4a34'), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-        var snowline = base + R.peak * (R.snowline || 0.5), treeline = base + R.peak * (R.treeline || 0.2);
-        function tri(p, q, w) {
+        var e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+        /* How steep the hill is at each corner of the grid, off its
+           neighbours: the ground is coloured by it (rangeShader), and rolling
+           hills are lit by it, where a crag keeps most of its facets. */
+        var lit = rings.map(function (ring, k) {
+            return ring.map(function (v, j) {
+                var u = rings[Math.max(0, k - 1)][j], d = rings[Math.min(K, k + 1)][j];
+                var l = ring[(j + N - 1) % N], r = ring[(j + 1) % N];
+                e1.set(r[0] - l[0], r[1] - l[1], r[2] - l[2]);
+                e2.set(d[0] - u[0], d[1] - u[1], d[2] - u[2]);
+                e1.cross(e2).normalize();
+                return [e1.x, e1.y, e1.z];
+            });
+        });
+        var pos = [], nor = [], steep = [], round1 = R.soft ? 1 : R.bands ? 0 : 0.3;
+        function tri() {
+            var p = arguments[0][0], q = arguments[1][0], w = arguments[2][0], i, v, m;
             e1.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
             e2.set(w[0] - p[0], w[1] - p[1], w[2] - p[2]);
             e1.cross(e2).normalize();
-            var ny = Math.abs(e1.y), hm = (p[1] + q[1] + w[1]) / 3;
-            var jit = (surNoise(p[0] * 0.13, p[2] * 0.13) - 0.5) * R.peak * 0.18;
-            if (R.beach && hm < base + 1.5 + R.beach) c.set(R.sand || '#e3d3a0');
-            else if (R.bands) {
-                // Bedded rock, the canyon's: the band is the height's.
-                var fr2 = (hm - base) / R.peak + jit / R.peak * 0.3, bi = 0;
-                while (bi + 1 < R.bands.length && fr2 > R.bands[bi + 1][0]) bi++;
-                c.set(R.bands[bi][1]).multiplyScalar(ny > 0.8 ? 1.06 : 0.9);
+            for (i = 0; i < 3; i++) {
+                v = arguments[i][0]; m = arguments[i][1];
+                e2.set(m[0], m[1], m[2]).multiplyScalar(round1).addScaledVector(e1, 1 - round1).normalize();
+                pos.push(v[0] - cx, v[1], v[2] - cz);
+                nor.push(e2.x, e2.y, e2.z);
+                steep.push(m[1]);
             }
-            else if (hm > snowline + jit && ny > 0.56) c.copy(snow);
-            else if (hm < treeline + jit * 0.5 && ny > 0.62) c.copy(wood).multiplyScalar(0.85 + 0.3 * surNoise(p[0] * 0.3, p[2] * 0.3));
-            else c.copy(rock).multiplyScalar(0.78 + 0.4 * surNoise(p[0] * 0.21 + 5, p[2] * 0.21));
-            [p, q, w].forEach(function (v) { pos.push(v[0] - cx, v[1], v[2] - cz); col.push(c.r, c.g, c.b); });
         }
         for (k = 0; k < K; k++) {
             for (j = 0; j < N; j++) {
-                var A = rings[k][j], B = rings[k][(j + 1) % N], C2 = rings[k + 1][j], D = rings[k + 1][(j + 1) % N];
+                var j1 = (j + 1) % N, A = rings[k][j], B = rings[k][j1], C2 = rings[k + 1][j], D = rings[k + 1][j1];
                 if (lake && Math.max(A[1], B[1], C2[1], D[1]) < lake.y - 1) continue;
+                var a1 = [A, lit[k][j]], b1 = [B, lit[k][j1]], c1 = [C2, lit[k + 1][j]], d1 = [D, lit[k + 1][j1]];
                 // Wound so the face looks up (outward and round is down).
-                tri(A, B, C2);
-                tri(B, D, C2);
+                tri(a1, b1, c1);
+                tri(b1, d1, c1);
             }
         }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        geo.computeVertexNormals();
-        var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        geo.setAttribute('steep', new THREE.Float32BufferAttribute(steep, 1));
+        var mat = new THREE.MeshLambertMaterial();
+        mat.userData.range = rangeUniforms(R, base);
+        mat.onBeforeCompile = rangeShader;
+        var mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(cx, 0, cz);
         group.add(mesh);
     }

@@ -55,6 +55,10 @@ burn". The work, in this order:
 5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of
    something looks off and add that to the todo"). Write each one here the
    moment a before/after or turntable shot shows it:
+   - **Lyngvik 2's green**: from (41, 1.9, 75.5) toward (42, 0.4, 77) the
+     turntable draws three or four grid cells of fairway by the rim with
+     bright, stretched blades. Not seen from a ball on that green, not
+     explained. It is not `conform`: they stayed when that went (v1.525.0).
    - (Not a fault: a dry-stone wall that "sinks" behind a new bank or
      plateau is hidden by it, not buried — `life.wall` seats every stone on
      the ground. Check from behind before chasing it.)
