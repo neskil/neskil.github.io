@@ -20,7 +20,7 @@
    "draws": 250,
    "shadowDraws": 79,
    "kTris": 1079,
-   "shadowKTris": 263,
+   "shadowKTris": 291,
    "geoMB": 237.2,
    "mpix": 1.29
   },
@@ -78,7 +78,7 @@
    "draws": 257,
    "shadowDraws": 79,
    "kTris": 1113,
-   "shadowKTris": 265,
+   "shadowKTris": 293,
    "geoMB": 237.2,
    "mpix": 1.09
   },

@@ -466,6 +466,14 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   picks by colour); `hall`, `hip` and `house` set it, so a new clubhouse made of
   those has it for free. Boards are 34 cm, wider than life: at true width they
   are under a pixel from where one stands.
+- **Glass is a face too** (`t.pane` in `scenery.js`, clad kind 4 with white bars,
+  5 plain): sky over a dark treeline, worked out in the shader from the way it
+  faces, so a window is still two triangles. Lay new windows with `t.pane`, not
+  `t.quad`. Cars (`car()` in `scenery-props.js`) use it for their windows and
+  come in four shapes at about 200 triangles; car parks hold dozens, so keep it
+  there. The golf cart (`cartGeo` in `life.js`) is built once per colour and is
+  the closest of the lot to a player; it counts in the shadow pass as well, and
+  Landeryd 5 on Android is at its limit there (`perf-budget.mjs`).
 - **The rest is one merged mesh per kind** (`js/scenery.js`), and nothing low
   casts a shadow. Bushes grow only at tree trunks within 17 units of the hole
   being played. On three holes it came to 6 to 9 draw calls and 1 to 3% more

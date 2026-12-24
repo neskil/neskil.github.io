@@ -161,6 +161,7 @@ window.G3 = window.G3 || {};
             box: new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
             post: new THREE.CylinderGeometry(1, 1, 1, 6).toNonIndexed(),
             stem: new THREE.CylinderGeometry(1, 1, 1, 3, 1, true).toNonIndexed(),
+            pole: new THREE.CylinderGeometry(1, 1, 1, 5, 1, true).toNonIndexed(),
             head: new THREE.OctahedronGeometry(1, 0),
             wheel: new THREE.CylinderGeometry(1, 1, 1, 10).toNonIndexed()
         };
@@ -546,36 +547,91 @@ window.G3 = window.G3 || {};
         b.add(T.post, DARK, it.x, g.y + 0.62, it.z, 0.21, 0.05, 0.21);
     }
 
+    /* The golf cart by the tee, the thing a player stands closest to: worked out
+       once a colour, in metres, its nose along +z, and laid in the hole's own
+       batch like the rest. A moulded body with arches cut in it, two seats, a
+       roof on four poles, and two bags of clubs strapped on behind. */
+    var _carts = {};
+    function cartGeo(variant) {
+        if (_carts[variant]) return _carts[variant];
+        var b = new Batch(), body = variant ? 0x2e6b46 : 0xe4e2da, roof = variant ? 0xe4e2da : 0x2e6b46, SEAT = 0x4a4138, TRIM = 0x26282a, STEEL = 0xaab0b4, i, k;
+        // A side view [z, y] drawn out across the cart, its edges rounded off.
+        function slab(draw, wide, round, hex, x) {
+            var s = new THREE.Shape();
+            draw(s);
+            var g = new THREE.ExtrudeGeometry(s, { depth: wide - round * 2, bevelEnabled: true, bevelSize: round, bevelThickness: round, bevelSegments: 1, curveSegments: 5 });
+            g.translate(0, 0, -(wide / 2 - round));
+            g.rotateY(-Math.PI / 2);
+            b.add(g.index ? g.toNonIndexed() : g, hex, x || 0, 0, 0, 1, 1, 1);
+        }
+        function rod(p, q, r, hex) {
+            var d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), L = d.length(), g = (r < 0.01 ? T.stem : r < 0.05 ? T.pole : T.post).clone();
+            g.scale(r, L, r);
+            g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())));
+            b.add(g, hex, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2, 1, 1, 1);
+        }
+        slab(function (s) {                             // the nose, over the front wheels
+            s.moveTo(0.42, 0.27); s.lineTo(0.5, 0.27); s.absarc(0.74, 0.24, 0.25, Math.PI, 0, true); s.lineTo(1.1, 0.27);
+            s.quadraticCurveTo(1.2, 0.5, 1.04, 0.66); s.quadraticCurveTo(0.86, 0.84, 0.6, 0.94); s.lineTo(0.5, 0.94); s.lineTo(0.42, 0.4);
+        }, 1.16, 0.045, body);
+        slab(function (s) {                             // the tail, under the seats and the bags
+            s.moveTo(-1.1, 0.3); s.lineTo(-0.98, 0.27); s.absarc(-0.72, 0.24, 0.25, Math.PI, 0, true); s.lineTo(-0.16, 0.27);
+            s.lineTo(-0.12, 0.62); s.lineTo(-0.74, 0.66); s.lineTo(-1.08, 0.6); s.quadraticCurveTo(-1.18, 0.45, -1.1, 0.3);
+        }, 1.16, 0.045, body);
+        b.add(T.box, TRIM, 0, 0.27, 0.14, 1.1, 0.07, 0.72);                     // the floor
+        b.add(T.box, TRIM, 0, 0.36, 1.19, 0.96, 0.11, 0.07);                      // bumpers
+        b.add(T.box, TRIM, 0, 0.38, -1.17, 0.9, 0.1, 0.07);
+        for (i = -1; i <= 1; i += 2) {
+            slab(function (s) { s.moveTo(-0.6, 0.67); s.lineTo(-0.12, 0.68); s.lineTo(-0.1, 0.78); s.lineTo(-0.6, 0.76); }, 0.5, 0.03, SEAT, i * 0.27);
+            slab(function (s) { s.moveTo(-0.62, 0.82); s.lineTo(-0.54, 0.82); s.lineTo(-0.64, 1.2); s.lineTo(-0.71, 1.2); }, 0.5, 0.03, SEAT, i * 0.27);
+            rod([i * 0.52, 0.92, 0.6], [i * 0.5, 1.76, 0.36], 0.018, STEEL);
+            rod([i * 0.52, 0.6, -0.78], [i * 0.5, 1.76, -0.72], 0.018, STEEL);
+            rod([i * 0.5, 0.74, -0.14], [i * 0.5, 0.92, -0.2], 0.014, STEEL);
+            rod([i * 0.5, 0.92, -0.2], [i * 0.5, 0.92, -0.6], 0.016, TRIM);
+            b.add(T.ball, 0xf2f1e6, i * 0.4, 0.62, 1.12, 0.095, 0.06, 0.05);   // lamps
+            b.add(T.box, 0x9c1c16, i * 0.44, 0.53, -1.175, 0.12, 0.05, 0.03);
+            for (k = -1; k <= 1; k += 2) {
+                var z = k > 0 ? 0.74 : -0.72;
+                b.add(T.wheel, 0x1b1c1e, i * 0.5, 0.21, z, 0.21, 0.17, 0.21, 0, 0, Math.PI / 2);
+                b.add(T.wheel, 0xc6c8c6, i * 0.51, 0.21, z, 0.115, 0.17, 0.115, 0, 0, Math.PI / 2);
+                b.add(T.post, 0x55585a, i * 0.515, 0.21, z, 0.04, 0.17, 0.04, 0, 0, Math.PI / 2);
+            }
+            // A bag, leaning back in the well, and the clubs that stand in it.
+            var x = i * 0.27, hex = i < 0 ? 0x24324a : 0x7b2e2e;
+            rod([x, 0.58, -0.88], [x, 1.26, -1.04], 0.13, hex);
+            rod([x, 1.22, -1.03], [x, 1.32, -1.055], 0.145, 0x1c1d1f);
+            rod([x, 0.72, -1.03], [x, 0.98, -1.09], 0.075, hex);
+            [[-0.06, 0.02, 1], [0.05, 0.05, 1], [0.02, -0.06, 0], [-0.04, -0.05, 0], [0.07, -0.03, 0]].forEach(function (c, n) {
+                var top = 1.62 - n * 0.045, hx = x + c[0] * 1.5, hz = -1.12 + c[1] * 1.4;
+                rod([x + c[0], 1.3, -1.05 + c[1]], [hx, top, hz], 0.007, STEEL);
+                if (c[2]) b.add(T.blob, 0x1d1f22, hx, top + 0.02, hz + 0.02, 0.05, 0.038, 0.06);
+                else b.add(T.box, 0xb4b9bd, hx, top + 0.01, hz + 0.02, 0.018, 0.055, 0.06);
+            });
+        }
+        rod([-0.5, 1.02, -0.99], [0.5, 1.02, -0.99], 0.014, STEEL);
+        // The roof, its corners rounded, on a gutter in the trim's colour.
+        [[1.2, 1.5, 0.05, roof, 1.775], [1.14, 1.44, 0.03, TRIM, 1.755]].forEach(function (r) {
+            var s = new THREE.Shape(), w = r[0] / 2 - 0.03, l = r[1] / 2 - 0.03, q = 0.13;
+            s.moveTo(-w + q, -l); s.lineTo(w - q, -l); s.quadraticCurveTo(w, -l, w, -l + q); s.lineTo(w, l - q); s.quadraticCurveTo(w, l, w - q, l);
+            s.lineTo(-w + q, l); s.quadraticCurveTo(-w, l, -w, l - q); s.lineTo(-w, -l + q); s.quadraticCurveTo(-w, -l, -w + q, -l);
+            var g = new THREE.ExtrudeGeometry(s, { depth: r[2], bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.025, bevelSegments: 1, curveSegments: 3 });
+            g.rotateX(-Math.PI / 2);
+            b.add(g.index ? g.toNonIndexed() : g, r[3], 0, r[4], -0.17, 1, 1, 1);
+        });
+        // The wheel and its column, on the left.
+        var ring = new THREE.TorusGeometry(0.17, 0.016, 4, 12).toNonIndexed();
+        b.add(ring, TRIM, -0.27, 1.0, 0.3, 1, 1, 1, 0, 0.95);
+        rod([-0.27, 0.72, 0.5], [-0.27, 1.0, 0.3], 0.02, TRIM);
+        rod([-0.42, 0.985, 0.29], [-0.12, 0.985, 0.29], 0.012, TRIM);
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3));
+        return (_carts[variant] = g);
+    }
     function cart(b, hole, it) {
         var g = groundAt(hole, it.x, it.z);
-        if (!g) return;
-        var y = g.y, yaw = it.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
-        var body = it.variant ? 0x2e6b46 : WHITE, roof = it.variant ? WHITE : 0x2e6b46;
-        // Local (lx, lz) to world, with the cart's length along local z.
-        function at(lx, lz) { return [it.x + lx * c + lz * s, it.z - lx * s + lz * c]; }
-        var p = at(0, 0);
-        b.add(T.box, body, p[0], y + 0.42, p[1], 1.05, 0.34, 1.85, yaw);
-        p = at(0, -0.25);
-        b.add(T.box, 0x3a3a3a, p[0], y + 0.68, p[1], 0.95, 0.12, 0.5, yaw);          // seat
-        p = at(0, -0.48);
-        b.add(T.box, 0x3a3a3a, p[0], y + 0.9, p[1], 0.95, 0.42, 0.08, yaw);          // backrest
-        p = at(0, -0.62);
-        b.add(T.box, body, p[0], y + 0.72, p[1], 0.9, 0.25, 0.55, yaw);              // bag well
-        p = at(0, 0.0);
-        b.add(T.box, roof, p[0], y + 1.62, p[1], 1.12, 0.06, 1.45, yaw);
-        [[-0.47, 0.6], [0.47, 0.6], [-0.47, -0.55], [0.47, -0.55]].forEach(function (q) {
-            var pp = at(q[0], q[1]);
-            b.add(T.post, 0xb9bec4, pp[0], y + 1.12, pp[1], 0.025, 1.0, 0.025, yaw);
-        });
-        [[-0.52, 0.62], [0.52, 0.62], [-0.52, -0.6], [0.52, -0.6]].forEach(function (q) {
-            var pp = at(q[0], q[1]);
-            b.add(T.wheel, 0x1d1f21, pp[0], y + 0.2, pp[1], 0.2, 0.12, 0.2, yaw, 0, Math.PI / 2);
-        });
-        p = at(-0.25, 0.25);
-        b.add(T.post, DARK, p[0], y + 0.85, p[1], 0.018, 0.5, 0.018, yaw, -0.5);   // steering column
-        // The bag riding on the back, which is the whole point of a cart.
-        p = at(0.15, -0.72);
-        b.add(T.post, 0x7b2e2e, p[0], y + 1.0, p[1], 0.14, 0.75, 0.14, yaw, -0.25);
+        if (g) b.add(cartGeo(it.variant ? 1 : 0), 0xffffff, it.x, g.y, it.z, 1, 1, 1, it.yaw);
     }
 
     function rake(b, hole, it) {

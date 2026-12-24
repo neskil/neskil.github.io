@@ -434,9 +434,10 @@
 
     /* ── one mesh of flat-shaded, painted triangles ─────────────────────── */
 
-    function Tris() { this.p = []; this.c = []; this.soft = []; this.round = []; this.s = []; this.clad = 0; }
+    function Tris() { this.p = []; this.c = []; this.soft = []; this.round = []; this.s = []; this.clad = 0; this.panes = {}; }
     /* What a face is clad in (`clad` while it is laid, `aClad` in the mesh):
-       boards up to 1, by how plainly they show, tiles 2, sheet metal 3. Drawn
+       boards up to 1, by how plainly they show, tiles 2, sheet metal 3, a barred
+       window 4 and plain glass 5 (`pane`). Drawn
        in the shader off the place in the world, so a wall costs no texture, no
        draw and no triangle, and each fades out before it is finer than a pixel. */
     function cladOf(hex, roof) {
@@ -448,10 +449,10 @@
     function cladding(m) {
         m.onBeforeCompile = function (sh) {
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nattribute float aClad;\nvarying float vClad;\nvarying vec3 vCladP;\nvarying vec3 vCladN;')
-                .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvClad = aClad;\n\tvCladP = (modelMatrix * vec4(position, 1.0)).xyz;\n\tvCladN = normal;');
+                .replace('#include <common>', '#include <common>\nattribute vec3 aClad;\nvarying vec3 vClad3;\n#define vClad vClad3.x\nvarying vec3 vCladP;\nvarying vec3 vCladN;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvClad3 = aClad;\n\tvCladP = (modelMatrix * vec4(position, 1.0)).xyz;\n\tvCladN = normal;');
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nvarying float vClad;\nvarying vec3 vCladP;\nvarying vec3 vCladN;')
+                .replace('#include <common>', '#include <common>\nvarying vec3 vClad3;\n#define vClad vClad3.x\nvarying vec3 vCladP;\nvarying vec3 vCladN;')
                 .replace('#include <color_fragment>', ['#include <color_fragment>',
                     'vec2 cdT = normalize(vec2(vCladN.z, -vCladN.x) + 1e-5);',
                     'float cdU = dot(vCladP.xz, cdT), cdV = vCladP.y / max(0.15, sqrt(1.0 - min(0.98, vCladN.y * vCladN.y)));',
@@ -469,6 +470,21 @@
                     '    float cdH = fract(sin(dot(floor(vec2(cdR, cdC)), vec2(12.99, 78.23))) * 437.58);',
                     '    cdK += (0.26 * (cdH - 0.5) - 0.36 * (1.0 - smoothstep(0.08, 0.30, cdS)) + 0.08) * (1.0 - smoothstep(0.014, 0.045, cdPv));',
                     '    cdK += 0.18 * cos(cdC * 6.2832) * (1.0 - smoothstep(0.012, 0.030, cdPu));',
+                    '  } else if (vClad > 3.5) {',
+                    /* Glass: the sky over a dark line of trees, stronger the more
+                       aslant it is seen, and white bars, the cross of them where
+                       `pane` put the origin of the other two. */
+                    '    vec3 cdE = normalize(vCladP - cameraPosition), cdN = normalize(vCladN);',
+                    '    vec3 cdO = reflect(cdE, cdN);',
+                    '    float cdA = 1.0 - abs(dot(cdE, cdN)), cdY = cdO.y - 0.07 - 0.03 * sin(cdO.x * 13.0 + vCladP.y) - 0.02 * sin(cdO.z * 31.0);',
+                    '    vec3 cdSky = mix(vec3(0.05, 0.075, 0.055), mix(vec3(0.60, 0.66, 0.70), vec3(0.30, 0.43, 0.58), smoothstep(0.05, 0.6, cdY)), smoothstep(0.0, 0.03, cdY));',
+                    '    diffuseColor.rgb = mix(diffuseColor.rgb, cdSky, 0.22 + 0.6 * cdA * cdA);',
+                    '    if (vClad < 4.5) {',
+                    '      vec2 cdQ = abs(vClad3.yz);',
+                    '      float cdW = max(0.0065, 0.5 * fwidth(vClad3.y));',
+                    '      float cdX = max(1.0 - smoothstep(cdW, cdW * 1.6, cdQ.x), 1.0 - smoothstep(cdW, cdW * 1.6, cdQ.y));',
+                    '      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.505, 0.45), cdX * min(1.0, 0.0065 / cdW));',
+                    '    }',
                     '  } else {',
                     // Sheet metal, a standing seam to every half metre.
                     '    float cdM = fract(cdU / 0.11);',
@@ -503,6 +519,15 @@
         this.s.push(this.clad);
     };
     Tris.prototype.quad = function (a, b, c, d, hex, k) { this.tri(a, b, c, hex, k); this.tri(a, c, d, hex, k); };
+    // A window, a and b its foot and c and d over them: barred, or `plain`.
+    Tris.prototype.pane = function (a, b, c, d, hex, plain) {
+        var w = Math.hypot(b[0] - a[0], b[2] - a[2]) / 2, h = d[1] - a[1], n = this.s.length, was = this.clad;
+        this.clad = plain || w > 0.16 ? 5 : 4;
+        this.quad(a, b, c, d, hex);
+        this.clad = was;
+        this.panes[n] = [-w, -h * 0.62, w, -h * 0.62, w, h * 0.38];
+        this.panes[n + 1] = [-w, -h * 0.62, w, h * 0.38, -w, h * 0.38];
+    };
     // A box `l` along yaw, `w` across, standing on y; no underside.
     Tris.prototype.box = function (x, y, z, w, h, l, yaw, hex) {
         var s = Math.sin(yaw), c = Math.cos(yaw), q = [];
@@ -536,9 +561,14 @@
         g.computeBoundingSphere();
         var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: skin || null, side: both ? THREE.DoubleSide : THREE.FrontSide }));
         if (this.s.some(function (v) { return v > 0; })) {
-            var clad = new Float32Array(this.s.length * 3);
-            for (i = 0; i < clad.length; i++) clad[i] = this.s[Math.floor(i / 3)];
-            g.setAttribute('aClad', new THREE.BufferAttribute(clad, 1));
+            var clad = new Float32Array(this.s.length * 9);
+            for (i = 0; i < this.s.length; i++) {
+                for (var k = 0, q = this.panes[i]; k < 3; k++) {
+                    clad[i * 9 + k * 3] = this.s[i];
+                    if (q) { clad[i * 9 + k * 3 + 1] = q[k * 2]; clad[i * 9 + k * 3 + 2] = q[k * 2 + 1]; }
+                }
+            }
+            g.setAttribute('aClad', new THREE.BufferAttribute(clad, 3));
             cladding(m.material);
         }
         m.name = name;
@@ -855,7 +885,7 @@
                     continue;
                 }
                 t.quad(at(u - 0.115, i * (W / 2 + 0.008), wy - 0.02), at(u + 0.115, i * (W / 2 + 0.008), wy - 0.02), at(u + 0.115, i * (W / 2 + 0.008), wy + 0.25), at(u - 0.115, i * (W / 2 + 0.008), wy + 0.25), 0xbdb9ae);
-                t.quad(at(u - 0.09, i * (W / 2 + 0.012), wy), at(u + 0.09, i * (W / 2 + 0.012), wy), at(u + 0.09, i * (W / 2 + 0.012), wy + 0.23), at(u - 0.09, i * (W / 2 + 0.012), wy + 0.23), 0x20282d);
+                t.pane(at(u - 0.09, i * (W / 2 + 0.012), wy), at(u + 0.09, i * (W / 2 + 0.012), wy), at(u + 0.09, i * (W / 2 + 0.012), wy + 0.23), at(u - 0.09, i * (W / 2 + 0.012), wy + 0.23), 0x20282d);
             }
         }
         if (home && L > 1) {
