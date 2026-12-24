@@ -2140,6 +2140,10 @@ body.demo .stage .replay-tag { display: none; }
     border-width: 7px 0; transform: none; border-color: transparent; }
 #pin-tag.to-left::after { left: -8px; border-right: 9px solid var(--accent); }
 #pin-tag.to-right::after { left: auto; right: -8px; border-left: 9px solid var(--accent); }
+/* Beside the hole on a short putt the tag is small, and so is its point. */
+#pin-tag.to-left:not(.finding)::after, #pin-tag.to-right:not(.finding)::after { margin-top: -4px; border-width: 4px 0; }
+#pin-tag.to-left:not(.finding)::after { left: -6px; border-right-width: 6px; }
+#pin-tag.to-right:not(.finding)::after { right: -6px; border-left-width: 6px; }
 #pin-tag.finding { animation: pin-tag-find 1.5s ease-in-out infinite; }
 @keyframes pin-tag-find { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
 @media (prefers-reduced-motion: reduce) { #pin-tag.finding { animation: none; } }

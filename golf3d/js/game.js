@@ -3523,6 +3523,9 @@
     function flagInView(p) {
         return p.ahead && p.x > 0 && p.x < p.w && p.y > 0 && p.y < p.h;
     }
+    /* The cup on the screen. Over a short putt on a real course the 2.15 m
+       stick runs off the top of the picture with the hole in plain view. */
+    function cupScreen() { return R.pinFoot ? R.pinFoot() : null; }
 
     function syncFind(now) {
         if (!find.on && now - Math.max(hints.quiet, pinTagAt) < FIND_WAIT) { find.seen = false; return; }
@@ -3531,7 +3534,8 @@
         if (!findCan()) { if (find.on) findEnd(); return; }
         var p = R.pinScreen && R.pinScreen();
         if (!p) return;
-        var h = state.world.hole, off = flagOff(), inView = flagInView(p);
+        var h = state.world.hole, off = flagOff(), cup = G3.realHole(h) && cupScreen();
+        var inView = flagInView(p) || !!(cup && flagInView(cup));
         /* A dogleg's tee is aimed down the fairway on purpose; that is not
            lost while the flag is on the screen. */
         var down = h.aim && state.strokes === 0 &&
@@ -6449,6 +6453,7 @@
             return b[0] < x1 + 6 && b[1] > x0 - 6 && b[2] < h * 0.45 ? Math.max(y, b[2]) : y;
         }, 0);
     }
+    var TAG_NEAR = 30;          // metres: past this the tag stays over the flag
     function syncPinTag() {
         if (!pinTag) pinTag = { el: $('pin-tag'), dist: $('pin-tag-dist'), rise: $('pin-tag-rise'), wind: $('pin-tag-wind'), windText: '', windTurn: null, lead: $('pin-lead'),
             text: null, riseText: null, real: null, w: 0, h: 0, tx: null, ty: null, turn: null, lx: null, ly: null, lh: null, leadOn: false };
@@ -6509,10 +6514,29 @@
         // Clear of the top of the stick and the cloth beside it (the owner,
         // 2026-12-17: "a bit above the actual flag"); it was 8 px.
         var tx = p.x - tw / 2, ty = p.y - th - 20;
-        var cx = Math.max(m, Math.min(p.w - tw - m, tx)), cy = Math.max(m + 84, barsFoot(cx, cx + tw, p.h) + 10, Math.min(p.h - th - m - 120, ty));
+        var cx = Math.max(m, Math.min(p.w - tw - m, tx)), under = Math.max(m + 84, barsFoot(cx, cx + tw, p.h) + 10), cy = Math.max(under, Math.min(p.h - th - m - 120, ty));
         if (!p.ahead) cy = p.h - th - m - 120;
         var side = '';
-        if (find.on) {
+        /* A real stick over a short putt is taller than the picture, so over
+           the flag is under the controls and across the pole. There the tag
+           stands beside the hole instead, on the side the golfer does not
+           stand on, with its point to it, and up the stick when the hole is
+           down among the swing pad's marks. A few pixels of slack each way,
+           so a pinch at the edge of it does not flick the tag to and fro. */
+        var cup = real && run * C.LONG_M < TAG_NEAR && (!p.ahead || under - ty > (pinTag.near ? -6 : 6)) ? cupScreen() : null;
+        pinTag.near = !!cup && flagInView(cup) && cup.y - th > barsFoot(cup.x - tw - 40, cup.x + tw + 40, p.h) + 8;
+        if (pinTag.near) {
+            // Clear of the cup's own ellipse, which grows as the ball gets close.
+            var hr = G3.holeR(hole), rim = R.pinFoot(Math.cos(state.aim.yaw) * hr, -Math.sin(state.aim.yaw) * hr);
+            var off = Math.abs(rim.x - cup.x) + 14, left = lefty();
+            if (left ? cup.x - off - tw < m : cup.x + off + tw > p.w - m) left = !left;
+            cx = Math.max(m, Math.min(p.w - tw - m, left ? cup.x - off - tw : cup.x + off));
+            var pad = $('swipe');
+            cy = cup.y - th / 2;
+            if (!pad.hidden && cx + tw > pad.offsetLeft && cx < pad.offsetLeft + pad.offsetWidth) cy = Math.max(under, Math.min(cy, pad.offsetTop - th - 8));
+            side = left ? 'right' : 'left';
+        }
+        if (find.on && !pinTag.near) {
             /* Off the screen: at the side that is the shorter turn, under the
                pills and over the swing pad, with its point outwards. */
             if (!p.ahead || p.x < 0 || p.x > p.w) {
@@ -6528,7 +6552,8 @@
         }
         if (find.on) placeFind(p, cx, cy, tw, th);
         var dx = p.x - (cx + tw / 2), dy = p.y - (cy + th), turn = 0;
-        if (!p.ahead || Math.abs(cx - tx) > 1 || Math.abs(cy - ty) > 1) turn = Math.atan2(-dx, dy) * 180 / Math.PI;
+        if (pinTag.near) turn = 0;
+        else if (!p.ahead || Math.abs(cx - tx) > 1 || Math.abs(cy - ty) > 1) turn = Math.atan2(-dx, dy) * 180 / Math.PI;
         var rx = Math.round(cx), ry = Math.round(cy), rt = Math.round(turn);
         if (rx !== pinTag.tx || ry !== pinTag.ty) {
             pinTag.tx = rx; pinTag.ty = ry;

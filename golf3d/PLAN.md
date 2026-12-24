@@ -341,9 +341,6 @@ first:
 
 - **The preview's reach** (`LONG_PATH.RANGE` 1 unit ≈ 5.5 m, `SECONDS`): fine
   for a chip, short for a real putt's read. Ask the owner.
-- **The pin lead** (game.js `syncPinTag`): the tag is clamped
-  under the bar when the 2.15 m stick runs off the top of a close putt view;
-  anchor it to the cloth or the cup there instead.
 - **The second row on a phone** is now see-through; if it still covers too
   much, fold Follow and the view pill behind one toggle (the club pill stays).
 

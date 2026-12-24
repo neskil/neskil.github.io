@@ -995,6 +995,14 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   degree off that, a pill beside the club (under the row on a phone) turns it
   back exactly, on the map too. It is kept off the swing pad on purpose.
 
+  **The tag on a short putt** (game.js `syncPinTag`, `pinTag.near`). A real
+  flagstick runs up behind the controls from about 12 m in, and the distance
+  tag used to stop under them, across the pole. Within `TAG_NEAR` metres it
+  stands beside the hole instead, on the side the golfer is not on, and above
+  the swing pad when the hole is down among its marks. `R.pinFoot` is the hole
+  as drawn: the mown grass stands about 8 cm over physics's `cup.y`, which is
+  25 px on a two-metre putt.
+
   **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
   Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
   makes itself plain: the cloth grows to about 26 px tall on the screen (six
@@ -1005,7 +1013,9 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   **Turn to flag** button as well, which stops 2.5–5° short of the flag so the
   player still aims (the owner: "within 5% of the angle so you still have to
   aim"), and the help stays until a press; a flag already in front of the
-  player is only shaken for four seconds. A dogleg's tee, aimed down the
+  player is only shaken for four seconds. On a real course the hole in the
+  picture counts as well as the top of the stick, which a short putt loses
+  off the top of the screen. A dogleg's tee, aimed down the
   fairway on purpose, gets no button while its flag is in the picture. The
   coach comes first: nothing shows while its bubble is up, and the coach
   asks `finding()` before it comes back.

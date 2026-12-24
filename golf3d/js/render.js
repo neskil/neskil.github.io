@@ -9439,6 +9439,14 @@
         return { x: (_scrPt.x + 1) / 2 * w, y: (1 - _scrPt.y) / 2 * h, w: w, h: h, ahead: _scrPt.z < 1 };
     }
 
+    /* The hole as it is drawn, `dx`, `dz` off its middle: the foot of the pin,
+       which stands on the mown grass, a hand's breadth over physics's cup. */
+    function pinFoot(dx, dz) {
+        if (!R.pin) return null;
+        var p = R.pin.position;
+        return screenAt(p.x + (dx || 0), p.y, p.z + (dz || 0));
+    }
+
     G3.render = {
         // The machines answering the ball (game.js handleEvents). `bumped` was
         // written on the inside object and never handed out, so the Parlour's
@@ -9459,6 +9467,7 @@
         discLift: DW.discLift,
         grassHeight: function (kind) { return DW.SHELL_HEIGHT[kind] || 0; },
         pinScreen: pinScreen,
+        pinFoot: pinFoot,
         findFlag: findFlag,
         // Which way the lens looks over the ground, as an aim yaw.
         viewYaw: function () { var e = R.camera.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); },
