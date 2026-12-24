@@ -47,7 +47,8 @@ your task. Don’t start a second copy of the refactor.
   moved with how busy the machine was.
 
 - **Far turf in blocks, 2026-12-24** — All 351 real holes were counted on
-  iPad settings: 344 draws on average, 39 over 450, and most of the heavy
+  iPad settings: about 340 draws on average and some 40 holes over 450
+  (rough: the last of them were counted with this change half in). Most of the heavy
   ones' draws were grass and ground cells far off. In blocks, iPad draws went
   Åda 7 631 to 516, Vidbynäs North 2 631 to 481, Umeå 6 607 to 513,
   Landeryd back 4 589 to 464, Halmstad 1 555 to 389. Android falls 8 to 24%
