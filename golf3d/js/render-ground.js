@@ -224,6 +224,7 @@
        from the ground down to `base`. A box would not do — the top of a box is
        flat and the whole point of this pad is that its top is not. */
     function skirtGeometry(pad, base, cx, cy, cz) {
+        if (pad.weathered && pad.r && !pad.facets) return weatheredSkirt(pad, base, cx, cy, cz);
         /* On ground with humps the rim is walked at the terrain's own step:
            a two-unit chord across the hollow between two mounds stood up out
            of the grass as a dark sliver (The Summit Shrine's ring). */
@@ -250,6 +251,53 @@
         }
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    /* …and the same wall on a cliff that is weathered (courses `cliff`,
+       `butte`) with contours on its top, which is what a sculpted green makes
+       of a clifftop. As one quad a chord it was a drum with corners. It is
+       drawn in rows, each pulled in from the outline as `weatherWall` does it
+       and for the same reasons: only ever in, and never at the rim. The waves
+       run along the outline rather than round the middle, for a shelf can be
+       four times as long as it is wide. On an island the sea has also eaten a
+       notch into the foot. */
+    var WEATHER_STEP = 0.35;
+    function weatheredSkirt(pad, base, cx, cy, cz) {
+        var pts = padOutline(pad, WEATHER_STEP, true), n = pts.length, run = [0], i, k, q;
+        for (i = 0; i < n; i++) {
+            q = pts[(i + 1) % n];
+            run.push(run[i] + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]));
+        }
+        var turn = Math.PI * 2 / run[n], w1 = Math.max(3, Math.round(run[n] / 3.4)) * turn, w2 = Math.max(5, Math.round(run[n] / 1.5)) * turn;
+        var seed = pad.x * 0.37 + pad.z * 0.61, top = pts.map(function (p) { return P.padHeight(pad, p[0], p[1]) - cy; });
+        var tall = Math.max.apply(null, top) - base, rows = Math.min(9, Math.max(3, Math.ceil(tall / 0.3)));
+        var foot = pad.shelf ? pad.shelf.y + 0.55 - cy : null;
+        var at = [];
+        for (i = 0; i < n; i++) {
+            var a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+            // Inwards, off the chord between the two neighbours (the outline is walked with the ground on its left).
+            var ix = -(b[1] - a[1]) / l, iz = (b[0] - a[0]) / l, low = Math.min(base, top[i] - 0.1);
+            for (k = 0; k <= rows; k++) {
+                var y = top[i] + (low - top[i]) * k / rows, below = top[i] - y, wy = y + cy;
+                var f = 0.5 + 0.32 * Math.sin(run[i] * w1 + seed + wy * 0.5) +
+                    0.18 * Math.sin(run[i] * w2 - seed * 1.7 + wy * 1.3 + Math.sin(run[i] * w1 * 2 + seed) * 1.2);
+                var gully = Math.min(1, Math.max(0, (f - 0.55) / 0.4));
+                var cut = WEATHER_DEEP * (0.3 * f + 0.7 * gully * gully * (3 - 2 * gully)) * Math.min(1, below / 0.5);
+                if (foot !== null) cut += 0.3 * Math.max(0, 1 - Math.pow((y - foot) / 0.4, 2)) * Math.min(1, below / 0.5);
+                at.push([pts[i][0] - cx + ix * cut, y, pts[i][1] - cz + iz * cut]);
+            }
+        }
+        var pos = [];
+        function put(v) { pos.push(v[0], v[1], v[2]); }
+        for (i = 0; i < n; i++) for (k = 0; k < rows; k++) {
+            var A = at[i * (rows + 1) + k], B = at[(i + 1) % n * (rows + 1) + k];
+            var C2 = at[i * (rows + 1) + k + 1], D = at[(i + 1) % n * (rows + 1) + k + 1];
+            put(A); put(D); put(B); put(A); put(C2); put(D);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.computeVertexNormals();
         return geo;
     }

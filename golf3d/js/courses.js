@@ -9944,6 +9944,7 @@
             o.wild === undefined ? 0.06 : o.wild, keySeed(cx, cz, rx, o), o.bays);
         p.inlay = false;
         p.stands = true;
+        p.weathered = true;     // cut back into buttresses, as the canyon's are
         if (o.sheer) { p.sheer = true; p.shelf = KEY_SHELF; }
         return p;
     }

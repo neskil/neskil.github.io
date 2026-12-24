@@ -54,8 +54,6 @@ burn". The work, in this order:
 5. **Seen in screenshots, to fix** (the owner, v1.395.0: "take note of
    something looks off and add that to the todo"). Write each one here the
    moment a before/after or turntable shot shows it:
-   - **The Avenue**: a hard diagonal mowing edge runs across the bank to
-     the left of the green — the mow line should follow the contour there.
    - (Not a fault: a dry-stone wall that "sinks" behind a new bank or
      plateau is hidden by it, not buried — `life.wall` seats every stone on
      the ground. Check from behind before chasing it.)

@@ -3610,6 +3610,14 @@ built **the other way up**:
   that comes down on the floor stands in a fan of scree, and the floor's own
   edge is let down to the country (`CANYON_COUNTRY`) so its rectangle does not
   show; the surround stays flat out past it.
+- **A cliff with a sculpted top has a wall of its own** (v1.524.0). Contours
+  on a disc send its side to `render.skirtGeometry`, one quad a chord, so the
+  sculpted greens had quietly turned the buttes under them, and every raised
+  green on Coral Keys, back into drums. `weatheredSkirt` draws those in rows
+  under `weatherWall`'s rules (only inwards, never at the rim), with the waves
+  running along the outline, since The Shelf is four times as long as it is
+  wide. Coral Keys' `cliff` is weathered now too, in the lagoon theme's own
+  reef `strata`, and a pad with a sea `shelf` gets a notch eaten into its foot.
 
 What decides how high anything can be is the bag. **No club lifts a ball more
 than about three and a half units off flat ground**, so a piece of ground two

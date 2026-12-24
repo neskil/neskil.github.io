@@ -105,6 +105,14 @@
             ridge: { colour: '#4e7d80', cap: '#9fcfc4', peak: 7, rough: 0.42 },
             water: 0x11a5c0,
             side: '#c9b287',
+            /* Old reef: sand up to the shore (-0.28), a dark band the tide
+               wets, then coral limestone in cream and rose to the clifftops
+               (0.8 and 2.3), brown under the turf. Tidewater Reach, the mini
+               course in this theme, shows only the wet band, under its floats. */
+            strata: [
+                [-99, '#c9b287'], [-0.24, '#8f7d64'], [0.0, '#d9c8a2'], [0.34, '#cfa283'],
+                [0.56, '#e6d8b6'], [1.05, '#d3ab8c'], [1.3, '#eadfc2'], [1.95, '#c9ae86']
+            ],
             /* Coral Keys' horizon (v1.310.0): green volcanic islands standing
                apart in the sea, sand at the waterline (`patchy`, `beach`).
                Only an open hole draws a range, so the mini lagoon has none. */
