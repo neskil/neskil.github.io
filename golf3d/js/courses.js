@@ -6781,7 +6781,7 @@
     var BURNSIDE_BURN = [[53.5, 18], [45, 21.5], [37, 19.5], [30.5, 23], [27.2, 30], [28.2, 37],
                          [32.5, 41.2], [40, 42.6], [47, 41], [53.5, 43.5]];
 
-    var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 3.0, hole: 3.8, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.3, cz: 47.1 };
+    var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 4.0, shore: 0.9, slope: 2.0, hole: 3.8, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.3, cz: 47.1 };
     var whinstone = function () { return [
         build({
             /* The opener, and the one hole out here with no water on it — the
@@ -7035,8 +7035,15 @@
              water would sit below its surface and look like a hole in the
              world. */
           var ring = [], k, ground, A = AITS;
+          /* It was a drum with a bare side until v1.523.0. Now the disc runs
+             `shore` further out and its rim is drawn down a hand's breadth
+             under the ground there, so the grass goes over the edge and down
+             to the water. A true circle, for a rim that wandered in from that
+             ring (shapeDisc) would stand clear of the ground again. `mound` is how wide that bank
+             is, for tests.html: where it crosses the ground is not a step. */
           function ait(x, z, r) {
-              return shapeDisc(Object.assign(pad(x - r, z - r, 2 * r, 2 * r, 0.45, rgh), { r: r, stands: true }));
+              var R = r + A.shore, d = pad(x - R, z - R, 2 * R, 2 * R, 0.45, rgh);
+              return Object.assign(d, { r: R, stands: true, mound: A.slope, bumps: [channel(x, z, R, A.slope, -0.62)] });
           }
           // The burn's line: BANK out from the pair of them, seen from the neck.
           for (k = 0; k <= 22; k++) {

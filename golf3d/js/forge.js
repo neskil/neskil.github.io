@@ -324,7 +324,7 @@
         'whinstone:1': ['1.517.0', '2026-12-23T22:29Z', 'The stream now slants across the landing, short to carry on the left and long on the right, and a ridge splits the green in two. The green has a hollow at the back left as well.'],
         'whinstone:2': ['1.507.0', '2026-12-23T18:44Z', 'A bigger long green with a dip across its waist and the pin on the far half.'],
         'whinstone:3': ['1.507.0', '2026-12-23T18:44Z', 'A bigger green shaped like a turtle shell: a miss runs off it, towards the stream too.'],
-        'whinstone:4': ['1.517.0', '2026-12-23T22:29Z', 'Two knobs on the island green, with the pin in the gap between them. The green has a third knob at the front right as well.'],
+        'whinstone:4': ['1.523.0', '2026-12-24T03:19Z', 'Both islands slope down to the water in grass, where they had a bare step round them. Two knobs on the island green, with the pin in the gap between them. The green has a third knob at the front right as well.'],
         'whinstone:5': ['1.507.0', '2026-12-23T18:44Z', 'A two-tier green: the pin is up on the far tier with the water behind.'],
         'quarry:5': ['1.476.0', '2026-12-22T19:41Z', 'Arrows show the way to a hole-in-one: up the ramp at a slant and round the curved rail.'],
         'works:2': ['1.476.0', '2026-12-22T19:41Z', 'Clock theme: a clock face on the floor, the blades are its hands, and the edges are clean.'],

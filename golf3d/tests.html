@@ -2465,6 +2465,10 @@
                    amount by which an inlay stands proud anywhere. */
                 var clash = null, seam = null, worstSeam = 0, proud = 0, proudAt = null;
                 function onFace(pd, x, z) {
+                    /* …and so is a mound's bank (The Ait's islands), a slope
+                       of grass that goes down through the ground round it.
+                       Its top still has to stand clear. */
+                    if (pd.mound && Math.hypot(x - pd.x - pd.w / 2, z - pd.z - pd.d / 2) > pd.r - pd.mound) return true;
                     return !!pd.crown && P.padHeight(pd, x, z) -
                         (pd.y + (pd.sx || 0) * (x - pd.x) + (pd.sz || 0) * (z - pd.z)) > 0.35;
                 }
@@ -3184,6 +3188,12 @@
                            sculpted green (tourGreen's `host`). What its
                            contours must do there is have died out: the rim
                            stays at the height it was written at. */
+                        if (p.mound) {
+                            // A mound's rim is under the grass it goes down into.
+                            var bare = P.padHeight(p, px, pz) - nb.y;
+                            if (bare > worstSeam) { worstSeam = bare; seamAt = entry.course.id + '/' + entry.hole.name + ' (mound)'; }
+                            return;
+                        }
                         if (p.stands) {
                             var lift = Math.abs(P.padHeight(p, px, pz) -
                                 (p.y + (p.sx || 0) * (px - p.x) + (p.sz || 0) * (pz - p.z)));
