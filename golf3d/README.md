@@ -9891,6 +9891,22 @@ the camera while it films, `FILM.SPAN` either side (`filmSun`), and is moved
 in one go at both ends. It used to go with the spot looked at, and to glide from
 the green back to the tee while the wipe was already showing the tee.
 
+**The flyover holds its detail** (the owner, 2026-12-24: "lod is still
+visible for the fly over sequence. You should accept lower fps for flyover
+compared to real game"). In play the camera walks, and things that swap by
+distance swap unseen. The flyover covers the hole in seconds, and what showed
+was the forest floor and the ground round the trees being laid cell by cell in
+front of it, then bushes and far trees. So `lodProfile` has a `film` flag, on
+until the cut, on every graphics setting but Low. While it is on, the floor,
+roots, boulders, bushes and trees each reach further (`FILM` in
+`render-forest.js` and `render-roots.js`), none is let go of, and what the first
+picture needs is laid before it sets off (`layAhead`, at most 260 ms, behind the
+fade). The normal reach is back at the cut, all at once, so the wipe already
+uncovers the tee as it is played. Auto never judges the frame rate while it
+runs. To measure it, render one pose with the scene as it was then and as it is
+0.6 s later: on Sveg 3 the pixels that differ at the start went from 7.4% to
+0.13%, and what is left is leaves and insects.
+
 **On the tour it is slower, wider, and the world's own line.** A tour hole
 is there to show its world off (the owner, v1.170.0: "showcase the cool
 portal maps"), so its sweep takes `FLY.TOUR` laid over `FLY` — longer, higher,

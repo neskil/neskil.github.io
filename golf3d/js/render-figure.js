@@ -234,7 +234,8 @@
         }
         F.mat.uniforms.uDark.value = dark;
         // What stands right by the camera at once, the rest a cell a frame.
-        var cam = R.camera.position, left = 1, side = FEET.cell * 0.71;
+        var cam = R.camera.position, side = FEET.cell * 0.71, film = !!DW.lodProfile().film, left = film && !F.film ? 1e9 : 1;
+        F.film = film;
         F.cells.forEach(function (c) {
             var d = Math.hypot(c.x - cam.x, c.z - cam.z) - side;
             if (!c.mesh && d < FEET.far + FEET.longest && (F.first ? d < 6 : left-- > 0)) {

@@ -1774,7 +1774,7 @@
         _cullProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
         _cullFrust.setFromProjectionMatrix(_cullProj);
         var cx = cam.position.x, cz = cam.position.z;
-        var over = !!R.fly || (R.lift || 0) > 0.3;
+        var over = !!(R.fly && !R.fly.arrive) || (R.lift || 0) > 0.3;
         var sb = sunShadowBounds();
         var i, c, vis, dx, dz;
         for (i = 0; i < list.length; i++) {

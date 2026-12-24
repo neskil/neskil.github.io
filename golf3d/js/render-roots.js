@@ -26,6 +26,7 @@
         { foot: 15, ground: 30, extras: true },
         { foot: 22, ground: 42, extras: true }
     ];
+    var FILM = { foot: 36, ground: 60, extras: true };      // the flyover
     var FADE = 0.7;             // it starts to go at this much of that distance
     var CELL = 16;
     var KEEP = 90;              // a cell this far off is let go of
@@ -466,6 +467,32 @@
         c.ground = c.foot = c.lies = null; c.done = c.laid = false;
     }
 
+    /* What the flyover is about to see, laid while its first picture is still
+       faded over: nearest first, for as long as AHEAD milliseconds. The rest
+       comes a slice a frame, and is laid before the camera is near enough. */
+    var AHEAD = 260;
+    DW.layAhead = function (cells, reach, off, middle, size, lay) {
+        var until = performance.now() + AHEAD, todo = [];
+        cells.forEach(function (c) {
+            var d, m;
+            if (c.done || (d = off(c)) > reach) return;
+            m = middle(c);
+            if (DW.inFront(m[0], m[1], size)) todo.push([d, c]);
+        });
+        todo.sort(function (a, b) { return a[0] - b[0]; });
+        for (var i = 0; i < todo.length; i++) {
+            for (var n = 0; n < 50 && !todo[i][1].done; n++) {
+                if (performance.now() > until) return;
+                lay(todo[i][1], until);
+            }
+        }
+    };
+    // Whether any of a cell this wide is on the side the camera looks to.
+    DW.inFront = function (x, z, size) {
+        var e = R.camera.matrixWorld.elements, p = R.camera.position;
+        return (x - p.x) * -e[8] + (z - p.z) * -e[10] > -size;
+    };
+
     /* Every frame, with the shade at their feet (render-figure.js). The trees
        of a real course are one set for all its holes, so what is built stays
        from hole to hole. */
@@ -480,9 +507,11 @@
             F.stems = R.stems; F.pines = R.pineLOD; F.pads = hole.pads;
             F.cells = cellsOf();
         }
-        var L = LOD[DW.lodProfile().tier], cam = R.camera.position, side = CELL * 0.71, next = null, near = 1e9;
-        // A change of tier draws in or out over a second.
-        var k = first || !F.reach ? 1 : 1 - Math.exp(-3 * (dt || 0));
+        var prof = DW.lodProfile(), film = !!prof.film, cut = film !== !!F.film;
+        var L = film ? FILM : LOD[prof.tier], cam = R.camera.position, side = CELL * 0.71, next = null, near = 1e9;
+        // A change of tier draws in or out over a second, the flyover's at its cuts.
+        F.film = film;
+        var k = first || cut || !F.reach ? 1 : 1 - Math.exp(-3 * (dt || 0));
         F.reach = F.reach || { foot: 0, ground: 0 };
         F.reach.foot += (L.foot - F.reach.foot) * k;
         F.reach.ground += (L.ground - F.reach.ground) * k;
@@ -491,19 +520,22 @@
         F.ground.userData.u.uClear.value.set(ball ? ball.x : 1e6, ball ? ball.z : 1e6, man ? man.x : 1e6, man ? man.z : 1e6);
         var damp = 1 - (R.weather ? R.weather.wet || 0 : 0) * 0.22;
         F.foot.color.setScalar(damp); F.ground.color.setScalar(damp);
+        // Before it sets off, the trees it is about to see; and the tee's at the other cut.
+        if (cut || film && first) DW.layAhead(F.cells, F.reach.ground + 6, function (c) { return Math.hypot(c.x - cam.x, c.z - cam.z) - side; },
+            function (c) { return [c.x, c.z]; }, CELL, function (c, until) { build(F, c, hole, until); });
         F.cells.forEach(function (c) {
             var d = Math.hypot(c.x - cam.x, c.z - cam.z) - side;
             if (!c.done) {
-                if (d < (c.laid ? F.reach.foot : F.reach.ground) + 6 && d < near) { near = d; next = c; }
+                if (d < (c.laid ? F.reach.foot : F.reach.ground) + 6 && d < near && (!film || DW.inFront(c.x, c.z, CELL))) { near = d; next = c; }
             }
-            if (d > KEEP && (c.done || c.lies)) letGo(F, c);
+            if (!film && d > KEEP && (c.done || c.lies)) letGo(F, c);
             if (c.ground) c.ground.visible = seen(c.ground, cam, F.reach.ground);
             if (c.foot) {
                 c.foot.visible = seen(c.foot, cam, F.reach.foot);
                 c.foot.geometry.setDrawRange(0, L.extras ? Infinity : c.bare);
             }
         });
-        if (next) build(F, next, hole, performance.now() + SLICE);
+        if (next) build(F, next, hole, performance.now() + (film ? SLICE * 2 : SLICE));
     }
     function seen(m, cam, reach) {
         var b = m.geometry.boundingSphere;
