@@ -2634,6 +2634,8 @@
                     R.state.scene.traverse(function (o) { if (o.isMesh && o.userData.surround) floor = o; });
                     if (!floor) { tuckBad.push(c.id + ' has no floor'); return; }
                     var pos = floor.geometry.attributes.position, ix = floor.geometry.index.array;
+                    // A corner without a normal is lit by nothing: jagged black on Redstone (v1.519.0).
+                    if (floor.geometry.attributes.normal.count !== pos.count) tuckBad.push(c.id + ' floor has corners with no normal');
                     var ox = floor.position.x, oy = floor.position.y, oz = floor.position.z, worst = 0, at = '';
                     function probe(x, y, z) {
                         var s = G3.physics.surfaceUnder(h, x, z, Infinity);

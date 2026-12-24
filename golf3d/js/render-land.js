@@ -259,6 +259,9 @@
         geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
         geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(uv), 2));
         geo.setIndex(idx);
+        // three writes into a normal attribute it finds, and the one here is as
+        // long as the uncut floor: the new corners were lit by nothing, in black.
+        geo.deleteAttribute('normal');
         geo.computeVertexNormals();
     }
 

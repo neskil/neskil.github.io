@@ -8465,6 +8465,9 @@ Three things decide how a drawn long course's ground meets what is laid in it
   and their dips go three and a half down, so it was drawn over the bottom of
   each as a pale, pitted sheet, and once across half a bunker. If a dip ever
   shows such a sheet again, look there and not at the turf.
+  Anything that rebuilds a geometry longer has to drop its `normal` attribute
+  before `computeVertexNormals`: three fills the one it finds, so until
+  v1.524.1 the cut corners had none and drew as a jagged black line.
 - **Fine only where it is small** (`render-ground.js → fineSpans`,
   `mownSteps`). A pad's grid steps at a third of its smallest hump. One bunker
   lip used to do that to a whole row, and every layer of grass drew it again.
