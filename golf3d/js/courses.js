@@ -13403,6 +13403,12 @@
                 return { x: h.tee.x, z: h.tee.z, cx: h.cup.x, cz: h.cup.z, aim: h.aim, r: H[i].teeR || 1.1, ux: dx / n, uz: dz / n, stone: stoneTees.indexOf(h.n) >= 0 };
             })
         }) : null;
+        // Boulders on mown ground, which a ball bounces off (bake-scenery.mjs → `erratics`).
+        if (trees) ((TG.scenery || {}).erratics || []).forEach(function (q) {
+            var w = crag(q[0], q[1], { s: q[2] * 0.9, h: q[3] + 0.3 });
+            w.erratic = true;
+            trees.push(w);
+        });
         seatLaserTurf(ground, all, shaped);
         laserBanks(all, water);
         levelLaserWater(ground, water, lobes);

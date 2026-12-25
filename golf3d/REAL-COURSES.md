@@ -856,6 +856,21 @@ where OSM cuts them: `[width, marks, ways, speed, line]`. The tar stays paint;
 the game lays white lines on it (`LANES.UP` 0.06, any lower and the ground comes
 through) and sends at most four cars along at the road's own limit.
 
+### Huts, shelters and what stands by a tee
+
+- **OSM lacks what is smaller than a house.** Two ways to find it: roofs in the
+  laser points (flat or evenly sloping, 2 to 12 m, 2 to 5 m up, no building
+  there), and a 52 m tile of the aerial round every tee for what the laser
+  misses. Measure on 14 px/m with ticks: the shadow tells a roof from a slab.
+  Look for the duplicate first: a "new" roof may be a house whose box is off.
+- `EXTRAS.<club>.buildings` takes the huts (`shed`, `hut`, `booth` white with a flat roof),
+  `props` the rest: `slabbench` (Landeryd's bench and bin on concrete), `gazebo`
+  and `net` with their metres, `picnic`, `notice`; `hedges` are polylines.
+- `erratics` are boulders on mown ground and the only one of these a ball
+  meets (Umeå 3): a `crag` that scenery.js draws in granite. The rest is for the eye.
+- Left out on purpose: frost covers and winter mats, which are there in April only.
+  Walls and doors are picks, since an aerial shows only roofs.
+
 ### Ditches, and long grass off the same flight
 
 - **Give every club `ditch: 0.5`.** OSM's streams on golf courses are nearly all

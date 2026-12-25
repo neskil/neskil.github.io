@@ -793,6 +793,15 @@
         if (g) hall(t, at, L, W, g.lo - 0.05, g.hi + 2.1 * M, 1.3, 0.35, 0x2c2a27, 0x232527);
     };
 
+    // A white hut with a flat roof and a dark door.
+    S.booth = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W);
+        if (!g) return;
+        box(t, at, q[4], 0, 0, g.lo - 0.05, W, (g.hi - g.lo + 0.05) / M + 2.3, L, 0xe6e4da);
+        box(t, at, q[4], 0, 0, g.hi + 2.3 * M, W + 0.4, 0.14, L + 0.4, 0xf0eee6);
+        pane(t, at, false, 1, W / 2, -0.45, 0.45, g.hi, g.hi + 2 * M, 0x3d4a40);
+    };
+
     /* A kiosk by a path (Tyresö 7): the red hut, and on +w its hatch propped
        open over a counter, a menu board, and a table with benches in front. */
     S.hatch = function (t, q, y) {
@@ -807,13 +816,18 @@
         t.quad(at(-1.6, half + 0.04, up(2.12)), at(1, half + 0.04, up(2.12)), at(1, half + 1.05, up(2.4)), at(-1.6, half + 1.05, up(2.4)), WHITE);
         pane(t, at, false, 1, half, 1.35, 2.05, up(0.9), up(1.9), 0x20342a);
         pane(t, at, true, 1, L / 2, -0.45, 0.45, foot, up(2), WHITE);
-        var n = at(-0.6, W / 2 + 3.2, 0), h = y(n[0], n[2]);
+        var n = at(-0.6, W / 2 + 3.2, 0);
+        S.picnic(t, n[0], n[2], yaw, y);
+    };
+    // A table with a bench on either side.
+    S.picnic = function (t, x, z, yaw, y) {
+        var h = y(x, z), at = frame(x, z, yaw), i;
         if (h === null) return;
-        box(t, at, yaw, -0.6, W / 2 + 3.2, h + 0.7 * M, 0.8, 0.06, 1.8, 0x7d5f3e);
+        box(t, at, yaw, 0, 0, h + 0.7 * M, 0.8, 0.06, 1.8, 0x7d5f3e);
         for (i = -1; i <= 1; i += 2) {
-            box(t, at, yaw, -0.6, W / 2 + 3.2 + i * 0.75, h + 0.42 * M, 0.28, 0.05, 1.8, 0x7d5f3e);
-            box(t, at, yaw, -0.6 + i * 0.6, W / 2 + 3.2, h, 0.08, 0.7, 0.08, 0x5b4530);
-            box(t, at, yaw, -0.6 + i * 0.6, W / 2 + 3.2, h + 0.36 * M, 1.6, 0.06, 0.08, 0x5b4530);
+            box(t, at, yaw, 0, i * 0.75, h + 0.42 * M, 0.28, 0.05, 1.8, 0x7d5f3e);
+            box(t, at, yaw, i * 0.6, 0, h, 0.08, 0.7, 0.08, 0x5b4530);
+            box(t, at, yaw, i * 0.6, 0, h + 0.36 * M, 1.6, 0.06, 0.08, 0x5b4530);
         }
     };
 
@@ -959,6 +973,68 @@
         for (i = -1; i <= 1; i += 2) box(t, at, yaw, 0, i * 0.7, g, 0.06, 0.45, 0.5, 0x25262a);
         box(t, at, yaw, 0.05, 0, g + 0.44 * M, 1.6, 0.05, 0.45, 0x5b4a36);
         box(t, at, yaw, -0.22, 0, g + 0.55 * M, 1.6, 0.38, 0.05, 0x5b4a36);
+    };
+    // Landeryd's bench by the tee: on a slab of concrete, a bin beside it.
+    S.slabbench = function (t, x, z, yaw, y) {
+        var at = frame(x, z, yaw), g = under(y, at, 1.8, 4.6), f;
+        if (!g) return;
+        f = g.hi + 0.03;
+        box(t, at, yaw, 0, 0, g.lo - 0.05, 4.6, (f - g.lo + 0.05) / M, 1.8, 0xa3a39c);
+        S.bench(t, at(-0.3, 0.4, 0)[0], at(-0.3, 0.4, 0)[2], yaw, function () { return f; });
+        box(t, at, yaw, -0.3, -1.6, f, 0.45, 0.85, 0.45, 0x2f3b33);
+    };
+    // An open summerhouse, `len` metres across: posts, a low boarded side and a pointed roof.
+    S.gazebo = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), R = (len || 4) / 2, g = under(y, at, R * 1.5, R * 1.5), n = 8, i;
+        if (!g) return;
+        var f = g.hi + 0.02, e = f + 2.2 * M;
+        drum(t, x, z, R * 0.9, g.lo - 0.05, R * 0.9, f, n, 0x6b655a);
+        drum(t, x, z, R * 0.9, f, 0, f, n, 0x7d7362);
+        for (i = 0; i < n; i++) {
+            var a = i / n * 6.2832, b = (i + 1) / n * 6.2832, r = R * 0.86 * M, d = 0.014;
+            t.box(x + Math.sin(a) * r, f, z + Math.cos(a) * r, 0.1 * M, e - f, 0.1 * M, a, 0x3f3a33);
+            if (!i) continue;       // the way in
+            var A = [x + Math.sin(a) * r, 0, z + Math.cos(a) * r], B = [x + Math.sin(b) * r, 0, z + Math.cos(b) * r];
+            t.quad([A[0], f, A[2]], [B[0], f, B[2]], [B[0], f + 0.85 * M, B[2]], [A[0], f + 0.85 * M, A[2]], 0x544c41);
+        }
+        for (i = 0; i < n; i++) {
+            var q = i / n * 6.2832, w = (i + 1) / n * 6.2832, k = R * 1.12 * M;
+            t.tri([x + Math.sin(q) * k, e, z + Math.cos(q) * k], [x + Math.sin(w) * k, e, z + Math.cos(w) * k], [x, e + R * 0.75 * M, z], i % 2 ? 0x34363a : 0x2d2f33);
+        }
+    };
+    // A net to stop a pulled ball, `len` metres of it on posts.
+    S.net = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), n = Math.round(len / 4), H = 3.6 * M, i, k, D = 0.0022;
+        function foot(u) { var p = at(u, 0, 0); return y(p[0], p[2]); }
+        for (i = 0; i <= n; i++) { var g = foot(-len / 2 + i * len / n); if (g !== null) box(t, at, yaw, -len / 2 + i * len / n, 0, g - 0.03, 0.09, 3.7 + 0.03 / M, 0.09, 0x2f4a3a); }
+        for (i = 0; i < n; i++) {
+            var a = -len / 2 + i * len / n, b = a + len / n, ga = foot(a), gb = foot(b);
+            if (ga === null || gb === null) continue;
+            for (k = 0; k <= 12; k++) { var h = 0.02 + k / 12 * H; t.quad(at(a, 0, ga + h - D), at(b, 0, gb + h - D), at(b, 0, gb + h + D), at(a, 0, ga + h + D), 0x24352b); }
+            for (k = 1; k < 13; k++) { var u = a + (b - a) * k / 13, v = ga + (gb - ga) * k / 13, d = D / M; t.quad(at(u - d, 0, v), at(u + d, 0, v), at(u + d, 0, v + H), at(u - d, 0, v + H), 0x24352b); }
+        }
+    };
+    // A notice board under a little tiled roof.
+    S.notice = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), g = y(x, z), i, L = len - 1;
+        if (g === null) return;
+        for (i = -1; i <= 1; i++) box(t, at, yaw, i * L / 2, 0, g - 0.05, 0.14, 2.3 + 0.05 / M, 0.14, 0x5b1d14);
+        box(t, at, yaw, 0, 0, g + 0.8 * M, 0.08, 1.2, L, 0xe2dfd4);
+        for (i = -1; i <= 1; i += 2) t.quad(at(-len / 2, i * 0.8, g + 2.15 * M), at(len / 2, i * 0.8, g + 2.15 * M), at(len / 2, 0, g + 2.65 * M), at(-len / 2, 0, g + 2.65 * M), 0xa2512f);
+    };
+    // A clipped hedge, `len` metres long: flat on top, darker down the sides.
+    S.hedge = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), n = Math.max(1, Math.round(len / 0.9)), W = 0.65, i, side, P = [], TOP = [0x46602c, 0x4d6830, 0x3f5828], LEAF = [0x33481f, 0x2c3f1c, 0x3a5024];
+        for (i = 0; i <= n; i++) {
+            var u = -len / 2 + i * len / n, c = at(u, 0, 0), g = y(c[0], c[2]), j = hash(c[0], c[2]) - 0.5;
+            P.push(g === null ? null : [at(u, -W - 0.1, g - 0.04), at(u, -W + j * 0.12, g + (1.7 + j * 0.12) * M), at(u, W + j * 0.12, g + (1.7 - j * 0.12) * M), at(u, W + 0.1, g - 0.04)]);
+        }
+        for (i = 0; i < n; i++) {
+            var a = P[i], b = P[i + 1];
+            if (!a || !b) continue;
+            for (side = 0; side < 3; side++) t.quad(a[side], b[side], b[side + 1], a[side + 1], (side === 1 ? TOP : LEAF)[Math.floor(hash(i + x, side + z) * 3)]);
+        }
+        [P[0], P[n]].forEach(function (e) { if (e) t.quad(e[0], e[1], e[2], e[3], LEAF[1]); });
     };
     // A railed deck with a bare steel arbour on it and white bar chairs.
     S.pergola = function (t, x, z, yaw, y) {

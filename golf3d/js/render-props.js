@@ -1882,6 +1882,7 @@
         if (wall.kind === 'ashlar' || wall.kind === 'archway') { DW.addAshlar(group, wall); return; }
         if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { DW.addTree(group, wall); return; }
+        if (wall.erratic) return;       // scenery.js draws it, in granite
         if (wall.kind === 'rock' || wall.kind === 'meteor') { addRock(group, wall); return; }
         if (P.isPost(wall)) { addPost(group, wall); return; }
         // A slingshot is drawn whole off its face; its two backs are in it.

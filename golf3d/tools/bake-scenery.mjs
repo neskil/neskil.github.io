@@ -265,7 +265,8 @@ const LANDERYD = {
     looks: [[541563, 6469075, 'falun'], [541539, 6469067, 'falun'], [541517, 6469096, 'falun'], [541493, 6469092, 'falun'], [541476, 6469063, 'falun'],
         [541510, 6469065, 'falun'], [541544, 6469036, 'falun'], [541523, 6469183, 'falun'], [541541, 6469176, 'falun'], [541437, 6469124, 'range'],
         [541476, 6469005, 'none']],     // a building site in the photo
-    props: [['rotunda', 541556, 6469095, 60], ['barn', 541481, 6469020, 72], ['kiosk', 541560, 6469127, 0], ['kiosk', 541578, 6469035, 0],
+    props: [['slabbench', 541696.5, 6468586, 240], ['slabbench', 541820, 6468434.5, 35], ['slabbench', 542186.3, 6468197, 245], ['slabbench', 542322.3, 6467960.3, 75], ['slabbench', 542432, 6467651, 90], ['slabbench', 542406.3, 6467964.8, 245], ['slabbench', 542434.5, 6468144, 220], ['slabbench', 542588.8, 6468194.3, 265], ['slabbench', 542053.7, 6469439.5, 100], ['slabbench', 542196.3, 6468685.7, 25], ['slabbench', 542389.8, 6468954.5, 60], ['slabbench', 541902.2, 6469792.8, 180], ['slabbench', 542391.7, 6468823.5, 75], ['slabbench', 542619.6, 6468467, 260], ['slabbench', 542184.5, 6469243, 185],
+            ['rotunda', 541556, 6469095, 60], ['barn', 541481, 6469020, 72], ['kiosk', 541560, 6469127, 0], ['kiosk', 541578, 6469035, 0],
         ['flagSwe', 541548, 6469110], ...[0, 1, 2, 3, 4].map((i) => ['flagNavy', 541451 + i * 6.2, 6469056 - i * 2.8]), ...[0, 1, 2, 3, 4].map((i) => ['flagNavy', 541453 + i * 11, 6469025 + i * 2.8])],
     // Four rows, with gaps where nobody has parked.
     cars: [[541361, 6469038, 541424, 6469053, 17], [541391, 6469034, 541434, 6469044, 16], [541387, 6469026, 541436, 6469037, 18], [541375, 6469013, 541434, 6469027, 20]]
@@ -281,7 +282,8 @@ const LANDERYD = {
 // `poles`: a power line, [E, N, height] a pole (REAL-COURSES.md → "Power lines").
 // `bridges`: [from, to, width, look (scenery.js → DECK, or 'stone')]; `decks`: [E, N, width], a railed deck along the
 // wall of the nearest building that faces the point; `boulders`: [E, N, radius];
-// `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
+// `erratics`: [E, N, across, height] of a boulder in play, which stops a ball (courses.js → autoGround);
+// `hedges`: clipped ones, along [[E, N], …]; `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
 // stone; `edging`: how much of a pond's shore is set with stones,
 // `all` for any pond and `at` [E, N, share] for the one there (1: a stone
 // wall, 2: dark sleepers); `boards`: [from, to, height], a wall of upright boards.
@@ -290,6 +292,8 @@ const EXTRAS = {
        they stand in films of the course (looked at, not copied). Which villa is
        white and which has tiles is a pick. */
     falsterbo: {
+        props: [['net', 361703.5, 6139415.9, 32, 13], ['gazebo', 362198, 6140016.6, 0, 4.5]],
+        buildings: [[361941.3, 6139781.3, 7, 4.2, 107, 'shed'], [361954.9, 6139776.6, 8.5, 6.5, 115, 'shed'], [361672.4, 6139692.7, 6.6, 4.3, 177, 'shed'], [362280.6, 6140230.9, 7.5, 5.5, 10, 'whiteTile'], [362365.1, 6140499.9, 9.5, 8.5, 100, 'whiteDark'], [362410.3, 6140639.4, 9, 9, 20, 'cube']],
         homes: true,
         looks: [[361150, 6138900, 362480, 6140830, 'villa'], [361944, 6139486, 'linksclub'], [361964, 6139523, 'darkHall'], [361975, 6139535, 'darkHall'],
             [361999, 6139545, 'darkHall'], [361702, 6139725, 'darkHall'], [361664.5, 6139667.5, 'fyr'], [361667, 6139665.5, 'none'], [361700, 6139677, 'hut']],
@@ -304,13 +308,15 @@ const EXTRAS = {
        clubhouse is whitewashed is a pick. */
     bastad: {
         looks: [[363500, 6255990, 363715, 6256105, 'none']],
-        buildings: [[363627.2, 6256074.9, 38, 10, 76, 'whiteTile'], [363615.9, 6256060.2, 22, 10, 166, 'whiteTile'], [363640.9, 6256045.6, 30, 13, 77, 'whiteTile'], [363654.6, 6256064.8, 20, 8, 170, 'whiteTile'],
+        buildings: [[363851.9, 6255840.4, 10.5, 5.5, 172, 'whiteTile'], [363846.9, 6255840.1, 6, 4.3, 84, 'whiteTile'],
+            [363627.2, 6256074.9, 38, 10, 76, 'whiteTile'], [363615.9, 6256060.2, 22, 10, 166, 'whiteTile'], [363640.9, 6256045.6, 30, 13, 77, 'whiteTile'], [363654.6, 6256064.8, 20, 8, 170, 'whiteTile'],
             [363666.5, 6256073.0, 20, 8, 76, 'whiteTile'], [363686.6, 6256079.4, 25, 9, 171, 'whiteTile'], [363705.3, 6256083.5, 26, 9, 170, 'whiteTile'], [363628.1, 6256024.6, 20, 5, 166, 'whiteTile'],
             [363654.3, 6256031.9, 16, 6, 170, 'whiteTile'], [363565.1, 6256057.5, 22, 9, 180, 'whiteTile'], [363587.4, 6256049.3, 28, 10, 178, 'whiteTile'], [363576.9, 6256063.9, 32, 10, 92, 'whiteTile'],
             [363551.9, 6256077.6, 16, 8, 172, 'whiteTile'], [363531.2, 6256027.3, 41, 12, 80, 'whiteDark'], [363549.5, 6256004.5, 46, 14, 172, 'whiteDark'], [363522.1, 6256007.2, 28, 8, 170, 'whiteDark'],
             [363575.1, 6256010.9, 12, 8, 176, 'whiteTile'], [363576.0, 6255992.6, 22, 9, 170, 'whiteTile'], [363595.2, 6256014.5, 13, 7, 177, 'falun'], [363606.6, 6256008.1, 10, 8, 170, 'whiteTile'],
             [363605.3, 6256030.1, 8, 7, 85, 'whiteTile'], [363555.9, 6255899.0, 9, 5, 175, 'falun']],
-        props: [['mill', 363599.8, 6255907.6, 270], ['flagClub', 363663, 6256074, 0], ['flagSwe', 363667, 6256071, 0]],
+        props: [['net', 363993.1, 6256295.8, 0, 15.7],
+            ['mill', 363599.8, 6255907.6, 270], ['flagClub', 363663, 6256074, 0], ['flagSwe', 363667, 6256071, 0]],
         // Five double rows, two in three taken.
         cars: Array.from({ length: 5 * 15 }, (_, i) => [363644 + (i % 5) * 15.5 + Math.floor(i / 5) * 0.7 - 1.5, 6256152 - Math.floor(i / 5) * 3.4 + (i % 5) * 1.2, 80]).filter((_, i) => (i * 7 + Math.floor(i / 5) * 5) % 9 < 6)
     },
@@ -360,7 +366,8 @@ const EXTRAS = {
         looks: [[600676, 6419911, 'none'], [600665, 6419762, 'none']],
         // The clubhouse, the range's bays, the greenkeepers' yard, and the houses
         // along the road and in the village, off the 2025-06-03 aerial.
-        buildings: [[600673.5, 6419913, 22.5, 16.5, 181, 'veranda'], [600681, 6419947.5, 21, 6, 200, 'bays'], [600631.7, 6419989.5, 8, 4, 112, 'hut'],
+        buildings: [[600549.9, 6419858.7, 5.5, 4.2, 35, 'redTile'], [600676, 6419884.4, 3.2, 2.4, 150, 'hut'], [600534.1, 6419868.4, 8, 6, 60, 'cabin'], [600584.4, 6419806.7, 17, 5.5, 150, 'redTile'],
+            [600673.5, 6419913, 22.5, 16.5, 181, 'veranda'], [600681, 6419947.5, 21, 6, 200, 'bays'], [600631.7, 6419989.5, 8, 4, 112, 'hut'],
             [600707.5, 6419890, 7, 3.5, 140, 'hut'], [600338.7, 6420200, 12, 8, 135, 'redDark'], [600353, 6420204.3, 11, 8, 135, 'redDark'],
             [600352.5, 6420191, 15, 12, 45, 'redDark'], [600291, 6420143, 10, 6, 55, 'redTile'], [600303.7, 6420143.3, 11, 9, 60, 'tiled'],
             [600302.5, 6420126.3, 12, 7, 45, 'tiled'], [600300, 6420116, 8, 6, 45, 'redTile'], [600382, 6420349, 12, 8, 30, 'tiled'],
@@ -386,6 +393,8 @@ const EXTRAS = {
         oaks: [[600643, 6419895]]
     },
     atvidaberg: {
+        hedges: [[[556804.4, 6450953.4], [556808.7, 6450943.4], [556810.6, 6450933.4], [556808.7, 6450924.9]], [[556816.3, 6450934.1], [556816.6, 6450924.9], [556816.9, 6450910.6]]],
+        boulders: [[556979.7, 6451565.4, 1.1]],
         bridges: [[[556758.4, 6451307.4], [556763.8, 6451317.6], 2.8, 'stone']],      // the old arch over the ditch across the twelfth
         // Villa Baro off the 2025-07-01 aerial: the hotel wing (OSM has none), the
         // manor, the red barns round the yard and the hut by the shore.
@@ -440,7 +449,8 @@ const EXTRAS = {
     linkoping: {
         poles: [[532392.4, 6473980.4, 13.5], [532487.6, 6473911.9, 13.3], [532580.0, 6473842.9, 16.9], [532475.6, 6473652.4, 17], [532388.5, 6473489.3, 12.5], [532305.8, 6473332.5, 12.4]],
         looks: [[533296, 6473530, 533372, 6473575, 'none'], [533377, 6473604, 533399, 6473634, 'none'], [532918, 6473779, 532936, 6473795, 'none']],
-        buildings: [[533342.4, 6473553.1, 43, 20, 98, 'darkHall'], [533309.9, 6473559.7, 13, 9, 98, 'darkHall'], [533354.4, 6473648.0, 25, 7, 252, 'bays'],
+        buildings: [[532616.5, 6473706.6, 4.8, 4.5, 60, 'shed'], [532619, 6473712.5, 4, 2.5, 130, 'cabin'],
+            [533342.4, 6473553.1, 43, 20, 98, 'darkHall'], [533309.9, 6473559.7, 13, 9, 98, 'darkHall'], [533354.4, 6473648.0, 25, 7, 252, 'bays'],
             [533388.0, 6473629.1, 25, 11, 97, 'darkHall'], [533384.8, 6473609.1, 15, 6, 5, 'shed'], [533296.0, 6473666.4, 12, 5, 176, 'shed'],
             [533362.7, 6473528.8, 8, 5, 175, 'marquee'],
             // The greenkeepers' long barn by the eighth tee; its red walls are a pick.
@@ -458,8 +468,10 @@ const EXTRAS = {
     /* Umeå off the 2024-08-27 aerial, and the club's pictures on Hole19: red
        houses under orange tiles. */
     umea: {
+        erratics: [[766902.7, 7076231.8, 3.2, 2.1]],
         looks: [[766528, 7076695, 'redDark'], [766552, 7076693, 'redDark'], [766531, 7076658, 'redTile'], [766573, 7076622, 'none'], [766549, 7076605, 'none'], [766586, 7076590, 'falun']],
-        buildings: [[766572.5, 7076620.0, 30, 13, 170, 'falun'], [766541.8, 7076595.3, 25, 12, 170, 'falun'], [766548.2, 7076613.6, 20, 7, 77, 'falun'],
+        buildings: [[766677.4, 7076600, 6.5, 4, 165, 'redTile'], [766462.9, 7076744.6, 5, 4, 110, 'shed'], [766770.3, 7076650, 10.4, 9, 82, 'redPale'], [766576.9, 7076688, 10, 5, 0, 'shed'],
+            [766572.5, 7076620.0, 30, 13, 170, 'falun'], [766541.8, 7076595.3, 25, 12, 170, 'falun'], [766548.2, 7076613.6, 20, 7, 77, 'falun'],
             [766424.2, 7076626.0, 6, 6, 175, 'hut'], [766432.1, 7076623.3, 6, 6, 175, 'hut'], [766438.9, 7076624.1, 6, 5, 175, 'hut']],
         props: [['flagClub', 766563.8, 7076592.5, 0], ['parasol', 766542.9, 7076581.6, 0], ['parasol', 766547.3, 7076582.5, 0], ['parasol', 766556.2, 7076600.8, 0]],
         cars: [[766493.2, 7076702.0, 88], [766493.1, 7076699.4, 88], [766493.1, 7076696.7, 88], [766492.9, 7076691.3, 88], [766492.8, 7076688.6, 88], [766492.8, 7076685.9, 88],
@@ -480,7 +492,8 @@ const EXTRAS = {
     // Vårdsberg off the 2025-06-22 aerial: pale metal roofs. The walls are a pick.
     vardsberg: {
         looks: [[543757, 6474857, 'none'], [543745, 6474812, 'redPale'], [543721, 6474840, 'shed'], [543815, 6474834, 'shed']],
-        buildings: [[543755.1, 6474854.8, 27, 13, 50, 'redPale'], [543769.0, 6474865.5, 27, 9, 127, 'redPale']],
+        buildings: [[543740.7, 6474842.9, 7, 3, 133, 'shed'], [544128, 6474662.4, 5, 4.4, 120, 'shed'],
+            [543755.1, 6474854.8, 27, 13, 50, 'redPale'], [543769.0, 6474865.5, 27, 9, 127, 'redPale']],
         props: [['parasol', 543747.4, 6474861.7, 0], ['parasol', 543743.4, 6474857.2, 0], ['parasol', 543750.9, 6474865.5, 0], ['flagClub', 543781.0, 6474839.6, 0], ['flagSwe', 543779.1, 6474837.2, 0]],
         cars: [[543795.4, 6474875.1, 30], [543799.4, 6474872.2, 30], [543801.8, 6474871.9, 30], [543804.2, 6474870.6, 30], [543816.5, 6474862.5, 40], [543800.2, 6474851.3, 40], [543804.2, 6474848.4, 40], [543814.0, 6474839.9, 40]]
     },
@@ -488,6 +501,7 @@ const EXTRAS = {
        store, red boards under a black roof (a film's still shows it); the
        cabins' red is a pick. */
     vreta: {
+        buildings: [[529779.4, 6487551.5, 3.4, 2.6, 130, 'shed']],
         bridges: [[[529854, 6487971.2], [529864, 6487973], 1.8, 'dark'],
             [[530052, 6487560.7], [530059.5, 6487564.3], 1.8, 'grey'],
             [[530195.4, 6487558.5], [530191.2, 6487551.1], 2.2, 'dark']],
@@ -495,7 +509,8 @@ const EXTRAS = {
         poles: [[529716.0, 6486781.8, 13], [529859.1, 6486856.2, 13], [530030.3, 6486944.9, 13], [530159.5, 6487011.4, 13], [530300.2, 6487084.5, 13], [530398.3, 6487135.6, 13]],
         looks: [[530188, 6487609, 'redDark'], [530242, 6487521, 'redDark'], [530215, 6487651, 'falun'], [530234, 6487654, 'falun'], [530253, 6487656, 'falun'],
             [530242, 6487685, 'darkHall'], [530171, 6487695, 'darkHall'], [530240, 6487715, 'darkHall'], [530167, 6487641, 'shed'], [530181, 6487646, 'shed']],
-        props: [['parasol', 530170.5, 6487618.2, 0], ['parasol', 530174.7, 6487619.3, 0], ['parasol', 530171.8, 6487623.8, 0],
+        props: [['picnic', 530156.9, 6487638.7, 60], ['picnic', 530157.6, 6487637.3, 60], ['picnic', 530157.3, 6487635.3, 60], ['slabbench', 530138.5, 6487631, 180], ['slabbench', 529816.5, 6487897, 235], ['bench', 529547, 6487543, 280],
+            ['parasol', 530170.5, 6487618.2, 0], ['parasol', 530174.7, 6487619.3, 0], ['parasol', 530171.8, 6487623.8, 0],
             ['flagClub', 530221.4, 6487616.1, 0], ['flagSwe', 530226.2, 6487604.9, 0], ['flagClub', 530232.1, 6487594.2, 0], ['flagClub', 530235.0, 6487584.1, 0], ['flagSwe', 530239.0, 6487573.9, 0]],
         cars: [[530220.6, 6487626.8, 68], [530221.9, 6487624.0, 68], [530224.5, 6487618.2, 68], [530225.8, 6487615.3, 68], [530228.4, 6487609.5, 68], [530229.7, 6487606.6, 68],
             [530232.3, 6487600.8, 68], [530233.6, 6487598.0, 68], [530234.9, 6487595.1, 68], [530237.6, 6487589.3, 68], [530238.9, 6487586.4, 68], [530240.2, 6487583.5, 68],
@@ -522,6 +537,7 @@ const EXTRAS = {
     // Off the owner's eight photos (which tee and green each shows was settled
     // against the 2025-05-31 aerial) and the aerial itself.
     ada: {
+        buildings: [[647366, 6535142, 9, 4.6, 5, 'whiteDark'], [647386.3, 6535168.6, 19, 7, 98, 'whiteDark'], [647388.6, 6535160, 14, 7.5, 5, 'whiteDark'], [647471.5, 6535131.1, 6.5, 6, 175, 'redTile'], [647470.9, 6535122.8, 9, 8, 165, 'tiled'], [647487.1, 6535115.6, 22, 11, 115, 'tiled']],
         bridges: [[[646796.8, 6535219.7], [646795.5, 6535210], 1.8, 'grey'],
             [[647782.2, 6535140], [647787, 6535144], 2.4, 'slab']],
         homes: true,
@@ -529,7 +545,8 @@ const EXTRAS = {
         looks: [[646555.8, 6535212.4, 'club'], [646627.9, 6535229.7, 'none'], [646601.8, 6535214.3, 'none'], [646549.3, 6535271.2, 'shed'],
             [646632.9, 6535156.9, 'tiled'], [646649.5, 6535158.7, 'tiled'], [646647, 6535133.4, 'tiled'],
             [646050, 6535075, 646400, 6535250, 'black']],
-        props: [['stairs', 646539, 6535263, 300], ['bench', 646533, 6535259, 300], ['pergola', 646600.5, 6535211.5, 25], ['kiosk', 646626.3, 6535229.5, 0],
+        props: [['notice', 646533, 6535145.9, 73, 6],
+            ['stairs', 646539, 6535263, 300], ['bench', 646533, 6535259, 300], ['pergola', 646600.5, 6535211.5, 25], ['kiosk', 646626.3, 6535229.5, 0],
             ['bench', 646298, 6535005, 10], ['bench', 646612, 6535207, 60],
             // The row by the car park that shows from 18's fairway.
             ['flagSwe', 646541, 6535151], ['flagClub', 646546, 6535143], ['flagClub', 646551, 6535135], ['flagClub', 646561, 6535121], ['flagClub', 646569, 6535108]],
@@ -663,16 +680,20 @@ const EXTRAS = {
     // The village off the 2025-06-22 aerial. The walls, and which roof is whose,
     // are picks but for the pale house under orange tiles by the round lawn.
     vesterby: {
+        hedges: [[[539430.1, 6456137.4], [539433.0, 6456127.4], [539439.1, 6456119.6], [539446.3, 6456113.9], [539457.0, 6456111.0], [539467.0, 6456111.0], [539474.1, 6456116.0], [539481.3, 6456121.7]]],
+        boulders: [[539598.8, 6454985.6, 1.6]],
         looks: [[539377, 6456119, 'none'], [539309, 6456100, 'none'], [539096, 6455990, 'none'], [539125, 6455965, 'redTile'],
             [539243, 6456024, 'whiteTile'], [539217, 6455983, 'whiteTile'], [539307, 6456036, 'whiteTile'], [539326, 6455993, 'row'], [539174, 6455899, 'row'],
             [539132, 6455887, 'cube'], [539064, 6456171, 'darkHall'], [539096, 6456118, 'whiteDark'], [539103, 6456080, 'whiteDark'], [539133, 6456099, 'whiteDark'],
             [539126, 6456138, 'whiteDark'], [539029, 6455986, 'falun'], [538966, 6455997, 'redTile'], [539168, 6455995, 'falun'],
             [539465, 6456146, 'whiteTile'], [540154, 6455933, 'falun'], [540108, 6456002, 'falun'], [540054, 6455873, 'falun']],
-        buildings: [[539377.8, 6456108.2, 74, 16, 165, 'paleHall'], [539353, 6456136, 26, 14, 75, 'paleHall'], [539376, 6456082, 34, 16, 75, 'paleHall'], [539309, 6456098, 40, 20, 73, 'paleHall'],
+        buildings: [[539591.6, 6454981.8, 3.6, 3.2, 110, 'booth'], [539102.7, 6455467.2, 3.6, 2.4, 115, 'shed'],
+            [539377.8, 6456108.2, 74, 16, 165, 'paleHall'], [539353, 6456136, 26, 14, 75, 'paleHall'], [539376, 6456082, 34, 16, 75, 'paleHall'], [539309, 6456098, 40, 20, 73, 'paleHall'],
             [539088, 6456014.6, 84, 19, 72.6, 'redTile'], [539064.7, 6455987.4, 27, 24, 72.6, 'redTile'], [539083.9, 6455968.2, 26, 12, 155, 'redTile'],
             [539192.7, 6455944.2, 18, 11, 40, 'marquee']],
         // A flagpole, and the granite post by every tee.
-        props: [['flagNavy', 539248, 6456008, 0],
+        props: [['gazebo', 539377, 6456067.1, 0, 4.2],
+            ['flagNavy', 539248, 6456008, 0],
             ['hallsten', 539389.1, 6456055.6, 278, 1], ['hallsten', 539914.5, 6456110.7, 355, 2], ['hallsten', 540041.8, 6455759.8, 33, 3],
             ['hallsten', 539848.4, 6455492.1, 185, 4], ['hallsten', 539843.5, 6455877.1, 78, 5], ['hallsten', 539707.5, 6455805.2, 354, 6],
             ['hallsten', 539679.5, 6455542.8, 150, 7], ['hallsten', 539517.5, 6455812.1, 258, 8], ['hallsten', 539743.6, 6455899.0, 108, 9],
@@ -952,6 +973,7 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
     if (X.boards) raw.scenery.boards = X.boards.map(([a, b, h]) => [...game(...a), ...game(...b), h / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.beds) raw.scenery.beds = X.beds.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2)).filter((q) => on(q) && on(q.slice(2)));
     if (X.crags) raw.scenery.crags = X.crags.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
+    if (X.erratics) raw.scenery.erratics = X.erratics.map(([e, n, a, h]) => [...game(e, n), a / F.m, h / F.m].map(r2));
     if (X.boulders) raw.scenery.boulders = X.boulders.map(([e, n, r]) => [...game(e, n), r / F.m].map(r2));
     // Long grass and bare rock off the photo (trace-kit/land-use.py), and the
     // car park. A stand in the outermost units would hang over the edge.
@@ -985,9 +1007,12 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
     // `piers`: [from, to, width] of loose stone in the water; `lilies`: rings of [E, N].
     if (X.piers) raw.scenery.piers = X.piers.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2));
     if (X.lilies) raw.scenery.lilies = X.lilies.map((l) => flat(l.map((p) => game(...p)), r2));
-    if (X.props || X.cars) {
+    if (X.props || X.cars || X.hedges) {
         const turn = (d) => r2(Math.atan2(-Math.sin((d || 0) * Math.PI / 180), Math.cos((d || 0) * Math.PI / 180)));
-        raw.scenery.props = (X.props || []).concat((X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d, len]) => [k, ...game(e, n).map(r2), turn(d), ...(len ? [len] : [])]).filter((q) => on(q.slice(1)));
+        raw.scenery.props = (X.props || []).concat((X.hedges || []).flatMap((l) => l.slice(1).map(([e, n], i) => {
+            const [e0, n0] = l[i];
+            return ['hedge', (e + e0) / 2, (n + n0) / 2, Math.atan2(e - e0, n - n0) * 180 / Math.PI, r2(Math.hypot(e - e0, n - n0))];
+        })), (X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d, len]) => [k, ...game(e, n).map(r2), turn(d), ...(len ? [len] : [])]).filter((q) => on(q.slice(1)));
     }
     if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n, across]) => game(e, n).map(r2).concat(across ? [r2(across / 5.5)] : []));
     if (crops.length) raw.scenery.crops = crops;

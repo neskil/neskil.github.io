@@ -1534,6 +1534,11 @@
             var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;
             if (g !== null) stone(stones, q[0], g + q[2] * 0.25, q[1], q[2], 0.8, seeded(Math.round(q[0] * 41)), false, true);
         });
+        // A boulder in play: [x, z, across, height], as wide as the body the ball meets.
+        (sc.erratics || []).forEach(function (q) {
+            var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;
+            if (g !== null) stone(stones, q[0], g + q[3] * 0.12, q[1], q[2] * 0.52, q[3] * 0.88 / (q[2] * 0.52), seeded(Math.round(q[0] * 41)), true, true, 0x9c978c);
+        });
         (sc.tees || []).forEach(function (q) { if (q.stone && lineDist(q.x, q.z) < NEAR.tee) teeWall(stones, q, y); });
         // A channel laid with stone: [x, z, x, z, width], bigger along its sides.
         (sc.beds || []).forEach(function (q) {
