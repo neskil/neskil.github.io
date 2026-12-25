@@ -2122,7 +2122,7 @@ are only for the eye:
 - **`kerbs`** — a tilted pad's rails are level boxes as tall as the
   highest ground they guard (`railFor`), which up the side of a ramp is a
   wall a unit high at the foot with a step where it meets the flat lane. So
-  (on every plain tilted pad since v1.542.0; `kerbs: 'level'` keeps the box)
+  (on every plain tilted pad since v1.543.0; `kerbs: 'level'` keeps the box)
   `courses.kerbTop` hands the rail (and the curve, through
   `cornerRails`) the pad's plane as `slope`, and `render.addWall`/`addBend`
   lay the top of the kerb along it (`slopeTop`). The physics boxes are not
@@ -8019,7 +8019,7 @@ centred on them covers the only thing worth watching.
 ### Seeing the ball on mini golf
 
 Every mini hole was played through at phone size with the eye's line to the
-ball measured each frame (v1.542.0); on a third of them something stood in the
+ball measured each frame (v1.543.0); on a third of them something stood in the
 way. Four things keep the ball in sight now, all in `render-camera.js`:
 
 - **`wallLift`** — every still wall, and any ledge within a stride and a half of

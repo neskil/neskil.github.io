@@ -5808,7 +5808,7 @@
                    under the floor, just as well: then it comes in on the ball
                    until it is not (FOLD_NEAR), rather than leaving the view
                    on the back of a wall (Over the Hump and Giant Steps lost
-                   the ball coming down the far side, v1.542.0). */
+                   the ball coming down the far side, v1.543.0). */
                 for (var kn = 0; kn < FOLD_NEAR.length && !side; kn++) {
                     if (F.cam.w > 0.5 && FOLD_NEAR[kn] > F.cam.near) continue;   // never back out while it is on
                     carry(FOLD_NEAR[kn]);

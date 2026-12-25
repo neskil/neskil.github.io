@@ -617,7 +617,7 @@
 
            The sun stands over the player's shoulder, not behind the cone:
            every hole here climbs away from the tee, and lit from the far side
-           the slope the putt goes up was black (v1.542.0). */
+           the slope the putt goes up was black (v1.543.0). */
         volcano: {
             sky: [0x1e0f26, 0x9a4b2e],
             fog: 0x9a4b2e,

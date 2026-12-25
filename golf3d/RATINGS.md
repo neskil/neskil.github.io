@@ -186,7 +186,7 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
   The Slingshots and Jackpot were redrawn in v1.541.0 (four
   slingshots in a chain; a snail-shell orbit). Pendulum was left: it is built to
   the owner's own note and has not been scored since. The test-play list is
-  empty; next work waits for scores. In v1.542.0 every mini hole was played
+  empty; next work waits for scores. In v1.543.0 every mini hole was played
   through at phone size for what the *player* sees (README → "Seeing the ball on
   mini golf"): no layout changed.
 
