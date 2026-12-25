@@ -109,7 +109,7 @@ const RECIPE = Object.assign({
     dig: 0, digR: 4.5, solid: true,     // dig 0.45 → 0 in batch 7 (below)
     paint: true, noEagle: false, par: [45, 95],
     // Batch 5 (from batch 4's verdicts and the four batches before it,
-    // README → "The forge", Batch 5, and FORGE-FEEDBACK.md → "What four
+    // README → "The forge", Batch 5, and FORGE-BATCHES.md → "What four
     // batches taught"). Every batch has come back "easy", and the reason
     // was the measuring stick: cups were chosen for the perfect bot, which
     // played every par four of batch 4 in two, where the bot with a
@@ -123,7 +123,7 @@ const RECIPE = Object.assign({
     // units a "par three" (330 metres on the screen), and the owner had
     // taken five there and still called it easy: they average about one
     // and a half over the bot with hands, so what "easy" measures is a hole
-    // that asks nothing, not its score (FORGE-FEEDBACK.md, lesson 1).
+    // that asks nothing, not its score (FORGE-BATCHES.md, lesson 1).
     hands: 6, handsTop: 4, overPar: 0.3, wet: 0.4, honest: 0,
     // `rough`: the ground off the fairway is rough (it was fairway from edge
     // to edge: open land, nothing to miss), and the fairway is one band
@@ -146,7 +146,7 @@ const RECIPE = Object.assign({
        comes down — cut it and carry the water, or play round (`pin`). */
     bend: 9, bendAt: 0.55,
     /* Batch 7 (from batch 6's verdicts, README → "The forge", Batch 7, and
-       FORGE-FEEDBACK.md lessons 12–15). One keep (the Tree City), and the
+       FORGE-BATCHES.md lessons 12–15). One keep (the Tree City), and the
        notes, map by map: "you should extend the playable area. The ball fall
        thru solid ground if you miss" (Wool on the Thorn), "the playable area
        is too short" (the Fields), "the added water hazard looks bad and clip
@@ -177,7 +177,7 @@ const RECIPE = Object.assign({
     wetHazard: true, noCover: true, minBusy: 0.005, coreW: 24, coreBack: 3,
     bends: [9, 5.5, 13], bendAts: [0.45, 0.55, 0.65], bandMax: 0.3, bandFixed: 0.05, lineCost: 0.15,
     /* Batch 8 (from batch 7's third copy, v1.356.0; README → "The forge",
-       Batch 8, and FORGE-FEEDBACK.md lessons 18–19). Seven rated: three
+       Batch 8, and FORGE-BATCHES.md lessons 18–19). Seven rated: three
        keeps and four fixes, no drops, the looks 4.4 on average, but five of
        seven still "too easy", and on every one of the three keeps the paint
        was what was wrong: "Fairway colors off", "fairway and green coloring
@@ -199,7 +199,7 @@ const RECIPE = Object.assign({
 // …and how each map of the batch leans off it, so a verdict can be read
 // against a setting: four lengths, three reliefs.
 // Since batch 5 a quarter of the maps are mini-golf holes (`mini`), two of
-// the first five, since a copy is played from the top (FORGE-FEEDBACK.md,
+// the first five, since a copy is played from the top (FORGE-BATCHES.md,
 // lesson 4). Leans 1 and 3 are where they were, for `--lean`.
 // Batch 6: the shortest lean 0.75 → 0.9 (the Fields of Gazing Grain, a par
 // three at the 64-unit lean: "if longer then ok … the challenge to hit two

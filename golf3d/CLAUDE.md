@@ -11,10 +11,11 @@ three.js (r128), ES5-flavoured plain JavaScript, no build step. Open
 
 Doc map: **[RATINGS.md](RATINGS.md)** owns every score the owner has given
 (the ledger, word for word), the meta analysis of what the scores share, and
-the **polish queue**: released holes from worst score to best, the order the
-owner wants map polish done in. When a round has no other task, or the owner
-asks for "map polish", take the top open row. Record every pasted
-`FORGE FEEDBACK` copy there before acting on it (FORGE-FEEDBACK.md says how).
+what was done to each hole. The order for map polish is
+`node golf3d/tools/feedback.mjs open` (worst first). When a round has no other
+task, or the owner asks for "map polish", take its top row. For a pasted
+`FORGE FEEDBACK` copy, follow [FORGE-FEEDBACK.md](FORGE-FEEDBACK.md) and
+nothing else.
 **[README.md](README.md)** owns the architecture, the file roles and
 load order, why each shader is written the way it is, the course-authoring
 vocabulary, and the controls. **[REAL-COURSES.md](REAL-COURSES.md)** owns how a
@@ -27,8 +28,7 @@ other sessions. **[PERFORMANCE.md](PERFORMANCE.md)** is the weekly log of what a
 what is worth doing next, ordered by impact, with the constraints that stopped
 earlier attempts written down so they are not rediscovered. **[RATINGS.md](RATINGS.md)** is
 the permanent record of every score the owner has given, the meta analysis and
-the polish queue (worst-rated first); read it before reworking a hole, and
-update it in the same commit. Workspace-wide
+what was done to each hole; `tools/feedback.mjs hole <id>` prints the part about one hole. Workspace-wide
 rules (stack, styling, commit prefixes) live in
 [`.agents/AGENTS.md`](../.agents/AGENTS.md). Don't restate any of them here —
 point at them.
@@ -44,7 +44,7 @@ point at them.
   one trick-shot course they asked for (v1.439.0, README → "Hoodoo Bend"), and
   Bellwater, the bell course they asked for as a new format (2026-12-25,
   README → "Bellwater"). A round with no named task takes the top open
-  row of RATINGS.md's polish queue and reworks that hole the way Burnside was
+  row of `node golf3d/tools/feedback.mjs open` and reworks that hole the way Burnside was
   (below, "The worked example"), or the next item of PLAN.md §0a. A rework
   that does not change what the player has to *decide* is not a rework — the
   test is whether you can name the hole's challenge in one sentence and the
@@ -65,9 +65,9 @@ point at them.
   maps and will send new ratings and comments; those come first, and until they
   arrive the queue is worked from the old ones (RATINGS.md → "Where it stands").
 - **A reworked hole resets its rating (the owner, 2026-12-22): "Keep track of
-  what is fixed and reset what we can review as you fix".** Add or update its
-  line in `REWORKED` (`js/forge.js`) in the commit that ships it: the version,
-  the time, and one plain sentence on what changed. The Dev menu then lists it
+  what is fixed and reset what we can review as you fix".** Run
+  `node golf3d/tools/feedback.mjs done <course:n> "what changed"` in the commit
+  that ships it, which writes its line in `REWORKED` (`js/forge.js`). The Dev menu then lists it
   under To review and asks for a new score; the old one is kept beside it.
 - **Finish on `master`, without being asked** — the ship loop in the root
   [CLAUDE.md](../CLAUDE.md) (commit, then `tools/ship.mjs`). Don't open a PR unless
