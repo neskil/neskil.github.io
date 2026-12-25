@@ -5308,7 +5308,7 @@
     }
 
     // Jackpot's table: the shell, its two speed lamps, the dish, the pipe and the bumpers (parlour 6).
-    var JACK = { W: 8, L: 14.4, R: 2.7, tx: 4.6, boost: 7, boost2: 11, bx: 7.25, bz: 8.6, dish: 0.35, flat: 0.9, flank: 1.5, mx: 1.2, mz: 7, px: 2.9, pz: 4.4, qx: 4.4, qz: 5.6, ex: 0, ez: 1.8, yaw: 2.2 };
+    var JACK = { W: 8, L: 14.4, R: 2.7, tx: 4.6, boost: 7, boost2: 11, bx: 7.25, bz: 8.6, dish: 0.35, flat: 1.3, flank: 1.15, mx: 1.2, mz: 7, px: 2.9, pz: 4.4, qx: 4.4, qz: 5.6, ex: 0, ez: 1.8, yaw: 2.2 };
 
     // Island Green's kicker and pin (seaside 5), The Slingshots' kickers, drains and pin
     // (parlour 2), The Flippers' beat, drain and pin (parlour 5).
