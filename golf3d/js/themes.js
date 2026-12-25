@@ -613,11 +613,15 @@
            on the card and it is the only bright thing in the picture besides
            the machinery — which is mint, because amber marks on ember ground
            are marks nobody can find, and finding them is the whole job of the
-           colour. No birds. */
+           colour. No birds.
+
+           The sun stands over the player's shoulder, not behind the cone:
+           every hole here climbs away from the tee, and lit from the far side
+           the slope the putt goes up was black (v1.542.0). */
         volcano: {
             sky: [0x1e0f26, 0x9a4b2e],
             fog: 0x9a4b2e,
-            sun: 0xffb47a, sunPos: [-9, 7, 8], ambient: 0x7a4638, ambientI: 0.62,
+            sun: 0xffb47a, sunPos: [-11, 8, -4], ambient: 0xa8705a, ambientI: 0.82,
             grass: ['#4e8a4c', '#43793f'],
             rail: 0xc9b6a4,
             machine: 0x5ef2d0,

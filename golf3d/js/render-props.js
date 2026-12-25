@@ -1820,14 +1820,26 @@
        meets the box physics built. `top` is the local height of the top
        face; anything below it is the side and stays where it is. */
     var _kv = new THREE.Vector3(), _ke = new THREE.Euler();
+    var KERB_OVER = 0.3;        // courses.RAIL_T: how far a rail runs on past its pad
+    function rampAlong(s, len, tilt) {
+        if (!tilt || len < 1) return Math.max(0, Math.min(len, s));
+        var k = Math.max(0, Math.min(1, (tilt < 0 ? s - KERB_OVER : len - KERB_OVER - s) / (len - KERB_OVER)));
+        return tilt < 0 ? k * len : len - k * len;
+    }
     function slopeTop(geo, sl, cx, cy, cz, yaw, top) {
-        var pos = geo.attributes.position, i, wy;
+        var pos = geo.attributes.position, i, wy, sx, sz;
+        var foot = Infinity;
+        for (i = 0; i < pos.count; i++) foot = Math.min(foot, pos.getY(i));
         _ke.set(0, yaw || 0, 0);
         for (i = 0; i < pos.count; i++) {
-            if (pos.getY(i) < top - 1e-6) continue;
+            // All but the foot: a rounded rail's shoulders go with its top.
+            if (pos.getY(i) < foot + 1e-6) continue;
             _kv.set(pos.getX(i), 0, pos.getZ(i)).applyEuler(_ke);
-            wy = sl.y + sl.sx * (cx + _kv.x - sl.x0) + sl.sz * (cz + _kv.z - sl.z0) + sl.h;
-            pos.setY(i, wy - cy);
+            // Level past the ramp's own ends, and for the reach the next rail overhangs its top.
+            sx = cx + _kv.x - sl.x0; sz = cz + _kv.z - sl.z0;
+            if (sl.w !== undefined) { sx = rampAlong(sx, sl.w, sl.sx); sz = rampAlong(sz, sl.d, sl.sz); }
+            wy = sl.y + sl.sx * sx + sl.sz * sz + sl.h;
+            pos.setY(i, pos.getY(i) - top + wy - cy);
         }
         pos.needsUpdate = true;
         geo.computeVertexNormals();
@@ -1944,6 +1956,8 @@
         sh.moveTo(0, 0); sh.lineTo(o.w, 0); sh.lineTo(o.w, o.h); sh.lineTo(0, o.h); sh.lineTo(0, 0);
         ring.absarc(o.at, o.y - o.base, o.r, 0, Math.PI * 2, true);
         sh.holes.push(ring);
+        var from = group.children.length, lots = R.standing;
+        R.standing = null;
         DW.stand(group, new THREE.ExtrudeGeometry(sh, { depth: wall.d, bevelEnabled: false, curveSegments: 40 }),
             wallMat({ kind: 'beam' }), o.x, o.base, wall.z, 0, 0, 0);
         var brass = R.surf.cymbal || (R.surf.cymbal = new THREE.MeshPhongMaterial({
@@ -1952,6 +1966,8 @@
         [wall.z, wall.z + wall.d].forEach(function (z) {
             DW.stand(group, new THREE.TorusGeometry(o.r + 0.05, 0.08, 10, 44), brass, o.x + o.at, o.y, z, 0, 0, 0);
         });
+        R.standing = lots;
+        DW.addScreen(group, from, { cx: o.x + o.w / 2, cz: wall.z + wall.d / 2, hw: o.w / 2, hd: wall.d / 2, base: o.base, top: o.base + o.h });
     }
 
     /* Books (portals.js → The Orrery): a wall drawn as the books it is.
@@ -2098,10 +2114,14 @@
     /* A lighthouse's tower (courses.lighthouse), stood on its base over
        the door: a tapering column in red and white bands, a dark gallery, a
        lit lantern and a red cap. Scenery only — it starts at the top of the
-       base and the base is the whole of what plays — and it never moves, so
-       it is batched with the rest of the still walls. */
+       base and the base is the whole of what plays — and it never moves.
+       Not batched with the still walls: it is drawn see-through while it
+       hides the ball (render-camera.js → stepScreens). */
     function addTower(group, tw) {
         var W = R.surf.walls, r = tw.r, y = tw.top, x = tw.x, z = tw.z;
+        var from = group.children.length;
+        var lots = R.standing;
+        R.standing = null;
         var BANDS = 4, BAND = 0.62, k, r0, r1;
         for (k = 0; k < BANDS; k++) {
             r0 = r * (1 - k * 0.075);
@@ -2114,6 +2134,8 @@
         DW.stand(group, new THREE.CylinderGeometry(r1 * 0.62, r1 * 0.62, 0.55, 12), W.lantern, x, y + 0.12 + 0.275, z);
         DW.stand(group, new THREE.ConeGeometry(r1 * 0.85, 0.55, 16), W.stripe, x, y + 0.67 + 0.275, z);
         DW.stand(group, new THREE.SphereGeometry(0.07, 8, 6), W.cap, x, y + 1.27, z);
+        R.standing = lots;
+        DW.addScreen(group, from, { cx: x, cz: z, hw: r, hd: r, base: tw.top, top: y + 1.3 });
     }
 
     /* A crane's load (courses.js → load): a block of cut stone on a cable,

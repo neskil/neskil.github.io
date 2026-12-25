@@ -2119,10 +2119,11 @@ physics. `guard(cx, cz, open, gap, r)` is an `arc` of brick drawn whole
 (`drawn: 'mill'`), open `gap` radians towards `open`. Two fields on the pad
 are only for the eye:
 
-- **`kerbs: 'follow'`** — a tilted pad's rails are level boxes as tall as the
+- **`kerbs`** — a tilted pad's rails are level boxes as tall as the
   highest ground they guard (`railFor`), which up the side of a ramp is a
-  wall a unit high at the foot with a step where it meets the flat lane. With
-  this set, `courses.kerbTop` hands the rail (and the curve, through
+  wall a unit high at the foot with a step where it meets the flat lane. So
+  (on every plain tilted pad since v1.542.0; `kerbs: 'level'` keeps the box)
+  `courses.kerbTop` hands the rail (and the curve, through
   `cornerRails`) the pad's plane as `slope`, and `render.addWall`/`addBend`
   lay the top of the kerb along it (`slopeTop`). The physics boxes are not
   touched.
@@ -8014,6 +8015,29 @@ out is not your birdie, and a card announcing one would be a lie. The title
 card itself sits low on the stage and small, for the same reason: the hole, the
 ball and the line of the shot are in the middle of the frame, and a card
 centred on them covers the only thing worth watching.
+
+### Seeing the ball on mini golf
+
+Every mini hole was played through at phone size with the eye's line to the
+ball measured each frame (v1.542.0); on a third of them something stood in the
+way. Four things keep the ball in sight now, all in `render-camera.js`:
+
+- **`wallLift`** — every still wall, and any ledge within a stride and a half of
+  the ball, lifts the seat until the line clears it, but never to a view steeper
+  than `WALL_STEEP`. It goes through `easedLift` with `sightLift`'s own.
+- **`stepScreens`** — a tower the ball goes under (the mill and its sails, the
+  lighthouse, the round window's board) is drawn see-through while it hides the
+  ball. The builder calls `DW.addScreen(group, from, box)` for the meshes it has
+  just added; they must not be batched (`R.standing = null` while they are made).
+- **`stepGhost`** — where neither helps, the ball's shape is drawn through what
+  hides it, in the course's machine colour. Always on while the ball rolls on a
+  folded hole.
+- **`foldCamera`** (`render.js`) — a carried seat that is blocked at its whole
+  length comes in on the ball (`FOLD_NEAR`), and cuts there: every seat between
+  is inside the slab.
+
+A shallow corner in a chain of rails is lit as a curve (`railJoins`,
+`SMOOTH_TURN`), which is what a traced outline's kerb (Curio Hall) needs.
 
 ### The camera nobody is sitting in
 

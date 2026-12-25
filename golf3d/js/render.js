@@ -45,6 +45,7 @@
     DW.mergeStaticGroup = mergeStaticGroup;
     DW.mergePlacedGeos = mergePlacedGeos;
     DW.stand = stand;
+    DW.foldMats = foldMats;
     DW.roundRailGeo = roundRailGeo;
     DW.addSails = addSails;
     DW.waterMaterial = waterMaterial;
@@ -2646,7 +2647,9 @@
                 for (k = 0; k < sg.length; k++) {
                     var p = sg[k], sh = (f.k || 0) * p[0];
                     pos.push(f.o[0] + f.s[0] * p[0] + f.t[0] * sh, f.o[1] + p[1], f.o[2] + f.s[1] * p[0] + f.t[1] * sh);
-                    nrm.push(f.s[0] * p[2], p[3], f.s[1] * p[2]);
+                    // `n`: the side as it is lit, where the curve goes on past this piece.
+                    var ns = f.n || f.s;
+                    nrm.push(ns[0] * p[2], p[3], ns[1] * p[2]);
                 }
             }
             for (j = 0; j < n - 1; j++) {
@@ -2686,10 +2689,10 @@
 
     function roundRailOK(wall) {
         var kind = wall.kind || 'rail';
-        if (kind !== 'rail' || wall.slope || wall.tower || !(wall.h > 0.2)) return false;
+        if ((kind !== 'rail' && kind !== 'mirror') || wall.tower || !(wall.h > 0.2)) return false;
         if (wall.move || wall.spin || wall.swing || wall.orbit || wall.bend) return false;
         var along = wall.w >= wall.d, len = along ? wall.w : wall.d, t = along ? wall.d : wall.w;
-        return t <= 0.7 && len >= t * 1.5;
+        return t <= 0.7 && len >= t * 1.1;
     }
 
     /* Where two rounded rails meet (v1.356.1). A rail used to be a box, and
@@ -2709,11 +2712,13 @@
        Returns, per wall, null or [end0, end1]: each null or { d, k } —
        `d` how far the end moves outward along the rail, `k` how far the
        end face leans outward per unit across it (the mitre's shear). */
+    var SMOOTH_TURN = 0.8;      // the cosine of the sharpest turn that is drawn as a curve
     function railJoins(walls) {
         var info = [], i, j, a;
         for (i = 0; i < walls.length; i++) {
             var w = walls[i];
-            if (!roundRailOK(w)) { info.push(null); continue; }
+            // A sloped one's top is not where its box ends: it meets nothing level but its own ramp's end.
+            if (!roundRailOK(w) || w.slope) { info.push(null); continue; }
             var B = P.wallBox(w, 0), along = w.w >= w.d, cy = Math.cos(B.yaw), sy = Math.sin(B.yaw);
             var tl = along ? [1, 0] : [0, 1], sl = along ? [0, 1] : [-1, 0];
             info.push({
@@ -2752,6 +2757,15 @@
                         var en = e[0] * n[0] + e[1] * n[1];
                         if (en < 0.3) continue;
                         cand = { d: dl, k: -(I.S[0] * n[0] + I.S[1] * n[1]) / en, rank: 0 };
+                        /* A shallow corner is a curve laid as chords (a traced
+                           outline's kerb): lit on the shared side both pieces
+                           have there, or it reads as chopped. */
+                        var tw = e[0] * -ej[0] + e[1] * -ej[1];
+                        if (tw > SMOOTH_TURN && walls[j].kind === walls[i].kind) {
+                            var sg = J.S[0] * I.S[0] + J.S[1] * I.S[1] < 0 ? -1 : 1;
+                            var ax = I.S[0] + sg * J.S[0], az = I.S[1] + sg * J.S[1], sl2 = Math.hypot(ax, az);
+                            cand.n = [(ax * I.S[0] + az * I.S[1]) / sl2, (ax * I.T[0] + az * I.T[1]) / sl2];
+                        }
                     } else {
                         // A T: this one ends against the side of that one.
                         if (I.top > J.top + 0.03) continue;
@@ -2778,10 +2792,13 @@
         var T = along ? [1, 0] : [0, 1], S = along ? [0, 1] : [-1, 0];
         var e0 = (jn && jn[0]) || { d: 0, k: 0 }, e1 = (jn && jn[1]) || { d: 0, k: 0 };
         var h0 = len / 2 + e0.d, h1 = len / 2 + e1.d;
-        return sweepRail(prof, [
-            { o: [-T[0] * h0, 0, -T[1] * h0], s: S, t: T, k: -e0.k },
-            { o: [T[0] * h1, 0, T[1] * h1], s: S, t: T, k: e1.k }
-        ]);
+        function side(e) { return e.n && [S[0] * e.n[0] + T[0] * e.n[1], S[1] * e.n[0] + T[1] * e.n[1]]; }
+        var fr = [{ o: [-T[0] * h0, 0, -T[1] * h0], s: S, t: T, k: -e0.k, n: side(e0) }];
+        // The straight of a long rail is lit straight: the curve's shading keeps to its end.
+        if (len > 1.6 && e0.n) fr.push({ o: [T[0] * (0.6 - len / 2), 0, T[1] * (0.6 - len / 2)], s: S, t: T });
+        if (len > 1.6 && e1.n) fr.push({ o: [T[0] * (len / 2 - 0.6), 0, T[1] * (len / 2 - 0.6)], s: S, t: T });
+        fr.push({ o: [T[0] * h1, 0, T[1] * h1], s: S, t: T, k: e1.k, n: side(e1) });
+        return sweepRail(prof, fr);
     }
 
     // A bend's rounded sweep, in the bend mesh's own frame (origin at its centre, y up from its base).
@@ -2910,6 +2927,7 @@
         part = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.34, 12), W.cap);
         part.rotation.x = Math.PI / 2;
         rotor.add(part);
+        var from = group.children.length;
         group.add(rotor);
         R.movers.push({ rotor: rotor, wall: wall });
 
@@ -2931,6 +2949,9 @@
             shaft.rotation.x = Math.PI / 2;
             shaft.position.set(sl.hx, sl.hy, (mz + hz) / 2);
             group.add(shaft);
+            // Out to the sails' tips, and back to behind the tower.
+            var z0 = hz - 0.2, z1 = mz + 0.95;
+            DW.addScreen(group, from, { cx: sl.hx, cz: (z0 + z1) / 2, hw: L * 0.75, hd: (z1 - z0) / 2, base: 0.4, top: sl.hy + L });
         }
     }
 
@@ -5698,6 +5719,7 @@
        folded one cannot. `cam.w` eases in between the two; the way back is a
        cut, since a seat half way across a fold is inside the net (v1.341.2). */
     var FOLD_SIDE = 0.1, FOLD_HOLD = 0.8, FOLD_SEAT = 1.2, _fP = new THREE.Vector3(), _fC = new THREE.Vector3(), _fN = new THREE.Vector3();
+    var FOLD_NEAR = [1, 0.7, 0.5, 0.35, 0.22, 0.1];
     function foldCross(ax, ay, bx, by, cx, cy, dx, dy) {
         var d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         var d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
@@ -5722,7 +5744,7 @@
     }
     function foldCamera(ball, target, dt) {
         var F = R.fold, ballZ = ball.z, want = foldAngleAt(ballZ);
-        if (!F.cam) F.cam = { th: want, w: 0 };
+        if (!F.cam) F.cam = { th: want, w: 0, near: 1 };
         F.cam.th += (want - F.cam.th) * (1 - Math.exp(-dt / FOLD_EASE));
         var p = R.camera.position;
         F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
@@ -5752,13 +5774,26 @@
         // From the floor the view is tipped up by `faces.look`, so a pin on the ceiling is in it.
         if (F.look && ballZ < a0) _fB.y += F.look;
         // The carried camera, and which of the two can see the ball.
-        var side = 0;
+        var side = 0, want1 = 1;
+        function carry(k) {
+            var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = (p.z - ballZ) * k, up = Math.max(roomY, FOLD_SEAT);
+            _fC.set(ball.x + (p.x - ball.x) * k, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
+        }
         if (F.arcs.length && F.solid.length) {
             foldThrough(foldSegAt(ballZ), ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
             if (foldBlocked(_fA, _fP, ballZ)) {
-                var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = p.z - ballZ, up = Math.max(roomY, FOLD_SEAT);
-                _fC.set(p.x, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
-                if (_fC.y > 0.05 && !foldBlocked(_fC, _fP, ballZ)) side = 1;
+                /* Its whole length back it may be through the next face, or
+                   under the floor, just as well: then it comes in on the ball
+                   until it is not (FOLD_NEAR), rather than leaving the view
+                   on the back of a wall (Over the Hump and Giant Steps lost
+                   the ball coming down the far side, v1.542.0). */
+                for (var kn = 0; kn < FOLD_NEAR.length && !side; kn++) {
+                    if (F.cam.w > 0.5 && FOLD_NEAR[kn] > F.cam.near) continue;   // never back out while it is on
+                    carry(FOLD_NEAR[kn]);
+                    if (_fC.y > 0.05 && !foldBlocked(_fC, _fP, ballZ)) { side = 1; want1 = FOLD_NEAR[kn]; }
+                }
+                // Coming in is a cut: any seat between is in the slab.
+                if (side) { F.cam.near = want1; if (want1 < 1) F.cam.w = 1; }
             }
             /* Commit to a seat. The two tests flip as the ball crosses an
                edge, and a camera that swaps on every flip blends through the
@@ -5772,11 +5807,8 @@
         }
         F.cam.w += (side - F.cam.w) * (1 - Math.exp(-dt / FOLD_SIDE));
         if (F.cam.w > 1e-3) {
-            if (side === 0) {
-                // Easing back: the carried seat as it is now, not as it was.
-                var l2 = foldLine(foldSegAt(ballZ), ballZ), t2 = l2[2], dz2 = p.z - ballZ, up2 = Math.max(roomY, FOLD_SEAT);
-                _fC.set(p.x, l2[1] + up2 * Math.cos(t2) + dz2 * Math.sin(t2), l2[0] - up2 * Math.sin(t2) + dz2 * Math.cos(t2));
-            }
+            // The carried seat as it is now, not as it was.
+            carry(F.cam.near);
             // A carried seat under the floor is inside the slab: grey screen. Cut back instead.
             if (_fC.y < 0.05) { F.cam.w = 0; F.cam.hold = 0; }
             else _fA.lerp(_fC, F.cam.w);
@@ -6256,6 +6288,8 @@
         R.lap = null;
         if (R.holeGroup) disposeGroup(R.holeGroup, reuse && estateGround.group);
         R.movers = [];
+        (R.screens || []).forEach(function (s) { s.mats.forEach(function (m) { m.dispose(); }); });
+        R.screens = [];         // towers drawn see-through when they hide the ball (render-camera.js)
         R.waterMats = [];
         R.waterMatCache = {};
         R.waterMurkMat = null;

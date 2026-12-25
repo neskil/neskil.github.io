@@ -2802,14 +2802,14 @@
 
     /* A kerb that climbs with its ramp. A rail is a level box as tall as the
        highest ground it guards (above), which is right for the ball and wrong
-       for the eye on a pad that says `kerbs: 'follow'`: up the side of a ramp
+       for the eye: up the side of a ramp
        it is a block wall at the foot and a kerb at the top. `slope` is the
        plane the pad is tilted on, and the renderer draws the rail's top a
        kerb's height above it (render.addWall, addBend) — the box the ball
        meets is the same box. Only a plain tilted pad: humps have no plane. */
     function kerbTop(p, w) {
-        if (p.kerbs === 'follow' && (p.sx || p.sz) && !p.bumps) {
-            w.slope = { y: p.y, x0: p.x, z0: p.z, sx: p.sx || 0, sz: p.sz || 0, h: RAIL_H };
+        if (p.kerbs !== 'level' && (p.sx || p.sz) && !p.bumps) {
+            w.slope = { y: p.y, x0: p.x, z0: p.z, sx: p.sx || 0, sz: p.sz || 0, h: RAIL_H, w: p.w, d: p.d };
         }
         return w;
     }

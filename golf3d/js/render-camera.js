@@ -25,6 +25,7 @@
     DW.setLock = setLock;
     DW.setWindup = setWindup;
     DW.fitPitch = fitPitch;
+    DW.addScreen = addScreen;
     DW.flyGround = flyGround;
     DW.startFlyover = startFlyover;
     DW.skipFlyover = skipFlyover;
@@ -428,6 +429,143 @@
         return Math.min(lift, 8);
     }
     var SIGHT_TOP = 0.03;
+
+    /* …and over a rail or a board, on mini golf. The seat stands well over a
+       kerb, but a shot goes round corners: watched from behind the kerb it
+       has just turned past, the ball was under it (every hole played through
+       at phone size, 2026-12-25). So each still wall the line to the ball
+       crosses lifts the seat until the line clears its top. What would need
+       a view steeper than WALL_STEEP is left alone — standing on its head
+       the seat shows no hole — and is drawn see-through instead where it is
+       a tower (stepScreens). Moving walls never lift it: the eye would bob
+       with every pass. */
+    var WALL_STEEP = 1.15, WALL_OVER = 0.06, _wb = {};
+    // Where the line from a to b (in the plan) enters and leaves a box: fractions of the way, or null.
+    function crossBox(B, ax, az, bx, bz) {
+        var c = Math.cos(B.yaw), s = Math.sin(B.yaw), k0 = 0, k1 = 1, i, p, d, h, t0, t1;
+        var ox = ax - B.cx, oz = az - B.cz, dx = bx - ax, dz = bz - az;
+        for (i = 0; i < 2; i++) {
+            p = i ? ox * s + oz * c : ox * c - oz * s;
+            d = i ? dx * s + dz * c : dx * c - dz * s;
+            h = i ? B.hd : B.hw;
+            if (Math.abs(d) < 1e-6) { if (Math.abs(p) > h) return null; continue; }
+            t0 = (-h - p) / d; t1 = (h - p) / d;
+            if (t0 > t1) { p = t0; t0 = t1; t1 = p; }
+            k0 = Math.max(k0, t0); k1 = Math.min(k1, t1);
+            if (k0 >= k1) return null;
+        }
+        return { a: k0, b: k1 };
+    }
+    // How much higher the eye must stand to see the ball. `_hid` is set when something is in the way, whether or not a lift would clear it.
+    var _hid = false;
+    function wallLift(hole, ball, px, py, pz) {
+        _hid = false;
+        if (hole.longGame || hole.faces || !hole.walls) return 0;
+        var r = G3.ballR(hole), by = ball.y + r * 0.5, lift = 0, i, w, B, X, top, need;
+        var far = Math.hypot(px - ball.x, pz - ball.z), most = by + far * WALL_STEEP;
+        for (i = 0; i < hole.walls.length; i++) {
+            w = hole.walls[i];
+            if (w.move || w.spin || w.swing || w.sails || w.orbit || w.ghost || w.gate) continue;
+            B = P.wallBox(w, 0, _wb);
+            top = B.base + w.h;
+            if (top <= by) continue;
+            X = crossBox(B, ball.x, ball.z, px, pz);
+            // A ramp's kerb is drawn along the ramp (render-props.js → slopeTop).
+            if (X && w.slope) {
+                top = w.slope.y + w.slope.h + w.slope.sx * (ball.x + (px - ball.x) * X.a - w.slope.x0) +
+                    w.slope.sz * (ball.z + (pz - ball.z) * X.a - w.slope.z0);
+                if (top <= by) continue;
+            }
+            // Over it already, or under it (a lintel).
+            if (!X || by + (py - by) * X.a > top + WALL_OVER || by + (py - by) * X.b < B.base) continue;
+            need = by + (top + WALL_OVER - by) / Math.max(X.a, 0.02);
+            _hid = true;
+            if (need <= most) lift = Math.max(lift, need - py);
+        }
+        // A ledge the ball has dropped behind: sightLift's first look is a stride away.
+        for (i = 1; i <= 6 && i * 0.25 < far; i++) {
+            top = P.surfaceTop(hole, ball.x + (px - ball.x) * i * 0.25 / far, ball.z + (pz - ball.z) * i * 0.25 / far);
+            if (!top || top.y <= ball.y + 0.02) continue;
+            need = by + (top.y + WALL_OVER - by) * far / (i * 0.25);
+            if (need <= py) continue;
+            _hid = true;
+            if (need <= most) lift = Math.max(lift, need - py);
+        }
+        return lift;
+    }
+
+    /* A tower the ball goes under — the mill, the lighthouse, a tall board
+       with a window — is drawn see-through while it stands between the eye
+       and the ball, or while the eye is inside it. `R.screens` is filled as
+       they are built: the box each fills and its own meshes. */
+    var SCREEN_CLEAR = 0.16, SCREEN_EASE = 7;
+    /* And where neither helps — a ball close in behind a high board, or down
+       at the foot of a ledge — its shape shows through what hides it:
+       the ball again, unlit, in the course's machine colour (white was lost
+       on a white kerb), drawn only where something stands in front. */
+    var GHOST = 0.75, _white = new THREE.Color(0xffffff);
+    function stepGhost(hole, ball, dt) {
+        var g = R.ballGhost, e = R.camera.position, on = false;
+        if (R.ball.visible && R.cam.mode === 'follow' && !R.fly && !R.dive && !R.replay) {
+            wallLift(hole, ball, e.x, e.y, e.z);
+            // A folded hole's rails and faces are where the eye sees them, not in the net: any of it may be in the way.
+            on = _hid || (!!hole.faces && R.ballMoving);
+        }
+        if (!g) {
+            if (!on) return;
+            g = R.ballGhost = new THREE.Mesh(R.ball.geometry, new THREE.MeshBasicMaterial({
+                color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false }));
+            g.renderOrder = 9;
+            g.frustumCulled = false;
+            DW.foldMats([g.material]);
+            R.scene.add(g);
+        }
+        if (on) g.material.color.setHex((R.theme && R.theme.machine) || 0xffd34d).lerp(_white, 0.3);
+        g.material.opacity += ((on ? GHOST : 0) - g.material.opacity) * (1 - Math.exp(-dt * 10));
+        g.visible = R.ball.visible && g.material.opacity > 0.02;
+        g.position.copy(R.ball.position);
+        g.quaternion.copy(R.ball.quaternion);
+        g.scale.copy(R.ball.scale);
+    }
+    function stepScreens(ball, dt) {
+        var L = R.screens, e = R.camera.position, i, k, S, X, y0, y1, want;
+        if (!L || !L.length) return;
+        for (i = 0; i < L.length; i++) {
+            S = L[i];
+            X = crossBox(S, ball.x, ball.z, e.x, e.z);
+            want = 1;
+            if (X) {
+                y0 = ball.y + (e.y - ball.y) * X.a; y1 = ball.y + (e.y - ball.y) * X.b;
+                if (Math.min(y0, y1) < S.top && Math.max(y0, y1) > S.base) want = SCREEN_CLEAR;
+            }
+            if (R.cam.mode !== 'follow' || R.fly) want = 1;
+            if (S.a === want) continue;
+            S.a += (want - S.a) * (1 - Math.exp(-dt * SCREEN_EASE));
+            if (Math.abs(S.a - want) < 0.01) S.a = want;
+            for (k = 0; k < S.mats.length; k++) {
+                S.mats[k].opacity = S.a;
+                if (S.mats[k].transparent !== S.a < 1) {
+                    S.mats[k].transparent = S.a < 1;
+                    S.mats[k].depthWrite = S.a === 1;
+                    S.mats[k].needsUpdate = true;
+                }
+            }
+        }
+    }
+    /* Meshes just added to `group` from child `from` on, as one screen. They
+       get materials of their own: the shared ones are on other walls too. */
+    function addScreen(group, from, box) {
+        var own = [], seen = [], i;
+        function dress(o) {
+            if (!o.isMesh) return;
+            var j = seen.indexOf(o.material);
+            if (j < 0) { j = seen.push(o.material) - 1; own.push(o.material.clone()); }
+            o.material = own[j];
+        }
+        for (i = from; i < group.children.length; i++) group.children[i].traverse(dress);
+        box.mats = own; box.a = 1; box.yaw = box.yaw || 0;
+        R.screens.push(box);
+    }
 
     /* The lift over a bank, eased (CONFIG.SIGHT_EASE). It is read off the
        ground a few points along the line to the ball, so on ground that
@@ -867,7 +1005,7 @@
             py = ball.y + dist * Math.sin(pitch);
             pz = ball.z - Math.cos(yaw) * back;
             // The ball has to be seen over a bank behind it: the line to it, not to the lead.
-            py += easedLift(sightLift(hole, ball, ball.x, by, ball.z, px, py, pz));
+            py += easedLift(Math.max(sightLift(hole, ball, ball.x, by, ball.z, px, py, pz), wallLift(hole, ball, px, py, pz)));
             // …and never inside the world drawn round a sculpted hole, nor looking at the ball through it, where its own ground has run out (worldFloor).
             var ws = worldSeat(hole, px, py, pz, ball.x, by, ball.z);
             px = ws.x; py = ws.y; pz = ws.z;
@@ -1828,6 +1966,8 @@
                 if (V.t.length() > SEAT_CUT) V.t.setScalar(0);
             } else { V.p.setScalar(0); V.t.setScalar(0); }
         }
+        stepScreens(ball, dt);
+        stepGhost(hole, ball, dt);
         var top = worldCeiling();
         R.ceilCut = 0;
         if (top !== null && R.camera.position.y > top - CEIL_SOFT) {
