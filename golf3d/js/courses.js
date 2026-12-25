@@ -4993,7 +4993,7 @@
                a slide; it is a cog wheel half sunk in a slot in the floor,
                rolling up and down the rack in it. */
             name: 'First Gear', par: 3,
-            blurb: 'Up the lane, off the bank and through the gate before it shuts. Or round through the sand, and putt out of it.',
+            blurb: 'Up the lane, round the big corner and through the gate before it shuts. Or round through the sand, and putt out of it.',
             pads: [
                 pad(1.5, 0, 3.5, 6),
                 rounded(pad(0, 6, 5, 4), { ne: TURN.fg }),
@@ -7774,7 +7774,7 @@
             /* The opener, and it teaches the one number the course is built
                on — a putter runs thirty-odd units on ice — by pointing you
                away from the flag. The pin is on a mat of grass beside the
-               tee, on the far side of the racking down the middle of the
+               tee, on the far side of the gap down the middle of the
                store, and the only way to it is up the ice, round the banked
                end and back down the other side: thirty units to cover a gap
                of four.
@@ -7796,7 +7796,7 @@
                ace, firm enough to come all the way home; the putter at full
                gets round and leaves a putt from the far aisle or the mat. */
             name: 'Cold Store', par: 3,
-            blurb: 'The pin is beside you, behind the racking. Putt away from it — the ice brings the ball all the way round. Stop it on the grass.',
+            blurb: 'The pin is beside you, across the gap. Putt away from it — the ice brings the ball all the way round. Stop it on the grass.',
             pads: (function () {
                 var W = 8, L = 15, R = W / 2, aisle = 3.2, mat = 2.8, cz = L - R;
                 var bend = channel(R, cz, R, 1.6, 0.35, 0, Math.PI);
