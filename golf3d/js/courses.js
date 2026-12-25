@@ -7892,7 +7892,7 @@
                the ice decides where you finish; the only choice you have is
                how far down the gutter that turns out to be.
 
-               Nothing stands on the sheet: a white block did until v1.534.0,
+               Nothing stands on the sheet: a white block did until v1.535.0,
                and the owner outlawed those ("Should be Outlawed on any map").
                The pin is where the putt at the flag, which the fall bends,
                does not finish; the aces are aimed well up the slope.
@@ -7934,7 +7934,7 @@
                flag among them (README → "The hole lab"). The pin is a unit
                further on now, past where the belt's pace dies, and a mound
                of packed snow stands in the ice where the putt at the flag
-               comes through (a plain white block until v1.534.0). What is
+               comes through (a plain white block until v1.535.0). What is
                left is the line up the west side, hit firmly
                enough to bring some pace of its own to the belt. */
             name: 'The Sluice', par: 3,
@@ -7962,7 +7962,7 @@
                picture, and the camera turns with the face the ball is on.
 
                The slope is ice at fifty degrees. It was a sheer wall until
-               v1.534.0, and the owner asked for "some other incline", a camera
+               v1.535.0, and the owner asked for "some other incline", a camera
                that shows the shot, and a field you can see: at this angle the
                pin on the shelf is in view from the tee, and motes fall
                straight on to the ice (`faces.field`). Two racks stand across
@@ -8273,7 +8273,7 @@
                The pin is in a dip in the green that slows a ball coming off
                the slabs. The safe way is the boardwalk round the side.
 
-               Until v1.534.0 the crust was three tiles painted on the pool and
+               Until v1.535.0 the crust was three tiles painted on the pool and
                the pin stood off to one side of them: "Bad looking lava.
                Uninspiring design. Can't ace it." */
             name: 'Cooling Lake', par: 3,
@@ -12463,6 +12463,14 @@
     // The course's ground under a pad, and the fine banks its tees stand on
     // (bake-sveg.mjs → `fine`) wherever one reaches it.
     function svegField(SG, p) { return [{ grid: SG }].concat(finePatches(SG, p)); }
+    // Whether a green reaches `r` from its cup all the way round.
+    function greenRound(gp, cup, r) {
+        for (var q = 0; q < 16; q++) {
+            if (!G3.physics.padContains(gp, cup.x + Math.cos(q * Math.PI / 8) * r, cup.z + Math.sin(q * Math.PI / 8) * r)) return false;
+        }
+        return true;
+    }
+
     function finePatches(SG, p) {
         return (SG.fine || []).map(G3.reliefGrid).filter(function (g) {
             return g.x0 < p.x + p.w && g.x0 + (g.nx - 1) * g.d > p.x && g.z0 < p.z + p.d && g.z0 + (g.nz - 1) * g.d > p.z;
@@ -12759,7 +12767,7 @@
        Lantmäteriet's 2025 aerial (tools/traces/tyreso.json, v1.444.0);
        70 kV ÄL82 S2 power line © OpenStreetMap contributors; the card and
        its lengths from Caddee & Golf Pad. */
-    var tyresoMemo = null, PIN_TILT = 0.02;
+    var tyresoMemo = null;
 
     /* Tyresö's fences, off the aerials of 2019 and 2021 (their base and the
        shadows of their posts) and Niklas's own photos: the iron one along the
@@ -12810,10 +12818,8 @@
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
         var TG = G3.reliefGrid(G3.TYRESO_GROUND);
-        // Tyresö's private scan was already levelled for 2.4 units around
-        // each pin. Interpolate that missing interior from its surveyed
-        // perimeter, leaving the source grid and the rest of the club alone.
-        if (TG) TG = Object.assign({}, TG, { h: TG.h.slice() });
+        // The grid is levelled for 2.4 units round each pin: the greens' own
+        // shape and banks lie over it as patches (tools/bake-banks.py tyreso).
         var H = TG ? TG.holes : [];
         var x0 = TG ? TG.x0 : -20, z0 = TG ? TG.z0 : -20;
         var x1 = TG ? TG.x0 + (TG.nx - 1) * TG.d : 108;
@@ -12873,25 +12879,6 @@
             var cupDx = i % 3 === 0 ? 0.25 : i % 3 === 1 ? -0.25 : 0.1;
             var cupDz = i % 2 === 0 ? -0.2 : 0.2;
             var cup = { x: g[0] + cupDx, z: g[1] + cupDz };
-            var cells = [], stride = TG.nx;
-            for (var z = Math.ceil((cup.z - 2.4 - TG.z0) / TG.d); z <= (cup.z + 2.4 - TG.z0) / TG.d; z++) {
-                for (var x = Math.ceil((cup.x - 2.4 - TG.x0) / TG.d); x <= (cup.x + 2.4 - TG.x0) / TG.d; x++) {
-                    if (Math.hypot(TG.x0 + x * TG.d - cup.x, TG.z0 + z * TG.d - cup.z) <= 2.4) cells.push(z * stride + x);
-                }
-            }
-            var level = TG.h[cells[cells.length >> 1]];
-            for (var pass = 0; pass < 16; pass++) cells.forEach(function (k) {
-                TG.h[k] = (TG.h[k - 1] + TG.h[k + 1] + TG.h[k - stride] + TG.h[k + stride]) / 4;
-            });
-            // Nobody cuts a hole on a steep tilt. Round the pin the green falls
-            // PIN_TILT at most, and gets its own fall back further out: at 3%
-            // a firm putt on 5 dropped on one line or none (v1.444.0, the "firm putts" test).
-            var from = function (k) { return Math.hypot(TG.x0 + (k % stride) * TG.d - cup.x, TG.z0 + Math.floor(k / stride) * TG.d - cup.z); };
-            var tilt = Math.max.apply(null, cells.map(function (k) { return from(k) > 0.7 ? Math.abs(TG.h[k] - level) / from(k) : 0; }));
-            if (tilt > PIN_TILT) cells.forEach(function (k) {
-                var out = Math.max(0, Math.min(1, (from(k) - 1.4) / 1));
-                TG.h[k] = level + (TG.h[k] - level) * (PIN_TILT / tilt + (1 - PIN_TILT / tilt) * out * out * (3 - 2 * out));
-            });
             var tee = { x: h.tee[0], z: h.tee[1] };
             keeps.push(keep(tee.x, tee.z, TEE_FLAT), keep(cup.x, cup.z, CUP_FLAT));
             var gp = inlay(ground, g[0], g[1], g[2], grn, g[3]);
@@ -12901,8 +12888,13 @@
             gp.layer = 1;
             gp.grown = true;
             inlays.push(gp);
+            // Level at the cup, easing out as far as the green reaches there.
+            var ease = 1.1;
+            while (ease > 0.75 && !greenRound(gp, cup, ease)) ease -= 0.05;
             var teeR = 1.22;
-            var tp = teeFrom(inlay(ground, tee.x, tee.z, teeR, fwy), teeR * 0.95, tee, g);
+            var tp = inlay(ground, tee.x, tee.z, teeR, fwy);
+            if (h.teeBox) teeCut(tp, h.teeBox[0], h.teeBox[1], Math.atan2(g[1] - tee.z, g[0] - tee.x));
+            else teeFrom(tp, teeR * 0.95, tee, g);
             tp.teeGrass = true;
             tp.layer = 1;
             inlays.push(tp);
@@ -12910,7 +12902,7 @@
             // wavy cut. The offset is three parts sideways to one forward.
             var teeSpan = (tp.rIn - 0.09) * 3 / Math.sqrt(10);
             return { n: h.n, name: 'Tyresö ' + h.n, par: h.par, tee: tee, teeSpan: teeSpan,
-                cup: cup, green: g, blurb: h.blurb };
+                cup: cup, green: g, blurb: h.blurb, ease: ease };
         });
 
         // All the traced bunkers at layer 1.
@@ -12921,6 +12913,8 @@
         }
 
         var all = ground.concat(inlays);
+        // An inlay takes its field from one tile, and may lie across two.
+        if (TG && TG.fine) all.forEach(function (p) { if (p.field) p.field = autoField(TG, null, p); });
         // Refine host ground locally around every tee box for crisp seating.
         ground.forEach(function (p) {
             holes.forEach(function (h) {
@@ -12946,7 +12940,7 @@
         var trees = [];
         if (TG && TG.trees) {
             var trnd = seeded(7241);
-            TG.trees.forEach(function (t) {
+            TG.trees.concat(TG.pines || []).forEach(function (t) {
                 var opt = t[3] === 1
                     ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                     : t[3] === 0
@@ -12957,7 +12951,13 @@
                 if (TG.rounds.some(function (r) { return Math.hypot(r[0] - t[0], r[1] - t[1]) < 0.9; })) return;
                 trees.push(tree(t[0], t[1], opt));
             });
-            TG.spruces.forEach(function (t) { trees.push(tree(t[0], t[1], { spruce: true, still: true, h: t[2], t: 0.26 })); });
+            // None stands in the brook along the wood on the second.
+            var brooks = TG.streams.filter(function (s) { return s.thin; }).map(function (s) { return [s.thin * 1.6, 0, [].concat.apply([], s.pts)]; });
+            trees = trees.filter(function (t) { return !onTrack(brooks, t.x + t.w / 2, t.z + t.d / 2, 0); });
+            var stems = trees.slice();
+            TG.spruces.forEach(function (t) {
+                if (!stems.some(function (q) { return Math.hypot(q.x + q.w / 2 - t[0], q.z + q.d / 2 - t[1]) < 0.4; })) trees.push(tree(t[0], t[1], { spruce: true, still: true, h: t[2], t: 0.26 }));
+            });
             // The round-crowned trees by 11 and 18, about 8 m across and tall.
             TG.rounds.forEach(function (r) {
                 trees.push(tree(r[0], r[1], { oak: true, still: true, crown: 1.35, h: 1.45, t: 0.26 }));
@@ -13011,7 +13011,7 @@
             // `blocks`: no bushes at the trunks, which are most of what scenery costs.
             scenery: TG && TG.scenery ? Object.assign({}, TG.scenery, { x0: x0, z0: z0, w: x1 - x0, d: z1 - z0,
                 rails: [], fields: [], ponds: [], blocks: [], trees: trees,
-                tees: holes.map(function (h) { return { x: h.tee.x, z: h.tee.z, r: 0.9 }; }), belts: true, sedge: (TG.scenery.sedge || []).concat(reedBelts(TG.streams, 1.35)) }) : null
+                tees: holes.map(function (h) { return { x: h.tee.x, z: h.tee.z, r: 0.9 }; }), belts: true, sedge: (TG.scenery.sedge || []).concat(reedBelts(TG.streams.filter(function (s) { return !s.thin; }), 1.35)) }) : null
         };
         return tyresoMemo;
     }
@@ -13297,13 +13297,8 @@
                 gp.res = 0.32;
                 gp.sculpted = true;
                 // Level at the cup, easing out as far as the green reaches there.
-                var reach = 1.1, onGreen = function (r) {
-                    for (var q = 0; q < 16; q++) {
-                        if (!G3.physics.padContains(gp, cup.x + Math.cos(q * Math.PI / 8) * r, cup.z + Math.sin(q * Math.PI / 8) * r)) return false;
-                    }
-                    return true;
-                };
-                while (reach > 0.75 && !onGreen(reach)) reach -= 0.05;
+                var reach = 1.1;
+                while (reach > 0.75 && !greenRound(gp, cup, reach)) reach -= 0.05;
                 shaped.push({ cup: cup, ease: reach });
             } else sculptGreen(turfHost, gp, greenFall(cup, TG.falls && TG.falls[i], i));
             gp.layer = 1;

@@ -1825,7 +1825,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
 | Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Upside Down, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
-| Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.534.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
+| Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
 record set there before is a record for a different six holes, the same as
@@ -2513,7 +2513,7 @@ in the hole lab, "tutorial"); the crust is the walk across that leaves a
 putt, with a rare ace off its east edge for the full mallet struck as it
 sets. The putt at the flag runs off the crust into the lava.
 
-**Cooling Lake** (`cinder` 5, rebuilt v1.534.0) is the crust as a *wave*: four
+**Cooling Lake** (`cinder` 5, rebuilt v1.535.0) is the crust as a *wave*: four
 slabs (`lakeSlabs`, `LAKE`), each a crust whose `phase` is a step behind the
 last, so the way over the lava comes up running away from the tee. A crust with
 `slab: true` and a `pad` of its own is drawn as a slab of basalt that rises and
@@ -2750,9 +2750,9 @@ sand, or somewhere it never arrives.
 | --- | --- | --- | --- |
 | 1 | Cold Store | 3 | The pin is on a mat beside the tee, behind the racking down the middle of the store. Putt away from it: up the ice, round the banked end and back down the other aisle — thirty units for a gap of four, which only ice can do. Short stops on the ice; the mat is where it has to die, and past it is the open door. |
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
-| 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.534.0; the pin moved so the putt at the flag still misses. |
-| 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.534.0. |
-| 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees with two racks across it (a sheer wall until v1.534.0), and a shelf at the top with the pin in view from the tee ([Gravity tiles](#gravity-tiles)). |
+| 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.535.0; the pin moved so the putt at the flag still misses. |
+| 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.535.0. |
+| 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees with two racks across it (a sheer wall until v1.535.0), and a shelf at the top with the pin in view from the tee ([Gravity tiles](#gravity-tiles)). |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
@@ -2964,7 +2964,7 @@ a ceiling's lip on to the roof, and round the far edge on to the underside.
 | --- | --- | --- | --- | --- |
 | 1 | Bulkhead | +90 | 0.31% opener | The pin is on the wall, a round plate with no rail along its top: too firm goes over into space. Two beacons before the flag (v1.531.0; it was an L with a 45° bank). |
 | 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; a bumper on the roof. |
-| 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a bumper on the first tread (a wall block until v1.534.0). |
+| 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a bumper on the first tread (a wall block until v1.535.0). |
 | 4 | Blast Doors | +90 +90 | 0.28% skill | Up the wall and across the ceiling under two sliding doors. |
 | 5 | Inside Out | +90 +90 −180 | 0.30% skill | Up, across the ceiling past a turning radar arm (`RADAR`, seen and timed from the tee), round its lip on to the roof, which is open at its far end (v1.533.0). |
 | 6 | Overhang | +90 −90 −180 | 0.09% closer | Up on to a ledge, through an aperture, round its far edge on to the underside, which is open at its far end since v1.531.0. |
@@ -4185,7 +4185,7 @@ the ball's face instead put a camera behind a ball on the wall under the floor.
 The bands themselves are chevrons across each hinge (`addHinges`), drawn on the
 net and folded with it, so they bend round the corner they mark.
 
-**Little Planet** (`cinder` 3, v1.534.0) goes round the *outside* of a rock
+**Little Planet** (`cinder` 3, v1.535.0) goes round the *outside* of a rock
 (the owner on The Tube, the inside of one, which stood here: "rather go outside
 than inside something. Like Mario Galaxy"). One lawn bent over two long arcs
 (a hinge's own `r`: 7, then 4) with a flat face between them for the pin. Three
@@ -4200,7 +4200,7 @@ Over a convex bend the pin goes below the horizon, so the first bend is wide
 and shallow (0.55 rad at 7): that is what keeps the flag standing up over it
 from the tee. A sharper one hid it.
 
-A hinge need not be a right angle. Up the Wall's is 0.87 since v1.534.0, and at
+A hinge need not be a right angle. Up the Wall's is 0.87 since v1.535.0, and at
 that slope the shelf and its flag are in view from the tee.
 
 In a room three units high the camera's height
@@ -9695,10 +9695,14 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   with the roll: there 0.3 s after a chip stops (it was 1 s), and round 1.4 s
   after a lob over the flag does (it was 5.1). **Do not make it wait again.** Then a 7 iron
   past the flag on Sveg 2: "after you miss flag. The turn around speed of the
-  camera is too slow" (the owner, 2026-12-24). A full shot's way round now sets
-  off `EARLY` before the landing and takes 2 s for a half turn, not 2.8
-  (`TURN`), and a putt's 1.8, not 2.2: there 0.8 s after a 9 iron over the flag
-  stops, not 1.6. At 1.9 s that turn broke the jolt limit in the tests (260°/s²).
+  camera is too slow" (the owner, 2026-12-24). The next day,
+  of a turn a third quicker: "still too slow when you over shoot the flag". So
+  a half turn now takes 1.35 s after a full shot (`TURN`; it was 2.8), 1.3
+  after a putt, 1.55 round the green, and all of them set off as the ball
+  comes down or before: round 0.2 s after a 9 iron over the flag stops (it was
+  1.6), 0.5 after a lob (1.3). The jolt limits in the tests went up for it,
+  from 260°/s² to 360 and 650 for a lob. Not earlier for a full shot: with
+  `EARLY` at 0.3 the flag was out of the picture before the ball landed by it.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If

@@ -149,7 +149,7 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
-## Where it stands (2026-12-25, v1.534.0)
+## Where it stands (2026-12-25, v1.535.0)
 
 **Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
 the one list: the game shows it as ☰ → Dev menu → To review, sets the old
@@ -158,7 +158,7 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
 
 **Left to do**, worst first (score):
 
-- The copy of 2026-12-24 (36 new scores). First batch done in v1.534.0:
+- The copy of 2026-12-24 (36 new scores). First batch done in v1.535.0:
   Cooling Lake, Tabletop, Up the Wall, Little Planet (was The Tube), the white
   blocks. Open rows in the queue below come next, mini golf before the long
   holes. Tyresö's rows are not in the queue: its notes went with the real
@@ -187,9 +187,9 @@ later copy, and its new score moves it in the queue.
 | 4 | Periscope (`prism:2`) | 1 | hard and too tight | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 6 | The Weir (`clockwork:3`) | 1 | no fun | — | **reworked v1.392.0**: a par three (was a par four played in two). The bat is gone; a sluice gate slides across the quick face, three treads down the other half point at the pin, and the mill race is open down the whole left of the tailrace and across the back, with a post short of the pin so the straight line never drops. Hole lab 0.072% → 0.003%; the bot with hands 1.80 (par 4) → 1.90 (par 3). Still easy for the bot: next lever is the pin nearer the race. Not yet re-rated |
-| 7 | Cooling Lake (`cinder:4`) | 1 | bad looking lava, uninspiring, cannot ace it | — | **reworked v1.534.0**: four slabs of basalt rise one after another out of the lava, straight at the flag; time it and it is an ace. Not yet re-rated |
+| 7 | Cooling Lake (`cinder:4`) | 1 | bad looking lava, uninspiring, cannot ace it | — | **reworked v1.535.0**: four slabs of basalt rise one after another out of the lava, straight at the flag; time it and it is an ace. Not yet re-rated |
 | 8 | Long Way Round (`redstone:3`) | 1 | no green to be seen; mesa tops all flat (scored before v1.509.0) | — | open: check the hole as it is now |
-| 9 | Tabletop (`tidewater:3`) | 1 | broken and too hard | — | **reworked v1.534.0**: a round table with a dip round the pin, lawn all round it, a ramp up. Bot with hands ~1.7. Not yet re-rated |
+| 9 | Tabletop (`tidewater:3`) | 1 | broken and too hard | — | **reworked v1.535.0**: a round table with a dip round the pin, lawn all round it, a ramp up. Bot with hands ~1.7. Not yet re-rated |
 | 10 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | **eased v1.365.0**: still no kerb round the top, the moon taller (0.9 → 1.3) and longer so a full mallet no longer clears it on its own, the horseshoe's mouth a touch wider, and the pond a boating lake the length of the park — rowing boats, a landing stage, benches facing it — that reads from the tee. Hole lab 0.09% → 0.26%; the bot with hands 3.75 → 2.67, worst round 6, a splash every six rounds. Not yet re-rated |
 | 11 | The Dell (`parkland:4`) | 2 | evenly spaced bumps are dull; a huge green with plateaus, longer (iron 5–7) | the looks | **reworked v1.366.0**: the ring of even mounds gone; a huge green (9×7.6, was 6.6×5.6) in three tiers — the pin on a small top tier back right past a new bunker, a broad middle tier back left to bail out to, the false front, and a hollow behind for the long one — and the hole thirty units instead of nineteen, so the tee shot is a full 7 iron or a soft 5 (it was a 9 iron). The woods, crags and the two hills kept. Bot with hands 1.88 → 2.08. Not yet re-rated |
 | 12 | The Snow Globe (`world-globe:0`) | 2 | clips the world's animations; wants ice and more complexity | — | **reworked v1.368.0**: the clipping was the world's skaters circling the pond the globe stands on, now hidden for this hole (`hide: ['@aOrb']`); a frozen pond between the firs and the flag; and the rim gone from the lower right of the glass, because a full-power ride up it hit the rim and dropped on to the cup every time (the bot with hands aced 23 rounds in 30). Now the ride is a weight shot and too firm is out: 0.18% of the sweep, the bot with hands 1.23 → 1.98. Not yet re-rated |
@@ -199,7 +199,7 @@ later copy, and its new score moves it in the queue.
 | 16 | Change Ringing (`clockwork:2`) | 2 | weird, no clear goal | — | **reworked v1.392.4**: the pin was hidden behind the wall and the ace was a bounce off a machine at the right moment. Now the pin is in sight over the wall at the bottom of a gentle dip, and each door has its clock just behind it (a quick bat on the right, a slow bell on the left): through either on its beat and the dip gathers you to the pin; mistimed, the machine sends you off. Hole lab 0.33% → 0.06% (a closer's share); the bot with hands 2.0 → 2.2. Not yet re-rated |
 | 17 | The Nave (`world-nave:0`) | 2 | camera is broken | — | **camera fixed v1.473.0**: the seat behind the tee stood in the head wall and was lifted until it looked straight down. It comes in towards the ball instead (`worldSeat`), and the kelp in the playing corridor is taken out (`place.open`). Not yet re-rated |
 | 18 | The Rain Pond (`world-savanna:0`) | 2 | longer; water looks off, natural look not an overlay | — | **reworked v1.474.0**: a long par three down the length of the pond, on the savanna's own ground sampled wider; the water is mud-brown, its edge wet earth draped on the ground (`mud`, render.js → addWetEdge). The bot with hands 2.58. Not yet re-rated |
-| 19 | Up the Wall (`icehouse:4`) | 2 | blind shot; another incline than 90°; show the gravity field | — | **reworked v1.534.0**: a 50° ice slope with the flag in view from the tee, and a field you can see (`faces.field`). Not yet re-rated |
+| 19 | Up the Wall (`icehouse:4`) | 2 | blind shot; another incline than 90°; show the gravity field | — | **reworked v1.535.0**: a 50° ice slope with the flag in view from the tee, and a field you can see (`faces.field`). Not yet re-rated |
 | 20 | Half Moon (`halfmoon:0`) | 3 | course too uniform; cup should be on the incline | — | **reworked v1.370.0**: the cup up on the moon — a short flight, a level landing with the cup on it (half a unit right of the middle, in a horseshoe open up the hill) and the moon climbing on to its round top — so the ball goes up past the cup and is fed back down into it. No longer the same plan as The Gateway. Hole lab 0.75% → 0.65%; the bot with hands 2.02 → 1.88. Not yet re-rated |
 | 21 | The Gateway (`halfmoon:3`) | 3 | too like hole 1 | the wooded pass-through | **reworked v1.472.0**: there and back — the cup beside the tee behind a wall, up the left side, round the moon and home through the gate, a pond past the cup. About 0.20% aces; bot with hands 2.67 → 2.29. Not yet re-rated |
 | 22 | Homeward (`parkland:5`) | 3 | make it longer | looks, water round the home | **reworked v1.371.0**: sixteen units longer (56 → 73: the tee back along a wooded shelf at the tee box's height), so the drive finishes beside the third pool and the second is a 5 iron or a 3 wood along the water instead of a wedge (the perfect bot DR PW → DR 5i PT). The short game harder on a bigger green (5.8×4.4 → 6.6×4.8, rise across it 0.67 → 0.79 at the same peak slope) and a pot bunker short-right between it and the water. Pools, tilt and peninsula kept. The bot with hands 3.35 → 3.47, a splash every fourteen rounds. Not yet re-rated |
@@ -216,10 +216,10 @@ later copy, and its new score moves it in the queue.
 | 33 | The Backboard (`quarry:0`) | 3 | start with mallet | "great" | **fixed v1.392.0**: starts with the mallet (`teeClub`) |
 | 34 | The Ait (`whinstone:4`) | 3 | too easy and short | — | **reworked v1.472.0**: two islands, the pin on the little one, the tee on a dune nine units further back; carry it all or pitch across the neck. Bot with hands 1.88 → 2.38. **v1.507.0**: Two knobs on the island green, with the pin in the gap between them. Bot with hands 2.42 → 2.67. **v1.523.0**: the islands' bare sides are grass banks down to the water; the score is the same (2.55 → 2.50). Not yet re-rated |
 | 35 | The Springboard (`cinder:0`) | 3 | uninspiring; where is the lava or a timing challenge | — | reworked v1.533.0, after the score. Not yet re-rated |
-| 36 | Little Planet, was The Tube (`cinder:2`) | 3 | go round the outside, "Like Mario Galaxy"; fix the camera | — | **replaced v1.534.0**: round the outside of a rock over the volcano, flag over the horizon from the tee. Not yet re-rated |
-| 37 | Loop the Loop (`cinder:3`) | 3 | white ring; the camera lingers on the loop and misses the ball; no challenge | — | reworked v1.532.0, after the score. **Camera v1.534.0**: holds 0.3 s, was 0.9, and looks at the ball once it is off the track. Not yet re-rated |
-| 38 | Cold Store (`icehouse:0`) | 3 | white ring round the hole | the design | the ring does not show in v1.534.0 (scored before v1.472.0). Not yet re-rated |
-| 39 | The Sluice (`icehouse:3`) | 3 | the white block | "Otherwise great" | **block gone v1.534.0**: a mound of snow. Not yet re-rated |
+| 36 | Little Planet, was The Tube (`cinder:2`) | 3 | go round the outside, "Like Mario Galaxy"; fix the camera | — | **replaced v1.535.0**: round the outside of a rock over the volcano, flag over the horizon from the tee. Not yet re-rated |
+| 37 | Loop the Loop (`cinder:3`) | 3 | white ring; the camera lingers on the loop and misses the ball; no challenge | — | reworked v1.532.0, after the score. **Camera v1.535.0**: holds 0.3 s, was 0.9, and looks at the ball once it is off the track. Not yet re-rated |
+| 38 | Cold Store (`icehouse:0`) | 3 | white ring round the hole | the design | the ring does not show in v1.535.0 (scored before v1.472.0). Not yet re-rated |
+| 39 | The Sluice (`icehouse:3`) | 3 | the white block | "Otherwise great" | **block gone v1.535.0**: a mound of snow. Not yet re-rated |
 | 40 | Stepping Stones (`tidewater:0`) | 3 | a bit too hard | — | open |
 | 41 | Short Side (`tidewater:1`) | 3 | unclear guidance | — | open |
 | 42 | Under the Boardwalk (`tidewater:4`) | 3 | unclear | — | reworked v1.531.0, after the score. Not yet re-rated |
@@ -238,7 +238,7 @@ later copy, and its new score moves it in the queue.
 | 55 | Loop and Rink (`world-carnival:0`) | 4 | doesn't make sense | — | **reworked v1.474.0**: boards funnel to the loop, an angled board turns the ball to a flag on a round mound; the hidden rise in the ice is gone. The bot with hands 1.38. Not yet re-rated |
 | 56 | Wool on the Thorn (`world-moor:0`) | 4 | invisible hill outlines on the fairways | — | **fixed v1.474.0**: they were the world's own soft halo shells round its cushions (`cushion-halo`), seen through the plate; hidden by name (`place.hide`, a leading `*` takes every object of that name). Not yet re-rated |
 | 57 | The Cone (`cinder:1`) | 4 | remove the stone; more fun ground than a simple hill; larger | — | open |
-| 58 | The Draught (`icehouse:2`) | 4 | the white block in the path "Should be Outlawed on any map" | the design | **block gone v1.534.0**, here and on Liftoff and Giant Steps; `tests.html` forbids them. Not yet re-rated |
+| 58 | The Draught (`icehouse:2`) | 4 | the white block in the path "Should be Outlawed on any map" | the design | **block gone v1.535.0**, here and on Liftoff and Giant Steps; `tests.html` forbids them. Not yet re-rated |
 | 59 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | **reworked v1.381.0**: the mallet off the tee was done in v1.356.0; now the bank climbs 1.5 to the kerb instead of 0.8, over the same run, so it stands up round the far half like the side of a bowl. Hole lab 0.48% → 0.37%; the bot with hands 1.65 → 1.80. Not yet re-rated |
 | 60 | The Bend (`seaside:1`) | 5 | (no note) | — | **reworked v1.531.0** (now **The Whale**): a whale comes up across the corner of the harbour and goes down again; over her back in time, or round the quay. Bot with hands 1.45 → 2.13. Not yet re-rated |
 | 61 | The Jetty (`seaside:5`) | 5 | a clean hit off the middle of the 45° should clear easily; an off-centre one should go in the water | the design | **reworked v1.382.0**: a rail keeps 62% of the pace square to it, so a bollard at exactly 45° turned the ball 13° short of square — the line along the pier climbed off it, missed the second bollard and went in at every weight (the hole lab found no ace). Each bollard turned 0.12 rad so a ball through its middle leaves square along the next plank; the pier, last plank and stage two units nearer so the line is a firm mallet. Through the middle (±1°) holes, ±2° stops by the flag, ±3° is in the sea. Hole lab 0 → 0.11% (a closer); the bot with hands 2.77 → 1.57 (its aim is tighter than a thumb). Not yet re-rated |
@@ -251,7 +251,7 @@ later copy, and its new score moves it in the queue.
 | 68 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | **eased v1.475.0**: starts with the chipper (`teeClub`), islands dished to hold a chip, a bigger one round the flag. The bot with hands 2.10 → 1.77. Not yet re-rated |
 | 69 | Bell Heather (`dunmore:0`) | 5 | a more varied green, trees (scored before v1.508.0) | — | open: check |
 | 70 | The Ravine (`dunmore:5`) | 5 | a more undulating green, more obstacles (scored before v1.517.0) | — | open: check |
-| 71 | The Cold Room (`icehouse:5`) | 5 | a graphical glitch | the design | **fixed v1.534.0**: the kerbs that came up through the ramp and hung off the floor under the face; the same on Tabletop. Not yet re-rated |
+| 71 | The Cold Room (`icehouse:5`) | 5 | a graphical glitch | the design | **fixed v1.535.0**: the kerbs that came up through the ramp and hung off the floor under the face; the same on Tabletop. Not yet re-rated |
 | 72 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
 | 73 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | **eased v1.476.0**: the kicker is turned to send a ball square (`ISLE.ky`), so straight up the bridge is the line; the island is open past the pin, so firm is wet. The bot with hands 1.82 → 1.63. Not yet re-rated |
 | 74 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | **reworked v1.384.0**: it ran down the plain half of the page, never among the world's things (bot with hands 2.40, never wet). Turned round: tee on the old green's flat, green in the clearing among the paper scrolls on the river's bank, reached only by the chute off the fold's crest. A full wedge over the crest and down the chute is the two; stop on top for the safe three; too firm is in the river. Bot with hands 3.10, 0.05 wet a round |
@@ -504,7 +504,7 @@ Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
 
-- **v1.534.0**: Cooling Lake, Tabletop, Up the Wall and The Tube (now Little
+- **v1.535.0**: Cooling Lake, Tabletop, Up the Wall and The Tube (now Little
   Planet) reworked; no plain white block stands in any mini hole; Loop the
   Loop's camera lets go sooner.
 

@@ -848,8 +848,45 @@
         var k = (s - st[a].s) / Math.max(1e-6, st[b].s - st[a].s), p = st[a], q = st[b];
         return [p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k];
     }
+    /* Cars on a road with lines (`roads`, driven from its first point to its
+       last), one lane from the right-hand edge. Drawn only. Each keeps its own
+       pace, and is gone for a while before it comes round again. */
+    var TRAFFIC = { NEAR: 40, CARS: 2, SPEED: 2.6, REST: 16 }, traffic = [];
+    function cars(group, q, lineDist, y) {
+        var l = q[2], st = [], s = 0, i, k, near = false;
+        for (i = 0; i + 3 < l.length; i += 2) {
+            var dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], L = Math.hypot(dx, dz) || 1, n = Math.ceil(L / 1.4), side = q[0] * 0.23;
+            for (k = i ? 1 : 0; k <= n; k++) {
+                var x = l[i] + dx * k / n - dz / L * side, z = l[i + 1] + dz * k / n + dx / L * side, g = y(x, z), p = st[st.length - 1];
+                if (g === null) continue;
+                if (p) s += Math.hypot(x - p.x, z - p.z);
+                st.push({ x: x, z: z, y: g + ROAD_UP + 0.01, s: s });
+                near = near || lineDist(x, z) < TRAFFIC.NEAR;
+            }
+        }
+        if (!near || s < 10 || !G3.sceneryProps) return;
+        for (i = 0; i < TRAFFIC.CARS; i++) {
+            var t = new Tris(), c = new THREE.Group();
+            G3.sceneryProps.car(t, 0, 0, 0, function () { return 0; }, hash(l[0] + i * 7, l[1]));
+            t.mesh(c, 'scenery-traffic');
+            c.userData.moves = true;
+            group.add(c);
+            traffic.push({ g: c, st: st, len: s, speed: TRAFFIC.SPEED * (0.9 + 0.2 * hash(i, l[1])), lead: s * (0.2 + 0.55 * i) });
+        }
+    }
+    function drive(t) {
+        traffic.forEach(function (c) {
+            var s = (t * c.speed + c.lead) % (c.len + TRAFFIC.REST * c.speed);
+            c.g.visible = s > 0.5 && s < c.len - 0.5;
+            if (!c.g.visible) return;
+            var a = along(c.st, s - 0.3), b = along(c.st, s + 0.3);
+            c.g.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+            c.g.rotation.set(-Math.atan2(b[1] - a[1], 0.6), Math.atan2(b[0] - a[0], b[2] - a[2]), 0, 'YXZ');
+        });
+    }
     S.update = function (t) {
         fountains.forEach(function (m) { m.material.uniforms.time.value = t; });
+        drive(t);
         if (!train) return;
         if (train.t0 === null) train.t0 = t;
         var span = train.len + 2 * CAR + GAP, run = (t - train.t0 + EVERY - 12) % (EVERY + span / SPEED) - EVERY, turn = Math.floor((t - train.t0 + EVERY - 12) / (EVERY + span / SPEED)) % 2;
@@ -1341,6 +1378,7 @@
     S.build = function (group, hole, theme) {
         train = null;
         fountains = [];
+        traffic = [];
         var sc = hole && hole.scenery;
         if (!sc) return;
         _c = _c || new THREE.Color();
@@ -1363,6 +1401,7 @@
             var tar = new Tris();
             sc.roads.forEach(function (q) { road(tar, q, y); });
             tar.mesh(group, 'scenery-roads', false, true);
+            if (sc.driven) sc.roads.forEach(function (q) { cars(group, q, lineDist, y); });
         }
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
         (sc.houses || []).forEach(function (q) {

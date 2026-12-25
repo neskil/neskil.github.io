@@ -7,6 +7,7 @@
 #
 #   pip install numpy scipy tifffile imagecodecs pillow     (and dl1.lantmateriet.se, as cogwin.py)
 #   python3 golf3d/tools/bake-banks.py ada umea        # or --all
+#   python3 golf3d/tools/bake-banks.py tyreso          # js/tyreso-ground.js: greens, a few tees, and KNOLLS
 #
 # The course grid has a point every six metres or so and lays a tee out over
 # eleven, so a bank a metre high and three wide is gone. Each tee, or group of
@@ -33,6 +34,10 @@ STEEP = 0.045        # the most a green may slope anywhere: a tier is eased to t
 MEAN = 0.024         # the most a green slopes on average: "slightly easier" putting
 HOLD = 0.26          # the steepest bank along x or z (REAL_HOLD.fairway is 0.42)
 GREEN_OUT = 2.2      # units from a green's edge to the course grid again
+
+# Ground between a tee and its green that the course grid planes off, and that
+# hides the hole in reality: [E0, N0, E1, N1], laid as the height model has it.
+KNOLLS = {'tyreso': [[684046, 6572540, 684106, 6572592]]}   # the rock in front of the sixth tee
 
 
 def ease(t):
@@ -81,6 +86,24 @@ class Green:
         return [s.x - a, s.z - a, s.x + a, s.z + a]
 
 
+class Knoll:
+    def __init__(s, x0, z0, x1, z1):
+        s.b, s.room = (x0, z0, x1, z1), 1.6
+
+    def off(s, x, z):
+        return np.hypot(np.maximum(0, np.maximum(s.b[0] - x, x - s.b[2])), np.maximum(0, np.maximum(s.b[1] - z, z - s.b[3])))
+
+    def box(s):
+        a = s.room + STEP
+        return [s.b[0] - a, s.b[1] - a, s.b[2] + a, s.b[3] + a]
+
+
+def tyreso(raw):
+    """Tyresö is older than the pipeline: turned a quarter (+x south, +z west), its tees courses.js's own."""
+    raw.update(base=0, frame={'e': 684990, 'n': 6572720, 'm': 5.5, 'turned': True})
+    raw['ponds'] = [[p] for p in raw['ponds']] + raw['pondLobes']
+
+
 def calm(y, inside, d, steep):
     """y with no slope inside a green over `steep`, moving as little as it can."""
     y = y.copy()
@@ -112,6 +135,10 @@ def tees_of(raw):
         if h['n'] in stone:       # the game raises those itself
             continue
         x, z = h['tee']
+        if raw['frame'].get('turned'):       # only those given a size, and at 1.22 the rest lie on the grid's level
+            if h.get('teeBox'):
+                out.append(Tee(h['n'], x, z, *h['teeBox'], h.get('teeYaw') or math.atan2(h['green'][1] - z, h['green'][0] - x)))
+            continue
         r = max(0.6, min([math.hypot(o['tee'][0] - x, o['tee'][1] - z) / 2.25 for o in hs if o is not h] + [h.get('teeR') or 1.1]))
         yaw = (sh.get('teeYaw') or [None] * len(hs))[i]
         if yaw is None:
@@ -121,9 +148,11 @@ def tees_of(raw):
 
 
 def bake(club):
-    path = os.path.join(HERE, '..', 'js', f'club-{club}.js')
+    path = os.path.join(HERE, '..', 'js', 'tyreso-ground.js' if club == 'tyreso' else f'club-{club}.js')
     text = re.sub(r'^    raw\.(fine|shaped) = .*\n', '', open(path, encoding='utf8').read(), flags=re.M)
     raw = json.JSONDecoder().raw_decode(text[text.index('raw = ') + 6:])[0]
+    if club == 'tyreso':
+        tyreso(raw)
     f, M, ex, nx, nz = raw['frame'], raw['frame']['m'], raw['exag'], raw['nx'], raw['nz']
     h = np.frombuffer(base64.b64decode(raw['hb64']), '<u2').reshape(nz, nx) * 0.01 + raw['base']
     dg = raw.get('detail')
@@ -133,10 +162,15 @@ def bake(club):
         y = bilinear(h, x, z, raw['x0'], raw['z0'], raw['d'])
         return y + bilinear(dh, x, z, dg['x0'], dg['z0'], dg['d']) if dg else y
 
+    def at(x, z):
+        return (f['e'] - z * M, f['n'] - x * M) if f.get('turned') else (f['e'] - x * M, f['n'] + z * M)
+
     tees = tees_of(raw)
+    knolls = []
+    for e0, n0, e1, n1 in KNOLLS.get(club, []):
+        knolls.append(Knoll((f['n'] - n1) / M, (f['e'] - e1) / M, (f['n'] - n0) / M, (f['e'] - e0) / M))
     spots = [(t.x, t.z) for t in tees] + [q['green'][:2] for q in raw['holes']]
-    e = [f['e'] - x * M for x, _ in spots]
-    n = [f['n'] + z * M for _, z in spots]
+    e, n = zip(*(at(*p) for p in spots))
     box = (min(e) - 60, min(n) - 60, max(e) + 60, max(n) + 60)
     with tempfile.TemporaryDirectory() as work:
         maps = [falls.sheet(tn, te, box, work) for tn in range(int(box[1] // 1e4), int(box[3] // 1e4) + 1)
@@ -150,7 +184,8 @@ def bake(club):
         land[r:r + m.shape[0], c:c + m.shape[1]] = m
 
     def scan(x, z):
-        col, row = (f['e'] - x * M - e0) / res - 0.5, (n1 - f['n'] - z * M) / res - 0.5
+        E, N = at(x, z)
+        col, row = (E - e0) / res - 0.5, (n1 - N) / res - 0.5
         on = (col >= 0) & (row >= 0) & (col < land.shape[1] - 1) & (row < land.shape[0] - 1)
         return np.where(on, bilinear(land, col, row, 0, 0, 1), np.nan) * ex / M
 
@@ -159,6 +194,7 @@ def bake(club):
     fx, fz = fw[:, 0], fw[:, 1]
     zero = np.nanmedian(scan(fx, fz) - grid(fx, fz))
 
+    X0, Z0 = raw['x0'], raw['z0']
     W, H, border = (nx - 1) * raw['d'], (nz - 1) * raw['d'], 13
     wet = [tuple(l[:3]) for p in raw.get('ponds') or [] for l in p]
     # A creek is cut into the grid's own banks: ground moved beside it spills its water.
@@ -174,7 +210,7 @@ def bake(club):
         a = np.arange(-6, 6.01, 0.2)
         x, z = np.meshgrid(t.x + a, t.z + a)
         o = t.off(x, z)
-        shut = np.minimum(np.minimum(x, z), np.minimum(W - x, H - z)) < border
+        shut = np.minimum(np.minimum(x - X0, z - Z0), np.minimum(W + X0 - x, H + Z0 - z)) < border
         for g in (q['green'] for q in raw['holes']):
             shut |= np.hypot((x - g[0]) / (g[2] + 1.2), (z - g[1]) / (g[3] + 1.2)) < 1
         for l in wet:
@@ -200,7 +236,7 @@ def bake(club):
         a = np.arange(-9, 9.01, 0.2)
         x, z = np.meshgrid(g.x + a, g.z + a)
         o = g.off(x, z)
-        shut = np.minimum(np.minimum(x, z), np.minimum(W - x, H - z)) < border
+        shut = np.minimum(np.minimum(x - X0, z - Z0), np.minimum(W + X0 - x, H + Z0 - z)) < border
         for l in wet:
             shut |= np.hypot(x - l[0], z - l[1]) < l[2] + 0.5
         for t in tiles:
@@ -259,6 +295,8 @@ def bake(club):
             k = 1 - ease((o - edge) / (g.room - edge))
             real = real + g.shift * k
             green = np.maximum(green, k)
+        for q in knolls:
+            green = np.maximum(green, 1 - ease(q.off(x, z) / q.room))
         top = np.zeros(x.shape); share = np.zeros(x.shape); hold = np.zeros(x.shape); keep = green
         for t in tees:
             o = t.off(x, z)
@@ -272,7 +310,7 @@ def bake(club):
         return keep * (y - base)
 
     # Patches add up in the game, so tees and greens whose banks meet share one.
-    boxes = [t.box() for t in tees + greens]
+    boxes = [t.box() for t in tees + greens + knolls]
     met = True
     while met:
         met = False

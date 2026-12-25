@@ -1246,14 +1246,22 @@ The private input remains outside this repository. The generated course
 module is sufficient for play. The origin is N 6572720, E 684990, with
 +x south and +z west. The horizontal scale matches Sveg, with 2× relief
 and a 4.125 m grid interval. The baked grid has a level patch of radius
-2.4 units around each pin. Until the source is rebaked, `tyresoGround`
-estimates the interior from the surrounding heights. Remove that
-interpolation when a future bake preserves those samples.
+2.4 units around each pin. The greens' own shape and banks lie over it as
+patches (`raw.fine`), off the 1 m model like the other clubs':
+`python3 golf3d/tools/bake-banks.py tyreso`, after every bake and after moving
+a tee or a green. Before v1.534.0 most stood lower than in reality (the owner
+wanted 4's more on a hill: 5 cm over the ground 4 m out, 59 on the model, 40
+now, as banks and tilt are held to what a ball can rest on). Straight putts
+from 6 m drop less often for it, 24% against 59; from 3 m all still do.
+A tee with its half width and half length in the trace gets its true level too.
+The knoll between tee and green on 6 is one of `KNOLLS` there. From the tee an
+eye at 1.7 m just grazes its top, so the green is hidden in life; the game's
+camera stands higher and sees more.
 
 The greens and bunkers have their real outlines (v1.488.0), read off the same
 photo as `greenRings` and `bunkerRings` in the trace. After changing those,
-`node golf3d/tools/bake-tyreso.mjs --shapes` writes only the shapes and needs
-no laser. A full bake drops the `raw.horizon` line and redraws a few trees:
+`node golf3d/tools/bake-tyreso.mjs --shapes` writes only the shapes, the holes,
+the water and `land`, and needs no laser. A full bake drops the `raw.horizon` line and redraws a few trees:
 copy only the fields you meant to change into the file that is there. Sand is easy to pick out by colour (red above green); where a tree's
 shadow lies over it, draw by hand. An outline must be seen whole from its
 middle point, so a bent bunker's middle is the point inside it that sees the
@@ -1266,7 +1274,8 @@ height and spacing. The iron one left of the old first tee is 4 m of wire
 netting in two runs with a gap, with a red rail fence across the path, and the
 third tee has another on its left. The owner's photos (2026-12-23) settled the
 look: slim grey-green posts, long stays at the ends and the bend. The first
-tee's was taken down before the 2025 photo; the owner wants it kept. The 70 kV
+tee's was taken down before the 2025 photo; the owner wants it kept. The tee is
+the strip along it in the 2019 photo; the oval 17 m north was a putting green. The 70 kV
 line's masts are steel lattice with three crossarms (`powerLine(…, 1)` →
 `addLatticeMast`), seven wires each, not Sveg's wooden poles. For
 more detail: YouTube Zgg4IriWOwo is drone footage of this course, and
@@ -1278,7 +1287,12 @@ What stands round it is `land` in the trace ([E, N], off OpenStreetMap and the
 2019 and 2023 aerials) and goes out as `scenery` for `js/scenery.js`: paths,
 car park, houses, cars, the pump hut and the fountain. OSM also has the flats
 now being built between the path and the road; they are left out, as the owner's
-photos are from before. The reeds are `sedge`, green cards on both banks of the
+photos are from before. From the owner's scores (v1.534.0): the brook along the
+wood on 2 (2 m wide, off the leafless 2021 photo; `thin` in `streams`, no reeds),
+the kiosk by the bridge at 7 (`hatch`: a dark roof some 5 m square with gravel in
+front is all a photo shows, red boards and the hatch are a guess), a dense edge
+behind 3's green (a `spruce` ring that is `among` the tall pines) and the road
+south of 3 with lines and cars (`roads` with `driven`, scenery.js). The reeds are `sedge`, green cards on both banks of the
 creek and a little way out in it (`reedBelts`), with no paint under them.
 
 Kinds of trees: in the aerial of 2021-04-08 birches are bare and only conifers
