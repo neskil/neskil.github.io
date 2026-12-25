@@ -967,7 +967,7 @@
            are lit as curves: the slope is asked of the ground a hand's width
            either side. Averaged off the triangles, The Cone was a cut gem
            (the owner, circling it, v1.540.0: "Non smooth in my mind"). */
-        var curved = R.miniGround && pad.bumps && pad.bumps.length;
+        var curved = pad.bumps && pad.bumps.length && (R.miniGround || pad.bumps.some(function (m) { return m.brow; }));
         if (!R.estateEdges && !curved) return;
         var grid = pad.field && pad.field[0] && pad.field[0].grid;
         if (!grid && !pad.fairwayPaint && !any && !curved) return;

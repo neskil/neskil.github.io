@@ -277,11 +277,18 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+<<<<<<< HEAD
         'lyngvik:0': ['1.554.0', '2026-12-26T00:15Z', 'Three pot bunkers in the middle of the fairway where the drive finishes, a longer hole, and a tee up on a dune.'],
         'lyngvik:2': ['1.554.0', '2026-12-26T00:15Z', 'A winding stream across the fairway where a full drive finishes, a tee up on a dune, and dunes between the holes.'],
         'lyngvik:4': ['1.554.0', '2026-12-26T00:15Z', 'The same stream crosses at the end of the drive, one huge bunker lies across the second landing, and the tee is up on a dune.'],
         'lyngvik:5': ['1.554.0', '2026-12-26T00:15Z', 'Two bunkers staggered where the drive finishes, and a tee up on a dune.'],
         'hakone:1': ['1.554.0', '2026-12-26T00:15Z', 'Three steaming hot springs lie where a second shot from the island comes down. Lay up on either side of them.'],
+||||||| f9b19a30
+=======
+        'blossom:1': ['1.553.0', '2026-12-25T23:30Z', 'The banks between the shelves are rice terraces now: narrow curving steps behind real stone walls. Fly them, or a low ball comes back off.'],
+        'halfmoon:2': ['1.552.0', '2026-12-25T23:22Z', 'Now The Raft: a floating raft that rocks when your ball rolls on, with the cup on it.'],
+        'halfmoon:1': ['1.552.0', '2026-12-25T23:22Z', 'Now The Ferry: roll on to a boat, and it carries your ball over the lake to the green.'],
+>>>>>>> origin/master
         'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],
         'halfmoon:5': ['1.550.0', '2026-12-25T20:10Z', 'A much wider way in to the cup.'],
         'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
@@ -341,7 +348,6 @@
         'lyngvik:1': ['1.517.0', '2026-12-23T22:29Z', 'A ridge across a bigger green, with the pin just over it. The green has a hollow at the front left as well.'],
         'lyngvik:3': ['1.514.0', '2026-12-23T19:26Z', 'The green is a plateau now: what misses the top runs off it.'],
         'blossom:0': ['1.517.0', '2026-12-23T22:29Z', 'Both brooks bend. The first slants to where the drive lands, so the carry is short on one side and long on the other, and the pin sits between two knobs. The green has a dip at the front right as well.'],
-        'blossom:1': ['1.545.0', '2026-12-25T09:20Z', 'A flooded rice paddy on each of the three shelves. Go left of the first and right of the second, or fly them. The tee is up on a bluff, so you see all three.'],
         'blossom:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross. The green has a mound at the front left as well.'],
         'blossom:3': ['1.542.0', '2026-12-25T06:16Z', 'The pond is closer, so a full drive finds it. A pot bunker on the slope, and cherries on both sides.'],
         'blossom:4': ['1.542.0', '2026-12-25T06:16Z', 'Both lakes reach in over the line now, and three trees stand on the hogback after them.'],
@@ -397,8 +403,6 @@
         'world-nave:0': ['1.473.0', '2026-12-22T18:17Z', 'The camera looks down the hole from the tee, and the kelp in front of it is cleared.'],
         'world-abyss:0': ['1.473.0', '2026-12-22T18:17Z', 'It stands on the seabed now, so it no longer slides over the world as the camera moves.'],
         'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],
-        'halfmoon:1': ['1.362.1', '2026-12-08T04:03Z', 'A brick divider: a way in, a way out, and the cup where they meet.'],
-        'halfmoon:2': ['1.381.0', '2026-12-08T20:02Z', 'The bank climbs twice as high round the far half.'],
         'halfmoon:3': ['1.472.0', '2026-12-22T15:24Z', 'There and back: out up the half moon and home through the garden gate, with the cup beside you at the start.'],
         'halfmoon:4': ['1.363.0', '2026-12-08T10:05Z', 'A new hole, The Terrace: a steep flight or a long ramp up to the cup.'],
         'works:0': ['1.540.0', '2026-12-25T03:53Z', 'A big round corner instead of an angled board, and the post is gone.'],

@@ -4044,6 +4044,21 @@
                 }
             }
         });
+        /* And on the treads between the walls of a stepped bank (courses
+           `brow`), two rows to a tread along its curve. Shorter, on dry ground
+           and only rough to a ball. */
+        hole.pads.forEach(function (pad) {
+            var steps = (pad.bumps || []).filter(function (m) { return m.brow; });
+            function edge(m, x) { var w = m.brow; return w[6] + w[0] * Math.sin(w[1] * x + w[2]) + w[3] * Math.sin(w[4] * x + w[5]); }
+            for (var i = 0; i + 1 < steps.length; i++) for (var j = 1; j < 3; j++) {
+                for (var x = pad.x + 0.2; x < pad.x + pad.w; x += RICE.step) {
+                    var z0 = edge(steps[i], x) + 0.1, z1 = edge(steps[i + 1], x) - 0.45, h = DW.treeHash(at.length * 0.71 + j, x);
+                    if (z1 - z0 < 0.25 || h < 0.06) continue;
+                    var z = z0 + (z1 - z0) * j / 3 + (h - 0.5) * 0.08;
+                    at.push([x, P.padHeight(pad, x, z), z, h * 0.8, 0.6]);
+                }
+            }
+        });
         if (!at.length) return;
         // A tuft is five blades leaning out from one foot, a triangle each.
         var pos = [], nrm = [], k, q, c, sn;
@@ -4061,7 +4076,7 @@
             q = at[k];
             DW._fe.set(0, q[3] * 40, 0);
             DW._fm.makeRotationFromEuler(DW._fe);
-            DW._fm.scale(DW._fs.set(1, RICE.tall * (0.75 + 0.5 * q[3]), 1));
+            DW._fm.scale(DW._fs.set(1, RICE.tall * (0.75 + 0.5 * q[3]) * (q[4] || 1), 1));
             DW._fm.setPosition(q[0], q[1] - 0.03, q[2]);
             m.setMatrixAt(k, DW._fm);
             m.setColorAt(k, tint.set(0x4f8f2c).lerp(pale, q[3] * 0.5));
@@ -6334,7 +6349,7 @@
         R.farTurf = batchLong && !R.place ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
             n0 = g.children.length;
-            DW.addPad(g, hole.pads[i], theme, hole.cup, hole.pads);
+            DW.addPad(hole.pads[i].raft || hole.pads[i].ferry ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
             if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
             else if (sculpted && hole.pads[i].inlay) {
                 while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
@@ -6391,6 +6406,7 @@
         }
         if (batchWater) flushWaterBatch(g);
         plantPaddies(g, hole);
+        if (G3.scenery) G3.scenery.terraceWalls(g, hole);
         if (R.shoreline && G3.scenery) G3.scenery.shoreStones(g, R.shoreline, hole, theme);
         R.shoreline = null;
         if (share) estateGround.water = {
@@ -6542,6 +6558,7 @@
         R.swings = [];
         R.belts = [];
         R.turntables = [];
+        R.rafts = [];
         R.posts = [];
         R.seaPlane = null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
@@ -6674,6 +6691,8 @@
             if (hole.pads[i].push) DW.addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring && !hole.pads[i].key) DW.addSpring(g, hole.pads[i], theme);
             if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme);
+            if (hole.pads[i].raft) DW.addRaft(g, hole.pads[i]);
+            if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].boost) DW.addRollover(g, hole.pads[i], theme);
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
         }
@@ -6697,7 +6716,9 @@
             while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
-        addCup(g, hole, themeName);
+        // A cup cut in a raft goes up and down with it.
+        var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
+        addCup(afloat ? DW.raftGroup(g, afloat) : g, hole, themeName);
         // No ring on the tee any more: it sat round the ball at every
         // address and said where the ball was while the ball said so itself
         // (the owner, v1.74.0).
@@ -8869,6 +8890,7 @@
         R.clock += dt;
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
+        DW.stepRafts(world);
 
         R.worldT = world.time;
         syncMovers(world.time);
