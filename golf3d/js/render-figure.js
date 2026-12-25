@@ -25,7 +25,7 @@
     var VS = [
         'uniform vec3 uMid; uniform vec3 uRight; uniform vec3 uUp;',
         'attribute float along;',
-        'varying vec2 vAt; varying float vAlong; varying vec3 vFrom;',
+        'varying vec2 vAt; varying float vAlong; varying vec3 vFrom; varying vec3 vGround;',
         '#include <common>',
         '#include <shadowmap_pars_vertex>',
         'void main() {',
@@ -35,15 +35,15 @@
         '    #include <worldpos_vertex>',
         '    #include <shadowmap_vertex>',
         '    vec3 d = worldPosition.xyz - uMid; d.y -= ' + LIFT.toFixed(4) + ';',
-        '    vAt = vec2(dot(d, uRight), dot(d, uUp)); vAlong = along; vFrom = d;',
+        '    vAt = vec2(dot(d, uRight), dot(d, uUp)); vAlong = along; vFrom = d; vGround = worldPosition.xyz;',
         '    vec4 mv = viewMatrix * worldPosition;',
         // Towards the eye by the depth of the grass, which moves nothing on the screen.
         '    mv.xyz *= 1.0 - min(0.5, 0.09 / max(0.001, length(mv.xyz)));',
         '    gl_Position = projectionMatrix * mv;',
         '}'].join('\n');
     var FS = [
-        'uniform sampler2D uMap; uniform float uHalf; uniform float uBall; uniform float uDark; uniform float uTouch; uniform vec3 uSun;',
-        'varying vec2 vAt; varying float vAlong; varying vec3 vFrom;',
+        'uniform sampler2D uMap; uniform float uHalf; uniform float uBall; uniform float uDark; uniform float uTouch; uniform vec3 uSun; uniform vec4 uHide;',
+        'varying vec2 vAt; varying float vAlong; varying vec3 vFrom; varying vec3 vGround;',
         '#include <common>',
         '#include <packing>',
         '#include <bsdfs>',
@@ -51,8 +51,23 @@
         '#include <shadowmap_pars_fragment>',
         '#include <shadowmask_pars_fragment>',
         'float at(vec2 p) { vec2 q = p / (2.0 * uHalf) + 0.5, o = step(abs(q - 0.5), vec2(0.5)); return texture2D(uMap, q).r * o.x * o.y; }',
+        /* The patch is brought towards the eye to clear the grass, by many times
+           the ball's size, so the depth test alone laid the shade of the ground
+           behind the ball across the ball itself. 0 where the ball is in the way. */
+        'float clearOfBall() {',
+        '    if (uHide.w <= 0.0) return 1.0;',
+        '    vec3 o = cameraPosition - uHide.xyz, d = vGround - cameraPosition;',
+        '    float far = length(d); d /= far;',
+        // On to the turf itself: the patch lies LIFT over it, most of a ball's radius.
+        '    far += ' + LIFT.toFixed(4) + ' / max(0.05, -d.y);',
+        '    float off = length(cross(o, d));',
+        // Ground nearer than the ball's own face is in front of it.
+        '    if (dot(-o, d) - sqrt(max(0.0, uHide.w * uHide.w - off * off)) > far) return 1.0;',
+        '    return smoothstep(0.95 * uHide.w, 1.02 * uHide.w, off);',
+        '}',
         'void main() {',
-        '    float s;',
+        '    float s, seen = clearOfBall();',
+        '    if (seen < 0.004) discard;',
         // The ball: a disc with no edge to it, and under it the dark of the sky
         // it hides, which is there in a wood's shade as well.
         '    if (uBall > 0.0) {',
@@ -61,6 +76,7 @@
         '        s *= 1.0 - smoothstep(-0.2 * uBall, 0.6 * uBall, dot(vFrom, uSun));',
         '        float d = length(vFrom.xz) / uBall;',
         '        s = 1.0 - (1.0 - s) * (1.0 - uTouch * exp(-0.35 * d * d));',
+        '        s *= seen;',
         '        if (s < 0.004) discard;',
         '        gl_FragColor = vec4(0.0, 0.0, 0.0, s);',
         '        return;',
@@ -71,7 +87,7 @@
         '            + at(vAt + 0.7 * r) + at(vAt - 0.7 * r) + at(vAt + vec2(0.7, -0.7) * r) + at(vAt + vec2(-0.7, 0.7) * r)) * 0.1;',
         '    }',
         '    s *= 1.0 - smoothstep(2.9, 3.6, vAlong);',
-        '    s *= uDark;',
+        '    s *= uDark * seen;',
         '    if (s < 0.004) discard;',
         // Nothing to take away where a tree already stands in the light.
         // …but right at the foot, where the sky is hidden too: in a wood's shade
@@ -80,6 +96,9 @@
         '    gl_FragColor = vec4(0.0, 0.0, 0.0, s * max(getShadowMask(), close));',
         '}'].join('\n');
 
+    // The drawn ball and its radius, for all three patches; none when it is not drawn.
+    var hideBall = new THREE.Vector4();
+
     function patch(ball) {
         var nx = ball ? 2 : ACROSS, nz = ball ? 6 : ALONG, g = new THREE.PlaneBufferGeometry(1, 1, nx, nz);
         var n = g.attributes.position.count, up = g.attributes.normal, i;
@@ -87,7 +106,7 @@
         g.setAttribute('along', new THREE.BufferAttribute(new Float32Array(n), 1));
         g.attributes.position.setUsage(THREE.DynamicDrawUsage);
         var u = THREE.UniformsUtils.clone(THREE.UniformsLib.lights);
-        u.uMap = { value: null }; u.uHalf = { value: HALF }; u.uBall = { value: 0 }; u.uDark = { value: 0 }; u.uTouch = { value: 0 }; u.uSun = { value: new THREE.Vector3() };
+        u.uMap = { value: null }; u.uHalf = { value: HALF }; u.uBall = { value: 0 }; u.uDark = { value: 0 }; u.uTouch = { value: 0 }; u.uSun = { value: new THREE.Vector3() }; u.uHide = { value: hideBall };
         u.uMid = { value: new THREE.Vector3() }; u.uRight = { value: new THREE.Vector3() }; u.uUp = { value: new THREE.Vector3() };
         var m = new THREE.Mesh(g, new THREE.ShaderMaterial({
             uniforms: u, vertexShader: VS, fragmentShader: FS, lights: true, transparent: true, depthWrite: false, side: THREE.DoubleSide
@@ -283,9 +302,9 @@
     /* The patch on the ground: a strip from `back` before the point under the
        caster to `len` past it, away from the sun, `half` either side. Laid
        again only when it has moved. */
-    function lay(m, x, y, z, half, back, len, ground) {
+    function lay(m, x, y, z, half, back, len, ground, rise) {
         var S = R.sunDir, h = Math.hypot(S.x, S.z) || 1, ax = -S.x / h, az = -S.z / h;
-        var was = m.userData.was, key = [x, y, z, half, back, len, ax, az], i, j, k = 0;
+        var was = m.userData.was, key = [x, y, z, half, back, len, ax, az, rise || 0], i, j, k = 0;
         if (was && m.userData.ground === ground && key.every(function (v, n) { return Math.abs(v - was[n]) < 0.002; })) return;
         m.userData.was = key; m.userData.ground = ground;
         var p = m.geometry.attributes.position, al = m.geometry.attributes.along, nx = m.userData.nx, nz = m.userData.nz;
@@ -293,7 +312,7 @@
             var t = -back + (len + back) * j / nz;
             for (i = 0; i <= nx; i++, k++) {
                 var s = half * (2 * i / nx - 1), px = x + ax * t - az * s, pz = z + az * t + ax * s, py = ground(px, pz, y);
-                p.setXYZ(k, px, (py === null || Math.abs(py - y) > 1.5 ? y : py) + LIFT, pz);
+                p.setXYZ(k, px, (py === null || Math.abs(py - y) > 1.5 ? y : py + (rise || 0)) + LIFT, pz);
                 al.setX(k, t);
             }
         }
@@ -378,6 +397,8 @@
         // As much as the sun has of the light: under a cloud there is little to take.
         var dark = DARK * Math.min(1, (R.sun.userData.base || R.sun.intensity) / 0.9);
         stepFeet(true, hole, dark);
+        if (R.ball && R.ball.visible) hideBall.set(R.ball.position.x, R.ball.position.y, R.ball.position.z, R.ball.scale.x * G3.CONFIG.BALL_R);
+        else hideBall.w = 0;
         DW.stepRoots(true, hole, dt, ball ? R.ball.position : null, man ? root.position : null);
         DW.stepForest(true, hole, dt, ball ? R.ball.position : null, man ? root.position : null);
         if (man) {
@@ -395,6 +416,10 @@
         F.man.visible = !!man;
         if (ball) {
             var b = R.ball.position, r = R.ball.scale.x * G3.CONFIG.BALL_R, y = ground(b.x, b.z, b.y);
+            // On the closed floor of the grass the ball is drawn on (render.js, turfLift).
+            var lie = y === null ? null : G3.physics.surfaceUnder(hole, b.x, b.z, b.y);
+            var rise = lie ? lie.y + G3.render.turfLift(lie, b.x, b.z) - y : 0;
+            if (y !== null) y += rise;
             // Its middle over the turf: a radius when it lies there, and then
             // the shade starts right under it.
             var high = y === null ? 9 : Math.max(r, b.y - y);
@@ -406,11 +431,12 @@
                 for (var n = 0; n < 4; n++) {
                     gx = b.x - S.x / h * way; gz = b.z - S.z / h * way; gy = ground(gx, gz, b.y);
                     if (gy === null) { gy = y; break; }
+                    gy += rise;
                     if (n < 3) { k = Math.max(0.5, Math.min(3, (high + y - gy) / high)); way = high * k * slope; }
                 }
                 var long = r * (1 + 1.4 * slope * Math.max(1, k * 1.2));
                 // Room for the dark right under it, back at the ball.
-                lay(F.ball, gx, gy, gz, r * 3, Math.max(long * 1.35, way + r * 3), Math.max(long * 1.35, r * 3 - way), ground);
+                lay(F.ball, gx, gy, gz, r * 3, Math.max(long * 1.35, way + r * 3), Math.max(long * 1.35, r * 3 - way), ground, rise);
                 F.ball.material.uniforms.uTouch.value = 0.7 * Math.max(0, 1 - (high - r) / (4 * r));
                 aim(F.ball, b.x, b.y, b.z);
                 F.ball.material.uniforms.uBall.value = r;

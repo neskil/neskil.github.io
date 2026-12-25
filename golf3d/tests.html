@@ -1531,6 +1531,14 @@
                 var driver = C.CLUBS.filter(function (c) { return c.id === 'driver'; })[0];
                 var wedge = C.CLUBS.filter(function (c) { return c.id === 'wedge'; })[0];
                 assert('driver carries farther than wedge', driver && wedge && driver.carry > wedge.carry);
+                /* The line behind the ball is drawn through these (render.js, stepTracer). */
+                var hopHole = { tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 90, y: 0 }, pads: [{ x: -20, z: -5, w: 40, d: 100, y: 0, kind: 'green', sx: 0, sz: 0 }], walls: [], water: [], decor: [] };
+                var hopWorld = P.createWorld(hopHole, { x: 0, y: G3.ballR(hopHole), z: 0 }, 0);
+                P.launch(hopWorld, 0, wedge.power * 0.7, wedge.loft, 0);
+                for (var hopN = 0; hopN < 2400 && hopWorld.moving; hopN++) P.advance(hopWorld, 1 / 120, {});
+                var hits = hopWorld.touches;
+                assert('every touchdown is kept, in order, from the first landing', hits.length > 1 && hits[0].x === hopWorld.firstLand.x &&
+                    hits[0].z === hopWorld.firstLand.z && hits[1].z === hopWorld.hopLand.z && hits.every(function (h, i) { return !i || h.t > hits[i - 1].t; }));
             })();
 
             /* ── shuffle ────────────────────────────────────────────────

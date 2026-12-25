@@ -533,7 +533,7 @@ loose pupils that fall, swing and rattle (`pupils`). **Two eyes and a smile is
 the whole face** at rest: "the face is too detailed. Don't like the nose" (it had
 one, and brows and cheeks). For a mood there are brows again and the mouth moves
 ("can we sometimes animate the mouth and do some eye brows", "when duffing make
-him angry with the eyebrow"): `FACES` (golfer.js) is eleven of them, an act
+him angry with the eyebrow"): `FACES` (golfer.js) is twelve of them, an act
 names its own with the time each comes (`faces`), and `feel` blends to it. The
 brows are two bars on bones of no size at rest; the mouth is one loop of lip
 that the vertex shader bends (`gLips`, four numbers). **The eyes are cut to the
@@ -597,10 +597,12 @@ the camera every few seconds (`GLANCE`, bag.js).
   "Does something funny sometimes. Throws the club when you duff or do a bad
   swing", and "celebrate if he does a good shot as well. Like a long putt or
   birde or better". `golferFeels` (game.js) judges a shot that stayed out: a
-  duff, a shank, a strike graded bad or a ball lost gets one of seven answers,
-  and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
+  duff, a shank, a strike graded bad or a ball lost gets one of nine answers,
+  and an approach from over 60 m left inside 4 m gets a fist pump, a bow or the
+  club fired at the flag like a rifle. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
-  Left waiting 13 seconds they find something to do.
+  Left waiting 13 seconds they find something to do (ten of them: "do more
+  fun animations", 2026-12-25, brought fifteen new acts in all).
 - **They lie down to read a putt** (`ACTS.read`, golfer.js; `ACT.READ`, bag.js).
   The owner: "a friend who lies down to watch the incline of the green like a
   push up stance ... perhaps idle animation?" After 5 s with no press on a putt
@@ -658,8 +660,10 @@ the camera every few seconds (`GLANCE`, bag.js).
 - **What they do goes by the score** ("make them dependent on the score on the
   hole"). `cheerFor` (game.js) says what kind of hole it was and `ACT.CHEER`
   (bag.js) what may be drawn for it: a dance, air guitar on the club or disco for
-  a birdie; a backflip, cartwheels or a slide on the knees for an eagle; a pump
-  for a long putt; a touch of the cap for par; a shrug for one over; and after
+  a birdie, or a gallop on the club, squat kicks or the floss; a backflip,
+  cartwheels, a slide on the knees or the club for a helicopter for an eagle; a
+  pump, a bow or the rifle for a long putt; a touch of the cap or a wiped brow
+  for par; a shrug or a bent club for one over; and after
   that the ground gets the blame. A ball picked up gets nothing. An ace is
   champagne six times in ten, and holds the score up longer (`HOLE_END.ACE`).
 - **The champagne** is a bottle and a cork on two bones in `effects`, and 420
@@ -670,7 +674,10 @@ the camera every few seconds (`GLANCE`, bag.js).
   tenth of a second and the club is in their hands, wherever it was thrown. An
   act is a function from its own clock to a whole figure, blended with the
   swing's (`mixed`) and brought within their own arms and legs (`fitted`), so a
-  new one is an entry in `ACTS` and a name in a list in bag.js.
+  new one is an entry in `ACTS` and a name in a list in bag.js. Two traps: a
+  cheer is on screen for about 2.7 s (3.7 after an eagle), so its joke has to
+  land by then; and a club turned by `lerp` to nearly the opposite way goes
+  through the legs, so end it with the head on the lead side, where it hangs.
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
@@ -9565,34 +9572,31 @@ owner, "the fake airtime is not feeling that good on the long game map".)
 
 - **The tracer** (`CONFIG.TRACER`, render.js `stepTracer`). The speed streak
   behind the ball is a fraction of a second long, which on a lane is the shot
-  and on a long hole the last few metres of it. So a long-game flight is also
-  drawn as one line from the strike through the first bounce to where the hop
-  comes down (`physics` records it as `world.hopLand`; v1.237.0 — it used to
-  stop dead at the first landing), a ribbon
-  turned to the camera every frame and never thinner than `PX` pixels however
-  far it has gone, faded out where it passes near the lens; it stays while the
-  ball runs out, fades once it has stopped, and goes at once if the ball is
-  dropped somewhere else. The streak still draws at the head of it. It is in
-  the scene from the hole's build with a degenerate pair in it, so its program
-  is never compiled mid-shot. It is the same `PX` pixels wide at any distance;
-  a least width in the world (gone, 2026-12-22) was a plank 4 cm across seen
-  from a putt. **A putt, or a shot from inside 50 m, keeps its whole line, the
-  roll too, once the ball has stopped** (`TRACER.SHORT`, `shortLine`; the
-  owner: "I think we could have a line afterward actually … make sure it's
-  thinner like that in long golf shots for chips"), for 7 seconds or until the
-  next stroke. Nothing white runs after a rolling ball: they did not like that
-  (v1.302.0). A putt that hopped at the cup used to get a straight line from
-  where it was struck, all at once; it is recorded from the strike now.
-  **One width, no kinks** (the owner, 2026-12-23: "The line on the green is a
-  bit inconsistent"). `drawTracer` lays the ribbon out on the screen, not in
-  the world, with soft edges, round corners and no two points nearer than 3
-  pixels: the world-space one pinched and twisted wherever points crowded. A
-  touchdown is recorded a little before the ball is drawn there, so the points
-  that followed went back past it and the line doubled over itself
-  (`stepBack`, `tracerPast`). After a short shot's landing the line lies on
-  the ground (`layRoll`): a hop seen from behind is a line up and down over
-  itself. It is as clear at the strike as at the ball, and is tested a little
-  nearer than it is so fairway grass does not cut it.
+  and on a long hole the last few metres of it. So a long-game shot is also
+  drawn as one line behind the ball, from the strike, through every bounce, to
+  where it stops. It is in the scene from the hole's build with a degenerate
+  pair in it, so its program is never compiled mid-shot, and it goes at once
+  if the ball is dropped somewhere else.
+  **One line, never redrawn** (the owner, 2026-12-25: "One line before rest
+  then a new one afterwards", then "tracking … can be improved during bounces
+  etc and moving slow"). It used to stop at the first bounce, and a chip's roll
+  was flattened and added when the ball stopped. Now each point goes in as the
+  ball passes and stays put. `physics` keeps every touchdown with its time
+  (`world.touches`): the ball is drawn up to one step behind the physics, so a
+  touchdown in the last step waits a frame, and the foot of a bounce is where
+  it was and not where a frame fell. On the ground the points are a hand
+  apart, closer round the cup, and lie at the height the ball is drawn at
+  (`rollY`); chatter under a ball's radius is left out.
+  **A thread in the world** (the same day: "a bit more subtle and like an
+  actual 3d line"). `drawTracer` lays it out on the screen, with soft edges,
+  round corners and no two points nearer than 3 pixels, because a world-space
+  ribbon pinched and twisted wherever points crowded. Its width is `WIDE` ball
+  radii at each point's own distance, held between `PX_MIN` and `PX_MAX`, and
+  fainter where it would be thinner still; it is lit on the side towards the
+  sun. It is tested a little nearer than it is so fairway grass does not cut it.
+  **A putt's line is only seen once the ball has stopped** (`TRACER.SHORT`):
+  the owner did not like a white line running after a putt (v1.302.0). A putt
+  or a shot from inside 50 m keeps its line for 7 seconds, others under one.
 - **The chase** (`CONFIG.LONG_CAM`, render.js `watchChase`, v1.231.0). The
   follow seat is measured off the ball, so it went up with a drive exactly as
   far as the drive did; then (v1.220.0–v1.228.0) it was held down and given
@@ -10328,6 +10332,17 @@ compiling on the frame something happened. Five changes:
   the owner: "The flag has no shadow?"), within 48 units of the camera.
   The ball's has no edge at all, and a round dark right under it that stays in
   the shade (`uTouch`; the owner: "a bit more fuzzy, like the SSAO stuff").
+  The patches are pulled towards the eye by many ball radii to clear the
+  grass, so the depth test let the shade of the ground *behind* the ball cross
+  the ball's middle (the owner, 2026-12-25). `clearOfBall` leaves out what the
+  ball hides.
+- **The ball lies on the turf as drawn, in the rough too** (the owner,
+  2026-12-25: "why is the ball half way plugged in the ground?"). The lowest
+  layer of rough is a closed floor (`REAL_FLOOR`) over half a ball's radius up,
+  on a mesh whose cells cut across hollows: on Landeryd 1 and 4 the mesh stood
+  up to 1.4 radii over the physics ground. `render.js → turfLift` reads that
+  layer's own triangles under the ball. The roll track (groundfx.js) lies there
+  as well, with the blades over it, and no longer across their tips.
 - **Stones are worn round, not faceted** (the owner, of the plants and rocks
   by the trees: "They are ugly", and pictures of Mariestad's pond). Every
   stone in `scenery.js` (pond banks, boulders, drystone walls) is one of six

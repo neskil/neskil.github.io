@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.548.0';
+G3.VERSION = '1.548.3';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -2180,17 +2180,20 @@ G3.CONFIG.AIR = {
    is wanted back. */
 G3.CONFIG.LONG_SEAT = { LEAD: 0, DROP: 0, NEAR: 10, FAR: 24, GREEN_LIFT: 0.16 };
 
-/* The tracer (render.js `stepTracer`): the long game's flight drawn as a line
-   from the strike through the first bounce to where it comes down again
-   (v1.237.0: it used to stop at the first landing). MAX points at least STEP apart; half
-   as wide as PX pixels on the screen, however near, and never past MAX_W
-   units; faded out inside NEAR units of the camera; held HOLD
-   seconds after the ball stops, then gone over FADE.
-   SHORT is a putt, or a shot from inside FROM metres of the flag: where it
-   rolled is drawn too, once it has stopped, coming in over IN seconds. */
-G3.CONFIG.TRACER = { MAX: 480, STEP: 0.12, PX: 0.9, MAX_W: 0.22, NEAR: 2.5, REAL_NEAR: 0.6, ALPHA: 0.9,
-    HOLD: 0.8, FADE: 1.2, COLOR: 0xfff1d0,
-    SHORT: { FROM: 50, STEP: 0.03, NEAR: 0.1, HOLD: 7, IN: 0.5 } };
+/* The tracer (render.js `stepTracer`): a long-game shot drawn as a line that
+   follows the ball from the strike, through its bounces, to where it stops.
+   At most MAX points, at least STEP apart in the air and ROLL on the ground
+   (closer within FINE cup radii of the cup). WIDE is half its width in ball
+   radii, held between PX_MIN and PX_MAX pixels and never past MAX_W units;
+   where it would be thinner it goes fainter instead, down to FAR. Faded out
+   inside NEAR units of the camera; held HOLD seconds after the ball stops,
+   then gone over FADE.
+   SHORT is a putt, or a shot from inside FROM metres of the flag: held
+   longer, and a putt's is only seen once it has stopped, coming in over IN
+   seconds. */
+G3.CONFIG.TRACER = { MAX: 900, STEP: 0.04, ROLL: 0.012, FINE: 8, WIDE: 0.4, PX_MIN: 0.5, PX_MAX: 1.4, FAR: 0.55, MAX_W: 0.22,
+    NEAR: 2.5, REAL_NEAR: 0.6, ALPHA: 0.8, HOLD: 0.8, FADE: 1.2, COLOR: 0xfff1d0,
+    SHORT: { FROM: 50, NEAR: 0.1, HOLD: 7, IN: 0.5 } };
 
 /* The turn to the cup after a stroke (game.js `turnToCup`) tilts the follow
    seat as well as turning it, when the flag would otherwise be off the top
