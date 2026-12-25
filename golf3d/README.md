@@ -2859,6 +2859,14 @@ mountain's air glows: the volcano theme has embers going up under any sky
 (`theme.motes: 'embers'`, weather.js `MOTES`), and its own list of skies — it
 had none, and was dealt the seaside's, rain and sea mist on a volcano.
 
+**The Springboard, v1.533.0**: two bounces. Behind the wall is a lake of lava with
+a second pad on a stone in it (`HOPS`), and a ball that comes down on the stone
+is thrown again, up on to the table with the pin. A pad leaves pace alone, so
+the putt's weight is the length of the flight: short is the shelf behind the
+wall and the ramp, long is the lava. A second pad needs a bigger `v` than the
+first, because `SPRING_DECAY` takes a third of it (17 there against 10.2). The
+bot with hands 1.60 → 3.0, which is par.
+
 **The Springboard and Loop the Loop, v1.287.0** — the two holes PLAN still
 called lanes. The Springboard is a J now: a narrow lane up to the wall, and the
 green behind it off to the east with a quarter-round back corner that turns a
@@ -2959,7 +2967,7 @@ a ceiling's lip on to the roof, and round the far edge on to the underside.
 | 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; a bumper on the roof. |
 | 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a wall block on the first tread. |
 | 4 | Blast Doors | +90 +90 | 0.28% skill | Up the wall and across the ceiling under two sliding doors. |
-| 5 | Inside Out | +90 +90 −180 | 0.17% skill | Up, across the ceiling, round its lip on to the roof. |
+| 5 | Inside Out | +90 +90 −180 | 0.30% skill | Up, across the ceiling past a turning radar arm (`RADAR`, seen and timed from the tee), round its lip on to the roof, which is open at its far end (v1.533.0). |
 | 6 | Overhang | +90 −90 −180 | 0.09% closer | Up on to a ledge, through an aperture, round its far edge on to the underside, which is open at its far end since v1.531.0. |
 
 Two engine changes came with it. `FOLD_MAX` went from 12 to 20 segments, so a

@@ -8088,37 +8088,56 @@
     // Loop the Loop's two loops: the deck's height, the run under them, their radius and distance, and the pin (cinder 4).
     var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
 
+    // The Springboard's second bounce: the stone in the lava, its pad and kick, the shelf before it and the table after (cinder 1).
+    var HOPS = { x: 3.7, z: 15.9, R: 2.0, r: 1.7, v: 17, shelf: 3, g: 20.6, d: 5, h: 1.5, cr: 1.35, flank: 1.4, deep: 0.22, cx: 1.4, cz: 23.1 };
+
     var cinder = function () { return [
         build({
             /* Launch pads, introduced the only honest way: a wall with no way
                round it, a pad in front of the wall, and a bag with no loft in
                it at all. The ball goes over because the floor throws it over,
-               and the first time it happens is worth the whole course.
+               and then it does it again.
 
-               The tee is at the foot of a narrow lane, the wall is across its
-               head, and the green is behind the wall and off to the east — a
-               J, hidden from the tee until the ball is over. Its far west
-               corner is a quarter round as big as the lane is wide, so a ball
-               that comes down off the pad and runs on rides the curve and is
-               turned east along the back towards the pin. A pad throws a ball
-               up and leaves its heading alone, so the read is the slant up
-               the lane: square at the curve and it comes round to the flag.
-               The safe two is over and a putt across.
+               A pad throws a ball up and leaves its pace and heading alone,
+               so how hard it was putted is how far it flies. Behind the wall
+               is a lake of lava with a second pad on a stone in the middle
+               (HOPS): from two thirds to four fifths of a mallet comes down
+               on it, and is thrown again up on to a table with the pin in a
+               hollow. Softer drops on to the shelf behind the wall, which has
+               a rail, and goes up the ramp on the right in a stroke or two
+               more. Harder flies the stone and is lost.
 
-               It was a seven-wide rectangle with the wall across it and a 45°
-               bank in the corner (to v1.286.0): the same question, on the
-               course's plainest plan. Measured: 0.32%, an opener's share. */
+               The stone stands left of the line to the flag, so the putt at
+               the flag misses it, and the hollow brings a ball that came up
+               over it back across to the pin.
+
+               To v1.532.1 one bounce over the wall came down on a wide green
+               with a round corner that turned it to the pin (the bot with
+               hands aced it nine rounds in twenty). */
             name: 'The Springboard', par: 3,
-            blurb: 'A wall too tall to fly and a bag with nothing that flies. Stand on the pad instead — the green is round the corner behind it.',
-            pads: [
-                pad(0, 0, 3.6, 10.2),
-                rounded(pad(-1, 10.2, 9.5, 8.3), { nw: 4.5, ne: 1.5 }),
-                sprung(1.8, 8.4, 1.2, 10.2)
-            ],
+            blurb: 'The pad throws you over the wall. Bounce again off the one in the lava and up to the pin, or drop in short and take the ramp.',
+            pads: (function () {
+                var H = HOPS;
+                var stone = pad(H.x - H.R, H.z - H.R, 2 * H.R, 2 * H.R);
+                stone.r = stone.rIn = H.R;
+                var table = rounded(pad(-2.2, H.g, 9, H.d, H.h), { nw: 2.4, ne: 2.4 });
+                table.bumps = [mesa(H.cx, H.cz, H.cr, H.flank, -H.deep)];
+                return [
+                    pad(0, 0, 3.6, 10.2),
+                    sprung(2.3, 8.4, 1.2, 10.2),
+                    pad(-2.2, 10.2, 5.8, H.shelf),
+                    pad(-2.2, 10.2 + H.shelf, 2.2, H.g - 10.2 - H.shelf, 0, 'wood', 0, H.h / (H.g - 10.2 - H.shelf)),
+                    stone,
+                    sprung(H.x, H.z, H.r, H.v),
+                    table
+                ];
+            })(),
             extra: [
                 wall(-0.2, 10.2, 4, 0.4, 1.35, { base: -0.1 })
             ],
-            tee: { x: 1.8, z: 1.6 }, cup: { x: 6.2, z: 16.5 }
+            water: [lavaRect(0, 10.2 + HOPS.shelf, 8.6, HOPS.g - 10.2 - HOPS.shelf, -0.8)],
+            gaps: [rect(-0.3, 10.9 + HOPS.shelf, 9, HOPS.g - 10.4 - HOPS.shelf)],
+            tee: { x: 1.8, z: 1.6 }, cup: { x: HOPS.cx, z: HOPS.cz }
         }),
         build({
             /* The cone the course is named for, which for sixty releases it
@@ -8695,6 +8714,8 @@
        straight across a fold. */
     // Bulkhead's wall, beacon and pin, and Overhang's rack and pin (orbital 1 and 6).
     var HATCH = { z: 5, d: 5.8, lip: 1.4, tx: 2.2, px: 3.1, pz: 6.3, qx: 5.2, qz: 7.0, cx: 4.0, cz: 8.8 };
+    // Inside Out's radar arm (its hub, length and rate) and pin (orbital 5).
+    var RADAR = { x: 3.5, z: 13, len: 6.2, spin: 1.35, cx: 2.4, cz: 19.8, open: 21.5 };
     var RACK = { gap: 1.6, at: 1.15, cx: 2.9, cz: 16.0 };
 
     var orbital = function () { return [
@@ -8792,11 +8813,24 @@
         }),
         build({
             /* Inside out. Up the back of the room, across its ceiling towards
-               the open front, round the ceiling's lip — a half turn, so the
-               ball comes over on to the roof — and back along the roof to
-               the pin. A beacon hangs from the ceiling on the straight line. */
+               the open front, round the ceiling's lip (a half turn, so the
+               ball comes over on to the roof) and back along the roof to the
+               pin.
+
+               A radar arm (RADAR) turns under the ceiling round a beacon,
+               nearly as wide as the room, where the tee can see it: so the
+               hole is a line and a moment. Behind the arm the way is open
+               on either side; into it and the ball is batted aside, home
+               down the wall or away over the lip. The roof has no rail at
+               its far end, so too firm runs off into space.
+
+               The arm hangs here and not on the roof by the pin, where it
+               was tried first: nobody on the tee could see it to time it. To
+               v1.532.1 there was only the beacon, and one full stroke along
+               the right-hand rail went round to the pin every time (the bot
+               with hands ten rounds in twenty). */
             name: 'Inside Out', par: 3,
-            blurb: 'Up the room, across the ceiling, round the lip and back along the roof. The pin is on top.',
+            blurb: 'Up the room, across the ceiling and round the lip to the pin on the roof. Time it past the radar arm, and mind the open end.',
             pads: [
                 pad(0, 0, 7, 6),
                 pad(0, 6, 7, 4, 0, 'wood'),
@@ -8807,8 +8841,12 @@
                 { z: 6, angle: Math.PI / 2 }, { z: 10, angle: Math.PI / 2 },
                 { z: 16, angle: -Math.PI, r: 0.45 }
             ] },
-            extra: [bumper(2.85, 13, 0.9)],
-            tee: { x: 3.5, z: 1.6 }, cup: { x: 2.4, z: 19.8 }
+            gaps: [rect(-0.6, RADAR.open, 8.2, 1)],
+            extra: [
+                bumper(RADAR.x, RADAR.z, 0.9),
+                spinner(RADAR.x, RADAR.z, RADAR.len, 0.24, { spin: RADAR.spin })
+            ],
+            tee: { x: 3.5, z: 1.6 }, cup: { x: RADAR.cx, z: RADAR.cz }
         }),
         build({
             /* The closer: up the station's outer wall, across the shelf on
