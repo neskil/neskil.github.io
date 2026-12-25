@@ -149,7 +149,7 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
-## Where it stands (2026-12-24, v1.531.0)
+## Where it stands (2026-12-24, v1.532.0)
 
 **Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
 the one list: the game shows it as ☰ → Dev menu → To review, sets the old
@@ -164,9 +164,10 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
   think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a
   hole, picks out the dull ones by how often it aces them. The commonest fault
   was a 45° bank round a corner, on six holes. Done in v1.531.0: The Bend,
-  Rollover Lane, Under the Boardwalk, Bulkhead, Overhang. Next, never scored
-  and still aced half the time: Hang Time, Slipway, Loop the Loop, Inside Out,
-  The Springboard. And Ducks and Drakes is too hard (4.2 strokes).
+  Rollover Lane, Under the Boardwalk, Bulkhead, Overhang. Done in v1.532.0
+  (bot before and after): Hang Time 1.70 → 1.88, Slipway 1.50 → 1.88, Loop the
+  Loop 1.50 → 2.30, and Ducks and Drakes, which was too hard, 4.20 → 2.27. Next,
+  never scored and still aced often: Inside Out, The Springboard.
 
 ## The polish queue (released holes, worst first)
 

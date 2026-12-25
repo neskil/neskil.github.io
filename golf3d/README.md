@@ -1925,6 +1925,7 @@ its far end just past where a chip on the flag's line can reach the top, so the
 ace is a carry to the near end and off the board; **Ducks and Drakes** (v1.280.0, replacing The Reach) puts two rubber stones in the bay
 between the tee and a gathering green: no club carries the bay, so the one-shot hole is a
 pitch skipped off the stones (`kind: 'rubber'`), and the safe way is an unrailed boardwalk.
+Since v1.532.0 the stones are bigger and the boardwalk wider (`DUCK`; the bot with hands 4.2 → 2.3).
 Since v1.288.0 the second stone leans and stands off the line, and a rubber
 face throws a ball back off itself (`physics` → the landing, reflected about
 the face's normal), so the skip is turned to a pin on the far side and the
@@ -2677,7 +2678,10 @@ collided with, so `tests.html` holds every wall on a hole clear of every point
 of its loops, and the floor level and flat at both feet. **Loop the Loop**, on
 Helter Skelter, is the hole: a deck, a wooden drop to the foot for the pace, a
 housing so the mouth is the only road north, and the belt lane up the side for
-anyone who would rather not.
+anyone who would rather not. Since v1.532.0 it is two loops in a row (`RIDE`),
+and a loop locks only itself behind a ball that has just left it
+(`world.loopLast`): with one lock for all of them, a ball at full pace rolled
+under the second.
 
 **The camera goes round to watch** (v1.99.0). From the seat behind the ball a
 loop is a hoop seen edge-on, and the ride — the best thing on the course — was a
@@ -2863,7 +2867,8 @@ green behind it off to the east with a quarter-round back corner that turns a
 ball coming down off the pad along to the pin (0.32%, an opener). Loop the
 Loop's green ends in a half round with the pin at the back, where a ball out of
 the loop at pace comes to rest; the sand across the back is gone (0.29%, every
-ace through the loop).
+ace through the loop). Since v1.532.0 there are two loops, and one firm stroke is
+no longer enough: the bot with hands went from acing half its rounds to 2.3 strokes.
 
 #### Apogee Yard
 
@@ -2893,8 +2898,8 @@ carry ratio and the fact the slope does not budge.
 
 | # | Hole | g | Par | What it asks |
 | --- | --- | --- | --- | --- |
-| 1 | Hang Time | 0.7 | 3 | Three round stones in the dust: the tee, a big one half left, and the green — further than anything carries at home, with a rim that gathers a carry landed inside it. Go for it or step across. |
-| 2 | Slipway | 0.7 | 3 | The plank is a ramp down over the gap: a ball started on it runs away to the green, and a kicker at the foot turns it on to the pin. (Dead Weight, at 2 g, until v1.207.0.) |
+| 1 | Hang Time | 0.7 | 3 | Three round stones in the dust: the tee, a big one half left, and the green, further than anything carries at home. An asteroid (a `meteor` with a `move`, `ROID`) drifts across the straight line at the height the ball flies, so the carry is timed; the step across goes round it (v1.532.0). |
+| 2 | Slipway | 0.7 | 3 | A slide that snakes down to the green (`SLIDE`), with a rail on the outside of each bend only: rolled in gently it is handed from rail to rail, hit hard it comes off the first over the open side (v1.532.0; it was a straight plank with a 45° kicker at the foot). |
 | 3 | The Crater | 0.7 | 3 | One round pad sixteen across with a wall 2.6 high, the tee on the rim, the pin on the floor between two meteorites. At this weight the mallet climbs the wall: thirty degrees wide, up the far side and back down to the flag. |
 | 4 | Liftoff | 0.7 | 3 | Two steps of one point two and no ramps, putter and mallet only. The first pad is rated at 10.8: all of the mallet clears both steps in one leap and the leaning top green brings it round a post to the pin; less goes up a step at a time. |
 | 5 | Orbit | 0.7 | 3 | A round table, a gravity well in the middle (`wells`) and the cup straight behind it. Ten degrees wide, either side, and the pull bends it round the back on to the pin. |

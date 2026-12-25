@@ -990,6 +990,7 @@
     // Falsterbo: a flat links between two seas. Straw fescue, sandy ground,
     // reeds, thorn bushes, next to no trees, and a lot of pale sky.
     G3.THEMES.falsterbo = from('nordic', {
+        fullCrown: true,
         air: 1.6,
         sky: [0x5f9bd0, 0xe3edf0], fog: 0xe3edf0,
         sun: 0xfff2d6, sunPos: [-13, 8.5, 11],
@@ -1032,6 +1033,7 @@
     // Båstad Gamla and Äppelgården: old Skåne parkland, oak and beech, green
     // to the hedges, with the Hallandsås ridge behind.
     G3.THEMES.skane = from('nordic', {
+        fullCrown: true,
         sky: [0x6aa2d6, 0xe2ecee], fog: 0xe2ecee,
         grass: ['#76a54b', '#699840'], rough: '#5a7c42',
         leaf: [0x3f6b31, 0x51803a, 0x679146],
@@ -1157,6 +1159,7 @@
     // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along
     // the stone walls, purple heather in the rough.
     G3.THEMES.bjare = from('nordic', {
+        fullCrown: true,
         air: 1.5,
         sky: [0x6797c6, 0xe6e9e4], fog: 0xe6e9e4,
         grass: ['#82a552', '#759847'], rough: '#687a4a',

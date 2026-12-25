@@ -4212,6 +4212,13 @@
                 JSON.stringify(round.events) + ', z=' + round.world.ball.z.toFixed(1));
             assert('…on the line one corkscrew across from the one it went in on',
                 Math.abs(round.world.ball.x - 6) < 0.02, 'x=' + round.world.ball.x.toFixed(3));
+            /* Two in a row (Loop the Loop): the lock behind the first must not
+               hide the second from a ball at full pace. */
+            var pair = lab({ pads: [A.pad(0, 0, 10, 40, 0, 'wood')], loops: [ring, A.loop(6, 13.5, 0, 0.75, -1)], cup: { x: 2, z: 38 } });
+            var both = shotEvents(pair, { x: 5, z: 9 }, 0, 18, 0);
+            assert('a ball out of one loop is taken by the next',
+                both.events.loop === 2 && both.events.loopRound === 2 && both.world.ball.z > 15,
+                JSON.stringify(both.events) + ', z=' + both.world.ball.z.toFixed(1));
             var back = shotEvents(looped, { x: 5, z: 9 }, 0, 6, 0);
             assert('a slow one runs back down and out of the mouth it went in by',
                 back.events.loop === 1 && !back.events.loopRound && !back.events.loopFell &&
