@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.540.0';
+G3.VERSION = '1.541.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1327,6 +1327,18 @@ G3.CONFIG = {
            the seat from PULL of the seat's distance further back and LIFT
            of it higher. */
         WIPE: { TIME: 0.95, QUICK: 0.55, SLANT: 0.22, DRIFT: 0.18, GROW: 0.06, PULL: 0.45, LIFT: 0.12 },
+        /* A folded hole, walked round where it is drawn (flyover.js → room).
+           Degrees: the walk ends END off the line behind the tee and is one of
+           SPANS long, LONGER being what a degree more of it is worth; it is
+           between LOWEST and HIGHEST up, LIKES if it can choose, in steps of
+           STEP. CUP and BALL are what seeing each is worth. The room fills
+           FILL of the picture across and FILL_UP of it up. SECONDS is the
+           least it takes. */
+        ROOM: {
+            KEYS: 13, END: 25, SPANS: [100, 85, 70, 55], LONGER: 0.002,
+            LOWEST: 4, HIGHEST: 44, STEP: 4, LIKES: 24,
+            CUP: 1, BALL: 0.5, FILL: 0.86, FILL_UP: 0.7, SECONDS: 6.2
+        },
         /* A real course, filmed from a drone (flyover.js → film). Units of
            5.5 m, and seconds. It sets off BACK behind the tee at LOW over the
            ground, climbs over CLIMB of the run to HIGH of the hole's length,
@@ -1566,6 +1578,7 @@ G3.CONFIG = {
            field of grass with a speck in the middle; if the whole hole is not
            what is being shown, what is being shown may as well be near. */
         NEAR_RADIUS: 15,
+        ROOM_LOW: 0.2,      // a folded hole is held this much of half the picture above its middle, over the title
         LIFT: 0.7           // how much of the overview's cleared air it borrows
     },
 

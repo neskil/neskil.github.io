@@ -9988,6 +9988,19 @@ the one point in the path that may not move. All of it is pure arithmetic over
 `physics.surfaceTop`, which is why [the logic suite](#tests) can assert that
 every one of the sixty holes is flown *over* rather than through.
 
+**A gravity hole is walked round where it is drawn** (the owner, 2026-12-25, of
+Upside Down: "the flyover path for this map is a bit off"). Its physics is a
+flat net and its picture is folded ([Gravity tiles](#gravity-tiles)), and both
+the orbit and the start screen's camera went round the *net*, twice the room's
+length and centred behind it, and were then bent through the fold as the seat
+is. `flyover.js → room` is handed the fold and works out a walk of up to 100°
+round the drawn room, ending behind the tee: at each step as near as holds all
+of it in this screen's shape, and on the side and at the heights that see the
+most of the pin and the ball, so under a ceiling it goes low. The flyover takes
+it once; the start screen goes to and fro along it (`foldRoom`,
+render-camera.js), with the room held a little high over the title. While
+either runs the camera is not folded (`onDrawn`). Numbers in `FLY.ROOM`.
+
 **A real course is filmed instead** (the owner, 2026-12-23: "the flyover for
 real courses could also be better"). There the orbit was a map: thirty units up,
 half the property in the picture, and no telling which fairway was yours. A real

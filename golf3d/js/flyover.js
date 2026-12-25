@@ -338,6 +338,139 @@
         return need;
     }
 
+    /* ── a folded hole ──────────────────────────────────────────────────
+
+       A gravity hole (`faces`) is played on a flat net and drawn folded up
+       into a room, and the orbit above is an orbit of the net: twice as long
+       as the room, round a middle that is out behind it, and then bent
+       through the fold itself, so the room hung half out of the picture
+       (the owner, 2026-12-25, of Upside Down: "the flyover path for this map
+       is a bit off"). So a folded hole is looked at where it is drawn.
+
+       `at(x, y, z)` is the fold: a point of the net to where it is drawn, as
+       [x, y, z]. `view` is the lens, as the tangents of half its angles up
+       and across. All of it is worked out once, into a walk round the room:
+       SPAN degrees of it, ending END off the line behind the tee, on the side
+       and at the heights that see the most of the ball and the cup — which
+       hang under a ceiling as often as they stand on a floor — and at every
+       step as near as holds the whole of the room in the picture. */
+    function room(hole, ball, at, view, M) {
+        var strips = [], pts = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], i, j, k;
+        (hole.pads || []).forEach(function (p) {
+            var n = Math.max(1, Math.ceil(p.d / 0.4)), was = null, q, e;
+            for (q = 0; q <= n; q++) {
+                e = at(p.x, p.y || 0, p.z + p.d * q / n);
+                pts.push(e, [p.x + p.w, e[1], e[2]]);
+                if (was) strips.push([p.x, p.x + p.w, was[2], was[1], e[2], e[1]]);
+                was = e;
+            }
+        });
+        pts.forEach(function (p) { for (i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); } });
+        var mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+        // What there is to see, each a little way off its own face, and which way that face looks.
+        var see = [[hole.cup, 0.6, M.CUP], [ball, 0.3, M.BALL]].map(function (s) {
+            var a = at(s[0].x, 0, s[0].z), b = at(s[0].x, 1, s[0].z);
+            var n = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            return { p: [a[0] + n[0] * s[1], a[1] + n[1] * s[1], a[2] + n[2] * s[1]], n: n, w: s[2] };
+        });
+        // A strip between the eye and it hides it; seen from flat along its face it is hardly seen.
+        function seen(e, s) {
+            var dx = e[0] - s.p[0], dy = e[1] - s.p[1], dz = e[2] - s.p[2], q, c, den, t, u, x;
+            for (q = 0; q < strips.length; q++) {
+                c = strips[q];
+                var sz = c[4] - c[2], sy = c[5] - c[3], wz = c[2] - s.p[2], wy = c[3] - s.p[1];
+                den = dz * sy - dy * sz;
+                if (Math.abs(den) < 1e-9) continue;
+                t = (wz * sy - wy * sz) / den;
+                u = (wz * dy - wy * dz) / den;
+                if (t <= 0 || t >= 1 || u < 0 || u > 1) continue;
+                x = s.p[0] + dx * t;
+                if (x > c[0] - 0.4 && x < c[1] + 0.4) return 0;
+            }
+            return 0.4 + 0.6 * smooth((dx * s.n[0] + dy * s.n[1] + dz * s.n[2]) / Math.hypot(dx, dy, dz) / 0.4);
+        }
+        // From `a` round and `e` up (radians; 0 is behind the tee): the eye, as near as the room fits from.
+        function eye(a, e) {
+            var f = [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)];
+            var r = [Math.cos(a), 0, Math.sin(a)];
+            var up = [-Math.sin(a) * Math.sin(e), Math.cos(e), Math.cos(a) * Math.sin(e)], far = 0;
+            pts.forEach(function (p) {
+                var x = p[0] - mid[0], y = p[1] - mid[1], z = p[2] - mid[2];
+                far = Math.max(far, x * f[0] + y * f[1] + z * f[2] + Math.max(
+                    Math.abs(x * r[0] + z * r[2]) / (view.across * M.FILL),
+                    Math.abs(x * up[0] + y * up[1] + z * up[2]) / (view.up * M.FILL_UP)));
+            });
+            return { d: far, p: [mid[0] + f[0] * far, mid[1] + f[1] * far, mid[2] + f[2] * far] };
+        }
+        var N = M.KEYS, E = Math.round((M.HIGHEST - M.LOWEST) / M.STEP) + 1, D = Math.PI / 180, best = null;
+        [-1, 1].forEach(function (side) {
+            M.SPANS.forEach(function (span) {
+                var cost = [], from = [], a, e, q, c, v;
+                for (i = 0; i < N; i++) {
+                    a = side * (M.END + span * (1 - i / (N - 1))) * D;
+                    cost.push([]); from.push([]);
+                    for (j = 0; j < E; j++) {
+                        e = M.LOWEST + j * M.STEP;
+                        q = eye(a, e * D).p;
+                        c = Math.pow((e - M.LIKES) / 40, 2);
+                        see.forEach(function (s) { c += s.w * (1 - seen(q, s)); });
+                        if (!i) { cost[0].push(c); continue; }
+                        v = Infinity;
+                        // A step round is a step or two up or down at the most, so it climbs gently.
+                        for (k = Math.max(0, j - 2); k <= Math.min(E - 1, j + 2); k++) {
+                            var w = cost[i - 1][k] + 0.02 * (k - j) * (k - j);
+                            if (w < v) { v = w; from[i][j] = k; }
+                        }
+                        cost[i].push(v + c);
+                    }
+                }
+                j = cost[N - 1].indexOf(Math.min.apply(null, cost[N - 1]));
+                // The longer walk where it sees as much.
+                c = cost[N - 1][j] / N - span * M.LONGER;
+                if (best && c >= best.c - 1e-9) return;
+                var up = [];
+                for (i = N - 1; i >= 0; i--) { up[i] = M.LOWEST + j * M.STEP; j = from[i][j]; }
+                best = { c: c, side: side, span: span, up: blur(up, 1, 2) };
+            });
+        });
+        var walk = [];
+        for (i = 0; i < N; i++) {
+            k = best.side * (M.END + best.span * (1 - i / (N - 1))) * D;
+            walk.push([k, best.up[i] * D, eye(k, best.up[i] * D).d]);
+        }
+        var far = blur(walk.map(function (w) { return w[2]; }), 1, 2);
+        walk.forEach(function (w, i) { w[2] = Math.max(w[2], far[i]); });
+        return { mid: mid, walk: walk, span: best.span * D, low: view.up * (view.low || 0),
+                 seen: walk.map(function (w) { return see.map(function (s) { return seen(eye(w[0], w[1]).p, s) > 0; }); }) };
+    }
+
+    // The pose `u` (0…1) of the way along the walk. `low` holds the room that much of the picture higher.
+    function roomAt(r, u, out) {
+        var n = r.walk.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
+        var p0 = r.walk[Math.max(0, i - 1)], p1 = r.walk[i], p2 = r.walk[i + 1], p3 = r.walk[Math.min(n, i + 2)];
+        function on(k) {
+            return p1[k] + 0.5 * t * (p2[k] - p0[k] + t * (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k] + t * (3 * (p1[k] - p2[k]) + p3[k] - p0[k])));
+        }
+        var a = on(0), e = on(1), d = on(2), drop = d * r.low;
+        out.px = r.mid[0] + Math.sin(a) * Math.cos(e) * d;
+        out.py = r.mid[1] + Math.sin(e) * d - drop;
+        out.pz = r.mid[2] - Math.cos(a) * Math.cos(e) * d;
+        out.tx = r.mid[0]; out.ty = r.mid[1] - drop; out.tz = r.mid[2];
+        return out;
+    }
+
+    // The flyover of it: along the walk, and wiped to the seat.
+    function roomKeys(r, seat) {
+        var keys = [], n = r.walk.length, i, o = pose();
+        for (i = 0; i < n; i++) {
+            roomAt(r, i / (n - 1), o);
+            keys.push(key(o.px, o.py, o.pz, o.tx, o.ty, o.tz));
+        }
+        keys.push(key(seat.px, seat.py, seat.pz, seat.tx, seat.ty, seat.tz));
+        keys.hold = n - 1;
+        return keys;
+    }
+
     /* Four keys, and each is there for a different reason.
 
          0  the green      beyond the cup, looking back at it: the shot's
@@ -572,6 +705,13 @@
             var shot = film(hole, ball, seat, C.FLY.FILM);
             if (shot) return shot;
         }
+        if (opts && opts.room) {
+            keys = roomKeys(opts.room, seat);
+            dur = Math.max(seconds(d, F), F.ROOM.SECONDS);
+            held(keys, dur, F);
+            retangent(keys);
+            return { keys: keys, dur: dur, out: pose(), line: false, room: true, cut: unease(keys[keys.hold].t, dur) };
+        }
         if (opts && opts.line && opts.ride) {
             keys = worldRide(hole, ball, seat, opts.line, F);
             if (keys) {
@@ -791,6 +931,9 @@
         plan: plan,
         retarget: retarget,
         at: at,
+        // A folded hole's walk (`room`), and a pose along it.
+        room: function (hole, ball, fold, view) { return room(hole, ball, fold, view, C.FLY.ROOM); },
+        roomAt: roomAt,
         // For the tests, which have a legitimate interest in the shape of the
         // path and none at all in the arithmetic that draws it.
         seconds: function (d, tour) { return seconds(d, knobs(tour)); }

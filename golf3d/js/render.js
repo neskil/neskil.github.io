@@ -8777,7 +8777,7 @@
                flag, the cup's liner, the aim's pieces) is given the fold on
                the hole's first frames. patchFold skips what already has it. */
             if ((R.fold.late = (R.fold.late || 0) + 1) <= 3) patchFold(R.scene);
-            foldCamera(world.ball, R.smooth.target, dt);
+            if (!DW.onDrawn()) foldCamera(world.ball, R.smooth.target, dt);
         }
         var front = null;
         if (G3.bag) {

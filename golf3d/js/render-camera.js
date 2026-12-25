@@ -689,7 +689,16 @@
                ball by DEMO_CAM.FOLLOW and the shot stays in the frame. The
                walk is not smoothed here; updateCamera's lerp is what smooths
                every seat, and this is a seat like the others. */
-            var D = C.DEMO_CAM;
+            var D = C.DEMO_CAM, rm = foldRoom(hole);
+            /* A folded hole is watched where it is drawn: to and fro along the
+               flyover's own walk round it, from the end the flyover stops at,
+               since from most of the way round its walls hide it. */
+            if (rm) {
+                G3.flyover.roomAt(rm, 0.5 + 0.5 * Math.cos(c.demoT * D.SPIN * 2 / rm.span), out);
+                R.overDist = Math.hypot(out.px - out.tx, out.py - out.ty, out.pz - out.tz);
+                R.overRadius = R.overDist * Math.tan(R.camera.fov * Math.PI / 360);
+                return out;
+            }
             var dex = (hole.bounds.maxX - hole.bounds.minX) / 2;
             var dez = (hole.bounds.maxZ - hole.bounds.minZ) / 2;
             var span = Math.hypot(dex, dez);
@@ -1030,6 +1039,29 @@
         return s ? s.y : fallback;
     }
 
+    /* The walk round a folded hole (flyover.js → room), for this hole, this
+       shape of screen, and the title card along the bottom of the demo's. */
+    var _room = null, _roomP = new THREE.Vector3();
+    function foldRoom(hole) {
+        if (!R.fold.on || !hole.faces || !G3.flyover) return null;
+        var demo = R.cam.mode === 'demo', asp = Math.round(R.camera.aspect * 50) / 50;
+        if (_room && _room.hole === hole && _room.demo === demo && _room.asp === asp) return _room.room;
+        var up = Math.tan(26 * Math.PI / 180);      // the mini lens at rest
+        _room = { hole: hole, demo: demo, asp: asp, room: G3.flyover.room(hole, hole.tee, function (x, y, z) {
+            R.foldPoint(x, y, z, _roomP);
+            return [_roomP.x, _roomP.y, _roomP.z];
+        }, { up: up, across: up * asp, low: demo ? C.DEMO_CAM.ROOM_LOW : 0 }) };
+        return _room.room;
+    }
+    /* Whether the camera is already where the hole is drawn, so the fold must
+       leave it alone (render.js → foldCamera): on that walk, but not at the
+       seat the flyover wipes to, which is on the net like any other. */
+    function onDrawn() {
+        if (R.fly) return R.fly.arrive ? R.cam.mode === 'demo' : !!R.fly.plan.room;
+        return R.cam.mode === 'demo' && !R.drop && !R.dive && !R.replay && !R.lap;
+    }
+    DW.onDrawn = onDrawn;
+
     /* A flyover for this hole, from the seat the camera is about to take up.
        Refused rather than half-started if the pieces are not there: the module
        is optional in the way every other one here is, and a page that failed to
@@ -1044,7 +1076,7 @@
            wall while the camera looks at the hole, the hole is drawn over
            the wall (Three Doors Down, the owner: "on intro sequence there
            is some clipping"). The orbit keeps the cut. */
-        var opts = null;
+        var walk = foldRoom(hole), opts = walk ? { room: walk } : null;
         if (hole.worldId) {
             opts = { tour: true, line: null };
             var B = G3.backdrop;
