@@ -8175,7 +8175,8 @@
                every one stands on a tree, a sun or a cairn — or, on a tour
                hole, says which of its world's own things it is (`world`:
                The Iron River's glass shards, which Portals draws and this
-               suite cannot see; their placing was checked in pictures). */
+               suite cannot see; their placing was checked in pictures), or
+               is a strip of a wall with a round window in it. */
             (function () {
                 var stray = [], n = 0;
                 ALL.map(function (x) { return x.hole; }).concat(PW.WORLDS.map(function (w) { return w.hole; })).forEach(function (h) {
@@ -8184,6 +8185,11 @@
                         n++;
                         var cx = wl.x + wl.w / 2, cz = wl.z + wl.d / 2;
                         if (wl.world && h.place) return;
+                        // The strips round a window are the wall drawn off the first of them.
+                        if (h.walls.some(function (t) {
+                            var o = t.porthole;
+                            return o && wl.z === t.z && wl.d === t.d && wl.x >= o.x - 1e-6 && wl.x + wl.w <= o.x + o.w + 1e-6;
+                        })) return;
                         var on = h.walls.some(function (t) {
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {

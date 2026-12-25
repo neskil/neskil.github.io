@@ -2171,14 +2171,30 @@
             });
 
             /* Lava and its crust (README → "Lava, and the crust"), on the
-               hole that has both. The crust's sheet is shown and hidden off
+               hole that has both. Its crusts are drawn as slabs of stone
+               that rise and sink; a copy of the hole with the slabs taken
+               off draws them as the plain sheet instead. The sheet sheet is shown and hidden off
                the world's clock, so the frame is drawn at a moment it is set,
                one in its warning and one while it is molten. */
             (function () {
                 heading('THE LAVA');
                 var c = G3.courseById('cinder'),
                     h = c.holes[holeWith('cinder', function (x) { return x.crusts && x.crusts.length; })],
-                    cr = h.crusts && h.crusts[0];
+                    slabs = h, cr;
+                R.buildHole(slabs, c.theme, null);
+                var up = [0.5, slabs.crusts[0].open - 0.4, (slabs.crusts[0].open + slabs.crusts[0].period) / 2].map(function (t) {
+                    // The slab's own clock, whatever phase the hole gives it.
+                    var world = P.createWorld(slabs, { x: slabs.tee.x, z: slabs.tee.z }, t - (slabs.crusts[0].phase || 0));
+                    R.frame(1 / 60, world, { yaw: 0, power: 0 });
+                    renderOnce();
+                    return R.state.crusts[0].mesh.visible;
+                });
+                assert('lava: a slab stands while set and in its warning, and is under while molten',
+                    up[0] === true && up[1] === true && up[2] === false, JSON.stringify(up));
+                h = Object.assign({}, h, { crusts: h.crusts.map(function (x) {
+                    return { x: x.x, z: x.z, w: x.w, d: x.d, period: x.period, open: x.open, phase: 0 };
+                }) });
+                cr = h.crusts[0];
                 var lavaDecl = declaredUniforms(SH.LAVA_FS).concat(declaredUniforms(SH.WATER_VS));
                 drainErrors();
                 var shown = [];

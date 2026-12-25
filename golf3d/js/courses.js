@@ -300,7 +300,7 @@
        the eye (render-props.js → addPorthole, off the first piece's
        `porthole`) and, to the ball, strips cut to the circle. */
     function porthole(x, z, w, d, o) {
-        var base = -0.1, n = 10, out = [], k, solid = function (px, pw, pb, ph) {
+        var base = -0.1, n = 7, out = [], k, solid = function (px, pw, pb, ph) {
             if (pw > 1e-6 && ph > 1e-6) out.push(wall(px, z, pw, d, ph, { base: pb, kind: 'unseen' }));
         };
         solid(x, o.at - o.r, base, o.h);
@@ -8117,7 +8117,7 @@
     var FUNNEL = { hR: 0.7, hr: 0.95, hd: 0.18, ax: 10.6 };
 
     // The Cone: the moat, the cone's middle, top, flank and height, the crater's rim and where it has broken open, and the pin (cinder 2).
-    var VENT = { tx: 2.6, bx: 1.2, bw: 2, moat: 2.6, z: 14.6, R: 3.3, r: 3.6, h: 1.2, rim: 2.8, rw: 1, rh: 0.45, a0: -0.38, a1: 4.9, cx: 0.5, cz: 14.9 };
+    var VENT = { tx: 2.6, bx: 1.2, bw: 2, moat: 2.6, z: 14.6, R: 3.3, r: 3.6, h: 1.2, rim: 2.8, rw: 1, rh: 0.45, a0: -0.38, a1: 4.9, cx: 0.5, cz: 14.8 };
 
     // Little Planet: its width, the two bends round it (radius, angle, middle), the far end, two beacons and the pin (cinder 3).
     var ROCK = { w: 7, r: 7, a: 0.55, m: 4.3, r2: 4, a2: 1.2, m2: 14.4, end: 18.2, b1x: 3.7, b1z: 6.4, b2x: 2.2, b2z: 9.4, cx: 4.4, cz: 9.9, R: 1.3, flank: 1.3, dip: -0.16 };
