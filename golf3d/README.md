@@ -3715,7 +3715,7 @@ and a half to two.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | First Cut | 4 | A gorge nine units across where the drive comes down, its far side a unit and a half over the tee — so the first thing on the hole is six units of red wall square across the line, with the river at its foot. Only a struck driver is still high enough to land on top. Lay up and climb it with the second. |
-| 2 | The Rim | 4 | A ledge: the drop and the river down one side, a band of rock three units high down the other, sand where the drive comes down. The green is out on a point below the rim with the void on three sides of it. |
+| 2 | The Rim | 4 | A ledge: the drop and the river down one side, a band of rock three units high down the other, sand where the drive comes down. The green is out on a point below the rim with the void on three sides of it. Since v1.542.0 the mesa top rolls and the point and its green are bigger. |
 | 3 | Stone Bridge | 3 | Off a rim seven units up, down on to a mesa five below across the river — a full iron's carry with the fall adding a quarter. Or out to a bench a short iron away and across the arch of rock to the green, two small steps down. |
 | 4 | Long Way Round | 4 | Off a pinnacle eight units up, with the hole laid out below: carry the side canyon at the flag (a struck drive from up here goes forty), or go round by the west lane, a bench the fairway steps down on to and off again. |
 | 5 | Switchback | 5 | Up four benches of a cliff band, east, west and east again, each a unit and four tenths over the last and a slot clear of it. Every shot is a full one; a ball that comes back off a face goes down the slot. |
@@ -3816,7 +3816,7 @@ What is new to draw:
 | 2 | High Pasture | 4 | Up a climbing meadow: a brook across the flat where a full drive finishes, so the drive is the club that stops short, then over the brook and up a bank to a shelf under a snow-capped cliff band. |
 | 3 | Two Fords | 5 | Down a valley from six units up, with the stream across it twice: carry the first ford off the tee and the second is in reach; lay up and it is three shots with a ford in front of two of them. A stand of firs splits the fairway between the fords and a chute of firs lines the second (v1.232.0). |
 | 4 | The Tarn | 4 | Off a granite knoll over a glacier tarn under a waterfall to the landing beyond, or round it on the fairway out east, into a valley between two ridges. The green stands on a table of ground a unit and a quarter up (v1.394.0, `mesa`): a short iron that lands on the face comes back down it, and a pool lies at its west foot. Bot with hands 3.04 → 3.21. |
-| 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. |
+| 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
 **Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a hump with the pin behind it, Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
@@ -3848,11 +3848,11 @@ theme keeps the summer greens.
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Kindling | 4 | The fairway splits round a spinney of oaks: the narrow left one by the pond is the straight line to a green set left, the wide right one leaves a carry over sand. | Since v1.398.0 a knoll stands in the joined fairway where the drive finishes, so a full one ends on its shoulder (bot with hands 2.94 → 3.06).
+| 1 | Kindling | 4 | The fairway splits round a spinney of oaks: the narrow left one by the pond is the straight line to a green set left, the wide right one leaves a carry over sand. | Since v1.398.0 a knoll stands in the joined fairway where the drive finishes, so a full one ends on its shoulder (bot with hands 2.94 → 3.06). Since v1.542.0 the pond reaches the narrow fairway and there is sand under the knoll (3.19 → 3.25).
 | 2 | The Avenue | 5 | A hundred units down a corridor of beeches, drifting left and back. A burn winds across on the slant between the drive and the second: how much of it you carry depends on the side you play to. A bunker short right of the green. | Since v1.395.0 a hogback runs down the landing (pick a side) and the green sits in an amphitheatre bank round its back (bot with hands 4.25 → 4.17: the drive is steered, not harder).
 | 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
 | 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
-| 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. | Since v1.397.0 the green lies in a dell, a flat floor most of a unit down with banks round it (the bot's card did not move: the banks feed approaches in — a look and a feel, not a difficulty).
+| 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. | Since v1.397.0 the green lies in a dell, a flat floor most of a unit down with banks round it (the bot's card did not move: the banks feed approaches in — a look and a feel, not a difficulty). Since v1.542.0 three staggered bunkers cross the landing (3.06 → 3.38).
 | 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then two pitches back up — a shelf between two bunkers and a bank — to a green on the hilltop. |
 
 **Sculpted greens (v1.512.0, PLAN.md §0).** Kindling has a swale on the slant with the pin over it, The Avenue a hump in front of the pin, The Hollow a plateau at the left end, Switchback a ridge with the pin behind the sand, Mill Pond a dome in the bottom of its dell and Ember Hill a false front under a back shelf. The burn on The Avenue winds and the brook on The Hollow bends in under the pin; Switchback's pond is bigger and a knoll stands at each of its crossings. The human bot went from 21.3 to 22.0 against par 26.
@@ -3874,9 +3874,9 @@ Each hole is a shape no other long course had:
 | 1 | Two Brooks | 4 | A brook on the slant where a full drive off the bluff comes down: a short carry on the right, on to a knoll, and a long one on the left. A second bends round the front of the green. |
 | 2 | The Terraces | 5 | Four flat shelves a unit and a half apart, joined by banks (`sz: 0.5` rows), the fairway stepping across the hill from one to the next. Everything is played up; a ball on a bank comes back down it. |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
-| 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13).
-| 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. | Since v1.398.0 a hogback runs down the middle where the second comes down between the lakes (bot with hands 4.06 → 4.13).
-| 6 | The Bowl | 4 | A round green in a ring of nine mounds (`ring`, which ringed The Dell until v1.366.0, at the end of a par four): fly it over the rim and the bowl feeds it in. |
+| 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13). Since v1.542.0 the pond is close enough to catch a full drive (3.06 → 3.25).
+| 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. | Since v1.398.0 a hogback runs down the middle where the second comes down between the lakes (bot with hands 4.06 → 4.13). Since v1.542.0 both lakes reach in over the line, which no ball had ever found, and three trees stand on the hogback (4.25 → 4.29).
+| 6 | The Bowl | 4 | A wide green in the lap of one bank that runs round its back and right, open at the front between two bunkers. The ring of even mounds that hid it from the tee went in v1.542.0, when the tee also went back twelve units (3.31 → 3.67). |
 
 **Sculpted greens (v1.513.0, PLAN.md §0).** Two Brooks has two knobs with the pin in the saddle, The Terraces a fifth terrace of its own, The Peninsula a ridge on the neck's side, The Slide a trough across the back, Twin Lakes a kidney round a front bunker and The Bowl a ridge through a wider bowl. The Terraces has a knoll where the drive finishes. The human bot went from 20.2 to 21.3 against par 25.
 
@@ -10191,6 +10191,15 @@ for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
   both drawn: `userData.far` marks a cell its block stands in for, and
   `updateLOD` leaves its `layers.mask` alone. The blocks belong to the lawn,
   which outlives the hole, so they must not depend on the hole played.
+- **Trees and bushes cast from models of their own** (`render-trees.js →
+  castOnly`, `castBushes`, `castTrees`). On long holes the drawn ones cast
+  nothing. A shadow-only mesh holds a light copy of each one standing in the
+  sun's box (`render.js → castInstanced`), so nothing out of sight is drawn
+  in the picture for the sake of its shade. An oak or a spruce casts from the
+  near model with what its outline can spare left out (`castCrown`). **Never from the far model**:
+  the oak's is a ball, which put its own stem in the shade, and the spruce's
+  has gaps that let the sun through. Compare pictures of the tees on Båstad 7
+  (oaks) and Åda 7 (spruces) after any change here.
 - **Phones and tablets rest at 60** (`game.js → resting`). A 90 or 120 Hz
   screen gets every frame while a finger is down, a ball moves or the camera
   flies, and 60 a second while the player stands and looks. The cap in

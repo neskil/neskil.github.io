@@ -46,6 +46,16 @@ your task. Don’t start a second copy of the refactor.
   Auto's step and the seed, so two runs agree to 0.2%. Counts before that
   moved with how busy the machine was.
 
+- **Light shadow models, 2026-12-25** — The scenery of v1.532 to v1.541
+  cost about 1% more on average over the real holes, on Android settings
+  (Tyresö 3 most, 690k to 829k triangles). The heavy part was older: 720k
+  triangles in the sun's map on Sveg 3 and Båstad 7, which no tracked hole
+  showed. Both are tracked now. Android, sun's map: Båstad 7 722k to 481k,
+  Sveg 3 721k to 560k, Landeryd 5 280k to 188k, Tyresö 2 474k to 368k, and
+  its draws on Landeryd 5 79 to 44. The shadow-only meshes add up to 11 empty
+  draws to the picture. Most of what is left on Sveg 3 is 1,841 pine crowns
+  of 126 triangles. Nothing is measured on a real device.
+
 - **Far turf in blocks, 2026-12-24** — All 351 real holes were counted on
   iPad settings: about 340 draws on average and some 40 holes over 450
   (rough: the last of them were counted with this change half in). Most of the heavy
@@ -262,15 +272,15 @@ current architecture.
   Ashdown 2, Blossom 5, a shared estate and a live world. Record device,
   quality, viewport and whether rendering uses a hardware GPU. Track memory
   across repeated hole changes.
-- [x] Counts per device on seven holes: `node golf3d/tools/perf-budget.mjs`.
+- [x] Counts per device on nine holes: `node golf3d/tools/perf-budget.mjs`.
   Landeryd 5's shadow triangles on Android and iPhone were raised by hand to
   291k and 293k for the oaks' limbs and the moulded cart, and are back at 263k
   and 265k: the birch and pine stems in the sun's map are now three-sided
   (`render-trees.js → castStem`), 42 and 12 triangles instead of 92 and 30.
   That takes 10k off there, 16k off Mariestad 1 (which was 4k from its limit)
   and 23k off Tyresö 2. Landeryd 5 now stands at 281k of the 289k allowed.
-  Next to cut, if it grows: the oaks' stems with limbs, about 25k there, which
-  cast from the drawn mesh.
+  Since then nearly every tree and bush of a long hole casts from a light model
+  (README, "Trees and bushes cast from models of their own").
   Timings on real hardware are still missing.
 - [ ] Use those measurements to choose the next renderer improvement. For
   trees see [the existing detail proposal](PLAN.md#4-smaller-things-and-loose-ends).
