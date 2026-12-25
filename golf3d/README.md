@@ -8037,7 +8037,8 @@ way. Four things keep the ball in sight now, all in `render-camera.js`:
   is inside the slab. The closer it comes the more it looks at the ball itself,
   not ahead of it. `faces.deck` keeps the seat over the deck under the ball and
   lets a close seat stand further out (`FOLD_OUT`): for holes round the outside
-  of something, not for rooms.
+  of something, not for rooms. Last, a rolling ball is held inside `FOLD_FRAME`
+  of the picture: the look turns only as far towards it as that takes.
 
 The mini worlds had the same pass in v1.544.0. `boards: true` on a hole makes
 its side boards of `TALL_BOARD` and up screens as well (The Marble Run); out of

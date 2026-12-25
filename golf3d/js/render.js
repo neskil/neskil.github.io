@@ -5856,6 +5856,32 @@
         R.camera.up.copy(_fU);
         R.camera.lookAt(_fB);
         R.camera.updateMatrixWorld();
+        /* Whatever the seat, a rolling ball stays in the picture: the point
+           looked at is on the net, and round a bend that can be a long way
+           off the line to the ball. As little of the way to the ball as
+           brings it back inside FOLD_FRAME, found by halving. */
+        if (R.ballMoving) {
+            foldThrough(foldSegAt(ballZ), ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
+            if (!foldFramed(_fP)) {
+                var lo = 0, hi = 1, mid;
+                _fC.copy(_fB);
+                for (var h = 0; h < 6; h++) {
+                    mid = (lo + hi) / 2;
+                    R.camera.lookAt(_fB.copy(_fC).lerp(_fP, mid));
+                    R.camera.updateMatrixWorld();
+                    if (foldFramed(_fP)) hi = mid; else lo = mid;
+                }
+                R.camera.lookAt(_fB.copy(_fC).lerp(_fP, hi));
+                R.camera.updateMatrixWorld();
+            }
+        }
+    }
+    var FOLD_FRAME = 0.7;
+    function foldFramed(P) {
+        _fN.copy(P).applyMatrix4(R.camera.matrixWorldInverse);
+        if (_fN.z > -0.05) return false;
+        _fN.applyMatrix4(R.camera.projectionMatrix);
+        return Math.abs(_fN.x) < FOLD_FRAME && Math.abs(_fN.y) < FOLD_FRAME;
     }
     function unfoldCamera() {
         var F = R.fold;
