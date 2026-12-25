@@ -224,7 +224,7 @@ later copy, and its new score moves it in the queue.
 | 41 | Short Side (`tidewater:1`) | 3 | unclear guidance | — | **v1.536.0**: arrow lamps from the landing spot round to the pin, and the front kerb gone so they show from the tee. Not yet re-rated |
 | 42 | Under the Boardwalk (`tidewater:4`) | 3 | unclear | — | reworked v1.531.0, after the score. Not yet re-rated |
 | 43 | Ducks and Drakes (`tidewater:5`) | 3 | the bounce is too low | — | reworked v1.532.0, after the score. Not yet re-rated |
-| 44 | Before the Fire (`world-fire:0`) | 3 | unclear placement; water looks out of place | — | open |
+| 44 | Before the Fire (`world-fire:0`) | 3 | unclear placement; water looks out of place | — | **rebuilt v1.537.0** (`ISLE`): four grass islands standing in the world's dark river, which is the hazard; the two blue pools are gone. Bot with hands 3.9. Not yet re-rated |
 | 45 | Grand Finale (`works:5`) | 4 | target dull; no power challenge: one path, trouble if long or short | the ramp | **reworked v1.376.1**: one path (the boardwalk and footbridge gone; the owner, this round: "don't need the side safety ramp. Just the jump"). Short is the race, long is sand round the back and left of the green, and a 45° bank on the green turns a ball of the right weight in to the cup. The chute is a railless plank (banks off its rails holed out at any weight) and the tee lower (2 → 1.2) so the strike counts for more than the drop. Hole lab 0.21% → 0.12% (a closer); the bot with hands 2.03 → 2.75, wet 0.13 a round. Not yet re-rated |
 | 46 | The Waste (`dunmore:3`) | 4 | smoother hill to the green | the terraced green (v1.333.0) | **reworked v1.377.1**: the knoll is two broad treads instead of three narrow ones, its risers spread over three quarters of each tread instead of half, so it reads as a soft hill with a shelf in it. The terraced idea kept: short is still a tier down, long off the back. The short game harder on a bigger green (radius 3.0 → 3.6) with a low knob behind it on the right and the pin forward left, so a putt from the back breaks (peak slope 0.11, cup flat). The bot with hands 2.00 → 2.13 (three-putts or a missed green a round in eight). Not yet re-rated |
 | 47 | The Forge (`world-forge:0`) | 4 | jump pad too small and odd | the looks | **reworked v1.378.0**: the pad is a kicker ramp the width of the lane. The belt evened every putt to its own pace, so a launch pad (which keeps the pace it is given) was a lottery decided by the hammer — 36 aces in 40 for the bot with hands once the pad was made big — and a ball that crept over it hopped about and stopped behind it, against the end wall, with no shot back (9 rounds in 40 never finished). Now two questions: time the hammer and the belt sets you down on a green deck short of the ramp; then the jump with the mallet, where the weight is the whole of it (soft drops in the iron, firm flies the anvil, a ball that cannot clear the lip rolls back to the deck). No end wall, so nothing stops behind the jump. The bot with hands 3.90 (9 unfinished) → 2.60, no aces from the tee, a birdie when the jump drops. Not yet re-rated |
@@ -504,7 +504,7 @@ Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
 
-- **v1.537.0**: Long Way Round, Bell Heather, The Ravine, Gorse Corner and The Beacon.
+- **v1.537.0**: Long Way Round, Bell Heather, The Ravine, Gorse Corner and The Beacon. Before the Fire rebuilt as islands in its river.
 
 - **v1.536.0**: The Cone and Caldera, The Letterbox, Short Side, Stepping Stones.
 

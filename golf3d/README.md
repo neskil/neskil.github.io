@@ -6872,6 +6872,12 @@ So:
   over the world's things for its first 45%; past that its lane must be
   clear, as a short hole's is.
 
+(**Before the Fire is not on its baked ground any more.** That ground is the
+world's dark river, so the hole read as lying on water; since v1.537.0 it is
+four islands standing in it, `portals.js` → `ISLE`, with the river as a
+`ghost` water the world draws. A forged patch that looks wet from the tee wants
+the same.)
+
 The keep went into the tour as **Before the Fire** (`fire`) with its cup
 moved back for `short` (`forge-finish b2-03 --cup -3,50 --tour fire`: 38 →
 50 units, on the foot of the left bank). The fixes come back in batch 3 to

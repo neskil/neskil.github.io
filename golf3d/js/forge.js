@@ -273,6 +273,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-fire:0': ['1.537.0', '2026-12-25T02:55Z', 'Four grass islands in the dark river now, so you can see where to go.'],
         'cinder:5': ['1.536.0', '2026-12-25T02:20Z', 'The floor falls away into the black hole, so a ball that gets near is pulled in.'],
         'cinder:1': ['1.536.0', '2026-12-25T02:20Z', 'A bigger volcano. Over the lava on the bridge, up the side and into the crater. The stone is gone.'],
         'tidewater:2': ['1.536.0', '2026-12-25T02:20Z', 'The slot is a round window now.'],
