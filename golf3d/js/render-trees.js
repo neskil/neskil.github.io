@@ -1507,6 +1507,8 @@
         // From the nearest hole of the whole property: the trees are built once for all of them.
         // A dogleg goes by its corner: the straight line to the cup runs through the wood it bends round.
         var legs = [];
+        // The wood map has the laser's hits on a wind turbine's blades as crowns.
+        var mills = (hole.decor || []).filter(function (q) { return q.kind === 'turbine'; });
         sc.tees.forEach(function (t) {
             if (t.aim) legs.push([t.x, t.z, t.aim.x, t.aim.z], [t.aim.x, t.aim.z, t.cx, t.cz]);
             else legs.push([t.x, t.z, t.cx, t.cz]);
@@ -1524,12 +1526,12 @@
             var h3 = treeHash(x, z * 0.7), d = off(x, z);
             if (d < 6) continue;
             if (h3 > (d < INNER.near ? 0.55 : INNER.thin)) {
-                if (d > CANOPY.from && !taken[i + ',' + j] && !open(x, z)) fill.push([x, z, h1, h2]);
+                if (d > CANOPY.from && !taken[i + ',' + j] && !open(x, z) && !mills.some(function (q) { return Math.hypot(q.x - x, q.z - z) < q.w + 0.5; })) fill.push([x, z, h1, h2]);
                 continue;
             }
             var close = 0;
             for (var a = -1; a <= 1 && !close; a++) for (var b = -1; b <= 1; b++) if (taken[(i + a) + ',' + (j + b)]) close = 1;
-            if (close || sc.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] / 2 + 1; })) continue;
+            if (close || mills.some(function (q) { return Math.hypot(q.x - x, q.z - z) < q.w + 0.5; }) || sc.houses.some(function (q) { return Math.hypot(q[0] - x, q[1] - z) < q[2] / 2 + 1; })) continue;
             out.push([d, x, z, h1, h2]);
         }
         out.sort(function (a, b) { return a[0] - b[0]; });

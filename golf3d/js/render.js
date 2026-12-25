@@ -6163,6 +6163,8 @@
         R.belts = [];
         R.turntables = [];
         R.posts = [];
+        R.seaPlane = null;
+        R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
         R.springs = [];
         R.rollovers = [];
         R.magnets = [];
@@ -6298,10 +6300,17 @@
         for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) DW.addLoop(g, hole, hole.loops[i], theme);
         buildHoleWalls(g, hole);
+        if (hole.bells) DW.addGates(g, hole);
         DW.addRailShade(g, hole);
         DW.addMoverShade(hole);
         DW.addWear(g, hole);
+        n0 = g.children.length;
         buildHoleWater(g, hole, theme, sculpted);
+        if (hole.bells) {
+            // The lake and the sea it runs out into go down together (stepBells).
+            R.bells.built = hole.water[0].y;
+            g.children.slice(n0).concat(R.seaPlane ? [R.seaPlane] : []).forEach(function (m) { R.bells.wet.push({ m: m, y: m.position.y }); });
+        }
         if (sculpted && hole.wetGrid) {
             n0 = g.children.length;
             addWetOnGrid(g, hole, theme);
@@ -6483,6 +6492,8 @@
             if (R.movers[i].rod) dyn.add(R.movers[i].rod);
             if (R.movers[i].rotor) dyn.add(R.movers[i].rotor);
         }
+        ((R.bells && R.bells.list) || []).concat((R.bells && R.bells.gates) || []).forEach(function (b) { dyn.add(b.g); });
+        ((R.bells && R.bells.wet) || []).forEach(function (w) { dyn.add(w.m); });
         // Unbatched shells stay live; batched estate shell chunks stay frozen
         // and swayShells updates matrices only for the nearby chunks that sway.
         for (i = 0; i < (R.shells || []).length; i++) if (R.shells[i].mesh && !R.shells[i].batched) dyn.add(R.shells[i].mesh);
@@ -8395,6 +8406,7 @@
         if (aim && aim.club) R.aimClub = aim.club;
 
         syncMovers(world.time);
+        if (R.bells && R.bells.on) DW.stepBells(dt, world);
         rollBall(world.ball, dt);
         if (R.bay) {
             stepBayBall(dt, world, !!(world.moving && !R.wasMoving));
@@ -8552,6 +8564,7 @@
                 DW.watchChase(world, dt);
             }
             DW.updateCamera(world.hole, world.ball, dt);
+            if (R.bells && R.bells.on) DW.bellSeat(dt, world);
         }
         DW.nearPlane(world.hole);
         sightBall();
@@ -8718,7 +8731,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.replay || R.movers.length) return false;
+        if (!world || world.moving || world.warping || world.ride || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 

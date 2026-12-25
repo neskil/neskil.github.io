@@ -307,7 +307,8 @@
                     s = P.surfaceTop(hole, x, z);
                     if (!s) continue;
                     covered++;
-                    if (wr.y > s.y + 0.01) over++;
+                    // A lake a bell lets down (Bellwater) has its road on the bottom on purpose.
+                    if (wr.y > s.y + 0.01 && !wr.levels) over++;
                 }
             }
             if (n && covered === n) {

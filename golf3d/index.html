@@ -48,7 +48,7 @@
 
         gtag('config', 'G-9GP823TGLB');
     </script>
-    <link rel="stylesheet" href="style.css?v=1.533.0">
+    <link rel="stylesheet" href="style.css?v=1.533.1">
     <!-- The map must precede every module request. Keep the live worlds'
          second three.js and its dependencies together so the demo can
          fetch them in parallel and a direct course can skip them all. -->
@@ -77,7 +77,7 @@
         <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/MaskPass.js" fetchpriority="low">
         <link rel="modulepreload" href="vendor/portals/vendor/three/addons/postprocessing/Pass.js" fetchpriority="low">
         <link rel="modulepreload" href="vendor/portals/vendor/three/addons/shaders/LuminosityHighPassShader.js" fetchpriority="low">
-        <script type="module" src="js/backdrop.mjs?v=1.533.0"></script>
+        <script type="module" src="js/backdrop.mjs?v=1.533.1"></script>
     </template>
     <script id="world-loader">
     (function () {
@@ -997,6 +997,7 @@
             </div>
 
             <div class="toast" id="toast"></div>
+            <div class="bell-clock" id="bell-clock" hidden></div>
             <!-- After the water or out of play (game.js → the penalty card): a
                  moment held on it, a tap skipping it, then the choice — and,
                  where the line back from the pin has lies on it, a slider for
@@ -1581,7 +1582,7 @@
                         <span class="sh-stars"></span>
                     </span>
                 </button>
-                <p class="menu-sec"><b>Something different</b><span>A puzzle round, the indoor range, or trick shots.</span></p>
+                <p class="menu-sec"><b>Something different</b><span>A puzzle round, the indoor range, trick shots or bells.</span></p>
                 <!-- Challenge mode: six mathematical surfaces drawn in neon,
                      and a new cup on every one each round.
                      courses.js → dealChallenge. -->
@@ -1616,6 +1617,16 @@
                         <b>Trick shots</b>
                         <span class="sh-short">Advanced play</span>
                         <span class="sh-sub">Advanced play at Hoodoo Bend: bend it round the rock, bounce it off a slab, stop it dead.</span>
+                    </span>
+                </button>
+                <!-- Bellwater, the other way of playing: ring the bell, and
+                     the course changes. game.js → takeCourse. -->
+                <button type="button" class="sh-go bell-go" id="menu-bells">
+                    <span class="sh-die" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path class="bell-body" d="M12 4c-3.6 0-4.8 2.8-4.8 6.2 0 3.300-.9 4.800-2.200 6.300h14c-1.300-1.500-2.200-3-2.200-6.300C16.800 6.800 15.600 4 12 4Z"/><circle class="bell-clap" cx="12" cy="18.600" r="1.700"/></svg></span>
+                    <span class="sh-go-text">
+                        <b>Bellwater</b>
+                        <span class="sh-short">Ring to change the course</span>
+                        <span class="sh-sub">Hit the bell with your ball and the hole changes: gates open, and there is a green on the bottom of the lake.</span>
                     </span>
                 </button>
             </div>
@@ -1984,70 +1995,71 @@
 
     <!-- Load order is dependency order: config, then the pure logic, then the
          things that touch the screen. game.js boots itself on DOMContentLoaded. -->
-    <script defer src="js/config.js?v=1.533.0"></script>
-    <script defer src="js/camtune.js?v=1.533.0"></script>
-    <script defer src="js/balls.js?v=1.533.0"></script>
-    <script defer src="js/celebrate.js?v=1.533.0"></script>
-    <script defer src="js/trails.js?v=1.533.0"></script>
-    <script defer src="js/themes.js?v=1.533.0"></script>
-    <script defer src="js/physics.js?v=1.533.0"></script>
-    <script defer src="js/courses.js?v=1.533.0"></script>
-    <script defer src="js/tour-ground.js?v=1.533.0"></script>
-    <script defer src="js/clubs.js?v=1.533.0"></script>
-    <script defer src="js/portals.js?v=1.533.0"></script>
-    <script defer src="js/portal-worlds.js?v=1.533.0"></script>
-    <script defer src="js/endless.js?v=1.533.0"></script>
-    <script defer src="js/forge-maps.js?v=1.533.0"></script>
-    <script defer src="js/forge.js?v=1.533.0"></script>
-    <script defer src="js/quest.js?v=1.533.0"></script>
-    <script defer src="js/update.js?v=1.533.0"></script>
-    <script defer src="js/audit.js?v=1.533.0"></script>
-    <script defer src="js/custom.js?v=1.533.0"></script>
-    <script defer src="js/handicap.js?v=1.533.0"></script>
-    <script defer src="js/scoring.js?v=1.533.0"></script>
-    <script defer src="js/swing.js?v=1.533.0"></script>
-    <script defer src="js/school.js?v=1.533.0"></script>
-    <script defer src="js/monitor.js?v=1.533.0"></script>
-    <script defer src="js/audio.js?v=1.533.0"></script>
-    <script defer src="js/music.js?v=1.533.0"></script>
-    <script defer src="js/golfer.js?v=1.533.0"></script>
-    <script defer src="js/critter.js?v=1.533.0"></script>
-    <script defer src="js/bag.js?v=1.533.0"></script>
-    <script defer src="js/textures.js?v=1.533.0"></script>
-    <script defer src="js/shaders.js?v=1.533.0"></script>
-    <script defer src="js/postfx.js?v=1.533.0"></script>
-    <script defer src="js/weather.js?v=1.533.0"></script>
-    <script defer src="js/flyover.js?v=1.533.0"></script>
-    <script defer src="js/replay.js?v=1.533.0"></script>
-    <script defer src="js/bot.js?v=1.533.0"></script>
-    <script defer src="js/models.js?v=1.533.0"></script>
-    <script defer src="js/life.js?v=1.533.0"></script>
-    <script defer src="js/snakes.js?v=1.533.0"></script>
-    <script defer src="js/scenery.js?v=1.533.0"></script>
-    <script defer src="js/scenery-props.js?v=1.533.0"></script>
-    <script defer src="js/worlds.js?v=1.533.0"></script>
-    <script defer src="js/sandfx.js?v=1.533.0"></script>
-    <script defer src="js/groundfx.js?v=1.533.0"></script>
-    <script defer src="js/flag.js?v=1.533.0"></script>
-    <script defer src="js/director.js?v=1.533.0"></script>
-    <script defer src="js/render-state.js?v=1.533.0"></script>
-    <script defer src="js/render-grass.js?v=1.533.0"></script>
-    <script defer src="js/render-ground.js?v=1.533.0"></script>
-    <script defer src="js/render-trees.js?v=1.533.0"></script>
-    <script defer src="js/render-props.js?v=1.533.0"></script>
-    <script defer src="js/render-machines.js?v=1.533.0"></script>
-    <script defer src="js/render-land.js?v=1.533.0"></script>
-    <script defer src="js/render-horizon.js?v=1.533.0"></script>
-    <script defer src="js/render-figure.js?v=1.533.0"></script>
-    <script defer src="js/render-roots.js?v=1.533.0"></script>
-    <script defer src="js/render-forest.js?v=1.533.0"></script>
-    <script defer src="js/render-bunkers.js?v=1.533.0"></script>
-    <script defer src="js/render-camera.js?v=1.533.0"></script>
-    <script defer src="js/render.js?v=1.533.0"></script>
-    <script defer src="js/minimap.js?v=1.533.0"></script>
-    <script defer src="js/realmap.js?v=1.533.0"></script>
-    <script defer src="js/debug.js?v=1.533.0"></script>
-    <script defer src="js/game.js?v=1.533.0"></script>
+    <script defer src="js/config.js?v=1.533.1"></script>
+    <script defer src="js/camtune.js?v=1.533.1"></script>
+    <script defer src="js/balls.js?v=1.533.1"></script>
+    <script defer src="js/celebrate.js?v=1.533.1"></script>
+    <script defer src="js/trails.js?v=1.533.1"></script>
+    <script defer src="js/themes.js?v=1.533.1"></script>
+    <script defer src="js/physics.js?v=1.533.1"></script>
+    <script defer src="js/courses.js?v=1.533.1"></script>
+    <script defer src="js/tour-ground.js?v=1.533.1"></script>
+    <script defer src="js/clubs.js?v=1.533.1"></script>
+    <script defer src="js/portals.js?v=1.533.1"></script>
+    <script defer src="js/portal-worlds.js?v=1.533.1"></script>
+    <script defer src="js/endless.js?v=1.533.1"></script>
+    <script defer src="js/forge-maps.js?v=1.533.1"></script>
+    <script defer src="js/forge.js?v=1.533.1"></script>
+    <script defer src="js/quest.js?v=1.533.1"></script>
+    <script defer src="js/update.js?v=1.533.1"></script>
+    <script defer src="js/audit.js?v=1.533.1"></script>
+    <script defer src="js/custom.js?v=1.533.1"></script>
+    <script defer src="js/handicap.js?v=1.533.1"></script>
+    <script defer src="js/scoring.js?v=1.533.1"></script>
+    <script defer src="js/swing.js?v=1.533.1"></script>
+    <script defer src="js/school.js?v=1.533.1"></script>
+    <script defer src="js/monitor.js?v=1.533.1"></script>
+    <script defer src="js/audio.js?v=1.533.1"></script>
+    <script defer src="js/music.js?v=1.533.1"></script>
+    <script defer src="js/golfer.js?v=1.533.1"></script>
+    <script defer src="js/critter.js?v=1.533.1"></script>
+    <script defer src="js/bag.js?v=1.533.1"></script>
+    <script defer src="js/textures.js?v=1.533.1"></script>
+    <script defer src="js/shaders.js?v=1.533.1"></script>
+    <script defer src="js/postfx.js?v=1.533.1"></script>
+    <script defer src="js/weather.js?v=1.533.1"></script>
+    <script defer src="js/flyover.js?v=1.533.1"></script>
+    <script defer src="js/replay.js?v=1.533.1"></script>
+    <script defer src="js/bot.js?v=1.533.1"></script>
+    <script defer src="js/models.js?v=1.533.1"></script>
+    <script defer src="js/life.js?v=1.533.1"></script>
+    <script defer src="js/snakes.js?v=1.533.1"></script>
+    <script defer src="js/scenery.js?v=1.533.1"></script>
+    <script defer src="js/scenery-props.js?v=1.533.1"></script>
+    <script defer src="js/worlds.js?v=1.533.1"></script>
+    <script defer src="js/sandfx.js?v=1.533.1"></script>
+    <script defer src="js/groundfx.js?v=1.533.1"></script>
+    <script defer src="js/flag.js?v=1.533.1"></script>
+    <script defer src="js/director.js?v=1.533.1"></script>
+    <script defer src="js/render-state.js?v=1.533.1"></script>
+    <script defer src="js/render-grass.js?v=1.533.1"></script>
+    <script defer src="js/render-ground.js?v=1.533.1"></script>
+    <script defer src="js/render-trees.js?v=1.533.1"></script>
+    <script defer src="js/render-props.js?v=1.533.1"></script>
+    <script defer src="js/render-machines.js?v=1.533.1"></script>
+    <script defer src="js/render-bells.js?v=1.533.1"></script>
+    <script defer src="js/render-land.js?v=1.533.1"></script>
+    <script defer src="js/render-horizon.js?v=1.533.1"></script>
+    <script defer src="js/render-figure.js?v=1.533.1"></script>
+    <script defer src="js/render-roots.js?v=1.533.1"></script>
+    <script defer src="js/render-forest.js?v=1.533.1"></script>
+    <script defer src="js/render-bunkers.js?v=1.533.1"></script>
+    <script defer src="js/render-camera.js?v=1.533.1"></script>
+    <script defer src="js/render.js?v=1.533.1"></script>
+    <script defer src="js/minimap.js?v=1.533.1"></script>
+    <script defer src="js/realmap.js?v=1.533.1"></script>
+    <script defer src="js/debug.js?v=1.533.1"></script>
+    <script defer src="js/game.js?v=1.533.1"></script>
 
     <script>
     /* Count only the deferred scripts needed to start the game. The optional

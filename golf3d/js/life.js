@@ -117,6 +117,11 @@ window.G3 = window.G3 || {};
             scrub: [0x8b9a6c, 0x9ba67b, 0x7b8a5f], bird: 0x3a2b24, gull: false,
             fescue: [0xb99e63, 0xa68952, 0xc9b074]
         },
+        mere: {
+            flowers: [[0xf4f2e8, 0xf1c40f], [0x8f7fc6, 0xd9d2f5], [0xf4f2e8, 0xc59be6]],
+            scrub: [0x4a6332, 0x587238, 0x3d5530], bird: 0x26262e, gull: false, stone: 0x9a9484,
+            fescue: [0xb0a062, 0x978a50, 0xc2b476]
+        },
         hoodoo: {
             flowers: [[0xf2709c, 0xfbd3e0], [0xf7d154, 0xfff1c2], [0x8f7fd6, 0xd9d2f5]],
             scrub: [0x7f9a6a, 0x93a87a, 0x6e8a5c], bird: 0x3a2b24, gull: false,

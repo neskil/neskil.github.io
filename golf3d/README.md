@@ -101,6 +101,7 @@ them.
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
 | `js/render-roots.js` | The foot of near trees on a real course: flared roots, bare soil or straw, twigs and nettles. |
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
+| `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
@@ -1768,7 +1769,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Twenty-six courses and 165 holes, including three real nines, filed under three kinds (`course.group`:
+Twenty-seven courses and 171 holes, including three real nines, filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown
 under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as
 two shelves under a heading each, and Long game (see [The picker](#the-picker)).
@@ -1797,6 +1798,7 @@ being the three machine courses now first on the adventure shelf.
 | Dunmore Heath | long | `heath` | The long game again, shaped rather than furnished: crests, hollows, a punchbowl, a whorl, one dry ravine and a hillside you climb — and moorland water, a burn, a tarn and a pond. |
 | Redstone Canyon | long | `canyon` | Ground that is missing, six ways, and since v1.130.0 really missing: every piece of the course stands on its own banded walls out of a canyon floor that is out of play. A wall across the drive, a ledge along the rim, a rim seven up over a mesa, a pinnacle tee, benches to climb, and a temple to go round. |
 | Hoodoo Bend | long | `hoodoo` | [Trick shots](#hoodoo-bend). Six holes among rock spires nothing flies, each built round one shot that is not a straight one: a fade, a draw, backspin, a bank off a slab, one bend each way, and a drive round either side of a tower. |
+| Bellwater | long | `mere` | [Bells](#bellwater). Six short holes round a ruined abbey in a lake. The ball rings a bronze bell and the hole changes: a gate drops, the lake drains, or a way in shuts. |
 | Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. **Sculpted greens (v1.510.0):** Landfall is a turtleback, The Shelf has a swale across the middle, The Atoll a hump with the pin behind it, Two Ways Home an amphitheatre bank, The Cape a false front and Round the Point a saddle. The greens are a third to a half bigger, and four landings have a dune where the drive finishes. The human bot went from 20.1 to 21.2 against par 24. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
@@ -3575,6 +3577,48 @@ from the very front of the shelf does a soft straight wood sneak under (about 30
 
 `human-check` and the caddie play straight shots only, so their cards are the
 safe way round, not the trick.
+
+### Bellwater
+
+The owner (2026-12-25): "Innovate also on the mini golf format or have a short
+long game trick new course". Read as one course that is a new way to play, so
+it is an exception to "rework, don't add". The bells, the name, the look and
+the numbers are picks, not the owner's.
+
+A crazy golf machine you set off yourself, on the long game: hit the bell and
+the hole changes.
+
+| # | Hole | Par | The bell |
+| --- | --- | --- | --- |
+| 1 | Knock First | 3 | Opens the gate in the wall. |
+| 2 | Low Tide | 3 | The flag stands in the lake. The bell lowers it, and the green comes up. |
+| 3 | Let It Sleep | 3 | The gate is open and the bell shuts it. Fly over the bell and under the arch, or bend it round. |
+| 4 | Two Birds | 3 | A bronze plate at 45°. One shot rings it and banks through the gate it opens. |
+| 5 | While It Hums | 4 | The gate is open for 25 seconds. |
+| 6 | Full Peal | 5 | Three bells. Each lowers the lake a step, and the last opens the gate. |
+
+- **A rung bell swaps the hole.** `P.bellState(hole, rung)` gives the hole with
+  those bells rung, with its own `walls` and `water`, and `world.hole` becomes
+  that. Water, drops, the preview and the caddie need to know nothing about
+  bells. Compare holes by `bellBase`, never by identity, where a bell may ring
+  in between.
+- **The caddie aims at the next bell.** `P.bellGoal(hole)` is the hole with the
+  due bell as its cup (`needs` lists them in order).
+- **Mode:** `once` stays rung, `swap` toggles, `timed` runs out after `secs`,
+  in game seconds (the long game plays at 0.9, so 22.5 is 25 on the clock). It
+  runs while the player aims.
+- **A bell is never on the line of the next shot**, and it gives very little
+  (`BELL_GIVE`), so the ball drops beside it.
+- **A bell shot has its own seat** (`hole.watch`, render-bells `bellSeat`). The
+  chase camera rode the ball into the wall and missed the gate and the lake.
+- **The ground is flat on purpose**, unlike the rest of the long game (about one
+  unit of relief, where the others have 2.5 or more, so that check in
+  `tests.html` skips holes with bells). The height is the stone and the lake.
+- **Stone goes down to -3** in the water, or it floats when the lake drops.
+
+With `BOT_HANDS` over 8 rounds: 3.6, 3.8, 3.3, 2.5, 5.1 and 6.3, 24.6 against
+par 21. `tests.html` → "Bells" checks that each bell can be reached and changes
+its hole.
 
 ### Redstone Canyon
 

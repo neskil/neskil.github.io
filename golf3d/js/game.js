@@ -66,7 +66,9 @@
         // Where a trick shot is played from (Hoodoo Bend), the club it is played with.
         var leg = hole.trick && SW.trickLeg(hole, o), trick = leg && SW.trickPath(hole, o, leg, leg.shapes[0]);
         if (trick && trick.club.id !== skip) return trick.club;
-        var b = bag(), d = Math.sqrt(Math.pow(hole.cup.x - o.x, 2) + Math.pow(hole.cup.z - o.z, 2));
+        // With a bell still to ring, the bell is what the shot is for.
+        var goal = P.bellGoal(hole).cup;
+        var b = bag(), d = Math.sqrt(Math.pow(goal.x - o.x, 2) + Math.pow(goal.z - o.z, 2));
         var best = null, i, c;
         for (i = 0; i < b.length; i++) {
             c = b[i];
@@ -1427,6 +1429,8 @@
         if (!P.launch(c, shot.yaw, shot.power, shot.loft, shot.bite, shot.topped)) return null;
         c.ball.bite = w.ball.bite;
         c.spin = w.spin;
+        // …and a bell's clock (physics.js → tickBells) where it stands.
+        c.shutAt = w.shutAt ? w.shutAt.slice() : null;
         var xs = [o.x], ys = [o.y], zs = [o.z], land = -1, i, ev, touch = [], holed = -1;
         for (i = 0; i < 40 / SIM_STEP && !P.done(c); i++) {
             P.advance(c, SIM_STEP, ev = {});
@@ -4204,6 +4208,13 @@
             if (A.pop && rung !== (ev.bumped || ev.kicked)) A.pop(P.groundSpeed(b));
             if (R.bumped) R.bumped(ev.bumped || ev.kicked);
         }
+        // A bell that changes the hole (Bellwater; physics.js → "bells").
+        if (ev.rang) {
+            if (A.bell) A.bell(ev.rang.tone, P.groundSpeed(b));
+            if (R.rang) R.rang(ev.rang, b.vx, b.vz);
+            bellSays();
+        }
+        if (ev.lapsed !== undefined) bellLapsed();
         if (rung && A.note) {
             A.note(rung.note, P.groundSpeed(b));
             if (R.bumped) R.bumped(rung);
@@ -4258,6 +4269,40 @@
             A.land(P.groundSpeed(b) + 6);
             if (R.hitAt) R.hitAt(b.x, b.y - G3.ballR(state.world.hole), b.z, 6);
         }
+    }
+
+    /* ── bells (Bellwater) ──
+
+       What a ring did, in a few words, because the gate or the lake it moved
+       may be out of the picture. A hole says it by how many have rung
+       (`hole.says`). A timed bell's seconds stand in #bell-clock while they
+       run, on the world's clock, the one the gate goes by. */
+    var bellEv = {}, bellTick = 0;
+    function bellSays() {
+        var h = state.world.hole, n = 0, m = h.rung || 0;
+        while (m) { n += m & 1; m >>= 1; }
+        if (!demo && h.says && h.says[n]) toast(h.says[n], 'good');
+        if (A.gate) A.gate();
+    }
+    function bellLapsed() {
+        if (A.gate) A.gate();
+        if (!demo) toast('The gate is shut again', 'bad');
+    }
+    function syncBellClock() {
+        var w = state.world, bells = w.hole.bells, el = $('bell-clock'), left = 0, i;
+        if (bells && w.hole.rung && w.shutAt && !w.sunk && !demo) {
+            for (i = 0; i < bells.length; i++) if (bells[i].mode === 'timed' && w.shutAt[i] !== undefined) left = Math.ceil((w.shutAt[i] - w.time) / playback(w.hole));
+        }
+        if (left > 0) {
+            if (el.hidden) el.hidden = false;
+            var t = 'Gate shuts in ' + left;
+            if (el.textContent !== t) {
+                el.textContent = t;
+                el.classList.toggle('soon', left <= 6);
+                if (left !== bellTick && left <= 6 && A.tick) A.tick(0.7);
+                bellTick = left;
+            }
+        } else if (!el.hidden) el.hidden = true;
     }
 
     // How long a range ball lies where it stopped before it is back on the tee.
@@ -4857,7 +4902,7 @@
 
     // `short` is how far from the flag to stop, on the side the aim came from.
     function turnToCup(short) {
-        var b = state.world.ball, cup = state.world.hole.cup;
+        var b = state.world.ball, cup = P.bellGoal(state.world.hole).cup;
         if (Math.hypot(cup.x - b.x, cup.z - b.z) < 1e-3) return;
         var to = turnTowards(state.aim.yaw, Math.atan2(cup.x - b.x, cup.z - b.z), 1);
         if (short) {
@@ -11810,7 +11855,7 @@
         // attempt's, and a graph from the last time round is not worth the
         // risk. The one exception is a plan begun during this hole's flyover
         // (aheadFly), which was begun fresh for exactly this.
-        if (!(ahead && ahead.plan.hole === state.world.hole)) { caddie = null; ahead = null; }
+        if (!(ahead && ahead.plan.of === state.world.hole)) { caddie = null; ahead = null; }
         state.aim.power = 0;
         syncPower();
         syncSim();
@@ -11972,7 +12017,7 @@
        the flyover and the roll instead of in front of the swing. */
     function aheadFly() {
         if (!state.world || state.phase !== 'aim' || !G3.bot) return;
-        if (ahead && ahead.plan.hole !== state.world.hole) ahead = null;
+        if (ahead && ahead.plan.of !== state.world.hole) ahead = null;
         if (!ahead) {
             var b = state.world.ball;
             caddie = null;
@@ -12582,7 +12627,13 @@
             // rolling, so the preview you aim with is the course you will hit.
             // On the same clock as the roll, so a gate keeps one pace aimed or rolling.
             state.world.time += dt * playback(state.world.hole);
+            if (state.world.hole.rung) {
+                bellEv.lapsed = undefined;
+                P.tickBells(state.world, bellEv);
+                if (bellEv.lapsed !== undefined) bellLapsed();
+            }
         }
+        syncBellClock();
         syncLieChip();
 
         // The wind gusts whether or not anything is happening, so the readout
@@ -14802,6 +14853,7 @@
             closeMenu();
             newRound('range');
         });
+        if ($('menu-bells')) $('menu-bells').addEventListener('click', function () { takeCourse('bellwater'); });
         if ($('menu-tricks')) $('menu-tricks').addEventListener('click', function () { takeCourse('hoodoo'); });
         // The live worlds behind the tour's holes, on or off (render.js → setLive).
         // It lives in ⚙ Settings; the tiny link under the World Tour grid it

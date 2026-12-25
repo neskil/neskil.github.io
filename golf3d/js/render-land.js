@@ -486,6 +486,7 @@
             var sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), DW.waterMaterial(theme, {}));
             sea.rotation.x = -Math.PI / 2;
             sea.position.set(cx, theme.surroundY, cz);
+            R.seaPlane = sea;
             group.add(sea);
             return;
         }

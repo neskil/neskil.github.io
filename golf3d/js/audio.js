@@ -428,6 +428,19 @@
             } else if (what === 'eep') tone(1500 * f, 0.22, 'sine', 0.035, 850 * f);
             else { tone(1250 * f, 0.06, 'sine', 0.045, 1750 * f); setTimeout(function () { tone(1500 * f, 0.07, 'sine', 0.035, 1900 * f); }, 80); }
         },
+        /* A bronze bell as big as a shed (Bellwater). A bell's partials are not
+           a chord: the hum an octave under, a minor third in the middle, and
+           the high ones gone first. `n` is which bell of a peal. */
+        bell: function (n, speed) {
+            var f = [196, 246.9, 293.7][n || 0], p = Math.max(0.45, Math.min(1, (speed || 6) / 9));
+            [[0.5, 5, 0.05], [1, 3.8, 0.1], [1.19, 2.8, 0.055], [1.5, 1.9, 0.035], [2, 2.4, 0.06], [2.74, 1.0, 0.03], [3.76, 0.5, 0.022], [5.4, 0.22, 0.02]]
+                .forEach(function (q) { tone(f * q[0], q[1], 'sine', q[2] * p); });
+            noise(0.05, 2400, 1, 0.05 * p);
+        },
+        // A gate running in its slot, up or down.
+        gate: function () {
+            [0, 70, 140, 210, 280].forEach(function (t, i) { setTimeout(function () { noise(0.06, 300 + i * 40, 1.2, 0.09, 'lowpass'); }, t); });
+        },
         /* An instrument played by the ball (Encore Hall): a key it rolls on
            to, a bar or a drum it strikes (courses.js `note`). `n` is the
            note — a pitch and a voice — and the speed sets how hard it is

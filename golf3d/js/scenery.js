@@ -356,6 +356,32 @@
     // Reeds stand twice as high, thinner, and nobody mows a lane through them.
     var REEDS = { near: 30, step: 0.4, most: 6000, w: 0.44, h: 0.3 };
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125 }, hayTex = null;
+    // Heather is ankle to shin high, and as wide as it is close.
+    var HEATHER = { near: 24, step: 0.32, most: 3500, w: 0.5, h: 0.085, off: 0.15, dark: 0.75, card: heatherCard }, heatherTex = null;
+    /* Low bushes side on: dark wood at the foot, sprigs fanning up out of it,
+       last year's flowers dry on some of the tips, a straw or two between. */
+    function heatherCard() {
+        if (heatherTex) return heatherTex;
+        var W = 256, H = 128, cv = document.createElement('canvas'), g, i, rnd = seeded(307);
+        var tones = ['#4a4a2c', '#57532f', '#3d3a26', '#5f4c3a', '#6a5a3c'], tips = ['#74555a', '#7a6450', '#686238'];
+        cv.width = W; cv.height = H;
+        g = G3.paper(cv);
+        for (i = 0; i < 760; i++) {
+            var x = W * (0.08 + 0.84 * rnd()), bush = 0.62 + 0.38 * Math.abs(Math.sin(x * 0.047 + 0.6)), mid = 1 - Math.pow(Math.abs(x / W - 0.5) * 2, 4);
+            var top = H * (1 - (0.35 + 0.6 * rnd()) * bush * mid), lean = (rnd() - 0.5) * 40;
+            g.strokeStyle = tones[Math.floor(rnd() * tones.length)];
+            g.lineWidth = 1.3 + rnd() * 1.5;
+            g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + lean * 0.2, (top + H) / 2, x + lean, top); g.stroke();
+            g.fillStyle = tips[Math.floor(rnd() * tips.length)];
+            if (rnd() < 0.4) { g.beginPath(); g.ellipse(x + lean, top + 4, 1.7, 5, lean * 0.014, 0, 7); g.fill(); }
+        }
+        g.strokeStyle = '#a8935c'; g.lineWidth = 1.3;
+        for (i = 0; i < 9; i++) { var sx = W * (0.12 + 0.76 * rnd()); g.beginPath(); g.moveTo(sx, H); g.lineTo(sx + (rnd() - 0.5) * 30, H * (0.02 + 0.2 * rnd())); g.stroke(); }
+        heatherTex = G3.paperTex(cv);
+        heatherTex.anisotropy = 4;
+        heatherTex.userData = { keep: true };
+        return heatherTex;
+    }
     function hayCard() {
         if (hayTex) return hayTex;
         var W = 256, H = 128, cv = document.createElement('canvas'), g, i, rnd = seeded(211), tones = ['#b39a62', '#a48b52', '#c4ae7a', '#8f8248', '#777b40'];
@@ -375,7 +401,7 @@
         return hayTex;
     }
     function longGrass(group, rings, hole, lineDist, y, meadow, kind, lush) {
-        var K = kind || HAY, spots = [], i, k;
+        var K = kind || HAY, off = K.off || 0.4, spots = [], i, k;     // `off`: how far it keeps from mown ground
         rings.forEach(function (f) {
             var b = [Infinity, Infinity, -Infinity, -Infinity], q = [{ p: f, box: b }];
             f.forEach(function (v, n) { b[n % 2] = Math.min(b[n % 2], v); b[2 + n % 2] = Math.max(b[2 + n % 2], v); });
@@ -398,11 +424,12 @@
             else if (w) return;
             // Never on mown ground, whatever the trace says: from the air a
             // green in April is as pale as straw (Falsterbo 12).
-            if (g === null || !rough(x, z) || !rough(x + 0.4, z + 0.4) || !rough(x - 0.4, z - 0.4)) return;
+            if (g === null || !rough(x, z) || !rough(x + off, z + off) || !rough(x - off, z - off)) return;
             var a = hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
             // The card is straw; a meadow's is turned green, unevenly.
             var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
             if (lush) v *= 0.86;
+            if (K.dark) v *= K.dark;
             for (k = 0; k < 2; k++, a += 1.57) {
                 var dx = Math.sin(a) * K.w * big / 2, dz = Math.cos(a) * K.w * big / 2, h = K.h * big;
                 pos.push(x - dx, g - 0.01, z - dz, x + dx, g - 0.01, z + dz, x + dx, g + h, z + dz, x - dx, g + h, z - dz);
@@ -425,7 +452,7 @@
         geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         geo.setIndex(idx);
         geo.computeBoundingSphere();
-        var m = new THREE.Mesh(geo, G3.render.standingGrass(hayCard()));
+        var m = new THREE.Mesh(geo, G3.render.standingGrass((K.card || hayCard)()));
         m.name = 'scenery-hay';
         m.receiveShadow = true;
         m.renderOrder = 1.6;        // after the turf it stands in
@@ -1418,6 +1445,7 @@
             }
         });
         if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y, sc.meadow);
+        if (sc.heath) longGrass(group, sc.heath, hole, lineDist, y, false, HEATHER);
         if (sc.reed) longGrass(group, sc.reed, hole, lineDist, y, false, REEDS);
         // Green reeds along a creek (Tyresö): cards only, the ground under them stays grass.
         if (sc.sedge) longGrass(group, sc.sedge, hole, lineDist, y, true, REEDS, true);
