@@ -224,7 +224,11 @@
         if (m.rough || m.fairway) what.push(!!m.rough, m.fairway || null);
         // Batch 7's water of the world's own, and its trunks on the band.
         if (m.wet) what.push(m.wet);
-        return 'forge:' + hashOf(JSON.stringify(what));
+        /* Names starting with `_` are what the game notes on a map as it is
+           played (physics.js keeps `_maxH` on a grid), not what the map is.
+           Counted, they gave every map a second key, and batch 8's ratings
+           read as "not rated" until v1.549.0. */
+        return 'forge:' + hashOf(JSON.stringify(what, function (k, v) { return k.charAt(0) === '_' ? undefined : v; }));
     }
     var KEYS = null;
     function keyOf(id) {
@@ -468,7 +472,7 @@
     }
 
     /* The form's choices, one place for game.js and the export alike. Each
-       issue names what it would move (FORGE-FEEDBACK.md's table reads the
+       issue names what it would move (FORGE-BATCHES.md's table reads the
        pasted names back).
 
        Six since v1.277.0 (the owner: "reduce the amount or group the pre
@@ -617,30 +621,28 @@
             (n.note ? ' · note: ' + n.note.replace(/\s+/g, ' ') : '');
     }
 
-    /* The paste for Claude. `opts.all` repeats notes already sent; without
-       it only the new ones go, and the forge's batch is still listed in full
-       (a map already sent says so) so the batch reads whole. Returns the
-       text; `exportFor` also returns the keys it carried, to mark sent. */
+    /* The paste for Claude: only what Claude cannot read in the repo. The
+       recipe and each map's `gen` are in forge-maps.js, and
+       tools/feedback.mjs, which files the paste, looks them up. `opts.all`
+       repeats notes already sent; without it only the new ones go. Returns
+       the text and the keys it carried, to mark sent. */
     function exportFor(opts) {
         var everything = !!(opts && opts.all), save = opts && opts.save;
-        var all = notes(), L = maps(), lines = [], keys = [], log = playLog();
+        var all = notes(), L = maps(), lines = [], keys = [], log = playLog(), unrated = 0, forged = [];
         function want(k) { return all[k] && (everything || !all[k].sent); }
         function stat(k, par) { var t = statText(stats(k, save, log), par); return t ? ' · ' + t : ''; }
-        var sentBefore = Object.keys(all).filter(function (k) { return all[k].sent; }).length;
-        // The first lines are for Claude, so the paste is the whole prompt.
-        lines.push('FORGE FEEDBACK · Loft Links · batch ' + DATA.batch + ' · build v' + (G3.VERSION || '?') +
-            (everything ? ' · everything' : sentBefore ? ' · new since last copy (' + sentBefore + ' sent before, not repeated)' : ''));
-        lines.push('Claude: this is my feedback on the forge’s new maps (and maybe released ones). Read golf3d/FORGE-FEEDBACK.md in neskil/neskil.github.io and follow it: sum it up, move keeps into the World Tour, adjust the recipe, forge the next batch and ship it to master.');
-        lines.push('recipe ' + JSON.stringify(DATA.recipe || {}));
         L.forEach(function (w) {
-            var k = keyOf(w.id), n = all[k], m = w.map;
-            var head = w.id + (k.indexOf('forge:') === 0 ? ' [' + k + ']' : '') + ' · ' + w.title + ' · ' + m.world + ' · par ' + m.par +
-                ' · gen ' + JSON.stringify(m.gen || {});
-            if (!n) { lines.push(head + ' · (not rated)' + stat(k, m.par)); return; }
-            if (!want(k)) { lines.push(head + ' · (sent already: ' + n.verdict + ')'); return; }
+            var k = keyOf(w.id), m = w.map;
+            if (!all[k]) unrated++;
+            if (!want(k)) return;
             keys.push(k);
-            lines.push(head + ' · ' + line(n) + stat(k, m.par));
+            forged.push(w.id + (k.indexOf('forge:') === 0 ? ' [' + k + ']' : '') + ' · ' + w.title + ' · ' + m.world + ' · par ' + m.par +
+                ' · ' + line(all[k]) + stat(k, m.par));
         });
+        if (forged.length) {
+            lines.push('NEW MAPS · batch ' + DATA.batch + (unrated ? ' · ' + unrated + ' not rated yet' : ''));
+            lines = lines.concat(forged);
+        }
         /* Released holes, lowest score first: the order to rework them in
            (the owner: "improve and rework the lowest scoring maps in order").
            Older notes from the fuller form, with no score, go last. */
@@ -650,7 +652,7 @@
             return x - y || a.localeCompare(b);
         });
         if (rel.length) {
-            lines.push('RELEASED MAPS · lowest score first · Claude: rework these in this order, worst first, keeping what the comments say works');
+            lines.push('RELEASED MAPS · lowest score first');
             rel.forEach(function (k) {
                 var n = all[k];
                 keys.push(k);
@@ -668,6 +670,11 @@
             lines.push('(older) ' + k + ' · ' + n.verdict + ' · fun ' + n.fun + ' · difficulty ' + n.difficulty + ' · look ' + n.look +
                 (n.issues && n.issues.length ? ' · issues ' + n.issues.join(',') : '') + (n.note ? ' · note: ' + n.note : ''));
         });
+        // The first lines are for Claude, so the paste is the whole prompt.
+        var sentBefore = Object.keys(all).filter(function (k) { return all[k].sent; }).length;
+        lines.unshift('FORGE FEEDBACK · Rift Golf · build v' + (G3.VERSION || '?') + ' · ' +
+            (everything ? 'everything' : keys.length + ' new' + (sentBefore ? ' (' + sentBefore + ' sent before)' : '')),
+            'Claude: in neskil/neskil.github.io, file this with golf3d/tools/feedback.mjs, then follow golf3d/FORGE-FEEDBACK.md: worst first, keep what the comments like, ship to master.');
         return { text: lines.join('\n'), keys: keys };
     }
     function exportText(opts) { return exportFor(opts).text; }

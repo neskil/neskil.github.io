@@ -7072,7 +7072,7 @@ Wax, 1/2/1, as batch 4 said it would be if it came back again). The owner's
 words: "Lots of recurring issues, take some general learnings please", and
 "if you need better feedback you can change the form", and "some of the new
 maps can be mini golf style for the worlds as well". The lessons are
-[FORGE-FEEDBACK.md → "What five batches taught"](FORGE-FEEDBACK.md#what-five-batches-taught),
+[FORGE-BATCHES.md → "What the batches taught"](FORGE-BATCHES.md#what-the-batches-taught),
 since that file is what every copy starts from; this is what was done.
 
 - **What the copy said.** `ugly` on six of nine, and the two notes on it
@@ -7190,7 +7190,7 @@ but too straight. What is the challenge?" (glowwood, look 5), "if longer
 then ok" (the Fields of Gazing Grain), "water occlusion issue with the
 placed water obstacle" (the House of Four Seasons), and the owner's
 picture of A Great Huge Game of Chess with its pond lying across the
-knight's pedestal: "this I don't like". The lessons are FORGE-FEEDBACK.md's
+knight's pedestal: "this I don't like". The lessons are FORGE-BATCHES.md's
 10 and 11.
 
 - **`bend`** (forge.mjs → `elbowsFor`, forge.js → holeOf, game.js → the
@@ -7252,7 +7252,7 @@ replaced `js/forge-maps.js`, and the unplayed batch with it) and nothing went
 into the tour. Batch 6 is still the batch, waiting. Two copies in three have
 now come back unplayed, while the released holes the owner was playing
 anyway came back rated, so the form went from nineteen chips to six and
-difficulty to three words (FORGE-FEEDBACK.md has the mapping). The
+difficulty to three words (FORGE-BATCHES.md has the mapping). The
 released-hole notes are HANDOFF.md's "batch 6 copy": Burnside longer and
 without the stakes round its pool, the mini bag picking the putter or the
 mallet for you, the glide on ice, and The Springboard's pad and embers.
@@ -7267,7 +7267,7 @@ look 5, difficulty right, "otherwise great map"), the House of Four Seasons
 look 4, difficulty right). What failed: all four mini holes (fun 1, or
 dropped: "bad placement", "can't see flag", "grass shader is off"), all three
 maps played under a ceiling (`covered`: fun 1, look 1), and placement, "bad
-place in world" on five maps. The lessons are FORGE-FEEDBACK.md's 12 to 16.
+place in world" on five maps. The lessons are FORGE-BATCHES.md's 12 to 16.
 The notes, and what each moved:
 
 - **"The tee should not be in water. It should be an actual water hazard
@@ -7413,7 +7413,7 @@ Paint, Mara Crossing and Raku Aspens (fun 1, look 1), and the four drops
 on the Thorn, b7-07 Stampede off the Cave Wall), four fixes, no drops. Fun
 averaged 2.9 and looks 4.4, the best batch so far, but five of seven were
 "too easy". Every score is in [RATINGS.md](RATINGS.md), and the lessons are
-FORGE-FEEDBACK.md's 18 and 19. What moved:
+FORGE-BATCHES.md's 18 and 19. What moved:
 
 - **Into the tour**: Wool on the Thorn (`moor`), the Bamboo Sea (`bamboo`:
   rated fix, but fun 5, look 5, difficulty right, and its one fault was the
@@ -7510,22 +7510,16 @@ already knew (`save.holes` plays and best), so holes played before the log
 existed still count. The export adds each map's stats to its line.
 
 **Copy new** puts only the notes not yet sent on the clipboard and stamps
-them `sent`; the forge's batch is still listed whole, a map already sent
-saying so. **Copy all** repeats everything. Re-rating a note writes a fresh
+them `sent`. Since v1.549.0 it leaves out what the repo already knows: the
+recipe, each map's `gen`, and maps with nothing new to say. **Copy all** repeats everything. Re-rating a note writes a fresh
 one without the stamp, so it is new again. The text is shown in the panel as
 well, for a phone that refuses the clipboard.
 
-**The loop.** The owner plays the batch, copies the feedback and pastes it to
-Claude. The copied text starts with a line telling Claude to read
-[FORGE-FEEDBACK.md](FORGE-FEEDBACK.md), which says how to read the block and
-what to do with it, so the paste is the whole prompt. Claude reads verdicts and issues against `gen` and moves the recipe:
-lots of `bumpy` means more `smooth` and a lower `maxSlope`; `flat` means a
-higher `relief`; `long` or `short` moves `L`; `edges` means the hole needs
-marking, since nothing is painted on a sculpted world and its edges cannot
-be seen. Then Claude forges the next batch. A `keep` moves into the World
-Tour: its grid into `tour-ground.js`, a `PLACES` entry and a hole in
-`portals.js`.
-
+**The loop.** The owner plays, copies the feedback and pastes it to Claude.
+The copied text starts by telling Claude to file it with
+`tools/feedback.mjs` and follow [FORGE-FEEDBACK.md](FORGE-FEEDBACK.md), so the
+paste is the whole prompt. Ratings of the forge's own maps move the recipe:
+[FORGE-BATCHES.md](FORGE-BATCHES.md).
 
 **Batch 7's copy** (from build v1.330.1) came back with none of batch 7 rated
 — the third copy of five to come back unplayed while the released holes were

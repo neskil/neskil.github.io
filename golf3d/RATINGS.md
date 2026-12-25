@@ -1,7 +1,9 @@
 # Ratings — every score the owner has given, and what they add up to
 
 The owner rates holes on their phone (☰ → Dev menu → Copy new) and pastes the
-copy into a Claude session. FORGE-FEEDBACK.md says how to act on one copy.
+copy into a Claude session. FORGE-FEEDBACK.md says how to act on one copy, and
+`tools/feedback.mjs` files it here and lists what is open: for a hole or the
+list, run it rather than reading this file.
 This file is the **permanent record across copies**. The game keeps ratings
 only in the phone's `localStorage`, and the paste only in a chat, so a rating
 that is not written here is lost. It has three parts:
@@ -11,16 +13,12 @@ that is not written here is lost. It has three parts:
 2. **The meta analysis**: what the scores have in common, batch by batch and
    course by course, so later rounds can see whether things are getting
    better.
-3. **The polish queue**: released holes ordered from worst score to best.
-   That is the order the owner asked for map polish ("start perhaps with 1–3
-   rated maps and then move up to the better rated ones").
+3. **The polish queue**: what was done to each hole up to v1.548. History now:
+   what is open is `node golf3d/tools/feedback.mjs open`.
 
-**Keeping it up (every copy):** append the copy's lines to the ledger under a
-new heading with its build, re-rank the polish queue, update the two tables
-under "Progress", and add a line to "What changed since the last copy". A
-hole that is reworked keeps its row in the queue, marked *reworked vX* with
-what was done, until a new score replaces the old one. A rating is always of
-the version that was played.
+**Keeping it up:** `feedback.mjs add` writes the ledger and `feedback.mjs done`
+marks a rework (`REWORKED`, `js/forge.js`). Nothing here is re-ranked or
+counted by hand. Add to the meta analysis when a copy shows a new pattern.
 
 Scores: a released hole gets one score out of 10. A forge map gets fun /5,
 look /5 and difficulty (1 too easy, 3 right, 5 too hard), plus a verdict.
@@ -92,7 +90,7 @@ piece of work.
    Even the 8–10 holes carry "a bit easy". **Next:** a hole needs a way to
    fail that a good shot avoids (water past the green, a ledge, a gate). A
    wide target is not enough. Measure with the bot with hands, not the
-   perfect bot (FORGE-FEEDBACK lesson 1).
+   perfect bot (FORGE-BATCHES.md, lesson 1).
 2. **Make it longer.** Homeward, The Dell ("so you have to use iron 5 or 7"),
    Balloon Hop and Across the Shell. Length is the cheapest difficulty the
    owner has asked for by name. The forge's `L` goes up in batch 8 for this
@@ -156,7 +154,8 @@ the one list: the game shows it as ☰ → Dev menu → To review, sets the old
 score aside (kept beside the new one) and asks again when the hole is played.
 A hole drops off it on the phone when it is scored. Never repeat the list here.
 
-**Left to do**, worst first (score):
+**Left to do**: run `node golf3d/tools/feedback.mjs open`. How the earlier rounds
+went, and long holes worth a rework that were never scored:
 
 - The copy of 2026-12-25 (24 new scores, ledger below). First batch done in
   v1.546.0: all of Every Way Up, Liftoff, Apogee, The Level Crossing, and a
@@ -196,9 +195,10 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
   mini golf"): no layout changed. The Multiverse's 17 mini holes had
   the same pass in v1.544.0.
 
-## The polish queue (released holes, worst first)
+## The polish queue (history, up to v1.548)
 
-Work from the top. **Keep** = what the owner's note says works and must stay.
+Not kept up any more: `node golf3d/tools/feedback.mjs open` is the live list.
+**Keep** = what the owner's note says works and must stay.
 Status is *open* until a hole is reworked. A reworked hole is re-rated in a
 later copy, and its new score moves it in the queue.
 

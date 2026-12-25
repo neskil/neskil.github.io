@@ -8754,9 +8754,10 @@
     function copyForge(all, ta) {
         var out = G3.forge.exportFor({ all: !!all, save: state && state.save });
         ta = ta || $('maps-export');
+        var n = out.keys.length, said = (n === 1 ? 'One note' : n + ' notes') + ' copied and marked sent \u2014 paste it to Claude';
+        // Nothing to say: leave the clipboard and the last copy's text alone.
+        if (!n) { toast(all ? 'No ratings yet' : 'Nothing new to send'); return; }
         ta.value = out.text; ta.hidden = false;
-        var n = out.keys.length, said = n ? (n === 1 ? 'One note' : n + ' notes') + ' copied and marked sent \u2014 paste it to Claude'
-            : 'Nothing new to send \u2014 copied the batch and stats';
         G3.forge.markSent(out.keys);
         syncForgeChip();
         if ($('dev-menu').classList.contains('show')) drawMaps();

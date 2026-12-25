@@ -8051,10 +8051,10 @@
             F.clear();
             F.note(L[0].id, { verdict: 'keep', fun: 4, difficulty: 2, look: 5, issues: ['edges', 'nice-spot'], note: 'test note' });
             var back = F.noteFor(L[0].id), text = F.exportText();
-            assert('a verdict is kept and the export carries every map, rated or not',
+            assert('a verdict is kept, and the export carries the rated map and not the ones there is nothing to say about',
                 back && back.verdict === 'keep' && back.issues.length === 2 && F.nextUnrated() === (L.length > 1 ? 1 : -1) &&
                 text.indexOf(L[0].id) > 0 && text.indexOf('test note') > 0 && text.indexOf('edges,nice-spot') > 0 &&
-                L.every(function (w) { return text.indexOf(w.id) > 0; }));
+                L.slice(1).every(function (w) { return text.indexOf(w.id) < 0; }) && text.indexOf('recipe') < 0);
             // A released hole is rated the same way, under its home, and has a section of its own in the export.
             var rk = F.releasedKey({ id: 'world-maelstrom', index: 0 });
             F.noteKey(rk, { verdict: 'drop', fun: 2, difficulty: 5, look: 4, issues: ['hard'], note: 'released note', title: 'The Maelstrom', where: 'Down the Maelstrom', par: 3 });
@@ -8069,7 +8069,7 @@
             var again = F.exportFor({}), every = F.exportFor({ all: true });
             assert('copying marks the notes sent, and the next copy carries only what is new (or everything, asked)',
                 first.keys.length === 2 && F.unsent().length === 0 && again.keys.length === 0 && again.text.indexOf('released note') < 0 &&
-                again.text.indexOf('sent already') > 0 && every.keys.length === 2 && every.text.indexOf('released note') > 0);
+                again.text.indexOf('NEW MAPS') < 0 && again.text.split('\n').length === 2 && every.keys.length === 2 && every.text.indexOf('released note') > 0);
             F.noteKey(rk, { verdict: 'fix', fun: 3, difficulty: 4, look: 4, issues: [], note: 'second look' });
             assert('…and a re-rated note is new again', F.unsent().length === 1 && F.exportFor({}).text.indexOf('second look') > 0);
             /* A reworked hole's old score is set aside, not lost: the form asks
@@ -8115,6 +8115,14 @@
             if (L.length) {
                 var m0 = L[0].map, k2 = F.keyFor(m0, 2), moved = JSON.parse(JSON.stringify(m0)), renamed = JSON.parse(JSON.stringify(m0));
                 moved.grid.h[0] += 0.01;
+                /* What the game notes on a map while it is played is not the
+                   map: `_maxH` on the grid once changed every key, and a
+                   whole batch's ratings read as not rated. */
+                var fresh = JSON.parse(JSON.stringify(m0, function (k, v) { return k.charAt(0) === '_' ? undefined : v; }));
+                var kf = F.keyFor(fresh, 2);
+                P.surfaceTop(F.holeOf(fresh), 0, 0);
+                fresh.grid._maxH = 9;
+                assert('a map keeps its rating key once it has been played', kf === k2 && F.keyFor(fresh, 2) === kf);
                 renamed.id = 'b2-99';
                 assert('a changed map gets a new rating key, a renumbered one keeps it, and batch 1 keeps its own',
                     /^forge:/.test(k2) && F.keyFor(moved, 2) !== k2 && F.keyFor(renamed, 2) === k2 &&
