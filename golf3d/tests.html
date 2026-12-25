@@ -9190,7 +9190,9 @@
                     var yo = wrap(Math.atan2(bx, bz) - q[0]), po = Math.atan2(by, Math.hypot(bx, bz)) - q[1], tv = Math.tan(fov * Math.PI / 360);
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
                 }
-                assert(say + ': the view never jolts (its turn changes pace by under 260 degrees a second, a second)', acc * 180 / Math.PI < 260, (acc * 180 / Math.PI).toFixed(0));
+                // 260 for all of them until the owner had twice called the turn back after an overshoot too slow (2026-12-25).
+                var jolt = t[2] === 'lob' ? 650 : 360;
+                assert(say + ': the view never jolts (its turn changes pace by under ' + jolt + ' degrees a second, a second)', acc * 180 / Math.PI < jolt, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
                 if (t[2] === 'lob') {
                     assert(say + ' ' + t[3] + ': it goes along after the ball, and never back again', back < 0.001 && most > 0.3, back.toFixed(4) + ' back, ' + most.toFixed(2) + ' forward');

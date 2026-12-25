@@ -9687,10 +9687,14 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   with the roll: there 0.3 s after a chip stops (it was 1 s), and round 1.4 s
   after a lob over the flag does (it was 5.1). **Do not make it wait again.** Then a 7 iron
   past the flag on Sveg 2: "after you miss flag. The turn around speed of the
-  camera is too slow" (the owner, 2026-12-24). A full shot's way round now sets
-  off `EARLY` before the landing and takes 2 s for a half turn, not 2.8
-  (`TURN`), and a putt's 1.8, not 2.2: there 0.8 s after a 9 iron over the flag
-  stops, not 1.6. At 1.9 s that turn broke the jolt limit in the tests (260°/s²).
+  camera is too slow" (the owner, 2026-12-24). The next day,
+  of a turn a third quicker: "still too slow when you over shoot the flag". So
+  a half turn now takes 1.35 s after a full shot (`TURN`; it was 2.8), 1.3
+  after a putt, 1.55 round the green, and all of them set off as the ball
+  comes down or before: round 0.2 s after a 9 iron over the flag stops (it was
+  1.6), 0.5 after a lob (1.3). The jolt limits in the tests went up for it,
+  from 260°/s² to 360 and 650 for a lob. Not earlier for a full shot: with
+  `EARLY` at 0.3 the flag was out of the picture before the ball landed by it.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If

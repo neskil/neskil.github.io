@@ -326,7 +326,7 @@
            "still takes too long" on a 15 m chip (the owner, 2026-12-22). */
         var y0 = G.yaw, turn = B ? Math.abs(wrap(B.yaw - y0)) : 0;
         var walk = B ? Math.round((V.WALK[0] + (V.WALK[1] - V.WALK[0]) * Math.sqrt(turn / Math.PI)) / ws) : 0, go = clamp(land - Math.round(V.EARLY / ws), 0, r);
-        if (B) walk = Math.max(walk, r + Math.round(0.3 / ws) - go);
+        if (B) walk = Math.max(walk, r + Math.round(0.15 / ws) - go);
         var N = Math.max(n, go + walk + 1);
         if (B) B.yaw = y0 + wrap(B.yaw - y0);
         var S = {}, far = Math.max(1e-3, Math.hypot(end.x - f.ex - cx, end.y - f.ey - cy, end.z - f.ez - cz)), H = n - 1;
