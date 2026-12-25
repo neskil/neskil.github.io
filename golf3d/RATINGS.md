@@ -188,7 +188,7 @@ later copy, and its new score moves it in the queue.
 | 5 | Kaleidoscope (`prism:3`) | 1 | "this whole course is bad" | — | **replaced v1.354.0**: Prism Pavilion retired into Curio Hall; not kept |
 | 6 | The Weir (`clockwork:3`) | 1 | no fun | — | **reworked v1.392.0**: a par three (was a par four played in two). The bat is gone; a sluice gate slides across the quick face, three treads down the other half point at the pin, and the mill race is open down the whole left of the tailrace and across the back, with a post short of the pin so the straight line never drops. Hole lab 0.072% → 0.003%; the bot with hands 1.80 (par 4) → 1.90 (par 3). Still easy for the bot: next lever is the pin nearer the race. Not yet re-rated |
 | 7 | Cooling Lake (`cinder:4`) | 1 | bad looking lava, uninspiring, cannot ace it | — | **reworked v1.535.0**: four slabs of basalt rise one after another out of the lava, straight at the flag; time it and it is an ace. Not yet re-rated |
-| 8 | Long Way Round (`redstone:3`) | 1 | no green to be seen; mesa tops all flat (scored before v1.509.0) | — | open: check the hole as it is now |
+| 8 | Long Way Round (`redstone:3`) | 1 | no green to be seen; mesa tops all flat (scored before v1.509.0) | — | **v1.537.0**: ridges and knobs on the two mesa tops; the green shows since v1.509.0. Bot with hands 3.6 before. Not yet re-rated |
 | 9 | Tabletop (`tidewater:3`) | 1 | broken and too hard | — | **reworked v1.535.0**: a round table with a dip round the pin, lawn all round it, a ramp up. Bot with hands ~1.7. Not yet re-rated |
 | 10 | Over the Top (`halfmoon:5`) | 2 | way too hard (8 strokes); water needs a reason, e.g. a park | no guardrail at the top of the ramp | **eased v1.365.0**: still no kerb round the top, the moon taller (0.9 → 1.3) and longer so a full mallet no longer clears it on its own, the horseshoe's mouth a touch wider, and the pond a boating lake the length of the park — rowing boats, a landing stage, benches facing it — that reads from the tee. Hole lab 0.09% → 0.26%; the bot with hands 3.75 → 2.67, worst round 6, a splash every six rounds. Not yet re-rated |
 | 11 | The Dell (`parkland:4`) | 2 | evenly spaced bumps are dull; a huge green with plateaus, longer (iron 5–7) | the looks | **reworked v1.366.0**: the ring of even mounds gone; a huge green (9×7.6, was 6.6×5.6) in three tiers — the pin on a small top tier back right past a new bunker, a broad middle tier back left to bail out to, the false front, and a hollow behind for the long one — and the hole thirty units instead of nineteen, so the tee shot is a full 7 iron or a soft 5 (it was a 9 iron). The woods, crags and the two hills kept. Bot with hands 1.88 → 2.08. Not yet re-rated |
@@ -249,8 +249,8 @@ later copy, and its new score moves it in the queue.
 | 66 | Bumper City (`parlour:2`) | 5 | easy and ok | — | **reworked v1.475.0**: a turning ring with two doors (`dial`) stands round the pin instead of the block of bumpers. The drains were never cut in the picture (terrain cells wider than the drain); they are now, and no rain indoors. The bot with hands 1.57, aces 0.39% → 0.10%. Not yet re-rated |
 | 67 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | **reworked v1.395.0**: a swale a unit deep across the hole where the drives finish; a full drive runs into it and leaves a blind pitch, a 3 wood stays up. Bot with hands 2.75 → 2.92. **v1.507.0**: A bigger long green with a dip across its waist and the pin on the far half. Bot with hands 2.92 → 3.08. Not yet re-rated |
 | 68 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | **eased v1.475.0**: starts with the chipper (`teeClub`), islands dished to hold a chip, a bigger one round the flag. The bot with hands 2.10 → 1.77. Not yet re-rated |
-| 69 | Bell Heather (`dunmore:0`) | 5 | a more varied green, trees (scored before v1.508.0) | — | open: check |
-| 70 | The Ravine (`dunmore:5`) | 5 | a more undulating green, more obstacles (scored before v1.517.0) | — | open: check |
+| 69 | Bell Heather (`dunmore:0`) | 5 | a more varied green, trees (scored before v1.508.0) | — | **v1.537.0**: seven more trees; the green has been two tiers since v1.508.0. Not yet re-rated |
+| 70 | The Ravine (`dunmore:5`) | 5 | a more undulating green, more obstacles (scored before v1.517.0) | — | **v1.537.0**: a third bunker and four trees; the green was shaped in v1.508.0. Bot with hands 3.58. Not yet re-rated |
 | 71 | The Cold Room (`icehouse:5`) | 5 | a graphical glitch | the design | **fixed v1.535.0**: the kerbs that came up through the ramp and hung off the floor under the face; the same on Tabletop. Not yet re-rated |
 | 72 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
 | 73 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | **eased v1.476.0**: the kicker is turned to send a ball square (`ISLE.ky`), so straight up the bridge is the line; the island is open past the pin, so firm is wet. The bot with hands 1.82 → 1.63. Not yet re-rated |
@@ -260,7 +260,7 @@ later copy, and its new score moves it in the queue.
 | 77 | The Flippers (`parlour:4`) | 6 | too easy or weird | — | **reworked v1.476.0**: both bats on one beat (`BATS`), and a drain in the middle. The bot with hands 2.08 → 2.35. Not yet re-rated |
 | 78 | Jackpot (`parlour:5`) | 6 | hard to ace? | — | **eased v1.476.0**: the magnet pulls half as hard over a narrower strip (`JACK`): 0.10% → 0.33% of the sweep, the bot with hands 1.80. Not yet re-rated |
 | 79 | The Punchbowl (`whinstone:1`) | 6 | too short or driver too long | — | **reworked v1.398.0**: a spur off the bowl's front rim into the landing where the drive finishes (z 45–48), a sidehill shoulder that kicks it right; throttle it or take the right side. Bot with hands 3.19 → 3.25. **v1.507.0**: The stream now slants across the landing, short to carry on the left and long on the right, and a ridge splits the green in two. Bot with hands 3.42 → 4.33, half a splash a round. Not yet re-rated |
-| 80 | Gorse Corner (`dunmore:1`) | 6 | a green twice as big with water behind (scored before v1.508.0) | the looks | open: check |
+| 80 | Gorse Corner (`dunmore:1`) | 6 | a green twice as big with water behind (scored before v1.508.0) | the looks | **v1.537.0**: green 1.9 times the area, a pond behind it. Bot with hands 3.33. Not yet re-rated |
 | 81 | The Letterbox (`tidewater:2`) | 6 | make the whole circular | fun | **v1.536.0**: a round window with a brass ring (`porthole`). Not yet re-rated |
 | 82 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
 | 83 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
@@ -284,7 +284,7 @@ later copy, and its new score moves it in the queue.
 | 101 | The Spoil Tip (`quarry:3`) | 8 | switch to putter on the top | "fun" | **fixed v1.392.0**: on a chip hole the game hands you the putter once a putt reaches the cup from where the ball lies (game.js → `nextClub`) |
 | 102 | The Ledge (`quarry:4`) | 8 | fun! | everything | — |
 | 103 | Burnside (`whinstone:3`) | 8 | interesting one | everything | — (the v1.359.0 rework, re-rated 8) **v1.507.0**: A bigger green shaped like a turtle shell: a miss runs off it, towards the stream too. Bot with hands 3.50 → 3.75. Not yet re-rated |
-| 104 | The Beacon (`dunmore:2`) | 8 | a green twice as big (scored before v1.517.0) | the design | open: check |
+| 104 | The Beacon (`dunmore:2`) | 8 | a green twice as big (scored before v1.517.0) | the design | **v1.537.0**: green 1.9 times the area. Bot with hands 2.92. Not yet re-rated |
 | 105 | The Turntable (`icehouse:1`) | 8 | "Cool!" | everything | — |
 | 106 | First Cut (`redstone:0`) | 8 | "Cool design" | everything | — |
 | 107 | Redstone (`redstone:5`) | 8 | "Cool!" | everything | — |
@@ -503,6 +503,8 @@ Kept in HANDOFF.md, one section per copy ("From the forge's feedback …").
 Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
+
+- **v1.537.0**: Long Way Round, Bell Heather, The Ravine, Gorse Corner and The Beacon.
 
 - **v1.536.0**: The Cone and Caldera, The Letterbox, Short Side, Stepping Stones.
 
