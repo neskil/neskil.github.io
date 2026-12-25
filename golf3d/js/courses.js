@@ -5307,7 +5307,7 @@
     var SWELL = { z1: 5, z2: 9, z3: 14.8, r: 1.6, a: 0.36, a3: 0.2, end: 16.6, tx: 1.4, cx: 3.4, cz: 11.9, px: 2.7, pz: 8.0, qx: 4.2, qz: 9.6 };
 
     // Tabletop's table: middle, radius, height, the dip round the pin, and its ramp (tidewater 4).
-    var TABLE = { x: 4, z: 12, r: 2.6, h: 0.9, cx: 4.6, cz: 12.3, flank: 0.8, dip: 0.12, run: 3 };
+    var TABLE = { x: 4, z: 12, r: 2.6, h: 0.7, cx: 4.6, cz: 12.3, flank: 0.8, dip: 0.12, run: 3 };
 
     // Ducks and Drakes' second stone and pin (tidewater 6).
     var DUCK = { x: 2.2, z1: 7.8, z2: 12.3, r1: 1.9, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.8, flank: 0.7, walk: 2.2 };
@@ -5485,7 +5485,7 @@
             ]
         }),
         build({
-            /* A round table a metre up with the pin in a dip in the middle of
+            /* A round table with the pin in a dip in the middle of
                it: the dip gathers a pitch that lands anywhere near. Around it
                is one big lawn, so a miss is a chip or a putt, never the
                water, and a ramp climbs to the table from the front for the
@@ -5493,28 +5493,29 @@
                stood here one out of ten, "Broken and too hard": its pin could
                only be reached off a backboard. */
             name: 'Tabletop', par: 3, needsLoft: true,
-            blurb: 'A round table a metre up, with a dip in the middle. Drop it on top, or land short on the lawn and putt up the ramp.',
+            blurb: 'A round table with a dip in the middle. Drop it on top, or land short on the lawn and putt up the ramp.',
             pads: (function () {
-                var T = TABLE, top = pad(T.x - T.r, T.z - T.r, 2 * T.r, 2 * T.r, T.h);
-                top.r = top.rIn = T.r;
+                // Round, but for a straight edge as wide as the ramp for it to meet.
+                var T = TABLE, f = T.r - 1, ramp = T.z - T.r - T.run;
+                var top = rounded(pad(T.x - T.r, T.z - T.r, 2 * T.r, 2 * T.r, T.h), { nw: T.r, ne: T.r, sw: f, se: f });
                 top.stands = true;      // its rim is a cliff, on purpose
                 top.bumps = [mesa(T.cx, T.cz, 1.35, T.flank, -T.dip)];
                 return [
                     rounded(pad(0, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
                     // The lawn, in three round the foot of the ramp.
-                    rounded(pad(-3, T.z - T.r - T.run + 0.5, T.x + 2, T.run), { sw: 2.5 }),
-                    rounded(pad(T.x + 1, T.z - T.r - T.run + 0.5, 9 - T.x, T.run), { se: 2.5 }),
-                    rounded(pad(-3, T.z - T.r + 0.5, 13, 7.3), { nw: 4, ne: 4 }),
+                    rounded(pad(-3, ramp, T.x + 2, T.run), { sw: 2.5 }),
+                    rounded(pad(T.x + 1, ramp, 9 - T.x, T.run), { se: 2.5 }),
+                    rounded(pad(-3, T.z - T.r, 13, 7.8), { nw: 4, ne: 4 }),
                     top,
-                    pad(T.x - 1, T.z - T.r - T.run + 0.5, 2, T.run, 0, 'wood', 0, T.h / T.run)
+                    pad(T.x - 1, ramp, 2, T.run, 0, 'wood', 0, T.h / T.run)
                 ];
             })(),
-            water: [rect(-8, 4.5, 24, 2.4, -0.7)],
+            water: [rect(-8, 4.5, 24, 1.9, -0.7)],
             gaps: [
                 shore(rect(0, 4.5, 6, 0.01), 0.4),
                 brink({ x: TABLE.x - TABLE.r, z: TABLE.z - TABLE.r, w: 2 * TABLE.r, d: 2 * TABLE.r }, 0.4),
                 // No kerbs on the ramp: the lawn's own stood up through its boards.
-                rect(TABLE.x - 1.4, TABLE.z - TABLE.r - TABLE.run + 1.1, 2.8, TABLE.run)
+                rect(TABLE.x - 1.4, TABLE.z - TABLE.r - TABLE.run + 0.6, 2.8, TABLE.run)
             ],
             tee: { x: 3, z: 2.6 }, cup: { x: TABLE.cx, z: TABLE.cz },
             decor: [
