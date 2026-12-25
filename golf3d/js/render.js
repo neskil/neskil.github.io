@@ -7317,7 +7317,7 @@
                more (v1.183.0): the plate's decals are left switched off, and
                the strips are only where the clearing is. */
             R.placeDecals = null;
-            place.grid = null; place.clear = [];
+            place.grid = null; place.clear = []; place.dry = hole.dry || null;
             var gp = (hole.pads || []).filter(function (p) { return p.ghost && p.field && p.field[0] && p.field[0].grid; })[0];
             /* …except on a hole that asks for it (`hole.paint`, the forge's
                maps from batch 4: "these realistic maps must have some

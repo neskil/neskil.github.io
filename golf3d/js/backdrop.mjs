@@ -410,6 +410,30 @@ function drawDepth(W, c, w, h) {
    vendor/portals/ is not touched: this moves vertices of the world as it
    was built in memory, for this visit. */
 const _m4 = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _n = new THREE.Vector3(), _s3 = new THREE.Vector3();
+/* The World Turtle's rivers are not water but paint: its ground shader reads
+   the distance to the nearest seam of the shell from the green of a map, and
+   colours the seams as river. Where a groomed fairway has filled one
+   (`hole.dry`, capsules [x0, z0, x1, z1, r] in the hole's units), the map is
+   told the seam is further off, and grass grows there. */
+const DRY = { e: 9, span: 48, soft: 2 };
+function dryOut(o, m, caps, toGolf, undo) {
+    const tex = m.uniforms && m.uniforms.uMap && m.uniforms.uMap.value, R = m.uniforms && m.uniforms.uMapR && m.uniforms.uMapR.value;
+    if (!tex || !tex.image || !tex.image.data || !R) return;
+    const d = tex.image.data, N = tex.image.width, was = d.slice(), full = DRY.e / DRY.span * 255;
+    for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) {
+        _p.set((ix + 0.5) / N * 2 * R - R, 0, (iz + 0.5) / N * 2 * R - R).applyMatrix4(o.matrixWorld);
+        const g = toGolf(_p.x, _p.z);
+        let w = 0;
+        for (const c of caps) {
+            const ax = c[2] - c[0], az = c[3] - c[1], t = Math.max(0, Math.min(1, ((g[0] - c[0]) * ax + (g[1] - c[1]) * az) / (ax * ax + az * az || 1)));
+            w = Math.max(w, Math.min(1, (c[4] + DRY.soft - Math.hypot(g[0] - c[0] - ax * t, g[1] - c[1] - az * t)) / DRY.soft));
+        }
+        const k = (iz * N + ix) * 4 + 1;
+        if (w > 0 && d[k] < full) d[k] += (full - d[k]) * w;
+    }
+    tex.needsUpdate = true;
+    undo.push(() => { d.set(was); tex.needsUpdate = true; });
+}
 function sculpt(W, place) {
     const G = place.grid, at = place.at, s = at.scale || 1, c = Math.cos(at.yaw || 0), sn = Math.sin(at.yaw || 0);
     const toGolf = (wx, wz) => { const dx = (wx - at.x) / s, dz = (wz - at.z) / s; return [dx * c - dz * sn, dx * sn + dz * c]; };
@@ -437,6 +461,7 @@ function sculpt(W, place) {
     W.scene.traverse((o) => {
         if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
         const m = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (place.dry && o.name === 'shellWorld') dryOut(o, m, place.dry, toGolf, undo);
         /* Kelp is not an InstancedMesh: each frond's foot is the `iBase` of
            an instanced geometry, bent in its own shader. What grows in
            `place.open` (capsules, [x0, z0, x1, z1, 'cap', r], wider than

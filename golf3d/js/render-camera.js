@@ -1230,6 +1230,8 @@
             }
             // A forged hole rides in forwards on that line, as Endless and Portals do (flyover.js → worldRide).
             if (hole.forge) opts.ride = true;
+            // …and a hole can have its own flight written out (flyover.js → flown).
+            if (hole.flight && R.live) opts.flight = hole.flight;
         }
         R.fly = { plan: G3.flyover.plan(hole, ball, _seat, opts), t: 0, lift: 0 };
         return true;

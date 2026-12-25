@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],
         'halfmoon:5': ['1.550.0', '2026-12-25T20:10Z', 'A much wider way in to the cup.'],
         'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
         'parlour:2': ['1.547.0', '2026-12-25T14:45Z', 'Three targets slide across the pin. Go as a gap comes round: straight at the flag is an ace.'],

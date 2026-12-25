@@ -211,7 +211,7 @@
        here is not drawn by anybody: it is the country on the turtle's back
        itself — a headland on the south coast of the shell-world, sampled
        through that world's own geometry and baked (tour-ground.js, the two
-       tools beside it). The tee is on the crown of the headland, thirteen
+       tools beside it). The tee was on the crown of the headland, thirteen
        units over the sea. The fairway falls away down its spine and the
        green is round to the right on the next plateau, with the sea left of
        everything and long of the green.
@@ -225,6 +225,11 @@
        ground is pressed to the bake (backdrop.mjs → sculpt, `reach`) it is
        rolled out of the picture as well. Off the line it is the turtle's.
 
+       Since v1.551.0 the tee is on the next hill inland, 26 units further back
+       (the owner, 8/10: "length of course perhaps increased?"), and the
+       river between the two hills is a carry. The rows south of z = -4 were
+       sampled later and joined on, so the groomed line is as it was.
+
        So the ball rolls on the world's own hills, and with the world on
        screen its ground is the world's ground: the `ghost` pad and sea are
        drawn only when the world is not, and what is laid over the country is
@@ -236,23 +241,38 @@
         hole: (function () {
             var G = (G3.TOUR_GROUND || {}).turtle, field = G ? [{ grid: G }] : [];
             function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
-            var ground = on(pad(-6, -4, 52, 70, 0, 'fairway'));
+            var ground = on(pad(-6, -34, 52, 100, 0, 'fairway'));
             ground.ghost = true;
-            var sea = A.rect(-30, -30, 100, 120, 0.15);
+            var sea = A.rect(-30, -60, 100, 150, 0.15);
             sea.ghost = true;
-            return world({
+            var h = world({
                 name: 'Across the Shell', par: 4, long: true,
-                blurb: 'Off the crown of the headland and down its spine, which has been mown and rolled. The green is round to the right at the far end — and the sea is left of all of it.',
+                blurb: 'From the hill behind, over the river and on to the headland, where a good drive runs down the spine. The green is on the far plateau, and the sea is left of all of it.',
                 pads: [
                     ground,
-                    on(pad(6, 1, 8, 30, 0, 'fairway'), true),
-                    on(pad(5, 31, 10, 12, 0, 'fairway'), true),
+                    on(pad(9.5, -27, 9, 10, 0, 'fairway'), true),               // the tee, on the next hill
+                    on(pad(6, 1, 16, 30, 0, 'fairway'), true),
+                    on(pad(7, 31, 22, 12, 0, 'fairway'), true),
                     on(pad(15, 43, 13.5, 9, 0, 'fairway'), true),
                     on(pad(28.5, 50, 9, 9, 0, 'green'), true)
                 ],
                 water: [sea],
-                tee: { x: 10, z: 4 }, cup: { x: 33, z: 54.5 }
+                // In from space with the whole turtle in the picture, over the
+                // sea to the flag, and back down the hole to the tee.
+                flight: [
+                    [0, -300, 150, 450, 60, 0, 60], [4.2, -180, 95, 335, 45, 0, 60],
+                    [7, -50, 48, 195, 34, 6, 54], [9.2, 20, 25, 105, 33, 8, 48],
+                    [11, 34, 21, 66, 22, 9, 8], [13, 26, 22, 34, 15, 16, -18], [14.4, 21, 25, 12, 14, 19, -22]
+                ],
+                /* The world's rivers are paint in the seams of the shell
+                   (backdrop.mjs → sculpt, `dry`). The one across the groomed
+                   fairway is painted out, so what looks like water is water:
+                   the rest are the ground's wet cells. */
+                dry: [[29, 18, 18, 26, 4], [18, 26, -3, 27, 4], [18, 26, 26, 42, 4]],
+                tee: { x: 14, z: -22 }, cup: { x: 33, z: 54.5 }
             });
+            marks(h, G);
+            return h;
         })()
     });
 

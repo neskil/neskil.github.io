@@ -6322,6 +6322,18 @@ green laid over it. Without the world the same pad is drawn, so the fallback
 has the same hills. `place.u` on such a hole is only the world's clock: the
 turtle's sun sets as its flight goes on, and 0.12 is daylight.
 
+**A hole can have its own flight written out** (`hole.flight`, v1.551.0,
+flyover.js → `flown`): a list of `[seconds, eye x, y, z, look x, y, z]` in the
+hole's units, cut and wiped to the seat on the last. Across the Shell's starts
+four hundred units out, because the turtle is only seen to be one from there,
+and comes in over the sea to the flag and back down the hole. It is only flown
+while the live world is up; without it the hole gets the tour's sweep.
+**A world's river is a hazard** where the ground's `wet` cells say so
+(`marks`). The turtle's rivers are paint in the seams of its shell, read from
+the green of its ground's map, so the cells came from that map; and the one
+river the groomed fairway fills is painted out of it (`hole.dry`,
+backdrop.mjs → `dryOut`), so whatever looks like water is water.
+
 **Without it the hole is still a hole.** Until the world has built — a second
 or two — and for good on a phone, with "Live worlds: off" in the picker
 (`render.setLive`, remembered; `&live=0|1` for a session) or where a second

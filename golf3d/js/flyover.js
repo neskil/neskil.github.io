@@ -712,6 +712,11 @@
             retangent(keys);
             return { keys: keys, dur: dur, out: pose(), line: false, room: true, cut: unease(keys[keys.hold].t, dur) };
         }
+        if (opts && opts.flight) {
+            keys = flown(opts.flight, hole, ball, seat, F);
+            dur = keys[keys.length - 1].t;
+            return { keys: keys, dur: dur, out: pose(), line: 'flight', film: true, cut: keys[keys.hold].t };
+        }
         if (opts && opts.line && opts.ride) {
             keys = worldRide(hole, ball, seat, opts.line, F);
             if (keys) {
@@ -896,6 +901,31 @@
         var tail = keyframes(hole, ball, seat, F);
         keys.push(tail[2], tail[3]);
         keys.hold = keys.length - 3;
+        return keys;
+    }
+
+    /* ── a flight written by hand ───────────────────────────────────────
+
+       A world whose best view is nowhere near its hole or its line: the
+       World Turtle is only seen to be a turtle from hundreds of units out
+       (the owner: "intro flyover could be a bit longer and from further
+       distance"). `hole.flight` is a list of [seconds, eye x, y, z, look x,
+       y, z] in the hole's own units, and the last of them is where it is cut
+       and wiped to the seat, as a world's line is. It keeps its own time, so
+       it is not eased, and nothing lifts it off the ground: write it clear.
+       Only asked for while the world is up (render-camera.js). */
+    function flown(list, hole, ball, seat, F) {
+        var keys = list.map(function (q) {
+            var k = key(q[1], q[2], q[3], q[4], q[5], q[6]);
+            k.t = q[0];
+            return k;
+        });
+        var tail = keyframes(hole, ball, seat, F);
+        keys.hold = keys.length - 1;
+        tail[2].t = keys[keys.hold].t + 1.2;
+        tail[3].t = tail[2].t + 1.2;
+        keys.push(tail[2], tail[3]);
+        retangent(keys);
         return keys;
     }
 
