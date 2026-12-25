@@ -1785,9 +1785,9 @@ being the three machine courses now first on the adventure shelf.
 | Half Moon Park | mini | `park` | One classic hole six ways, on the owner's word (v1.324.0): a half moon of felt rising at the top of the lane and a cup at its foot behind a crescent of brick, so the putt at the flag never drops and the shot is the weight — up beside the brick, round the curve, and let it fall back down. A plain lane with the cup on a landing up the moon, a bay with a way in and a way out and the pond past the cup, a bowl round the cup, a garden wall with one gate, a terrace with a steep way up and a long one, and one with no kerb round its top and the park's boating lake behind it. [Half Moon Park](#half-moon-park-the-half-moon-v13240). |
 | Quarry Ridge | mini | `quarry` | Height, both ways: ground that is missing and ground that is in the way. A curved backboard behind a bricked-up door, a drop off a pillar with a stair down its side, a quarter-pipe that turns what climbs it, a slanted wall only the chipper goes over, a road banked round a bend over the pool, and a cannon with a plank beside it. The best six of the old Quarry Ridge and Highland Steps (v1.122.0). |
 | Tidewater Reach | mini | `lagoon` | The loft course. Almost nothing here can be reached along the floor, and every carry has a safe target and a short one. |
-| Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand beside the gate round First Gear's dogleg (flat since v1.373.0, and its gate a cog wheel half sunk in a slot, rolling up and down the rack in it: `kind: 'gear'` on a slider, render.js → addGear), a side gate round Turnstile's brick yard (reworked v1.364.0: a ring of brick with the cup inside, a bar turning in the front gate, and a path round to the side gate; 0.14%, most of it off the approach's west rail and through the gate). The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0) — one path since v1.376.1: short is the race, long is sand round the back, and a 45° bank on the green turns the right weight in to the cup; the chute is a railless plank. |
-| Pinball Parlour | adventure | `arcade` | A table, not a course, and a room round every table. Round pop bumpers that fire and rubber posts that do not, a plunger chute, slingshots that kick, ramps, flippers that fire and a hole in the table — one more piece on each hole than the last. Bumper City is a block of bumpers you bank into; Jackpot is a vault you get into through the floor. |
-| Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two counter-rotating turntables, two doors with a different clock behind each, a weir and a two-road mill race where a mistimed shot is a stroke, and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
+| Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand beside the gate round First Gear's dogleg (flat since v1.373.0, and its gate a cog wheel half sunk in a slot, rolling up and down the rack in it: `kind: 'gear'` on a slider, render.js → addGear), The Dry Dock's green in a ring of water that a bell lets out ([Bells on mini golf](#bells-on-mini-golf)). The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0) — one path since v1.376.1: short is the race, long is sand round the back, and a 45° bank on the green turns the right weight in to the cup; the chute is a railless plank. |
+| Pinball Parlour | adventure | `arcade` | A table, not a course, and a room round every table. Round pop bumpers that fire and rubber posts that do not, a plunger chute, slingshots that kick, ramps, flippers that fire and a hole in the table — one more piece on each hole than the last. Drop Targets is a bank of three that go down when they are hit; Jackpot is a vault you get into through the floor. |
+| Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two counter-rotating turntables, a double gate with a bell for each half, a weir and a two-road mill race where a mistimed shot is a stroke, and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
@@ -2027,11 +2027,11 @@ back a rail's share, and it is what stands in front of the bumpers: a kick on
 the line from the tee made every glancing putt an ace at any weight. The course
 runs in order of what it adds — Rollover Lane (speed tiles: two ramps too steep for the
 putter with a shelf between them, and a lamp before each, v1.531.0; one lamp buys one ramp, and one slanted line lights both), The Slingshots
-(kickers), Bumper City (a turning ring with two doors round the pin, banked into
-off a side rail, v1.475.0), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
+(kickers), Drop Targets (three across the pin that go down when they are hit,
+[bells](#bells-on-mini-golf)), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
 The Flippers (bats that fire) and Jackpot (a pipe, a vault, a magnet at the
 pipe's mouth, and all of it) — and every table stands in a room of its own: cabinets, claw machines,
-jukeboxes, fruit machines, a skyline behind Bumper City, and the hole's name in
+jukeboxes, fruit machines, a skyline behind Drop Targets, and the hole's name in
 neon over the far end (`courses.arcadeRoom`).
 
 The Millrace asks a fourth question, and it is not about the machine at all —
@@ -2782,7 +2782,7 @@ to bank off all count and a putt that climbs a loop and rolls back counts for
 nothing; otherwise the mallet. A loft taken on purpose is left alone. The swap
 is shown the way the long game's is (`cueSwap`: the pill rings and the name
 rolls in, the bag lifts the club), and at a mini tee too when it is the
-putter. Five tees start with it — The Sluice, The Crater, Bumper City, The
+putter. Four tees start with it — The Sluice, The Crater, The
 Flippers, The Backboard — and every hole hands it to you for the short one.
 The ice itself is unchanged: the putter is half the mallet's pace on it, and
 FRICTION.ice is the whole course's design.
@@ -3628,6 +3628,22 @@ the hole changes.
 With `BOT_HANDS` over 8 rounds: 3.6, 3.8, 3.3, 2.5, 5.1 and 6.3, 24.6 against
 par 21. `tests.html` → "Bells" checks that each bell can be reached and changes
 its hole.
+
+#### Bells on mini golf
+
+The owner, the same day: "More! Improvement". Three mini holes reworked round a
+bell. Two of them the bot with hands was acing every other round or more.
+
+| Hole | Was | The bell | Bot with hands |
+| --- | --- | --- | --- |
+| Change Ringing (`clockwork:2`) | two doors, a clock behind each | One bell for each leaf of a double gate. Squeeze through half, or ring both. | 2.19 → 2.88 |
+| The Dry Dock (`works:4`) | Turnstile | Lets the water out of the ring round the green, and the ring is then a ditch to putt through. | 1.50 → 2.25 |
+| Drop Targets (`parlour:2`) | Bumper City | Three targets across the pin. Each is a bell and its own gate: hit, it goes down. | 1.56 → 2.63 |
+
+Aces are 0.12 to 0.18% of a sweep, off a bell or a bumper. `courses.ringUp`
+hangs the bells on any built hole. `handbell`, `leaf` and `target` are the mini
+pieces, and they are lively (`give` 0.75) where Bellwater's bells are dead.
+`any` is for a hole where one ring is enough: the caddie then goes for the cup.
 
 ### Redstone Canyon
 

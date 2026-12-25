@@ -273,6 +273,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'clockwork:2': ['1.537.0', '2026-12-25T03:03Z', 'Two bells and a double gate. Each bell opens its half.'],
+        'works:4': ['1.537.0', '2026-12-25T03:03Z', 'The Dry Dock, was Turnstile. Water all round the green, and a bell that lets it out.'],
+        'parlour:2': ['1.537.0', '2026-12-25T03:03Z', 'Drop Targets, was Bumper City. Three targets across the pin, and the one you hit goes down.'],
         'cinder:5': ['1.536.0', '2026-12-25T02:20Z', 'The floor falls away into the black hole, so a ball that gets near is pulled in.'],
         'cinder:1': ['1.536.0', '2026-12-25T02:20Z', 'A bigger volcano. Over the lava on the bridge, up the side and into the crater. The stone is gone.'],
         'tidewater:2': ['1.536.0', '2026-12-25T02:20Z', 'The slot is a round window now.'],
@@ -368,7 +371,6 @@
         'seaside:4': ['1.476.0', '2026-12-22T19:41Z', 'Straight over the bridge and off the angled board now lines up with the pin. The weight decides it: too firm runs off into the water.'],
         'world-custard:0': ['1.475.0', '2026-12-22T19:06Z', 'You start with the chipper. The islands are dished so they hold a chip, with a bigger one round the flag.'],
         'parlour:3': ['1.476.0', '2026-12-22T19:53Z', 'The magnet strip is one smooth curve, and it starts further from the tee, so you have to roll the ball on to it.'],
-        'parlour:2': ['1.475.0', '2026-12-22T19:06Z', 'The pin is inside a turning ring with two doors, so you bank it in when a door comes round. The two drains can be seen now.'],
         'clockwork:5': ['1.475.0', '2026-12-22T19:06Z', 'Played at midnight now, under a night sky, with two real pendulums and a clock at twelve. The layout is the same.'],
         'world-moor:0': ['1.474.0', '2026-12-22T18:38Z', 'The see-through hill outlines over the fairway are gone. The layout is the same.'],
         'world-carnival:0': ['1.474.0', '2026-12-22T18:38Z', 'Now it reads in order: round the loop, off the angled board, up to the flag. The hidden slope in the ice is gone.'],
@@ -385,10 +387,8 @@
         'works:0': ['1.373.0', '2026-12-08T15:35Z', 'No incline, and a cog wheel rolling on a rack for the gate.'],
         'works:1': ['1.374.0', '2026-12-08T16:12Z', 'Flat, less fog, and the pin straight through the door past the sails.'],
         'works:3': ['1.385.0', '2026-12-08T21:20Z', 'No back board: the ace needs a judged weight.'],
-        'works:4': ['1.364.0', '2026-12-08T10:28Z', 'A round yard with a turning bar in the front gate, or the path round the side.'],
         'works:5': ['1.376.1', '2026-12-08T18:12Z', 'One path, the jump: short is water, long is sand.'],
         'clockwork:1': ['1.472.5', '2026-12-22T15:58Z', 'The two turntables spin faster and the first sits off centre, so allow for drift when aiming.'],
-        'clockwork:2': ['1.392.4', '2026-12-09T10:23Z', 'The pin is in sight, with a door either side to be timed.'],
         'clockwork:3': ['1.392.0', '2026-12-09T03:22Z', 'A par three: a sliding gate on the fast side, treads on the slow one.'],
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
         'parkland:1': ['1.360.0', '2026-12-08T00:48Z', 'A burn where the drive used to land: lay up or carry it.'],
