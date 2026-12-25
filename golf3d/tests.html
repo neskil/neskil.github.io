@@ -96,7 +96,7 @@
            held to every rule here whatever else it carries. The cup's own
            clearing is checked separately and has no exemptions. */
         function hasRelief(p) {
-            return !!(p.bumps && p.bumps.some(function (m) { return !m.line && !m.ring; }));
+            return !!(p.bumps && p.bumps.some(function (m) { return !m.line && !m.ring && !m.brow; }));
         }
 
         /* Where the bag stops keeping the ball down and starts putting it in
@@ -199,6 +199,8 @@
                 cup: opts.cup || { x: 5, z: 15 }
             };
             h.walls = opts.walls || [];
+            var afloat = h.pads.filter(function (p) { return p.raft || p.ferry; });
+            if (afloat.length) h.rafts = afloat;      // as `build` lists them
             var t = P.surfaceTop(h, h.tee.x, h.tee.z);
             var c = P.surfaceTop(h, h.cup.x, h.cup.z);
             h.tee.y = t ? t.y : 0;
@@ -3011,8 +3013,10 @@
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, L = Math.hypot(dx, dz);
                 var ux = dx / L, uz = dz / L;
                 function kindAt(x, z) {
-                    if (P.waterAt(h, x, z)) return 'water';
-                    var g = P.surfaceTop(h, x, z);
+                    // Under the water, not only inside its box: Lyngvik's
+                    // takes in the dry strips its burn winds across.
+                    var w = P.waterAt(h, x, z), g = P.surfaceTop(h, x, z);
+                    if (w && (!g || g.y < w.y)) return 'water';
                     return g ? g.pad.kind : null;
                 }
                 (h.dressing || []).forEach(function (d) {
@@ -3972,6 +3976,53 @@
             var off = Math.hypot(carried.ball.x - 10, carried.ball.z - 15);
             assert('no ball ever comes to rest on a turntable',
                 off > 4 && !carried.moving, 'settled ' + off.toFixed(1) + ' from the middle');
+
+            // ── the raft ──
+            /* A deck afloat (physics.js, "a raft"): still until a ball boards,
+               then it throws the ball about, the way the side it came on by
+               goes down; it holds nothing until it lies still again, and one
+               world's rocking is never left in the pads for the next. */
+            function afloat(amp, last) {
+                return lab({
+                    pads: [A.pad(0, 0, 20, 10), A.raft(10, 14, 4.2, 0, { amp: amp, period: 3, last: last || 6 })],
+                    tee: { x: 10, z: 2 }, cup: { x: 10, z: 6 }
+                });
+            }
+            var sea = afloat(0.3), raft = sea.rafts[0];
+            var calmX = shootFrom(afloat(1e-6), { x: 12, z: 8 }, 0, 6, 0), seaX = shootFrom(sea, { x: 12, z: 8 }, 0, 6, 0);
+            assert('a rocking raft moves a ball that rolls on off its middle',
+                Math.abs(seaX.ball.x - calmX.ball.x) > 0.2,
+                'x=' + seaX.ball.x.toFixed(2) + ', on a still one ' + calmX.ball.x.toFixed(2));
+            var ride = P.createWorld(sea, { x: 10, z: 8 });
+            P.launch(ride, 0, 6, 0);
+            var ev = {}, dipped = 0;
+            for (var ri = 0; ri < 3000 && !P.done(ride); ri++) {
+                P.advance(ride, C.SIM_DT, ev);
+                if (ride.rocks && !dipped && raft.sz) dipped = raft.sz;
+            }
+            assert('a raft goes down first on the side the ball came on by', dipped > 0, 'sz ' + dipped.toFixed(3));
+            assert('and nothing comes to rest on it while it rocks',
+                ride.splash || ride.time - ride.rocks[0].t >= 6, 'stopped after ' + (ride.time - ride.rocks[0].t).toFixed(1) + ' s');
+            raft.sx = 0.2;
+            P.createWorld(sea, { x: 10, z: 14 });
+            assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
+
+            // ── the ferry ──
+            /* A deck that crosses with the ball on it (`pad.ferry`): a ball
+               left on it at the near end is at the far end when the boat is,
+               it is never at rest aboard, and the bow never bats it off. */
+            (function () {
+                var boat = A.ferry(8, 5, 4, 4, { run: 10, period: 8, dwell: 0.2, fall: 0 });
+                var h = lab({
+                    pads: [A.pad(0, 0, 20, 5), boat], walls: [A.ferryBow(boat)],
+                    tee: { x: 10, z: 2 }, cup: { x: 3, z: 3 }
+                });
+                var w = P.createWorld(h, { x: 10, z: 7 });
+                P.launch(w, 0, C.MIN_POWER, 0);
+                for (var fi = 0; fi < 4.5 / C.SIM_DT; fi++) P.advance(w, C.SIM_DT, {});
+                assert('a ferry carries a ball over and keeps it moving',
+                    w.moving && w.ball.z > 15 && w.ball.z < 19, 'at z=' + w.ball.z.toFixed(1) + ', the deck from ' + boat.z.toFixed(1));
+            })();
 
             // ── the speed tile ──
             /* A rollover (physics.substep, "a speed tile"): it adds its kick

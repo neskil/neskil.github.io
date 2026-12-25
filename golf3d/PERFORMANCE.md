@@ -38,3 +38,8 @@ thousand triangles: lanterns, gates and pagodas are now a draw a colour, which
 paid for five banks of azaleas. Blossom 2 (iPad, measured alone) went from
 204 + 66 to 217 + 60 draws and 787 to 868 thousand triangles, for its three
 rice paddies.
+
+v1.553.0, the same day: the stone walls and stepped ground on Blossom 2
+(measured alone) cost iPad 220 + 61 draws and 641 + 337 thousand triangles
+(from 217 + 60 and 559 + 309) and 25.8 MB (from 20.1); Android 213 + 61 draws
+and 527 + 337 thousand triangles.

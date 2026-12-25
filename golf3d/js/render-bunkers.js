@@ -697,7 +697,7 @@
                     var su = P.surfaceUnder(hole, x, z, 1e4);
                     // Only on the floor the patch's middle is on: not over a
                     // rail's table edge on to the ground below.
-                    var good = su && !su.pad.ghost && Math.abs(su.y - y0) < 0.3;
+                    var good = su && !su.pad.ghost && !su.pad.raft && Math.abs(su.y - y0) < 0.3;
                     ok.push(!!good);
                     pos.push(x, (su ? su.y + turfTop(su.pad) : 0) + 0.018, z);
                     // (distance out, 0..1; a seed so the two patches differ)

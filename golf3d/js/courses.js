@@ -520,6 +520,15 @@
         return m;
     }
 
+    /* The edge of a terrace: ground a step of `a` higher from a weaving line
+       on, for the rest of its pad (physics.spine). Two waves, so no two steps
+       of a hillside run alike. The step is as steep as a wall and the ball
+       takes it as one; scenery.terraceWalls faces it with stone. `size` keeps
+       the step itself from choosing the ground's grid: the pad says how fine. */
+    function brow(cx, z, a, r, waves) {
+        return { brow: [waves[0], waves[1], waves[2], waves[3], waves[4], waves[5], z], r: r, a: a, size: 3, cx: cx, cz: z };
+    }
+
     /* A road that bends: a pad laid along a centreline instead of over a
        rectangle (physics.laneHas has the shape). It is written the way you
        would drive it — set off from (x, z) heading along `dir`, then a list
@@ -729,6 +738,48 @@
         p.inlay = true;
         p.turn = { cx: cx, cz: cz, w: w };
         return p;
+    }
+
+    /* A raft: a round deck afloat at (cx, cz), level until a ball rolls on
+       to it, then rocking by up to `amp` (a gradient, for a ball that boards
+       at the rim) to and fro every `period` seconds, for `last` of them
+       (physics.js, "a raft"). Lay it over water, clear of the land but for a
+       plank's end. `rim` is the float round its edge, as arcs [from, to];
+       raftRim makes the wall of it, taller than it is drawn, since the deck
+       under it goes up and down and the wall does not. */
+    function raft(cx, cz, r, y, opts) {
+        var o = opts || {}, p = pad(cx - r, cz - r, 2 * r, 2 * r, y || 0, 'wood');
+        p.r = r;
+        p.rIn = r;
+        p.raft = { cx: cx, cz: cz, R: r, y: y || 0, amp: o.amp || 0.2, period: o.period || 2.8, last: o.last || 6, rim: o.rim || [] };
+        p.hover = true;
+        p.deck = 0.3;
+        return p;
+    }
+    /* A ferry: a deck w across and d long that runs `run` up the hole from
+       (x, z) and back, once every `period` seconds, lying at each end for
+       `dwell` of that (physics.js, `pad.ferry`). Its floor falls towards +x
+       (`fall`), so a ball aboard waits along that side: keep it in with a
+       fixed rail there, open where it should get off. */
+    function ferry(x, z, w, d, o) {
+        var p = pad(x, z, w, d, o.y || 0, 'rubber', -o.fall, 0);
+        p.tint = 0xb4553f;
+        p.ferry = { axis: 'z', z: z + o.run / 2, amp: o.run / 2, speed: 2 * Math.PI / o.period, phase: o.phase || 0, dwell: o.dwell };
+        p.ferry.line = o.line;                  // where to stop on it: drawn, not played
+        p.hover = true;
+        p.deck = 0.34;
+        return p;
+    }
+    // …and its bow, the wall that keeps the ball from rolling off the front.
+    function ferryBow(p) {
+        var f = p.ferry, w = wall(p.x, p.z + p.d - 0.2 + f.amp, p.w, 0.2, 1.0, { base: p.y - 0.6, move: f });
+        w.kind = 'bow';
+        return w;
+    }
+    function raftRim(cx, cz, r, rim) {
+        return rim.reduce(function (out, a) {
+            return out.concat(arc(cx, cz, r - 0.12, a[0], a[1], { t: 0.24, h: 2.4, base: -1.2, kind: 'unseen' }));
+        }, []);
     }
 
     /* A speed tile: a rollover of radius r at (cx, cz) that adds `kick` to a
@@ -3176,8 +3227,9 @@
                 // terrain, and a disc of terrain is drawn for the ground
                 // round it, not for a table three units up.
                 // …and ground that is out wherever it is (Redstone's canyon
-                // floor) is bare rock, not rough anybody plays out of.
-                if (p.kind !== 'rough' || p.stands || p.oob) return false;
+                // floor) is bare rock, not rough anybody plays out of. A
+                // stepped bank (`brow`) has treads too narrow for one.
+                if (p.kind !== 'rough' || p.stands || p.oob || p.terraced) return false;
                 if (Math.abs(p.sx || 0) + Math.abs(p.sz || 0) > HUMMOCK.tilt) return false;
                 // The row's tilt is not the only slope already there: a hole's
                 // own landforms run through its rough, and a hummock on the
@@ -3965,6 +4017,7 @@
             return [Math.min(L[0], L[2]) - m.r, Math.min(L[1], L[3]) - m.r,
                     Math.max(L[0], L[2]) + m.r, Math.max(L[1], L[3]) + m.r];
         }
+        if (m.brow) return [-Infinity, m.cz - Math.abs(m.brow[0]) - Math.abs(m.brow[3]) - m.r * 2, Infinity, Infinity];
         var R = (m.ring ? m.ring.R : 0) + m.r;
         return [m.cx - R, m.cz - R, m.cx + R, m.cz + R];
     }
@@ -4097,6 +4150,10 @@
         var P = G3.physics, i;
         h.water = h.water || [];
         h.decor = (h.decor || []).slice();
+        // The decks that float (raft): physics tilts them, render.js draws them tilted.
+        var rafts = h.pads.filter(function (p) { return p.raft || p.ferry; });
+        if (rafts.length) h.rafts = rafts;
+        rafts.forEach(function (p) { if (p.raft) p.raft.cup = P.padContains(p, h.cup.x, h.cup.z); });
 
         /* Bunkers, and — on a hole that asks for it — relief, before anything
            is derived from the ground.
@@ -4687,20 +4744,8 @@
        middle by a low brick divider into a lower channel (the way in) and an
        upper one (the way out). The cup sits at the mouth of the upper channel
        under the lane's top rail, and the pond is past it on the west. */
-    var BAY = { lw: 4.4, bw: 2.2, rise: 0.62, bz: 3.0, ch: 1.3, div: 0.7, cx: 3.0, r: 0.75, co: 0.65, tx: 0.9, tz: 0.8 };
-    BAY.dz = BAY.bz + BAY.ch;                 // the divider's south face
-    BAY.ld = BAY.dz + 0.3 + BAY.ch + 0.1;     // the top of the lane and the bay
-    BAY.cz = BAY.ld - BAY.co;                 // the cup, at the mouth of the upper channel
-    BAY.nz = BAY.ld - 1.4;                    // where the lane narrows…
-    BAY.nx = 1.6;                             // …to start here
-    BAY.wx = 3.0;                             // and the top rail starts past the pond
-    BAY.moon = moon(BAY.lw, BAY.bz, BAY.bw, BAY.ld - BAY.bz, BAY.rise, 'e');
-    function bayDivider() {
-        var m = BAY.moon, hi = BAY.rise * BAY.div / BAY.bw;
-        var w = wall(BAY.lw, BAY.dz, BAY.div, 0.3, hi + RAIL_H + 0.35, { base: -0.35, kind: 'mill' });
-        w.slope = { y: m.y, x0: m.x, z0: m.z, sx: m.sx, sz: 0, h: RAIL_H };
-        return w;
-    }
+    var FERRY = { y: 0.25, line: 3.6, w: 2.2, lane: 3.2, d: 2.4, run: 6.4, period: 9, dwell: 0.22, fall: 0.1, gz: 9.0, gw: 4.6, gd: 3.8, gy: -0.15, gs: -0.05, cx: 4.8, cz: 10.9 };
+    var FERRY_BOAT = ferry(0, FERRY.lane, FERRY.w, FERRY.d, FERRY);
 
     /* The Terrace, in numbers: a lawn at the bottom, a terrace across the
        top `h` up, and between them on the left a flat alley and a steep
@@ -4719,6 +4764,9 @@
         return p;
     }
 
+    var RAFT = { lawn: 3.4, lx: 3.9, lw: 3.8, px: 4.7, pw: 2.2, cx: 4.5, cz: 8.4, R: 3.2, tx: 5.8, ux: 4.1, uz: 8.8, in0: -0.9, in1: -1.55, out0: 1.0, out1: 1.9, amp: 0.3, period: 3.6, last: 7 };
+    // The float round the raft, but for where the plank meets it and for the far side.
+    var RAFT_RIM = [[RAFT.in0, RAFT.out0], [RAFT.out1, RAFT.in1 + 2 * Math.PI]];
     var halfmoon = function () { return [
         build({
             /* The cup on the incline (the owner, v1.347: "Almost. But the
@@ -4757,74 +4805,65 @@
             ]
         }),
         build({
-            /* Reworked (the owner, v1.356.0: "Looks ok, but the design is so
-               unclear. What is the intent for the user to complete the hole?
-               It just looks random"), so that the way round is drawn on the
-               hole. The bay opens off the top of the lane's east side, and a
-               brick divider splits it into two channels: the lower one, open
-               to the tee, is the way in; the upper one, under the top rail,
-               is the way out, and the cup sits at its mouth behind a crescent
-               that shuts it from everything the tee can see. So: a firm
-               diagonal into the lower channel, up the ramp, round the half
-               moon's end, and back along the top rail on to the cup.
+            /* The Bay was here until v1.552.0: a lane, a moon and a brick like
+               most of the park. This is the course's boat trip. The boat lies
+               two seconds at the quay, crosses, lies two seconds at the green
+               and comes back, nine seconds in all (`ferry`). The ball rolls
+               on, down to the left rail, and rides along it until the rail
+               stops at the green.
 
-               And it can be got wrong, which the old bay could not. The top
-               left of the lane is the park pond with no rail along it: a ball
-               that comes round too fast runs past the cup and in, and so does
-               a shot sent up the left instead of into the bay. Too soft comes
-               back down the lower channel — the safe way, a putt from beside
-               the crescent. Hole lab: 0.80% of the mallet's sweep, nearly all
-               of it the one diagonal at half to a full swing; the putt at the
-               flag hits the brick. */
-            name: 'The Bay', par: 3, teeClub: 'mallet',   // the putter cannot get round the bay
-            blurb: 'Into the bay\'s lower lane, round the half moon and back along the top to the cup. Too hard and it runs on into the pond.',
+               So the shot is a weight and a moment. Where the ball lies on
+               the deck is where along the green it gets off, still moving
+               with the boat, so the white line that wins is the one just
+               aboard. Further on and it gets off past the cup, with a putt
+               left; too hard and it comes back off the bow; no boat, and it
+               is in the lake. The bot with hands 1.6. */
+            name: 'The Ferry', par: 3, teeClub: 'mallet',
+            blurb: 'Roll on to the ferry while it lies at the quay. Stop the ball on the white line, just aboard, and the boat takes it over and lets it off at the flag.',
             pads: [
-                rounded(pad(0, 0, BAY.lw, BAY.nz), { sw: 0.6, se: 1.0 }),
-                pad(BAY.nx, BAY.nz, BAY.lw - BAY.nx, BAY.ld - BAY.nz),
-                BAY.moon
+                rounded(pad(0, 0, FERRY.w, FERRY.lane, FERRY.y), { sw: 0.7, se: 0.7 }),
+                FERRY_BOAT,
+                pad(FERRY.w, FERRY.gz, FERRY.gw, FERRY.gd, FERRY.gy, 'green', FERRY.gs, 0)
             ],
-            extra: [bayDivider()].concat(
-                arc(BAY.cx, BAY.cz, BAY.r, -2.9, -0.35, { t: 0.3, h: 0.55, drawn: 'mill' })),
-            water: [rect(-2.2, BAY.nz - 0.6, BAY.wx + 2.2, BAY.ld - BAY.nz + 2.2)],
-            gaps: [rect(-0.6, BAY.nz - 0.3, BAY.wx + 0.6, BAY.ld - BAY.nz + 0.9)],
-            tee: { x: BAY.tx, z: BAY.tz }, cup: { x: BAY.cx, z: BAY.cz },
+            extra: [
+                ferryBow(FERRY_BOAT),
+                wall(-0.3, FERRY.lane, 0.3, FERRY.run + FERRY.d + 0.4, 1.05, { base: -0.5 }),
+                wall(FERRY.w, FERRY.lane, 0.3, FERRY.gz - FERRY.lane, 1.05, { base: -0.5 }),
+                wall(-0.3, FERRY.lane + FERRY.run + FERRY.d + 0.1, FERRY.w + 0.3, 0.3, 1.05, { base: -0.5 })
+            ],
+            water: [rect(-7, FERRY.lane + 0.4, 20, 14.5, -0.6)],
+            gaps: [rect(-0.5, FERRY.lane - 0.1, FERRY.w + 1, FERRY.run + FERRY.d + 1)],
+            tee: { x: FERRY.w / 2, z: 0.9 }, cup: { x: FERRY.cx, z: FERRY.cz },
             decor: [
-                bench(6.6, 2.4, { yaw: -Math.PI / 2 }),
-                bin(6.4, 0.6),
-                sign(-1.4, 7.6, { yaw: 1.2 })
+                bench(-1.6, 1.6, { yaw: Math.PI / 2 }),
+                bin(FERRY.w + 1.2, 0.6),
+                sign(FERRY.w + 1.2, 2.0, { yaw: -0.6 })
             ]
         }),
         build({
-            /* The half circle as a bowl round the cup: a round-ended table
-               whose far half rises from a unit and a half out from the cup to
-               the kerb, on rings centred on the cup (`channel`) — so whatever
-               stops on it comes straight back down at the pin. The horseshoe
-               round the cup is open only up the slope, a quarter turn of it,
-               so the ball has to come down the bowl's middle to drop. Up
-               either side of the horseshoe, with most of a swing, and the
-               bowl turns it in.
-
-               v1.381.0 (the owner: "Some tweak to make the incline even
-               higher but otherwise ok map!"): the bank climbs 1.5 to the kerb
-               instead of 0.8, over the same run, so it stands up round the
-               far half like the side of a bowl. A ball needs more of the
-               mallet to use it and comes back down faster. Hole lab 0.48% →
-               0.37%; the bot with hands 1.65 → 1.80. */
-            name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.356.0: "Should start with mallet"
-            blurb: 'The half moon is a bowl round the cup. Send it up the bank and let the bowl turn it in.',
-            pads: [(function () {
-                var p = pad(0, 0, 9, 12);
-                p.round = { sw: 2.2, se: 2.2, nw: 4.5, ne: 4.5 };
-                p.bumps = [channel(4.5, 7.5, 5.1, 3.7, 1.5, -0.3, Math.PI + 0.3)];
-                p.res = 0.45;
-                return p;
-            })()],
-            extra: guard(4.5, 7.5, Math.PI / 2, Math.PI / 2 - 0.07, 1.05),
-            tee: { x: 4.5, z: 1.2 }, cup: { x: 4.5, z: 7.5 },
+            /* The Bowl was here until v1.552.0. The boating lake again, and a
+               raft on it that is truly afloat (`raft`): it goes down on the
+               side the ball comes on by, and rocks. The float's end stands in
+               the straight putt, so there are two ways in: hard past it off
+               the ring, or softly on by the plank and let the raft do it, down
+               one way and back the other, across the cup. The far side has no
+               float, for a ball sent at it flat out. A still raft here was a
+               worse hole for the bot than a rocking one: the rocking is help
+               as well as trouble. The bot with hands 1.9. */
+            name: 'The Raft', par: 3, teeClub: 'mallet',
+            blurb: 'The cup is out on a raft, and it rocks when your ball rolls on. Off to one side it throws the ball about; near the middle it rolls it home.',
+            pads: [
+                rounded(pad(RAFT.lx, 0, RAFT.lw, RAFT.lawn), { sw: 1.3, se: 1.3, nw: 0.8, ne: 0.8 }),
+                pad(RAFT.px, RAFT.lawn, RAFT.pw, RAFT.cz - RAFT.R + 0.7 - RAFT.lawn, 0, 'wood'),
+                raft(RAFT.cx, RAFT.cz, RAFT.R, 0, { amp: RAFT.amp, period: RAFT.period, last: RAFT.last, rim: RAFT_RIM })
+            ],
+            extra: raftRim(RAFT.cx, RAFT.cz, RAFT.R, RAFT_RIM),
+            water: [rect(-8, RAFT.lawn + 0.6, 25, 14, -0.6)],
+            gaps: [rect(-1, RAFT.lawn + 0.15, 11, 12)],
+            tee: { x: RAFT.tx, z: 1.0 }, cup: { x: RAFT.ux, z: RAFT.uz },
             decor: [
-                bench(-1.6, 4.0, { yaw: Math.PI / 2 }),
-                bench(10.6, 4.0, { yaw: -Math.PI / 2 }),
-                bin(10.4, 1.4),
+                bench(-1.6, 1.4, { yaw: Math.PI / 2 }),
+                bin(10.4, 0.8),
                 sign(-1.0, -0.6, { yaw: 0.5 })
             ]
         }),
@@ -11723,60 +11762,78 @@
             });
         })(),
         (function () {
-            /* The terraces: a par five climbing four flat shelves, each a
-               unit and a half over the last, and on each of the upper three
-               a flooded rice paddy (v1.545.0; until then the shelves were
-               four boxes of grass in a row and no shot had a question). The
-               paddies come in from alternate sides, right, left, left, each
-               under where the shot before it finishes, so the dry strip on
-               one shelf sets up the shot to the next: left past the first,
-               right past the second, and the pin is open from the right.
-               Fly the lot and the green is on in two or three. */
+            /* The terraces: a par five climbing four shelves, and on each of
+               the upper three a flooded rice paddy (v1.545.0). The paddies
+               come in from alternate sides, right, left, left, each under
+               where the shot before it finishes, so the dry strip on one
+               shelf sets up the shot to the next: left past the first, right
+               past the second, and the pin is open from the right. Fly the
+               lot and the green is on in two or three.
+
+               Between the shelves the hill is stepped like Maruyama's: four
+               narrow curving treads to a bank, each held up by a wall of
+               field stone. The walls are the ground itself (`brow`), so a
+               ball along the floor comes back off one and a pitch can stop on
+               a tread. The banks are written a hair lower than the shelf in
+               front, or `merge` glues their margins to it. */
             var park = commons(-5, [
                 [{ d: 10, y: 4.2 },    [8, rgh], [9, fwy], [7, rgh]],
                 [{ d: 6, sz: -0.7 },   [24, rgh]],
-                [10,                   [4, rgh], [14, fwy], [6, rgh]],
-                [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [8,                    [2, rgh], [15, fwy], [7, rgh]],
+                [8,                    [4, rgh], [14, fwy], [6, rgh]],
+                [{ d: 7, y: -0.001 },  [24, rgh]],
+                [{ d: 7, y: 1.5 },     [2, rgh], [15, fwy], [7, rgh]],
                 [8,                    [2, rgh], [7, fwy], [15, rgh]],
-                [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [7,                    [6, rgh], [15, fwy], [3, rgh]],
-                [9,                    [14, rgh], [8, fwy], [2, rgh]],
-                [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [6,                    [14, rgh], [8, fwy], [2, rgh]],
+                [{ d: 6.5, y: 1.499 }, [24, rgh]],
+                [{ d: 6, y: 3 },       [6, rgh], [15, fwy], [3, rgh]],
+                [8.5,                  [14, rgh], [8, fwy], [2, rgh]],
+                [{ d: 6, y: 2.999 },   [24, rgh]],
+                [{ d: 6, y: 4.5 },     [14, rgh], [8, fwy], [2, rgh]],
                 [12,                   [6, rgh], [14, fwy], [4, rgh]],
                 [4,                    [24, rgh]]
             ]);
             var field = [].concat(massif(-11, 40, 11, 2.4, 5), massif(35, 40, 11, 2.4, 5));
             var ground = shape(scoop(park.pads, { seed: 95 }), field);
+            // Where each bank starts and ends, and how its four walls weave.
+            [[19, 26, 0.4], [41, 47.5, 2.3], [62, 68, 4.4]].forEach(function (b, n) {
+                ground.forEach(function (p) {
+                    if (p.z < b[0] - 0.01 || p.z + p.d > b[1] + 0.01) return;
+                    p.terraced = true;
+                    p.res = 0.6;
+                    p.resZ = 0.2;
+                    for (var i = 0; i < 4; i++) {
+                        p.bumps = p.bumps.concat(brow(12, b[0] + 1.75 + (b[1] - b[0] - 3.1) * i / 3, 0.375, 0.28,
+                            [1.05, 0.27, b[2] + i * 0.12, 0.17, 0.7 + 0.07 * i, n + i * 1.9]));
+                    }
+                });
+            });
             // Long and narrow along the hill, the way a paddy lies on its terrace.
             var beds = [
-                burn([[12.4, 36.6], [15, 35.6], [18.5, 35.4], [22.6, 36.2]], 2.3, 0.6, 8731),
-                burn([[0.6, 54.4], [4.6, 53.6], [8, 53.7], [11.6, 54.8]], 2.3, 0.6, 8733),
-                burn([[2.6, 66.6], [5.6, 65.8], [8.6, 65.6], [11.2, 66.0]], 1.7, 0.5, 8735)
+                burn([[12.4, 37.6], [15, 36.6], [18.5, 36.4], [22.6, 37.2]], 2.3, 0.6, 8731),
+                burn([[0.6, 57.7], [4.6, 56.9], [8, 57.0], [11.6, 58.1]], 2.3, 0.6, 8733),
+                burn([[2.6, 72.6], [5.6, 71.8], [8.6, 71.6], [11.2, 72.0]], 1.45, 0.45, 8735)
             ];
             var wet = [].concat.apply([], beds.map(function (q) { return clearOf(q); }));
             var paddies = beds.map(function (q) { return Object.assign(pond(ground, q), { paddy: q.line, line: null }); });
             return bloom({
                 name: 'The Terraces', par: 5, long: true, shaped: true, open: true,
-                blurb: 'Up four shelves with a flooded rice paddy on each of the top three. Go left of the first and right of the second, or fly them.',
+                blurb: 'Up a hill of stone-walled rice terraces, with a flooded paddy on each of the top three shelves. Go left of the first and right of the second, or fly them.',
                 pads: ground.concat([
-                    inlay(ground, 0.8, 36.6, 1.4, snd, 1.2),
-                    inlay(ground, 21.6, 54.4, 1.3, snd, 1.3),
-                    inlay(ground, 18.8, 76, 1.3, snd, 1.2),
+                    inlay(ground, 0.8, 37.6, 1.4, snd, 1.2),
+                    inlay(ground, 21.6, 57.7, 1.3, snd, 1.3),
+                    inlay(ground, 18.8, 82, 1.3, snd, 1.2),
                     // The fifth terrace: a front half and a back one, and the pin is up.
-                    tourGreen(ground, 11.5, 73.2, 6.2, 4.9, { seed: 8719, wild: 0.05, bumps: [knob(14.9, 72.2, 3.8, 0.29), terrace(9.8, 75.0, 1.7, 3.7, 0.29)] })
+                    tourGreen(ground, 11.5, 79.2, 6.2, 4.9, { seed: 8719, wild: 0.05, bumps: [knob(14.9, 78.2, 3.8, 0.29), terrace(9.8, 81.0, 1.7, 3.7, 0.29)] })
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: paddies,
                 extra: [].concat(
-                    forest(-3.5, 40, 2.4, 34, 14, 8711, { gap: 2.4, clear: wet }),
-                    forest(27.5, 40, 2.4, 34, 14, 8713, { gap: 2.4, clear: wet }),
-                    forest(22, 28, 1.0, 3, 2, 8715, { gap: 2.2, clear: wet }),
-                    forest(2, 47, 1.0, 3, 2, 8717, { gap: 2.2, clear: wet }),
-                    [tree(4, 81), tree(20, 81.5)]
+                    forest(-3.5, 43, 2.4, 37, 14, 8711, { gap: 2.4, clear: wet }),
+                    forest(27.5, 43, 2.4, 37, 14, 8713, { gap: 2.4, clear: wet }),
+                    forest(22, 29.5, 1.0, 3, 2, 8715, { gap: 2.2, clear: wet }),
+                    forest(2, 50.5, 1.0, 3, 2, 8717, { gap: 2.2, clear: wet }),
+                    [tree(4, 87), tree(20, 87.5)]
                 ),
-                tee: { x: 12, z: -2.5 }, cup: { x: 9.6, z: 75.2 }
+                tee: { x: 12, z: -2.5 }, cup: { x: 9.6, z: 81.2 }
             });
         })(),
         (function () {
@@ -11993,10 +12050,10 @@
        skyline. README → "Lyngvik Links". */
     var LYNG = {
         holes: [
-            { name: 'Neighbours', par: 4, tee: { x: 11, z: 5 }, cup: { x: 12.6, z: 60.4 },
+            { name: 'Neighbours', par: 4, tee: { x: 11, z: -1.5 }, cup: { x: 12.6, z: 60.4 },
               green: [11.2, 58.6, 5.3, 4.6],
               bumps: [terrace(12.6, 60.4, 1.6, 3.7, 0.28), knob(8.5, 57.2, 3.3, 0.22)],
-              blurb: 'Up the first strip with the third coming back down beside you. Slice it and you are on their fairway, with the pond between you and home.' },
+              blurb: 'Up the first strip with the third coming back down beside you. Three pot bunkers sit in the middle where a drive finishes: go short, or pick a side.' },
             { name: 'Over the Top', par: 3, tee: { x: 15, z: 68 }, cup: { x: 39.9, z: 75.6 },
               green: [37.6, 75.4, 4.7, 4.3],
               bumps: [spine(36.2, 70.6, 35.4, 80.4, 2.5, 0.2), knob(41.6, 71.1, 3.5, -0.23)],
@@ -12004,7 +12061,7 @@
             { name: 'Back Down', par: 4, tee: { x: 30, z: 86 }, cup: { x: 32.7, z: 19.5 },
               green: [34, 21.9, 5.3, 4.6],
               bumps: [terrace(34.4, 24.0, 0.5, 2.9, 0.23), spine(37.6, 25.1, 36.4, 20.3, 2.4, 0.16)],
-              blurb: 'Down the second strip, the first on your right and the fifth on your left. The pond waits for the slice.' },
+              blurb: 'Down the second strip, the first on your right and the fifth on your left. The burn winds across where a full drive finishes.' },
             { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61.2, z: 9.7 },
               green: [60.8, 9.4, 4.3, 4.0],
               bumps: [terrace(61.2, 9.7, 1.4, 3.1, 0.24)],
@@ -12012,11 +12069,11 @@
             { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 56.7, z: 107.0 },
               green: [57.5, 104.6, 5.6, 4.7],
               bumps: [knob(54.9, 103.4, 2.5, 0.18), spine(61.7, 99.9, 53.6, 103.7, 2.9, -0.19), knob(60.6, 106.4, 2.5, 0.18)],
-              blurb: 'All the way up the third strip, the pond eating in from the right halfway and the eighteenth — the sixth — over the mounds beside you.' },
+              blurb: 'All the way up the third strip. The burn crosses at the end of the drive, and one huge bunker lies across the second.' },
             { name: 'Manor Home', par: 4, tee: { x: 80, z: 108 }, cup: { x: 79.4, z: 43.6 },
               green: [77.2, 43.4, 5.3, 4.5],
               bays: [[80.0, 48.9, 0.2, 0.5]], bumps: [spine(74.2, 38.4, 75.2, 48.6, 2.8, 0.22), knob(80.2, 38.4, 3.8, -0.28)],
-              blurb: 'Home down the last strip towards the white house. Hook it and you are back on the fifth, over the pond.' }
+              blurb: 'Home down the last strip towards the white house, between two bunkers. Hook it and you are back on the fifth, over the pond.' }
         ],
         // [x0, x1, z0, z1] — a hole's fairway may be written in pieces where
         // it steps sideways; the mower makes one ribbon of them. Every fairway
@@ -12025,26 +12082,31 @@
         fairways: [
             [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
             [32, 43, 70, 80.5],                                                    // 2 foregreen
-            [28, 39.5, 16.5, 32], [28, 40, 32, 50], [26, 38, 50, 68],             // 3
+            [28, 39.5, 16.5, 32], [28, 40, 32, 41], [26, 38, 54, 68],             // 3, either side of the burn
             [56.5, 66, 4.5, 14],                                                   // 4 foregreen
-            [50, 62, 28, 46], [48, 59, 46, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5
+            [50, 62, 28, 48], [48, 59, 60, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5, the same burn
             [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
         ],
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
             [18.2, 36, 1.5, 1.3, 0], [4.6, 53.8, 1.4, 1.1, 0],
+            [11.6, 37.6, 1.2, 1.0, 0], [9.2, 40.8, 1.2, 1.0, 0], [13.0, 41.4, 1.2, 1.0, 0],
             [31.6, 72.0, 1.2, 1.0, 1], [43.0, 80.2, 1.3, 1.1, 1],
-            [42.5, 44, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
+            [42.0, 39.0, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
             [56.8, 3.6, 1.3, 1.0, 3],
-            [54, 74, 1.6, 1.0, 4], [60.5, 88, 1.3, 1.1, 4], [56.8, 96.2, 1.6, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
-            [86.5, 82, 1.4, 1.2, 5], [80.0, 48.9, 1.6, 1.3, 5]
+            [54, 74, 1.6, 1.0, 4], [56.6, 91.0, 3.6, 2.3, 4], [61.0, 98.2, 1.3, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
+            [86.5, 82, 1.4, 1.2, 5], [75.4, 67.0, 1.5, 1.2, 5], [80.4, 64.0, 1.5, 1.2, 5], [80.0, 48.9, 1.6, 1.3, 5]
         ],
         // [cx, cz, rx, rz, depth, seed]: one between the first and third,
         // one under the fourth's carry, one between the fifth and sixth.
         ponds: [[22.5, 41, 2.2, 5, 4.2, 9101], [50, 10, 4.5, 3.8, 4.4, 9103], [66.5, 61, 2.3, 6, 4.4, 9105]],
+        // The burn: out of the first pond, across the third and the fifth
+        // where a full drive finishes, and into the last pond.
+        burn: [[23.6, 42.6], [27.5, 43.4], [30.8, 46.4], [34.4, 48.2], [38, 46.6], [41, 44.8], [44, 46], [46.2, 49.4], [48.2, 53], [51.6, 55.4],
+               [55.2, 54], [58.2, 53.6], [60.8, 56], [62.8, 59], [65.2, 60.4]],
         // The property: the first two strips stop at the top of the third
         // tee, the fourth starts above the clubhouse lawn.
-        fence: [{ x: 0, z: 0, w: 44, d: 90 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
+        fence: [{ x: 0, z: -7, w: 44, d: 97 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
         W: 92, D: 114,
         manor: { x: 80, z: 15 }
     };
@@ -12082,12 +12144,26 @@
             hill(67, 84, 3.6, 0.5), hill(67.5, 44, 3, 0.4),
             hill(27, 94, 6, 0.9),
             // One where each long drive finishes (v1.514.0).
-            hill(14.0, 43.4, 3.4, 0.42), hill(32.8, 45.4, 3.5, 0.44), hill(79.8, 67.8, 3.6, 0.45),
-            trough(54.6, 53, 53.8, 63, 3.3, 0.5)
+            hill(79.8, 67.8, 3.6, 0.45),
+            // The dunes: a broken line of them down each side of the strips,
+            // with gaps the next hole shows through.
+            hill(-2, 30, 5, 1.5), hill(-1.5, 40, 4.4, 1.3), hill(-2.5, 57, 5, 1.7),
+            hill(21.5, 29.5, 3.6, 1.1), hill(22.2, 68, 4.2, 1.3), hill(21.5, 79, 3.4, 0.9),
+            hill(43.6, 68, 4.0, 1.3), hill(44.2, 32, 3.6, 0.8), hill(45.5, 92, 4.6, 1.4),
+            hill(67.4, 92, 3.8, 1.1), hill(67, 74, 3.4, 0.9), hill(90, 62, 4.6, 1.5), hill(90.5, 90, 5, 1.6),
+            // The four long tees stand up on dunes of their own, so the burn
+            // and the bunkers show from them.
+            mesa(11, -1.5, 2.8, 5, 1.6), mesa(30, 86, 2.8, 5, 1.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6)
         ].concat(massif(14, 104, 11, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
         var ground = shape(pads, field);
         var lobes = L.ponds.map(function (p) { return mere(p[0], p[1], p[2], p[3], p[4], p[5]); });
-        var water = lobes.map(function (lb) { return pond(ground, lb); });        var keeps = [], inlays = [], g;
+        // The burn and the two ponds it joins are one water at one level: two
+        // levels would spill into each other where they meet.
+        var stream = burn(L.burn, 1.5, 2.1, 9127), joined = lobes[0].concat(stream, lobes[2]);
+        joined.line = stream.line; joined.r = stream.r;
+        lobes = [joined, lobes[1]];
+        var water = lobes.map(function (lb) { return pond(ground, lb); });
+        var keeps = [], inlays = [], g;
         L.holes.forEach(function (h) {
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
             g = h.green;
@@ -12132,9 +12208,10 @@
     function lyngDress(h, me) {
         var P = G3.physics, L = LYNG, out = [], i, x, z, r, t, ok, k;
         function kindAt(qx, qz) {
-            if (P.waterAt(h, qx, qz)) return null;
-            var s = P.surfaceTop(h, qx, qz);
-            return s ? s.pad.kind : null;
+            // The water's box takes in the strips the burn crosses, so ask
+            // whether the ground there is under it.
+            var w = P.waterAt(h, qx, qz), s = P.surfaceTop(h, qx, qz);
+            return s && !(w && s.y < w.y + 0.15) ? s.pad.kind : null;
         }
         if (!lyngFescue) {
             var rnd = seeded(9131), list = [];
@@ -14038,7 +14115,8 @@
                 [{ d: 8, y: 4.5 },    [6, rgh], [12, fwy], [44, rgh]],
                 [{ d: 8, sz: -0.5 },  [62, rgh]],
                 [52,                  [4, rgh], [14, fwy], [44, rgh]],
-                [14,                  [5, rgh], [49, fwy], [8, rgh]],
+                // Rough round the hot springs, so the far shore is two landings.
+                [14,                  [5, rgh], [28, fwy], [17, rgh], [7, fwy], [5, rgh]],
                 [{ d: 4, sz: 0.5 },   [62, rgh]],
                 [12,                  [34, rgh], [22, fwy], [6, rgh]],
                 [6,                   [62, rgh]]
@@ -14048,19 +14126,27 @@
                 massif(82, 42, 10, 2.8, 5),
                 // A knoll on the far shore where the second finishes, and a
                 // bank round the back right of the green (v1.515.0).
-                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65), hill(44.6, 75.2, 3.7, 0.46),
+                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65),
                  channel(48, 92, 10.6, 4.2, 0.8, 1.5, Math.PI - 0.45)]
             );
             var g = carve(scoop(land.pads, { seed: 9821 }), field);
             // Deep multi-lobe volcanic caldera filling the entire east-central basin.
             var caldera = mere(40.5, 42, 15.5, 17.5, 5.8, 9823);
             var lake = pond(g, caldera);
-            var wet = clearOf(caldera, 1.0);
+            // The hot springs: three round pools on the straight line to the
+            // green, where a second struck from the island comes down.
+            var springs = [mere(38.2, 71.8, 2.6, 2.2, 1.6, 9824), mere(44.8, 74.6, 3.0, 2.6, 1.7, 9826), mere(39.2, 78.0, 2.2, 1.9, 1.5, 9828)];
+            var pools = springs.map(function (s) {
+                var w = pond(g, s);
+                w.hot = true;
+                return w;
+            });
+            var wet = springs.reduce(function (all, s) { return all.concat(clearOf(s, 1.0)); }, clearOf(caldera, 1.0));
             // Its pinnacles are turned off the waterfall's lip.
             var fallRock = basalt(67, 42, 7.6, 13, 14.0, 4, 0);
             return hak({
                 name: 'Caldera Crossing', par: 5,
-                blurb: 'A volcanic caldera lake fills the valley. Follow the sweeping crescent shore in three, or leap onto the crater island and cut across the water.',
+                blurb: 'A volcanic caldera lake fills the valley. Follow the sweeping crescent shore in three, or leap onto the island and cut across the water. Three hot springs wait where that second comes down.',
                 pads: g.concat([
                     isle,
                     lay(isle, 34, 38, 6.0, 5.8, 'fairway')
@@ -14080,7 +14166,7 @@
                     { x: 24, z: 18, w: 38, d: 66 },
                     { x: 28, z: 80, w: 34, d: 24 }
                 ],
-                water: [lake],
+                water: [lake].concat(pools),
                 decor: [
                     toro(7.5, 3.5, { yaw: 0 }),
                     toro(16.5, 3.5, { yaw: 0 }),
@@ -16116,7 +16202,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,

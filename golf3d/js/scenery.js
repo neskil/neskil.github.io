@@ -727,6 +727,50 @@
         }
     }
 
+    /* The stone walls of a rice terrace, laid over the steps of the ground
+       itself (courses `brow`), so what the ball comes back off is what is
+       drawn. Three courses of flat stones, each its own length and shade and
+       a little proud of the dark joints behind them, and a few boulders in
+       the foot. The whole step is faced: bare, its coarse grid shows. */
+    var FIELD = [0xa29c8c, 0x8d897d, 0xb0a894, 0x7f7c73, 0x9c8f79, 0x868b74];
+    S.terraceWalls = function (group, hole) {
+        _c = _c || new THREE.Color();
+        var t = new Tris(), any = false;
+        hole.pads.forEach(function (pad) {
+            (pad.bumps || []).forEach(function (m, n) {
+                if (!m.brow) return;
+                any = true;
+                var w = m.brow, rnd = seeded(Math.round(w[6] * 97) + n), x1 = pad.x + pad.w, c, x;
+                // A point of the face: `up` of the way from the foot to the brow, `out` proud of it.
+                function at(x, up, out) {
+                    var u = w[1] * x + w[2], v = w[4] * x + w[5], z = w[6] + w[0] * Math.sin(u) + w[3] * Math.sin(v);
+                    var s = w[0] * w[1] * Math.cos(u) + w[3] * w[4] * Math.cos(v), l = Math.hypot(1, s), d = 0.3 - 0.12 * up + out;
+                    return [x + s / l * d, P.padHeight(pad, x, z + 0.02) - m.a * (1.08 - 1.14 * up), z - d / l];
+                }
+                for (x = pad.x; x < x1 - 0.01; x += 0.6) {
+                    var e = Math.min(x1, x + 0.6);
+                    t.quad(at(x, 0, 0), at(x, 0.97, 0), at(e, 0.97, 0), at(e, 0, 0), 0x4a473e, 1);
+                }
+                for (c = 0; c < 3; c++) {
+                    for (x = pad.x; x < x1 - 0.1;) {
+                        var L = Math.min(x1 - x, 0.2 + rnd() * rnd() * 0.42), lo = c / 3 + rnd() * 0.03, hi = (c + 1) / 3 + (rnd() - 0.7) * (c === 2 ? 0.2 : 0.03), out = 0.02 + rnd() * 0.05;
+                        var hex = FIELD[Math.floor(rnd() * FIELD.length)], k = 0.85 + rnd() * 0.35, g = 0.006, sl = (rnd() - 0.5) * 0.04;
+                        var A = at(x + g + rnd() * 0.015, lo, out), B = at(x + g + rnd() * 0.025, hi + sl, out - 0.02), C = at(x + L - g - rnd() * 0.025, hi - sl, out - 0.02), D = at(x + L - g - rnd() * 0.015, lo, out);
+                        t.quad(A, B, C, D, hex, k);
+                        // The top of the top course, back into the turf.
+                        if (c === 2) t.quad(B, at(x + 0.03, hi + sl, -0.2), at(x + L - 0.03, hi - sl, -0.2), C, hex, k * 0.72);
+                        x += L;
+                    }
+                }
+                for (x = pad.x + rnd() * 2; x < x1; x += 1.2 + rnd() * 2.6) {
+                    var q = at(x, 0, 0.02);
+                    stone(t, q[0], q[1] + 0.05, q[2], 0.1 + rnd() * 0.08, 0.8, rnd, true);
+                }
+            });
+        });
+        if (any) t.mesh(group, 'terrace-walls', false, true, stoneSkin());
+    };
+
     /* ── what stands where ──────────────────────────────────────────────── */
 
     function rail(group, hole, line, lineDist, y) {

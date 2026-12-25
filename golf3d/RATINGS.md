@@ -170,8 +170,8 @@ went, and long holes worth a rework that were never scored:
 - **Long holes never scored, by the same lessons** (bigger and livelier greens,
   hazards where shots stop, trees, no flat mesa tops, a flag you can see):
   eight reworked in v1.542.0, picked by the bot with hands and by what the
-  hole lacked. Next weakest, 0.75 or more under par (The Terraces done in v1.545.0): Neighbours,
-  Back Down, The Long Strip, The Tarn, Two Valleys, Caldera Crossing.
+  hole lacked. Next weakest, 0.75 or more under par (The Terraces done in v1.545.0;
+  Lyngvik and Caldera Crossing in v1.554.0): The Tarn, Two Valleys.
 - From test play instead (the owner, 2026-12-24: "Nice nice. More!" and "Do you
   think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a
   hole, picks out the dull ones by how often it aces them. The commonest fault

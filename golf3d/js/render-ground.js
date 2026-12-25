@@ -635,7 +635,12 @@
        left where they are. A mown line never comes within a patch of a pin —
        there is a green over every cup on a mown hole — and if one did, the
        edge gives way rather than the hole, a few centimetres under a green
-       where nothing is drawn on top of the ground but grass. */
+       where nothing is drawn on top of the ground but grass.
+
+       On a wide pad only the columns near the line move. A fairway's rounded
+       end pulls its edge in by several units over the last row, and spread
+       over the whole pad that slanted every row beside it: on Lyngvik it
+       drew a strip of grass across the burn, ten units from any fairway. */
     function mownFit(pad, xs, zs, cx, cz, cut) {
         if (!pad.west && !pad.east) return null;
         var nx = xs.length, x0 = xs[0], x1 = xs[nx - 1], lo = [], hi = [], j, e;
@@ -645,6 +650,16 @@
             lo.push(cut ? Math.min(e[0] - cx, ca - 0.05) : e[0] - cx);
             hi.push(cut ? Math.max(e[1] - cx, cb + 0.05) : e[1] - cx);
         }
+        function reach(edge, at) {
+            return 2 + 2.5 * edge.reduce(function (m, v) { return Math.max(m, Math.abs(v - at)); }, 0);
+        }
+        var rl = reach(lo, x0), rr = reach(hi, x1);
+        if (rl + rr < (cut ? 2 * Math.min(ca - x0, x1 - cb) : x1 - x0)) return function (i, j) {
+            var x = xs[i];
+            if (x < x0 + rl) return lo[j] + (x - x0) / rl * (x0 + rl - lo[j]);
+            if (x > x1 - rr) return hi[j] - (x1 - x) / rr * (hi[j] - x1 + rr);
+            return x;
+        };
         return function (i, j) {
             var x = xs[i];
             if (!cut) return lo[j] + (x - x0) / (x1 - x0) * (hi[j] - lo[j]);
@@ -952,7 +967,7 @@
            are lit as curves: the slope is asked of the ground a hand's width
            either side. Averaged off the triangles, The Cone was a cut gem
            (the owner, circling it, v1.540.0: "Non smooth in my mind"). */
-        var curved = R.miniGround && pad.bumps && pad.bumps.length;
+        var curved = pad.bumps && pad.bumps.length && (R.miniGround || pad.bumps.some(function (m) { return m.brow; }));
         if (!R.estateEdges && !curved) return;
         var grid = pad.field && pad.field[0] && pad.field[0].grid;
         if (!grid && !pad.fairwayPaint && !any && !curved) return;

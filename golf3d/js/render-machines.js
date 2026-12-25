@@ -27,6 +27,10 @@
     DW.addBelt = addBelt;
     DW.stepBelts = stepBelts;
     DW.addTurntable = addTurntable;
+    DW.raftGroup = raftGroup;
+    DW.addRaft = addRaft;
+    DW.addFerry = addFerry;
+    DW.stepRafts = stepRafts;
     DW.addMoonLine = addMoonLine;
     DW.addSpring = addSpring;
     DW.stepSprings = stepSprings;
@@ -693,6 +697,105 @@
         }
         group.add(pivot);
         (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w, after: t.after });
+    }
+
+    /* A raft (`pad.raft`, physics.js "a raft"). Everything on it, the deck,
+       its cup and pin, and the float round it, is built level in a group of
+       its own, and stepRafts leans the group by the pad's own tilt. A shear
+       rather than a turn, because that is what a tilted pad is: heights
+       change and nothing moves sideways, so the deck is drawn where the ball
+       rolls and the pin stands up straight. */
+    function raftGroup(group, pad) {
+        var i, g;
+        for (i = 0; i < R.rafts.length; i++) if (R.rafts[i].pad === pad) return R.rafts[i].g;
+        g = new THREE.Group();
+        g.matrixAutoUpdate = false;
+        g.userData.moves = true;
+        group.add(g);
+        R.rafts.push({ pad: pad, g: g, z: pad.z });
+        return g;
+    }
+
+    function addRaft(group, pad) {
+        var g = raftGroup(group, pad), r = pad.raft, i, k, m;
+        var red = new THREE.MeshLambertMaterial({ color: 0xd8433a }), white = new THREE.MeshLambertMaterial({ color: 0xf6f1e4 });
+        // The float: a ring in red and white lengths, round-ended where it stops.
+        var T = 0.13, RR = r.R - 0.12, y = r.y + 0.09;
+        r.rim.forEach(function (a) {
+            var n = Math.max(1, Math.round((a[1] - a[0]) * RR / 1.1)), step = (a[1] - a[0]) / n;
+            for (i = 0; i < n; i++) {
+                var t = new THREE.TorusGeometry(RR, T, 12, 14, step);
+                t.rotateX(Math.PI / 2);         // its angle runs from +x towards +z, as an arc's does
+                m = new THREE.Mesh(t, i % 2 ? white : red);
+                m.position.set(r.cx, y, r.cz);
+                m.rotation.y = -(a[0] + i * step);
+                m.castShadow = m.receiveShadow = true;
+                g.add(m);
+            }
+            for (k = 0; k < 2; k++) {
+                m = new THREE.Mesh(new THREE.SphereGeometry(T, 12, 8), k && !(n % 2) ? white : red);
+                m.position.set(r.cx + Math.cos(a[k]) * RR, y, r.cz + Math.sin(a[k]) * RR);
+                g.add(m);
+            }
+        });
+        // Its side in timber, and the barrels it floats on, half under water.
+        var wood = new THREE.MeshLambertMaterial({ color: 0x6d4a2f });
+        m = new THREE.Mesh(new THREE.CylinderGeometry(r.R + 0.012, r.R + 0.012, 0.3, 72, 1, true), wood);
+        m.position.set(r.cx, r.y - 0.17, r.cz);
+        g.add(m);
+        for (i = 0; i < 8; i++) {
+            var an = (i + 0.5) / 8 * Math.PI * 2;
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 12), wood);
+            m.rotation.set(0, -an, 0);
+            m.rotateX(Math.PI / 2);
+            m.position.set(r.cx + Math.cos(an) * (r.R - 0.2), r.y - 0.56, r.cz + Math.sin(an) * (r.R - 0.2));
+            g.add(m);
+        }
+    }
+
+    /* A ferry (`pad.ferry`, courses.ferry): its deck is the pad, and this is
+       the boat round it, in the group stepRafts moves up and down the hole.
+       The white line across the deck is where a ball should stop: it is still
+       moving with the boat as it gets off, and rolls on to the cup. */
+    function addFerry(group, pad) {
+        var g = raftGroup(group, pad), f = pad.ferry, m;
+        var x = pad.x + pad.w / 2, z = pad.z + pad.d / 2, lie = Math.atan(pad.sx);
+        function box(w, h, d, bx, by, bz, mat, tilt) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(bx, by, bz);
+            m.rotation.z = tilt ? lie : 0;
+            m.castShadow = m.receiveShadow = true;
+            g.add(m);
+            return m;
+        }
+        var y = P.padHeight(pad, x, z), hull = new THREE.MeshLambertMaterial({ color: 0x2f5d7c }), white = new THREE.MeshLambertMaterial({ color: 0xf6f1e4 });
+        box(pad.w + 0.04, 0.42, pad.d + 0.04, x, y - 0.42, z, hull);
+        box(pad.w + 0.08, 0.07, pad.d + 0.08, x, y - 0.24, z, white);
+        // A lantern on a mast, at the corner the ball is never sent to.
+        box(0.07, 1.5, 0.07, pad.x + 0.1, y + 0.7, pad.z + pad.d - 0.1, white);
+        m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffd98a }));
+        m.position.set(pad.x + 0.1, y + 1.5, pad.z + pad.d - 0.1);
+        g.add(m);
+        m = new THREE.Mesh(new THREE.PlaneGeometry(pad.w - 0.1, 0.12), markMat(0xfff6e0, 0.95));
+        m.rotation.set(-Math.PI / 2, lie, 0);
+        m.position.set(x, markY(pad, x, f.line), f.line);
+        m.renderOrder = 1;
+        g.add(m);
+    }
+
+    function stepRafts(world) {
+        if (!R.rafts || !R.rafts.length || !world || !world.hole.rafts) return;
+        P.poseRafts(world);
+        for (var i = 0; i < R.rafts.length; i++) {
+            var p = R.rafts[i].pad, r = p.raft, g = R.rafts[i].g;
+            if (!r) {
+                g.matrix.makeTranslation(0, 0, p.z - R.rafts[i].z);
+                g.matrixWorldNeedsUpdate = true;
+                continue;
+            }
+            g.matrix.set(1, 0, 0, 0, p.sx, 1, p.sz, -p.sx * r.cx - p.sz * r.cz, 0, 0, 1, 0, 0, 0, 0, 1);
+            g.matrixWorldNeedsUpdate = true;
+        }
     }
 
     /* A record on its deck (Encore Hall, courses `record`): the turntable's
