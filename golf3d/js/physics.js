@@ -2838,6 +2838,7 @@
         world.age = 0;
         world.firstLand = null;
         world.hopLand = null;
+        world.touches = [];     // every touchdown and when, for the line drawn behind the ball
         world.carry = 0;
         world.lift = air || topped ? 0 : liftFor(world.hole, l);
         world.air = air ? cl * (topped ? C.SHAPE.TOPPED_LIFT : 1) : 0;
@@ -3951,6 +3952,7 @@
                 if (!world.firstLand) world.firstLand = { x: b.x, y: b.y, z: b.z };
                 // …and where the hop after it comes down: the tracer draws through one bounce.
                 else if (!world.hopLand) world.hopLand = { x: b.x, y: b.y, z: b.z };
+                if (world.touches && world.touches.length < 40) world.touches.push({ x: b.x, y: b.y, z: b.z, t: world.time });
                 world.lift = 0;          // the flight is over; a hop is a plain arc
                 world.air = 0;           // …and in the long game's air, a hop without spin
                 var impact = -b.vy;

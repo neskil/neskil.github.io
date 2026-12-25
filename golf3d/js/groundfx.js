@@ -20,7 +20,8 @@
        a faint track through the turf, and the grass stands back up after it
        within about twenty seconds. All of it is laid up
        among the blades (render.js → grassLift): on the ground it is under
-       the lawn, which is why the old pitch mark was so hard to see.
+       the lawn, which is why the old pitch mark was so hard to see. The
+       track on a real course is the exception (floorLift).
      · **water** — a crown of drops thrown up and out (leant along the line
        the ball came in on), a column that climbs out of the hole it made
        after a hard entry, mist, and rings running out across the surface; a
@@ -428,8 +429,19 @@
         S.trCount = Math.min(TRACK, S.trCount + 1);
         var f = S.tr[S.trAt];
         f.x = b.x; f.z = b.z; f.strand = S.trStrand; f.t = S.t; f.kind = kind;
+        f.lift = floorLift(hole, b);
         S.lastTr = f;
         writeTrack(hole);
+    }
+
+    /* On a real course the track lies on the closed floor of the grass, where
+       the ball ran, and the blades stand over it. At four fifths of their
+       height it was a stripe painted across the tips (the owner, 2026-12-25:
+       "Supposed to show where the ball rolled? But it's on top of the grass
+       straws?"). Null elsewhere: a made-up lawn has no gaps to see it through. */
+    function floorLift(hole, b) {
+        var r = G3.render, s = r && r.turfLift && G3.realHole(hole) ? P.surfaceUnder(hole, b.x, b.z, Infinity) : null;
+        return s ? r.turfLift(s, b.x, b.z) : null;
     }
 
     function trAge(f) {
@@ -458,7 +470,7 @@
                 var x = f.x + (dz / l) * TR_ACROSS[j] * w, z = f.z - (dx / l) * TR_ACROSS[j] * w;
                 var s = P.surfaceUnder(hole, x, z, Infinity);
                 var vi = i * nA + j;
-                pos[vi * 3] = x; pos[vi * 3 + 1] = (s ? s.y + inGrass(s.pad.kind, 0.8) : 0) + 0.004; pos[vi * 3 + 2] = z;
+                pos[vi * 3] = x; pos[vi * 3 + 1] = (s ? s.y + (f.lift === null ? inGrass(s.pad.kind, 0.8) : f.lift) : 0) + 0.004; pos[vi * 3 + 2] = z;
                 var k = s && TR_KIND[s.pad.kind] ? TR_DEPTH[j] * Math.min(0.5, K.k * wet) * taper : 0;
                 S.trBase[vi] = k;
             }
