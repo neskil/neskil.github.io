@@ -277,6 +277,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'halfmoon:5': ['1.550.0', '2026-12-25T20:10Z', 'A much wider way in to the cup.'],
+        'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
         'parlour:2': ['1.547.0', '2026-12-25T14:45Z', 'Three targets slide across the pin. Go as a gap comes round: straight at the flag is an ace.'],
         'parlour:3': ['1.547.0', '2026-12-25T14:45Z', 'The magnet lets go nearer the pin, so an ace is twice as easy to find.'],
         'parlour:0': ['1.547.0', '2026-12-25T14:45Z', 'The second ramp is a jump now: the lamp throws you over a gap to the top table.'],
@@ -398,7 +400,6 @@
         'halfmoon:2': ['1.381.0', '2026-12-08T20:02Z', 'The bank climbs twice as high round the far half.'],
         'halfmoon:3': ['1.472.0', '2026-12-22T15:24Z', 'There and back: out up the half moon and home through the garden gate, with the cup beside you at the start.'],
         'halfmoon:4': ['1.363.0', '2026-12-08T10:05Z', 'A new hole, The Terrace: a steep flight or a long ramp up to the cup.'],
-        'halfmoon:5': ['1.365.0', '2026-12-08T10:57Z', 'Eased: a taller moon, a wider mouth, and a boating lake for the water.'],
         'works:0': ['1.540.0', '2026-12-25T03:53Z', 'A big round corner instead of an angled board, and the post is gone.'],
         'works:1': ['1.374.0', '2026-12-08T16:12Z', 'Flat, less fog, and the pin straight through the door past the sails.'],
         'works:3': ['1.385.0', '2026-12-08T21:20Z', 'No back board: the ace needs a judged weight.'],
@@ -419,7 +420,6 @@
         'world-stairs:0': ['1.375.0', '2026-12-08T17:29Z', 'Two doors that are two different holes.'],
         'world-forge:0': ['1.378.0', '2026-12-08T19:18Z', 'A full-width ramp for the jump, after the hammer.'],
         'world-gasgiant:0': ['1.379.0', '2026-12-08T19:34Z', 'Longer hops, bigger mats, and the cup on a little rise.'],
-        'world-pins:0': ['1.380.0', '2026-12-08T19:51Z', 'Four standing pins: bank round them.'],
         'world-pyramid:0': ['1.383.0', '2026-12-08T20:33Z', 'The flag is at the back of the cap with nothing behind it.'],
         'world-popup:0': ['1.384.0', '2026-12-08T21:03Z', 'Turned round, with the green among the paper scrolls.'],
         'world-ironriver:0': ['1.385.1', '2026-12-08T21:46Z', 'The glass by the cup is solid now.'],

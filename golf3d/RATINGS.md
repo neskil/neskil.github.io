@@ -345,6 +345,12 @@ Prism kept on the adventure shelf.
 
 ## The ledger
 
+### Copy of 2026-12-25 (build v1.548.3), 3 released holes
+
+- `world-pins:0` The Knuckles · 1 · 8 (3) · "Broken map with boring design" · cards 1,1,4,x · gave up 1 · on v1.548.3
+- `halfmoon:5` Over the Top · 5 · 3 (3) · "Make the entry to the hole a bit wider" · cards x,4,3 · gave up 1 · on v1.545.0
+- `quarry:2` Switchback · 9 · 7 (3) · "Nice" · cards 1,3,7 · on v1.545.0
+
 ### Copy of 2026-12-25 (build v1.545.0), 24 released holes
 
 Header: "new since last copy (120 sent before, not repeated)". The four forge
