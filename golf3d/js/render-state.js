@@ -52,6 +52,7 @@
         movers: [],            // { mesh, wall } — updated from physics each frame
         shells: [],            // { mesh, x, z, k, phase } — the grass, leaned by the wind
         grassBlades: null,     // Home Turf instanced 3D curved grass blades mesh
+        restSpot: null,        // where the shot in play stops (game.js planCamera), for the blades to be laid there early
         bladeState: null,      // backing buffers & repack state for grassBlades
         waterMats: [],         // water shaders whose clock and wind we advance
         sky: null,             // the sky shader's material, for the same reason

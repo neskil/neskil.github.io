@@ -8379,6 +8379,14 @@ grass changes:
   than a pixel and its light and shade is only speckle (`bSoft`, `shaders.js`).
 - **It never moves while it stands.** `updateGrassBlades` sinks it when the ball
   leaves (`R.bladeShow`), lays it again once the ball rests, and grows it there.
+- **It is laid where the ball will stop, before it stops** (the owner,
+  2026-12-25: "The more refined grass should come earlier"). `planCamera`
+  (game.js) knows the shot's end at the strike and gives it to `R.restAt`; the
+  patch is laid there as soon as the old one has sunk, and grows with the
+  camera's approach (`BLADE_SEEN` to `BLADE_NEAR`). Do not stand it up sooner:
+  from further off it was a speckled disc that gave away where the ball would
+  stop. A ball that ends in water, out of bounds or in the cup gets its patch
+  the old way, once it lies still.
 
 Four overlapping world-snapped concentric rings use deterministic stochastic
 radial feathering so blade density tapers smoothly from hero density around

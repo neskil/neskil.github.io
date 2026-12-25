@@ -1390,12 +1390,15 @@
        the director took over from still reads the path when it is off. */
     function planCamera(shot) {
         if (R.shotPath) R.shotPath(null);
+        if (R.restAt) R.restAt(null);
         var h = state.world.hole;
         if (sim || demo || !R.shotPath || !G3.longHole(h)) return;
         var real = G3.realHole(h), on = C.LONG_CAM.DIRECT && R.cam.mode === 'follow' && !h.place;
         if (!on && !real) return;
         var p = pathOf(shot);
         if (!p) return;
+        // Where it stops, so the fine grass is standing there before it arrives (render-grass.js).
+        if (real && p.end === 'rest' && R.restAt) R.restAt({ hole: h, x: p.x[p.n - 1], z: p.z[p.n - 1] });
         if (on && h.cup && !state.course.isRange) {
             var i = p.n - 1, b = { x: p.x[i], y: p.y[i], z: p.z[i] };
             var to = Math.atan2(h.cup.x - b.x, h.cup.z - b.z);

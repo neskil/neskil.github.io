@@ -1891,7 +1891,9 @@
             rScale: 1,
             innerR: 0,
             outerR: 0,
-            show: 1
+            show: 1,
+            ahead: false,
+            job: null
         };
         R.bladeShow.value = 1;
 
@@ -1909,11 +1911,18 @@
         { rCore: 0.78, rMax: 1.62, step: 0.048,  thinFwy: true }
     ];
 
-    function repackGrassBlades(cx, cz, budget) {
+    /* With `ms` it works for about that long and returns false until the patch
+       is whole: 10 to 50 ms in one go was a dropped frame in mid-flight. Call
+       it again with the same numbers to go on, and only while nothing stands
+       (bs.show 0), as the buffers are the drawn ones. */
+    function repackGrassBlades(cx, cz, budget, ms) {
         var bs = R.bladeState;
-        if (!bs || !bs.hole) return;
+        if (!bs || !bs.hole) return true;
         var hole = bs.hole;
         var maxN = Math.max(0, Math.min(BLADE_MAX, budget | 0));
+        var job = bs.job && bs.job.cx === cx && bs.job.cz === cz && bs.job.n === maxN ? bs.job : null;
+        var until = ms ? performance.now() + ms : 0;
+        bs.job = null;
         bs.cx = cx;
         bs.cz = cz;
         bs.budget = maxN;
@@ -1925,7 +1934,7 @@
             if (!bs.geo.boundingSphere) bs.geo.boundingSphere = new THREE.Sphere();
             bs.geo.boundingSphere.center.set(cx, 0, cz);
             bs.geo.boundingSphere.radius = 0.01;
-            return;
+            return true;
         }
 
         var ratio = Math.max(0.12, Math.min(1.4, maxN / 9500));
@@ -1955,7 +1964,7 @@
             if (!bs.geo.boundingSphere) bs.geo.boundingSphere = new THREE.Sphere();
             bs.geo.boundingSphere.center.set(cx, 0, cz);
             bs.geo.boundingSphere.radius = 0.01;
-            return;
+            return true;
         }
         var nearWater = null;
         if (hole.water && hole.water.length) {
@@ -1992,12 +2001,12 @@
         var mowK = Math.PI / TX.MOW_WIDE;
 
         var rootArr = bs.rootArr, specArr = bs.specArr, kindArr = bs.kindArr;
-        var count = 0, minY = 1e9, maxY = -1e9;
+        var count = job ? job.count : 0, minY = job ? job.minY : 1e9, maxY = job ? job.maxY : -1e9;
         var r, ring, rCore, rMax, rMax2, step, thinFwy;
         var i0, i1, j0, j1, ix, iz, h0, h1, tx, tz, dx, dz, d2, dist, keepP;
         var pad, kind, fwy, fwyK, pineZ, baseY, outerTaper, clumpH;
 
-        for (r = 0; r < BLADE_RINGS.length && count < maxN; r++) {
+        for (r = job ? job.r : 0; r < BLADE_RINGS.length && count < maxN; r++) {
             ring = BLADE_RINGS[r];
             rCore = ring.rCore * rScale;
             rMax = ring.rMax * rScale;
@@ -2010,7 +2019,12 @@
             j0 = Math.floor((cz - rMax) / step);
             j1 = Math.ceil((cz + rMax) / step);
 
+            if (job) { j0 = job.iz; job = null; }
             for (iz = j0; iz <= j1 && count < maxN; iz++) {
+                if (until && performance.now() > until) {
+                    bs.job = { cx: cx, cz: cz, n: maxN, r: r, iz: iz, count: count, minY: minY, maxY: maxY };
+                    return false;
+                }
                 for (ix = i0; ix <= i1 && count < maxN; ix++) {
                     h0 = bladeHash(ix, iz, r * 31 + 1);
                     h1 = bladeHash(ix, iz, r * 31 + 2);
@@ -2174,6 +2188,7 @@
             bs.geo.boundingSphere.center.set(cx, 0, cz);
             bs.geo.boundingSphere.radius = 0.01;
         }
+        return true;
     }
 
     /* A new tier's blades (render.js → syncShellLayers). A tier the player
@@ -2185,6 +2200,9 @@
     }
 
     var BLADE_SINK = 0.3, BLADE_GROW = 0.7;   // seconds
+    // A patch laid ahead of the ball starts to grow with the camera this far off (units), and is full at NEAR.
+    var BLADE_SLICE = 2;   // ms of a frame in flight spent laying it
+    var BLADE_SEEN = 4.6, BLADE_NEAR = 2.2;
     function updateGrassBlades(dt, world, aim, wind) {
         var bs = R.bladeState;
         if (!bs || !R.grassBlades) {
@@ -2205,26 +2223,44 @@
             var topB = P.surfaceTop(bs.hole, bx, bz);
             airH = topB ? (world.ball.y - topB.y) : 99;
         }
-        var highCam = !!(R.cam.mode === 'over' || (R.lift || 0) > 0.35 || (R.fly && !R.fly.arrive) || airH > 1.2 ||
+        var aloft = !!(R.cam.mode === 'over' || (R.lift || 0) > 0.35 || (R.fly && !R.fly.arrive));
+        var highCam = !!(aloft || airH > 1.2 ||
             (R.camera && R.ball && R.camera.position.y - R.ball.position.y > 2.4));
 
         /* The patch never moves while it can be seen. It used to follow a
            rolling ball in hops, each one a visible jump of the whole disc (the
            owner, v1.450.0: "like a ring around the ball that updates"). Now it
            sinks into the turf where it stands, is laid again round the ball
-           once the ball rests, and grows there. */
-        var dx = bx - bs.cx, dz = bz - bs.cz, off = dx * dx + dz * dz;
+           once the ball rests, and grows there.
+
+           A shot's end is known at the strike (R.restSpot), so its patch is
+           laid there while the ball is still on its way, and stands by the
+           time the camera comes down to it (the owner, 2026-12-25: "The more
+           refined grass should come earlier. You should be able to predict
+           where the ball will stop?"). The ball's height says nothing about
+           that patch; only the camera's own height over it does. */
         var rolling = !!(world && world.moving);
-        var slack = (rolling ? 0.28 : 0.06) * bs.rScale;
-        var stale = budget !== bs.budget || off > slack * slack;
-        if (stale && bs.show <= 0 && !rolling && !highCam) {
-            repackGrassBlades(bx, bz, budget);
-            stale = false;
+        var rest = rolling && R.restSpot && R.restSpot.hole === bs.hole ? R.restSpot : null;
+        var near = 0.06 * bs.rScale, slack = rolling ? 0.28 * bs.rScale : near;
+        var ahead = !!rest && Math.hypot(rest.x - bs.cx, rest.z - bs.cz) <= near;
+        var dx = bx - bs.cx, dz = bz - bs.cz, off = dx * dx + dz * dz;
+        var stale = !!bs.job || budget !== bs.budget || !ahead && off > slack * slack;
+        if (stale && bs.show <= 0 && (rest || !rolling && !highCam)) {
+            stale = !repackGrassBlades(rest ? rest.x : bx, rest ? rest.z : bz, budget, rest ? BLADE_SLICE : 0);
+            bs.ahead = !!rest;   // and so until it is laid again: the camera is still coming down when the ball stops
         }
         var step = Math.min(dt || 0, 0.05);
-        if (stale || highCam) bs.show = Math.max(0, bs.show - step / BLADE_SINK);
+        /* Laid ahead, it grows as the camera closes in rather than all at once:
+           standing while the camera was still far off, it was a speckled disc on
+           the turf that gave away where the ball would stop. */
+        var want = stale || highCam ? 0 : 1;
+        if (!stale && !aloft && bs.ahead && (rolling || highCam)) {
+            var close = 1 - bladeSmooth01((R.camera.position.distanceTo(bs.geo.boundingSphere.center) - BLADE_NEAR) / (BLADE_SEEN - BLADE_NEAR));
+            want = rolling ? close : close > 0 ? bs.show : 0;
+        }
         // Behind the flyover's cut it is simply there.
-        else bs.show = R.fly ? 1 : Math.min(1, bs.show + step / BLADE_GROW);
+        if (want < bs.show) bs.show = Math.max(want, bs.show - step / BLADE_SINK);
+        else bs.show = R.fly ? want : Math.min(want, bs.show + step / BLADE_GROW);
         R.bladeShow.value = bladeSmooth01(bs.show);
         R.grassBlades.visible = bs.show > 0;
 

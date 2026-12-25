@@ -10047,6 +10047,8 @@
         dropTo: DW.dropTo,
         // The next shot's whole path (game.js pathOf), for planCam.
         shotPath: function (p) { R.plan = p && p.n > 2 ? p : null; },
+        // Where the shot in play will stop, `{ hole, x, z }`, for the grass blades (render-grass.js).
+        restAt: function (q) { R.restSpot = q; },
         // The camera director's shot (director.js): start one, settle it on the next address, and its heading as an aim.
         direct: DW.direct,
         trackRest: DW.trackRest,

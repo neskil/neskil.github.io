@@ -3293,6 +3293,31 @@
                 assert('the grass blade patch sinks before it moves, and grows back round the ball at rest',
                     sank && !hopped && bsR.show === 1 && Math.abs(bsR.cx - wSveg.ball.x) < 0.1,
                     'sank=' + sank + ' hopped=' + hopped + ' show=' + bsR.show + ' off=' + (bsR.cx - wSveg.ball.x));
+                // A shot whose end is known has its patch laid there on the way,
+                // unseen until the camera closes in, and it is not laid again
+                // when the ball stops.
+                var restX = wSveg.ball.x + 6, CP = R.state.camera.position, camKeep = CP.clone(), laidUnseen = true, laidAt, standing;
+                hopped = false; cxWas = bsR.cx; showWas = bsR.show;
+                R.restAt({ hole: sh0, x: restX, z: wSveg.ball.z });
+                wSveg.moving = true;
+                for (fi = 0; fi < 60; fi++) {
+                    if (wSveg.ball.x < restX - 0.05) wSveg.ball.x += 0.1;
+                    CP.set(restX - 8, wSveg.ball.y + 1, wSveg.ball.z);
+                    DW_blades(1 / 60);
+                    if (fi > 30 && bsR.show > 0) laidUnseen = false;
+                }
+                laidAt = bsR.cx;
+                wSveg.ball.x = restX;
+                CP.set(restX - 1.6, wSveg.ball.y + 0.6, wSveg.ball.z);
+                for (fi = 0; fi < 60; fi++) DW_blades(1 / 60);
+                standing = bsR.show;
+                wSveg.moving = false;
+                DW_blades(1 / 60);
+                assert('the grass is laid where the ball will stop before it gets there, and stands as the camera arrives',
+                    laidUnseen && !hopped && laidAt === restX && standing === 1 && bsR.show === 1 && bsR.cx === restX,
+                    'unseen=' + laidUnseen + ' hopped=' + hopped + ' laid=' + (laidAt - restX) + ' standing=' + standing + ' after=' + bsR.show);
+                R.restAt(null);
+                CP.copy(camKeep);
                 wSveg.ball.x = ball0.x; wSveg.ball.z = ball0.z; wSveg.moving = moving0;
                 assert('Home Turf grass blade count scales monotonically across low/medium/high without recompiles',
                     nBladeLow > 0 && nBladeLow < nBladeMed && nBladeMed < nBladeHigh &&
