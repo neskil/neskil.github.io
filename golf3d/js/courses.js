@@ -12900,7 +12900,8 @@
             inlays.push(tp);
             // Leave room for the dome inside the innermost edge of the
             // wavy cut. The offset is three parts sideways to one forward.
-            var teeSpan = (tp.rIn - 0.09) * 3 / Math.sqrt(10);
+            // The narrow strip by the fence on 1 still keeps its markers clear of the ball.
+            var teeSpan = Math.max(0.36, (tp.rIn - 0.09) * 3 / Math.sqrt(10));
             return { n: h.n, name: 'Tyresö ' + h.n, par: h.par, tee: tee, teeSpan: teeSpan,
                 cup: cup, green: g, blurb: h.blurb, ease: ease };
         });
