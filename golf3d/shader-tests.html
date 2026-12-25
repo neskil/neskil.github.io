@@ -1327,7 +1327,7 @@
                     gDrew[gLast] = (gDrew[gLast] || 0) + 1;
                 }
                 AD.dice = gDice; AD.act = null;
-                assert('a bad shot gets any of seven answers, the explosion least of all', Object.keys(gDrew).length >= 7 && !gTwice &&
+                assert('a bad shot gets any of nine answers, the explosion least of all', Object.keys(gDrew).length >= 9 && !gTwice &&
                     Object.keys(gDrew).every(function (n) { return n === 'boom' || gDrew[n] > gDrew.boom; }), JSON.stringify(gDrew));
                 // "He can celebrate where he stands": where they struck it from, and not at the cup.
                 AD.mode = 'rest'; gFrame();
@@ -1349,7 +1349,7 @@
                 var gKinds = Object.keys(gCheers), gHas = function (kind) { return Object.keys(gCheers[kind]); };
                 assert('what they do when it drops goes by the score', gKinds.every(function (kind) {
                     return gHas(kind).length && gHas(kind).every(function (n) { return G3.golfer.ACTS[n] && G3.golfer.ACTS[n].faces; });
-                }) && gHas('good').length > 2 && gHas('great').length > 2 && !gHas('bad').some(function (n) { return gCheers.good[n] || gCheers.great[n]; }), JSON.stringify(gCheers));
+                }) && gHas('good').length > 5 && gHas('great').length > 3 && ['long', 'par', 'over'].every(function (kind) { return gHas(kind).length > 1; }) && !gHas('bad').some(function (n) { return gCheers.good[n] || gCheers.great[n]; }), JSON.stringify(gCheers));
                 assert('champagne is for an ace, and not every time', gCheers.ace.champagne && gHas('ace').length > 1 &&
                     gKinds.every(function (kind) { return kind === 'ace' || !gCheers[kind].champagne; }), JSON.stringify(gCheers));
                 G3.bag.address.cheer('champagne');

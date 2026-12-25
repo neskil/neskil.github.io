@@ -533,7 +533,7 @@ loose pupils that fall, swing and rattle (`pupils`). **Two eyes and a smile is
 the whole face** at rest: "the face is too detailed. Don't like the nose" (it had
 one, and brows and cheeks). For a mood there are brows again and the mouth moves
 ("can we sometimes animate the mouth and do some eye brows", "when duffing make
-him angry with the eyebrow"): `FACES` (golfer.js) is eleven of them, an act
+him angry with the eyebrow"): `FACES` (golfer.js) is twelve of them, an act
 names its own with the time each comes (`faces`), and `feel` blends to it. The
 brows are two bars on bones of no size at rest; the mouth is one loop of lip
 that the vertex shader bends (`gLips`, four numbers). **The eyes are cut to the
@@ -597,10 +597,12 @@ the camera every few seconds (`GLANCE`, bag.js).
   "Does something funny sometimes. Throws the club when you duff or do a bad
   swing", and "celebrate if he does a good shot as well. Like a long putt or
   birde or better". `golferFeels` (game.js) judges a shot that stayed out: a
-  duff, a shank, a strike graded bad or a ball lost gets one of seven answers,
-  and an approach from over 60 m left inside 4 m gets a fist pump. **They answer
+  duff, a shank, a strike graded bad or a ball lost gets one of nine answers,
+  and an approach from over 60 m left inside 4 m gets a fist pump, a bow or the
+  club fired at the flag like a rifle. **They answer
   at the next ball, not the old one**, which the camera leaves inside a second.
-  Left waiting 13 seconds they find something to do.
+  Left waiting 13 seconds they find something to do (ten of them: "do more
+  fun animations", 2026-12-25, brought fifteen new acts in all).
 - **They lie down to read a putt** (`ACTS.read`, golfer.js; `ACT.READ`, bag.js).
   The owner: "a friend who lies down to watch the incline of the green like a
   push up stance ... perhaps idle animation?" After 5 s with no press on a putt
@@ -658,8 +660,10 @@ the camera every few seconds (`GLANCE`, bag.js).
 - **What they do goes by the score** ("make them dependent on the score on the
   hole"). `cheerFor` (game.js) says what kind of hole it was and `ACT.CHEER`
   (bag.js) what may be drawn for it: a dance, air guitar on the club or disco for
-  a birdie; a backflip, cartwheels or a slide on the knees for an eagle; a pump
-  for a long putt; a touch of the cap for par; a shrug for one over; and after
+  a birdie, or a gallop on the club, squat kicks or the floss; a backflip,
+  cartwheels, a slide on the knees or the club for a helicopter for an eagle; a
+  pump, a bow or the rifle for a long putt; a touch of the cap or a wiped brow
+  for par; a shrug or a bent club for one over; and after
   that the ground gets the blame. A ball picked up gets nothing. An ace is
   champagne six times in ten, and holds the score up longer (`HOLE_END.ACE`).
 - **The champagne** is a bottle and a cork on two bones in `effects`, and 420
@@ -670,7 +674,10 @@ the camera every few seconds (`GLANCE`, bag.js).
   tenth of a second and the club is in their hands, wherever it was thrown. An
   act is a function from its own clock to a whole figure, blended with the
   swing's (`mixed`) and brought within their own arms and legs (`fitted`), so a
-  new one is an entry in `ACTS` and a name in a list in bag.js.
+  new one is an entry in `ACTS` and a name in a list in bag.js. Two traps: a
+  cheer is on screen for about 2.7 s (3.7 after an eagle), so its joke has to
+  land by then; and a club turned by `lerp` to nearly the opposite way goes
+  through the legs, so end it with the head on the lead side, where it hangs.
 - After the strike they hold the finish and watch the ball until the camera
   reaches them, then are away until the next shot is aimed.
 
@@ -9733,6 +9740,16 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   none at the far end. Judge it at the zoom a real hole starts at, 16.5
   (`startZoom`), not at the dial's 9. The golfer's lie-down read needs the eye
   at least 3.5 m back on putts over 2 m.
+- **Never stuck in a tree** (`peekTrees` in js/render.js, `peek` in
+  js/render-trees.js). The owner's 3 wood from the rough had the camera inside a
+  crown, the ball and the golfer hidden by leaves ("Can you turn the tree see
+  thru?"). On a real course the leaves, the bark and the root flare in a cone
+  from the eye to the ball are not drawn: `PEEK.EYE` wide at the eye, `PEEK.BALL`
+  at the ball, dithered at the edge. The seat does not move, so the director's
+  plans hold, and the tree keeps its shade, its soil and its place in physics.
+  The cone follows the camera through a shot, no longer than `PEEK.LONG`. A new
+  material for trees near the ball must go through `DW.peek`; a pond's
+  reflection turns the cone off.
 - **Never under the turf** (`nearPlane`, `turfAt` in js/render-camera.js). The
   near plane was a fixed 0.1, which is 80 cm on a real course. Zoomed in on a
   putt with the view dragged flat, the eye is 15 to 30 cm up, so the green in

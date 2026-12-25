@@ -6043,12 +6043,13 @@
        waiting they find something to do every EVERY seconds. An act
        comes on and goes off over IN and OUT, and the moment a swing starts
        it is over (CUT): the club is what the player swings. */
-    var ACT = { BAD: { fling: 25, slam: 20, facepalm: 17, tantrum: 14, dizzy: 11, topple: 8, boom: 5 },
-                GOOD: { pump: 1 }, HERE: { rise: 1, drop: 1, portal: 1, twist: 1, dust: 1, beam: 1 },
+    var ACT = { BAD: { fling: 25, slam: 18, knee: 18, why: 15, facepalm: 14, tantrum: 12, dizzy: 10, topple: 9, boom: 5 },
+                GOOD: { pump: 1, bow: 1, gunslinger: 1 }, HERE: { rise: 1, drop: 1, portal: 1, twist: 1, dust: 1, beam: 1 },
                 // By what the ball did for the score (game.js `cheerFor`); an ace is champagne more often than not.
-                CHEER: { ace: { champagne: 60, wheel: 15, slide: 15, flip: 10 }, great: { flip: 1, wheel: 1, slide: 1 }, good: { dance: 1, guitar: 1, disco: 1 },
-                         long: { pump: 1 }, par: { salute: 1 }, over: { shrug: 1 }, bad: { slump: 2, facepalm: 1 } },
-                IDLE: { hello: 30, twirl: 30, wiggle: 25, dizzy: 8, topple: 7 },
+                CHEER: { ace: { champagne: 60, chopper: 12, wheel: 10, slide: 10, flip: 8 }, great: { chopper: 1, flip: 1, wheel: 1, slide: 1 },
+                         good: { dance: 1, guitar: 1, disco: 1, horse: 1, kicks: 1, floss: 1 },
+                         long: { pump: 1, bow: 1, gunslinger: 1 }, par: { salute: 1, phew: 1 }, over: { shrug: 1, inspect: 1 }, bad: { slump: 2, facepalm: 1 } },
+                IDLE: { hello: 15, twirl: 15, scout: 15, lean: 14, balance: 14, limber: 13, nap: 12, wiggle: 10, dizzy: 5, topple: 4 },
                 // As far as they go to the next ball on foot, metres (from further off they
                 // would start behind the camera), and backwards; and how often it is backwards.
                 WALK: 4, MOON: 3, MOONS: 0.3,

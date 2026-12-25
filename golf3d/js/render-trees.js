@@ -706,6 +706,7 @@
         m.extensions = { derivatives: true };
         m.onBeforeCompile = function (sh) {
             if (prev) prev(sh);
+            peek(sh);
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nvarying vec4 vBark;')
                 .replace('#include <begin_vertex>', ['#include <begin_vertex>',
@@ -731,7 +732,7 @@
                     '}'].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|bark-' + kind; };
+        m.customProgramCacheKey = function () { return key + '|bark2-' + kind; };
         return m;
     }
     /* A broadleaf's stem, one unit tall and one unit thick at the foot, which
@@ -782,6 +783,29 @@
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
         sunCol: { value: new THREE.Color(0xfff2d6) }
     };
+    /* A tree in front of the camera is see-through on a real course (the
+       owner: "Camera being stuck in a tree"): bark and leaves inside a cone
+       from the eye to the ball are not drawn. `ball` is where the cone ends,
+       in the camera's own space, and `r` how wide it is there and at the eye
+       (0: no cut). render.js → peekTrees sets them each frame. The edge is
+       dithered. The shade the tree casts is not cut: that is another material. */
+    var PEEK_U = DW.PEEK_U = { ball: { value: new THREE.Vector3(0, 0, -1) }, r: { value: new THREE.Vector2(0, 0) } };
+    DW.peek = peek;
+    function peek(sh) {
+        sh.uniforms.uPeek = PEEK_U.ball;
+        sh.uniforms.uPeekR = PEEK_U.r;
+        sh.vertexShader = sh.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vPeek;')
+            .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPeek = mvPosition.xyz;');
+        sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform vec3 uPeek;\nuniform vec2 uPeekR;\nvarying vec3 vPeek;')
+            .replace('#include <clipping_planes_fragment>', ['#include <clipping_planes_fragment>',
+                'if (uPeekR.y > 0.0 && vPeek.z > uPeek.z * 0.96 - uPeekR.y * 0.3) {',
+                '  float pkT = clamp(dot(vPeek, uPeek) / dot(uPeek, uPeek), 0.0, 1.0);',
+                '  float pkD = length(vPeek - uPeek * pkT) / mix(uPeekR.y, uPeekR.x, pkT);',
+                '  if (pkD < 0.8 + 0.2 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;',
+                '}'].join('\n'));
+    }
     function leafify(m) {
         m.map = leafAtlas();
         m.alphaTest = 0.42;
@@ -790,6 +814,7 @@
         var prev = m.onBeforeCompile;
         m.onBeforeCompile = function (sh) {
             if (prev) prev(sh);
+            peek(sh);
             sh.uniforms.uLeafSunDir = LEAF_U.sunDir;
             sh.uniforms.uLeafSunCol = LEAF_U.sunCol;
             sh.vertexShader = sh.vertexShader
@@ -811,7 +836,7 @@
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard2'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard3'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
