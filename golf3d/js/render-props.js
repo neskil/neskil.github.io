@@ -52,30 +52,48 @@
         }
     }
 
-    /* A meteorite that slides on its `move` (Hang Time): one chipped stone
-       filling the wall's box, carried by the movers, with small ones trailing
-       in its wake so its sweep reads from the tee. */
+    /* A meteorite that slides on its `move` (Hang Time): one stone filling
+       the wall's box, cratered and lit smooth, carried by the movers, and
+       small ones in orbit round it (the owner: "The small stones can orbit
+       around the big one?"), turned by syncMovers (`moons`). They are only
+       drawn: the ball meets the big one. */
     function addAsteroid(group, wall, B) {
-        var g = new THREE.Group(), i;
-        var bits = [[0, 0, 0, 0.56], [0.62, 0.3, 0.25, 0.13], [-0.66, -0.2, -0.2, 0.1], [0.3, 0.6, -0.4, 0.08]];
-        for (i = 0; i < bits.length; i++) {
-            var geo = new THREE.IcosahedronGeometry(wall.w * bits[i][3], i ? 0 : 2);
-            var p = geo.attributes.position;
-            // Coincident vertices move together, so the stone stays closed.
-            for (var j = 0; j < p.count; j++) {
-                var x = p.getX(j), y = p.getY(j), z = p.getZ(j);
-                var r = 0.92 + 0.12 * Math.sin(x * 3.1 + y * 2.3 + i) * Math.cos(z * 2.7 - y);
-                p.setXYZ(j, x * r, y * r * 0.9, z * r);
+        var g = new THREE.Group(), moons = [], i, j, k;
+        // Dents pressed into the sphere: [direction, half-angle's cosine, depth].
+        var pits = [[0.2, 0.35, -0.9, 0.86, 0.16], [-0.7, 0.1, -0.6, 0.92, 0.12], [0.6, -0.3, -0.7, 0.94, 0.1],
+                    [-0.2, 0.9, -0.3, 0.9, 0.12], [0.9, 0.3, 0.1, 0.9, 0.13], [-0.8, 0.2, 0.55, 0.88, 0.13]];
+        function stone(size, detail, dents, seed) {
+            var geo = new THREE.SphereGeometry(size, detail * 2, detail), p = geo.attributes.position;
+            for (j = 0; j < p.count; j++) {
+                var x = p.getX(j) / size, y = p.getY(j) / size, z = p.getZ(j) / size;
+                var r = 1 + 0.07 * Math.sin(x * 3.1 + y * 2.3 + seed) * Math.cos(z * 2.7 - y + seed) +
+                    0.03 * Math.sin(x * 7 + seed) * Math.sin(y * 6 + z * 5);
+                for (k = 0; dents && k < pits.length; k++) {
+                    var q = pits[k], l = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]);
+                    var c = (x * q[0] + y * q[1] + z * q[2]) / l, u = (c - q[3]) / (1 - q[3]);
+                    if (u > 0) r -= q[4] * u * u * (3 - 2 * Math.min(1, u));
+                }
+                p.setXYZ(j, x * r * size, y * r * size * 0.92, z * r * size);
             }
             geo.computeVertexNormals();
             var mesh = new THREE.Mesh(geo, R.surf.walls.rock);
-            mesh.position.set(wall.w * bits[i][0], wall.h * bits[i][1], wall.d * bits[i][2]);
             mesh.castShadow = mesh.receiveShadow = true;
-            g.add(mesh);
+            return mesh;
         }
+        g.add(stone(wall.w * 0.54, 28, true, 1));
+        // [orbit radius, size, tilt, rate, start], in stone widths.
+        [[0.82, 0.1, 0.28, 1.1, 0], [0.98, 0.07, -0.42, -0.8, 2.1], [0.9, 0.055, 0.1, 1.5, 4.2]].forEach(function (o, n) {
+            var ring = new THREE.Group(), arm = new THREE.Group(), m = stone(wall.w * o[1], 9, false, n * 2 + 3);
+            ring.rotation.set(o[2], 0, o[2] * 0.7);
+            m.position.x = wall.w * o[0];
+            arm.add(m);
+            ring.add(arm);
+            g.add(ring);
+            moons.push({ arm: arm, rate: o[3], at: o[4] });
+        });
         g.position.set(B.cx, B.base + wall.h / 2, B.cz);
         group.add(g);
-        R.movers.push({ mesh: g, wall: wall, h: wall.h });
+        R.movers.push({ mesh: g, wall: wall, h: wall.h, moons: moons });
     }
 
     /* Visual decor: props drawn to dress the hole. They are non-solid and have

@@ -2632,6 +2632,10 @@
                 if (hole.needs) {
                     hole = G3.physics.bellState(hole, hole.needs.reduce(function (all, n) { return all | 1 << n; }, 0));
                 }
+                /* A gravity hole is looked at flat, as its net: the magenta below
+                   is not folded, so on a hole that comes back down to the
+                   floor (Over the Hump) the folded turf lay over it. */
+                if (hole.faces) { hole = Object.create(hole); hole.faces = null; }
                 R.buildHole(hole, theme, null);
                 cupHaloCheck(label, hole);
                 var c = hole.cup, HR = G3.holeR(hole), at = new THREE.Vector3();

@@ -1208,6 +1208,133 @@ window.G3 = window.G3 || {};
 
     function rig(o) { rigs.push(o); return o; }
 
+    /* ── Curio Hall's rooms (the owner on Lighthouse, 4/10: "Backgrounds could
+       be imtpvenmed on these courers") ──
+
+       Each of the three halls stood in an empty dark. Each has a room now: a
+       set piece across the far end, square to the line of play and wide enough
+       to fill a phone's picture, and a floor of its own round the hole. All of
+       it stands outside the hole's box, and none of it is solid. */
+    function hallOf(w) {
+        var b = w.hole.bounds, cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+        /* Its own frame: the middle of the hole, +z the way the tee looks at
+           the cup, so the set stands square to the first picture. */
+        var h = w.hole, yaw = Math.atan2(h.cup.x - h.tee.x, h.cup.z - h.tee.z), c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+        var hx = (b.maxX - b.minX) / 2, hz = (b.maxZ - b.minZ) / 2, g = new THREE.Group();
+        g.position.set(cx, w.ground(cx, b.maxZ + 6), cz);
+        g.rotation.y = yaw;
+        w.group.add(g);
+        return { g: g, hx: hx * c + hz * s, hz: hz * c + hx * s, end: hz * c + hx * s };
+    }
+    function hallMat(hex, glow, o) {
+        var m = { color: hex, emissive: glow || 0x000000, fog: false };
+        for (var k in o) m[k] = o[k];
+        return new THREE.MeshLambertMaterial(m);
+    }
+    function put(g, geo, mat, x, y, z) {
+        var m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        g.add(m);
+        return m;
+    }
+    // A round floor under the hole with a lit rim.
+    function hallFloor(H, hex, rim) {
+        var r = Math.max(H.hx, H.hz) + 9;
+        var f = put(H.g, new THREE.CircleGeometry(r, 72), new THREE.MeshLambertMaterial({ color: hex }), 0, 0.04, 0);
+        f.rotation.x = -Math.PI / 2;
+        f.receiveShadow = true;
+        var e = put(H.g, new THREE.RingGeometry(r - 0.22, r, 96), new THREE.MeshBasicMaterial({ color: rim }), 0, 0.06, 0);
+        e.rotation.x = -Math.PI / 2;
+    }
+
+    // The music room: velvet between two gilt columns, organ pipes, footlights.
+    function concertHall(w) {
+        var H = hallOf(w), W = 72, HT = 17, z = H.end + 17, i, k, x;
+        hallFloor(H, 0x3a2016, 0xf2c14e);
+        var geo = new THREE.PlaneGeometry(W, HT, 232, 1), p = geo.attributes.position;
+        for (i = 0; i < p.count; i++) {
+            x = p.getX(i);
+            p.setZ(i, 0.55 * Math.sin(x * 1.9) + 0.25 * Math.sin(x * 4.3 + 1));
+        }
+        geo.computeVertexNormals();
+        put(H.g, geo, hallMat(0x7c1020, 0x1c0408, { side: THREE.DoubleSide }), 0, HT / 2, z).rotation.y = Math.PI;
+        var gilt = hallMat(0xe2b04a, 0x4a3008), pale = hallMat(0xf3dfae, 0x3a2c10);
+        // The pelmet: a gilt beam and a row of swags under it.
+        put(H.g, new THREE.BoxGeometry(W, 1.1, 1), gilt, 0, HT - 0.3, z - 1);
+        var swag = new THREE.CircleGeometry(2.1, 20, Math.PI, Math.PI), red = hallMat(0x9c1a2c, 0x26060c, { side: THREE.DoubleSide });
+        for (i = -6; i <= 6; i++) {
+            var sw = put(H.g, swag, red, i * 4.2, HT - 0.8, z - 1.1);
+            sw.scale.y = 1.15;
+        }
+        for (k = -1; k <= 1; k += 2) {
+            // Organ pipes, tall in the middle of each stand.
+            for (i = 0; i < 9; i++) {
+                var h = 5.2 + 3.6 * Math.cos((i - 4) * 0.34);
+                x = k * 11 + (i - 4) * 0.86;
+                put(H.g, new THREE.CylinderGeometry(0.34, 0.34, h, 14), i % 2 ? pale : gilt, x, 1.6 + h / 2, z - 2.6);
+            }
+            put(H.g, new THREE.BoxGeometry(9, 1.7, 1.6), hallMat(0x4a2a1c, 0x120804), k * 11, 0.85, z - 2.6);
+            put(H.g, new THREE.CylinderGeometry(0.95, 1.1, HT, 20), pale, k * 21, HT / 2, z - 1.6);
+        }
+        var bulb = new THREE.SphereGeometry(0.2, 10, 8), lit = new THREE.MeshBasicMaterial({ color: 0xffdf9a, fog: false });
+        for (i = -9; i <= 9; i++) put(H.g, bulb, lit, i * 1.9, 0.35, z - 5);
+    }
+
+    // The hall of light: silver arches over the hole, and a fanlight of the spectrum.
+    function glassHall(w) {
+        var H = hallOf(w), SPEC = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0x4f46e5, 0x9333ea], i, k;
+        var R0 = H.hx + 10, z = H.end + 15, silver = hallMat(0xdfe6fb, 0x343a66);
+        hallFloor(H, 0x2b2358, 0x7df9ff);
+        for (i = 0; i < 5; i++) put(H.g, new THREE.TorusGeometry(R0, 0.2, 8, 48, Math.PI), silver, 0, 0, 4 - H.hz + i * (2 * H.hz + 9) / 4);
+        for (k = 0; k < 7; k++) {
+            var a0 = Math.PI * k / 7;
+            put(H.g, new THREE.RingGeometry(3.4, R0 + 1.5, 16, 1, a0 + 0.02, Math.PI / 7 - 0.04), new THREE.MeshBasicMaterial({
+                color: SPEC[k], transparent: true, opacity: 0.42, side: THREE.DoubleSide, fog: false, depthWrite: false
+            }), 0, 0, z);
+            var rib = put(H.g, new THREE.BoxGeometry(0.22, R0 + 1.5, 0.3), silver, 0, 0, z);
+            rib.geometry.translate(0, (R0 + 1.5) / 2, 0);
+            rib.rotation.z = a0 - Math.PI / 2;
+        }
+        put(H.g, new THREE.TorusGeometry(3.4, 0.26, 8, 32, Math.PI), silver, 0, 0, z);
+        put(H.g, new THREE.TorusGeometry(R0 + 1.5, 0.34, 8, 64, Math.PI), silver, 0, 0, z);
+    }
+
+    // The water garden: a moon gate on the lake, a colonnade, lilies and lotus.
+    function waterGarden(w) {
+        var H = hallOf(w), z = H.end + 16, stone = hallMat(0xfbeee2, 0x3a3038), i, k, x, p, s, a;
+        var gate = put(H.g, new THREE.TorusGeometry(6.4, 0.85, 14, 56), stone, 0, 6, z);
+        gate.castShadow = true;
+        put(H.g, new THREE.BoxGeometry(9, 0.9, 3), stone, 0, 0.2, z);
+        for (k = -1; k <= 1; k += 2) {
+            for (i = 0; i < 5; i++) {
+                x = k * (10.5 + i * 3.6);
+                put(H.g, new THREE.CylinderGeometry(0.42, 0.5, 6.4, 14), stone, x, 3.2, z + i * 0.5);
+            }
+            var beam = put(H.g, new THREE.BoxGeometry(18, 0.7, 1.2), stone, k * 17.7, 6.6, z + 1);
+            beam.rotation.y = -k * 0.137;
+        }
+        var pad = new THREE.CircleGeometry(1, 26, 0.35, Math.PI * 2 - 0.5), petal = new THREE.SphereGeometry(1, 8, 6);
+        var greens = [0x3f9a6a, 0x55ad74, 0x2f8567].map(function (c) { return new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }); });
+        var pinks = [0xff9ec4, 0xffd3e2].map(function (c) { return new THREE.MeshLambertMaterial({ color: c, emissive: 0x40202c }); });
+        for (i = 0; i < 26; i++) {
+            p = w.spot(1.5, 12, 1);
+            if (!p) continue;
+            s = 0.6 + w.rnd() * 0.9;
+            var l = put(w.group, pad, greens[i % 3], p.x, w.ground(p.x, p.z) + 0.07 + i * 0.002, p.z);
+            l.rotation.set(-Math.PI / 2, 0, w.rnd() * 6.28);
+            l.scale.set(s, s, 1);
+            if (i % 3) continue;
+            for (k = 0; k < 7; k++) {
+                a = k * 0.898;
+                var q = put(w.group, petal, pinks[k % 2], p.x + Math.cos(a) * 0.2, w.ground(p.x, p.z) + 0.3, p.z + Math.sin(a) * 0.2);
+                q.scale.set(0.12, 0.3, 0.05);
+                q.rotation.set(0, -a + Math.PI / 2, 0);
+                q.rotateX(0.55);
+            }
+        }
+    }
+
+
     // ── the kit: things that stand still ──
 
     function rocks(b, x, y, z, s, hex, rnd) {
@@ -2022,6 +2149,7 @@ window.G3 = window.G3 || {};
            a ring on edge, a cube on its corner — and out over the water ahead
            a torus knot the size of a house, turning slowly. */
         dream: function (w) {
+            waterGarden(w);
             var i, p, y, s, c, cols = [0xf6c1d3, 0xc7b6ff, 0xffdcb0, 0xa6e3d4];
             p = w.ahead(34 + w.rnd() * 6, 10 + w.rnd() * 3);
             if (p) {
@@ -2049,6 +2177,7 @@ window.G3 = window.G3 || {};
            across the water as a fan of light — unlit and added on, so the
            colours glow against the night as light does. */
         prism: function (w) {
+            glassHall(w);
             var i, k, p, y, s, g, SPEC = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x4f46e5, 0x9333ea];
             p = w.ahead(30 + w.rnd() * 6, 9 + w.rnd() * 3);
             if (p) {
@@ -2096,6 +2225,7 @@ window.G3 = window.G3 || {};
            stacks, light trusses each throwing a cone of warm light down,
            and music notes in gold hanging in the air, turning and bobbing. */
         stage: function (w) {
+            concertHall(w);
             var i, p, y, s, yaw, g;
             var gold = new THREE.MeshPhongMaterial({
                 color: 0xf2c14e, emissive: 0x6a4308, specular: 0xffffff, shininess: 90

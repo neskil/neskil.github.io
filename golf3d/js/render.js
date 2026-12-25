@@ -6667,7 +6667,7 @@
         // The marks on the machinery, after the ground they are drawn on.
         for (i = 0; i < hole.pads.length; i++) {
             if (hole.pads[i].push) DW.addBelt(g, hole.pads[i], theme);
-            if (hole.pads[i].spring) DW.addSpring(g, hole.pads[i], theme);
+            if (hole.pads[i].spring && !hole.pads[i].key) DW.addSpring(g, hole.pads[i], theme);
             if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme);
             if (hole.pads[i].boost) DW.addRollover(g, hole.pads[i], theme);
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
@@ -8079,6 +8079,9 @@
                 m.rod.rotation.z = m.mesh.rotation.z = Math.atan2(rx, ry);
                 m.rod.scale.y = Math.hypot(rx, ry);
             }
+            // An asteroid's small stones go round it (addAsteroid); not drawn while the camera is in it.
+            if (m.moons) m.mesh.visible = R.camera.position.distanceTo(m.mesh.position) > m.wall.w * 1.15;
+            if (m.moons) for (var mk = 0; mk < m.moons.length; mk++) m.moons[mk].arm.rotation.y = m.moons[mk].at + t * m.moons[mk].rate;
             // A gear rolls along its rack by how far it has slid (addGear).
             if (m.roll) m.roll.rotation.x = (m.wall.move.axis === 'z' ? B.cz - m.z0 : B.cx - m.x0) / m.r;
             if (m.fade) {

@@ -1792,7 +1792,7 @@ being the three machine courses now first on the adventure shelf.
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
-| Every Way Up | adventure | `station` | Six gravity holes on a space station: up walls, across ceilings, round the outside of blocks and on to their undersides. |
+| Every Way Up | adventure | `station` | Six holes on a space station: up walls, over a hump, across a ceiling and up a helix. |
 | Curio Hall | adventure | `stage` · `prism` · `dream` | The three Freeform courses folded into one (v1.354.0), and the one course whose scenery changes as you play: the music room (a record turning on its deck, a xylophone with the mallet across it), the hall of light (a prism that disperses the ball, a lighthouse beam in a mirrored room) and the water garden (a pipe beside an open edge, a bridge that halves its width twice). A bold line and a safe one on every hole. [Curio Hall](#curio-hall-three-halls-v13540). |
 | Ashdown Park | long | `parkland` | The long game, on a hillside: bluffs, a crest, a cross-fall into a lake, and two round greens. No fence — the park carries on past the stakes. |
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
@@ -2031,7 +2031,7 @@ back a rail's share, and it is what stands in front of the bumpers: a kick on
 the line from the tee made every glancing putt an ace at any weight. The course
 runs in order of what it adds — Rollover Lane (speed tiles: two ramps too steep for the
 putter with a shelf between them, and a lamp before each, v1.531.0; one lamp buys one ramp, and one slanted line lights both), The Slingshots
-(kickers), Drop Targets (three across the pin that go down when they are hit,
+(kickers), Drop Targets (three that slide across the pin and go down when they are hit,
 [bells](#bells-on-mini-golf)), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
 The Flippers (bats that fire) and Jackpot (the orbit: up the left rail over a
 speed lamp, right round the dome over a second, and wound in by a snail shell to
@@ -3014,6 +3014,12 @@ par 3" and Sierpinski too hard. So Fractal Gardens, Prism Pavilion and Encore
 Hall are gone from `G3.COURSES`, and what was worth keeping is one adventure
 course of six in three halls.
 
+**A room a hall.** `life.js` builds each hall a set piece across the far end
+and a floor of its own (`concertHall`, `glassHall`, `waterGarden`, v1.547.0; the
+owner: "Backgrounds could be imtpvenmed on these courers"). `hallOf` gives a set
+its own frame, square to the line from the tee to the cup, clear of the hole's
+box; its materials ignore the fog, which is what kept the halls black.
+
 **A theme a hole.** A course may carry `themes`, one theme name a hole, beside
 its `theme` (the first hall, what the picker card is drawn in). `game.js →
 themeAt` already read it for Portals deals; the hole is built, the weather
@@ -3025,10 +3031,10 @@ theme (`flag.js → THEME_DESIGN`), so each hall has its own.
 | # | Hole | Hall | Par | Aces | Bold line / safe way |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Record Player | music room (`stage`) | 2 | 0.85% (opener) | Kept as it was: aim wide and let the record turn you in past the tone arm. |
-| 2 | Xylophone | music room | 3 | 0.12% | The mallet lies across the frame, head on the left, cup tucked behind the head. Bold: the gap between the head and the left-hand bars (a ball and a half wide), banked in off a bar. Safe: round the end of the handle, a putt more. It was a par two the slanted bars funnelled in (0.88%, a tutorial). |
+| 2 | Xylophone | music room | 3 | 6 in 14 | The instrument laid on the floor. Every bar is sprung (`spring`, `note`, `key`), so the ball hops bar to bar and plays the scale to a round plate with the pin; the bars get shorter and have nothing at their ends (v1.547.0; a frame of ringing walls round a mallet before). |
 | 3 | Prism | hall of light (`prism`) | 3 | 0.37% | Kept as it was (the owner's 7/10): the glass is a belt, and a soft putt bends further than a firm one. |
 | 4 | Lighthouse | hall of light | 3 | 0.10% | Tighter, as asked: the room 3.8 across (was 6.5), the lamp on the line, the beam round once every twelve seconds, and the cup in an alcove behind a 1.9 neck. Bold: one bank off the mirror wall, timed past the beam. Safe: creep round the wall under the beam. The neck is what stopped a putt that stalled short of the lamp being swept round the mirror by the beam and into the old wide-mouthed alcove — the lab's "straight putt drops", 66% on the old room. |
-| 5 | Möbius | water garden (`dream`) | 3 | 0.11% | A hairpin on the lake; the cup is at the foot of the right leg, three the long way. A pipe mouth in the left leg, hard against an inner edge with no rail, drops the ball out on the right leg above the cup at the pace it went in with. Miss it right and it is in the lake. |
+| 5 | Möbius | water garden (`dream`) | 3 | 9 in 14 | Two lily pads (turntables on rubber) turning against each other: the first swings the ball wide, the second swings it back to the pin, off to one side (v1.547.0; a hairpin with a pipe in it before). |
 | 6 | Zeno’s Bridge | water garden | 3 | 0.11% (closer) | A railless bridge straight to an island green, halving its width twice (1.4, 0.7, 0.35). The cup is off its line, so the putt at the flag leaves the bridge; a slanted stone at the back of the island kicks a firm ball that stayed on across to the cup. Safe: the railed causeway round the right, two to get round. |
 
 Shares are `tools/hole-lab.mjs curio` (0.5° × 50 weights). The numbers each
@@ -3650,7 +3656,7 @@ bell. Two of them the bot with hands was acing every other round or more.
 | --- | --- | --- | --- |
 | Change Ringing (`clockwork:2`) | two doors, a clock behind each | One bell for each leaf of a double gate. Squeeze through half, or ring both. | 2.19 → 2.88 |
 | The Dry Dock (`works:4`) | Turnstile | Lets the water out of the ring round the green, and the ring is then a ditch to putt through. | 1.50 → 2.25 |
-| Drop Targets (`parlour:2`) | Bumper City | Three targets across the pin. Each is a bell and its own gate: hit, it goes down. | 1.56 → 2.63 |
+| Drop Targets (`parlour:2`) | Bumper City | Three targets slide across the pin with a gap between each pair (`TARGETS`, a `target` with a `move`). Each is a bell and its own gate: hit, it goes down for good. | 1.56 → 2.50 |
 
 Aces are 0.12 to 0.18% of a sweep, off a bell or a bumper. `courses.ringUp`
 hangs the bells on any built hole. `handbell`, `leaf` and `target` are the mini

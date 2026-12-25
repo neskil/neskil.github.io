@@ -4955,7 +4955,7 @@
        (`R` to the middle of the ditch, `r` half its width, `deep`), the bell
        and the tee. */
     // The Parlour's drop targets (parlour 3).
-    var TARGETS = { z: 7.2, w: 0.86, pz: 4.9, bx: 1.7, bz: 5.6, cz: 9.4, vx: 2.35, vz: 7.6 };
+    var TARGETS = { z: 7.2, w: 1, gap: 1.5, amp: 0.75, speed: 1.6, bx: 2.1, bz: 5.0, cz: 9.4, vx: 2.35, vz: 7.6 };
     var DOCK = { d: 14.2, x: 4, z: 9.8, R: 2.55, r: 0.95, deep: 0.42, bx: 6.2, bz: 4.4, tx: 3.2 };
 
     var LN = { d: 4, a: 18, gx: 3, cx: 4.5, cz: 12.5 };
@@ -5285,7 +5285,7 @@
        corner beside the table's brink. */
 
     // Magna Save's drain, strip and pin (parlour 4).
-    var MAGNA = { dx: 4, dz: 7, dr: 1.4, pull: 14, cx: 4.7, cz: 11.4, bx: 5.7, bz: 8.8, sx: 3.2, sz: 3.8, wx: 2, ex: 2.8, ez: 9.8 };
+    var MAGNA = { dx: 4, dz: 7, dr: 1.4, pull: 14, cx: 4.3, cz: 11.2, bx: 5.7, bz: 8.8, sx: 3.2, sz: 3.8, wx: 2, ex: 2.8, ez: 9.8 };
 
     /* A magnet strip bent along a curve (v1.476.0): the line through `pts`
        with every corner rounded, cut into short segments the physics takes
@@ -7213,8 +7213,8 @@
         return out;
     }
 
-    // Rollover Lane's two lamps, their kicks, the ramps' rise and the pin (parlour 1).
-    var LAMPS = { tx: 5.4, ax: 4.2, az: 4.4, ka: 9, bx: 2.0, bz: 10.5, kb: 9, h: 1.0, px: 5.6, pz: 16.6, qx: 1.6, qz: 19.0, cx: 2.6, cz: 18.6 };
+    // Rollover Lane's two lamps, their kicks, the ramps' rise, the jump and the pin (parlour 1).
+    var LAMPS = { tx: 5.6, ax: 4.96, az: 4.4, ka: 9, bx: 3.68, bz: 10.5, kb: 8, h: 1.0, jump: 1.6, down: 0.25, cx: 1.9, cz: 21.2 };
 
     var parlour = function () { return [
         build({
@@ -7226,19 +7226,22 @@
                second. Cross a lamp and it adds its kick along whatever line
                the ball is already on.
 
-               So one lamp buys one ramp. The safe way is a lamp at a time:
-               up on to the shelf, then over the second lamp from there. The
-               bold one is a single slant that lights both and comes out on
-               the top table off the side rail, on to the pin. A ball that
-               misses its lamp rolls back down, which is the pinball's drain.
+               The second ramp stops in mid-air: the lamp before it throws the
+               ball off its lip and over a gap on to the top table, the ramp
+               jump every table worth a coin has. One lamp buys one ramp, so
+               the safe way is a lamp at a time. The bold one is a single slant
+               that lights both, and the pin stands where a ball on that line
+               comes down and stops. A ball that misses its lamp rolls back
+               down; one that finds the second ramp without the lamp drops in
+               the gap.
 
                The putter is the whole bag, as a plunger is the whole of a
-               pinball's launch. To v1.530.2 it was one ramp and two lamps
-               abreast at its foot, straight up to the pin (the owner, 5:
-               "ok"): the bot with hands holed it 18 rounds in 20. */
+               pinball's launch. To v1.546.0 the second ramp ran straight on to
+               the top table, with two bumpers by the pin (the owner, 6: "A
+               bit uninspiring"). */
             name: 'Rollover Lane', par: 3,
             bag: ['putter'],
-            blurb: 'Each ramp is too steep for a putt, and each lamp gives you the pace for one. Light both on one slanted line, or take them one at a time.',
+            blurb: 'Two ramps, two lamps, and a jump. Each lamp gives you the pace for one ramp, and the second one throws you over the gap. Light both on one slanted line, or take them one at a time.',
             pads: [
                 pad(0, 0, 7, 6),
                 rollover(LAMPS.ax, LAMPS.az, 0.6, LAMPS.ka),
@@ -7246,14 +7249,10 @@
                 pad(0, 9, 7, 3, LAMPS.h),
                 rollover(LAMPS.bx, LAMPS.bz, 0.6, LAMPS.kb, LAMPS.h),
                 pad(0, 12, 7, 3, LAMPS.h, 'wood', 0, LAMPS.h / 3),
-                rounded(pad(0, 15, 7, 6), { nw: 2.5, ne: 2.5 })
-            ].map(function (p, i) { if (i === 6) p.y = 2 * LAMPS.h; return p; }),
-            // Everything up top stands on the table: a wall's base is a
-            // height, not an offset, and at the default it is buried.
-            extra: [
-                bumper(LAMPS.px, LAMPS.pz, 0.6), bumper(LAMPS.qx, LAMPS.qz, 0.5)
-            ].map(function (w) { w.base += 2 * LAMPS.h; return w; }),
-            decor: arcadeRoom(7, 21, 'ROLLOVER LANE', 0),
+                rounded(pad(0, 15 + LAMPS.jump, 7, 6.5, 2 * LAMPS.h - LAMPS.down), { nw: 3, ne: 3 })
+            ],
+            gaps: [rect(-1, 14.7, 9, LAMPS.jump + 0.6)],
+            decor: arcadeRoom(7, 23.3, 'ROLLOVER LANE', 0),
             tee: { x: LAMPS.tx, z: 1.4 }, cup: { x: LAMPS.cx, z: LAMPS.cz }
         }),
         (function () {
@@ -7297,34 +7296,37 @@
             });
         })(),
         (function () {
-            /* Drop Targets (it was Bumper City; the owner, 5/10, "Easy and
-               ok", and the bot with hands aced it every other round). The
-               oldest toy on a pinball table: three targets stand shoulder to
-               shoulder across the pin's lane, and the one that is hit goes
-               down into the table and stays there. So the first ball makes
-               the hole in the bank and the next one goes through it. The
-               bumpers in front are the ace: a ball that comes back off a
-               target on to one is fired at the gap it has just made (0.18% of
-               the sweep, against none with a single bumper in the middle). Wide of the bank
-               are the two drains. */
+            /* Drop Targets: a shooting gallery across the pin's lane. Three
+               targets slide from side to side with a gap between each pair, so
+               the putt is straight at the flag and the question is when: go
+               as a gap comes to the line, about half the time. The one that is
+               hit goes down into the table and stays there, which leaves the
+               next ball twice the gap. Wide of them are the two drains.
+
+               To v1.546.0 the three stood still, shoulder to shoulder, with a
+               post in front, and the ace was off a bumper and back (the owner,
+               4: "Weird. No way to ace?"). */
             var W = 7, L = 12.5, cx = 3.5, z = TARGETS.z, w = TARGETS.w;
             var p = pad(0, 0, W, L);
             p.round = { nw: W / 2, ne: W / 2, sw: 2, se: 2 };
             p.voids = [-1, 1].map(function (sx) { return { x: cx + sx * TARGETS.vx, z: TARGETS.vz, r: 0.55 }; });
+            function duck(k) {
+                var t = target(cx + k * TARGETS.gap, z, w, k + 1);
+                t.move = { axis: 'x', amp: TARGETS.amp, speed: TARGETS.speed, phase: 0 };
+                return t;
+            }
             var lamps = [];
             [-1, 0, 1].forEach(function (k) {
-                lamps.push(lamp(cx + k * (w + 0.06), z - 0.75, 0.006, { variant: 4 }));
-                lamps.push(lamp(cx + k * (w + 0.06), z - 1.25, 0.006, { variant: 1 }));
+                lamps.push(lamp(cx + k * 1.06, z - 0.75, 0.006, { variant: 4 }));
+                lamps.push(lamp(cx + k * 1.06, z - 1.25, 0.006, { variant: 1 }));
             });
             var h = {
                 name: 'Drop Targets', par: 3,
-                blurb: 'Three targets across the pin. Hit one and it drops into the table.',
+                blurb: 'Three targets slide across the pin. Putt straight at the flag as a gap comes round. Hit one and it drops into the table for good.',
                 pads: [p],
                 extra: [
-                    post(cx, TARGETS.pz),
                     bumper(cx - TARGETS.bx, TARGETS.bz, 0.7), bumper(cx + TARGETS.bx, TARGETS.bz, 0.7),
-                    target(cx - w - 0.06, z, w, 0), target(cx, z, w, 1), target(cx + w + 0.06, z, w, 2),
-                    bank(cx - 1.5 * w - 0.3, z + 0.13, 0.5, 0, { t: 0.34 }), bank(cx + 1.5 * w + 0.3, z + 0.13, 0.5, 0, { t: 0.34 })
+                    duck(-1), duck(0), duck(1)
                 ],
                 decor: lamps.concat([skyline(cx, 15.6, { w: 13 })], arcadeRoom(W, L, 'DROP TARGETS', 0)),
                 tee: { x: cx, z: 1.4 }, cup: { x: cx, z: TARGETS.cz },
@@ -7354,9 +7356,9 @@
                v1.476.0 (the owner, 7: "The magnetic strip have to be Smooth.
                And harder to start."): the strip is one curve (`magnetCurve`)
                and starts well off the tee, so the ball has to be rolled on
-               to it, and the pin stands beside its end, where only a weight
-               between three quarters and five sixths lets go in time. The
-               bot with hands 1.40 → 1.57.
+               to it. v1.547.0 (the owner, 4: "Can you ace it?"): the pin
+               stands nearer the line the strip lets go on, so twice as many
+               putts along it drop as did.
 
                Two Ramps stood here (v1.70.0–v1.293.0): a shallow ramp and a
                steep one with a sand drain between, on the course's plainest
@@ -11173,9 +11175,9 @@
        Xylophone, the Lighthouse room and its beam, Möbius's mouth, exit,
        cup and open edge, and Zeno's Bridge's spans, island, cup and stone.
        README → "Curio Hall" has the shares they give. */
-    var XYLO = { hx: 2.36, hz: 5.6, hr: 0.55, ex: 5.0, ez: 4.3, cx: 2.0, cz: 8.9 };
+    var XYLO = { x: 4, z: 3, d: 1.2, w0: 6.4, w1: 3, kick: 5, r: 2.6, cx: 0.9, cz: 2.2 };
     var LIGHT = { R: 3.8, lamp: 0.9, al: 1.0, T: 12, neck: 1.9, neckL: 0.3 };
-    var MOBIUS = { zt: 8, mx: 2.2, mz: 6.2, mr: 0.45, ex: -0.4, ez: 6.0, cx: 0.45, cz: 1.6, g0: 4.6, g1: 7.8 };
+    var MOBIUS = { r: 3.2, w: 1.8, gap: 0.9, side: 1.5, cx: 0, cz: 0.4 };
     var ZENO = { l: 4.8, w: 1.4, ir: 2.2, cx: 0.65, cz: 0.3, sz: 1.35, sl: 0.9 };
     /* ── adventure golf in three halls: Curio Hall ───────────────────────
 
@@ -11241,50 +11243,41 @@
                 };
             })()),
             build((function () {
-                /* The xylophone: its frame a trapezoid, its bars the rails —
-                   five down each side and four across the top, in the toy's
-                   rainbow and a pentatonic scale, so any run of bounces is a
-                   tune. The mallet lies across the frame from the cup's
-                   corner, head on the left and handle reaching right, and
-                   the cup is tucked in behind its head.
+                /* Xylophone: the instrument laid on the floor, and the ball
+                   plays it. Every bar is sprung (a pad with `spring` and a
+                   `note`), so a ball rolled on to the first is thrown on to
+                   the next and the next, each hop a little lower and each bar
+                   a note, and the scale runs out on a round plate with the
+                   pin. The weight decides which bar it comes down on, so it
+                   is a different tune at every pace. The bars get shorter
+                   the way they do on the real thing and nothing stands at
+                   their ends, so the line counts more the further it hops.
 
-                   Two ways past it. Bold: through the gap between the head
-                   and the left-hand bars, a ball and a half wide, which is
-                   the line to the cup off one bar — play the scale on the
-                   way in. Safe: round the end of the handle on the right,
-                   where there is room, and the cup is on the far side of the
-                   mallet from there: a putt more. (It was a par two with the
-                   head on the middle line, and the slanted sides banked every
-                   ball in: 0.88% aces, a tutorial.) */
-                var A = [2.4, 0], B = [5.6, 0], C2 = [8, 10], D2 = [0, 10], extra = [];
-                var RAINBOW = [0xe23b3b, 0xf08a24, 0xf2c81f, 0x34b85a, 0x2f8fe0, 0x6b4fd8, 0xc04fc8];
-                function side(p, q, n, inX, inZ, notes, c0) {
-                    var dx = q[0] - p[0], dz = q[1] - p[1], L = Math.sqrt(dx * dx + dz * dz), ux = dx / L, uz = dz / L, j, w;
-                    for (j = 0; j < n; j++) {
-                        w = bar(p[0] + ux * (j + 0.5) * L / n + inX * 0.2, p[1] + uz * (j + 0.5) * L / n + inZ * 0.2,
-                            L / n - 0.12, ux, uz, { t: 0.28, h: 0.5 });
-                        w.tint = RAINBOW[(c0 + j) % RAINBOW.length];
-                        w.note = note('bar', notes[j]);
-                        extra.push(w);
-                    }
+                   To v1.545.0 it was a frame of ringing side walls with a
+                   mallet lying across it (the owner, 4: "What is the point of
+                   play here"). */
+                var X = XYLO.x, Z = XYLO.z, D = XYLO.d, N = 8, k, w, pads, p;
+                var RAINBOW = [0xe23b3b, 0xf08a24, 0xf2c81f, 0x34b85a, 0x1fa7a0, 0x2f8fe0, 0x6b4fd8, 0xc04fc8];
+                var SCALE = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
+                var end = Z + N * D, RG = XYLO.r;
+                pads = [rounded(pad(X - 2, 0, 4, Z), { sw: 1.4, se: 1.4 })];
+                for (k = 0; k < N; k++) {
+                    w = XYLO.w0 + (XYLO.w1 - XYLO.w0) * k / (N - 1);
+                    p = tinted(pad(X - w / 2, Z + k * D, w, D, 0, 'wood'), RAINBOW[k]);
+                    p.spring = XYLO.kick;
+                    p.note = note('bar', SCALE[k]);
+                    p.key = true;                    // a bar to look at, not a trampoline
+                    pads.push(p);
                 }
-                side(A, D2, 5, 0.972, 0.233, ['C5', 'D5', 'E5', 'G5', 'A5'], 0);
-                side(B, C2, 5, -0.972, 0.233, ['C4', 'D4', 'E4', 'G4', 'A4'], 0);
-                side(D2, C2, 4, 0, -1, ['C6', 'A5', 'G5', 'E5'], 5);
-                // The mallet: a head on the left, a handle down to the right.
-                var HX = XYLO.hx, HZ = XYLO.hz, HR = XYLO.hr, EX = XYLO.ex, EZ = XYLO.ez;
-                var hl = Math.sqrt((EX - HX) * (EX - HX) + (EZ - HZ) * (EZ - HZ)), hux = (EX - HX) / hl, huz = (EZ - HZ) / hl;
-                var handle = bar(HX + hux * (HR + (hl - HR) / 2), HZ + huz * (HR + (hl - HR) / 2), hl - HR, hux, huz, { t: 0.26, h: 0.35 });
-                handle.tint = 0xc9a36a;
-                extra.push(handle, pillar(HX, HZ, HR, { tint: 0xd94a4a, h: 0.8 }));
+                pads.push(rounded(pad(X - RG, end, 2 * RG, 2 * RG - 0.5), { nw: RG, ne: RG, sw: 1, se: 1 }));
                 return {
                     name: 'Xylophone', par: 3,
-                    blurb: 'The mallet is across the frame and the cup is behind its head. Thread the gap by the head and bank in off a bar, or go round the handle and take a putt more.',
-                    pads: [form(SD.poly([A, B, C2, D2]), { box: [-0.3, -0.3, 8.3, 10.3], tol: 0.01 })],
-                    extra: extra,
-                    tee: { x: 4, z: 0.9 }, cup: { x: XYLO.cx, z: XYLO.cz }
+                    blurb: 'Every bar is sprung and every bar is a note. Putt on to the first and the ball hops up the scale to the pin. Stay in the middle: the bars get shorter.',
+                    pads: pads,
+                    gaps: [rect(-1, Z - 0.1, 2 * X + 2, N * D + 0.1)],
+                    tee: { x: X, z: 1.3 }, cup: { x: X + XYLO.cx, z: end + XYLO.cz }
                 };
-            })()),
+                        })()),
             build((function () {
                 /* The prism: a triangle of glass that is a belt, pushing
                    across the line of play. A ball is under the push for as
@@ -11359,38 +11352,29 @@
                 };
             })()),
             build((function () {
-                /* Möbius: a hairpin on a plinth in the lake — up the left
-                   leg, round the half circle at the top and back down the
-                   right, where the cup is, three strokes the long way. And a
-                   short cut that is a pipe (`warps`, README → "The wormhole"):
-                   a mouth in the left leg, hard against its inner edge, that
-                   puts the ball out on the right leg rolling down at the cup
-                   at the pace it went in with. The edge beside the mouth has
-                   no rail, and on the other side of it is the lake.
+                /* Möbius: a figure of eight on the lake, two lily pads that
+                   turn against each other. The first carries the ball off to
+                   one side and the second brings it back, so a putt goes up
+                   the hole as an S, and how wide an S is the pace: the same
+                   line comes out straight at the pin firm and swings off it
+                   soft. The open water at the waist is what the first one
+                   throws a slow ball at.
 
-                   So the bold line is a putt at the mouth with the water a
-                   ball's width to its right, weighted to run on the far side
-                   as far as the cup is from the exit; the safe one is up the
-                   railed outside of the leg and round. The strip goes out on
-                   one face and comes back on the other, which is the name. */
-                var XL = 1.6, XR = 7.6, ZT = MOBIUS.zt, W = 1.15, RA = (XR - XL) / 2, path = [[XL, 0.6]], k, t;
-                for (k = 0; k <= 32; k++) {
-                    t = Math.PI - Math.PI * k / 32;
-                    path.push([XL + RA + Math.cos(t) * RA, ZT + Math.sin(t) * RA]);
-                }
-                path.push([XR, 0.9]);
-                var top = ZT + RA + W;
+                   To v1.545.0 it was a hairpin with a pipe in it that came
+                   out on the other leg (the owner, 4: "Strange!"). */
+                var M = MOBIUS, X = 4, Z1 = M.r + 1.7, Z2 = Z1 + 2 * M.r - 0.7, ZC = Z2 + M.r + 0.6, XC = X + M.side;
+                var shape = SD.union(SD.disc(X, 1.2, 1.2), SD.disc(X, Z1, M.r), SD.disc(X, Z2, M.r), SD.disc(XC, ZC, 1.7));
+                var one = turntable(X, Z1, M.r - 0.5, M.w), two = turntable(X, Z2, M.r - 0.5, -M.w);
+                one.kind = two.kind = 'rubber'; one.tint = 0x3f9a58; two.tint = 0x2f7f86;
                 return {
                     name: 'Möbius', par: 3,
-                    blurb: 'Up, round and back down to the cup — or into the pipe by the open edge, which drops you out above the cup rolling at it. Miss it right and you are in the lake.',
-                    pads: [form(SD.stroke(path, W), { box: [XL - W - 0.2, -0.8, XR + W + 0.2, top + 0.2], res: 0.08, tol: 0.01 })],
-                    // The left leg's inner edge, beside the mouth, has no rail.
-                    gaps: [{ x: XL + W - 0.3, z: MOBIUS.g0, w: 0.6, d: MOBIUS.g1 - MOBIUS.g0 }],
-                    warps: [pipe(MOBIUS.mx, MOBIUS.mz, XR + MOBIUS.ex, MOBIUS.ez, Math.PI, MOBIUS.mr)],
-                    water: [rect(-3, -3, XR + W + 6, top + 6, -0.6)],
-                    tee: { x: XL, z: 1.0 }, cup: { x: XR + MOBIUS.cx, z: MOBIUS.cz }
+                    blurb: 'Two lily pads that turn against each other. The first swings the ball wide, the second swings it back: find the pace that comes out at the pin.',
+                    pads: [form(shape, { box: [X - M.r - 0.4, -0.4, X + M.r + 0.4, ZC + 2.1], res: 0.08, tol: 0.01 }), one, two],
+                    gaps: [rect(X - M.r, (Z1 + Z2) / 2 - M.gap, 2 * M.r, 2 * M.gap)],
+                    water: [rect(-4, -4, 16, ZC + 10, -0.6)],
+                    tee: { x: X, z: 1.0 }, cup: { x: XC + M.cx, z: ZC + M.cz }
                 };
-            })()),
+                        })()),
             build((function () {
                 /* Zeno's Bridge, the closer: an island green out in the lake
                    and two ways to it. Straight out from the tee is a bridge
@@ -14623,7 +14607,7 @@
             id: 'curio',
             group: 'adventure',
             name: 'Curio Hall',
-            blurb: 'Six curiosities in three halls: a record and a xylophone in the music room, a prism and a lighthouse in the hall of light, a pipe and a vanishing bridge in the water garden. A bold line and a safe one on every hole.',
+            blurb: 'Six curiosities in three halls: a record and a xylophone in the music room, a prism and a lighthouse in the hall of light, two turning lily pads and a vanishing bridge in the water garden. A bold line and a safe one on every hole.',
             theme: 'stage',
             themes: ['stage', 'stage', 'prism', 'prism', 'dream', 'dream'],
             par: 17

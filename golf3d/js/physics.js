@@ -3848,6 +3848,7 @@
                         b.vy = roll;
                         events.land = true;
                         events.sprung = next.pad;
+                        if (next.pad.note) events.keyed = next.pad;
                     }
                 }
             }
@@ -3960,6 +3961,7 @@
                     world.sprung++;
                     b.vy = kick;
                     events.sprung = land.pad;
+                    if (land.pad.note) events.keyed = land.pad;
                 } else {
                     var lands = landingOf(land.pad.kind, G3.longHole(hole));
                     var grip = landGrip(lands.grip, Math.max(0, impact));

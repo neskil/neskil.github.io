@@ -447,7 +447,7 @@
        starts 0.14 of the way round (its start edge is under 0.03) and is
        1.0 high to give the ride back what that cost: ace share 0.41% ->
        0.34%, the mallet's line a touch up, the putter's down. */
-    var DRIFT = { w: 4.8, a: 1.3 };
+    var DRIFT = { w: 4.8, a: 1.3, span: [0.36, 0.72] };
     add({
         id: 'fjord', title: 'Aurora Drift', world: 'Aurora Fjord', kind: 'wild', tier: 2,
         caption: 'Ride the banked ice arc round the right for the ace, or hop the snow floe on the left.',
@@ -457,9 +457,13 @@
             blurb: 'Two ways across the fjord: ride the banked ice arc round the right for a one, or wedge across the stepping floe on the left.',
             pads: [
                 disc(8.0, 2.2, 2.8, 0, 'green'),
-                A.road({ x: 7.04, z: 2.43, w: DRIFT.w, dir: -0.68, y: 0, kind: 'ice' }, [
+                /* A hair under the floes, so the seams are the floes' own round
+                   edges, and the bank runs out before both ends: to v1.546.0 it
+                   ended in a step against each (the owner, 7: "Make it smooth
+                   then it's great"). */
+                A.road({ x: 7.04, z: 2.43, w: DRIFT.w, dir: -0.68, y: -0.02, kind: 'ice' }, [
                     ['line', 1.5],
-                    ['arc', 8.2, 1.50, { bank: { a: DRIFT.a, span: [0.14, 1] }, kerb: 'out' }],
+                    ['arc', 8.2, 1.50, { bank: { a: DRIFT.a, span: DRIFT.span }, kerb: 'out' }],
                     ['line', 2.4, { kerb: 'out' }]
                 ]),
                 (function () {
@@ -474,10 +478,10 @@
                 })()
             ],
             extra: [
-                kerb(15.2, 12.2, 16.9, 9.2, 0, 0.45),
-                kerb(10.2, 22.1, 13.3, 20.8, 0, 0.45),
-                kerb(13.3, 20.8, 14.2, 17.8, 0, 0.45)
-            ],
+            ].concat(
+                A.arc(13.8, 9.6, 3.45, -0.12, 1.05, { drawn: 'rail', h: 0.55 }),
+                A.arc(10.2, 18.2, 4.15, -0.1, Math.PI / 2, { drawn: 'rail', h: 0.55 })
+            ),
             tee: { x: 8.0, z: 1.8 }, cup: { x: 10.2, z: 18.2 }
         })
     });

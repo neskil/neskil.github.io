@@ -149,7 +149,7 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
-## Where it stands (2026-12-25, v1.546.0)
+## Where it stands (2026-12-25, v1.547.0)
 
 **Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
 the one list: the game shows it as ☰ → Dev menu → To review, sets the old
@@ -160,10 +160,9 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
 
 - The copy of 2026-12-25 (24 new scores, ledger below). First batch done in
   v1.546.0: all of Every Way Up, Liftoff, Apogee, The Level Crossing, and a
-  longer putter on mini golf (`CONFIG.MINI_PUTTER`). Still open: Drop Targets
-  and Magna Save (an ace the player can find), Xylophone, Möbius, Rollover
-  Lane, Curio Hall's backgrounds, Hang Time's small stones, Aurora Drift.
-
+  longer putter on mini golf (`CONFIG.MINI_PUTTER`). The rest in v1.547.0:
+  Drop Targets, Magna Save, Rollover Lane, Xylophone, Möbius, the Curio Hall
+  rooms, Hang Time's stones, Aurora Drift. Nothing in it is open.
 - The copy of 2026-12-24 (36 new scores). First batch done in v1.535.0:
   Cooling Lake, Tabletop, Up the Wall, Little Planet (was The Tube), the white
   blocks. Open rows in the queue below come next, mini golf before the long

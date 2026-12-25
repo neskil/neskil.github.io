@@ -214,6 +214,7 @@
         R.bells.gates.push({ wall: w, g: g, y0: base, at: -1 });
     }
 
+    var _slide = {};
     function stepBells(dt, world) {
         var S = R.bells, hole = world && world.hole, i, b, q, k;
         if (!S || !S.on || !hole) return;
@@ -229,6 +230,8 @@
             k = q.at * q.at * (3 - 2 * q.at);
             q.g.position.y = q.y0 - k * (q.wall.h + 0.4);
             q.g.visible = q.at < 1;
+            // A target that slides (Drop Targets) stands where the ball would meet it.
+            if (q.wall.move) q.g.position.x = P.wallBox(q.wall, world.time, _slide).cx;
         }
         var lake = hole.water && hole.water[0];
         if (lake && lake.levels) {
