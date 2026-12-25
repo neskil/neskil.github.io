@@ -10167,6 +10167,15 @@ for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
   both drawn: `userData.far` marks a cell its block stands in for, and
   `updateLOD` leaves its `layers.mask` alone. The blocks belong to the lawn,
   which outlives the hole, so they must not depend on the hole played.
+- **Trees and bushes cast from models of their own** (`render-trees.js →
+  castOnly`, `castBushes`, `castTrees`). On long holes the drawn ones cast
+  nothing. A shadow-only mesh holds a light copy of each one standing in the
+  sun's box (`render.js → castInstanced`), so nothing out of sight is drawn
+  in the picture for the sake of its shade. An oak or a spruce casts from the
+  near model with what its outline can spare left out (`castCrown`). **Never from the far model**:
+  the oak's is a ball, which put its own stem in the shade, and the spruce's
+  has gaps that let the sun through. Compare pictures of the tees on Båstad 7
+  (oaks) and Åda 7 (spruces) after any change here.
 - **Phones and tablets rest at 60** (`game.js → resting`). A 90 or 120 Hz
   screen gets every frame while a finger is down, a ball moves or the camera
   flies, and 60 a second while the player stands and looks. The cap in

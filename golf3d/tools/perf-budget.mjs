@@ -25,8 +25,8 @@ const DEVICES = {
     ipad: { width: 1180, height: 820, dpr: 2, touch: true },
     pc: { width: 1920, height: 1080, dpr: 1, touch: false },
 };
-// Two pine courses, a parkland one, a dense one, and two made-up long holes.
-const HOLES = ['sveg:1', 'mariestad:1', 'landeryd:5', 'ada:7', 'tyreso:2', 'blossom:5', 'parkland:2'];
+// Pine courses, parkland and dense ones, the two with most in the sun's map (sveg:3, bastad:7), and two made-up long holes.
+const HOLES = ['sveg:1', 'sveg:3', 'mariestad:1', 'bastad:7', 'landeryd:5', 'ada:7', 'tyreso:2', 'blossom:5', 'parkland:2'];
 const SLACK = 1.10;
 const KEYS = ['draws', 'shadowDraws', 'kTris', 'shadowKTris', 'geoMB'];
 
