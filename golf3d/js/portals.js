@@ -619,7 +619,7 @@
         caption: 'Three wooden chutes in an attic and a tin tray at the bottom. There is a hatch at the first turn.',
         theme: 'attic',
         hole: world({
-            name: 'The Marble Run', grounded: true, par: 3, bag: ['putter', 'chipper', 'wedge'],
+            name: 'The Marble Run', grounded: true, boards: true, par: 3, bag: ['putter', 'chipper', 'wedge'],
             blurb: 'Let it go down the left and the run takes it the long way round to the tray. Firm down the right-hand side and it leaves by the hatch at the first turn, and lands by the flag.',
             pads: [
                 pad(0, 0, 3.4, 3.4, 6.6, 'green'),

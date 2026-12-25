@@ -5409,6 +5409,7 @@
         }
         F.camY = F.on && f.camY ? f.camY : 2.2;
         F.side = F.on ? f.side : undefined;
+        F.deck = !!(F.on && f.deck);
         F.look = F.on && f.look || 0;
         F.cam = null;
         F.late = 0;
@@ -5741,7 +5742,7 @@
        folded one cannot. `cam.w` eases in between the two; the way back is a
        cut, since a seat half way across a fold is inside the net (v1.341.2). */
     var FOLD_SIDE = 0.1, FOLD_HOLD = 0.8, FOLD_SEAT = 1.2, _fP = new THREE.Vector3(), _fC = new THREE.Vector3(), _fN = new THREE.Vector3();
-    var FOLD_NEAR = [1, 0.7, 0.5, 0.35, 0.22, 0.1];
+    var FOLD_OUT = 3.6, FOLD_NEAR = [1, 0.7, 0.5, 0.35, 0.22, 0.1];
     function foldCross(ax, ay, bx, by, cx, cy, dx, dy) {
         var d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         var d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
@@ -5791,6 +5792,13 @@
            camera"). `faces.side` keeps it within that much of the net. */
         var seatX = p.x;
         if (F.side !== undefined && ballZ >= a0) seatX = Math.max(F.x0 - F.side, Math.min(F.x1 + F.side, seatX));
+        /* …and `faces.deck` keeps it over the deck the ball is on. Giant
+           Steps' top steps are half as wide as the lawn, and from beside them
+           the ball was behind their kerb (v1.544.0). */
+        if (F.deck && ballZ >= a0) {
+            var under = P.surfaceUnder(R.hole, ball.x, ballZ, ball.y + 1);
+            if (under) seatX = Math.max(under.pad.x + 0.3, Math.min(under.pad.x + under.pad.w - 0.3, seatX));
+        }
         foldThrough(foldSegAt(p.z), seatX, Math.max(camY, FOLD_FLOOR), p.z, _fA);
         foldThrough(foldSegAt(target.z), target.x, Math.max(Math.min(target.y, foldCamCap(target.z, Infinity)), FOLD_FLOOR), target.z, _fB);
         // From the floor the view is tipped up by `faces.look`, so a pin on the ceiling is in it.
@@ -5799,7 +5807,9 @@
         var side = 0, want1 = 1;
         function carry(k) {
             var l = foldLine(foldSegAt(ballZ), ballZ), t = l[2], dz = (p.z - ballZ) * k, up = Math.max(roomY, FOLD_SEAT);
-            _fC.set(ball.x + (p.x - ball.x) * k, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
+            // Outdoors a seat come in close stands further out from the face instead: at 1.8 the ball filled a third of a phone's width.
+            if (F.deck && k < 1) up = Math.max(up, FOLD_OUT);
+            _fC.set(ball.x + (seatX - ball.x) * k, l[1] + up * Math.cos(t) + dz * Math.sin(t), l[0] - up * Math.sin(t) + dz * Math.cos(t));
         }
         if (F.arcs.length && F.solid.length) {
             foldThrough(foldSegAt(ballZ), ball.x, Math.max(ball.y, 0.05), ballZ, _fP);
@@ -5833,7 +5843,13 @@
             carry(F.cam.near);
             // A carried seat under the floor is inside the slab: grey screen. Cut back instead.
             if (_fC.y < 0.05) { F.cam.w = 0; F.cam.hold = 0; }
-            else _fA.lerp(_fC, F.cam.w);
+            else {
+                _fA.lerp(_fC, F.cam.w);
+                /* The closer the seat has come in, the more it looks at the
+                   ball: the usual point ahead is on the next face, and from
+                   right behind the ball that is a view with no ball in it. */
+                _fB.lerp(_fP, F.cam.w * (1 - F.cam.near));
+            }
         }
         _fU.set(0, Math.cos(F.cam.th), -Math.sin(F.cam.th));
         R.camera.position.copy(_fA);
@@ -6314,6 +6330,7 @@
         if (R.holeGroup) disposeGroup(R.holeGroup, reuse && estateGround.group);
         R.movers = [];
         (R.screens || []).forEach(function (s) { s.mats.forEach(function (m) { m.dispose(); }); });
+        R.boards = !!hole.boards;  // tall side boards are screens too (render-props.js → addWall)
         R.screens = [];         // towers drawn see-through when they hide the ball (render-camera.js)
         R.waterMats = [];
         R.waterMatCache = {};
@@ -6657,6 +6674,7 @@
         R.scene.updateMatrixWorld(true);
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
         DW.updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
+        DW.makeGhost();
         if (!deferWarm) warmPrograms();
         R.waterCapture = reuse ? { at: null, face: 0, mix: 0 } : null;
         R.waterEnvDirty = true;
@@ -8588,6 +8606,7 @@
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
 
+        R.worldT = world.time;
         syncMovers(world.time);
         if (R.bells && R.bells.on) DW.stepBells(dt, world);
         rollBall(world.ball, dt);

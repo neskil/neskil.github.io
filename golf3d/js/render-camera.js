@@ -26,6 +26,7 @@
     DW.setWindup = setWindup;
     DW.fitPitch = fitPitch;
     DW.addScreen = addScreen;
+    DW.makeGhost = makeGhost;
     DW.flyGround = flyGround;
     DW.startFlyover = startFlyover;
     DW.skipFlyover = skipFlyover;
@@ -458,15 +459,17 @@
     }
     // How much higher the eye must stand to see the ball. `_hid` is set when something is in the way, whether or not a lift would clear it.
     var _hid = false;
-    function wallLift(hole, ball, px, py, pz) {
+    // `now`: moving walls count too, where they are at that time (the ball's shape, never the lift).
+    function wallLift(hole, ball, px, py, pz, now) {
         _hid = false;
         if (hole.longGame || hole.faces || !hole.walls) return 0;
         var r = G3.ballR(hole), by = ball.y + r * 0.5, lift = 0, i, w, B, X, top, need;
         var far = Math.hypot(px - ball.x, pz - ball.z), most = by + far * WALL_STEEP;
         for (i = 0; i < hole.walls.length; i++) {
             w = hole.walls[i];
-            if (w.move || w.spin || w.swing || w.sails || w.orbit || w.ghost || w.gate) continue;
-            B = P.wallBox(w, 0, _wb);
+            if (w.sails || w.ghost || w.gate) continue;
+            if (now === undefined && (w.move || w.spin || w.swing || w.orbit)) continue;
+            B = P.wallBox(w, now || 0, _wb);
             top = B.base + w.h;
             if (top <= by) continue;
             X = crossBox(B, ball.x, ball.z, px, pz);
@@ -504,22 +507,26 @@
        the ball again, unlit, in the course's machine colour (white was lost
        on a white kerb), drawn only where something stands in front. */
     var GHOST = 0.75, _white = new THREE.Color(0xffffff);
+    // Made with the hole, not when it is first wanted: warmPrograms compiles it then, and not in the middle of a putt.
+    function makeGhost() {
+        if (R.ballGhost) return R.ballGhost;
+        var g = R.ballGhost = new THREE.Mesh(R.ball.geometry, new THREE.MeshBasicMaterial({
+            color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false }));
+        g.renderOrder = 9;
+        g.frustumCulled = false;
+        g.visible = false;
+        DW.foldMats([g.material]);
+        R.scene.add(g);
+        return g;
+    }
     function stepGhost(hole, ball, dt) {
         var g = R.ballGhost, e = R.camera.position, on = false;
         if (R.ball.visible && R.cam.mode === 'follow' && !R.fly && !R.dive && !R.replay) {
-            wallLift(hole, ball, e.x, e.y, e.z);
+            wallLift(hole, ball, e.x, e.y, e.z, R.worldT || 0);
             // A folded hole's rails and faces are where the eye sees them, not in the net: any of it may be in the way.
             on = _hid || (!!hole.faces && R.ballMoving);
         }
-        if (!g) {
-            if (!on) return;
-            g = R.ballGhost = new THREE.Mesh(R.ball.geometry, new THREE.MeshBasicMaterial({
-                color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false }));
-            g.renderOrder = 9;
-            g.frustumCulled = false;
-            DW.foldMats([g.material]);
-            R.scene.add(g);
-        }
+        if (!g) g = makeGhost();
         if (on) g.material.color.setHex((R.theme && R.theme.machine) || 0xffd34d).lerp(_white, 0.3);
         g.material.opacity += ((on ? GHOST : 0) - g.material.opacity) * (1 - Math.exp(-dt * 10));
         g.visible = R.ball.visible && g.material.opacity > 0.02;
@@ -3332,6 +3339,13 @@
             R.warpCam.hold = 0.85;
         } else if (R.warpCam) {
             R.warpCam.hold -= dt;
+            /* Out of the exit the look goes with the ball. Held on the
+               landing, a ball let go at any pace had left the side of a phone's
+               picture before the seat let go of it (Three Doors Down). */
+            if (!wr) {
+                var wk = 1 - Math.exp(-dt * 7), wc = R.warpCam, wb = world.ball;
+                wc.tx += (wb.x - wc.tx) * wk; wc.ty += (wb.y - wc.ty) * wk; wc.tz += (wb.z - wc.tz) * wk;
+            }
             if (R.warpCam.hold <= 0 || !world.moving || wr) R.warpCam = null;
         }
     }

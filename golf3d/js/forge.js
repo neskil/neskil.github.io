@@ -274,7 +274,7 @@
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
         'seaside:0': ['1.540.0', '2026-12-25T03:53Z', 'A new layout: one big round corner to ride. The box in the middle is gone.'],
-        'orbital:1': ['1.543.0', '2026-12-25T06:02Z', 'Same hole. The camera follows the ball over the roof and down the far side.'],
+        'orbital:1': ['1.544.0', '2026-12-25T06:54Z', 'Same hole. The camera follows the ball over the roof, from above on the far side.'],
         'orbital:3': ['1.540.0', '2026-12-25T03:53Z', 'The post by the doors is gone. Only the two moving doors are in the way.'],
         'clockwork:2': ['1.537.1', '2026-12-25T03:03Z', 'Two bells and a double gate. Each bell opens its half.'],
         'works:4': ['1.537.1', '2026-12-25T03:03Z', 'The Dry Dock, was Turnstile. Water all round the green, and a bell that lets it out.'],
@@ -293,7 +293,7 @@
         'icehouse:3': ['1.535.0', '2026-12-25T01:53Z', 'The white block is gone. A mound of snow stands on the straight line.'],
         'icehouse:2': ['1.535.0', '2026-12-25T01:53Z', 'The white block is gone from the ice, and the pin has moved a little.'],
         'icehouse:0': ['1.540.0', '2026-12-25T03:53Z', 'The white wall down the middle is gone. The two lanes just stand apart.'],
-        'orbital:2': ['1.543.0', '2026-12-25T06:02Z', 'Same hole. The camera stays with the ball on the steps.'],
+        'orbital:2': ['1.544.0', '2026-12-25T06:54Z', 'Same hole. The camera keeps the ball in the picture up both steps.'],
         'apogee:3': ['1.535.0', '2026-12-25T01:53Z', 'The white block on the top green is a tall glass column now, so the flag shows through it.'],
         'tyreso:0': ['1.534.0', '2026-12-25T02:11Z', 'The tee lies along the iron fence, where the club had it.'],
         'tyreso:1': ['1.534.0', '2026-12-25T02:11Z', 'A brook runs along the wood on the left. The green has its real shape.'],

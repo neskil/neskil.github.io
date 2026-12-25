@@ -8666,7 +8666,7 @@
                 pad(0, 12, 6, 3, 0, 'wood'),
                 pad(0, 15, 6, 6)
             ],
-            faces: { x0: -1, x1: 7, r: 0.8, hinges: [
+            faces: { x0: -1, x1: 7, r: 0.8, deck: true, hinges: [
                 { z: 6, angle: Math.PI / 2 }, { z: 9, angle: -Math.PI / 2 },
                 { z: 12, angle: -Math.PI / 2 }, { z: 15, angle: Math.PI / 2 }
             ] },
@@ -8688,7 +8688,7 @@
                 pad(STEPS.x, 11, 7 - STEPS.x, 2.5, 0, 'wood'),
                 pad(STEPS.x, 13.5, 7 - STEPS.x, 5)
             ],
-            faces: { x0: -1, x1: 8, r: 0.7, camY: 1.8, hinges: [
+            faces: { x0: -1, x1: 8, r: 0.7, camY: 1.8, deck: true, hinges: [
                 { z: 5, angle: Math.PI / 2 }, { z: 7.5, angle: -Math.PI / 2 },
                 { z: 11, angle: Math.PI / 2 }, { z: 13.5, angle: -Math.PI / 2 }
             ] },

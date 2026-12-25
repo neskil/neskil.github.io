@@ -188,7 +188,8 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
   the owner's own note and has not been scored since. The test-play list is
   empty; next work waits for scores. In v1.543.0 every mini hole was played
   through at phone size for what the *player* sees (README → "Seeing the ball on
-  mini golf"): no layout changed.
+  mini golf"): no layout changed. The Multiverse's 17 mini holes had
+  the same pass in v1.544.0.
 
 ## The polish queue (released holes, worst first)
 

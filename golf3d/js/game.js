@@ -12314,6 +12314,7 @@
     var demo = null;          // { playing, wait } while the demo is running
     var demoOverride = null;  // ?demo=…, which outranks the machine
     var idleAt = 0;           // when the last thing a person did happened
+    var idleTick = 0;         // the last frame that asked
 
     function demoWanted() {
         if (!G3.bot) return false;
@@ -12473,11 +12474,16 @@
         if (document.hidden) return false;
         if ($('howto').classList.contains('show')) return false;
         if ($('scorecard').classList.contains('show')) return false;
+        // Nor while a world is still being built: they are waiting for it, not away.
+        if (curtain.up) return false;
         if (state.phase !== 'aim' || state.strokes > 0) return false;
         return !anyPlayed();
     }
 
     function tickIdle(now) {
+        // Time the page spent stuck (a world building, a phone asleep) is not time nobody touched it.
+        if (idleTick && now - idleTick > 1000) idleAt += now - idleTick;
+        idleTick = now;
         if (!idleReady()) { idleAt = now; return; }
         if (now - idleAt >= C.DEMO_IDLE * 1000) startDemo();
     }

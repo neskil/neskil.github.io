@@ -1885,6 +1885,7 @@
         group.add(mesh);
     }
 
+    var TALL_BOARD = 1.4;
     function addWall(group, wall) {
         if (wall.kind === 'lintel') { addLintel(group, wall); return; }
         // Bellwater's (render-bells.js); its gates are laid by addGates.
@@ -1919,8 +1920,15 @@
         // …and a wall that never moves is drawn with the rest of its kind.
         if (!(wall.move || wall.spin || wall.swing)) {
             if (wall.slope) slopeTop(geo, wall.slope, B.cx, B.base + wall.h / 2, B.cz, B.yaw, wall.h / 2);
+            // On a hole with `boards`, one too tall to look over is a screen: see-through while the ball is behind it.
+            var tall = R.boards && wall.h >= TALL_BOARD, from = group.children.length, lots = R.standing;
+            if (tall) R.standing = null;
             DW.stand(group, geo, wallMat(wall),
                 B.cx, B.base + wall.h / 2, B.cz, 0, B.yaw, 0);
+            if (tall) {
+                R.standing = lots;
+                DW.addScreen(group, from, { cx: B.cx, cz: B.cz, hw: wall.w / 2, hd: wall.d / 2, yaw: B.yaw, base: B.base, top: B.base + wall.h });
+            }
             if (wall.tower) addTower(group, wall.tower);
             return;
         }

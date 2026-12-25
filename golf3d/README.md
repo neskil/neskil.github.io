@@ -8034,7 +8034,17 @@ way. Four things keep the ball in sight now, all in `render-camera.js`:
   folded hole.
 - **`foldCamera`** (`render.js`) — a carried seat that is blocked at its whole
   length comes in on the ball (`FOLD_NEAR`), and cuts there: every seat between
-  is inside the slab.
+  is inside the slab. The closer it comes the more it looks at the ball itself,
+  not ahead of it. `faces.deck` keeps the seat over the deck under the ball and
+  lets a close seat stand further out (`FOLD_OUT`): for holes round the outside
+  of something, not for rooms.
+
+The mini worlds had the same pass in v1.544.0. `boards: true` on a hole makes
+its side boards of `TALL_BOARD` and up screens as well (The Marble Run); out of
+a portal the held seat turns with the ball (`watchWarp`); and the ball's shape
+shows through moving things too (The Level Crossing's trains). The shape is made
+with the hole (`makeGhost`), so that `warmPrograms` compiles it: made when first
+wanted it was a stall in the middle of a putt, which `shader-tests.html` caught.
 
 A shallow corner in a chain of rails is lit as a curve (`railJoins`,
 `SMOOTH_TURN`), which is what a traced outline's kerb (Curio Hall) needs.
