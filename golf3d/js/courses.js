@@ -8969,7 +8969,8 @@
                     forest(25, 40, 1.8, 15, 7, 8107, { gap: 2.6, clear: [keep(20.5, 16, 4.5)] }),
                     crags(1.5, 19, 3.4, 5, 8101, { s: 1.3, h: 1.0 }),
                     crags(20.5, 16, 3, 4, 8117, { s: 1.15, h: 0.9 }),
-                    [tree(2.2, 55), tree(4, 58)]
+                    // Closer in round the green, and two on the right of the climb.
+                    [tree(2.2, 55), tree(4, 58), tree(4.6, 51.2), tree(18.6, 50.4), tree(19.8, 53.4), tree(18.9, 63), tree(7.2, 64), tree(18.2, 44)]
                 ),
                 tee: { x: 11, z: 2 }, cup: { x: 14.7, z: 57.7 }
             });
@@ -9001,18 +9002,20 @@
                 [14,                   [2, rgh], [9, fwy], [6, rgh], [6, fwy], [13, rgh]],
                 [8,                    [2, rgh], [28, fwy], [6, rgh]],
                 [{ d: 3, sz: 0.25 },   [18, rgh], [14, fwy], [4, rgh]],
-                [10,                   [20, rgh], [14, fwy], [2, rgh]],
-                [3,                    [36, rgh]]
+                [12,                   [18, rgh], [17, fwy], [1, rgh]],
+                [12,                   [36, rgh]]
             ], { e: 14 });
             var ground = shape(tilt(scoop(heath.pads, { seed: 7 }), 0.032, 0, 0, 0), field);
             /* The burn runs down the inside of the corner in a hollow of its
                own, narrow enough that its banks stay off both fairways. */
             var lobes = burn([[13.6, 9.6], [17.6, 13.4], [17.0, 18.4], [13.6, 22.6], [13.4, 28], [14.6, 33.4]], 1.8, 1.1, 8313);
             var wet = clearOf(lobes, 0.5);
+            // Water behind the green, all the way along it (the owner).
+            var behind = mere(27, 63.6, 8.5, 2.6, 1.9, 8331);
             /* A kidney: a pot in the bay at its front left, and the pin up on
                a shoulder behind that pot. Safe is the right half. */
-            var green = tourGreen(ground, 27.7, 52.6, 5.7, 3.6, { seed: 8325, bays: [[29.8, 47.6, 0.22, 0.5]], bumps: [
-                terrace(31.8, 54.4, 2.7, 3.8, 0.23)
+            var green = tourGreen(ground, 27.4, 52.4, 7.4, 5.3, { seed: 8325, bays: [[29.8, 46.4, 0.18, 0.5]], bumps: [
+                terrace(31.8, 54.4, 2.7, 3.8, 0.23), knob(23.2, 51.4, 3.4, 0.2)
             ] });
             return build({
                 name: 'Gorse Corner', par: 4, long: true, shaped: true, open: true,
@@ -9020,10 +9023,10 @@
                 pads: ground.concat([
                     inlay(ground, 6, 40, 1.6, snd, 2.0),
                     green,
-                    inlay(ground, 29.6, 48.0, 1.4, snd, 0.8)
+                    inlay(ground, 30.4, 46.0, 1.4, snd, 0.8)
                 ]),
                 fence: widen(heath.fence, 5, 5),
-                water: [pond(ground, lobes)],
+                water: [pond(ground, lobes), pond(ground, behind)],
                 extra: [].concat(
                     forest(16.9, 15, 0.45, 5, 4, 8315, { gap: 2, clear: wet }),
                     forest(25, 25, 0.7, 9, 6, 8317, { gap: 2.2, clear: [keep(30, 26, 4)] }),
@@ -9060,7 +9063,7 @@
                That is the hole, and it is why it is shorter than the others. */
             var field = [].concat(
                 massif(-4, 21, 10, 1.7, 5),
-                [hill(20.5, 51, 2.5, 0.45), hill(6.5, 35, 3.6, 0.4)]
+                [hill(22.5, 51, 2.5, 0.45), hill(6.5, 35, 3.6, 0.4)]
             );
             var heath = commons(0, [
                 [6,                     [5, rgh], [9, fwy], [8, rgh]],
@@ -9078,8 +9081,8 @@
             var lake = pond(ground, tarn);
             /* A bank round the left and the back of the green sheds towards the
                tarn, and the pin is on the tarn's side. */
-            var green = tourGreen(ground, 14.2, 50.8, 3.4, 4.9, { seed: 8251, bumps: [knob(12.1, 47.4, 2.9, 0.20),
-                backstop(12.2, 50.6, 6.4, 3.9, 0.31, -0.7, 2.0)
+            var green = tourGreen(ground, 14.4, 50.6, 4.8, 6.6, { seed: 8251, bumps: [knob(12.1, 46.6, 3.2, 0.22),
+                backstop(12.2, 50.6, 7.4, 4.4, 0.36, -0.7, 2.0)
             ] });
             return build({
                 name: 'The Beacon', par: 4, long: true, shaped: true, open: true,
@@ -9303,6 +9306,7 @@
                     ] });
                     return g.concat([
                         inlay(g, 9.6, 48.5, 2.2, snd, 1.4),
+                        inlay(g, 17.6, 52.6, 1.7, snd, 1.2),
                         green
                     ]);
                 }(carve(shape(scoop(heath.pads, { seed: 13 }), field), cut, { rock: true }))),
@@ -9313,7 +9317,7 @@
                     forest(23, 34, 1.8, 18, 7, 8303, { gap: 2.6, clear: [keep(18.4, 48, 4)] }),
                     crags(2.4, 27, 3, 5, 8291, { s: 1.2, h: 0.8 }),
                     crags(18.4, 48, 2.6, 4, 8297, { s: 1.1, h: 0.75 }),
-                    [tree(21.6, 65.5)]
+                    [tree(21.6, 65.5), tree(15.2, 44.6), tree(5.4, 55.8), tree(4.8, 61.6), tree(12.4, 27.5)]
                 ),
                 tee: { x: 9.5, z: 2.5 }, cup: { x: 16.9, z: 57.3 }
             });
@@ -9624,9 +9628,16 @@
                Each step is four tenths, down the hole, so a ball rolls on
                across them and is never stopped by one. Long of the green is a
                band of rock that hands a hot approach back. (v1.131.0) */
-            var south = butte(9, 19, 14, 13, 1.6, { wild: 0.07, bays: [[-8, 12, 0.08, 0.3]] });
+            /* The tops roll (v1.537.0, the owner: "you should have some
+               variance. The top of the mountains ain all flat"): a spur down
+               the left of the first mesa and a knob on its right, and on the
+               second two swells short of the green. Each dies out inside the
+               rim, which stays level. */
+            var south = shape([butte(9, 19, 14, 13, 1.6, { wild: 0.07, bays: [[-8, 12, 0.08, 0.3]] })],
+                [spine(16, 14, 14.5, 23, 3.8, 0.6), knob(3.5, 22, 4, 0.6), knob(8.5, 13, 3.2, -0.3)])[0];
             var lane = butte(1, 35, 6, 9, 1.2, { wild: 0.06 });
-            var north = butte(14, 52, 14, 14, 0.8, { wild: 0.07, bays: [[32, 50, 0.1, 0.3]] });
+            var north = shape([butte(14, 52, 14, 14, 0.8, { wild: 0.07, bays: [[32, 50, 0.1, 0.3]] })],
+                [spine(8, 45.5, 13, 50, 3.0, 0.55), knob(20.5, 46.5, 3.6, 0.7), knob(6, 56.5, 4, 0.8)])[0];
             var rim = butte(6, -4, 7, 6, 8.0, { wild: 0.06 });
             return redrock({
                 name: 'Long Way Round', par: 4,
