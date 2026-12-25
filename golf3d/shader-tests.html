@@ -41,6 +41,7 @@
     <script src="js/trails.js"></script>
     <script src="js/themes.js"></script>
     <script src="js/physics.js"></script>
+    <script src="js/flyover.js"></script>
     <script src="js/replay.js"></script>
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
@@ -1939,6 +1940,33 @@
                     assert(course.id + '/' + h.name + ': the tee and the cup are clear of every bend', inBend.length === 0,
                         inBend.map(function (a) { return a[0].toFixed(2) + '–' + a[1].toFixed(2); }).join(', '));
                     assert(course.id + '/' + h.name + ': every bend is a curve, not a crease', round < 1e-3, 'off by ' + round.toFixed(4));
+                    /* The intro walks round the room as it is drawn (flyover.js →
+                       room): all of it in a phone's picture, the pin seen for
+                       most of the way, the ball at the end, and no quick turn. */
+                    var tall = Math.tan(26 * Math.PI / 180), wide = tall * 0.56, t0 = performance.now();
+                    var walk = G3.flyover.room(h, h.tee, function (x, y, z) { return R.foldPoint(x, y, z, _g1).toArray(); }, { up: tall, across: wide });
+                    var took = performance.now() - t0;
+                    var plan = G3.flyover.plan(h, h.tee, { px: 0, py: 3, pz: -6, tx: 3, ty: 0, tz: 2 }, { room: walk });
+                    var eye = new THREE.PerspectiveCamera(52, 0.56, 0.1, 500), out = 0, turn = 0, was = null, q, yaw, i;
+                    for (i = 0; i <= 60; i++) {
+                        q = G3.flyover.at(plan, plan.cut * i / 60);
+                        eye.position.set(q.px, q.py, q.pz);
+                        eye.lookAt(q.tx, q.ty, q.tz);
+                        eye.updateMatrixWorld();
+                        yaw = Math.atan2(q.tx - q.px, q.tz - q.pz);
+                        if (was !== null) turn = Math.max(turn, Math.abs(Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was))) / (plan.cut / 60) * 180 / Math.PI);
+                        was = yaw;
+                        h.pads.forEach(function (pd) {
+                            for (var k = 0; k < 9; k++) {
+                                R.foldPoint(pd.x + (k % 3) * pd.w / 2, pd.y || 0, pd.z + Math.floor(k / 3) * pd.d / 2, _g1).project(eye);
+                                out = Math.max(out, Math.abs(_g1.x), Math.abs(_g1.y));
+                            }
+                        });
+                    }
+                    var pin = walk.seen.filter(function (v) { return v[0]; }).length, last = walk.seen[walk.seen.length - 1];
+                    assert(course.id + '/' + h.name + ': the flyover keeps the whole folded hole in the picture, its pin and its ball in sight',
+                        plan.room && out < 0.97 && pin >= walk.seen.length / 2 && last[1], 'reaches ' + out.toFixed(2) + ' of the frame, pin seen from ' + pin + ' of ' + walk.seen.length + ', ball ' + last[1]);
+                    assert(course.id + '/' + h.name + ': and turns no faster than any other', turn < 50, turn.toFixed(0) + ' degrees a second, planned in ' + took.toFixed(0) + ' ms');
                 });
             });
             assert('there are gravity holes to check', folded >= 2, folded + ' found');
