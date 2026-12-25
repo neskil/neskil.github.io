@@ -3427,7 +3427,7 @@
             var decorCount = 0, badDecor = '';
             var VALID_DECOR = ['buoy', 'piling', 'bench', 'boat', 'rowboat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
-                               'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'shrine',
+                               'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'azalea', 'shrine',
                                'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge',
                                'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost', 'turbine', 'dialface'];
             ALL.forEach(function (entry) {
@@ -3470,7 +3470,7 @@
             // Authoring decor helpers & flexible argument handling
             var helperKinds = ['buoy', 'piling', 'bench', 'boat', 'sailboat', 'bin', 'barrel', 'crate', 'palm', 'pine', 'sign', 'windmill',
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
-                               'chalet', 'cairn', 'lift', 'waterfall', 'torii', 'toro', 'pagoda', 'shrine'];
+                               'chalet', 'cairn', 'lift', 'waterfall', 'torii', 'toro', 'pagoda', 'azalea', 'shrine'];
             var helpersOk = helperKinds.every(function (k) {
                 return typeof A[k] === 'function' && A[k](1, 2).kind === k;
             });

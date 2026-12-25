@@ -3042,9 +3042,11 @@
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
         var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp), calm = !!(opts && opts.calm);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '');
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
+        // A hand of water over mud: silver and olive, not the blue of a pond.
+        if (opts && opts.paddy) deep.lerp(DW.lin(0x8c9a78), 0.8);
         var shallow = deep.clone().lerp(DW.lin(0xffffff), 0.18);
         var defs = R.prettyWater ? { PRETTY: '' } : {};
         // Long-game water (shoreSheet, addCreek) carries per-vertex shore
@@ -3644,7 +3646,7 @@
             if (R.shoreline) {
                 var ax = w.x + (a % nx) * hx, az = w.z + Math.floor(a / nx) * hz, along = b === a + 1;
                 R.shoreline.push({ x: ax + (along ? va : 0), z: az + (along ? 0 : va), y: w.y,
-                    dx: along ? (da > 0 ? -1 : 1) : 0, dz: along ? 0 : (da > 0 ? -1 : 1) });
+                    dx: along ? (da > 0 ? -1 : 1) : 0, dz: along ? 0 : (da > 0 ? -1 : 1), laid: !!w.paddy });
             }
         }
         for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
@@ -3772,7 +3774,7 @@
         if (shored && !sheet) return;
         if (sheet) {
             var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
-                crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) });
+                crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) || !!w.paddy, paddy: !!w.paddy });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -3997,6 +3999,70 @@
                 group.add(rm);
             }
         }
+    }
+
+    /* Young rice in a flooded paddy (`w.paddy`, the line it was laid along):
+       tufts in rows that follow the terrace, standing in the water and nowhere
+       else, so a ball among them is already wet. One instanced draw for all
+       the paddies of a hole. The stones round the edge are the shoreline's
+       own (scenery.shoreStones, `laid`). */
+    var RICE = { row: 0.5, step: 0.28, tall: 0.4, shy: 0.4 };
+    function plantPaddies(group, hole) {
+        var at = [];
+        hole.water.forEach(function (w) {
+            if (!w.paddy || w.ghost) return;
+            var half = (w.lineR || 2) * 1.3, i, v, s, a, b, len, nx, nz, x, z, su, h;
+            // Run on past both ends of the line, as the water does.
+            var line = w.paddy.slice(), p0 = line[0], p1 = line[1], q0 = line[line.length - 1], q1 = line[line.length - 2];
+            line.unshift([p0[0] * 4 - p1[0] * 3, p0[1] * 4 - p1[1] * 3]);
+            line.push([q0[0] * 4 - q1[0] * 3, q0[1] * 4 - q1[1] * 3]);
+            for (v = -half; v <= half; v += RICE.row) {
+                var carry = 0;
+                for (i = 0; i + 1 < line.length; i++) {
+                    a = line[i]; b = line[i + 1];
+                    len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6;
+                    nx = -(b[1] - a[1]) / len; nz = (b[0] - a[0]) / len;
+                    for (s = carry; s < len; s += RICE.step) {
+                        h = DW.treeHash(at.length * 0.71 + v, s + i);
+                        x = a[0] + (b[0] - a[0]) * s / len + nx * v + (h - 0.5) * 0.07;
+                        z = a[1] + (b[1] - a[1]) * s / len + nz * v;
+                        su = P.surfaceTop(hole, x, z);
+                        // Deep enough to be off the stones, and a gap here and there.
+                        if (!su || w.y - su.y < RICE.shy * 0.5 || h < 0.06) continue;
+                        at.push([x, w.y, z, h]);
+                    }
+                    carry = s - len;
+                }
+            }
+        });
+        if (!at.length) return;
+        // A tuft is five blades leaning out from one foot, a triangle each.
+        var pos = [], nrm = [], k, q, c, sn;
+        for (k = 0; k < 5; k++) {
+            q = k / 5 * Math.PI * 2; c = Math.cos(q); sn = Math.sin(q);
+            pos.push(-sn * 0.022, 0, c * 0.022, sn * 0.022, 0, -c * 0.022, c * 0.14, 0.8 + 0.2 * (k % 2), sn * 0.14);
+            nrm.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+        var m = new THREE.InstancedMesh(geo, DW.addSway(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 0.05, 0.02), at.length);
+        var tint = new THREE.Color(), pale = new THREE.Color(0xa9c94e);
+        for (k = 0; k < at.length; k++) {
+            q = at[k];
+            DW._fe.set(0, q[3] * 40, 0);
+            DW._fm.makeRotationFromEuler(DW._fe);
+            DW._fm.scale(DW._fs.set(1, RICE.tall * (0.75 + 0.5 * q[3]), 1));
+            DW._fm.setPosition(q[0], q[1] - 0.03, q[2]);
+            m.setMatrixAt(k, DW._fm);
+            m.setColorAt(k, tint.set(0x4f8f2c).lerp(pale, q[3] * 0.5));
+        }
+        m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
+        // The culler reads a unit ball at the origin off the tuft itself.
+        m.frustumCulled = false;
+        m.receiveShadow = true;
+        m.name = 'paddy-rice';
+        group.add(m);
     }
 
     /* The out-of-bounds line, as the only thing that can honestly mark one on
@@ -6224,7 +6290,7 @@
             // terrain so this hole's cup floor never enters the shared mesh.
             hole = Object.assign({}, hole, { cup: null });
         }
-        var i, n0, batchWater = !!(hole.open && !sculpted && !R.fold.on && hole.water.length > 3);
+        var i, n0, batchWater = !!(hole.open && !sculpted && !R.fold.on && (hole.water.length > 3 || hole.water.some(function (w) { return w.paddy; })));
         R.waterBatch = batchWater ? {} : null;
         R.waterSheetBatch = batchWater ? {} : null;
         R.burnShores = batchWater ? {} : null;
@@ -6237,6 +6303,7 @@
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         if (batchWater) flushWaterBatch(g);
+        plantPaddies(g, hole);
         if (R.shoreline && G3.scenery) G3.scenery.shoreStones(g, R.shoreline, hole, theme);
         R.shoreline = null;
         if (share) estateGround.water = {

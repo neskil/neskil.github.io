@@ -1455,9 +1455,10 @@
         for (var i = 0; i < line.length && made < 260; i++) {
             var q = line[i];
             // Thick where a slow noise says so, bare bank between.
+            // A paddy's edge is laid by hand, so it goes all the way round (`laid`).
             var run = smooth(q.x * 0.21 + 40, q.z * 0.21 + 40);
-            if (run < 0.52 || rnd() > (0.35 + (run - 0.52) * 1.6) * often) continue;
-            var r = most * (0.28 + 0.72 * rnd() * rnd()), x = q.x + q.dx * r * 0.7, z = q.z + q.dz * r * 0.7;
+            if (!q.laid && (run < 0.52 || rnd() > (0.35 + (run - 0.52) * 1.6) * often)) continue;
+            var r = most * (q.laid ? 0.5 + 0.3 * rnd() : 0.28 + 0.72 * rnd() * rnd()), x = q.x + q.dx * r * 0.7, z = q.z + q.dz * r * 0.7;
             var key = Math.round(x / 0.3) + ',' + Math.round(z / 0.3), w = P.waterAt(hole, x, z), g = P.surfaceTop(hole, x, z);
             // Wet under its middle, or it is on the bank round a bend.
             if (cells[key] || !w || (g && g.y > w.y)) continue;

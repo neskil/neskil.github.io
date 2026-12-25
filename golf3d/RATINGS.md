@@ -166,7 +166,7 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
 - **Long holes never scored, by the same lessons** (bigger and livelier greens,
   hazards where shots stop, trees, no flat mesa tops, a flag you can see):
   eight reworked in v1.542.0, picked by the bot with hands and by what the
-  hole lacked. Next weakest, 0.75 or more under par: The Terraces, Neighbours,
+  hole lacked. Next weakest, 0.75 or more under par (The Terraces done in v1.545.0): Neighbours,
   Back Down, The Long Strip, The Tarn, Two Valleys, Caldera Crossing.
 - From test play instead (the owner, 2026-12-24: "Nice nice. More!" and "Do you
   think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a

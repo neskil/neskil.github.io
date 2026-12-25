@@ -59,6 +59,9 @@ burn". The work, in this order:
      turntable draws three or four grid cells of fairway by the rim with
      bright, stretched blades. Not seen from a ball on that green, not
      explained. It is not `conform`: they stayed when that went (v1.525.0).
+   - **Thin dark streaks where a mown fairway meets the foot of a bank**, seen
+     low from the ball on The Terraces (Blossom Brook 2) at about (11, 35),
+     before v1.545.0 too. Not explained.
    - (Not a fault: a dry-stone wall that "sinks" behind a new bank or
      plateau is hidden by it, not buried — `life.wall` seats every stone on
      the ground. Check from behind before chasing it.)

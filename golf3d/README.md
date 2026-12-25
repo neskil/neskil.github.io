@@ -120,6 +120,7 @@ them.
 | `tools/par-check.mjs` | The bot plays a course and prints its card against par — a reading of each hole's shape (a par 4 it drives in one has no second shot). Plain Node, no install. PLAN.md §0 sets the line it is measured against. |
 | `tools/human-check.mjs` | The same bot with a person's hands (`CONFIG.BOT_HANDS`: every stroke off line and off weight by a normal draw, and the shot chosen knowing it), playing a course many rounds and printing the average, the spread and the balls in the water per hole. The reading of whether a hole is *fair*, which the perfect bot cannot give: it threads any gap because in its world nothing lands either side of the line. Seeded; `--rounds`, `--hole`, `--seed`. |
 | `tools/perf-budget.mjs` + `tools/perf-baseline.json` | What a frame costs on a phone, an iPhone, an iPad and a PC: draws, triangles, memory, pixels and programs on six holes, against the saved numbers. Fails when a count is a tenth over. `--device`, `--rows`, `--save`. Counts are exact and repeatable; the milliseconds are this machine's and are never judged. |
+| [PERFORMANCE.md](PERFORMANCE.md) | The weekly log of those counts. |
 | `tools/perf-profile.mjs` | Performance profiler covering cold script evaluation, lazy course materialization, aim preview & shot flight stress, minimap rasterization, caddie search, and headless Chrome boot, hole/theme/estate transitions, gameplay frame stress, and course picker UI (`--cpu-only`, `--json <file>`). |
 
 The three files above `weather.js` in that list are three of the four different
@@ -3872,13 +3873,23 @@ Each hole is a shape no other long course had:
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | Two Brooks | 4 | A brook on the slant where a full drive off the bluff comes down: a short carry on the right, on to a knoll, and a long one on the left. A second bends round the front of the green. |
-| 2 | The Terraces | 5 | Four flat shelves a unit and a half apart, joined by banks (`sz: 0.5` rows), the fairway stepping across the hill from one to the next. Everything is played up; a ball on a bank comes back down it. |
+| 2 | The Terraces | 5 | Off a bluff and up four shelves a unit and a half apart. Since v1.545.0 the top three each hold a flooded rice paddy, from the right, the left and the left: past the first on the left, past the second on the right, and the pin is open from there; or fly them. The bluff is there so all three show from the tee. Bot with hands 4.08 → 4.71, a splash every three or four rounds (none before). |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13). Since v1.542.0 the pond is close enough to catch a full drive (3.06 → 3.25).
 | 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. | Since v1.398.0 a hogback runs down the middle where the second comes down between the lakes (bot with hands 4.06 → 4.13). Since v1.542.0 both lakes reach in over the line, which no ball had ever found, and three trees stand on the hogback (4.25 → 4.29).
 | 6 | The Bowl | 4 | A wide green in the lap of one bank that runs round its back and right, open at the front between two bunkers. The ring of even mounds that hid it from the tee went in v1.542.0, when the tee also went back twelve units (3.31 → 3.67). |
 
-**Sculpted greens (v1.513.0, PLAN.md §0).** Two Brooks has two knobs with the pin in the saddle, The Terraces a fifth terrace of its own, The Peninsula a ridge on the neck's side, The Slide a trough across the back, Twin Lakes a kidney round a front bunker and The Bowl a ridge through a wider bowl. The Terraces has a knoll where the drive finishes. The human bot went from 20.2 to 21.3 against par 25.
+**Sculpted greens (v1.513.0, PLAN.md §0).** Two Brooks has two knobs with the pin in the saddle, The Terraces a fifth terrace of its own, The Peninsula a ridge on the neck's side, The Slide a trough across the back, Twin Lakes a kidney round a front bunker and The Bowl a ridge through a wider bowl. The Terraces had a knoll where the drive finishes until its paddies came. The human bot went from 20.2 to 21.3 against par 25.
+
+**Paddies and azaleas (v1.545.0).** A water made by `pond` with `paddy` set to
+the line it was laid along (and `line` cleared, so it does not run) is a rice
+paddy: still, silver-olive water, rice in rows along the terrace
+(render.js → `plantPaddies`, one instanced draw a hole, only where there is
+water) and fieldstones all the way round (`laid`, scenery.js → `shoreStones`).
+`azalea` is a bank of clipped azaleas, out past the stakes and behind the tee
+because the ball passes through it. White flowers, not pink: the owner does not
+like the pink. The shapes were made from written descriptions of Japanese rice
+terraces and clipped azalea gardens; this box could not open the photographs.
 
 The perfect bot plays it in 13 against par 25 and every drive leaves a real
 second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.

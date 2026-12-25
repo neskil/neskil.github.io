@@ -1745,6 +1745,8 @@
     /* The garden's (Blossom Brook, render.addGardenProp): a torii gate, a
        stone lantern and a pagoda. */
     function torii(x, z, y, opts) { return decor('torii', x, z, y, opts); }
+    // …and a bank of clipped azaleas, seven cushions across.
+    function azalea(x, z, y, opts) { return decor('azalea', x, z, y, opts); }
     function toro(x, z, y, opts) { return decor('toro', x, z, y, opts); }
     function pagoda(x, z, y, opts) { return decor('pagoda', x, z, y, opts); }
     function shrine(x, z, y, opts) { return decor('shrine', x, z, y, opts); }
@@ -11423,6 +11425,12 @@
         h.decor = (h.decor || []).concat([
             toro(t.x - 6, t.z - 1.2, { yaw: 0 }),
             toro(t.x + 6, t.z - 1.2, { yaw: 0 }),
+            // Azaleas behind the lanterns, and a bank of them past the stakes behind the green (v1.545.0).
+            azalea(t.x - 8.6, t.z - 2.4, { yaw: 0.35 }),
+            azalea(t.x + 8.6, t.z - 2.4, { yaw: -0.35 }),
+            azalea(h.cup.x - 6.5, f.z + f.d + 1.6, { yaw: 0.15 }),
+            azalea(h.cup.x + 1.5, f.z + f.d + 2.4, { yaw: -0.05, scale: 1.2 }),
+            azalea(h.cup.x + 9, f.z + f.d + 1.8, { yaw: -0.2 }),
             torii(side < 0 ? f.x - 2.6 : f.x + f.w + 2.6, f.z + f.d * 0.42, { yaw: Math.PI / 2 })
         ]);
         if (k === 0 || k === 4) h.decor.push(pagoda(side < 0 ? f.x + f.w + 13 : f.x - 13, f.z + f.d * 0.72, { yaw: 0.3 }));
@@ -11476,45 +11484,59 @@
         })(),
         (function () {
             /* The terraces: a par five climbing four flat shelves, each a
-               unit and a half over the last, the fairway stepping across
-               the hole from one to the next. A ball that comes down on a
-               bank comes back down it; every shot is played up, so every
-               club comes up short of what it does on the flat. */
-            var park = commons(0, [
-                [5,                    [8, rgh], [9, fwy], [7, rgh]],
-                [16,                   [5, rgh], [14, fwy], [5, rgh]],
+               unit and a half over the last, and on each of the upper three
+               a flooded rice paddy (v1.545.0; until then the shelves were
+               four boxes of grass in a row and no shot had a question). The
+               paddies come in from alternate sides, right, left, left, each
+               under where the shot before it finishes, so the dry strip on
+               one shelf sets up the shot to the next: left past the first,
+               right past the second, and the pin is open from the right.
+               Fly the lot and the green is on in two or three. */
+            var park = commons(-5, [
+                [{ d: 10, y: 4.2 },    [8, rgh], [9, fwy], [7, rgh]],
+                [{ d: 6, sz: -0.7 },   [24, rgh]],
+                [10,                   [4, rgh], [14, fwy], [6, rgh]],
                 [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [16,                   [3, rgh], [13, fwy], [8, rgh]],
+                [8,                    [2, rgh], [15, fwy], [7, rgh]],
+                [8,                    [2, rgh], [7, fwy], [15, rgh]],
                 [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [16,                   [9, rgh], [12, fwy], [3, rgh]],
+                [7,                    [6, rgh], [15, fwy], [3, rgh]],
+                [9,                    [14, rgh], [8, fwy], [2, rgh]],
                 [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [16,                   [5, rgh], [13, fwy], [6, rgh]],
+                [6,                    [14, rgh], [8, fwy], [2, rgh]],
+                [12,                   [6, rgh], [14, fwy], [4, rgh]],
                 [4,                    [24, rgh]]
             ]);
-            var field = [].concat(massif(-11, 40, 11, 2.4, 5), massif(35, 40, 11, 2.4, 5),
-                // A knoll on the second shelf, where the drive finishes.
-                [hill(10.8, 35.4, 3.6, 0.46)]);
+            var field = [].concat(massif(-11, 40, 11, 2.4, 5), massif(35, 40, 11, 2.4, 5));
             var ground = shape(scoop(park.pads, { seed: 95 }), field);
+            // Long and narrow along the hill, the way a paddy lies on its terrace.
+            var beds = [
+                burn([[12.4, 36.6], [15, 35.6], [18.5, 35.4], [22.6, 36.2]], 2.3, 0.6, 8731),
+                burn([[0.6, 54.4], [4.6, 53.6], [8, 53.7], [11.6, 54.8]], 2.3, 0.6, 8733),
+                burn([[2.6, 66.6], [5.6, 65.8], [8.6, 65.6], [11.2, 66.0]], 1.7, 0.5, 8735)
+            ];
+            var wet = [].concat.apply([], beds.map(function (q) { return clearOf(q); }));
+            var paddies = beds.map(function (q) { return Object.assign(pond(ground, q), { paddy: q.line, line: null }); });
             return bloom({
                 name: 'The Terraces', par: 5, long: true, shaped: true, open: true,
-                blurb: 'Up four shelves of blossom, the fairway stepping across the hill from one to the next. Come down on a bank and it comes back.',
+                blurb: 'Up four shelves with a flooded rice paddy on each of the top three. Go left of the first and right of the second, or fly them.',
                 pads: ground.concat([
-                    inlay(ground, 18.5, 33, 1.4, snd, 1.3),
-                    inlay(ground, 6.5, 52, 1.4, snd, 1.3),
-                    inlay(ground, 18.8, 74, 1.3, snd, 1.2),
+                    inlay(ground, 0.8, 36.6, 1.4, snd, 1.2),
+                    inlay(ground, 21.6, 54.4, 1.3, snd, 1.3),
+                    inlay(ground, 18.8, 76, 1.3, snd, 1.2),
                     // The fifth terrace: a front half and a back one, and the pin is up.
-                    tourGreen(ground, 11.5, 71.2, 5.6, 4.8, { seed: 8719, wild: 0.05, bumps: [knob(14.6, 70.2, 3.8, 0.29), terrace(10.0, 73.0, 1.7, 3.7, 0.29)] }),
-                    inlay(ground, 14.6, 64.6, 1.4, snd, 1.0)
+                    tourGreen(ground, 11.5, 73.2, 6.2, 4.9, { seed: 8719, wild: 0.05, bumps: [knob(14.9, 72.2, 3.8, 0.29), terrace(9.8, 75.0, 1.7, 3.7, 0.29)] })
                 ]),
                 fence: widen(park.fence, 6, 6),
+                water: paddies,
                 extra: [].concat(
-                    forest(-3.5, 40, 2.4, 34, 14, 8711, { gap: 2.4 }),
-                    forest(27.5, 40, 2.4, 34, 14, 8713, { gap: 2.4 }),
-                    forest(22, 30, 1.0, 5, 3, 8715, { gap: 2.2 }),
-                    forest(2, 50, 1.0, 5, 3, 8717, { gap: 2.2 }),
-                    [tree(4, 79), tree(20, 79.5)]
+                    forest(-3.5, 40, 2.4, 34, 14, 8711, { gap: 2.4, clear: wet }),
+                    forest(27.5, 40, 2.4, 34, 14, 8713, { gap: 2.4, clear: wet }),
+                    forest(22, 28, 1.0, 3, 2, 8715, { gap: 2.2, clear: wet }),
+                    forest(2, 47, 1.0, 3, 2, 8717, { gap: 2.2, clear: wet }),
+                    [tree(4, 81), tree(20, 81.5)]
                 ),
-                tee: { x: 12, z: 2.5 }, cup: { x: 9.8, z: 73.2 }
+                tee: { x: 12, z: -2.5 }, cup: { x: 9.6, z: 75.2 }
             });
         })(),
         (function () {
@@ -15838,7 +15860,7 @@
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,
-        chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart, torii: torii, toro: toro, pagoda: pagoda, shrine: shrine,
+        chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart, torii: torii, toro: toro, pagoda: pagoda, azalea: azalea, shrine: shrine,
         hill: hill, ring: ring, pond: pond, burn: burn, mere: mere, carve: carve, gully: gully, clearOf: clearOf, widen: widen, ridge: ridge, whorl: whorl, ravine: ravine,
         shape: shape, dunes: dunes, ground: ground, circle: circle, inlay: inlay, dress: dress,
         keep: keep,

@@ -543,6 +543,54 @@
         }
     }
 
+    /* Clipped azaleas, the way a Japanese garden keeps them (karikomi):
+       round cushions grown into one another, tight as a hedge, with a scatter
+       of white flowers on the crowns. One mesh, its colours in its vertices. */
+    function addAzalea(dg, d) {
+        var rolls = 0;
+        function roll() { return DW.treeHash(d.x * 1.3 + rolls++ * 0.77, d.z * 0.9); }
+        var pos = [], nrm = [], col = [], idx = [], n = 7, k, i, v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
+        var leaf = new THREE.Color(), shade = new THREE.Color(0x1f4420), bloom = new THREE.Color(0xfbf4ee);
+        for (k = 0; k < n; k++) {
+            var r = 0.62 + 0.5 * roll(), cx = (k - (n - 1) / 2) * 0.95 + (roll() - 0.5) * 0.3, cz = (k % 2 ? 0.55 : -0.3) + (roll() - 0.5) * 0.3;
+            var ball = new THREE.SphereGeometry(1, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), p = ball.attributes.position, base = pos.length / 3;
+            leaf.setHex(k % 3 ? 0x3f7a34 : 0x4f8a3a);
+            for (i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i);
+                var up = Math.max(0, v.y), h = DW.treeHash(v.x * 9.1 + k, v.z * 7.3 + v.y * 5.7);
+                nrm.push(v.x, v.y, v.z);
+                v.multiplyScalar(1 + (h - 0.5) * 0.07);
+                pos.push(cx + v.x * r, v.y * r * 0.78, cz + v.z * r);
+                var c = shade.clone().lerp(leaf, Math.min(1, 0.2 + up * 0.75 + (h - 0.5) * 0.7));
+                col.push(c.r, c.g, c.b);
+            }
+            for (i = 0; i < ball.index.count; i++) idx.push(ball.index.getX(i) + base);
+            ball.dispose();
+            // The flowers: small flat stars lying on the crown, thicker towards the top.
+            for (i = 0; i < 60; i++) {
+                var az = roll() * Math.PI * 2, tip = Math.sqrt(roll()) * 1.15, sz = 0.028 + 0.026 * roll();
+                v.set(Math.sin(tip) * Math.cos(az), Math.cos(tip), Math.sin(tip) * Math.sin(az));
+                t1.set(-Math.sin(az), 0, Math.cos(az)); t2.crossVectors(v, t1);
+                base = pos.length / 3;
+                for (var e = 0; e < 4; e++) {
+                    var s1 = (e === 0 ? 1 : e === 2 ? -1 : 0) * sz, s2 = (e === 1 ? 1 : e === 3 ? -1 : 0) * sz;
+                    pos.push(cx + v.x * r * 1.04 + t1.x * s1 + t2.x * s2, v.y * r * 0.82 + t1.y * s1 + t2.y * s2, cz + v.z * r * 1.04 + t1.z * s1 + t2.z * s2);
+                    nrm.push(v.x, v.y, v.z);
+                    col.push(bloom.r, bloom.g, bloom.b);
+                }
+                idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        geo.setIndex(idx);
+        var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+        m.castShadow = m.receiveShadow = true;
+        dg.add(m);
+    }
+
     function addGardenProp(dg, kind) {
         GARDEN = {
             red: new THREE.MeshLambertMaterial({ color: 0xc8402a }),
@@ -1103,6 +1151,10 @@
             addAlpineProp(dg, d, kind, hole, theme);
         } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
             addGardenProp(dg, kind);
+            // A lantern is eight pieces and a pagoda twenty-odd: a draw a colour, not a draw a piece.
+            DW.mergeStaticGroup(dg);
+        } else if (kind === 'azalea') {
+            addAzalea(dg, d);
         } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge' ||
                    kind === 'farmhouse' || kind === 'footbridge' || kind === 'pylon' ||
                    kind === 'bale' || kind === 'bellpost' || kind === 'sleeper' || kind === 'svegpost') {

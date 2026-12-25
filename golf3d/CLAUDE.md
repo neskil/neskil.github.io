@@ -22,7 +22,8 @@ real course is copied in (Home Turf): sources, tracing, the shared ground,
 and how a club is put on the Real courses map of Sweden.
 For loading, course or renderer changes, check the
 [refactoring handoff](REFACTOR.md#coordination-notes) for overlap with
-other sessions. **[PLAN.md](PLAN.md)** owns the open gameplay work —
+other sessions. **[PERFORMANCE.md](PERFORMANCE.md)** is the weekly log of what a frame costs.
+**[PLAN.md](PLAN.md)** owns the open gameplay work —
 what is worth doing next, ordered by impact, with the constraints that stopped
 earlier attempts written down so they are not rediscovered. **[RATINGS.md](RATINGS.md)** is
 the permanent record of every score the owner has given, the meta analysis and
