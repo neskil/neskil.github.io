@@ -755,6 +755,8 @@ body.demo .stage .fps { visibility: hidden; }
 
 /* The flag's distance tag is about the hole, which the open bag covers. */
 body.picker-open .pin-tag, body.picker-open .pin-lead { visibility: hidden; }
+/* A message lands in the same band, and the tag showed through its words. */
+.stage.toasting .pin-tag, .stage.toasting .pin-lead { visibility: hidden; }
 
 /* The faded view controls' children turn pointer events back on for
    themselves, so the invisible pill caught the press meant for Inspect on

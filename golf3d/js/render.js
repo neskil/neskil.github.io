@@ -3238,6 +3238,8 @@
         var prevRT = R.renderer.getRenderTarget();
         var prevXR = R.renderer.xr.enabled, mipmaps = rt.texture.generateMipmaps;
         rt.texture.encoding = R.renderer.outputEncoding;
+        var peekR = DW.PEEK_U.r.value, peekEye = peekR.y;
+        peekR.y = 0;     // the cone is the player's eye, not the pond's
         R.renderer.shadowMap.autoUpdate = false;
         try {
             cube.position.copy(at);
@@ -3256,6 +3258,7 @@
         } finally {
             rt.texture.generateMipmaps = mipmaps;
             R.renderer.xr.enabled = prevXR;
+            peekR.y = peekEye;
             R.renderer.setRenderTarget(prevRT);
             R.renderer.shadowMap.autoUpdate = prevShadowAuto;
             if (skyMesh && prevSkyPos) {
@@ -8335,6 +8338,27 @@
         v.set(e.x, e.y, e.z, n.w / NEST * SIGHT_W);
     }
 
+    /* The trees in front of the camera, see-through on a real course
+       (render-trees.js → peek): all of one within PEEK.EYE of the eye, and
+       from there to the ball and the golfer in a cone PEEK.BALL wide. A ball
+       in the air can be far off, so the cone is never longer than PEEK.LONG,
+       and in the flyover and on the map there is only the part round the eye. */
+    var PEEK = { EYE: 1.3, BALL: 0.62, LONG: 4, UP: 0.15 };
+    var _peek = new THREE.Vector3();
+    function peekTrees() {
+        var U = DW.PEEK_U, cam = R.camera, d;
+        if (!R.hole || !G3.realHole(R.hole) || !cam) { U.r.value.set(0, 0); return; }
+        U.r.value.set(PEEK.BALL, PEEK.EYE);
+        if (R.cam.mode !== 'follow' || R.fly || !R.ball) { U.ball.value.set(0, 0, -0.01); return; }
+        cam.updateMatrixWorld();
+        _peek.copy(R.ball.position);
+        _peek.y += PEEK.UP;
+        _peek.applyMatrix4(cam.matrixWorldInverse);
+        d = _peek.length();
+        if (d > PEEK.LONG) _peek.multiplyScalar(PEEK.LONG / d);
+        U.ball.value.copy(_peek);
+    }
+
     /* The aiming furniture: a wedge on the ground pointing where the ball will
        set off, and the first stretch of the predicted path as dots. The path
        comes from the physics module rather than a formula of its own, which is
@@ -8949,6 +8973,7 @@
         }
         DW.nearPlane(world.hole);
         sightBall();
+        peekTrees();
         DW.motionBlur(dt, world, speed);
         if (R.fx && G3.postfx.lens) G3.postfx.lens(DW.lensList());
 

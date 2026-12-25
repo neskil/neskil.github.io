@@ -9743,6 +9743,16 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   none at the far end. Judge it at the zoom a real hole starts at, 16.5
   (`startZoom`), not at the dial's 9. The golfer's lie-down read needs the eye
   at least 3.5 m back on putts over 2 m.
+- **Never stuck in a tree** (`peekTrees` in js/render.js, `peek` in
+  js/render-trees.js). The owner's 3 wood from the rough had the camera inside a
+  crown, the ball and the golfer hidden by leaves ("Can you turn the tree see
+  thru?"). On a real course the leaves, the bark and the root flare in a cone
+  from the eye to the ball are not drawn: `PEEK.EYE` wide at the eye, `PEEK.BALL`
+  at the ball, dithered at the edge. The seat does not move, so the director's
+  plans hold, and the tree keeps its shade, its soil and its place in physics.
+  The cone follows the camera through a shot, no longer than `PEEK.LONG`. A new
+  material for trees near the ball must go through `DW.peek`; a pond's
+  reflection turns the cone off.
 - **Never under the turf** (`nearPlane`, `turfAt` in js/render-camera.js). The
   near plane was a fixed 0.1, which is 80 cm on a real course. Zoomed in on a
   putt with the view dragged flat, the eye is 15 to 30 cm up, so the green in
