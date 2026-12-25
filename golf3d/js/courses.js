@@ -447,7 +447,7 @@
             return w;
         }
         var face = side(a, b, 'sling');
-        face.kick = true;
+        face.kick = o.kick || true;             // or a pace of its own
         face.tri = [{ x: a.x, z: a.z }, { x: b.x, z: b.z }, { x: c.x, z: c.z }];
         return [face, side(b, c, 'slingback'), side(c, a, 'slingback')];
     }
@@ -5307,17 +5307,17 @@
         });
     }
 
-    // Jackpot's magnet strip (parlour 6), just in front of the mouth.
-    var JACK = { x0: 1.0, z0: 6.9, x1: 2.8, z1: 7.75, pull: 12, reach: 0.6 };
+    // Jackpot's table: the shell, its two speed lamps, the dish, the pipe and the bumpers (parlour 6).
+    var JACK = { W: 8, L: 14.4, R: 2.7, tx: 4.6, boost: 7, boost2: 11, bx: 7.25, bz: 8.6, dish: 0.35, flat: 0.9, flank: 1.5, mx: 1.2, mz: 7, px: 2.9, pz: 4.4, qx: 4.4, qz: 5.6, ex: 0, ez: 1.8, yaw: 2.2 };
 
-    // Island Green's kicker and pin (seaside 5), The Slingshots' drain and pin
+    // Island Green's kicker and pin (seaside 5), The Slingshots' kickers, drains and pin
     // (parlour 2), The Flippers' beat, drain and pin (parlour 5).
     /* The curves that stand where a loose 45° board used to (v1.540.0, the
        owner: "Smoother curves for the mini golf as well. And no weird
        obstacles"): the radius of the corner that turns the ball. */
     var TURN = { lh: 3, gap: 1.02, fg: 2.8, pen: 2.6, mid: 2.2, gfx: 0.6, gfz: 18.6, gfr: 1.5, ix: 4.0, iz: 9.6, ir: 1.5, i0: 1.75, i1: 3.0 };
     var ISLE = { ky: 0.665, kz: 11.0, cx: 5.4, cz: 10.9 };
-    var SLING = { cx: 6.4, cz: 5.2, dx: 6.1, dz: 3.4, dr: 0.9, ex: 4.9, ez: 8.8, er: 1.0 };
+    var SLING = { W: 5.4, L: 16.5, tx: 3.5, z1: 5.1, z2: 7.36, z3: 9.63, z4: 11.9, len: 3.03, d: 0.35, lean: 0.59, kick: 9.1, dx: 4.2, dz: 14.9, dr: 0.6, ex: 1.4, ez: 12.6, er: 0.6, cx: 1.3, cz: 14.5 };
     var BATS = { s: 2.4, ph: 0, dx: 3.5, dz: 10.2, dr: 0.9 };
 
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
@@ -7255,50 +7255,43 @@
             tee: { x: LAMPS.tx, z: 1.4 }, cup: { x: LAMPS.cx, z: LAMPS.cz }
         }),
         (function () {
-            /* The table the slingshots are named for, and the first on the
-               course with something on it that gives the ball pace instead
-               of only taking it away.
+            /* The table the slingshots are named for. A slingshot is a triangle
+               of rubber with a kicker behind the face (courses.slingshot,
+               physics.collideWalls): it fires a ball off at the pace it came
+               with or better.
 
-               It was two banks set across the table as a V with a post in the
-               throat (v1.70.0 to v1.132.0), and nothing on it was ever an
-               ace: a bank only hands back a rail's share, so every line off
-               one died short of anything. Now the two are slingshots — a
-               triangle of rubber with a kicker behind the face
-               (courses.slingshot, physics.collideWalls) — up at the far end in
-               the corners, and the pin is back down beside the tee, behind a
-               wall that runs up the middle of the table from the near rail.
+               Three of them climb the table on alternate walls, each leaning
+               up it, so a putt that meets the first on the right line is
+               fired across to the second, across to the third, and out at
+               the pin: one stroke and three kicks. That is the ace, and the
+               fun of it is watching. The safe way is soft: one kick, stop,
+               and putt from there. A drain waits in the middle, on the line
+               from the tee to the flag.
 
-               So the way to the pin is away from it. A firm putt up the left
-               lane into the left slingshot's face is fired back across the
-               table, round the end of the wall and down the right side; the
-               kick is the pace, and how firmly it was met is how far down the
-               lane it comes. The safe way is two putts round the end of the
-               wall, short of the kickers — and a putt round it struck too hard
-               reaches the right one, which fires it back across the top. A
-               putt at the flag hits the wall.
-
-               v1.476.0 (the owner, 6: "Ok but so easy"): two drains, one
-               between the kickers for a putt round the wall that is too
-               firm, one past the pin for a kick that is. */
-            var W = 8, L = 12, p = pad(0, 0, W, L);
-            p.round = { nw: 3, ne: 3, sw: 1.8, se: 1.8 };
-            p.voids = [{ x: SLING.dx, z: SLING.dz, r: SLING.dr }, { x: SLING.ex, z: SLING.ez, r: SLING.er }];
-            var lamps = [], k, yaw = Math.atan2(4.3, -2.5);
-            // The chase from the left kicker's face to the pin.
-            for (k = 0; k < 4; k++) {
-                lamps.push(lamp(1.9 + k * 0.95, 8.3 - k * 0.55, 0.006, { yaw: yaw, variant: 1 }));
+               To v1.540 the pin was beside the tee, behind a plain wall up the
+               middle, and one kick sent the ball back round it (the owner,
+               6/10: "ok but so easy"). */
+            var S = SLING, W = S.W, L = S.L, p = pad(0, 0, W, L);
+            p.round = { nw: 2.2, ne: 2.2, sw: 1.8, se: 1.8 };
+            p.voids = [{ x: S.dx, z: S.dz, r: S.dr }, { x: S.ex, z: S.ez, r: S.er }];
+            // The chase from the tee to the first kicker.
+            var lamps = [], k, tx = 1.0 - S.tx, tz = S.z1 - 1.4;
+            for (k = 0; k < 3; k++) {
+                lamps.push(lamp(S.tx + tx * (0.28 + k * 0.17), 1.4 + tz * (0.28 + k * 0.17), 0.006, { yaw: Math.atan2(tx, tz), variant: 1 }));
+            }
+            // One on the low-x wall (side 1) or the far one (-1), its face leaning up the table.
+            function kicker(z, side) {
+                var x0 = side > 0 ? 0.25 : W - 0.25;
+                var lo = { x: x0 + side * (S.d + S.lean), z: z - S.len / 2 }, hi = { x: x0 + side * S.d, z: z + S.len / 2 };
+                return side > 0 ? slingshot(hi, lo, { x: x0, z: z }, { kick: S.kick }) : slingshot(lo, hi, { x: x0, z: z }, { kick: S.kick });
             }
             return build({
                 name: 'The Slingshots', par: 3,
-                blurb: 'The pin is beside the tee and a wall is in the way. Putt up into the slingshot and it fires you back round the end of it, between two drains.',
+                blurb: 'Three slingshots up the table. Hit the first one right and it fires the ball to the second, the second to the third, and the third at the pin.',
                 pads: [p],
-                extra: [].concat(
-                    [wall(3.8, 0, 0.4, 6, 0.62), post(4.0, 6.0, 0.4)],
-                    slingshot({ x: 2.6, z: 9.4 }, { x: 0.25, z: 8.0 }, { x: 0.25, z: 9.4 }),
-                    slingshot({ x: W - 0.25, z: 8.0 }, { x: W - 2.6, z: 9.4 }, { x: W - 0.25, z: 9.4 })
-                ),
+                extra: [].concat(kicker(S.z1, 1), kicker(S.z2, -1), kicker(S.z3, 1), kicker(S.z4, -1)),
                 decor: lamps.concat(arcadeRoom(W, L, 'SLINGSHOTS', 3, [claw, jukebox])),
-                tee: { x: 2, z: 1.4 }, cup: { x: SLING.cx, z: SLING.cz }
+                tee: { x: S.tx, z: 1.4 }, cup: { x: S.cx, z: S.cz }
             });
         })(),
         (function () {
@@ -7429,73 +7422,52 @@
             });
         })(),
         (function () {
-            /* The finisher: the jackpot is a hole in the table.
+            /* The finisher, and the two shots a pinball machine is played for:
+               the orbit and the hole in the table.
 
-               It was a straight wall across a rectangle with a door in it, a
-               window over it and five square posts (v1.70.0 to v1.122.0), and
-               the owner called it what it was — weird, and boxes. The idea
-               worth keeping was the most pinball thing there is: a ball that
-               drops down a hole in the playfield and comes out somewhere
-               across the room.
+               The vault is a snail shell. A ball sent up the left rail crosses
+               the lamp (a `rollover`), which gives it the pace to go right
+               round the dome, and the shell winds it in to the middle, where
+               the floor is a dish and rolls it down to the pin. That is a line
+               anybody can see from the tee, and all of it is one curve.
 
-               So that is the hole now. The pin stands in the vault, a curved
-               wall round the front and sides of it, open only at the back
-               under the dome. The mouth is low on the left, behind a pop
-               bumper on the line to it and a rubber post beside it, and it
-               comes out at the top of the dome firing straight down at the
-               pin. A pipe keeps the pace it was given (physics.warpUnder), so
-               finding the mouth is the line and the run in from the dome is
-               the weight: firm enough that it carries through the gap behind
-               the bumper, soft enough that what comes out the far end stops
-               at the pin rather than running on into the vault wall.
+               The hole in the table is the other way in: a pipe, behind a pop
+               bumper, that comes out on the lip of the dish. The safe way is
+               the orbit in two.
 
-               The safe way is the long one: a putt to the foot of the vault,
-               a second round the end of it and up behind, and in from the
-               back. Nothing on the table goes in on a straight line — the
-               vault is in the way of a putt at the flag and its wall stands
-               higher than a pitch at the flag comes down. Par is three now;
-               it was four with three doors and none of them led anywhere.
-
-               And a magnet just in front of the mouth (`magnets`, physics →
-               magnet strips; v1.290.0 halfway up the table, moved to the
-               mouth in v1.294.0), which is what makes it a finisher.
-               The pipe keeps the pace it is given, so the window was wide —
-               0.44%, three times a closer's share, most of it a chip, the
-               bag having had a chipper in it. The chipper is gone, and the
-               strip grabs anything soft: a ball has to be firm enough to
-               cross the magnet and soft enough that what comes out over the
-               dome stops at the pin. That window was 0.10%, and 0.33% since
-               v1.476.0 (the owner: "Hard to ace?"; the magnet pulls half as
-               hard and reaches less). A ball the
-               magnet takes runs along it and off one end, a putt from the
-               mouth or the vault. */
-            var W = 9.4, L = 19, cx = 4.7, cz = 15.4, mx = 1.4, mz = 8.4;
+               To v1.540 the vault was a cup of wall open at the back, with six
+               posts and bumpers in front and a magnet across the pipe's mouth
+               that was there to make the ace rarer (the owner, 6/10: "hard to
+               ace?"). */
+            var J = JACK, W = J.W, L = J.L, D = W / 2, cx = D, cz = L - D;
             var p = pad(0, 0, W, L);
-            p.round = { nw: 4.5, ne: 4.5, sw: 1.8, se: 1.8 };   // just short of a dome: the cup keeps its flat
-            var lamps = [], k, dx = mx - cx, dz = mz - 1.5, yaw = Math.atan2(dx, dz);
-            // A chase from the tee to the mouth, round the near side of the
-            // bumper, and a ring of inserts round the mouth itself.
+            p.round = { nw: D, ne: D, sw: 1.8, se: 1.8 };
+            p.bumps = [mesa(cx, cz, J.flat, J.flank, -J.dish)];
+            // The shell's last turn in: a curve that leaves the rail and meets
+            // the inner wall. It starts half its thickness outside the edge, so
+            // there is no end standing out of the rail to stop the ball.
+            var O = D + 0.17, rho = (O * O + J.R * J.R) / (2 * O), sx = cx - (O - rho);
+            var end = Math.atan2(-J.R, O - rho) + 2 * Math.PI;
+            var lamps = [], k, dx = J.bx - J.tx, dz = J.bz - 1.5, t;
             for (k = 0; k < 4; k++) {
-                lamps.push(lamp(cx + dx * (0.16 + k * 0.13) - 0.45, 1.5 + dz * (0.16 + k * 0.13),
-                    0.006, { yaw: yaw, variant: 1 }));
+                lamps.push(lamp(J.tx + dx * (0.2 + k * 0.17), 1.5 + dz * (0.2 + k * 0.17), 0.006, { yaw: Math.atan2(dx, dz), variant: 1 }));
             }
             for (k = 0; k < 6; k++) {
-                var t = k / 6 * Math.PI * 2;
-                lamps.push(lamp(mx + Math.cos(t) * 0.85, mz + Math.sin(t) * 0.85, 0.006, { variant: 6 }));
+                t = k / 6 * Math.PI * 2;
+                lamps.push(lamp(J.mx + Math.cos(t) * 0.85, J.mz + Math.sin(t) * 0.85, 0.006, { variant: 6 }));
             }
             return build({
                 name: 'Jackpot', par: 3,
-                blurb: 'The pin is in the vault and the vault opens at the back. Go round, or find the hole in the table — firm enough to cross the magnet, and it comes out over the pin.',
-                pads: [p],
-                warps: [pipe(mx, mz, cx, cz + 2.75, Math.PI, 0.45)],
-                magnets: [JACK],
+                blurb: 'Send it up the left side over the lamp. It rides right round the shell and winds in to the pin. Or find the hole in the table behind the bumper.',
+                pads: [p, rollover(J.bx, J.bz, 0.5, J.boost), rollover(cx, cz + (D + J.R) / 2, 0.5, J.boost2)],
+                warps: [pipe(J.mx, J.mz, cx + J.ex, cz + J.ez, J.yaw, 0.45)],
                 extra: [].concat(
-                    arc(cx, cz, 2.6, 175 * Math.PI / 180, 365 * Math.PI / 180, { h: 1.3, t: 0.3 }),
-                    [bumper(2.6, 6.4), bumper(6.8, 6.4), post(mx - 0.7, mz - 0.6), bumper(4.7, 9.6),
-                     bumper(1.6, 15.2), bumper(7.8, 15.2)]
+                    arc(cx, cz, J.R, Math.PI * 1.5, Math.PI * 3, { h: 0.62, t: 0.3, drawn: 'rail' }),
+                    arc(sx, cz, rho, Math.PI, end, { h: 0.62, t: 0.3, drawn: 'rail' }),
+                    [bumper(J.px, J.pz), bumper(J.qx, J.qz)]
                 ),
                 decor: lamps.concat(arcadeRoom(W, L, 'JACKPOT', 2, [fruit])),
-                tee: { x: cx, z: 1.5 }, cup: { x: cx, z: cz }
+                tee: { x: J.tx, z: 1.5 }, cup: { x: cx, z: cz }
             });
         })()
     ]; };

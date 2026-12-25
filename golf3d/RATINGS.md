@@ -178,7 +178,10 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
   that could be curves, and the faceted slopes (bot before and after: Sea Legs
   1.21 → 1.57, Island Green 1.21 → 2.21, Pendulum 1.57 → 1.93, Under the
   Boardwalk 2.07 → 1.79, Up the Wall 2.79 → 1.58, Giant Steps 1.57 → 1.88).
-  Next by the same measure: The Slingshots and Jackpot.
+  The Slingshots and Jackpot were redrawn in v1.541.0 (four
+  slingshots in a chain; a snail-shell orbit). Pendulum was left: it is built to
+  the owner's own note and has not been scored since. The test-play list is
+  empty; next work waits for scores.
 
 ## The polish queue (released holes, worst first)
 
@@ -263,9 +266,9 @@ later copy, and its new score moves it in the queue.
 | 73 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | **reworked v1.540.0**: the angled board is a smooth curve now. |
 | 74 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | **reworked v1.384.0**: it ran down the plain half of the page, never among the world's things (bot with hands 2.40, never wet). Turned round: tee on the old green's flat, green in the clearing among the paper scrolls on the river's bank, reached only by the chute off the fold's crest. A full wedge over the crest and down the chute is the two; stop on top for the safe three; too firm is in the river. Bot with hands 3.10, 0.05 wet a round |
 | 75 | Round the Point (`keys:5`) | 6 | (no note) | — | **v1.510.0**: Two knobs on the clifftop green with the pin between them, and a dune down the middle of the arm. Bot with hands 3.58 → 3.92. Not yet re-rated |
-| 76 | The Slingshots (`parlour:1`) | 6 | ok but so easy | — | **reworked v1.476.0**: two drains (`SLING`), one between the kickers and one past the pin, and the pin on the left kicker's line. 0.55% → 0.35% of the sweep. Not yet re-rated |
+| 76 | The Slingshots (`parlour:1`) | 6 | ok but so easy | — | **reworked v1.541.0**: a new table: four slingshots fire the ball from side to side, all the way up to the pin. Not yet re-rated |
 | 77 | The Flippers (`parlour:4`) | 6 | too easy or weird | — | **reworked v1.476.0**: both bats on one beat (`BATS`), and a drain in the middle. The bot with hands 2.08 → 2.35. Not yet re-rated |
-| 78 | Jackpot (`parlour:5`) | 6 | hard to ace? | — | **eased v1.476.0**: the magnet pulls half as hard over a narrower strip (`JACK`): 0.10% → 0.33% of the sweep, the bot with hands 1.80. Not yet re-rated |
+| 78 | Jackpot (`parlour:5`) | 6 | hard to ace? | — | **reworked v1.541.0**: a new table: over the lamp, right round the snail shell and in to the pin. Or through the hole in the table. Not yet re-rated |
 | 79 | The Punchbowl (`whinstone:1`) | 6 | too short or driver too long | — | **reworked v1.398.0**: a spur off the bowl's front rim into the landing where the drive finishes (z 45–48), a sidehill shoulder that kicks it right; throttle it or take the right side. Bot with hands 3.19 → 3.25. **v1.507.0**: The stream now slants across the landing, short to carry on the left and long on the right, and a ridge splits the green in two. Bot with hands 3.42 → 4.33, half a splash a round. Not yet re-rated |
 | 80 | Gorse Corner (`dunmore:1`) | 6 | a green twice as big with water behind (scored before v1.508.0) | the looks | **v1.537.0**: green 1.9 times the area, a pond behind it. Bot with hands 3.33. Not yet re-rated |
 | 81 | The Letterbox (`tidewater:2`) | 6 | make the whole circular | fun | **v1.536.0**: a round window with a brass ring (`porthole`). Not yet re-rated |

@@ -3186,7 +3186,7 @@
                    the trip and gets a rail. */
                 var back = -vn * (w.kind === 'mirror' ? C.MIRROR : w.give || C.RESTITUTION);
                 if (w.kick && -vn > C.SLING.trip) {
-                    back = Math.max(-vn * C.SLING.give, C.SLING.kick);
+                    back = Math.max(-vn * C.SLING.give, w.kick === true ? C.SLING.kick : w.kick);
                     events.kicked = w;
                 }
                 b.vx += (back - vn) * hit.nx;

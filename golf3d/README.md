@@ -1996,9 +1996,12 @@ Clockwork Court asks you to find the moment. Pinball Parlour asks for neither �
 the obstacles there are not between you and the cup, they *are* the route, which
 is why it is the one course built out of things that give the ball pace rather
 than only taking it away. **The Slingshots** is the clearest case since v1.134.0:
-the pin is beside the tee behind a wall up the middle of the table, and the way
-to it is away from it — a firm putt up into a slingshot at the far end, which
-fires it back round the end of the wall and down to the pin. **The Flippers**
+four of them climb a narrow table on alternate walls (v1.541.0), each leaning up
+it and kicking at `SLING.kick` (9.1, twice the usual), so a putt into the first
+is handed from one to the next and out at the pin: four kicks on one stroke. The
+strong kick is what makes it forgiving: a ball leaves a face mostly along the
+face's own normal, whatever it brought. The positions came from a random search
+for the table where most putts made three kicks and stopped in the same place. **The Flippers**
 has two bats that fire, hung down the rails; roll past one as it comes up and it
 sends you up the table, off the far rail and in.
 
@@ -2029,8 +2032,9 @@ runs in order of what it adds — Rollover Lane (speed tiles: two ramps too stee
 putter with a shelf between them, and a lamp before each, v1.531.0; one lamp buys one ramp, and one slanted line lights both), The Slingshots
 (kickers), Drop Targets (three across the pin that go down when they are hit,
 [bells](#bells-on-mini-golf)), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
-The Flippers (bats that fire) and Jackpot (a pipe, a vault, a magnet at the
-pipe's mouth, and all of it) — and every table stands in a room of its own: cabinets, claw machines,
+The Flippers (bats that fire) and Jackpot (the orbit: up the left rail over a
+speed lamp, right round the dome over a second, and wound in by a snail shell to
+a dish with the pin in it; or a pipe behind a bumper that comes out in the dish) — and every table stands in a room of its own: cabinets, claw machines,
 jukeboxes, fruit machines, a skyline behind Drop Targets, and the hole's name in
 neon over the far end (`courses.arcadeRoom`).
 
@@ -2158,8 +2162,8 @@ The window is the only obstacle in the game a rolling ball cannot pass and a
 lofted one can — the exact inverse of `beam`, which is the only one the other
 way round. **Jackpot** put a doorway and a window in the same wall until
 v1.126.0, when it became a curved vault round the pin, open at the back, with a
-pipe mouth low on the left that comes out over the pin from the top of the dome
-— a hole in the table, which is the most pinball thing there is.
+pipe mouth low on the left that came out over the pin from the top of the dome
+(a snail shell since v1.541.0, and the pipe is still there) — a hole in the table, which is the most pinball thing there is.
 
 A doorway always gets a lintel, and that is not decoration. Without one it is
 two blocks with a gap between them — which is what the older holes wrote by
@@ -2409,7 +2413,7 @@ next.
 | **Turntable** | A timber deck set into the floor, turning: `pad.turn = { cx, cz, w }`, `turntable()` in courses.js | `physics.substep`, grounded branch; `render.addTurntable` | The push is the drag the deck's own speed would cost, `-ln(friction)·(ω × r)`, so the deck's speed is the ball's terminal one — a belt bent into a circle. Nothing pulls inward, so a carried ball drifts out and is let off the rim; never a lie that holds, like a belt. ω counts as three.js's `rotation.y` does, and the marks turn by ω·t. First on The Turntable (`icehouse` 2, v1.279.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0). |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
-| **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn as a red-and-silver bar on a steel plate with red and blue poles and a glowing core, in a wash as wide as its reach that fades out from the strip; blue-white arcs crackle along it now and then, and quicken and jump to the ball while it is in the wash (v1.322.0). Along a curve: `magnetCurve(pts, pull)`, short segments drawn as one bent plate (v1.476.0). On Magna Save (`parlour` 4) and Jackpot (`parlour` 6), v1.290.0–v1.294.0 — [Magnet strips](#magnet-strips). |
+| **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn as a red-and-silver bar on a steel plate with red and blue poles and a glowing core, in a wash as wide as its reach that fades out from the strip; blue-white arcs crackle along it now and then, and quicken and jump to the ball while it is in the wash (v1.322.0). Along a curve: `magnetCurve(pts, pull)`, short segments drawn as one bent plate (v1.476.0). On Magna Save (`parlour` 4), v1.290.0 — [Magnet strips](#magnet-strips). |
 | **Launch pad** | An upward speed given to anything that touches it: `pad.spring` | landing and rolling, both | `sqrt(2·GRAVITY·h)` reaches height h — 8.5 clears two units, 10.4 clears three. |
 | **Pipe** | A mouth and where it puts you: `hole.warps = [{ x, z, r, tx, tz, yaw }]` | `physics.takeWarp` / `rideWarp` | One way. A two-way pipe is two of them; `pipes()` returns the pair. The trip takes `warpLength()`, about 1.2 s, and changes nothing else — see [The wormhole](#the-wormhole). |
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
@@ -4141,10 +4145,10 @@ strip in three legs round its west side, the last aimed at the pin. Struck
 soft along it, a ball is carried round both corners and let go on the last
 leg's line; firm, it flies off a corner. 0.21%, and 0.06% with the magnet
 switched off (a bank off the east rail, which a bumper now stands across).
-**Jackpot** has a short strip just in front of the pipe's mouth (moved there
-in v1.294.0 from halfway up the table): the pipe keeps the pace it is given,
-so a soft ball is the magnet's and a firm one has to be the right firm to stop
-at the pin after the pipe (0.10%).
+**Jackpot** had a short strip in front of the pipe's mouth until v1.541.0; it was
+only there to make the ace rarer, and went with the old table. A curve that
+leaves a rail has to start half its thickness outside the edge, as the shell's
+last turn does, or its end stands out of the rail and stops the ball.
 
 A pad's holes (`pad.voids`) were only ever cut by the terrain path, which a
 pad took only if it had bumps in it, so Bumper City's two drains had never been
