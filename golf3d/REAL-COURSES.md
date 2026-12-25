@@ -840,6 +840,22 @@ tree over green turf passing as a pine wants a lower "dark"; missed pines in a
 bluish photo want a lower "blue". **Run it after every full bake**, which writes the
 trees anew. Birch against other broadleaves is still a share.
 
+### Bridges and public roads
+
+OSM lacks most of the bridges a player remembers. Follow each stream near play
+on the aerial (60 m tiles at 4 px/m are enough to see one, then 16 px/m to
+measure it) and add it to `EXTRAS.<club>.bridges` in `bake-scenery.mjs`: from,
+to, width and a look out of `DECK` in scenery.js (`wood`, `grey` weathered
+planks, `dark`, asphalt `road`, stone-edged `slab`, green matting `green` and
+`greenrail`). 26 went in with v1.537.0. The deck reaches on until it lies on
+the bank, because the game's ditch is wider than the real one. For the eye
+only: a ball goes through it.
+
+`scenery.lanes` are the public roads from OSM within 40 units of a hole, joined
+where OSM cuts them: `[width, marks, ways, speed, line]`. The tar stays paint;
+the game lays white lines on it (`LANES.UP` 0.06, any lower and the ground comes
+through) and sends at most four cars along at the road's own limit.
+
 ### Ditches, and long grass off the same flight
 
 - **Give every club `ditch: 0.5`.** OSM's streams on golf courses are nearly all

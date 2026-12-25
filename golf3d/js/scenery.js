@@ -852,26 +852,72 @@
        last), one lane from the right-hand edge. Drawn only. Each keeps its own
        pace, and is gone for a while before it comes round again. */
     var TRAFFIC = { NEAR: 40, CARS: 2, SPEED: 2.6, REST: 16 }, traffic = [];
-    function cars(group, q, lineDist, y) {
-        var l = q[2], st = [], s = 0, i, k, near = false;
+    function cars(group, q, lineDist, y, o) {
+        o = o || {};
+        var l = q[2], st = [], s = 0, i, k, near = false, up = o.up === undefined ? ROAD_UP : o.up, count = o.cars || TRAFFIC.CARS;
         for (i = 0; i + 3 < l.length; i += 2) {
             var dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], L = Math.hypot(dx, dz) || 1, n = Math.ceil(L / 1.4), side = q[0] * 0.23;
             for (k = i ? 1 : 0; k <= n; k++) {
                 var x = l[i] + dx * k / n - dz / L * side, z = l[i + 1] + dz * k / n + dx / L * side, g = y(x, z), p = st[st.length - 1];
                 if (g === null) continue;
                 if (p) s += Math.hypot(x - p.x, z - p.z);
-                st.push({ x: x, z: z, y: g + ROAD_UP + 0.01, s: s });
+                st.push({ x: x, z: z, y: g + up + 0.01, s: s });
                 near = near || lineDist(x, z) < TRAFFIC.NEAR;
             }
         }
-        if (!near || s < 10 || !G3.sceneryProps) return;
-        for (i = 0; i < TRAFFIC.CARS; i++) {
+        if (!near || s < 10 || !G3.sceneryProps) return 0;
+        for (i = 0; i < count; i++) {
             var t = new Tris(), c = new THREE.Group();
             G3.sceneryProps.car(t, 0, 0, 0, function () { return 0; }, hash(l[0] + i * 7, l[1]));
             t.mesh(c, 'scenery-traffic');
             c.userData.moves = true;
             group.add(c);
-            traffic.push({ g: c, st: st, len: s, speed: TRAFFIC.SPEED * (0.9 + 0.2 * hash(i, l[1])), lead: s * (0.2 + 0.55 * i) });
+            traffic.push({ g: c, st: st, len: s, speed: (o.speed || TRAFFIC.SPEED) * (0.9 + 0.2 * hash(i, l[1])), lead: s * (0.2 + 0.55 * i) });
+        }
+        return count;
+    }
+    /* The public roads past a scanned club (`lanes`: [width, marks, ways, speed,
+       line]). Their tar is paint already (surface): this lays the white lines on
+       it, edges only (1) or a centre line too (2), and sends the cars along. */
+    var LANES = { NEAR: 45, UP: 0.06, CARS: 4 };
+    function lanes(group, list, lineDist, y) {
+        var t = new Tris(), left = LANES.CARS;
+        list.map(function (q) {
+            var d = Infinity;
+            for (var i = 0; i < q[4].length; i += 2) d = Math.min(d, lineDist(q[4][i], q[4][i + 1]));
+            return { q: q, d: d };
+        }).sort(function (a, b) { return a.d - b.d; }).forEach(function (e) {
+            var q = e.q, l = q[4], back = [], i;
+            if (q[1]) lines(t, q, lineDist, y);
+            for (i = l.length - 2; i >= 0; i -= 2) back.push(l[i], l[i + 1]);
+            [l].concat(q[2] === 2 ? [back] : []).forEach(function (way) {
+                if (left > 0) left -= cars(group, [q[0], 1, way], lineDist, y, { up: 0.03, cars: q[2] === 2 ? 1 : Math.min(2, left), speed: q[3] });
+            });
+        });
+        t.mesh(group, 'scenery-roads', false, true);
+    }
+    function lines(t, q, lineDist, y) {
+        var w = q[0], l = q[4], s = 0, step = 0.6, dx, dz, L, ax, az, bx, bz;
+        for (var i = 0; i + 3 < l.length; i += 2) {
+            dx = l[i + 2] - l[i]; dz = l[i + 3] - l[i + 1]; L = Math.hypot(dx, dz) || 1;
+            var n = Math.max(1, Math.round(L / step));
+            for (var k = 0; k < n; k++, s++) {
+                ax = l[i] + dx * k / n; az = l[i + 1] + dz * k / n; bx = ax + dx / n; bz = az + dz / n;
+                if (lineDist(ax, az) > LANES.NEAR) continue;
+                // The edges of a narrow road are dashed, and it has no centre line.
+                strip(-0.45, q[1] === 2 || s % 2 === 0);
+                strip(0.45, q[1] === 2 || s % 2 === 0);
+                strip(0, q[1] === 2 && q[2] === 2 && s % 3 === 0);
+            }
+        }
+        function strip(side, on) {
+            if (!on) return;
+            var ux = -dz / L, uz = dx / L, a = side * w - 0.014, b = side * w + 0.014;
+            var p = [[ax, az, a], [ax, az, b], [bx, bz, b], [bx, bz, a]].map(function (c) {
+                var x = c[0] + ux * c[2], z = c[1] + uz * c[2], g = y(x, z);
+                return g === null ? null : [x, g + LANES.UP, z];
+            });
+            if (p.indexOf(null) < 0) t.quad(p[0], p[1], p[2], p[3], 0xb4b4ae);
         }
     }
     function drive(t) {
@@ -1268,6 +1314,60 @@
         }
     }
 
+    /* The bridges read one by one off the aerials: [x, z, x, z, width, look].
+       `planks` its shades or `flat` one colour, `kerb` a beam and `stones` a row
+       of them along each side, `flare` how much wider its ends are, `posts` a
+       handrail. The game's ditch is wider than the real one, so the deck goes
+       on until it lies on the bank. */
+    var DECK = {
+        wood: { planks: [0x8a6a55, 0x94745e, 0x7f614d, 0x9b7c66], kerb: 0x6b4f3e },
+        grey: { planks: [0xa09d94, 0xaba89f, 0x94918a, 0xb3b0a6] },
+        dark: { flat: 0x4a4b4c, kerb: 0x8a867c },
+        road: { flat: 0x3a3c40, kerb: 0xa9a698 },
+        slab: { flat: 0x99958a, stones: true, flare: 0.35 },
+        green: { flat: 0x4f7d55, kerb: 0x9a978c },
+        greenrail: { flat: 0x4f7d55, kerb: 0x9a978c, posts: 0xd0cec4 }
+    };
+    function deckBridge(t, q, y, hole) {
+        var look = DECK[q[5]], dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1, c = dx / L, s = dz / L, W = q[4] / 2, i, e;
+        function bank(x, z, k) {
+            for (var r = 0; r < 1.4 && P.waterAt(hole, x, z); r += 0.1) { x += c * 0.1 * k; z += s * 0.1 * k; }
+            return [x, z];
+        }
+        var A = bank(q[0], q[1], -1), B = bank(q[2], q[3], 1), a = y(A[0], A[1]), b = y(B[0], B[1]);
+        if (a === null || b === null) return;
+        L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+        var n = look.planks ? Math.round(L / 0.055) : Math.max(6, Math.round(L / 0.2)), yaw = Math.atan2(c, s), rise = Math.min(0.06, L * 0.03);
+        function top(k) { return a + (b - a) * k + 0.03 + rise * 4 * k * (1 - k); }
+        function half(k) { return W * (1 + (look.flare || 0) * Math.pow(2 * k - 1, 2)); }
+        function at(k, u, up) { return [A[0] + (B[0] - A[0]) * k - s * u, up, A[1] + (B[1] - A[1]) * k + c * u]; }
+        function beam(k, v, e) {                        // follows the deck's rise
+            var r = [W - 0.018, W + 0.018].map(function (u) { return [at(k, e * u, top(k)), at(v, e * u, top(v)), at(v, e * u, top(v) + 0.035), at(k, e * u, top(k) + 0.035)]; });
+            r.forEach(function (q) { t.quad(q[0], q[1], q[2], q[3], look.kerb, 0.85); });
+            t.quad(r[0][3], r[0][2], r[1][2], r[1][3], look.kerb);
+        }
+        for (i = 0; i < n; i++) {
+            var k = i / n, v = (i + (look.planks ? 0.86 : 1)) / n, h = half(k), j = half(v), hex = look.planks ? look.planks[Math.floor(hash(q[0] + i, q[1]) * 4)] : look.flat;
+            t.quad(at(k, -h, top(k)), at(v, -j, top(v)), at(v, j, top(v)), at(k, h, top(k)), hex, 0.95 + 0.1 * hash(i, q[1]));
+            for (e = -1; e <= 1; e += 2) t.quad(at(k, e * h, top(k) - 0.09), at(v, e * j, top(v) - 0.09), at(v, e * j, top(v)), at(k, e * h, top(k)), look.stones ? 0x7d796e : 0x544a3e);
+        }
+        for (e = -1; e <= 1; e += 2) {
+            var m = look.stones ? Math.max(3, Math.round(L / 0.13)) : 8;
+            for (i = 0; i < m; i++) {
+                var f = (i + 0.5) / m, o = at(f, e * half(f), top(f));
+                if (look.stones) stone(t, o[0], o[1] - 0.01, o[2], 0.05 + 0.035 * hash(i, q[0] + e), 0.8, seeded(Math.round(q[0] * 91 + i * 7 + e)), false, false, 0x8d897e);
+                else if (look.kerb) beam(i / m, (i + 1) / m, e);
+            }
+            if (look.posts) for (i = 0; i <= 4; i++) {
+                var p = at(i / 4, e * W, top(i / 4));
+                t.box(p[0], p[1], p[2], 0.02, 0.19, 0.02, yaw, look.posts);
+                if (i === 4) continue;
+                p = at((i + 0.5) / 4, e * W, top((i + 0.5) / 4));
+                t.box(p[0], p[1] + 0.175, p[2], 0.02, 0.018, L / 4, yaw, look.posts);
+            }
+        }
+    }
+
     /* An old bridge of cut stone, one round arch over the water and a parapet
        along each side: Åtvidaberg's twelfth, off a still of a film from there. */
     var ASHLAR = [0x77746a, 0x6b685f, 0x827e73, 0x625f57];
@@ -1401,8 +1501,15 @@
             var tar = new Tris();
             sc.roads.forEach(function (q) { road(tar, q, y); });
             tar.mesh(group, 'scenery-roads', false, true);
-            if (sc.driven) sc.roads.forEach(function (q) { cars(group, q, lineDist, y); });
+            // `driven`: each is one carriageway. Otherwise the main road has a car each way.
+            sc.roads.forEach(function (q) {
+                if (sc.driven) { cars(group, q, lineDist, y); return; }
+                if (q[1] !== 1) return;
+                for (var back = [], i = q[2].length - 2; i >= 0; i -= 2) back.push(q[2][i], q[2][i + 1]);
+                [q[2], back].forEach(function (l) { cars(group, [q[0], 1, l], lineDist, y, { cars: 1, speed: 3.4 }); });
+            });
         }
+        if (sc.lanes) lanes(group, sc.lanes, lineDist, y);
         var walls = new Tris(), stones = new Tris(), wet = new Tris(), bushes = [];
         (sc.houses || []).forEach(function (q) {
             if (lineDist(q[0], q[1]) > NEAR.house || q[6] === 'none') return;
@@ -1421,7 +1528,7 @@
         });
         Object.keys(town).forEach(function (at) { town[at].mesh(group, 'scenery-town', true, true); });
         (sc.decks || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) deck(walls, q, y); });
-        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) (q[5] === 'stone' ? stoneBridge : bridge)(walls, q, y, hole); });
+        (sc.bridges || []).forEach(function (q) { if (lineDist(q[0], q[1]) < NEAR.house) (q[5] === 'stone' ? stoneBridge : DECK[q[5]] ? deckBridge : bridge)(walls, q, y, hole); });
         (sc.crags || []).forEach(function (q) { if (G3.sceneryProps && lineDist(q[0], q[1]) < NEAR.house) G3.sceneryProps.rock(stones, q[0], q[1], hash(q[0], q[1]) * 6.28, y, q[2]); });
         (sc.boulders || []).forEach(function (q) {
             var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;

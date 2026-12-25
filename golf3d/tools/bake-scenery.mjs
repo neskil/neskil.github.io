@@ -235,7 +235,11 @@ const LANDERYD = {
         [[542373.5, 6469031.4], [542380.1, 6469034.5], 2.2],
         [[542488.4, 6468845.4], [542497.9, 6468852.1], 2.2],
         [[542332.1, 6469167.8], [542320.1, 6469174.0], 1.8],
-        [[542316.6, 6469175.8], [542321.6, 6469173.2], 4.5]],
+        [[542316.6, 6469175.8], [542321.6, 6469173.2], 4.5],
+        // Classic 14 and 15: decks laid with green matting, one with white posts.
+        [[542410.6, 6468344.9], [542409.6, 6468337.3], 2.6, 'greenrail'],
+        [[542481.5, 6468341.8], [542489.6, 6468339.2], 2.6, 'green'],
+        [[542447.3, 6468321.9], [542449.3, 6468315], 3.3, 'green']],
     boulders: [[542167.0, 6468333.8, 1],
         [542167.5, 6468330.5, 0.9],
         [542168.6, 6468342.9, 1],
@@ -275,7 +279,7 @@ const LANDERYD = {
 
 // Off the owner's photos of 18 and the 2020-06-02 aerial, in SWEREF metres.
 // `poles`: a power line, [E, N, height] a pole (REAL-COURSES.md → "Power lines").
-// `bridges`: [from, to, width]; `decks`: [E, N, width], a railed deck along the
+// `bridges`: [from, to, width, look (scenery.js → DECK, or 'stone')]; `decks`: [E, N, width], a railed deck along the
 // wall of the nearest building that faces the point; `boulders`: [E, N, radius];
 // `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
 // stone; `edging`: how much of a pond's shore is set with stones,
@@ -409,6 +413,9 @@ const EXTRAS = {
        nkgCez_mZN4): red inns of two floors under orange tiles round the car
        park, the long restaurant, and the padel courts by the road. */
     omberg: {
+        bridges: [[[477446.4, 6457788.5], [477449, 6457781], 2.9, 'wood'],
+            [[477521.4, 6457814.2], [477521.4, 6457806], 3.6, 'wood'],
+            [[477743, 6457810.8], [477744.3, 6457800], 3.2, 'wood']],
         looks: [[477768, 6457625, 477965, 6457782, 'none']],
         buildings: [[477791.0, 6457763.6, 25, 13, 265, 'inn'], [477777.8, 6457723.9, 25, 13, 148, 'inn'], [477870.1, 6457744.4, 37, 14, 355, 'inn'],
             [477790.9, 6457701.2, 19, 12, 140, 'redPale'], [477796.5, 6457688.9, 19, 12, 0, 'redPale'], [477796.2, 6457656.4, 45, 11, 0, 'falun'],
@@ -481,6 +488,9 @@ const EXTRAS = {
        store, red boards under a black roof (a film's still shows it); the
        cabins' red is a pick. */
     vreta: {
+        bridges: [[[529854, 6487971.2], [529864, 6487973], 1.8, 'dark'],
+            [[530052, 6487560.7], [530059.5, 6487564.3], 1.8, 'grey'],
+            [[530195.4, 6487558.5], [530191.2, 6487551.1], 2.2, 'dark']],
         meadow: true,
         poles: [[529716.0, 6486781.8, 13], [529859.1, 6486856.2, 13], [530030.3, 6486944.9, 13], [530159.5, 6487011.4, 13], [530300.2, 6487084.5, 13], [530398.3, 6487135.6, 13]],
         looks: [[530188, 6487609, 'redDark'], [530242, 6487521, 'redDark'], [530215, 6487651, 'falun'], [530234, 6487654, 'falun'], [530253, 6487656, 'falun'],
@@ -512,6 +522,8 @@ const EXTRAS = {
     // Off the owner's eight photos (which tee and green each shows was settled
     // against the 2025-05-31 aerial) and the aerial itself.
     ada: {
+        bridges: [[[646796.8, 6535219.7], [646795.5, 6535210], 1.8, 'grey'],
+            [[647782.2, 6535140], [647787, 6535144], 2.4, 'slab']],
         homes: true,
         fountains: [[646575, 6535267.5]],
         looks: [[646555.8, 6535212.4, 'club'], [646627.9, 6535229.7, 'none'], [646601.8, 6535214.3, 'none'], [646549.3, 6535271.2, 'shed'],
@@ -586,13 +598,20 @@ const EXTRAS = {
             [639402, 6564964, 639389, 6564910, 14, 100]]
             .flatMap(([e, n, e2, n2, k, way], j) => Array.from({ length: k }, (_, i) => [e + (e2 - e) * i / (k - 1), n + (n2 - n) * i / (k - 1), way + (i % 2) * 180]).filter((_, i) => (i * 7 + j * 3) % 4)),
         // The bridge and the stone channel in front of the eighteenth's pond, and the brook at 11.
-        bridges: [[[639509, 6564660], [639509, 6564648], 3]],
+        bridges: [[[640288.6, 6564569.7], [640293.6, 6564567.4], 2.6, 'road'],
+            [[640252.4, 6564543.2], [640257.9, 6564535.5], 3, 'road'],
+            [[639662.8, 6564635], [639664.8, 6564639.2], 2.8, 'slab'],
+            [[639509, 6564660], [639509, 6564648], 3]],
         beds: [[[639468, 6564652], [639504, 6564652], 2.4], [[639514, 6564652], [639529, 6564652], 2.4]],
         edging: { all: 0.15, at: [] }
     },
     // The village left of 1, the farm between 18 and 3, the greenkeepers' yard right
     // of 4, the red hut by 10's green, and the granite: all off the 2025 photos.
     'vidbynas-north': {
+        bridges: [[[640585.5, 6565213], [640590.5, 6565210], 3, 'slab'],
+            [[640522.2, 6565204.7], [640524.6, 6565201.4], 2.8, 'slab'],
+            [[641344.5, 6565066.8], [641344.3, 6565063], 2.8, 'slab'],
+            [[641382.8, 6565062.3], [641382.4, 6565057.2], 4.8, 'slab']],
         meadow: true,
         // The clubhouse and its hall are South's.
         looks: [[639449, 6564833, 'none'], [639411, 6564810, 'none'],
@@ -661,7 +680,15 @@ const EXTRAS = {
             ['hallsten', 539590.1, 6454980.6, 110, 13], ['hallsten', 539085.2, 6455467.8, 156, 14], ['hallsten', 538890.7, 6455795.9, 233, 15],
             ['hallsten', 539053.3, 6455903.4, 339, 16], ['hallsten', 539231.2, 6455411.9, 270, 17], ['hallsten', 539385.3, 6455507.4, 147, 18]],
         // The boardwalk behind the seventeenth's green.
-        bridges: [[[539339.1, 6455360.8], [539375.6, 6455387.6], 2]],
+        bridges: [[[538988.3, 6455864.3], [538993.5, 6455867.7], 3, 'slab'],
+            [[538915, 6455714.8], [538918.3, 6455706.7], 3, 'slab'],
+            [[538869.2, 6455688.8], [538874.9, 6455688.8], 3.5, 'slab'],
+            [[539630.4, 6456053], [539635.6, 6456050], 3.6, 'slab'],
+            [[539570.4, 6456015.6], [539576.6, 6456011.4], 3.6, 'slab'],
+            [[539507.7, 6455980.6], [539512.3, 6455975.7], 3, 'slab'],
+            [[539449.2, 6455952.8], [539454.4, 6455945], 3, 'slab'],
+            [[539716.2, 6455829.7], [539717.5, 6455824], 1.3, 'grey'],
+            [[539339.1, 6455360.8], [539375.6, 6455387.6], 2]],
         fountains: [[539234.8, 6455742.1]],
         edging: { all: 0.1, at: [[539234.1, 6455742.1, 0.5]] }
     }
@@ -790,7 +817,7 @@ function bake(id) {
     // How far OSM lies off the ground here, in metres [east, north] (recipe → osmShift).
     const [se, sn] = CLUBS[id].osmShift || [0, 0];
     const gx = (ll) => { const [n, e] = Places.toSweref(ll[0], ll[1]); return game(e + se, n + sn); };
-    const paths = [], rails = [], fields = [], yards = [], houses = [], blocks = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
+    const paths = [], lanes = [], rails = [], fields = [], yards = [], houses = [], blocks = [], crops = [], rocks = [], ways = osm(id, CLUBS[id].bbox);
     const X = EXTRAS[id] || {};
     const flat = (l, r) => l.flatMap((p) => [r(p[0]), r(p[1])]);
     // A field that something stands on (REAL-COURSES.md → "Farmland") is out
@@ -809,6 +836,9 @@ function bake(id) {
         else if (WIDTH[t.highway] && t.area !== 'yes') {
             const kind = HARD.test(t.surface || '') || /^(motorway|trunk|tertiary|secondary|primary|residential)(_link)?$/.test(t.highway) ? 0 : 1;
             for (const l of clip(line, W, H)) paths.push([r2((+t.width || WIDTH[t.highway]) / F.m), kind, flat(l, r2)]);
+            const big = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/.test(t.highway), w = +t.width || WIDTH[t.highway];
+            if (big || t.highway === 'unclassified' && HARD.test(t.surface || ''))
+                for (const l of clip(line, W, H)) lanes.push({ w: r2(w / F.m), marks: !big ? 0 : w >= 6 ? 2 : 1, way: t.oneway === 'yes' || t.highway === 'motorway' ? 1 : 2, v: r2((+t.maxspeed || 50) / 3.6 / F.m), l: flat(l, r2) });
         } else if (t.landuse === 'farmland') {
             const r = clipRing(line.slice(0, -1), W, H);
             if (r.length < 3) continue;
@@ -856,8 +886,24 @@ function bake(id) {
         const next = near(a[a.length - 2], a[a.length - 1], b[0], b[1]) ? b : near(a[a.length - 2], a[a.length - 1], turned[0], turned[1]) ? turned : null;
         if (next) { rails[i] = a.concat(next.slice(2)); rails.splice(j, 1); i = -1; break; }
     }
+    // The public roads again, joined where OSM cuts them: their lines and cars.
+    for (let i = 0; i < lanes.length; i++) for (let j = 0; j < lanes.length; j++) {
+        const a = lanes[i], b = lanes[j];
+        if (i === j || !a || a.w !== b.w || a.marks !== b.marks || a.way !== b.way) continue;
+        const n = a.l.length, meets = (l) => Math.hypot(a.l[n - 2] - l[0], a.l[n - 1] - l[1]) < 0.1;
+        const turned = b.l.reduce((o, v, k) => (k % 2 ? o : [v, b.l[k + 1], ...o]), []);
+        const next = meets(b.l) ? b.l : a.way === 2 && meets(turned) ? turned : null;
+        if (next) { a.l = a.l.concat(next.slice(2)); lanes.splice(j, 1); i = -1; break; }
+    }
     const stones = (STONES[id] || []).flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     raw.scenery = { paths, rails, fields, houses, stones, stoneTees: CLUBS[id].stoneTees || [] };
+    // Those a player can see from a hole.
+    const seen = (l) => l.some((v, k) => k % 2 === 0 && raw.holes.some((h) => {
+        const dx = h.green[0] - h.tee[0], dz = h.green[1] - h.tee[1], u = Math.max(0, Math.min(1, ((v - h.tee[0]) * dx + (l[k + 1] - h.tee[1]) * dz) / (dx * dx + dz * dz)));
+        return Math.hypot(h.tee[0] + u * dx - v, h.tee[1] + u * dz - l[k + 1]) < 40;
+    }));
+    const near = lanes.filter((q) => seen(q.l));
+    if (near.length) raw.scenery.lanes = near.map((q) => [q.w, q.marks, q.way, q.v, q.l]);
     if (DRYSTONE[id]) raw.scenery.drystone = DRYSTONE[id].flatMap((l) => clip(l.map((p) => game(...p)), W, H)).map((l) => flat(l, r2));
     if (X.bridges) raw.scenery.bridges = X.bridges.map(([a, b, w, look]) => [...game(...a), ...game(...b), w / F.m].map(r2).concat(look || [])).filter((q) => q[0] > 0 && q[0] < W && q[1] > 0 && q[1] < H);
     // A path laid over a sharp-edged pond ran on under its solid water: it
