@@ -7057,7 +7057,7 @@
                the Z it used to be is kept here, as The Lip is below, because
                a road that goes away from the cup is what the plan is for. */
             var dw = A.build({
-                name: 'Dead Weight', par: 3, gravity: 2, mini: true,
+                name: 'Dead Weight', par: 3, gravity: 2, mini: true, round: 1.1,
                 pads: [
                     A.pad(0, 0, 7, 8),
                     A.pad(4.4, 8, 1.8, 8, 0, 'wood'),
@@ -7187,7 +7187,12 @@
                the greedy player shot for shot — which is what keeps it from
                the first plan's third of a stroke a hole on Coral Keys, where
                the wider pool of perfect lines was the trouble. */
-            var OPEN = hole('seaside', 'Sea Legs');
+            // A plain lane: Sea Legs was one until v1.540.0, and turns a corner now.
+            var OPEN = A.build({
+                name: 'Open lane', par: 3, mini: true, round: 1.1,
+                pads: [A.pad(0, 0, 5.4, 12)],
+                tee: { x: 1.6, z: 1.4 }, cup: { x: 3.4, z: 10 }
+            });
             var gr = BOT.play(OPEN, MAX, G3.bagFor(OPEN), { fan: C.BOT_FAN, hands: C.BOT_HANDS, rng: rng(11) });
             var pr = BOT.play(OPEN, MAX, G3.bagFor(OPEN), { fan: C.BOT_FAN, plan: true, hands: C.BOT_HANDS, rng: rng(11) });
             assert('with hands, on a hole with no trap, the caddie is the greedy player shot for shot',

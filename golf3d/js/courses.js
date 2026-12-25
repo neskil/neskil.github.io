@@ -4415,7 +4415,7 @@
                dies on the bend. */
             name: 'The Hairpin', par: 3,
             blurb: 'Up, round the curve and back down. Ride the bend for the ace.',
-            pads: [rounded(pad(0, 0, 6, 8.6), { nw: 3, ne: 3, sw: 1.6, se: 1.6 })],
+            pads: [rounded(pad(0, 0, 6, 8.6), { nw: 3, ne: 3, sw: 1.4, se: 1.4 })],
             extra: [wall(2.85, -0.1, 0.3, 5.5, 0.55, { base: -0.1 })],
             tee: { x: 1.4, z: 0.9 }, cup: { x: 4.5, z: 5.0 },
             decor: [
