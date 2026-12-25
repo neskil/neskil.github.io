@@ -865,11 +865,22 @@ through) and sends at most four cars along at the road's own limit.
   Look for the duplicate first: a "new" roof may be a house whose box is off.
 - `EXTRAS.<club>.buildings` takes the huts (`shed`, `hut`, `booth` white with a flat roof),
   `props` the rest: `slabbench` (Landeryd's bench and bin on concrete), `gazebo`
-  and `net` with their metres, `picnic`, `notice`; `hedges` are polylines.
+  and `net` with their metres, `picnic`, `notice`.
 - `erratics` are boulders on mown ground and the only one of these a ball
   meets (Umeå 3): a `crag` that scenery.js draws in granite. The rest is for the eye.
 - Left out on purpose: frost covers and winter mats, which are there in April only.
   Walls and doors are picks, since an aerial shows only roofs.
+
+### Hedges and fences
+
+- OSM has next to none. The laser does: points 0.6 to 20 m up that stand in a
+  line at least 8 m long with nothing 1.5 to 3 m to either side. That gave about 90 lines on
+  18 clubs, and the aerial tells which is a hedge, a wall, a fence or a roof's edge.
+  A wire fence is too thin for it.
+- `EXTRAS.<club>.runs`: `[kind, [[E, N], …]]` with `hedge`, `paddock`, `plank`,
+  `guard` (road rail) or `wall`. For the eye only; a ball goes through.
+- A field of kind `pasture` in `FIELDS` is out of bounds like a crop but stays
+  grass, for a paddock with its own fence (Äppelgården 16, and its horses).
 
 ### Ditches, and long grass off the same flight
 

@@ -78,7 +78,7 @@
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
         (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
         // Under a crop the ground is bare earth, with no turf on it.
-        (sc.crops || []).forEach(function (c) { fill(inset(c.p, VERGE), 255, 128); });
+        (sc.crops || []).forEach(function (c) { if (c.kind !== 'pasture') fill(inset(c.p, VERGE), 255, 128); });
         (sc.paths || []).concat((sc.rocks || []).map(function (l) { return [ROCK * 2, 2, l]; })).forEach(function (p) {
             var rock = p[1] === 2, hw = p[0] / 2, a = rock ? 64 : p[1] ? 128 : 0, l = p[2], m = hw + EDGE + (rock ? 1.6 : 0.3);
             for (k = 0; k + 3 < l.length; k += 2) {
@@ -232,6 +232,7 @@
     function farmland(group, crops, hole, lineDist, y) {
         var kinds = {}, wood = new Tris(), bales = new Tris();
         crops.forEach(function (c) {
+            if (c.kind === 'pasture') return;       // grazed: the rough, behind a fence of its own
             var K = CROPS[c.kind], L = kinds[c.kind] || (kinds[c.kind] = { p: [], u: [], c: [], n: [], ep: [], eu: [], ec: [] });
             var f = inset(c.p, VERGE), n = f.length / 2, best = 0, dx = 1, dz = 0, i, k;
             // Drilled along the longest side.

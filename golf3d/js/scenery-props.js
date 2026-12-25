@@ -1022,19 +1022,96 @@
         box(t, at, yaw, 0, 0, g + 0.8 * M, 0.08, 1.2, L, 0xe2dfd4);
         for (i = -1; i <= 1; i += 2) t.quad(at(-len / 2, i * 0.8, g + 2.15 * M), at(len / 2, i * 0.8, g + 2.15 * M), at(len / 2, 0, g + 2.65 * M), at(-len / 2, 0, g + 2.65 * M), 0xa2512f);
     };
-    // A clipped hedge, `len` metres long: flat on top, darker down the sides.
-    S.hedge = function (t, x, z, yaw, y, len) {
-        var at = frame(x, z, yaw), n = Math.max(1, Math.round(len / 0.9)), W = 0.65, i, side, P = [], TOP = [0x46602c, 0x4d6830, 0x3f5828], LEAF = [0x33481f, 0x2c3f1c, 0x3a5024];
+    // Posts every `gap` metres of a run and what hangs on them: [height, how tall, how deep, colour].
+    function railed(t, x, z, yaw, y, len, gap, post, rails) {
+        var at = frame(x, z, yaw), n = Math.max(1, Math.round(len / gap)), i;
+        function foot(u) { var p = at(u, 0, 0); return y(p[0], p[2]); }
         for (i = 0; i <= n; i++) {
-            var u = -len / 2 + i * len / n, c = at(u, 0, 0), g = y(c[0], c[2]), j = hash(c[0], c[2]) - 0.5;
-            P.push(g === null ? null : [at(u, -W - 0.1, g - 0.04), at(u, -W + j * 0.12, g + (1.7 + j * 0.12) * M), at(u, W + j * 0.12, g + (1.7 - j * 0.12) * M), at(u, W + 0.1, g - 0.04)]);
+            var a = -len / 2 + i * len / n, b = a + len / n, ga = foot(a), gb = i < n ? foot(b) : null;
+            if (ga === null) continue;
+            if (i < n || post[3]) box(t, at, yaw, a, post[4] || 0, ga - 0.03, post[0], post[1] + 0.03 / M, post[0], post[2]);
+            if (gb === null) continue;
+            rails.forEach(function (r) {
+                var lo = r[0] * M, hi = (r[0] + r[1]) * M, w = r[2] / 2, k;
+                for (k = -1; k <= 1; k += 2) t.quad(at(a, k * w, ga + lo), at(b, k * w, gb + lo), at(b, k * w, gb + hi), at(a, k * w, ga + hi), r[3]);
+                t.quad(at(a, -w, ga + hi), at(b, -w, gb + hi), at(b, w, gb + hi), at(a, w, ga + hi), r[3]);
+            });
+        }
+    }
+    // Round a horse paddock: weathered posts and three boards.
+    S.paddock = function (t, x, z, yaw, y, len) {
+        railed(t, x, z, yaw, y, len, 2.8, [0.13, 1.4, 0x6f6759, 1], [[0.35, 0.13, 0.04, 0x857c6b], [0.75, 0.13, 0.04, 0x8d8473], [1.15, 0.13, 0.04, 0x958c7a]]);
+    };
+    // A steel guard rail beside a road.
+    S.guard = function (t, x, z, yaw, y, len) {
+        railed(t, x, z, yaw, y, len, 4, [0.1, 0.72, 0x8b9094, 1, 0.09], [[0.42, 0.14, 0.05, 0xa7adb1], [0.56, 0.05, 0.02, 0x7d8387], [0.61, 0.14, 0.05, 0xb2b8bc]]);
+    };
+    // A garden's fence of upright boards.
+    S.plank = function (t, x, z, yaw, y, len) {
+        railed(t, x, z, yaw, y, len, 2, [0.12, 1.85, 0x54402f, 1], [[0.05, 1.7, 0.05, 0x6d523b]]);
+    };
+    // A horse grazing, seen from a fairway away.
+    S.horse = function (t, x, z, yaw, y) {
+        var g = y(x, z), at = frame(x, z, yaw), HEX = [0x3a261a, 0x1f1a17, 0x5b3520][Math.floor(hash(x, z) * 3)], i, k;
+        if (g === null) return;
+        function limb(p, q, a, b, hex) {        // tapering, from p to q in [u, up], a and b wide
+            var P = [], Q = [], d = [q[0] - p[0], q[1] - p[1]], L = Math.hypot(d[0], d[1]), nx = -d[1] / L, ny = d[0] / L;
+            for (k = 0; k < 6; k++) {
+                var s = Math.sin(k / 6 * 6.2832), c = Math.cos(k / 6 * 6.2832);
+                P.push(at(p[0] + nx * s * a, (p[2] || 0) + c * a * 0.8, g + (p[1] + ny * s * a) * M));
+                Q.push(at(q[0] + nx * s * b, (q[2] || 0) + c * b * 0.8, g + (q[1] + ny * s * b) * M));
+            }
+            for (k = 0; k < 6; k++) t.quad(P[k], P[(k + 1) % 6], Q[(k + 1) % 6], Q[k], hex);
+        }
+        limb([-0.98, 1.2], [-0.82, 1.2], 0.12, 0.3, HEX);
+        limb([-0.82, 1.2], [-0.45, 1.19], 0.3, 0.33, HEX);
+        limb([-0.45, 1.19], [0.25, 1.15], 0.33, 0.31, HEX);
+        limb([0.25, 1.15], [0.68, 1.2], 0.31, 0.24, HEX);
+        limb([0.55, 1.3], [0.98, 0.95], 0.23, 0.15, HEX);
+        limb([0.98, 0.95], [1.3, 0.5], 0.15, 0.11, HEX);
+        limb([1.24, 0.56], [1.36, 0.36], 0.13, 0.12, HEX);
+        limb([1.36, 0.36], [1.42, 0.04], 0.12, 0.06, HEX);
+        limb([0.6, 1.5], [1.02, 1.07], 0.05, 0.06, 0x14110f);
+        limb([1.02, 1.07], [1.32, 0.62], 0.06, 0.03, 0x14110f);
+        limb([-0.96, 1.32], [-1.1, 0.55], 0.08, 0.05, 0x14110f);
+        for (i = -1; i <= 1; i += 2) {
+            limb([-0.7, 1.1, i * 0.15], [-0.84, 0.52, i * 0.16], 0.19, 0.07, HEX);
+            limb([-0.84, 0.52, i * 0.16], [-0.78 + i * 0.06, 0, i * 0.16], 0.07, 0.05, HEX);
+            limb([0.52, 1.05, i * 0.14], [0.52 + i * 0.07, 0.5, i * 0.15], 0.13, 0.065, HEX);
+            limb([0.52 + i * 0.07, 0.5, i * 0.15], [0.5 + i * 0.13, 0, i * 0.15], 0.065, 0.05, HEX);
+        }
+    };
+    // A mini golf course: felt lanes with a round end, in pale kerbs, side by side over `len` metres.
+    S.minigolf = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), n = Math.round(len / 2.4), i;
+        for (i = 0; i < n; i++) {
+            var u = -len / 2 + (i + 0.5) * len / n, L = 6.5 + hash(i, x) * 1.5, p = at(u, 0, 0), a = at(u, L / 2, 0), b = at(u, -L / 2, 0), c = y(p[0], p[2]), ga = y(a[0], a[2]), gb = y(b[0], b[2]);
+            if (c === null || ga === null || gb === null) continue;
+            var f = Math.max(c, ga, gb) + 0.02, lo = Math.min(c, ga, gb) - 0.03, e = at(u, (i % 2 ? 1 : -1) * L / 2, 0);
+            box(t, at, yaw, u, 0, lo, L + 0.16, (f - lo) / M + 0.08, 1.05, 0xb9b8b0);
+            box(t, at, yaw, u, 0, f, L, 0.1, 0.9, 0x3f7a5a);
+            drum(t, e[0], e[2], 0.9, lo, 0.9, f + 0.08 * M, 10, 0xb9b8b0);
+            drum(t, e[0], e[2], 0.8, f + 0.1 * M, 0, f + 0.1 * M, 10, 0x3f7a5a);
+            if (i % 3 === 1) box(t, at, yaw, u, 0.4, f + 0.1 * M, 0.3, 0.3, 0.9, 0xa8422f);
+        }
+    };
+    // A clipped hedge, `len` metres long: flat on top, darker towards the foot, leaf by patch of leaf.
+    S.hedge = function (t, x, z, yaw, y, len) {
+        var at = frame(x, z, yaw), n = Math.max(1, Math.round(len / 0.55)), i, k, P = [];
+        // Across it, [w, height, share of light].
+        var RING = [[-0.72, 0, 0.62], [-0.68, 0.75, 0.8], [-0.62, 1.62, 0.95], [-0.2, 1.74, 1.18], [0.3, 1.72, 1.22], [0.62, 1.6, 0.95], [0.68, 0.75, 0.8], [0.72, 0, 0.62]];
+        for (i = 0; i <= n; i++) {
+            var u = -len / 2 + i * len / n, c = at(u, 0, 0), g = y(c[0], c[2]);
+            P.push(g === null ? null : RING.map(function (r, a) {
+                var j = hash(c[0] + a * 1.7, c[2]) - 0.5, e = hash(c[2] + a, c[0]) - 0.5, inner = i && i < n ? 1 : 0;
+                return at(u + (r[1] ? j * 0.3 * inner : 0), r[0] + e * 0.1, g + (r[1] ? r[1] + j * 0.1 : -0.1) * M);
+            }));
         }
         for (i = 0; i < n; i++) {
-            var a = P[i], b = P[i + 1];
-            if (!a || !b) continue;
-            for (side = 0; side < 3; side++) t.quad(a[side], b[side], b[side + 1], a[side + 1], (side === 1 ? TOP : LEAF)[Math.floor(hash(i + x, side + z) * 3)]);
+            if (!P[i] || !P[i + 1]) continue;
+            for (k = 0; k < 7; k++) t.quad(P[i][k], P[i + 1][k], P[i + 1][k + 1], P[i][k + 1], 0x3f5727, (RING[k][2] + RING[k + 1][2]) / 2 * (0.86 + hash(i + x, k + z) * 0.28));
         }
-        [P[0], P[n]].forEach(function (e) { if (e) t.quad(e[0], e[1], e[2], e[3], LEAF[1]); });
+        [P[0], P[n]].forEach(function (e) { if (e) for (k = 0; k < 3; k++) t.quad(e[k], e[k + 1], e[6 - k], e[7 - k], 0x34491f); });
     };
     // A railed deck with a bare steel arbour on it and white bar chairs.
     S.pergola = function (t, x, z, yaw, y) {

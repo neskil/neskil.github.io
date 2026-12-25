@@ -93,6 +93,8 @@ STONES.landeryd = STONES['landeryd-classic'];
 // Old farm walls of piled stone, the same way, with the gaps the fairways go
 // through: read by eye off the 2026-04-23 aerial, where they show to the metre.
 const DRYSTONE = {
+    // Round the gardens along Falsterbo 3.
+    falsterbo: [[[362212.2, 6140172], [362203.6, 6140142]], [[362197.2, 6140128], [362193.2, 6140115], [362185.2, 6140090]]],
     // Along the wood right of 7 and 8, and both edges of the course.
     bastad: [
         [[364008, 6255901], [364019, 6255825], [364030, 6255798], [364048, 6255721], [364063, 6255651], [364079, 6255575], [364091, 6255517]],
@@ -210,7 +212,8 @@ const FIELDS = {
         { kind: 'soil', p: [[371791, 6255728], [371864, 6255721], [371935, 6255612], [371859, 6255583]] },
         { kind: 'soil', p: [[371882, 6255720], [372009, 6255708], [371990, 6255686], [372015, 6255648], [371946, 6255618]] },
         // Left of them, off the sixteenth's tee.
-        { kind: 'oats', p: [[371435, 6255559], [371605, 6255637], [371666, 6255503], [371542, 6255446], [371435, 6255490]] },
+        // The horses' paddocks: out of bounds like a crop, but grass, with `runs` for its fence.
+        { kind: 'pasture', p: [[371435, 6255559], [371606, 6255638], [371668, 6255500.6], [371601, 6255473], [371549, 6255452], [371530.6, 6255443.8], [371435, 6255462]] },
         // Over the main road.
         { kind: 'oats', p: [[371400, 6255777], [371608, 6255777], [371608, 6255730], [371400, 6255698]] },
         { kind: 'wheat', p: [[371633, 6255777], [371841, 6255777], [371841, 6255752], [371633, 6255742]] },
@@ -229,6 +232,7 @@ const SPLITS = {
 // boulders set by the water, the fountains, and the ponds edged in dark timber (that and the
 // board wall are off photos of the club on GolfPass and Hole19).
 const LANDERYD = {
+        runs: [['hedge', [[541546.4, 6469164.6], [541532.6, 6469157.4], [541518.1, 6469149.5], [541501.8, 6469137.5]]], ['plank', [[542513.9, 6469163.3], [542517.1, 6469128.3]]]],
     meadow: true,
     woods: 450,        // the laser's own 1800 stand in front of these
     bridges: [[[541859.5, 6469370.2], [541864.2, 6469363.5], 2],
@@ -283,7 +287,7 @@ const LANDERYD = {
 // `bridges`: [from, to, width, look (scenery.js → DECK, or 'stone')]; `decks`: [E, N, width], a railed deck along the
 // wall of the nearest building that faces the point; `boulders`: [E, N, radius];
 // `erratics`: [E, N, across, height] of a boulder in play, which stops a ball (courses.js → autoGround);
-// `hedges`: clipped ones, along [[E, N], …]; `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
+// `runs`: a hedge or a fence (scenery-props.js), [kind, [[E, N], …]]; `fountains`: [E, N]; `beds`: [from, to, width], a channel laid with
 // stone; `edging`: how much of a pond's shore is set with stones,
 // `all` for any pond and `at` [E, N, share] for the one there (1: a stone
 // wall, 2: dark sleepers); `boards`: [from, to, height], a wall of upright boards.
@@ -292,6 +296,7 @@ const EXTRAS = {
        they stand in films of the course (looked at, not copied). Which villa is
        white and which has tiles is a pick. */
     falsterbo: {
+        runs: [['paddock', [[362147.2, 6140037], [362167.2, 6140062]]], ['hedge', [[362032.4, 6139731], [362051, 6139739.6], [362067.4, 6139743.6], [362087, 6139748.1]]]],
         props: [['net', 361703.5, 6139415.9, 32, 13], ['gazebo', 362198, 6140016.6, 0, 4.5]],
         buildings: [[361941.3, 6139781.3, 7, 4.2, 107, 'shed'], [361954.9, 6139776.6, 8.5, 6.5, 115, 'shed'], [361672.4, 6139692.7, 6.6, 4.3, 177, 'shed'], [362280.6, 6140230.9, 7.5, 5.5, 10, 'whiteTile'], [362365.1, 6140499.9, 9.5, 8.5, 100, 'whiteDark'], [362410.3, 6140639.4, 9, 9, 20, 'cube']],
         homes: true,
@@ -307,6 +312,7 @@ const EXTRAS = {
        landmark, and is drawn after films shot there; that the farm round the
        clubhouse is whitewashed is a pick. */
     bastad: {
+        runs: [['hedge', [[363713.8, 6256157.8], [363724.7, 6256108.4]]]],
         looks: [[363500, 6255990, 363715, 6256105, 'none']],
         buildings: [[363851.9, 6255840.4, 10.5, 5.5, 172, 'whiteTile'], [363846.9, 6255840.1, 6, 4.3, 84, 'whiteTile'],
             [363627.2, 6256074.9, 38, 10, 76, 'whiteTile'], [363615.9, 6256060.2, 22, 10, 166, 'whiteTile'], [363640.9, 6256045.6, 30, 13, 77, 'whiteTile'], [363654.6, 6256064.8, 20, 8, 170, 'whiteTile'],
@@ -358,6 +364,7 @@ const EXTRAS = {
             .flatMap(([e, n, e2, n2, k, way]) => Array.from({ length: k }, (_, i) => [e + (e2 - e) * i / (k - 1), n + (n2 - n) * i / (k - 1), way]).filter((_, i) => (i * 7 + k) % 5))
     },
     loftahammar: {
+        runs: [['hedge', [[600646.9, 6419876.9], [600645.7, 6419870.3], [600638.8, 6419860], [600631, 6419849.2], [600629.2, 6419842], [600625.6, 6419836.3], [600619, 6419836.5]]], ['guard', [[600645.3, 6419825.8], [600669, 6419839], [600679.8, 6419842], [600688.5, 6419848.8]]]],
         // Planks over the ditch between the second and the fifth.
         bridges: [[[600143, 6420312], [600147, 6420319], 1.8], [[600231, 6420314], [600235.5, 6420307], 1.8]],
         // The pond by the seventh's green is set with stone.
@@ -379,7 +386,8 @@ const EXTRAS = {
             [600466, 6419768, 18, 9, 30, 'redTile'], [600441, 6419754, 11, 9, 60, 'tiled'], [600641, 6419752, 28, 16, 155, 'tiled'],
             [600665, 6419761, 30, 15, 60, 'tiled'], [600687.5, 6419774, 25, 16, 60, 'tiled']],
         // The solar park beyond the seventh's green, and the padel court.
-        props: [['solar', 600842.9, 6420006.9, 255, 17.5], ['solar', 600849.6, 6419996.1, 255, 17.5], ['solar', 600856.7, 6419985.4, 255, 17.5],
+        props: [['minigolf', 600651, 6419846.2, 53, 17],
+            ['solar', 600842.9, 6420006.9, 255, 17.5], ['solar', 600849.6, 6419996.1, 255, 17.5], ['solar', 600856.7, 6419985.4, 255, 17.5],
             ['solar', 600864.6, 6419974.7, 255, 17.5], ['solar', 600872.3, 6419964.3, 255, 17.5], ['solar', 600879.7, 6419953.9, 255, 17.5],
             ['solar', 600886.6, 6419942.9, 255, 17.5], ['solar', 600893.6, 6419931.4, 255, 17.5], ['court', 600705, 6419862, 62, 20]],
         cars: [[600668.5, 6419837, 160], [600673, 6419839, 160], [600676, 6419840, 160], [600679, 6419840.5, 160], [600683, 6419842, 160], [600677.5, 6419827, 160],
@@ -393,7 +401,7 @@ const EXTRAS = {
         oaks: [[600643, 6419895]]
     },
     atvidaberg: {
-        hedges: [[[556804.4, 6450953.4], [556808.7, 6450943.4], [556810.6, 6450933.4], [556808.7, 6450924.9]], [[556816.3, 6450934.1], [556816.6, 6450924.9], [556816.9, 6450910.6]]],
+        runs: [['hedge', [[556804.4, 6450953.4], [556808.7, 6450943.4], [556810.6, 6450933.4], [556808.7, 6450924.9]]], ['hedge', [[556816.3, 6450934.1], [556816.6, 6450924.9], [556816.9, 6450910.6]]]],
         boulders: [[556979.7, 6451565.4, 1.1]],
         bridges: [[[556758.4, 6451307.4], [556763.8, 6451317.6], 2.8, 'stone']],      // the old arch over the ditch across the twelfth
         // Villa Baro off the 2025-07-01 aerial: the hotel wing (OSM has none), the
@@ -425,8 +433,9 @@ const EXTRAS = {
         bridges: [[[477446.4, 6457788.5], [477449, 6457781], 2.9, 'wood'],
             [[477521.4, 6457814.2], [477521.4, 6457806], 3.6, 'wood'],
             [[477743, 6457810.8], [477744.3, 6457800], 3.2, 'wood']],
-        looks: [[477768, 6457625, 477965, 6457782, 'none']],
-        buildings: [[477791.0, 6457763.6, 25, 13, 265, 'inn'], [477777.8, 6457723.9, 25, 13, 148, 'inn'], [477870.1, 6457744.4, 37, 14, 355, 'inn'],
+        looks: [[477842, 6457554, 'none'],
+            [477768, 6457625, 477965, 6457782, 'none']],
+        buildings: [[477840, 6457553.5, 23, 4.8, 159, 'bays'], [477791.0, 6457763.6, 25, 13, 265, 'inn'], [477777.8, 6457723.9, 25, 13, 148, 'inn'], [477870.1, 6457744.4, 37, 14, 355, 'inn'],
             [477790.9, 6457701.2, 19, 12, 140, 'redPale'], [477796.5, 6457688.9, 19, 12, 0, 'redPale'], [477796.2, 6457656.4, 45, 11, 0, 'falun'],
             [477808.8, 6457647.6, 29, 11, 0, 'falun'], [477820.5, 6457650.5, 36, 9, 0, 'falun'], [477840.0, 6457667.6, 29, 15, 0, 'redPale'],
             [477859.2, 6457655.1, 12, 10, 100, 'redTile'], [477873.9, 6457707.3, 6, 6, 0, 'redTile'], [477900.0, 6457734.8, 22, 10, 176, 'darkHall'],
@@ -447,6 +456,7 @@ const EXTRAS = {
     },
     // Linköping off the 2025-06-21 aerial. Its walls are a pick.
     linkoping: {
+        runs: [['hedge', [[533376.7, 6473510.3], [533374.4, 6473494], [533372.4, 6473474.7]]], ['guard', [[533128, 6473880.5], [533232, 6473903.7], [533255, 6473908.8], [533358, 6473931]]]],
         poles: [[532392.4, 6473980.4, 13.5], [532487.6, 6473911.9, 13.3], [532580.0, 6473842.9, 16.9], [532475.6, 6473652.4, 17], [532388.5, 6473489.3, 12.5], [532305.8, 6473332.5, 12.4]],
         looks: [[533296, 6473530, 533372, 6473575, 'none'], [533377, 6473604, 533399, 6473634, 'none'], [532918, 6473779, 532936, 6473795, 'none']],
         buildings: [[532616.5, 6473706.6, 4.8, 4.5, 60, 'shed'], [532619, 6473712.5, 4, 2.5, 130, 'cabin'],
@@ -491,6 +501,7 @@ const EXTRAS = {
     },
     // Vårdsberg off the 2025-06-22 aerial: pale metal roofs. The walls are a pick.
     vardsberg: {
+        runs: [['hedge', [[543921.6, 6474832.7], [543934.4, 6474825.6], [543948.7, 6474816.3]]]],
         looks: [[543757, 6474857, 'none'], [543745, 6474812, 'redPale'], [543721, 6474840, 'shed'], [543815, 6474834, 'shed']],
         buildings: [[543740.7, 6474842.9, 7, 3, 133, 'shed'], [544128, 6474662.4, 5, 4.4, 120, 'shed'],
             [543755.1, 6474854.8, 27, 13, 50, 'redPale'], [543769.0, 6474865.5, 27, 9, 127, 'redPale']],
@@ -528,6 +539,8 @@ const EXTRAS = {
             [530280.0, 6487608.5, 68], [530281.1, 6487605.2, 68]]
     },
     appelgarden: {
+        props: [['horse', 371539, 6255525, 80], ['horse', 371535.5, 6255516, 10], ['horse', 371542, 6255516, 50], ['horse', 371513.5, 6255500, 70]],
+        runs: [['paddock', [[371435, 6255462], [371485, 6255452.4], [371530.6, 6255443.8], [371549, 6255452], [371601, 6255473], [371668, 6255500.6], [371637, 6255565]]], ['paddock', [[371542, 6255450], [371538, 6255477], [371523, 6255565]]], ['wall', [[372095, 6255671.4], [372147, 6255654.5], [372217, 6255638]]], ['wall', [[372086.6, 6255659], [372093.4, 6255664]]]],
         meadow: true,
         bridges: [[[372112.5, 6255226], [372121.5, 6255225.5], 3]],
         decks: [[372117, 6255205, 1.7], [372128, 6255236, 1.7], [372138, 6255263, 1.7]],
@@ -680,7 +693,7 @@ const EXTRAS = {
     // The village off the 2025-06-22 aerial. The walls, and which roof is whose,
     // are picks but for the pale house under orange tiles by the round lawn.
     vesterby: {
-        hedges: [[[539430.1, 6456137.4], [539433.0, 6456127.4], [539439.1, 6456119.6], [539446.3, 6456113.9], [539457.0, 6456111.0], [539467.0, 6456111.0], [539474.1, 6456116.0], [539481.3, 6456121.7]]],
+        runs: [['hedge', [[539430.1, 6456137.4], [539433.0, 6456127.4], [539439.1, 6456119.6], [539446.3, 6456113.9], [539457.0, 6456111.0], [539467.0, 6456111.0], [539474.1, 6456116.0], [539481.3, 6456121.7]]]],
         boulders: [[539598.8, 6454985.6, 1.6]],
         looks: [[539377, 6456119, 'none'], [539309, 6456100, 'none'], [539096, 6455990, 'none'], [539125, 6455965, 'redTile'],
             [539243, 6456024, 'whiteTile'], [539217, 6455983, 'whiteTile'], [539307, 6456036, 'whiteTile'], [539326, 6455993, 'row'], [539174, 6455899, 'row'],
@@ -1007,11 +1020,11 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
     // `piers`: [from, to, width] of loose stone in the water; `lilies`: rings of [E, N].
     if (X.piers) raw.scenery.piers = X.piers.map(([a, b, w]) => [...game(...a), ...game(...b), w / F.m].map(r2));
     if (X.lilies) raw.scenery.lilies = X.lilies.map((l) => flat(l.map((p) => game(...p)), r2));
-    if (X.props || X.cars || X.hedges) {
+    if (X.props || X.cars || X.runs) {
         const turn = (d) => r2(Math.atan2(-Math.sin((d || 0) * Math.PI / 180), Math.cos((d || 0) * Math.PI / 180)));
-        raw.scenery.props = (X.props || []).concat((X.hedges || []).flatMap((l) => l.slice(1).map(([e, n], i) => {
+        raw.scenery.props = (X.props || []).concat((X.runs || []).flatMap(([kind, l]) => l.slice(1).map(([e, n], i) => {
             const [e0, n0] = l[i];
-            return ['hedge', (e + e0) / 2, (n + n0) / 2, Math.atan2(e - e0, n - n0) * 180 / Math.PI, r2(Math.hypot(e - e0, n - n0))];
+            return [kind, (e + e0) / 2, (n + n0) / 2, Math.atan2(e - e0, n - n0) * 180 / Math.PI, r2(Math.hypot(e - e0, n - n0))];
         })), (X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d, len]) => [k, ...game(e, n).map(r2), turn(d), ...(len ? [len] : [])]).filter((q) => on(q.slice(1)));
     }
     if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n, across]) => game(e, n).map(r2).concat(across ? [r2(across / 5.5)] : []));
