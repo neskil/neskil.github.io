@@ -1,0 +1,278 @@
+/* Bellwater's furniture (courses.js, physics.js → "bells"): the bronze bells
+   and the plate, the abbey's stone, the gates, and the lake that goes down.
+   Which bells have rung is read off the hole in the world (`hole.rung`), so
+   what is drawn here follows the physics and never leads it: a gate that is
+   sinking is already open, and takes GATE_T to be out of sight. */
+(function (G3) {
+    'use strict';
+
+    var P = G3.physics;
+    var DW = G3.draw;
+    var R = DW.R;
+
+    DW.addBell = addBell;
+    DW.addGong = addGong;
+    DW.addAshlar = addAshlar;
+    DW.addGates = addGates;
+    DW.stepBells = stepBells;
+    DW.bellSeat = bellSeat;
+
+    var GATE_T = 0.35, LAKE_T = 1.8, SWING_T = 3.2;
+
+    function mats() {
+        var s = R.surf;
+        if (s.bellMats) return s.bellMats;
+        return (s.bellMats = {
+            // Matt, like everything here: bronze that has stood out in the rain.
+            bronze: new THREE.MeshPhongMaterial({ color: 0x8f6234, specular: 0x4a3c28, shininess: 18 }),
+            dark: new THREE.MeshPhongMaterial({ color: 0x5a4026, specular: 0x33281a, shininess: 12 }),
+            timber: new THREE.MeshLambertMaterial({ color: 0x4e3a28 }),
+            iron: new THREE.MeshLambertMaterial({ color: 0x35322f }),
+            niche: new THREE.MeshLambertMaterial({ color: 0x3d3c3a }),
+            stone: new THREE.MeshLambertMaterial({ map: ashlarMap(), color: 0xffffff })
+        });
+    }
+
+    // Coursed blocks, drawn once: warm grey stone, each block its own tone.
+    var ashlar = null;
+    function ashlarMap() {
+        if (ashlar) return ashlar;
+        var S = 512, c = document.createElement('canvas'), x = c.getContext('2d'), seed = 7, row, col, i;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        c.width = c.height = S;
+        x.fillStyle = '#6b6860';
+        x.fillRect(0, 0, S, S);
+        var rows = 8, h = S / rows;
+        for (row = 0; row < rows; row++) {
+            var n = row % 2 ? 4 : 5, w = S / n, off = row % 2 ? w * 0.5 : w * 0.2;
+            for (col = -1; col < n; col++) {
+                var tone = 0.84 + rnd() * 0.22, warm = rnd() * 10;
+                x.fillStyle = 'rgb(' + Math.round((170 + warm) * tone) + ',' + Math.round(166 * tone) + ',' + Math.round((156 - warm) * tone) + ')';
+                [0, S].forEach(function (wrap) { x.fillRect(col * w + off + 2 + wrap, row * h + 2, w - 4, h - 4); });
+            }
+        }
+        for (i = 0; i < 5200; i++) {
+            x.fillStyle = rnd() < 0.5 ? 'rgba(40,34,26,0.07)' : 'rgba(255,246,224,0.07)';
+            x.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 5, 1 + rnd() * 3);
+        }
+        // Moss in the joints and lichen on the faces.
+        for (i = 0; i < 60; i++) {
+            x.fillStyle = rnd() < 0.6 ? 'rgba(92,110,58,0.13)' : 'rgba(206,196,150,0.12)';
+            x.beginPath();
+            x.arc(rnd() * S, rnd() * S, 6 + rnd() * 26, 0, 7);
+            x.fill();
+        }
+        ashlar = new THREE.CanvasTexture(c);
+        ashlar.wrapS = ashlar.wrapT = THREE.RepeatWrapping;
+        ashlar.anisotropy = 4;
+        ashlar.userData = { shared: true };
+        return ashlar;
+    }
+
+    // A box with the stone laid on it by its place in the world, 4 units to the tile.
+    function block(group, x0, y0, z0, w, h, d) {
+        var geo = new THREE.BoxGeometry(w, h, d), p = geo.attributes.position, nm = geo.attributes.normal, uv = geo.attributes.uv, i, T = 4;
+        var cx = x0 + w / 2, cy = y0 + h / 2, cz = z0 + d / 2;
+        for (i = 0; i < p.count; i++) {
+            var X = p.getX(i) + cx, Y = p.getY(i) + cy, Z = p.getZ(i) + cz;
+            if (Math.abs(nm.getY(i)) > 0.5) uv.setXY(i, X / T, Z / T);
+            else if (Math.abs(nm.getX(i)) > 0.5) uv.setXY(i, Z / T, Y / T);
+            else uv.setXY(i, X / T, Y / T);
+        }
+        DW.stand(group, geo, mats().stone, cx, cy, cz);
+    }
+
+    /* A length of ruined wall. The ball meets the whole box; what has fallen
+       off it is only off the top, above any shot that reaches it. */
+    function addAshlar(group, wall) {
+        var x = wall.w >= wall.d, L = x ? wall.w : wall.d, base = wall.base || 0, at = 0, k = 0;
+        var seed = Math.abs(Math.round(wall.x * 31 + wall.z * 17)) + 3;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        if (wall.kind === 'archway') { block(group, wall.x, base, wall.z, wall.w, wall.h, wall.d); return; }
+        while (at < L - 1e-6) {
+            var w = Math.min(L - at, 1.0 + rnd() * 0.7);
+            if (L - at - w < 0.5) w = L - at;
+            var end = Math.min(at, L - at - w) < 0.1 && L > 5;
+            var fall = k++ === 0 || end ? 0 : Math.floor(rnd() * 3) * 0.5 * Math.min(1, wall.h / 5);
+            if (x) block(group, wall.x + at, base, wall.z, w, wall.h - fall, wall.d);
+            else block(group, wall.x, base, wall.z + at, wall.d === L ? wall.w : wall.w, wall.h - fall, w);
+            at += w;
+        }
+        // Blind lancets down both faces of a long one, a course of stone round each.
+        var n = L > 5 && wall.h + base > 4.5 ? Math.floor((L - 1.4) / 2.6) : 0, i, f;
+        for (i = 0; i < n; i++) for (f = -1; f <= 1; f += 2) {
+            var a = -L / 2 + L * (i + 0.5) / n, off = f * ((x ? wall.d : wall.w) / 2 + 0.03);
+            [[0.62, mats().stone, 0], [0.44, mats().niche, 0.03]].forEach(function (q) {
+                var geo = lancet(q[0], 2.5 + (q[0] - 0.44));
+                DW.stand(group, geo, q[1], wall.x + wall.w / 2 + (x ? a : off + f * q[2]), 1.5 - (q[0] - 0.44),
+                    wall.z + wall.d / 2 + (x ? off + f * q[2] : a), 0, x ? (f < 0 ? Math.PI : 0) : f * Math.PI / 2, 0);
+            });
+        }
+    }
+
+    // A pointed window, `r` half its width, standing on its sill.
+    function lancet(r, h) {
+        var s = new THREE.Shape(), foot = h - r * 1.7;
+        s.moveTo(-r, 0); s.lineTo(r, 0); s.lineTo(r, foot);
+        s.quadraticCurveTo(r, foot + r * 1.1, 0, h);
+        s.quadraticCurveTo(-r, foot + r * 1.1, -r, foot);
+        return new THREE.ShapeGeometry(s, 8);
+    }
+
+    function part(g, geo, mat, x, y, z) {
+        var m = new THREE.Mesh(geo, mat);
+        m.position.set(x || 0, y || 0, z || 0);
+        m.castShadow = m.receiveShadow = true;
+        g.add(m);
+        return m;
+    }
+
+    /* A bell on its plinth, as wide all the way up as the ball finds it (the
+       waist is drawn in by a tenth and no more). */
+    function addBell(group, wall) {
+        var M = mats(), r = wall.w / 2, base = wall.base || 0, h = wall.h, foot = 0.55;
+        var g = new THREE.Group(), body = new THREE.Group(), own = M.bronze.clone();
+        g.position.set(wall.x + r, base, wall.z + r);
+        block(group, wall.x + r * 0.12, base - 0.3, wall.z + r * 0.12, r * 1.76, 0.3 + foot - 0.12, r * 1.76);
+        part(g, new THREE.CylinderGeometry(r * 0.98, r, 0.14, 40), M.dark, 0, foot - 0.07, 0);
+        body.position.y = foot;
+        var H = h - foot - 0.22, pts = [[0.99, 0], [1, 0.05], [0.985, 0.1], [0.93, 0.2], [0.9, 0.36], [0.885, 0.55], [0.86, 0.72], [0.8, 0.86], [0.64, 0.96], [0.36, 1], [0, 1.01]]
+            .map(function (q) { return new THREE.Vector2(q[0] * r, q[1] * H); });
+        part(body, new THREE.LatheGeometry(pts, 48), own);
+        [[0.955, 0.17], [0.92, 0.3], [0.885, 0.7]].forEach(function (q) {
+            var t = part(body, new THREE.TorusGeometry(q[0] * r, 0.035, 8, 48), M.dark, 0, q[1] * H, 0);
+            t.rotation.x = Math.PI / 2;
+        });
+        var loop = part(body, new THREE.TorusGeometry(0.2, 0.07, 8, 20), M.dark, 0, H + 0.12, 0);
+        loop.rotation.y = 0.6;
+        g.add(body);
+        group.add(g);
+        R.bells.list.push({ wall: wall, g: g, body: body, mat: own, t: SWING_T, ax: 1, az: 0 });
+    }
+
+    // The plate: bronze in a timber frame, hung square to the box it is played off.
+    function addGong(group, wall) {
+        var M = mats(), B = P.wallBox(wall, 0), g = new THREE.Group(), body = new THREE.Group(), own = M.bronze.clone(), k, t;
+        g.position.set(B.cx, B.base, B.cz);
+        g.rotation.y = B.yaw;
+        part(body, new THREE.BoxGeometry(wall.w - 0.5, wall.h - 0.5, wall.d * 0.86), own, 0, wall.h / 2, 0);
+        for (k = -1; k <= 1; k += 2) {
+            for (t = 0; t < 3; t++) part(body, new THREE.TorusGeometry(0.55 + t * 0.55, 0.05, 8, 48), M.dark, 0, wall.h / 2, k * wall.d * 0.43);
+            part(g, new THREE.BoxGeometry(0.34, wall.h + 0.3, wall.d), M.timber, k * (wall.w / 2 - 0.17), wall.h / 2 + 0.15, 0);
+        }
+        part(g, new THREE.BoxGeometry(wall.w, 0.34, wall.d), M.timber, 0, wall.h - 0.17, 0);
+        part(g, new THREE.BoxGeometry(wall.w, 0.5, wall.d), M.timber, 0, 0.35, 0);
+        g.add(body);
+        group.add(g);
+        R.bells.list.push({ wall: wall, g: g, body: body, mat: own, t: SWING_T, ax: 0, az: 0, flat: true });
+    }
+
+    // Every gate on the hole, open or shut: base.walls leaves the open ones out.
+    function addGates(group, hole) {
+        (hole.allWalls || []).forEach(function (w) {
+            if (!w.gate) return;
+            var M = mats(), x = w.w >= w.d, L = x ? w.w : w.d, D = x ? w.d : w.w, n = Math.max(3, Math.round(L / 0.42)), i, geos = [];
+            var g = new THREE.Group(), inner = new THREE.Group(), y;
+            g.position.set(w.x + w.w / 2, w.base || 0, w.z + w.d / 2);
+            if (!x) inner.rotation.y = Math.PI / 2;
+            function bars(list, mat) {
+                var m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, list.length), o = new THREE.Object3D();
+                list.forEach(function (b, k) {
+                    o.position.set(b[0], b[1], b[2]); o.scale.set(b[3], b[4], b[5]); o.updateMatrix(); m.setMatrixAt(k, o.matrix);
+                });
+                m.castShadow = m.receiveShadow = true;
+                m.frustumCulled = false;
+                inner.add(m);
+            }
+            for (i = 0; i <= n; i++) geos.push([-L / 2 + 0.09 + (L - 0.18) * i / n, w.h / 2, 0, 0.17, w.h, D * 0.55]);
+            for (y = 0.5; y < w.h; y += 0.8) geos.push([0, y, 0, L, 0.17, D * 0.8]);
+            bars(geos, M.timber);
+            geos = [];
+            for (y = 0.5; y < w.h; y += 0.8) for (i = 0; i <= n; i++) geos.push([-L / 2 + 0.09 + (L - 0.18) * i / n, y, 0, 0.1, 0.1, D * 0.92]);
+            bars(geos, M.iron);
+            g.add(inner);
+            group.add(g);
+            R.bells.gates.push({ wall: w, g: g, y0: w.base || 0, at: -1 });
+        });
+    }
+
+    function stepBells(dt, world) {
+        var S = R.bells, hole = world && world.hole, i, b, q, k;
+        if (!S || !S.on || !hole) return;
+        var rung = hole.rung || 0, busy = false;
+        for (i = 0; i < S.gates.length; i++) {
+            q = S.gates[i];
+            var want = P.gateOpen(q.wall, rung) ? 1 : 0;
+            if (q.at < 0) q.at = want;
+            else if (q.at !== want) {
+                q.at = want > q.at ? Math.min(want, q.at + dt / GATE_T) : Math.max(want, q.at - dt / GATE_T);
+                busy = true;
+            }
+            k = q.at * q.at * (3 - 2 * q.at);
+            q.g.position.y = q.y0 - k * (q.wall.h + 0.4);
+            q.g.visible = q.at < 1;
+        }
+        var lake = hole.water && hole.water[0];
+        if (lake && lake.levels) {
+            if (S.lake === null) S.lake = lake.y;
+            if (Math.abs(S.lake - lake.y) > 1e-4) {
+                var gap = lake.y - S.lake, step = Math.max(0.15, Math.abs(gap) * 1.6) * dt * 1.8 / LAKE_T;
+                S.lake += Math.abs(gap) <= step ? gap : (gap > 0 ? step : -step);
+                busy = true;
+            }
+            for (i = 0; i < S.wet.length; i++) S.wet[i].m.position.y = S.wet[i].y + S.lake - S.built;
+        }
+        for (i = 0; i < S.list.length; i++) {
+            b = S.list[i];
+            if (b.t < SWING_T) {
+                b.t = Math.min(SWING_T, b.t + dt);
+                var a = Math.pow(1 - b.t / SWING_T, 2) * 0.09 * Math.sin(b.t * 13);
+                if (b.flat) b.body.position.z = a * 0.8;
+                else b.body.rotation.set(a * b.az, 0, -a * b.ax);
+                busy = true;
+            }
+            // A bell that has rung keeps a little of the light on it.
+            var lit = (rung >> b.wall.bell) & 1 ? 0.3 : 0, flash = Math.max(0, 1 - b.t / 0.7) * 0.5;
+            b.mat.emissive.setHex(0xd88a2a).multiplyScalar(lit * 0.7 + flash);
+        }
+        S.busy = busy;
+    }
+
+    /* A shot at a bell is watched from above and behind (`hole.watch`: the
+       seat, and the point it looks towards), with the bell and what it moves
+       in one picture. The chase would ride the ball into the wall and miss
+       the gate going down behind it. Laid over whatever the camera is doing
+       and let go once the ball is down and the lake has settled. */
+    var WATCH_IN = 0.7, WATCH_OUT = 0.9, WATCH_HOLD = 1.1;
+    var _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _eye = new THREE.Vector3(), _at = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+    function bellSeat(dt, world) {
+        var S = R.bells, W = world.hole.watch, b = world.ball;
+        if (!W || R.replay || R.lap || R.dive || R.fly || R.cam.mode !== 'follow') { S.w = 0; S.watch = false; S.was = false; return; }
+        if (world.moving && !S.was) {
+            S.watch = world.hole.needs ? !!P.bellDue(world.hole) : !world.hole.rung;
+            S.hold = WATCH_HOLD;
+            S.bx = b.x; S.by = b.y; S.bz = b.z;
+        }
+        S.was = !!world.moving;
+        if (S.watch && !world.moving && (S.hold -= dt) <= 0) S.watch = false;
+        S.w = Math.max(0, Math.min(1, (S.w || 0) + (S.watch ? dt / WATCH_IN : -dt / WATCH_OUT)));
+        if (S.w <= 0) return;
+        // It leans towards the ball, a third of the way and late.
+        var e = 1 - Math.pow(0.05, dt), k = S.w * S.w * (3 - 2 * S.w);
+        S.bx += (b.x - S.bx) * e; S.by += (b.y - S.by) * e; S.bz += (b.z - S.bz) * e;
+        _eye.set(W.eye[0], W.eye[1], W.eye[2]);
+        _at.set(W.at[0] + (S.bx - W.at[0]) * 0.3, W.at[1] + (S.by - W.at[1]) * 0.3, W.at[2] + (S.bz - W.at[2]) * 0.3);
+        _q.setFromRotationMatrix(_m.lookAt(_eye, _at, _up));
+        R.camera.position.lerp(_eye, k);
+        R.camera.quaternion.slerp(_q, k);
+        R.camera.updateMatrixWorld();
+    }
+
+    R.rang = function (wall, vx, vz) {
+        ((R.bells && R.bells.list) || []).forEach(function (b) {
+            if (b.wall !== wall) return;
+            var s = Math.hypot(vx, vz) || 1;
+            b.t = 0; b.ax = vx / s || 1; b.az = vz / s;
+        });
+    };
+})(window.G3 = window.G3 || {});

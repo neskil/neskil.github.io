@@ -2100,6 +2100,92 @@
         return null;
     }
 
+    /* ── bells ──────────────────────────────────────────────────────────
+
+       A bell (courses.js → Bellwater) is a wall that changes the hole when a
+       ball strikes it: gates open or shut, the lake goes down. Which bells
+       have rung is a set of bits, and every set is a hole of its own, made
+       the first time it is asked for (`bellState`) and kept: the same tee,
+       cup and ground with other walls and other water. Ringing one puts that
+       hole in the world (`world.hole`), so nothing that reads a hole (the
+       water, the drop, the preview, the caddie) knows there are bells at all.
+
+       `hole.bells[i]`: `mode` is 'once' (it stays rung), 'swap' (each ring
+       undoes the last) or 'timed' (it gives out after `secs` on the world's
+       clock, which runs on while the player aims). A gate is a wall with
+       `gate: { bells: bits, open }`: `open` until those bells have rung, or
+       shut until then. Water with `levels` stands at levels[how many have
+       rung]. A bell will not ring twice inside BELL_HUSH, or a ball rattling
+       at its foot would swap a gate back and forth. */
+    var BELL_HUSH = 1.2, BELL_GIVE = 0.16;
+    function bitCount(m) { var n = 0; while (m) { n += m & 1; m >>= 1; } return n; }
+    function gateOpen(w, rung) {
+        var all = (rung & w.gate.bells) === w.gate.bells;
+        return w.gate.open ? !all : all;
+    }
+    function bellState(hole, rung) {
+        var base = hole.bellBase || hole, kept = base._bellStates;
+        if (!kept) {
+            kept = {};
+            Object.defineProperty(base, '_bellStates', { value: kept });
+            base.bellBase = base;
+            base.rung = 0;
+            base.allWalls = base.walls;
+        }
+        if (kept[rung]) return kept[rung];
+        // The hole as built is state 0, and keeps its own walls list in step.
+        var v = rung ? Object.assign({}, base) : base;
+        v.rung = rung;
+        v.walls = base.allWalls.filter(function (w) { return !w.gate || !gateOpen(w, rung); });
+        v.water = base.water.map(function (w) {
+            return w.levels ? Object.assign({}, w, { y: w.levels[Math.min(bitCount(rung), w.levels.length - 1)] }) : w;
+        });
+        return (kept[rung] = v);
+    }
+    function ringBell(world, w, events) {
+        var i = w.bell, base = world.hole.bellBase, bit = 1 << i, was = world.hole.rung, now;
+        if (!base) return;
+        var at = world.rungAt || (world.rungAt = []);
+        if (at[i] !== undefined && world.time - at[i] < BELL_HUSH) return;
+        at[i] = world.time;
+        now = base.bells[i].mode === 'swap' ? was ^ bit : was | bit;
+        if (base.bells[i].mode === 'timed') (world.shutAt || (world.shutAt = []))[i] = world.time + base.bells[i].secs;
+        events.rang = w;
+        if (now !== was) world.hole = bellState(base, now);
+    }
+    /* A timed bell giving out. Asked every substep, and by the game while the
+       player aims. A world made afresh (a drop after the water) has lost the
+       hour it rang at, and gets the whole time again. */
+    function tickBells(world, events) {
+        var hole = world.hole, bells = hole.bells, i;
+        if (!bells || !hole.rung) return;
+        for (i = 0; i < bells.length; i++) {
+            if (bells[i].mode !== 'timed' || !(hole.rung & (1 << i))) continue;
+            var s = world.shutAt || (world.shutAt = []);
+            if (s[i] === undefined) s[i] = world.time + bells[i].secs;
+            if (world.time < s[i]) continue;
+            s[i] = undefined;
+            world.hole = bellState(hole, hole.rung & ~(1 << i));
+            if (events) events.lapsed = i;
+        }
+    }
+    // The bell this hole has to have rung next (`needs`, in order), or null.
+    function bellDue(hole) {
+        var n = hole && hole.bells && hole.needs, i;
+        for (i = 0; n && i < n.length; i++) if (!((hole.rung || 0) & (1 << n[i]))) return hole.bells[n[i]];
+        return null;
+    }
+    /* The hole as the caddie should see it: with a bell still to ring, the
+       bell is the cup. It is solid, so nothing drops there. */
+    function bellGoal(hole) {
+        var b = bellDue(hole);
+        if (!b) return hole;
+        if (!hole._bellGoal) {
+            Object.defineProperty(hole, '_bellGoal', { value: Object.assign({}, hole, { cup: { x: b.x, y: b.y, z: b.z } }) });
+        }
+        return hole._bellGoal;
+    }
+
     /* ── walls: boxes that may slide or spin ────────────────────────────── */
 
     /* A wall is authored as an unrotated footprint (min corner + size) plus a
@@ -2402,7 +2488,9 @@
             holed: false,       // been on the floor of the cup, and cannot get out
             whirl: null,        // the ball's spin while it is at the cup
             cupAge: 0,          // how long it has rattled in there, see cupContact
-            overCup: false      // has the ball been over the mouth? see cupContact
+            overCup: false,     // has the ball been over the mouth? see cupContact
+            rungAt: null,       // when each bell was last rung: see "bells"
+            shutAt: null        // …and when a timed one gives out
         };
     }
 
@@ -2439,7 +2527,9 @@
             holed: !!w.holed,
             whirl: w.whirl ? { x: w.whirl.x, y: w.whirl.y, z: w.whirl.z } : null,
             cupAge: w.cupAge || 0,
-            overCup: w.overCup
+            overCup: w.overCup,
+            rungAt: w.rungAt ? w.rungAt.slice() : null,
+            shutAt: w.shutAt ? w.shutAt.slice() : null
         };
     }
 
@@ -2903,7 +2993,7 @@
        round: the editor lets any wall wear the kind, and a long one wearing it
        is a pink rail rather than a very wide circle. */
     function isPost(w) {
-        return (w.kind === 'bumper' || w.kind === 'post' || w.kind === 'pillar') &&
+        return (w.kind === 'bumper' || w.kind === 'post' || w.kind === 'pillar' || w.kind === 'bell') &&
             w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
     }
 
@@ -2988,9 +3078,18 @@
                 wood.spin *= 0.45;
                 wood.air *= 0.55;
             }
+            if (w.kind === 'bell') {
+                // Bronze this heavy takes the pace out of the ball, which
+                // drops at its foot, unless the bell says otherwise (`give`).
+                var tv = b.vx * nz - b.vz * nx, k = w.give || BELL_GIVE;
+                b.vx = -vn * k * nx + tv * nz * Math.max(k, 0.5);
+                b.vz = -vn * k * nz - tv * nx * Math.max(k, 0.5);
+                b.bite *= 0.4;
+            }
             events.bounce = true;
             if (w.kind === 'bumper') events.bumped = w;
             if (w.note && -vn > 0.3) events.chimed = w;
+            if (w.bell !== undefined && -vn > 0.3) events.struckBell = w;
         }
     }
 
@@ -3079,7 +3178,7 @@
                    brought, whichever is more — the bumper's rule along a
                    line. A ball rolling along it, or leaning on it, is under
                    the trip and gets a rail. */
-                var back = -vn * (w.kind === 'mirror' ? C.MIRROR : C.RESTITUTION);
+                var back = -vn * (w.kind === 'mirror' ? C.MIRROR : w.give || C.RESTITUTION);
                 if (w.kick && -vn > C.SLING.trip) {
                     back = Math.max(-vn * C.SLING.give, C.SLING.kick);
                     events.kicked = w;
@@ -3087,6 +3186,7 @@
                 b.vx += (back - vn) * hit.nx;
                 b.vz += (back - vn) * hit.nz;
                 events.bounce = true;
+                if (w.bell !== undefined && -vn > 0.3) events.struckBell = w;
                 // A bar with a `note` rings when it is struck, not leant on.
                 if (w.note && -vn > 0.3) events.chimed = w;
             }
@@ -3098,6 +3198,11 @@
                 events.bounce = true;
                 events.struck = true;
             }
+        }
+        if (events.struckBell) {
+            w = events.struckBell;
+            events.struckBell = null;
+            ringBell(world, w, events);
         }
     }
 
@@ -3526,9 +3631,10 @@
     }
 
     function substep(world, dt, events) {
+        world.time += dt;
+        if (world.hole.rung) tickBells(world, events);
         var b = world.ball, hole = world.hole;
         var grav = gravityOf(hole);
-        world.time += dt;
 
         /* On a loop, the loop is the whole of the step: no ground under the
            ball, no walls (the track has kerbs of its own), no cup, and no
@@ -4364,6 +4470,11 @@
         waterAt: waterAt,
         crustAt: crustAt,
         crustSet: crustSet,
+        bellState: bellState,
+        tickBells: tickBells,
+        bellDue: bellDue,
+        bellGoal: bellGoal,
+        gateOpen: gateOpen,
         crustPhase: crustPhase,
         fieldAt: fieldAt,
         wallBox: wallBox,

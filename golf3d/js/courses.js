@@ -9877,6 +9877,253 @@
         })()
     ]; };
 
+    /* ── the long game's puzzle: Bellwater ────────────────────────────────
+
+       Every other hole in the game is the same hole for the last stroke as
+       it was for the first. Here a bronze bell stands on each one, and a
+       ball that strikes it changes the hole: a gate opens, a gate shuts, a
+       lake goes down and there is a green on the bottom of it (physics.js →
+       "bells" has how). So a stroke can be spent on the course instead of on
+       the distance, and which stroke that is, is the hole.
+
+       Six holes and six things to do about a bell: ring it, ring it to find
+       the green, leave it alone, come off it, race it, and ring three.
+
+       The ground is islands of turf with rock sides (Redstone's `butte`) in
+       a mountain lake, and what is left of an abbey on them. The curtain
+       walls stand over the highest shot in the bag, so nothing is flown that should be opened; they end in the open so that there is
+       a way round for a player who never hits the bell, a stroke dearer.
+       The bells are big, two units and more across, because they are shot at
+       from a full iron away, and they are solid down to the ground: what is
+       drawn is what is hit.
+
+       `needs` is the bells the hole has to have rung before the flag is any
+       use, for the club in hand, the turn after a shot and the caddie. */
+    var MERE = -0.6, WALL_TOP = 5.8;
+    function bell(x, z, o) {
+        o = o || {};
+        var r = o.r || 1.4, h = o.h || 3.1;
+        var w = wall(x - r, z - r, r * 2, r * 2, h, { kind: 'bell' });
+        w.seat = 0.1;
+        w.rings = { mode: o.mode || 'once', secs: o.secs, x: x, z: z };
+        w.tone = o.tone || 0;
+        if (o.give) w.give = o.give;
+        return w;
+    }
+    // The same bronze as a flat plate to come off: it gives most of the pace back.
+    function plate(cx, cz, len, yaw, o) {
+        var w = bank(cx, cz, len, yaw, { t: 0.7, h: (o && o.h) || 4.6, base: -0.4, kind: 'gong' });
+        w.rings = { mode: 'once', x: cx, z: cz };
+        w.tone = 0;
+        w.give = 0.8;
+        return w;
+    }
+    // A length of curtain wall along x at z, from x0 to x1. It goes down past
+    // the lowest the lake falls to.
+    function curtain(x0, x1, z, o) {
+        o = o || {};
+        return wall(x0, z - 0.6, x1 - x0, 1.2, (o.top || WALL_TOP) + 3, { base: -3, kind: 'ashlar' });
+    }
+    function curtainZ(x, z0, z1, o) {
+        o = o || {};
+        return wall(x - 0.6, z0, 1.2, z1 - z0, (o.top || WALL_TOP) + 3, { base: -3, kind: 'ashlar' });
+    }
+    // What is left of the piers: [x, z, height above the turf] each.
+    function stumps(list) {
+        return list.map(function (q) { return wall(q[0] - 0.5, q[1] - 0.5, 1, 1, q[2] + 1.5, { base: -1.5, kind: 'ashlar' }); });
+    }
+    // Shut until the bells in `bells` have rung, or `open` until they have.
+    function portcullis(x, z, w, d, bells, open) {
+        var g = wall(x, z, w, d, 5.6, { base: -0.3, kind: 'portcullis' });
+        g.gate = { bells: bells, open: !!open };
+        return g;
+    }
+    function bellHole(h) {
+        var P = G3.physics, minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, M = 140;
+        h.pads.forEach(function (p) {
+            minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x + p.w);
+            minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z + p.d);
+        });
+        var lake = rect(minX - M, minZ - M, maxX - minX + 2 * M, maxZ - minZ + 2 * M, MERE);
+        if (h.levels) lake.levels = h.levels;
+        var b = build({
+            name: h.name, par: h.par, long: true, open: true, shaped: true, calm: true, stakes: false,
+            blurb: h.blurb, pads: h.pads, water: [lake],
+            fence: { x: minX - 2, z: minZ - 2, w: maxX - minX + 4, d: maxZ - minZ + 4 },
+            extra: h.extra, decor: h.decor || [], tee: h.tee, cup: h.cup
+        });
+        b.bells = [];
+        b.walls.forEach(function (w) {
+            if (!w.rings) return;
+            var top = P.surfaceTop(b, w.rings.x, w.rings.z);
+            w.rings.y = top ? top.y : 0;
+            w.bell = b.bells.length;
+            b.bells.push(w.rings);
+        });
+        if (h.needs) {
+            b.needs = h.needs;
+            b.aim = { x: b.bells[h.needs[0]].x, z: b.bells[h.needs[0]].z };
+        }
+        if (h.look) b.aim = h.look;
+        b.says = h.says;
+        b.watch = h.watch;      // where a shot at the bell is watched from (render-bells.js)
+        return P.bellState(b, 0);
+    }
+
+    var bellwater = function () { return [
+        (function () {
+            /* The rule, with nothing else in the way: one bell, one gate. The
+               bell stands where the pitch through the gate is played from,
+               and off that line, or the ball at its foot is stuck behind it:
+               every bell on the course is clear of the next shot. */
+            var tee = butte(0, -1, 6, 5, 1.0);
+            var home = butte(0, 19.5, 9.5, 14, 0);
+            var bench = butte(-16.5, 16.5, 4.8, 5, 0.2);
+            return bellHole({
+                says: [null, 'The gate is open'],
+                watch: { eye: [-1, 9, -5], at: [4, 0, 17] },
+                name: 'Knock First', par: 3,
+                blurb: 'The gate is shut and the wall is too high to fly. There is a bell beside the path.',
+                pads: [tee, home, bench,
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(home, 3.2, 12.6, 4.8, 4.6, 'fairway'),
+                    lay(bench, -16.5, 16.5, 3.2, 3.6, 'fairway'),
+                    lay(home, 0, 27, 5.0, 4.6, 'green', { wild: 0.05 })
+                ],
+                extra: [curtain(-11.5, 1.0, 19.5), curtain(4.2, 11.5, 19.5),
+                    portcullis(1.0, 19.2, 3.2, 0.6, 1), bell(6.3, 14.8)].concat(
+                    stumps([[-6.4, 24, 1.5], [-6.6, 28, 2.4], [6.8, 24, 2.2], [6.6, 28.4, 0.9]])),
+                needs: [0],
+                tee: { x: 0, z: 0 }, cup: { x: 0.4, z: 27.6 }
+            });
+        })(),
+        (function () {
+            /* The flag stands in the lake. The bell lets the water down and
+               the green comes up out of it, a dish that holds a pitch. */
+            var tee = butte(0, -1, 6, 5, 1.4);
+            var land = butte(2, 14, 8.5, 7, 0, { bays: [[-3, 24, 0.3, 0.6]] });
+            var bed = butte(-2, 30, 6.6, 6.2, -1.5, { wild: 0.04 });
+            return bellHole({
+                says: [null, 'The lake is going down'],
+                watch: { eye: [-1, 11, -9], at: [1.6, -1, 22] },
+                name: 'Low Tide', par: 3,
+                blurb: 'That is the flag, out there in the water. Ring for the green.',
+                pads: [tee, land, bed,
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(land, 3.0, 13.6, 5.6, 4.6, 'fairway'),
+                    lay(bed, -2, 30, 5.4, 5.0, 'green', { wild: 0.05 })
+                ],
+                levels: [MERE, -2.2],
+                extra: [bell(6.6, 16.4)].concat(stumps([[-3.6, 11, 2.3], [-3.4, 15.4, 1.1], [9.2, 11, 1.4], [0.4, 18.4, 0.8]])),
+                needs: [0],
+                tee: { x: 0, z: 0 }, cup: { x: -2.2, z: 30.6 }
+            });
+        })(),
+        (function () {
+            /* The gate is open, and the bell in front of it would shut it. An
+               arch over the gateway keeps the high ball out: carry the bell
+               and still come in under the arch, or bend one round. */
+            var tee = butte(0, -1, 6, 5, 0.6);
+            var home = butte(0, 22.8, 9.4, 17.8, 0);
+            return bellHole({
+                says: ['The gate is open again', 'The gate is shut'],
+                name: 'Let It Sleep', par: 3,
+                blurb: 'The gate is open. Wake the bell and it shuts, and it takes a second ring to open it again.',
+                pads: [tee, home,
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(home, 0, 14.5, 5.2, 7.6, 'fairway'),
+                    lay(home, 0, 32, 5.2, 5.6, 'green', { wild: 0.05 })
+                ],
+                extra: [curtain(-13, -2.4, 22.6), curtain(2.4, 13, 22.6),
+                    wall(-2.4, 22.0, 4.8, 1.2, 3.2, { base: 2.6, kind: 'archway' }),
+                    portcullis(-2.4, 22.3, 4.8, 0.6, 1, true),
+                    bell(0, 12.4, { mode: 'swap', r: 1.4, h: 2.7 })].concat(
+                    stumps([[-6.6, 30, 2.2], [-6.4, 35, 1.0], [6.8, 30, 1.4], [6.4, 35, 2.6]])),
+                tee: { x: 0, z: 0 }, cup: { x: 0.6, z: 33 }
+            });
+        })(),
+        (function () {
+            /* One ball does both: off the plate at 45 degrees, ringing it,
+               and through the gate it has just opened. */
+            var tee = butte(0, -1, 6, 5, 0.6);
+            var home = butte(6, 17.5, 10, 6.6, 0);
+            var bench = butte(17, 0, 4.8, 4.8, 0.4);
+            return bellHole({
+                says: [null, 'The gate is open'],
+                watch: { eye: [2, 18, -4], at: [5, 0, 16.5] },
+                name: 'Two Birds', par: 3,
+                blurb: 'The green is round the corner behind a gate. The big bronze plate faces both.',
+                pads: [tee, home, bench,
+                    lay(tee, 0, 0, 2.2, 2.2, 'fairway'),
+                    lay(bench, 17, 0, 3.2, 3.2, 'fairway'),
+                    lay(home, 10.4, 17.6, 4.8, 4.2, 'green', { wild: 0.05 })
+                ],
+                extra: [plate(0, 17, 8, -Math.PI / 4),
+                    curtainZ(4.4, 8.6, 14.6), curtainZ(4.4, 19.6, 25.6),
+                    curtain(3.8, 12.4, 9.2),
+                    portcullis(4.1, 14.6, 0.6, 5, 1)].concat(
+                    stumps([[9.4, 22.8, 1.6], [13.2, 21.8, 2.4], [15.2, 15.4, 1.1]])),
+                look: { x: 0, z: 17 },
+                tee: { x: 0, z: 0 }, cup: { x: 10.6, z: 17.8 }
+            });
+        })(),
+        (function () {
+            /* The clock. The bell opens the gate for as long as it hums, and
+               the time runs while you stand over the ball. */
+            var tee = butte(0, -1, 6, 5, 1.8);
+            var land = butte(-1, 20.5, 8.5, 11, 0);
+            var home = butte(4.4, 45, 7.4, 8, 0.2);
+            var bench = butte(-16, 28, 5, 6, 0.2);
+            return bellHole({
+                says: [null, 'The gate is open. Go!'],
+                watch: { eye: [-2.4, 11, 1], at: [-3.6, 0, 25] },
+                name: 'While It Hums', par: 4,
+                blurb: 'Ring it and the gate opens, for twenty-five seconds. Then it wants ringing again.',
+                pads: [tee, land, home, bench,
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(land, -2, 18.6, 5.8, 7.4, 'fairway'),
+                    lay(bench, -16, 28, 3.4, 4.4, 'fairway'),
+                    lay(home, 4.4, 45.4, 5.0, 5.4, 'green', { wild: 0.05 })
+                ],
+                extra: [curtain(-11, -3.2, 28.4), curtain(0.8, 10, 28.4),
+                    portcullis(-3.2, 28.1, 4.0, 0.6, 1),
+                    bell(-6.6, 21.4, { mode: 'timed', secs: 22.5 })].concat(
+                    stumps([[-0.8, 41.4, 1.8], [-1.4, 46, 0.9], [9.6, 50, 2.5]])),
+                needs: [0],
+                tee: { x: 0, z: 0 }, cup: { x: 5, z: 46.4 }
+            });
+        })(),
+        (function () {
+            /* Three bells in a ruined nave, lively ones that throw the ball
+               on, so a firm shot can ring two. Each lets the lake down a
+               step; the third opens the gate, and the old road behind it is
+               dry all the way to the last island. */
+            var tee = butte(0, -1, 6, 5, 1.0);
+            var land = butte(0, 17.5, 9.5, 11, 0);
+            var road = pad(-3, 25, 6, 21, -1.55, 'fairway');
+            var home = butte(0, 52, 9, 9.5, -0.9);
+            return bellHole({
+                says: [null, 'One. The lake drops', 'Two', 'Three. The gate is open'],
+                watch: { eye: [0, 12, -3], at: [0, 0, 19] },
+                name: 'Full Peal', par: 5,
+                blurb: 'Three bells and one gate. Each bell takes the lake down a step, and there is a road on the bottom. Two at a time is allowed.',
+                pads: [road, tee, land, home,
+                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
+                    lay(land, 0, 17, 6.4, 8.4, 'fairway'),
+                    lay(home, 0, 53, 5.6, 5.8, 'green', { wild: 0.05 })
+                ],
+                levels: [MERE, -1.0, -1.4, -2.3],
+                extra: [bell(0, 13.6, { r: 1.2, give: 0.75, tone: 0 }), bell(-4.4, 18.6, { r: 1.2, give: 0.75, tone: 1 }),
+                    bell(4.4, 18.6, { r: 1.2, give: 0.75, tone: 2 }),
+                    curtainZ(-7.4, 11, 25.4, { top: 3.2 }), curtainZ(7.4, 11, 25.4, { top: 3.2 }),
+                    curtain(-8, -1.9, 26), curtain(1.9, 8, 26),
+                    portcullis(-1.9, 25.7, 3.8, 0.6, 7)],
+                needs: [0, 1, 2], look: { x: 0, z: 13.6 },
+                tee: { x: 0, z: 0 }, cup: { x: 0.6, z: 54 }
+            });
+        })()
+    ]; };
+
     /* Eighteen courses is far too long a list to read as one list, and the
        four kinds of golf on it are not variations of each other — a mini golf hole
        is one swing and a putt, a crazy golf hole is a machine you have to time,
@@ -14324,6 +14571,14 @@
             theme: 'hoodoo',
             par: 23
         }, hoodoos),
+        lazyCourse({
+            id: 'bellwater',
+            group: 'long',
+            name: 'Bellwater',
+            blurb: 'The puzzle course. Every hole has a bell, and a ball that hits it changes the hole: gates open, gates shut, and there is something on the bottom of the lake.',
+            theme: 'mere',
+            par: 21
+        }, bellwater),
         lazyCourse({
             id: 'keys',
             group: 'long',

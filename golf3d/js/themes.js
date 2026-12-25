@@ -704,6 +704,26 @@
                 [7.8, '#f6e4cf'], [9.0, '#edbf99'], [10.2, '#f7e9d8']
             ]
         },
+        /* Bellwater: a mountain lake. Dark slate water, turf on grey rock,
+           pale abbey stone and bronze bells (render-bells.js). */
+        mere: {
+            air: 1.7,
+            sky: [0x3d6fa8, 0xf2dcc0],
+            fog: 0xe4d6c6,
+            sun: 0xfff0dc, sunPos: [-13, 12, -7], ambient: 0xa9b8cc, ambientI: 0.66,
+            grass: ['#77a856', '#6a9b4c'],
+            rail: 0xcdbfa4,
+            surroundY: -0.78, surround: 'water',
+            ridge: { colour: '#56636f', cap: '#cfc3b2', peak: 14, rough: 0.6 },
+            range: { peak: 34, depth: 110, gap: 26, rise: 18, patchy: 0.4, beach: 0.5, snowline: 0.82, treeline: 0.4,
+                rock: '#6b6f70', forest: '#3c5638', sand: '#8d8a7c', snow: '#efe9e2' },
+            water: 0x2f6679,
+            side: '#8d8878',
+            strata: [
+                [-99, '#5d5f5a'], [-2.4, '#6a6a60'], [-1.5, '#77766a'], [-0.62, '#4d534b'],
+                [-0.45, '#8f8b7c'], [0.1, '#a39d8b'], [0.6, '#8a8678'], [1.1, '#b1aa96'], [1.7, '#979283']
+            ]
+        },
         /* High country (Alpenglow Pass): clear thin air, a deep blue overhead
            paling to the snowfields on the horizon, and a high white sun that
            still rakes across a meadow because the meadow is never level. The

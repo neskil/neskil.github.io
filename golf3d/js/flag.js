@@ -80,6 +80,8 @@
                      lines: [['NESKIL', 0.30], ['GOLF INC.', 0.15]], sub: 'Canyon division' },
         hoodoo:    { cloth: '#1f7a83', ink: '#fff0dc', accent: '#f0a05f', motif: 'waves',
                      lines: [['NESKIL', 0.30], ['HOODOO', 0.18]], sub: 'Not a straight one in it' },
+        bellwater: { cloth: '#26414f', ink: '#f3e3c2', accent: '#c58a3a', motif: 'waves',
+                     lines: [['NESKIL', 0.30], ['BELLWATER', 0.15]], sub: 'Please ring' },
         keys:      { cloth: '#ff7a6b', ink: '#ffffff', accent: '#1f9fb0', motif: 'stripes',
                      lines: [['NESKIL', 0.30], ['KEYS', 0.20]], sub: 'Island time' },
         alpine:    { cloth: '#f4f4f0', ink: '#b3262b', accent: '#b3262b', motif: 'peaks',
@@ -114,7 +116,7 @@
     var THEME_DESIGN = {
         seaside: 'seaside', quarry: 'quarry', park: 'halfmoon', works: 'works', arcade: 'parlour',
         clockwork: 'clockwork', midnight: 'clockwork', icehouse: 'icehouse', volcano: 'cinder', lunar: 'apogee', station: 'orbital', dream: 'fractal', prism: 'prism', stage: 'encore',
-        parkland: 'parkland', links: 'whinstone', nordic: 'lyngvik', sveg: 'sveg', tyreso: 'lyngvik', heath: 'dunmore', canyon: 'redstone', hoodoo: 'hoodoo',
+        parkland: 'parkland', links: 'whinstone', nordic: 'lyngvik', sveg: 'sveg', tyreso: 'lyngvik', heath: 'dunmore', canyon: 'redstone', hoodoo: 'hoodoo', mere: 'bellwater',
         alpine: 'alpine', autumn: 'emberwood', spring: 'blossom', hakone: 'hakone', neon: 'neon'
     };
 

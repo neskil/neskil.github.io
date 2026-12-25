@@ -1424,8 +1424,8 @@
 
         section('Course data', 11) &&
         (function () {
-            assert('sixty-two courses', G3.COURSES.length === 62);
-            assert('483 holes in total', ALL.length === 483);
+            assert('sixty-three courses', G3.COURSES.length === 63);
+            assert('489 holes in total', ALL.length === 489);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -3594,6 +3594,9 @@
                 // A real course has the height its survey gives it, at true
                 // scale since v1.417.0 (G3.reliefGrid): a flat links is right.
                 if (G3.realHole(h)) return;
+                // Bellwater is flat islands on purpose: its height is the stone
+                // and the lake, and a ball at a bell's foot has to stay there.
+                if (h.bells) return;
                 var range;
                 if (h.estate && reliefCache.has(h.pads)) {
                     range = reliefCache.get(h.pads);
@@ -6188,6 +6191,67 @@
             assert('no other course has one', G3.COURSES.every(function (c) {
                 return c.id === 'hoodoo' || c.holes.every(function (h) { return !h.curl && !h.trick; });
             }));
+        })();
+
+        /* Bellwater: a bell struck by the ball swaps the hole for the one with
+           the gate open or the lake down. Each bell has to be reachable, has
+           to change something, and has to leave the hole as built alone. */
+        section('Bells', 3) &&
+        (function () {
+            var course = G3.courseById('bellwater'), by = {};
+            course.holes.forEach(function (h) { by[h.name] = h; });
+            assert('Bellwater is there, and every hole on it has a bell',
+                course.id === 'bellwater' && course.holes.length === 6 && course.holes.every(function (h) { return h.bells.length > 0; }));
+            assert('no other course has one', G3.COURSES.every(function (c) {
+                return c.id === 'bellwater' || c.holes.every(function (h) { return !h.bells; });
+            }));
+
+            // The caddie's shot at the next bell, played out in the real physics.
+            function ring(world) {
+                var h = world.hole, b = world.ball, goal = h.needs ? P.bellGoal(h) : Object.assign({}, h, { cup: h.bells[0] });
+                var r = G3.bot.bestShot(goal, { x: b.x, y: b.y, z: b.z }, world.time, G3.bagFor(h));
+                P.launch(world, r.yaw, r.power, r.club.loft, r.club.bite);
+                P.settle(world, 14, 1 / 60);
+                return world;
+            }
+            course.holes.forEach(function (h) {
+                var walls = h.walls.length, water = h.water.map(function (w) { return w.y; }).join();
+                var all = (1 << h.bells.length) - 1, open = P.bellState(h, all);
+                assert(h.name + ': the bells change the hole',
+                    open.walls.length !== walls || open.water.map(function (w) { return w.y; }).join() !== water);
+                if (h.needs) {
+                    var w = ring(P.createWorld(h, h.tee, 0));
+                    assert(h.name + ': the first bell can be rung from the tee', w.hole.rung > 0, 'rung ' + w.hole.rung);
+                }
+                assert(h.name + ': the hole as built is left alone', h.rung === 0 && h.walls.length === walls &&
+                    h.water.map(function (w) { return w.y; }).join() === water && P.bellState(open, 0) === h);
+            });
+
+            var peal = by['Full Peal'], rung = 0, due = [], gates = [];
+            peal.bells.forEach(function () {
+                var s = P.bellState(peal, rung), b = P.bellDue(s);
+                due.push(peal.bells.indexOf(b));
+                gates.push(s.walls.length);
+                rung |= 1 << peal.bells.indexOf(b);
+            });
+            var done = P.bellState(peal, rung);
+            assert('Full Peal asks for its bells one at a time, and only the last opens the gate',
+                due.slice().sort().join() === '0,1,2' && gates[0] === gates[2] && done.walls.length < gates[2] && P.bellDue(done) === null, due.join());
+            assert('…and with them all rung the caddie is back to the cup', P.bellGoal(done) === done);
+
+            var sleep = by['Let It Sleep'];
+            assert('Let It Sleep: the bell shuts the gate instead',
+                P.bellState(sleep, 1).walls.length > sleep.walls.length);
+
+            var hum = by['While It Hums'], secs = hum.bells[0].secs, tw = P.createWorld(hum, hum.tee, 0);
+            tw.hole = P.bellState(hum, 1);
+            tw.shutAt = [secs];
+            tw.time = secs - 0.1;
+            P.tickBells(tw, {});
+            var still = tw.hole.rung, ev = {};
+            tw.time = secs + 0.1;
+            P.tickBells(tw, ev);
+            assert('While It Hums: the gate stays open for its time and no longer', still === 1 && tw.hole === hum && ev.lapsed === 0);
         })();
 
         section('How far a club goes, in words') &&

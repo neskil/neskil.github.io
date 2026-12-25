@@ -1848,6 +1848,11 @@
 
     function addWall(group, wall) {
         if (wall.kind === 'lintel') { addLintel(group, wall); return; }
+        // Bellwater's (render-bells.js); its gates are laid by addGates.
+        if (wall.gate) return;
+        if (wall.kind === 'bell') { DW.addBell(group, wall); return; }
+        if (wall.kind === 'gong') { DW.addGong(group, wall); return; }
+        if (wall.kind === 'ashlar' || wall.kind === 'archway') { DW.addAshlar(group, wall); return; }
         if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { DW.addTree(group, wall); return; }
         if (wall.kind === 'rock' || wall.kind === 'meteor') { addRock(group, wall); return; }

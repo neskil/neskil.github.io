@@ -142,6 +142,9 @@
         var w = P.createWorld(hole, from, time);
         if (!P.launch(w, yaw, power, loft, bite)) return null;
         P.settle(w, opts.seconds, opts.dt);
+        /* A bell the hole was waiting for (physics → bellGoal) is as good as
+           holed to the search. `rang` says it was not the cup. */
+        if (hole.bells && !w.sunk && !w.splash && !w.out && P.bellDue(hole) !== P.bellDue(w.hole)) w.sunk = w.rang = true;
         return w;
     }
 
@@ -493,7 +496,8 @@
 
     function Planner(hole, bag, opts) {
         opts = opts || {};
-        this.hole = hole;
+        this.of = hole;                 // the hole it was asked about…
+        this.hole = P.bellGoal(hole);   // …and as played: a bell still to ring is the cup
         this.bag = bag || C.CLUBS;
         this.opts = opts;
         this.fan = opts.fan || 16;
@@ -968,7 +972,7 @@
         // `opts.plan` plays it with a plan (above), kept for the whole hole.
         var planner = opts.plan ? new Planner(hole, bag, opts) : null;
         for (s = 0; s < maxStrokes; s++) {
-            shot = planner ? planner.shot(from, time) : bestShot(hole, from, time, bag, opts);
+            shot = planner ? planner.shot(from, time) : bestShot(P.bellGoal(hole), from, time, bag, opts);
             if (!shot) break;
             if (opts.hands) {
                 // Meant is not played: strike the chosen shot through the
@@ -985,6 +989,12 @@
             strokes++;
             shots.push(shot);
             time = shot.world.time;
+            // A bell rung on the way has changed the hole (physics → "bells").
+            if (hole.bells && (shot.world.hole.rung || 0) !== (hole.rung || 0)) {
+                hole = P.bellState(hole, shot.world.hole.rung);
+                if (planner) planner = new Planner(hole, bag, opts);
+            }
+            if (shot.world.rang) shot.world.sunk = false;
             if (shot.world.sunk) {
                 return { sunk: true, strokes: strokes + penalties, shots: shots };
             }
