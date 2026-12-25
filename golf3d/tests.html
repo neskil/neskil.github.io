@@ -7231,7 +7231,7 @@
                (tools/hole-lab.mjs) and no longer asked for. What is held is
                the opposite: nothing plain stands loose in the way. */
             assert('the lab module is loaded', !!G3.lab && typeof G3.lab.straight === 'function');
-            assert('…and it still sees a putt at the flag drop on an open lane', !!G3.lab.straight(hole('orbital', 'Over the Hump')));
+            assert('…and it still sees a putt at the flag drop on an open lane', !!G3.lab.straight(G3.courseById('orbital').holes[1]));
 
             /* A loose box: a still piece of plain rail under three long that
                touches no other wall and no edge of the ground. A divider that
