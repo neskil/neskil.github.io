@@ -267,9 +267,21 @@ really have the game play feeling"). What that has meant in practice:
   courses too, and its average, worst round and splashes are what a person
   feels — Over the Top's ace share was in band while it averaged 3.75
   (RATINGS → v1.365.0).
-- **No plain white block in the way, on any map (the owner, 2026-12-24:
-  "Should be Outlawed on any map").** `tests.html` holds the mini holes to it.
-  Put a mound, a bumper, a stone or a machine there. From the same scores: lava
+- **Nothing stands in the way just to make a hole harder (the owner,
+  2026-12-25).** Of the old holes: "a simple square box just to make it
+  "harder" by some scoring function. I tried to remove that so it was some real
+  challange and fun gameplay design." The scoring function was ours: a rule that
+  a putt at the flag never drops, passed by dropping a box or a post on the line.
+  The rule is gone (v1.540.0) and the ace bands above are a reading, never a
+  reason to add furniture. If a hole is too easy, change its idea: the plan, a
+  curve to ride, an open edge past the pin, a swell, a machine to time.
+  `tests.html` fails any loose plain box on a mini hole ("Should be Outlawed on
+  any map").
+- **Curves are smooth.** The owner, circling the facets on The Cone: "Non smooth
+  in my mind." Corners are round (`roundCorners` gives each the largest that
+  fits), a turn is an `arc` and not a 45° board, and mini ground is lit off its
+  own slope (`fieldNormals`), so do not coarsen it with `pad.res`.
+- **From the scores of 2026-12-24:** lava
   wants a timing challenge and an ace you can reach; a gravity hole goes round
   the *outside*, tilts less than a right angle where it can, and shows its field.
 - **The suite is there to catch faults, not to pick the design.** If a test
@@ -277,8 +289,7 @@ really have the game play feeling"). What that has meant in practice:
   the hole: ask what fault it was written to catch and whether this is one.
   Narrow the test to the fault (and say why at the site) rather than work
   round it — a box where a rock was wanted, a tee moved off a rim, a pad left
-  square. Do not loosen the ones that are the game's own rules: a putt at the
-  flag never drops, a needs-loft hole has no way along the floor, a green
+  square. Do not loosen the ones that are the game's own rules: a needs-loft hole has no way along the floor, a green
   holds a ball, the audit's geometry faults.
 - **A count is a floor, never a quota.** "There are N bunkers to check" exists
   so a check cannot pass by finding nothing. Rebuilding a hole may move it.
@@ -367,13 +378,13 @@ taught. README → "Seaside Green was rebuilt" has the hole-by-hole table.
 - **Classic means flat floors and nothing moving but the ball.** "I don't want
   a slant on the floor, they should be flat." A tilt is invisible from the tee;
   on a classic course everything that turns the ball must be something the
-  player can see — a rail, a 45° bank, a door, a curve, the edge of the water.
+  player can see — a rail, a door, a curve, the edge of the water.
   Slopes, gates and machines belong on the adventure shelf. The one exception
   is the owner's own: **Half Moon Park** (v1.324.0) is the classic "half moon"
   — a ramp with a round top and a guarded cup at its foot — and its slope is
   made visible (kerbs that climb with it, a painted foot line). README →
   "Half Moon Park". Do not take it as licence to tilt other classic floors.
-- **Use the real classic repertoire, in climbing order**: a block on the line,
+- **Use the real classic repertoire, in climbing order**: a big round corner,
   a dogleg, a hairpin round a curved end, a windmill/lighthouse with a door,
   an island green over a bridge, a railless closer over water. Look the
   genre up rather than inventing furniture.

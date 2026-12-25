@@ -5646,8 +5646,10 @@
             var hz = f.hinges[i].z, n = Math.max(2, Math.floor((f.x1 - f.x0) / 0.9));
             for (k = 0; k < n; k++) {
                 var x = f.x0 + (k + 0.5) * (f.x1 - f.x0) / n;
-                var surf = P.surfaceUnder(hole, x, hz - 0.05, 50) || P.surfaceUnder(hole, x, hz + 0.05, 50);
-                if (!surf) continue;
+                // Only where there is ground on both sides: past the end of a
+                // step there is nothing to cross on to.
+                var surf = P.surfaceUnder(hole, x, hz - 0.05, 50);
+                if (!surf || !P.surfaceUnder(hole, x, hz + 0.05, 50)) continue;
                 [-0.32, 0.32].forEach(function (dz) {
                     var m = new THREE.Mesh(geo, mat);
                     m.position.set(x, surf.y + 0.03, hz + dz);
@@ -6074,6 +6076,7 @@
         // Lyngvik, and the 6-hole long courses) for a major draw-call drop.
         var batchLong = !!(hole.open && !sculpted && !R.fold.on && hole.pads.length > 18);
         // Real estates stitch adjacent ground tiles along shared edges.
+        R.miniGround = !hole.long && !G3.realHole(hole);
         R.estateEdges = G3.realHole(hole) ? DW.estateEdges(hole.pads) : null;
         R.sandIn = hole.open && !R.estateEdges ? DW.sandIn(hole.pads) : null;
         R.mownAt = hole.open && !R.estateEdges ? DW.mownSteps(hole.pads) : null;
