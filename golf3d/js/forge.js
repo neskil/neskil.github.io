@@ -277,6 +277,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'halfmoon:2': ['1.552.0', '2026-12-25T23:22Z', 'Now The Raft: a floating raft that rocks when your ball rolls on, with the cup on it.'],
+        'halfmoon:1': ['1.552.0', '2026-12-25T23:22Z', 'Now The Ferry: roll on to a boat, and it carries your ball over the lake to the green.'],
         'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],
         'halfmoon:5': ['1.550.0', '2026-12-25T20:10Z', 'A much wider way in to the cup.'],
         'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
@@ -397,8 +399,6 @@
         'world-nave:0': ['1.473.0', '2026-12-22T18:17Z', 'The camera looks down the hole from the tee, and the kelp in front of it is cleared.'],
         'world-abyss:0': ['1.473.0', '2026-12-22T18:17Z', 'It stands on the seabed now, so it no longer slides over the world as the camera moves.'],
         'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],
-        'halfmoon:1': ['1.362.1', '2026-12-08T04:03Z', 'A brick divider: a way in, a way out, and the cup where they meet.'],
-        'halfmoon:2': ['1.381.0', '2026-12-08T20:02Z', 'The bank climbs twice as high round the far half.'],
         'halfmoon:3': ['1.472.0', '2026-12-22T15:24Z', 'There and back: out up the half moon and home through the garden gate, with the cup beside you at the start.'],
         'halfmoon:4': ['1.363.0', '2026-12-08T10:05Z', 'A new hole, The Terrace: a steep flight or a long ramp up to the cup.'],
         'works:0': ['1.540.0', '2026-12-25T03:53Z', 'A big round corner instead of an angled board, and the post is gone.'],
