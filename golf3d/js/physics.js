@@ -2244,6 +2244,21 @@
         return m.run ? 2 * Math.abs(m.amp) / Math.abs(m.speed) : 2 * Math.PI / Math.abs(m.speed);
     }
 
+    /* A ferry's run (`move.dwell`): `amp` either side of the middle like a
+       slide, but it lies still for `dwell` of its round at each end and eases
+       in and out of the crossing. It starts a round at the near end, about to
+       lie there. */
+    var _ferry = { o: 0, v: 0 };
+    function ferryAt(m, t, out) {
+        var u = (t * m.speed + (m.phase || 0)) / (2 * Math.PI), go = 0.5 - m.dwell, back, k;
+        u -= Math.floor(u);
+        back = u >= 0.5;
+        k = Math.max(0, ((back ? u - 0.5 : u) - m.dwell) / go);
+        out.o = (back ? 1 : -1) * m.amp * (1 - 2 * k * k * (3 - 2 * k));
+        out.v = (back ? -1 : 1) * m.amp * 12 * k * (1 - k) / go * m.speed / (2 * Math.PI);
+        return out;
+    }
+
     function wallBox(w, t, out) {
         var cx = w.x + w.w / 2, cz = w.z + w.d / 2;
         var yaw = w.yaw || 0;
@@ -2259,6 +2274,10 @@
                    the run's ends are, and the renderer fades a car out there. */
                 o = runOffset(w.move, t);
                 v = w.move.speed;
+            } else if (w.move.dwell) {
+                ferryAt(w.move, t, _ferry);
+                o = _ferry.o;
+                v = _ferry.v;
             } else {
                 o = Math.sin(t * w.move.speed + (w.move.phase || 0)) * w.move.amp;
                 v = Math.cos(t * w.move.speed + (w.move.phase || 0)) * w.move.amp * w.move.speed;
@@ -2501,6 +2520,7 @@
     }
 
     function createWorld(hole, from, time) {
+        if (hole.rafts) poseRafts({ hole: hole, time: 0, rocks: null });    // as another world left them
         var y = from.y !== undefined ? from.y : ballTop(hole, from.x, from.z);
         return {
             hole: hole,
@@ -2518,6 +2538,7 @@
             sprung: 0,          // springs fired this shot; each is worth less
             boosted: 0,         // speed tiles fired this shot
             boostOn: null,      // the speed tile the ball is on, if any
+            rocks: null,        // the rafts the ball has set rocking: see "a raft"
             warpFor: 0,         // seconds before a mouth will swallow again
             warping: null,      // inside a pipe: see "the wormhole"
             ride: null,         // on a loop: { loop, frame, th, v, base }
@@ -2554,6 +2575,7 @@
             burnt: !!w.burnt,
             out: w.out,
             sprung: w.sprung || 0,
+            rocks: w.rocks ? w.rocks.slice() : null,
             warpFor: w.warpFor || 0,
             warping: cloneWarp(w.warping),
             ride: w.ride ? { loop: w.ride.loop, frame: w.ride.frame, th: w.ride.th,
@@ -2848,6 +2870,7 @@
         world.sprung = 0;
         world.boosted = 0;      // speed tiles fired this shot
         world.boostOn = null;
+        world.rocks = null;
         world.warpFor = 0;
         world.warping = null;
         world.ride = null;
@@ -3211,6 +3234,18 @@
             b.z += hit.nz * hit.depth;
 
             vn = b.vx * hit.nx + b.vz * hit.nz;
+            /* A ferry's bow goes the way the ball on its deck is going, so
+               what counts is how fast the one meets the other: a ball riding
+               against it is leaning on a rail, not run into by a wall. */
+            if (w.kind === 'bow') {
+                vn -= B.vx * hit.nx + B.vz * hit.nz;
+                if (vn < 0) {
+                    b.vx -= (1 + (w.give || C.RESTITUTION)) * vn * hit.nx;
+                    b.vz -= (1 + (w.give || C.RESTITUTION)) * vn * hit.nz;
+                    if (vn < -0.3) events.bounce = true;
+                }
+                continue;
+            }
             if (vn < 0) {
                 /* A slingshot (courses.sling) is a rail with a kicker behind
                    its rubber: a ball that meets it at more than a crawl is
@@ -3670,8 +3705,65 @@
         return true;
     }
 
+    /* ── a raft ─────────────────────────────────────────────────────────
+
+       A deck afloat on the water (`pad.raft`, courses.raft): it lies still
+       until a ball rolls on to it, then goes down on the side the ball came
+       on by and rocks back and forth through level until it has died away.
+       The ball feels it as what it is, a slope that changes, through the same
+       pad.sx, pad.sz every ramp has.
+
+       What sets it going is where the ball boards: the further out from the
+       middle, the harder it rocks, and always along the line from there to
+       the middle. It starts from level, so there is never a step to trip on
+       at the edge the ball comes over. Which raft, when and from where is the
+       world's (`world.rocks`); the tilt is worked out from that and the
+       world's own clock, so a copy of the world played ahead (the bot, the
+       hole lab) rocks the raft the way the real one will.
+
+       The pads are shared by every world on the hole, though, so a world
+       sets them to its own tilt before it reads them: here at each substep,
+       and again when the frame is drawn (render.js). */
+    function poseRafts(world) {
+        var rafts = world.hole.rafts, i, k, p, r, on, u, s;
+        for (i = 0; i < rafts.length; i++) {
+            p = rafts[i];
+            r = p.raft;
+            if (!r) {                         // a ferry: see `pad.ferry` in substep
+                p.z = p.ferry.z + ferryAt(p.ferry, world.time, _ferry).o;
+                continue;
+            }
+            p.sx = p.sz = 0;
+            on = null;
+            for (k = 0; world.rocks && k < world.rocks.length; k++) if (world.rocks[k].pad === p) on = world.rocks[k];
+            u = on ? (world.time - on.t) / r.last : 1;
+            if (u < 1) {
+                s = -r.amp * (1 - u) * (1 - u) * Math.sin(2 * Math.PI * (world.time - on.t) / r.period);
+                p.sx = s * on.x;
+                p.sz = s * on.z;
+            }
+            p.y = r.y - p.sx * (r.cx - p.x) - p.sz * (r.cz - p.z);
+            // A cup cut in the deck goes up and down with it.
+            if (r.cup) world.hole.cup.y = padHeight(p, world.hole.cup.x, world.hole.cup.z);
+        }
+    }
+
+    function boardRaft(world, pad) {
+        var k, r = pad.raft, on = world.rocks || (world.rocks = []);
+        for (k = 0; k < on.length; k++) if (on[k].pad === pad) return;
+        on.push({ pad: pad, t: world.time, x: (world.ball.x - r.cx) / r.R, z: (world.ball.z - r.cz) / r.R });
+    }
+
+    // Is this raft still rocking? Nothing comes to rest on it until it is not.
+    function rocking(world, pad) {
+        return !!world.rocks && world.rocks.some(function (on) {
+            return on.pad === pad && world.time - on.t < pad.raft.last;
+        });
+    }
+
     function substep(world, dt, events) {
         world.time += dt;
+        if (world.hole.rafts) poseRafts(world);
         if (world.hole.rung) tickBells(world, events);
         var b = world.ball, hole = world.hole;
         var grav = gravityOf(hole);
@@ -3701,6 +3793,7 @@
                 // A key (a pad with a `note`) sounds once, as the ball rolls on to it.
                 if (pad.note && world.keyPad !== pad) events.keyed = pad;
                 world.keyPad = pad;
+                if (pad.raft) boardRaft(world, pad);
                 /* The gradient of the ground under the ball rather than the
                    pad's own tilt, so a hump accelerates the ball exactly as a
                    ramp does and neither this line nor anything below it knows
@@ -3743,6 +3836,16 @@
                     var tk = -lnFrictionOf(pad.kind) * pad.turn.w * dt;
                     b.vx += tk * (b.z - pad.turn.cz);
                     b.vz -= tk * (b.x - pad.turn.cx);
+                }
+                /* A ferry (`pad.ferry`, courses.ferry): a deck that goes up and
+                   down the hole and takes the ball along. The turntable's rule
+                   again, the drag the deck's own speed would cost, and with
+                   it whatever the deck's speed changes by: a ball lies on the
+                   boat as it lay on the quay, and is not left behind when it
+                   casts off. */
+                if (pad.ferry) {
+                    var was = ferryAt(pad.ferry, world.time - dt, _ferry).v, now = ferryAt(pad.ferry, world.time, _ferry).v;
+                    b.vz += now - was - lnFrictionOf(pad.kind) * now * dt;
                 }
                 /* A speed tile (`pad.boost`): a pinball rollover. Once per
                    crossing it adds `boost` to the ball's speed along whatever
@@ -4143,12 +4246,13 @@
                     var mr = magnetPull(hole, b.x, b.z);
                     wellSlope += Math.sqrt(mr.x * mr.x + mr.z * mr.z) / grav;
                 }
-                settled = (lie && !lie.pad.push && !lie.pad.turn &&
+                settled = (lie && !lie.pad.push && !lie.pad.turn && !lie.pad.ferry &&
                         slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind, hole)) ||
                     world.slowFor > C.STUCK;
             } else {
                 settled = world.slowFor > C.SLOPE_SETTLE;
             }
+            if (settled && lie && ((lie.pad.raft && rocking(world, lie.pad)) || lie.pad.ferry)) settled = false;
             // In a firing bat's path it is not at rest, it is waiting to be hit.
             if (settled && inSweep(hole, b.x, b.z)) settled = false;
             // …and in a turning ring's track it is waiting to be pushed off it.
@@ -4491,6 +4595,7 @@
 
     G3.physics = {
         isPost: isPost,
+        poseRafts: poseRafts,
         isTrunk: isTrunk,
         foliage: foliage,
         TRUNK: TRUNK,

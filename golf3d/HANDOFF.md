@@ -492,7 +492,6 @@ released holes. Every score and note, word for word, is in
   here"). **Not yet seen.**
 - **The Marble Run** (`world-attic:0`): the dominoes go over when the ball
   lands on the tray, not at the first turn. **Not yet seen.**
-- **The Bowl** (`halfmoon:2`): starts with the mallet (`teeClub`).
 - **Intro ride** on forged holes starts 64 units back (was 40), for "a better
   flyover" and the turtle's "from further distance". The turtle's own intro
   is the tour's orbit and was not changed: it is in the queue.

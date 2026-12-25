@@ -740,6 +740,48 @@
         return p;
     }
 
+    /* A raft: a round deck afloat at (cx, cz), level until a ball rolls on
+       to it, then rocking by up to `amp` (a gradient, for a ball that boards
+       at the rim) to and fro every `period` seconds, for `last` of them
+       (physics.js, "a raft"). Lay it over water, clear of the land but for a
+       plank's end. `rim` is the float round its edge, as arcs [from, to];
+       raftRim makes the wall of it, taller than it is drawn, since the deck
+       under it goes up and down and the wall does not. */
+    function raft(cx, cz, r, y, opts) {
+        var o = opts || {}, p = pad(cx - r, cz - r, 2 * r, 2 * r, y || 0, 'wood');
+        p.r = r;
+        p.rIn = r;
+        p.raft = { cx: cx, cz: cz, R: r, y: y || 0, amp: o.amp || 0.2, period: o.period || 2.8, last: o.last || 6, rim: o.rim || [] };
+        p.hover = true;
+        p.deck = 0.3;
+        return p;
+    }
+    /* A ferry: a deck w across and d long that runs `run` up the hole from
+       (x, z) and back, once every `period` seconds, lying at each end for
+       `dwell` of that (physics.js, `pad.ferry`). Its floor falls towards +x
+       (`fall`), so a ball aboard waits along that side: keep it in with a
+       fixed rail there, open where it should get off. */
+    function ferry(x, z, w, d, o) {
+        var p = pad(x, z, w, d, o.y || 0, 'rubber', -o.fall, 0);
+        p.tint = 0xb4553f;
+        p.ferry = { axis: 'z', z: z + o.run / 2, amp: o.run / 2, speed: 2 * Math.PI / o.period, phase: o.phase || 0, dwell: o.dwell };
+        p.ferry.line = o.line;                  // where to stop on it: drawn, not played
+        p.hover = true;
+        p.deck = 0.34;
+        return p;
+    }
+    // …and its bow, the wall that keeps the ball from rolling off the front.
+    function ferryBow(p) {
+        var f = p.ferry, w = wall(p.x, p.z + p.d - 0.2 + f.amp, p.w, 0.2, 1.0, { base: p.y - 0.6, move: f });
+        w.kind = 'bow';
+        return w;
+    }
+    function raftRim(cx, cz, r, rim) {
+        return rim.reduce(function (out, a) {
+            return out.concat(arc(cx, cz, r - 0.12, a[0], a[1], { t: 0.24, h: 2.4, base: -1.2, kind: 'unseen' }));
+        }, []);
+    }
+
     /* A speed tile: a rollover of radius r at (cx, cz) that adds `kick` to a
        rolling ball's speed along its own heading, once per crossing
        (physics.substep, "a speed tile"). An inlay, like a launch pad. */
@@ -4108,6 +4150,10 @@
         var P = G3.physics, i;
         h.water = h.water || [];
         h.decor = (h.decor || []).slice();
+        // The decks that float (raft): physics tilts them, render.js draws them tilted.
+        var rafts = h.pads.filter(function (p) { return p.raft || p.ferry; });
+        if (rafts.length) h.rafts = rafts;
+        rafts.forEach(function (p) { if (p.raft) p.raft.cup = P.padContains(p, h.cup.x, h.cup.z); });
 
         /* Bunkers, and — on a hole that asks for it — relief, before anything
            is derived from the ground.
@@ -4698,20 +4744,8 @@
        middle by a low brick divider into a lower channel (the way in) and an
        upper one (the way out). The cup sits at the mouth of the upper channel
        under the lane's top rail, and the pond is past it on the west. */
-    var BAY = { lw: 4.4, bw: 2.2, rise: 0.62, bz: 3.0, ch: 1.3, div: 0.7, cx: 3.0, r: 0.75, co: 0.65, tx: 0.9, tz: 0.8 };
-    BAY.dz = BAY.bz + BAY.ch;                 // the divider's south face
-    BAY.ld = BAY.dz + 0.3 + BAY.ch + 0.1;     // the top of the lane and the bay
-    BAY.cz = BAY.ld - BAY.co;                 // the cup, at the mouth of the upper channel
-    BAY.nz = BAY.ld - 1.4;                    // where the lane narrows…
-    BAY.nx = 1.6;                             // …to start here
-    BAY.wx = 3.0;                             // and the top rail starts past the pond
-    BAY.moon = moon(BAY.lw, BAY.bz, BAY.bw, BAY.ld - BAY.bz, BAY.rise, 'e');
-    function bayDivider() {
-        var m = BAY.moon, hi = BAY.rise * BAY.div / BAY.bw;
-        var w = wall(BAY.lw, BAY.dz, BAY.div, 0.3, hi + RAIL_H + 0.35, { base: -0.35, kind: 'mill' });
-        w.slope = { y: m.y, x0: m.x, z0: m.z, sx: m.sx, sz: 0, h: RAIL_H };
-        return w;
-    }
+    var FERRY = { y: 0.25, line: 3.6, w: 2.2, lane: 3.2, d: 2.4, run: 6.4, period: 9, dwell: 0.22, fall: 0.1, gz: 9.0, gw: 4.6, gd: 3.8, gy: -0.15, gs: -0.05, cx: 4.8, cz: 10.9 };
+    var FERRY_BOAT = ferry(0, FERRY.lane, FERRY.w, FERRY.d, FERRY);
 
     /* The Terrace, in numbers: a lawn at the bottom, a terrace across the
        top `h` up, and between them on the left a flat alley and a steep
@@ -4730,6 +4764,9 @@
         return p;
     }
 
+    var RAFT = { lawn: 3.4, lx: 3.9, lw: 3.8, px: 4.7, pw: 2.2, cx: 4.5, cz: 8.4, R: 3.2, tx: 5.8, ux: 4.1, uz: 8.8, in0: -0.9, in1: -1.55, out0: 1.0, out1: 1.9, amp: 0.3, period: 3.6, last: 7 };
+    // The float round the raft, but for where the plank meets it and for the far side.
+    var RAFT_RIM = [[RAFT.in0, RAFT.out0], [RAFT.out1, RAFT.in1 + 2 * Math.PI]];
     var halfmoon = function () { return [
         build({
             /* The cup on the incline (the owner, v1.347: "Almost. But the
@@ -4768,74 +4805,65 @@
             ]
         }),
         build({
-            /* Reworked (the owner, v1.356.0: "Looks ok, but the design is so
-               unclear. What is the intent for the user to complete the hole?
-               It just looks random"), so that the way round is drawn on the
-               hole. The bay opens off the top of the lane's east side, and a
-               brick divider splits it into two channels: the lower one, open
-               to the tee, is the way in; the upper one, under the top rail,
-               is the way out, and the cup sits at its mouth behind a crescent
-               that shuts it from everything the tee can see. So: a firm
-               diagonal into the lower channel, up the ramp, round the half
-               moon's end, and back along the top rail on to the cup.
+            /* The Bay was here until v1.552.0: a lane, a moon and a brick like
+               most of the park. This is the course's boat trip. The boat lies
+               two seconds at the quay, crosses, lies two seconds at the green
+               and comes back, nine seconds in all (`ferry`). The ball rolls
+               on, down to the left rail, and rides along it until the rail
+               stops at the green.
 
-               And it can be got wrong, which the old bay could not. The top
-               left of the lane is the park pond with no rail along it: a ball
-               that comes round too fast runs past the cup and in, and so does
-               a shot sent up the left instead of into the bay. Too soft comes
-               back down the lower channel — the safe way, a putt from beside
-               the crescent. Hole lab: 0.80% of the mallet's sweep, nearly all
-               of it the one diagonal at half to a full swing; the putt at the
-               flag hits the brick. */
-            name: 'The Bay', par: 3, teeClub: 'mallet',   // the putter cannot get round the bay
-            blurb: 'Into the bay\'s lower lane, round the half moon and back along the top to the cup. Too hard and it runs on into the pond.',
+               So the shot is a weight and a moment. Where the ball lies on
+               the deck is where along the green it gets off, still moving
+               with the boat, so the white line that wins is the one just
+               aboard. Further on and it gets off past the cup, with a putt
+               left; too hard and it comes back off the bow; no boat, and it
+               is in the lake. The bot with hands 1.6. */
+            name: 'The Ferry', par: 3, teeClub: 'mallet',
+            blurb: 'Roll on to the ferry while it lies at the quay. Stop the ball on the white line, just aboard, and the boat takes it over and lets it off at the flag.',
             pads: [
-                rounded(pad(0, 0, BAY.lw, BAY.nz), { sw: 0.6, se: 1.0 }),
-                pad(BAY.nx, BAY.nz, BAY.lw - BAY.nx, BAY.ld - BAY.nz),
-                BAY.moon
+                rounded(pad(0, 0, FERRY.w, FERRY.lane, FERRY.y), { sw: 0.7, se: 0.7 }),
+                FERRY_BOAT,
+                pad(FERRY.w, FERRY.gz, FERRY.gw, FERRY.gd, FERRY.gy, 'green', FERRY.gs, 0)
             ],
-            extra: [bayDivider()].concat(
-                arc(BAY.cx, BAY.cz, BAY.r, -2.9, -0.35, { t: 0.3, h: 0.55, drawn: 'mill' })),
-            water: [rect(-2.2, BAY.nz - 0.6, BAY.wx + 2.2, BAY.ld - BAY.nz + 2.2)],
-            gaps: [rect(-0.6, BAY.nz - 0.3, BAY.wx + 0.6, BAY.ld - BAY.nz + 0.9)],
-            tee: { x: BAY.tx, z: BAY.tz }, cup: { x: BAY.cx, z: BAY.cz },
+            extra: [
+                ferryBow(FERRY_BOAT),
+                wall(-0.3, FERRY.lane, 0.3, FERRY.run + FERRY.d + 0.4, 1.05, { base: -0.5 }),
+                wall(FERRY.w, FERRY.lane, 0.3, FERRY.gz - FERRY.lane, 1.05, { base: -0.5 }),
+                wall(-0.3, FERRY.lane + FERRY.run + FERRY.d + 0.1, FERRY.w + 0.3, 0.3, 1.05, { base: -0.5 })
+            ],
+            water: [rect(-7, FERRY.lane + 0.4, 20, 14.5, -0.6)],
+            gaps: [rect(-0.5, FERRY.lane - 0.1, FERRY.w + 1, FERRY.run + FERRY.d + 1)],
+            tee: { x: FERRY.w / 2, z: 0.9 }, cup: { x: FERRY.cx, z: FERRY.cz },
             decor: [
-                bench(6.6, 2.4, { yaw: -Math.PI / 2 }),
-                bin(6.4, 0.6),
-                sign(-1.4, 7.6, { yaw: 1.2 })
+                bench(-1.6, 1.6, { yaw: Math.PI / 2 }),
+                bin(FERRY.w + 1.2, 0.6),
+                sign(FERRY.w + 1.2, 2.0, { yaw: -0.6 })
             ]
         }),
         build({
-            /* The half circle as a bowl round the cup: a round-ended table
-               whose far half rises from a unit and a half out from the cup to
-               the kerb, on rings centred on the cup (`channel`) — so whatever
-               stops on it comes straight back down at the pin. The horseshoe
-               round the cup is open only up the slope, a quarter turn of it,
-               so the ball has to come down the bowl's middle to drop. Up
-               either side of the horseshoe, with most of a swing, and the
-               bowl turns it in.
-
-               v1.381.0 (the owner: "Some tweak to make the incline even
-               higher but otherwise ok map!"): the bank climbs 1.5 to the kerb
-               instead of 0.8, over the same run, so it stands up round the
-               far half like the side of a bowl. A ball needs more of the
-               mallet to use it and comes back down faster. Hole lab 0.48% →
-               0.37%; the bot with hands 1.65 → 1.80. */
-            name: 'The Bowl', par: 3, teeClub: 'mallet',   // the owner, v1.356.0: "Should start with mallet"
-            blurb: 'The half moon is a bowl round the cup. Send it up the bank and let the bowl turn it in.',
-            pads: [(function () {
-                var p = pad(0, 0, 9, 12);
-                p.round = { sw: 2.2, se: 2.2, nw: 4.5, ne: 4.5 };
-                p.bumps = [channel(4.5, 7.5, 5.1, 3.7, 1.5, -0.3, Math.PI + 0.3)];
-                p.res = 0.45;
-                return p;
-            })()],
-            extra: guard(4.5, 7.5, Math.PI / 2, Math.PI / 2 - 0.07, 1.05),
-            tee: { x: 4.5, z: 1.2 }, cup: { x: 4.5, z: 7.5 },
+            /* The Bowl was here until v1.552.0. The boating lake again, and a
+               raft on it that is truly afloat (`raft`): it goes down on the
+               side the ball comes on by, and rocks. The float's end stands in
+               the straight putt, so there are two ways in: hard past it off
+               the ring, or softly on by the plank and let the raft do it, down
+               one way and back the other, across the cup. The far side has no
+               float, for a ball sent at it flat out. A still raft here was a
+               worse hole for the bot than a rocking one: the rocking is help
+               as well as trouble. The bot with hands 1.9. */
+            name: 'The Raft', par: 3, teeClub: 'mallet',
+            blurb: 'The cup is out on a raft, and it rocks when your ball rolls on. Off to one side it throws the ball about; near the middle it rolls it home.',
+            pads: [
+                rounded(pad(RAFT.lx, 0, RAFT.lw, RAFT.lawn), { sw: 1.3, se: 1.3, nw: 0.8, ne: 0.8 }),
+                pad(RAFT.px, RAFT.lawn, RAFT.pw, RAFT.cz - RAFT.R + 0.7 - RAFT.lawn, 0, 'wood'),
+                raft(RAFT.cx, RAFT.cz, RAFT.R, 0, { amp: RAFT.amp, period: RAFT.period, last: RAFT.last, rim: RAFT_RIM })
+            ],
+            extra: raftRim(RAFT.cx, RAFT.cz, RAFT.R, RAFT_RIM),
+            water: [rect(-8, RAFT.lawn + 0.6, 25, 14, -0.6)],
+            gaps: [rect(-1, RAFT.lawn + 0.15, 11, 12)],
+            tee: { x: RAFT.tx, z: 1.0 }, cup: { x: RAFT.ux, z: RAFT.uz },
             decor: [
-                bench(-1.6, 4.0, { yaw: Math.PI / 2 }),
-                bench(10.6, 4.0, { yaw: -Math.PI / 2 }),
-                bin(10.4, 1.4),
+                bench(-1.6, 1.4, { yaw: Math.PI / 2 }),
+                bin(10.4, 0.8),
                 sign(-1.0, -0.6, { yaw: 0.5 })
             ]
         }),
@@ -15919,7 +15947,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,
