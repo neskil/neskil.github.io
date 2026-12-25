@@ -3720,6 +3720,10 @@ and a half to two.
 | 5 | Switchback | 5 | Up four benches of a cliff band, east, west and east again, each a unit and four tenths over the last and a slot clear of it. Every shot is a full one; a ball that comes back off a face goes down the slot. |
 | 6 | Redstone | 5 | Up the east of a temple fourteen units high, round its north shoulder, then over the canyon to a green on a mesa two units over the shelf you play from and seven over the floor. |
 
+**Long Way Round's tops roll (v1.537.0).** `shape([butte(…)], …)` puts ridges
+and knobs on a mesa before `lay` copies its ground to the fairway; each has to
+die out inside the rim, which stays level.
+
 **Sculpted greens (v1.509.0, PLAN.md §0).** First Cut has a dry wash across it, The Rim a turtleback out on the point, Stone Bridge a saddle, Long Way Round a sunken pocket at the front, Switchback a ridge up the middle and Redstone a small top tier. Every contour dies out inside the mesa's rim (`tourGreen`'s `host`). The human bot went from 22.2 to 23.1 against par 25.
 
 Three rules came out of building it:
@@ -4889,6 +4893,10 @@ climbs like every other one here:
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**After the owner's scores (v1.537.0).** Gorse Corner's and The Beacon's greens
+are about twice the area, with a pond along the back of the first; Bell Heather
+and The Ravine have more trees near the green, and The Ravine a third bunker.
 
 **Sculpted greens (v1.508.0, PLAN.md §0).** Bell Heather is two tiers on the slant, Gorse Corner a kidney round a pot bunker, The Beacon an amphitheatre bank shedding to the tarn, The Waste the knoll it had since v1.377.1, Long Ling a turtleback and The Ravine a ridge up the middle. The human bot went from 18.7 to 20.0 against par 24.
 
@@ -6879,6 +6887,12 @@ So:
   where a ball comes down and runs. A long hole's line may still be flown
   over the world's things for its first 45%; past that its lane must be
   clear, as a short hole's is.
+
+(**Before the Fire is not on its baked ground any more.** That ground is the
+world's dark river, so the hole read as lying on water; since v1.537.0 it is
+four islands standing in it, `portals.js` → `ISLE`, with the river as a
+`ghost` water the world draws. A forged patch that looks wet from the tee wants
+the same.)
 
 The keep went into the tour as **Before the Fire** (`fire`) with its cup
 moved back for `short` (`forge-finish b2-03 --cup -3,50 --tour fire`: 38 →
