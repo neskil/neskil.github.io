@@ -28,6 +28,7 @@
        five different stones and it is the same five on every load. */
     function addRock(group, wall) {
         var B = P.wallBox(wall, 0);
+        if (wall.move) { addAsteroid(group, wall, B); return; }
         var a = DW.treeHash(B.cx * 1.31, B.cz), b = DW.treeHash(B.cz, B.cx * 2.07);
         var s = Math.max(B.hw, B.hd), i, mesh, geo, f;
         for (i = 0; i < 3; i++) {
@@ -49,6 +50,32 @@
                 B.cz + (i ? s * (b - 0.42) * (i === 1 ? -1.2 : 1.3) : 0),
                 a * 6.283, (a + b) * 3.141, b * 6.283);
         }
+    }
+
+    /* A meteorite that slides on its `move` (Hang Time): one chipped stone
+       filling the wall's box, carried by the movers, with small ones trailing
+       in its wake so its sweep reads from the tee. */
+    function addAsteroid(group, wall, B) {
+        var g = new THREE.Group(), i;
+        var bits = [[0, 0, 0, 0.56], [0.62, 0.3, 0.25, 0.13], [-0.66, -0.2, -0.2, 0.1], [0.3, 0.6, -0.4, 0.08]];
+        for (i = 0; i < bits.length; i++) {
+            var geo = new THREE.IcosahedronGeometry(wall.w * bits[i][3], i ? 0 : 2);
+            var p = geo.attributes.position;
+            // Coincident vertices move together, so the stone stays closed.
+            for (var j = 0; j < p.count; j++) {
+                var x = p.getX(j), y = p.getY(j), z = p.getZ(j);
+                var r = 0.92 + 0.12 * Math.sin(x * 3.1 + y * 2.3 + i) * Math.cos(z * 2.7 - y);
+                p.setXYZ(j, x * r, y * r * 0.9, z * r);
+            }
+            geo.computeVertexNormals();
+            var mesh = new THREE.Mesh(geo, R.surf.walls.rock);
+            mesh.position.set(wall.w * bits[i][0], wall.h * bits[i][1], wall.d * bits[i][2]);
+            mesh.castShadow = mesh.receiveShadow = true;
+            g.add(mesh);
+        }
+        g.position.set(B.cx, B.base + wall.h / 2, B.cz);
+        group.add(g);
+        R.movers.push({ mesh: g, wall: wall, h: wall.h });
     }
 
     /* Visual decor: props drawn to dress the hole. They are non-solid and have

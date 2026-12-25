@@ -1894,6 +1894,8 @@
         if (!ls || !world.grounded) return null;
         for (i = 0; i < ls.length; i++) {
             L = ls[i];
+            // The lock is the loop just left; the next one down the lane is open.
+            if (world.loopFor > 0 && world.loopLast === L) continue;
             F = loopFrame(L);
             rx = b.x - L.x; rz = b.z - L.z;
             fwd = rx * F.fx + rz * F.fz;
@@ -1939,6 +1941,7 @@
         world.ride = null;
         world.grounded = true;
         world.loopFor = C.LOOP_LOCK;
+        world.loopLast = r.loop;
     }
 
     function rideLoop(world, dt, events) {
@@ -1973,6 +1976,7 @@
             world.ride = null;
             world.grounded = false;
             world.loopFor = C.LOOP_LOCK;
+            world.loopLast = L;
             events.loopFell = true;
             return;
         }
@@ -2433,6 +2437,7 @@
             ride: w.ride ? { loop: w.ride.loop, frame: w.ride.frame, th: w.ride.th,
                 v: w.ride.v, base: w.ride.base } : null,
             loopFor: w.loopFor || 0,
+            loopLast: w.loopLast || null,
             fall: w.fall,
             age: w.age || 0,
             brushed: w.brushed ? w.brushed.slice() : null,
@@ -3900,7 +3905,7 @@
 
         // …and the loops, on the same terms: after the walls.
         if (world.loopFor > 0) world.loopFor -= dt;
-        else if (hole.loops && takeLoop(world, events)) return;
+        if (hole.loops && takeLoop(world, events)) return;
 
         if (hole.cup) pinContact(world, events);
         if (cupContact(world, events, dt)) return;

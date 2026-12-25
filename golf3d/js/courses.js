@@ -5307,7 +5307,7 @@
     var SWELL = { z1: 5, z2: 9, z3: 14.8, r: 1.6, a: 0.36, a3: 0.2, end: 16.6, tx: 1.4, cx: 3.4, cz: 11.9, px: 2.7, pz: 8.0, qx: 4.2, qz: 9.6 };
 
     // Ducks and Drakes' second stone and pin (tidewater 6).
-    var DUCK = { x: 2.2, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.3, flank: 0.7 };
+    var DUCK = { x: 2.2, z1: 7.8, z2: 12.3, r1: 1.9, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.8, flank: 0.7, walk: 2.2 };
 
     var tidewater = function () { return [
         build({
@@ -5589,20 +5589,24 @@
                and at the weight. Land on the grass and it stops as grass
                stops a pitch; land in the bay and it is a stroke.
 
-               No club in the bag carries the bay — the gap wedge comes down
-               about two thirds of the way — so the one-shot hole is the skip.
-               The stones are no place to stop, either: a ball that lands on
-               one keeps bouncing, and a stone is small. The safe way is the
-               boardwalk down the east side, a plank with no rail on its water
-               side, putted along in two.
+               No club in the bag carries the bay (the gap wedge comes down
+               about two thirds of the way), so the one-shot hole is the
+               skip. The safe way is the boardwalk down the left side, a plank
+               with no rail on its water side, putted along in two.
 
-               The second stone leans (`lean`, v1.288.0) and stands west of
-               the line to the pin, which is over on the east side: a rubber
-               face throws a ball back off itself (physics → the landing), so
-               a skip that comes down on it is turned east, towards the pin.
-               A chip struck straight at the flag misses the stone and drowns;
-               the ace is aimed left of the flag on purpose (0.12%). Level
-               stones in a row put the straight chip in 80% of the time.
+               The stones are big enough to be a plan (DUCK, v1.532.0): from a
+               firm chip up, most weights that find the first one reach the
+               second and then the green, and leave a putt. To v1.531.0 they
+               were smaller, only one or two weights got over, and the bot
+               with hands took 4.2 strokes and drowned in two rounds of three.
+               The boardwalk was 1.4 wide and is DUCK.walk.
+
+               The second stone leans (`lean`, v1.288.0) and stands right of
+               the line to the pin: a rubber face throws a ball back off
+               itself (physics → the landing), so a skip that comes down on it
+               is turned left, towards the pin. The ace is aimed right of the
+               flag. Level stones in a row put the straight chip in 80% of the
+               time.
 
                It replaced The Reach (a carry to a rock and a crater that
                gathered everything), a par four with no ace on it at all. */
@@ -5619,9 +5623,9 @@
                 }
                 return [
                     rounded(pad(0, 0, 6, 4), { sw: 2 }),
-                    pad(6, 0, 1.4, 22, 0, 'wood'),
-                    stone(3, 7.8, 1.6),
-                    stone(DUCK.x, 12.3, DUCK.r, DUCK.lean),
+                    pad(6, 0, DUCK.walk, 22, 0, 'wood'),
+                    stone(3, DUCK.z1, DUCK.r1),
+                    stone(DUCK.x, DUCK.z2, DUCK.r, DUCK.lean),
                     /* The green gathers: a hollow with a flat floor round the
                        cup (`mesa` turned upside down), so a skip that comes
                        down near the pin is drawn in rather than run past. A
@@ -8081,6 +8085,9 @@
     var LAKE = { x: 1.0, w: 1.8, period: 6, open: 2.8, step: 0.4,
         cup: { x: 3.4, z: 17.6 }, crater: { R: 1.27, r: 2.2, a: -0.3 } };
 
+    // Loop the Loop's two loops: the deck's height, the run under them, their radius and distance, and the pin (cinder 4).
+    var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
+
     var cinder = function () { return [
         build({
             /* Launch pads, introduced the only honest way: a wall with no way
@@ -8196,54 +8203,52 @@
             tee: { x: 1.8, z: 1.4 }, cup: { x: 6.8, z: 16.9 }
         }),
         build({
-            /* A loop-the-loop, and the one ride on the course the ball goes
-               *round* rather than along or over. The boards run up to its foot
-               so a firm mallet arrives with its pace, and the pace is the whole
-               question: about fourteen at the foot carries the ball over the
-               top and out of the far side running at the pin; much less and it
-               comes off near the top, falls inside the loop and is back on the
-               boards on whichever side it lands — usually the near one, rolling
-               back to you. A putter cannot get it round at all.
+            /* Two loops in a row, and the one ride on the course the ball goes
+               *round* rather than along or over. The tee is a deck RIDE.h up
+               and the drop off it is most of the pace; the stroke has to find
+               the rest. Each loop takes some of it: seven to nine
+               tenths of a mallet goes round the big one and not the small
+               one, and only the top twentieth comes out of both running at
+               the green.
+               Off the first in the wrong place, the ball is in the pen
+               between them with the second still to do.
 
-               The green past it ends in a half round, and the pin is at the
-               back of it, where a ball out of the loop at pace comes to rest
-               off the curve (rest map, v1.287.0); the sand that stood across
-               the back is gone, and the curve hands an overhit ball back
-               instead. The pin used to sit in the middle of a square green
-               and aced 0.37%; at the back it is 0.29%, all of it through the
-               loop — a pin out east was aced off the belt lane instead.
+               The loops lean opposite ways, so the line out of the first is
+               not the line on the tee: the ace starts a few degrees off the
+               flag. The green ends in a half round that hands an overhit ball
+               back.
 
                And there is a way that does not need the nerve: the belt lane
-               up the east side, running back at you, which a firm putt or a
+               up the left side, running back at you, which a firm putt or a
                soft mallet climbs and comes out on the green a long putt from
-               the flag. Too much through the loop, or up the lane, and the
-               sand at the back has it.
+               the flag.
 
-               The ride stands in a housing — a block either side of it, and
-               one across the mouth of the way out — so the only road north
-               between the blocks is through the mouth. Up and Over, a launch
-               pad on to a gallery, stood here before it; Bounce Alley and
-               The Springboard already ask the launch pad's question. */
+               The ride stands in a housing, so the only road north between
+               the blocks is through the mouth. To v1.531.0 it was one loop,
+               and any firm stroke was round it (the bot with hands aced it
+               ten rounds in twenty). Up and Over, a launch pad on to a
+               gallery, stood here before that. */
             name: 'Loop the Loop', par: 3,
-            blurb: 'Hit it hard enough and the loop takes it over the top and out at the pin. Not quite, and it comes back to you.',
+            blurb: 'Two loops, one after the other. Enough for one is not enough for two: hit it hard, or take the belt lane.',
             pads: [
-                pad(0, 0, 7, 3.5, 1),                          // the deck
-                pad(0, 3.5, 7, 4, 1, 'wood', 0, -0.25),        // the drop
-                pad(0, 7.5, 5.5, 3.9, 0, 'wood'),              // under the ride
-                belt(5.5, 7.5, 1.5, 3.9, 0, -6),               // the long way, against the run
-                rounded(pad(0, 11.4, 7, 7.4), { nw: 3.5, ne: 3.5 })
+                pad(0, 0, 7, 3.5, RIDE.h),                                     // the deck
+                pad(0, 3.5, 7, 4, RIDE.h, 'wood', 0, -RIDE.h / 4),             // the drop
+                pad(0, 7.5, 5.5, RIDE.d, 0, 'wood'),                           // under the ride
+                belt(5.5, 7.5, 1.5, RIDE.d, 0, RIDE.belt),                     // the long way, against the run
+                rounded(pad(0, 7.5 + RIDE.d, 7, 7.4), { nw: 3.5, ne: 3.5 })
             ],
-            loops: [loop(2.5, 9.7, 0, 1.1, 1)],
+            loops: [loop(2.5, 9.7, 0, RIDE.R, 1), loop(3.5, 9.7 + RIDE.gap, 0, RIDE.R2, -1)],
             /* The housing. Low, and kept out from under the track: the back
-               half of the loop comes down beside the mouth, so all that
-               stands between the two lanes there is a thin divider. */
+               half of a loop comes down beside its mouth, so all that stands
+               between the two lanes there is a thin divider. */
             extra: [
                 wall(0, 8, 1.95, 3.2, 0.6, { base: -0.1 }),         // west
                 wall(2.86, 8, 2.64, 0.5, 0.6, { base: -0.1 }),      // across the way out
                 wall(2.86, 8.5, 0.24, 0.95, 0.6, { base: -0.1 }),   // between the lanes
-                wall(4.08, 8.5, 1.42, 2.7, 0.6, { base: -0.1 })     // and east
+                wall(4.08, 8.5, 1.42, RIDE.d - 1.2, 0.6, { base: -0.1 }),     // and east
+                wall(0, 11.2, 1.95, RIDE.d - 3.9, 0.6, { base: -0.1 })
             ],
-            tee: { x: 3.3, z: 1.5 }, cup: { x: 3.3, z: 17.5 }
+            tee: { x: 3.3, z: 1.5 }, cup: { x: RIDE.cx, z: RIDE.cz }
         }),
         build({
             /* A lake of lava with three tiles of crust across it, and the
@@ -8455,7 +8460,7 @@
        ball on every tee — so each hole is rebuilt round the one thing its
        gravity does that no other hole's can:
 
-         Hang Time    the carry is longer than it looks: three stones
+         Hang Time    the carry hangs long enough to be hit: an asteroid
          Slipway      a ramp is a slide: the plank does the work
          The Crater   a wall is a road: up the far side and back
          Liftoff      the floor has to throw it: one leap or two
@@ -8469,64 +8474,83 @@
        units on a level green at any gravity. Only slopes and
        the air are different, which is why every hole here is one or the
        other. */
+    // Hang Time's asteroid (the middle of its run, its height, size, sweep and pace) and Slipway's slide (apogee 1 and 2).
+    var ROID = { x: 5.4, z: 10.2, base: 2.6, s: 2.8, amp: 3.4, speed: 0.9, rim: 0.45 };
+    var SLIDE = { h: 1.5, x: 5, w: 1.8, R: 3.2, a: 0.95, tx: 2.6, cx: 5.2, cz: 2.6 };
+
     var apogee = function () { return [
         build({
             /* The introduction, and it is still one number said out loud:
-               half a g. But it is said with a choice now. Three round stones
-               in the dust — the tee, a big one half left and a soft pitch
-               away, and the green, further than anything in the bag carries
-               at home. At half a g the chipper gets there with a full swing.
+               light gravity. Three round stones in the dust: the tee, a big
+               one half left and a soft pitch away, and the green, further
+               than anything in the bag carries at home.
 
-               The green has a rim (a `channel`, eight tenths up) and the pin
-               in the floor of it, so a carry that lands inside is gathered
-               rather than thrown out the back: that is the ace, and it is a
-               generous one on purpose (0.4%, the tutorial band). Short of
-               the nerve for it, the near stone is twice the target and
-               leaves a pitch of half the length. */
+               What the light gravity gives, it also takes: the ball is up
+               there a long time, and an asteroid drifts from side to side
+               across the straight line at the height it flies. So the bold
+               shot is a matter of when. Wait until it has gone by and the
+               way is open; hit into it and the ball drops in the dust. The
+               step across by the near stone goes round it at any moment, for
+               a stroke more.
+
+               The green has a rim (a `channel`, ROID.rim up) and the pin in
+               the floor of it, so a carry that lands inside is gathered. To
+               v1.531.0 the sky was empty and the rim higher, and the full
+               swing was simply the shot (the bot aced 13 rounds in 20). */
             name: 'Hang Time', par: 3, gravity: 0.7,
             needsLoft: true,   // a carry: there is no road along the floor
-            blurb: 'Light gravity, and three stones in the dust. The far one is further than anything carries at home — hit it anyway, or step across on the near one.',
+            blurb: 'An asteroid drifts across the way to the far green. Wait for the gap and carry it all, or step across by the near stone.',
             pads: [
                 stage(4, 3.5, 3.5),
                 stage(-1.5, 11.5, 3),
                 (function () {
                     var p = stage(6.5, 16.5, 3.4);
-                    p.bumps = [channel(6.5, 16.5, 3.2, 1.9, 0.7)];
+                    p.bumps = [channel(6.5, 16.5, 3.2, 1.9, ROID.rim)];
                     return p;
                 })()
             ],
+            extra: [(function () {
+                var w = meteor(ROID.x, ROID.z, ROID.s, ROID.base + 0.3);
+                w.h = ROID.s;
+                w.move = { axis: 'x', amp: ROID.amp, speed: ROID.speed, phase: 0 };
+                return w;
+            })()],
             tee: { x: 4, z: 2.5 }, cup: { x: 6.5, z: 16.5 }
         }),
-        build({
-            /* And the other way. At two g nothing in the bag flies the gap,
-               so the plank is the only road — and the plank is a ramp now,
-               because the thing a heavy ball does that a light one does not
-               is run away downhill. The tee stands 1.2 above the green and
-               the plank falls all of it in eight units: whatever pace a ball
-               brings to the top, the slope gives it the same pace at the
-               bottom (a governor, like The Sluice's belt), so the hole asks
-               for a line and almost no weight at all. Tap it on straight and
-               the weight does the rest.
+        build((function () {
+            /* The slide. The tee stands SLIDE.h above the green and the only
+               road down is a chute that snakes, an S of boards with a rail
+               round the outside of each bend and nothing at all on the
+               inside. The slope gives the ball its pace, so what the stroke
+               decides is how it meets the first bend. Rolled in gently it
+               leans on each rail in turn and is handed down to the green;
+               hit hard it comes off the first rail across the boards and
+               over the open side, into space. A putt at the flag leaves the
+               tee beside the chute.
 
-               The pin is round a kicker at the foot (Sea Legs' bank): a ball
-               off the plank meets it with a unit or two of run left and is
-               turned west on to the flag. Or off the tee's east rail and
-               down the plank on the slant, which is the same shot found the
-               hard way. A putt at the flag leaves the tee west of the plank
-               and is lost. It was a level plank off to one side of a Z,
+               To v1.531.0 the plank was straight and a 45° bank at its foot
+               turned the ball on to the pin (the bot with hands 12 rounds in
+               20). Before that it was a level plank off to one side of a Z,
                three shots long with no ace on it; that shape is kept in
                tests.html, where it is the planner's proof. */
-            name: 'Slipway', par: 3, gravity: 0.7,
-            blurb: 'The plank is a slide down to the green. Start it on the plank and let the slope run it in, or carry the gap.',
-            pads: [
-                pad(0, 0, 7, 8, 1.2),
-                pad(4.4, 8, 1.8, 8, 1.2, 'wood', 0, -0.15),
-                pad(0, 16, 7, 8)
-            ],
-            gaps: [{ x: -1, z: 7.6, w: 9, d: 8.8 }],
-            extra: [bank(5.3, 20.3, 2.6, Math.PI / 4)],
-            tee: { x: 5.3, z: 2 }, cup: { x: 3.2, z: 20.5 }
-        }),
+            var S = SLIDE, bend = { kerb: 'out' };
+            var chute = road({ x: S.x, z: 6, dir: 0, w: S.w, y: S.h, kind: 'wood' }, [
+                ['arc', S.R, -S.a, bend], ['arc', S.R, 2 * S.a, bend], ['arc', S.R, -S.a, bend]
+            ]);
+            chute.sz = -S.h / chute.d;
+            var z1 = 6 + chute.d;
+            return {
+                name: 'Slipway', par: 3, gravity: 0.7,
+                blurb: 'A slide that snakes, with a rail only on the outside of each bend. Roll it in gently and the rails bring it down.',
+                pads: [
+                    pad(0, 0, 7, 6, S.h),
+                    chute,
+                    rounded(pad(0, z1, 7, 7), { nw: 2.5, ne: 2.5 })
+                ],
+                gaps: [{ x: -1, z: 5.6, w: 9, d: chute.d + 0.8 }],
+                tee: { x: S.tx, z: 2 }, cup: { x: S.cx, z: z1 + S.cz }
+            };
+        })()),
         build({
             /* Light again, and the hole is the crater: one round pad sixteen
                across, its wall 2.6 high, the tee on the crest of the rim and

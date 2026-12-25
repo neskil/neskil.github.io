@@ -273,6 +273,10 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'apogee:0': ['1.532.0', '2026-12-24T23:57Z', 'An asteroid drifts across the line to the far green. Wait for the gap, or step across.'],
+        'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
+        'cinder:3': ['1.532.0', '2026-12-24T23:57Z', 'Two loops in a row. Only a nearly full mallet gets round both, or take the belt lane.'],
+        'tidewater:5': ['1.532.0', '2026-12-24T23:57Z', 'Bigger rubber stones and a wider boardwalk. A firm chip skips over to the green now.'],
         'seaside:1': ['1.531.0', '2026-12-24T23:26Z', 'A new hole, The Whale: cut the corner on her back while she is up, or walk round. She blows before she dives.'],
         'parlour:0': ['1.531.0', '2026-12-24T23:26Z', 'Two ramps and two lamps. One lamp gets you up one ramp, or light both on one slanted line.'],
         'tidewater:4': ['1.531.0', '2026-12-24T23:26Z', 'Three waves to roll over, with the pin in the dip after the second. Too hard goes over the third, into the sea.'],
