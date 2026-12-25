@@ -805,7 +805,9 @@
         var zSpans = pad.refine ? pad.refine.map(function (r) { return [r.z0 - cz, r.z1 - cz, r.res]; }) : null;
         // The lines the cup's square drops leave a coarse row and column right
         // across the pad; a drain in one of them (pad.voids) needs them kept.
-        var keep = !!pad.voids;
+        // So does a mini hole's curved ground: without them a crater round a cup
+        // was drawn with one cell for each of its four sides (The Cone).
+        var keep = !!pad.voids || !!(R.miniGround && pad.bumps && pad.bumps.length);
         var lines = gridLines(pad, res);
         if (lines) return { xs: around(lines.xs, cx, cut, cut && cut.x), zs: around(lines.zs, cz, cut, cut && cut.z) };
         return {
