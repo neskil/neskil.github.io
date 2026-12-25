@@ -1286,46 +1286,44 @@
         })
     });
 
-    /* A pin art toy the size of a country, and somebody's knuckles pressed
-       up into it from below: four ridges of pins across the board, each a
-       little higher than the last, with a level valley between each pair.
-       A ball stops in a valley or nowhere, so the whole hole is the weight.
-       The flag is in the third valley; the last ridge is the highest, and
-       over it is off the end of the board.
+    /* A pin art toy the size of a country, and somebody's hand pressed up into
+       it from below. Three fingers point at the tee with a groove between each
+       pair, and every groove runs down into the palm, a round dish with a
+       level floor where the flag stands. The middle of the board is a
+       fingertip, so the choice is which groove, and the weight is the rest of
+       it: soft and the ball stops between two fingers, right and it drops
+       into the palm, firm and it rides up the heel of the hand and off the
+       end of the board.
 
-       The owner, v1.380.0 (4/10, an ace): "Ok, too easy." A cup takes a ball
-       rolled over its middle at almost any pace (physics → cupContact), so
-       the straight putt at a flag in a valley dropped at anything from four
-       fifths of a mallet to a full one — 22 aces in 40 for the bot with
-       hands, the hardest hit the surest. Three changes. Four pins stand up
-       out of the board across the first valley, so there is no straight
-       line: the way is off either side rail, a bank. The board is shorter
-       and its ridges closer (3.6 → 2.8 apart) so that bank is a firm
-       mallet rather than a full one. And the flag is up the face of the
-       last knuckle, not on the floor of the valley before it — on the floor,
-       the valley was a gutter that ran every banked ball along it and
-       through the cup. Short settles in the valley below the flag; the
-       right weight climbs to it; firm goes over the top and off the end.
-       The bot with hands 1.40 → 3.10. */
-    var KN = { L: 15, z0: 3.8, sp: 2.8, rw: 0.9, k: 1, r4a: 0.55, pz: 5.2, pins: [2.1, 2.7, 3.3, 3.9], cx: 3, cz: 11.5 };
+       To v1.548.3 it was four ridges across the board with a row of pins in
+       the way and the flag up the face of the last ridge (the owner, 1/10:
+       "Broken map with boring design"). The cup was cut in ground as steep
+       as a roof, so the board's edge hung over it and the country showed
+       through the back: a cup wants level ground all round it. */
+    var HAND = { W: 8, L: 16.4, z1: 9.4, r: 1.05, a: 0.55, px: 4, pz: 12.4, pr: 1.8, pf: 1.5, pd: -0.22, hr: 3.1, heel: 0.5, cx: 5.4, cz: 13,
+        fingers: [[1.2, 5.2, 1.5], [4, 4.4, 4], [6.8, 5.2, 6.5]],       // x and z of the tip, x at the knuckle
+        thumb: [0.9, 10.6, 1.9, 13.2] };
     add({
-        id: 'pins', title: 'The Knuckles', world: 'The Country of Pins', kind: 'bizarre', tier: 2,
-        caption: 'A pin art board pressed up from below: four ridges, a row of pins standing up across it, and the flag up the face of the last knuckle.',
+        id: 'pins', title: 'The Handprint', world: 'The Country of Pins', kind: 'bizarre', tier: 2,
+        caption: 'A pin art board with a hand pressed up into it. Roll between two fingers and down into the palm.',
         theme: 'pins',
         hole: world({
-            name: 'The Knuckles', par: 3, bag: ROLL,
-            blurb: 'Pins stand up across the board, so bank it off a side rail. The flag is up the face of the last knuckle: short settles below it, firm goes over the top and off the end.',
+            name: 'The Handprint', par: 3, bag: ROLL,
+            blurb: 'A giant hand, pressed up through the pins. Pick a groove between two fingers and roll it down into the palm. Too firm runs up the heel and off the end.',
             pads: [(function () {
-                var p = pad(0, 0, 6, KN.L, 0, 'green');
-                p.bumps = [0.25, 0.38, 0.5, KN.r4a].map(function (h, i) {
-                    var z = KN.z0 + i * KN.sp;
-                    return A.trough(0, z, 6, z, KN.rw, h * KN.k);
-                });
+                var H = HAND, p = pad(0, 0, H.W, H.L, 0, 'green');
+                p.res = 0.16;                    // round fingers, not cut gems
+                p.bumps = H.fingers.map(function (f) {
+                    return A.trough(f[0], f[1], f[2], H.z1, H.r, H.a);
+                }).concat([
+                    A.trough(H.thumb[0], H.thumb[1], H.thumb[2], H.thumb[3], 0.95, H.a),
+                    A.mesa(H.px, H.pz, H.pr, H.pf, H.pd),                       // the palm
+                    A.channel(H.px, H.pz, H.hr, 0.9, H.heel, 0.2 * Math.PI, 0.8 * Math.PI)   // the heel
+                ]);
                 return p;
             })()],
-            extra: [kerb(0, 0, 0, KN.L, 0, 1.2), kerb(6, 0, 6, KN.L, 0, 1.2), kerb(0, 0, 6, 0)]
-                .concat(KN.pins.map(function (x) { return post(x, KN.pz, 0.34); })),
-            tee: { x: 3, z: 1.6 }, cup: { x: KN.cx, z: KN.cz }
+            extra: [kerb(0, 0, 0, HAND.L, 0, 0.9), kerb(HAND.W, 0, HAND.W, HAND.L, 0, 0.9), kerb(0, 0, HAND.W, 0)],
+            tee: { x: 4, z: 1.6 }, cup: { x: HAND.cx, z: HAND.cz }
         })
     });
 

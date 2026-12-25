@@ -4919,7 +4919,9 @@
                mouth is a touch wider: 0.26% of the sweep and about 2.7 for
                the bot with hands, a splash every eight rounds. The pond grew
                into a lake the length of the park so it reads from the tee
-               before the ball finds it. */
+               before the ball finds it. The mouth is 1.6 rad since
+               v1.550.0 (the owner, 5/10: "Make the entry to the hole a bit
+               wider"). */
             name: 'Over the Top', par: 3,
             blurb: 'No back board on this half moon, and the boating lake behind it. Firm enough to ride it, not to clear it.',
             pads: [
@@ -4932,7 +4934,7 @@
             /* The landing stage, drawn by life.js (park): planks on piles out
                from the south bank, east of the moon, where the tee sees it. */
             stages: [{ x: 9.6, z: 6.8, w: 1.1, d: 2.8 }],
-            extra: guard(3.2, 5.2, Math.PI / 2, 0.9),
+            extra: guard(3.2, 5.2, Math.PI / 2, 1.6),
             tee: { x: 3.2, z: 1.0 }, cup: { x: 3.2, z: 5.2 },
             decor: [
                 bench(-1.7, 2.6, { yaw: Math.PI / 2 }),
