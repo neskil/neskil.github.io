@@ -8493,7 +8493,7 @@
     var SLIDE = { h: 1.5, x: 5, w: 1.8, R: 3.2, a: 0.95, tx: 2.6, cx: 5.2, cz: 2.6 };
 
     // Liftoff's glass column and pin (apogee 4).
-    var LEAP = { x: 5.05, z: 20.3, s: 0.6, h: 2, cx: 5.2, cz: 21.6 };
+    var LEAP = { x: 5.05, z: 20.05, s: 0.6, h: 2, cx: 5.2, cz: 21.6 };
 
     var apogee = function () { return [
         build({
