@@ -571,6 +571,8 @@
                 shininess: 6 + wet * 40,
                 specular: new THREE.Color(0x15181f).lerp(new THREE.Color(0x6a7480), wet)
             }),
+            // Deck plate (The Helix): plain painted metal, matt, the colour of the station's own skin.
+            plate: new THREE.MeshPhongMaterial({ color: 0x4d6078, shininess: 10, specular: 0x141a22 }),
             /* Ice gets the hardest specular on the course and the whitest
                highlight, because that is the only thing separating it from a
                pale patch of floor: the texture underneath it is depth and this

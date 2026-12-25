@@ -88,7 +88,7 @@
         if (!T) {
             return {
                 green: INK.green, fairway: INK.fairway, rough: INK.rough, ghost: [52, 88, 48],
-                sand: INK.sand, wood: INK.wood, ice: INK.ice, glass: INK.glass, rubber: INK.rubber, cup: INK.cup,
+                sand: INK.sand, wood: INK.wood, ice: INK.ice, glass: INK.glass, rubber: INK.rubber, plate: [96, 118, 146], cup: INK.cup,
                 machine: MACHINE, water: WATER, beyond: BEYOND, rail: RAIL,
                 wellHot: [255, 106, 20], wellCool: [212, 34, 107], grid: null, key: key
             };
@@ -109,6 +109,7 @@
             sand: T.sand ? mixRgb(INK.sand, rgbOf(T.sand), 0.78) : INK.sand,
             wood: T.side || T.floor ? mixRgb(INK.wood, rgbOf(T.side || T.floor), hole && hole.portal ? 0.38 : 0.18) : INK.wood,
             ice: INK.ice,
+            plate: [96, 118, 146],
             rubber: T.rubber !== undefined ? mixRgb(INK.rubber, rgbOf(T.rubber), 0.7) : INK.rubber,
             glass: T.glass && T.glass.color !== undefined ? liftRgb(rgbOf(T.glass.color), 22) : INK.glass,
             cup: INK.cup,

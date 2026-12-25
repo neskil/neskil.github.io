@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.545.0';
+G3.VERSION = '1.546.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -132,6 +132,8 @@ G3.CONFIG = {
            over eight units of it from a tee; this hands the pace on to the
            green beyond, where it is spent. */
         crust: 0.6,
+        // Deck plate on the station (The Helix): as quick as a crust, and holds like a green, so a long climb is one stroke and a miss waits where it stopped.
+        plate: 0.6,
         /* A bunker slows a rolling ball hard, but no longer eats it: at
            0.004 a putt in the sand went a quarter as far as on the green and the
            owner found it "a little bit too powerful" (v1.248.0). What sand
@@ -936,6 +938,11 @@ G3.CONFIG = {
        editor — keeps CLUBS. */
     MINI_BAG: ['putter', 'mallet'],
     MINI_LOFT_BAG: ['putter', 'mallet', 'chipper', 'wedge'],
+    /* On mini golf the putter has a longer swing than on the real greens (the
+       owner on The Crater: "Can you make the putter have some mor etange
+       please. Feels so weak."; on Zeno's Bridge: "putter too weak"): 10.1 on
+       the flat where the bag's own runs 8.0. G3.bagFor hands it out. */
+    MINI_PUTTER: { power: 13, total: 10.1 },
     MINI_GROUPS: ['mini', 'adventure'],
 
     RESTITUTION: 0.62,    // horizontal speed kept after a rail bounce

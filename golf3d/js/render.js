@@ -2861,6 +2861,10 @@
         var rounded = !(geo instanceof THREE.ExtrudeGeometry);
         if (!rounded) geo.rotateX(-Math.PI / 2);
         if (b.slope) DW.slopeTop(geo, b.slope, b.cx, b.base, b.cz, 0, b.h);
+        // Beside a spiral ramp (courses.spiralKerbs) the whole rail climbs with it.
+        if (b.climb) (function (pa) {
+            for (var q = 0; q < pa.count; q++) pa.setY(q, pa.getY(q) + P.padHeight(b.climb, b.cx + pa.getX(q), b.cz + pa.getZ(q)));
+        })(geo.attributes.position);
         var pos = geo.attributes.position, nrm = geo.attributes.normal, i, x, z, l, d;
         for (i = 0; i < pos.count && !rounded; i++) {
             if (Math.abs(nrm.getY(i)) > 0.5) continue;
@@ -2883,7 +2887,7 @@
            so what is drawn is what the ball meets, near enough. */
         [[b.cap0, b.a0], [b.cap1, b.a1]].forEach(function (e) {
             if (!e[0]) return;
-            var ex = b.cx + Math.cos(e[1]) * b.R, ez = b.cz + Math.sin(e[1]) * b.R, eh = b.h;
+            var ex = b.cx + Math.cos(e[1]) * b.R, ez = b.cz + Math.sin(e[1]) * b.R, eh = b.h, ey = b.climb ? P.padHeight(b.climb, ex, ez) : 0;
             if (b.slope) eh = b.slope.y + b.slope.sx * (ex - b.slope.x0) + b.slope.sz * (ez - b.slope.z0) + b.slope.h - b.base;
             /* On a rounded kerb the cap is turned on the rail's own profile
                (a post with the same rounded-over top), or a flat-topped
@@ -2900,7 +2904,7 @@
                 cg = new THREE.LatheGeometry(lp, 20);
             } else cg = new THREE.CylinderGeometry(b.t / 2, b.t / 2, eh, 16);
             var cap = new THREE.Mesh(cg, mat);
-            cap.position.set(ex, b.base + eh / 2, ez);
+            cap.position.set(ex, b.base + ey + eh / 2, ez);
             cap.castShadow = true;
             cap.receiveShadow = true;
             group.add(cap);
@@ -5475,6 +5479,9 @@
         }
         F.camY = F.on && f.camY ? f.camY : 2.2;
         F.side = F.on ? f.side : undefined;
+        F.view = F.on && f.view || hole && hole.view || null;
+        F.steady = null;
+        F.dist0 = undefined;
         F.deck = !!(F.on && f.deck);
         F.look = F.on && f.look || 0;
         F.cam = null;
@@ -5831,7 +5838,82 @@
         }
         return false;
     }
+    /* The calm camera (`faces.view`, v1.546.0; the owner on Every Way Up:
+       "Camera is nauseous. Have to smooth it down. And the zoom in also
+       werid"). Up is always up, so the room never rolls; nothing cuts and
+       nothing comes in close. The hole says where to stand for each stretch
+       of the net, `view: [{ z, el, az, d }]`: degrees over the horizon,
+       degrees round from behind the tee (towards +x), and how far off; `up`
+       lifts what is looked at over the ball, to have the pin in the picture. The
+       seat is eased between those by where the ball is, and the eye and what
+       it looks at each trail that on a critically damped spring, so any move
+       starts and ends slowly. It is only right for a hole whose every face
+       can be seen from one sweep of such seats, and those are the holes to
+       build: a ball that goes where no steady camera can see it is a hole to
+       redraw, not a camera to clever up. */
+    var VIEW_EYE = 5, VIEW_LOOK = 8, VIEW_REST = 3, VIEW_AHEAD = 3.2, VIEW_LEAN = 0.32;
+    function viewAt(V, z) {
+        var i = 0, a, b, u;
+        while (i < V.length - 1 && z >= V[i + 1].z) i++;
+        a = V[i]; b = V[Math.min(i + 1, V.length - 1)];
+        u = b === a ? 0 : Math.max(0, Math.min(1, (z - a.z) / (b.z - a.z)));
+        u = u * u * (3 - 2 * u);
+        return { el: a.el + (b.el - a.el) * u, az: (a.az || 0) + ((b.az || 0) - (a.az || 0)) * u, d: a.d + (b.d - a.d) * u,
+            up: (a.up || 0) + ((b.up || 0) - (a.up || 0)) * u };
+    }
+    function viewSpring(cur, vel, want, w, dt) {
+        var e = Math.exp(-w * dt);
+        ['x', 'y', 'z'].forEach(function (k) {
+            var x0 = cur[k] - want[k], j = (vel[k] + w * x0) * dt;
+            cur[k] = want[k] + (x0 + j) * e;
+            vel[k] = (vel[k] - w * j) * e;
+        });
+    }
+    function viewCamera(ball, target, dt) {
+        var F = R.fold, p = R.camera.position, S = F.steady, c = viewAt(F.view, ball.z);
+        F.saved = { p: p.clone(), q: R.camera.quaternion.clone(), up: R.camera.up.clone() };
+        var zEnd = Math.min(ball.z + VIEW_AHEAD, F.z1 - 1.2);
+        foldThrough(foldSegAt(ball.z), ball.x, Math.max(ball.y, 0.05), ball.z, _fP);
+        if (F.on) {
+            foldThrough(foldSegAt(zEnd), ball.x, 0, Math.max(zEnd, ball.z), _fB);
+            _fB.lerp(_fP, 1 - VIEW_LEAN);
+        } else {
+            _fB.copy(_fP);
+            // `mid`: the middle of a hole that winds about, kept in the picture with the ball.
+            var mid = F.view[0].mid;
+            if (mid) _fB.lerp(_fC.set(mid.x, mid.y, mid.z), 0.4);
+        }
+        _fB.y += c.up;
+        // Turning the aim swings the seat with it on the level, and not where the ball is on a wall.
+        var yaw = Math.atan2(target.x - p.x, target.z - p.z);
+        if (F.on) yaw = Math.max(-0.8, Math.min(0.8, yaw)) * Math.cos(foldAngleAt(ball.z));
+        // Rolling, the seat keeps the side it had at the strike. On an unfolded hole (The Helix) it then comes round behind the next shot, the short way.
+        if (R.ballMoving) yaw = S ? S.yaw : 0;
+        else if (S) yaw = S.yaw + Math.atan2(Math.sin(yaw - S.yaw), Math.cos(yaw - S.yaw));
+        if (F.dist0 === undefined) { F.dist0 = R.cam.dist; F.pitch0 = R.cam.pitch; }
+        var az = c.az * Math.PI / 180 + (R.cam.view || 0) + yaw;
+        var el = Math.max(-1.2, Math.min(1.35, c.el * Math.PI / 180 + (R.cam.pitch - F.pitch0)));
+        var d = c.d * Math.max(0.5, Math.min(2, R.cam.dist / F.dist0));
+        // A phone held upright sees less to the sides than a wide screen: stand back for it.
+        if (R.camera.aspect < 0.7) d *= 1.15;
+        _fA.set(_fB.x - Math.sin(az) * Math.cos(el) * d, _fB.y + Math.sin(el) * d, _fB.z - Math.cos(az) * Math.cos(el) * d);
+        // A ball put back on the tee is a jump and not a roll: a cut, as anywhere else.
+        if (!S || S.at.distanceTo(_fP) > 6) {
+            S = F.steady = { eye: _fA.clone(), look: _fB.clone(), ve: new THREE.Vector3(), vl: new THREE.Vector3(), at: new THREE.Vector3(), yaw: yaw };
+        } else {
+            S.yaw += (yaw - S.yaw) * (1 - Math.exp(-dt * (F.on ? 8 : 2.5)));
+            viewSpring(S.eye, S.ve, _fA, R.ballMoving ? VIEW_EYE : VIEW_REST, dt);
+            viewSpring(S.look, S.vl, _fB, VIEW_LOOK, dt);
+        }
+        S.at.copy(_fP);
+        R.camera.position.copy(S.eye);
+        R.camera.up.set(0, 1, 0);
+        R.camera.lookAt(S.look);
+        R.camera.updateMatrixWorld();
+    }
     function foldCamera(ball, target, dt) {
+        if (R.fold.view && !R.fly && R.cam.mode === 'follow') { viewCamera(ball, target, dt); return; }
+        R.fold.steady = null;
         var F = R.fold, ballZ = ball.z, want = foldAngleAt(ballZ);
         if (!F.cam) F.cam = { th: want, w: 0, near: 1 };
         F.cam.th += (want - F.cam.th) * (1 - Math.exp(-dt / FOLD_EASE));
@@ -8949,7 +9031,7 @@
                the hole's first frames. patchFold skips what already has it. */
             if ((R.fold.late = (R.fold.late || 0) + 1) <= 3) patchFold(R.scene);
             if (!DW.onDrawn()) foldCamera(world.ball, R.smooth.target, dt);
-        }
+        } else if (R.fold.view && !R.fly && R.cam.mode === 'follow' && !DW.onDrawn()) viewCamera(world.ball, R.smooth.target, dt);
         var front = null;
         if (G3.bag) {
             G3.bag.setVisible(!R.fly && !R.dive && !R.lap && !R.replay && R.cam.mode !== 'demo' && R.cam.mode !== 'flight');
@@ -9006,7 +9088,7 @@
             R.renderer.render(R.scene, R.camera);
         }
         if (rest) R.renderer.shadowMap.autoUpdate = true;
-        if (R.fold.on) unfoldCamera();
+        if (R.fold.on || R.fold.view) unfoldCamera();
         // Pin any newly compiled cosmetic/switch program so switching back is instant.
         if (R.renderer.info.programs && R.renderer.info.programs.length !== keptProgLen) keepPrograms();
     }

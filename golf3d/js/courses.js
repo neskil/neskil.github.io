@@ -8405,7 +8405,9 @@
         return arc(r + 0.2, z - r, r, Math.PI / 2, Math.PI, o).concat(arc(6.8 - r, z - r, r, 0, Math.PI / 2, o));
     }
     // Liftoff's glass column and pin (apogee 4).
-    var LEAP = { x: 5.05, z: 20.05, s: 0.6, h: 2, cx: 5.2, cz: 21.6 };
+    // Apogee's crescent: its width, radius, turn, the pull, and the pin's angle and radius.
+    var APO = { w: 3.6, R: 5.4, t: 3, pull: 18, at: 2.5, cr: 5.9, line: 7, a: 0.55, level: 0.24, kind: 'plate' };
+    var LEAP = { d: 9, cz: 22 };
 
     var apogee = function () { return [
         build({
@@ -8512,36 +8514,29 @@
             tee: { x: 7.9, z: 1.1 }, cup: { x: 7.9, z: 8.8 }
         }),
         build({
-            /* The heavy hole with a motor in it. Two steps of one point two
-               and no ramp on to either, at two and two fifths of a g, where
-               nothing in any bag flies: what is left is the floor throwing
-               the ball for you. Each pad is up against its riser, and two
-               curves in front of each step make a funnel that turns a ball
-               rolling at the step on to the pad.
+            /* Two steps up with no ramp on to either, where nothing in any bag
+               flies: the floor throws the ball for you. The pin is straight
+               ahead (the owner, 3/10: "You should be able to aim directly at
+               the hole? This map is trange to me"), so the line is the flag
+               and the whole question is the weight. A firm mallet clears both
+               steps in one leap off the first pad and has to stop on the top
+               green, which is open at the back; anything less goes a step at
+               a time, by the second pad.
 
-               The first pad is rated at twenty now and the second at fifteen,
-               and that is the hole's decision. Fifteen clears one step.
-               Twenty, met by a full mallet, clears both in one leap and lands
-               on the top green still running — and the top green leans east,
-               with the pin over on that side behind a tall glass column. Aim a touch left
-               of straight, land, and the lean brings it round the column to
-               the flag (0.11%). Straight at the flag is the same leap into
-               the column. Anything less than all of the mallet lands on the
-               middle step and goes up by the second pad: three shots, the
-               way it always was. */
+               To v1.545.0 the top green leaned and a tall glass column stood
+               on the line to the flag. */
             name: 'Liftoff', par: 3, gravity: 0.7,
-            blurb: 'Two steps up, no ramps, and nothing in the bag flies. All of the mallet takes both in one leap off the pad; less goes a step at a time.',
+            blurb: 'Straight at the flag. Two steps up, no ramps: the pads do the flying. Firm takes both steps in one leap, and there is nothing behind the pin.',
             pads: [
                 pad(0, 0, 7, 10),
                 sprung(3.5, 8.7, 1.2, 10.8),
                 pad(0, 10, 7, 6, 1.2),
                 sprung(3.5, 14.7, 1.2, 8.1, 1.2),
-                pad(0, 16, 7, 8, 2.4, 'green', -0.035, 0)
+                pad(0, 16, 7, LEAP.d, 2.4)
             ],
-            extra: [
-                wall(LEAP.x - LEAP.s / 2, LEAP.z - LEAP.s / 2, LEAP.s, LEAP.s, LEAP.h, { base: 2.3, kind: 'pillar', tint: 0x9fd8ff })
-            ].concat(funnel(9.8, -0.1), funnel(15.8, 1.1)),
-            tee: { x: 3.5, z: 2 }, cup: { x: LEAP.cx, z: LEAP.cz }
+            gaps: [{ x: -0.5, z: 15.6 + LEAP.d, w: 8, d: 1 }],
+            extra: funnel(9.8, -0.1).concat(funnel(15.8, 1.1)),
+            tee: { x: 3.5, z: 2 }, cup: { x: 3.5, z: LEAP.cz }
         }),
         build({
             /* A gravity anomaly in the middle of a round table (`wells`,
@@ -8563,40 +8558,29 @@
             tee: { x: 9, z: 1.6 }, cup: { x: 9, z: 12 }
         }),
         build({
-            /* The finish, the lightest hole on the card, and the two things
-               the yard has — a floor that throws the ball and a hole that
-               bends it — in one shot. Three tenths of a g: the pad throws the
-               ball ten units up and holds it there for the best part of four
-               seconds, and for all of that time the black hole standing in
-               the void is pulling on it (a well pulls in the air as on the
-               ground).
-
-               The green is a crescent round the far side of the hole, and
-               the flight is bent round with it. A soft putter over the pad
-               barely feels the pull and comes down on the near horn, a long
-               way round from the flag. A firmer one passes closer, is turned
-               further and lands further round, and the pin is past the top
-               of the curve, where only a flight that has been bent nearly a
-               quarter turn comes down. Too close is the horizon. And what
-               lands keeps turning: the kerbs hold it on the crescent while
-               the pull takes it round.
-
-               The bag is a putter and a mallet, nothing that flies, so the
-               only thing putting the ball in the air is the floor, and all
-               of it was decided before it left. It was a pad, a gap and a
-               shelf in a straight line, and the ace was the putt at the
-               flag — the last hole on the lab's list. */
+            /* A lane that runs out on to a crescent round a black hole. There
+               is no rail on the hole's side: the pull bends the ball round the
+               crescent by itself, and it is the pull and the pace against each
+               other. Too soft and it is drawn in off the inside edge; too firm
+               and it swings out along the outer kerb and past the pin. No
+               jump: to v1.545.0 a pad threw the ball over a gap on to it (the
+               owner, 4/10: "Still a bit werid. Perhaps without the rail close
+               to the black hole so and remove the jump"). */
             name: 'Apogee', par: 3, gravity: 0.7,
-            blurb: 'The pad throws it high and long, and the black hole bends the flight round on to the crescent. Everything is decided before it leaves.',
+            blurb: 'Let the black hole bend the putt round the crescent to the pin. There is no rail on its side: too soft and it has you.',
             pads: [
-                pad(0, 0, 8, 8),
-                sprung(4, 5.4, 1.4, 10.5),
-                road({ x: 4, z: 16, dir: 0, w: 4.6, y: 0, caps: true },
-                    [['arc', 8, Math.PI, { kerb: 'both' }]])
+                (function () {
+                    var p = road({ x: 4, z: 0, dir: 0, w: APO.w, y: 0, caps: true, kind: APO.kind },
+                        [['line', APO.line, { kerb: 'both' }], ['arc', APO.R, APO.t, { kerb: 'out' }]]);
+                    // The crescent leans out from the hole, so a soft putt waits on it.
+                    p.field = [{ gauss: [4 + APO.R, APO.line], a: APO.a, s: 3.8 }];
+                    // Level round the tee and the pin.
+                    p.calm = [{ x: 4, z: 1.2, r0: 1.5, r1: 3.5, level: 0.05 }, { x: 4 + APO.R - Math.cos(APO.at) * APO.cr, z: APO.line + Math.sin(APO.at) * APO.cr, r0: 1.3, r1: 3, level: APO.level }];
+                    return p;
+                })()
             ],
-            wells: [{ x: 12, z: 16, pull: 22, core: 0.9 }],
-            gaps: [{ x: -1, z: 7.6, w: 10, d: 1 }],
-            tee: { x: 4, z: 2 }, cup: { x: 14.14, z: 23.71 }
+            wells: [{ x: 4 + APO.R, z: APO.line, pull: APO.pull, core: 0.9 }],
+            tee: { x: 4, z: 1.2 }, cup: { x: 4 + APO.R - Math.cos(APO.at) * APO.cr, z: APO.line + Math.sin(APO.at) * APO.cr }
         })
     ]; };
 
@@ -8610,13 +8594,16 @@
        hole folds a way no other hole in the game does, in climbing order:
 
          1. a cup in a wall,
-         2. up and over a block and down the far side,
+         2. over a hump that leans both ways,
          3. a staircase whose risers are played on,
-         4. a ceiling with two blast doors sliding across it,
+         4. a helix: a ramp winding up round a mast (no fold at all),
          5. inside out — up the room, across its ceiling, round the lip and
             on to the roof,
-         6. over the top of a wall and round the shelf's lip to a cup hanging
-            under it.
+         6. a leaning wall climbed in two pitches, a hatch sliding across the
+            second.
+
+       Every one has a `view` (render.js → viewCamera): a crane shot that
+       glides along beside the ball and never rolls, cuts or closes in.
 
        Putter and mallet only (CONFIG.MINI_BAG): a lofted ball would fly
        straight across a fold. */
@@ -8625,7 +8612,50 @@
     // Inside Out's radar arm (its hub, length and rate) and pin (orbital 5).
     var RADAR = { x: 3.5, z: 13, len: 6.2, spin: 1.35, cx: 2.4, cz: 19.8, open: 21.5 };
     var STEPS = { x: 4, tx: 1.5, cx: 5.4, cz: 16.4, end: 18.1 };
-    var RACK = { cx: 2.9, cz: 16.0 };
+    var RACK = { cx: 2.9, cz: 14.0 };
+    var HUMP = 0.61;
+
+    /* The Helix (orbital 4): a road up a spiral (physics → field `helix`),
+       level at the tee and at the pin. `at` is the ramp's height at an angle. */
+    var HELIX = {
+        x: 3.6, z: 4, R: 3.6, w: 2.6, turn: 4.45, a: 2.6, cut: 4.46, mast: 0.9, tz: 0.2, pin: 0.36, cr: 4.2, amp: 1.0, rate: 1.5, kind: 'plate',
+        at: function (t) { var v = this.cut - t; return this.a * (v - Math.floor(v / TAU) * TAU) / TAU; },
+        end: function () { return Math.PI - this.turn; },
+        cup: function () { var t = this.end() + this.pin; return { x: this.x + Math.cos(t) * this.cr, z: this.z + Math.sin(t) * this.cr }; },
+        pad: function () {
+            var c = this.cup(), p = road({ x: 0, z: 0, w: this.w, y: 0, caps: true, kind: this.kind },
+                [['line', this.z], ['arc', this.R, this.turn]]);
+            p.field = [{ helix: [this.x, this.z], from: this.cut, dir: -1, a: this.a }];
+            p.calm = [
+                { x: 0, z: this.tz, r0: 1.7, r1: 4.4, level: this.at(Math.PI + 0.5) },
+                { x: c.x, z: c.z, r0: 1.5, r1: 3.4, level: this.at(this.end() + this.pin + 0.3) }
+            ];
+            return p;
+        }
+    };
+    /* The kerbs of a spiral ramp: short walls each at its own height for the
+       ball, one swept rail climbing the ramp for the eye (render.addBend). */
+    function spiralKerbs(H) {
+        var P = G3.physics, p = H.pad(), out = [], T = 0.34, y;
+        [-1, 1].forEach(function (s) {
+            var R = H.R + s * (H.w / 2 + T / 2), a0 = Math.PI, a1 = H.end() + (s > 0 ? H.open || 0 : 0), r = H.R + s * (H.w / 2 - 0.05);
+            var bend = { cx: H.x, cz: H.z, R: R, a0: a1, a1: a0, t: T, base: -0.35, h: RAIL_H + 0.35, climb: p, cap0: true };
+            arc(H.x, H.z, R, a0, a1, { t: T, n: Math.ceil(R * (a0 - a1) / 0.35) }).forEach(function (w) {
+                var t = Math.atan2(w.z + w.d / 2 - H.z, w.x + w.w / 2 - H.x);
+                y = P.padHeight(p, H.x + Math.cos(t) * r, H.z + Math.sin(t) * r);
+                w.base = y - 0.35; w.h = RAIL_H + 0.35; w.kind = 'rail'; w.bend = bend;
+                out.push(w);
+            });
+            var x = -s * (H.w / 2 - 0.05), n = 10, k;
+            for (k = 0; k < n; k++) {
+                y = P.padHeight(p, x, H.z * (k + 0.5) / n);
+                out.push(bank(-s * (H.w / 2 + T / 2), H.z * (k + 0.5) / n, H.z / n + 0.06, Math.PI / 2, { t: T, h: RAIL_H + 0.35, base: y - 0.35, kind: 'rail' }));
+            }
+            y = P.padHeight(p, x, 0);
+            if (s > 0) out = out.concat(arc(0, 0, H.w / 2 + T / 2, Math.PI, TAU, { t: T, h: RAIL_H + 0.35, base: y - 0.35, drawn: 'rail' }));
+        });
+        return out;
+    }
 
     var orbital = function () { return [
         build({
@@ -8644,23 +8674,26 @@
             name: 'Bulkhead', par: 3,
             blurb: 'The pin is in the wall. Roll up the bulkhead and stop before the top: past the edge is open space.',
             pads: [
-                pad(0, 0, 7, HATCH.z),
-                rounded(pad(0, HATCH.z, 7, HATCH.d), { nw: 3.4, ne: 3.4 })
+                pad(0, 0, 7, HATCH.z, 0, 'plate'),
+                rounded(pad(0, HATCH.z, 7, HATCH.d, 0, 'plate'), { nw: 3.4, ne: 3.4 })
             ],
-            faces: { x0: -1, x1: 8, hinges: [{ z: HATCH.z, angle: Math.PI / 2 }] },
+            faces: { x0: -1, x1: 8, hinges: [{ z: HATCH.z, angle: Math.PI / 2 }],
+                view: [{ z: 2, el: 24, d: 9.5, up: 1.2 }, { z: 8, el: 14, d: 9, up: 0.3 }] },
             gaps: [rect(-1, HATCH.z + HATCH.lip, 9, HATCH.d)],
             extra: [bumper(HATCH.px, HATCH.pz, 0.7), bumper(HATCH.qx, HATCH.qz, 0.7)],
             tee: { x: HATCH.tx, z: 1.6 }, cup: { x: HATCH.cx, z: HATCH.cz }
         }),
         build({
-            /* Up the front of a block, across its top, down its back and on
-               to the floor behind it: the ball rides over the block the way a
-               toy car does, and the pin is behind it, out of sight from the
-               tee. The block's faces are plating (wood), so a mallet keeps
-               its pace round all four bends. The top has no
-               rails, so the slant to the pin has to stay on the roof. */
+            /* Over a hump on the shoulder of the station and down behind it.
+               Both faces lean at 35°, and the ground pulls straight into each,
+               so a ball stops where it stops. The top has no rails, and the pin
+               is behind it and off to one side: the slant to it has to stay on
+               the roof. To v1.545.0 it was a block with sheer sides, over the
+               top and down the back of it (the owner, 2/10: "Camera is
+               nauseous … And too advanced gravity thing here"): a back face
+               no steady camera can see is a face not to build. */
             name: 'Over the Hump', par: 3,
-            blurb: 'Up the block, over the top, down the back. The pin is behind it, off to one side, and the roof has no rails.',
+            blurb: 'Up one side, over the top, down the other. The pin is behind it, off to one side, and the top has no rails.',
             pads: [
                 pad(0, 0, 6, 6),
                 pad(0, 6, 6, 3, 0, 'wood'),
@@ -8668,10 +8701,10 @@
                 pad(0, 12, 6, 3, 0, 'wood'),
                 pad(0, 15, 6, 6)
             ],
-            faces: { x0: -1, x1: 7, r: 0.8, deck: true, hinges: [
-                { z: 6, angle: Math.PI / 2 }, { z: 9, angle: -Math.PI / 2 },
-                { z: 12, angle: -Math.PI / 2 }, { z: 15, angle: Math.PI / 2 }
-            ] },
+            faces: { x0: -1, x1: 7, r: 2.4, field: true, hinges: [
+                { z: 6, angle: HUMP }, { z: 9, angle: -HUMP },
+                { z: 12, angle: -HUMP }, { z: 15, angle: HUMP }
+            ], view: [{ z: 2, el: 38, d: 11, up: 1.4 }, { z: 10, el: 50, d: 9.5 }, { z: 17, el: 44, d: 9 }] },
             gaps: [rect(-0.6, 9.4, 0.9, 2.2), rect(5.7, 9.4, 0.9, 2.2)],
             tee: { x: 3, z: 1.6 }, cup: { x: 4.3, z: 18.6 }
         }),
@@ -8690,34 +8723,33 @@
                 pad(STEPS.x, 11, 7 - STEPS.x, 2.5, 0, 'wood'),
                 pad(STEPS.x, 13.5, 7 - STEPS.x, 5)
             ],
-            faces: { x0: -1, x1: 8, r: 0.7, camY: 1.8, deck: true, hinges: [
+            faces: { x0: -1, x1: 8, r: 0.7, hinges: [
                 { z: 5, angle: Math.PI / 2 }, { z: 7.5, angle: -Math.PI / 2 },
                 { z: 11, angle: Math.PI / 2 }, { z: 13.5, angle: -Math.PI / 2 }
-            ] },
+            ], view: [{ z: 2, el: 32, d: 11, up: 2.2 }, { z: 8, el: 36, d: 10, up: 0.8 }, { z: 13, el: 40, d: 9.5 }] },
             gaps: [rect(STEPS.x - 0.5, STEPS.end, 8, 1), rect(-0.4, 10.6, STEPS.x + 0.25, 0.8)],
             tee: { x: STEPS.tx, z: 1.6 }, cup: { x: STEPS.cx, z: STEPS.cz }
         }),
         build({
-            /* Up the back wall and out along the ceiling, where two blast
-               doors slide across the way at two rates. They never meet the
-               rails, so the way is never shut — it is only narrow, and in a
-               different place each time. The pin is on the ceiling beyond
-               the second door, hanging over the open front of the module. */
-            name: 'Blast Doors', par: 3,
-            blurb: 'Up the wall and along the ceiling, upside down, between two sliding doors. Time it.',
-            pads: [
-                pad(0, 0, 8, 5),
-                pad(0, 5, 8, 4, 0, 'wood'),
-                pad(0, 9, 8, 10, 0, 'wood')
-            ],
-            faces: { x0: -1, x1: 9, r: 1.0, camY: 1.8, hinges: [
-                { z: 5, angle: Math.PI / 2 }, { z: 9, angle: Math.PI / 2 }
-            ] },
-            extra: [
-                slider(0.3, 12, 3.4, 0.4, { amp: 2.0, speed: 1.6 }),
-                slider(4.3, 14.6, 3.4, 0.4, { amp: 2.0, speed: 1.1, phase: 1.3 })
-            ],
-            tee: { x: 2, z: 1.6 }, cup: { x: 5.4, z: 15.9 }
+            /* The owner on Blast Doors, which stood here (up a wall and along a
+               ceiling between two sliding doors), 2/10: "Re think deisng.
+               Helix perhaps?" A ramp winds up the outside of the station's
+               mast, two thirds of a turn and three units of height, and the
+               pin stands at the top of it with nothing behind. A firm ball rides
+               the outer kerb the whole way round, and the blast door slides
+               across the ramp on the far side. So it is one long putt: when,
+               and how hard. Too soft and the ball waits where it stopped. */
+            name: 'The Helix', par: 3,
+            blurb: 'The ramp winds up round the mast to a pin at the very top. Ride the outside kerb, time the blast door, and stop before the end.',
+            pads: [HELIX.pad()],
+            extra: spiralKerbs(HELIX).concat([
+                pillar(HELIX.x, HELIX.z, HELIX.mast, { h: HELIX.a + 0.3, tint: 0x5fd4ff }),
+                slider(HELIX.x - 0.2, HELIX.z + HELIX.R - 0.65, 0.4, 1.3,
+                    { axis: 'z', amp: HELIX.amp, speed: HELIX.rate, base: HELIX.at(Math.PI / 2) - 0.1, h: 0.9 })
+            ]),
+            view: [{ z: 0, el: 47, d: 12.5, up: 0.6, mid: { x: HELIX.x, y: HELIX.a / 2, z: HELIX.z } }],
+            aim: { x: 0, z: HELIX.z },
+            tee: { x: 0, z: HELIX.tz }, cup: HELIX.cup()
         }),
         build({
             /* Inside out. Up the back of the room, across its ceiling towards
@@ -8745,10 +8777,12 @@
                 pad(0, 10, 7, 6, 0, 'wood'),
                 pad(0, 16, 7, 6)
             ],
-            faces: { x0: -1, x1: 8, camY: 1.7, hinges: [
+            // The camera stands out in front and goes up like a crane: under the
+            // ceiling while the ball comes out along it, over the roof as it goes back.
+            faces: { x0: -1, x1: 8, hinges: [
                 { z: 6, angle: Math.PI / 2 }, { z: 10, angle: Math.PI / 2 },
                 { z: 16, angle: -Math.PI, r: 0.45 }
-            ] },
+            ], view: [{ z: 2, el: 14, d: 9.5, up: 1.4 }, { z: 6, el: 4, d: 9 }, { z: 11, el: -14, d: 9.5 }, { z: 14.5, el: -10, d: 9.5 }, { z: 18.5, el: 36, d: 9.5 }] },
             gaps: [rect(-0.6, RADAR.open, 8.2, 1)],
             extra: [
                 bumper(RADAR.x, RADAR.z, 0.9),
@@ -8757,27 +8791,29 @@
             tee: { x: 3.5, z: 1.6 }, cup: { x: RADAR.cx, z: RADAR.cz }
         }),
         build({
-            /* The closer: up the station's outer wall, across the shelf on
-               top of it, and round the shelf's far lip on to its underside,
-               where the pin hangs over the drop. The sides of the
-               shelf are open; across it and round
-               the lip at the right weight is the ace, and too hard runs on
-               along the underside and off its open end (a rail stood there
-               to v1.530.2, and handed every firm shot back to the pin: the
-               bot with hands 12 rounds in 20). */
+            /* The closer, and a climbing wall: the bulkhead leans out at 30°,
+               then further, until the ball is rolling back towards you over
+               your head. Nothing stands at the sides of the overhang nor at
+               the end of it, and a hatch slides to and fro across the way. So:
+               the weight that stops by the pin, at the moment the hatch is
+               away.
+
+               To v1.545.0 it went up a wall, across a shelf and round its lip
+               to a pin underneath (the owner, 3/10: "Camera bad"): the whole
+               way is in one picture now, and the one thing that moves is the
+               hatch. */
             name: 'Overhang', par: 3,
-            blurb: 'Up the wall, across the open shelf and round the lip. The pin hangs underneath, and past it is open space.',
+            blurb: 'The wall leans out over you, further and further. Roll up it past the sliding hatch and stop before the end: there is nothing past it.',
             pads: [
                 pad(0, 0, 7, 5),
                 pad(0, 5, 7, 4.5, 0, 'wood'),
-                pad(0, 9.5, 7, 4.5),
-                pad(0, 14, 7, 3.6)
+                pad(0, 9.5, 7, 6.6)
             ],
-            faces: { x0: -1, x1: 8, camY: 1.7, hinges: [
-                { z: 5, angle: Math.PI / 2 }, { z: 9.5, angle: -Math.PI / 2 },
-                { z: 14, angle: -Math.PI, r: 0.45 }
-            ] },
-            gaps: [rect(-0.6, 17.1, 8.2, 1), rect(-0.6, 10.3, 0.9, 2.9), rect(6.7, 10.3, 0.9, 2.9)],
+            faces: { x0: -1.5, x1: 8.5, r: 1.8, field: true, hinges: [
+                { z: 5, angle: 1.05 }, { z: 9.5, angle: 1.05 }
+            ], view: [{ z: 2, el: 14, d: 10.5, up: 2.4 }, { z: 8, el: 2, d: 10.5, up: 1 }, { z: 13, el: -4, d: 10 }] },
+            gaps: [rect(-1, 10.6, 9, 7)],
+            extra: [slider(1.6, 11.6, 3.8, 0.4, { amp: 2.2, speed: 1.3 })],
             tee: { x: 3.5, z: 1.6 }, cup: { x: RACK.cx, z: RACK.cz }
         })
     ]; };
@@ -15740,6 +15776,18 @@
        easily as it can take four away. An unknown id is dropped rather than
        silently swapped for another club: a hole asking for something that does
        not exist should come up short, not come up wrong. */
+    // The putter with mini golf's longer swing (CONFIG.MINI_PUTTER), one object for good: clubs are compared by identity.
+    var miniPt = null;
+    function miniPutter() {
+        if (!miniPt) {
+            var base = C.ALL_CLUBS.filter(function (c) { return c.id === 'putter'; })[0], k;
+            miniPt = {};
+            for (k in base) miniPt[k] = base[k];
+            for (k in C.MINI_PUTTER) miniPt[k] = C.MINI_PUTTER[k];
+        }
+        return miniPt;
+    }
+
     G3.bagFor = function (hole) {
         if (!hole) return C.CLUBS;
         if (G3.realHole(hole)) return G3.realBagAt(G3.realHcp);
@@ -15749,7 +15797,7 @@
         var out = [];
         ids.forEach(function (id) {
             for (var i = 0; i < C.ALL_CLUBS.length; i++) {
-                if (C.ALL_CLUBS[i].id === id) { out.push(C.ALL_CLUBS[i]); return; }
+                if (C.ALL_CLUBS[i].id === id) { out.push(hole.mini && id === 'putter' ? miniPutter() : C.ALL_CLUBS[i]); return; }
             }
         });
         return out.length ? out : C.CLUBS;

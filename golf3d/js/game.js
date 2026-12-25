@@ -6102,7 +6102,7 @@
         drawMapInk(ink, w.hole, b, aim, gone);
     }
 
-    var MAP_LIE = { fairway: 'Fairway', rough: 'Rough', sand: 'Bunker', green: 'Green', wood: 'Boards', ice: 'Ice', glass: 'Glass' };
+    var MAP_LIE = { fairway: 'Fairway', rough: 'Rough', sand: 'Bunker', green: 'Green', wood: 'Boards', ice: 'Ice', glass: 'Glass', plate: 'Deck plate' };
     function lieWord(hole, x, z) {
         var lie = P.surfaceUnder(hole, x, z, Infinity), pond = P.waterAt(hole, x, z);
         return pond && (!lie || lie.y <= pond.y + 0.01) ? 'Water'

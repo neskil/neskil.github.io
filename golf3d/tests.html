@@ -3118,6 +3118,8 @@
                 entry.hole.pads.forEach(function (p) {
                     if (!hasRelief(p) || p.kind === 'sand') return;
                     if (entry.hole.open) return;      // Whinstone's ground is its own thing
+                    // A road with a field is drawn by hand (The Helix climbs, Apogee's crescent leans).
+                    if (p.lane && p.field) return;
                     rolled++;
                     var step = 0.35, x, z, g, off;
                     function plane_at(px, pz) {

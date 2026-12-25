@@ -1033,14 +1033,13 @@
         theme: 'railway',
         hole: world({
             name: 'The Level Crossing', grounded: true, plinth: 1.85, par: 3, bag: ROLL,
-            blurb: 'Two tracks, two trains, opposite ways, and a bollard on the line to the flag. Wait for one and stop between them, or go when both gaps come round and bank it off a kerb between the tracks. There is no back board.',
+            blurb: 'Two tracks, two trains, opposite ways. Go when both gaps come round, or wait for one and stop between them. There is no back board.',
             pads: [pad(0, 0, 5, 18, 0, 'green')],
             extra: [
                 kerb(0, 0, 5, 0),
                 kerb(0, 0, 0, 5.2), kerb(5, 0, 5, 5.2),
                 kerb(0, 6.8, 0, 10.2), kerb(5, 6.8, 5, 10.2),
-                kerb(0, 11.8, 0, 18), kerb(5, 11.8, 5, 18),
-                post(LX.p1, 14.2), post(LX.p2, 14.2)
+                kerb(0, 11.8, 0, 18), kerb(5, 11.8, 5, 18)
             ].concat(
                 train(2.5, 5.5, 1.0, { amp: 10, speed: 3.4, at: 4, cars: [2.2, 1.8, 1.8, 1.8], track: [0, 5] }),
                 train(2.5, 10.5, 1.0, { amp: 10, speed: -2.6, at: -7, livery: 1, cars: [2.2, 1.8, 1.8, 1.8, 1.8], track: [0, 5] })

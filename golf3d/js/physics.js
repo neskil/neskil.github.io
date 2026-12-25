@@ -233,6 +233,7 @@
          saddle  [cx, cz], a, s    a·(dx² - dz²)/s²: a pass between two hills
          gauss   [cx, cz], a, s    a·e^(-r²/2s²): one smooth hill, or a well
          spiral  [cx, cz], k, n, a  a·sin(k·r − n·θ): n grooves winding inwards
+         helix   [cx, cz], from, dir, a   a·(θ − from)/2π: a spiral ramp, `a` a turn
          rose    [cx, cz], n, R, a, rot, tw   a·cos(n(θ − rot − tw·r))·(r/R)²e^(1−(r/R)²):
                  n petal hills and n valleys between them, biggest at r = R,
                  twisted into a pinwheel by tw
@@ -290,6 +291,19 @@
                     var dr = d * t.k / r, dt = -d * t.n / (r * r);
                     g.x += dr * dx - dt * dz;
                     g.z += dr * dz + dt * dx;
+                }
+            } else if (t.helix) {
+                // c·θ, θ measured on from the branch cut `from`, climbing the way
+                // `dir` turns: a spiral stair with no steps. The cut must lie
+                // where there is no ground.
+                dx = x - t.helix[0]; dz = z - t.helix[1];
+                r = dx * dx + dz * dz;
+                v = (Math.atan2(dz, dx) - t.from) * t.dir;
+                v -= Math.floor(v / (2 * Math.PI)) * 2 * Math.PI;
+                f += t.a * v / (2 * Math.PI);
+                if (r > 1e-6) {
+                    d = t.a * t.dir / (2 * Math.PI) / r;
+                    g.x -= d * dz; g.z += d * dx;
                 }
             } else if (t.grid) {
                 /* A baked height map: the ground of somewhere else, sampled
@@ -1199,6 +1213,7 @@
         if (ft.ripple) return (ft.fall || 0) >= 0 ? Math.abs(ft.a) : Infinity;
         if (ft.gauss || ft.lemniscate) return Math.max(0, ft.a);
         if (ft.rose || ft.spiral) return Math.abs(ft.a);
+        if (ft.helix) return Math.max(0, ft.a);
         if (ft.terrace) return Math.max(0, -ft.a);
         if (ft.edge) return Math.max(0, (ft.a || 0) + Math.abs(ft.b || 0));
         if (ft.saddle) {

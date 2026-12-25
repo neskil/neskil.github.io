@@ -2920,9 +2920,9 @@ carry ratio and the fact the slope does not budge.
 | 1 | Hang Time | 0.7 | 3 | Three round stones in the dust: the tee, a big one half left, and the green, further than anything carries at home. An asteroid (a `meteor` with a `move`, `ROID`) drifts across the straight line at the height the ball flies, so the carry is timed; the step across goes round it (v1.532.0). |
 | 2 | Slipway | 0.7 | 3 | A slide that snakes down to the green (`SLIDE`), with a rail on the outside of each bend only: rolled in gently it is handed from rail to rail, hit hard it comes off the first over the open side (v1.532.0; it was a straight plank with a 45° kicker at the foot). |
 | 3 | The Crater | 0.7 | 3 | One round pad sixteen across with a wall 2.6 high, the tee on the rim, the pin on the floor between two meteorites. At this weight the mallet climbs the wall: thirty degrees wide, up the far side and back down to the flag. |
-| 4 | Liftoff | 0.7 | 3 | Two steps of one point two and no ramps, putter and mallet only. The first pad is rated at 10.8: all of the mallet clears both steps in one leap and the leaning top green brings it round a glass column to the pin; less goes up a step at a time. |
+| 4 | Liftoff | 0.7 | 3 | Straight at the flag. Two steps of one point two and no ramps, putter and mallet only: the first pad is rated at 10.8, so two thirds of the mallet clears both steps in one leap and stops by the pin; less goes a step at a time, more goes over the open back (v1.546.0; the top green leaned round a glass column). |
 | 5 | Orbit | 0.7 | 3 | A round table, a gravity well in the middle (`wells`) and the cup straight behind it. Ten degrees wide, either side, and the pull bends it round the back on to the pin. |
-| 6 | Apogee | 0.7 | 3 | The pad throws the ball high and a black hole standing in the void bends the flight round on to a crescent green; the further round it lands, the nearer the flag. Putter and mallet only. |
+| 6 | Apogee | 0.7 | 3 | A lane on to a crescent round a black hole, no rail on its side (`APO`). The crescent leans out a little, so a soft putt waits on it instead of being drawn in; the pace that reaches the pin is three quarters of the mallet (v1.546.0; a pad used to throw the ball over a gap). |
 
 **One weight since v1.207.0.** The owner asked for no heavy holes and a gentler low gravity, the same everywhere: every gravity hole in the game — the yard's six and the tour's Balloon Hop, Slack Water and Deck to Deck — is 0.7 g, and `tests.html` holds them to it. Liftoff's pads (10.8, 8.1) and post (2.0 high), The Crater's wall (profile 3.7 from 4.6) and Balloon Hop's pads (10.7) were retuned with the hole lab; the numbers below are the v1.146.0 measurements at the old weights.
 
@@ -2971,24 +2971,34 @@ The owner: "build some cool maps!" (v1.337.0). Six holes on a space station
 (`faces`): physics plays the flat net and `render.js` folds it, so the ball
 rolls up walls, across ceilings and round the outside of blocks. The other
 gravity holes only ever turned up and over; these are the folds nobody had
-built: a pin on a wall, over a block and down the back, a staircase, through
-a ceiling's lip on to the roof, and round the far edge on to the underside.
+built: a pin on a wall, a hump that leans both ways, a staircase, a helix,
+round a ceiling's lip on to the roof, and a leaning wall in two pitches.
 
 | # | Hole | Profile | Ace (coarse lab) | What it does |
 | --- | --- | --- | --- | --- |
 | 1 | Bulkhead | +90 | 0.31% opener | The pin is on the wall, a round plate with no rail along its top: too firm goes over into space. Two beacons before the flag (v1.531.0; it was an L with a 45° bank). |
-| 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; the roof has open sides. |
+| 2 | Over the Hump | +35 −35 −35 +35 | 5 in 14 | Over a hump whose faces lean at 35° (`HUMP`), the pin behind it and off to one side; the top has open sides. To v1.545.0 a block with sheer sides. |
 | 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up; the second is narrower, with open space beside it and behind the pin. |
-| 4 | Blast Doors | +90 +90 | 0.28% skill | Up the wall and across the ceiling under two sliding doors. |
+| 4 | The Helix | none | 3 in 14 | A ramp winds up round a mast to a pin on top (`HELIX`, the ground field `helix`), a door sliding across it halfway. Deck plate, so the climb is one stroke. To v1.545.0 it was Blast Doors, up the wall and across the ceiling. |
 | 5 | Inside Out | +90 +90 −180 | 0.30% skill | Up, across the ceiling past a turning radar arm (`RADAR`, seen and timed from the tee), round its lip on to the roof, which is open at its far end (v1.533.0). |
-| 6 | Overhang | +90 −90 −180 | 0.09% closer | Up on to a ledge, through an aperture, round its far edge on to the underside, which is open at its far end since v1.531.0. |
+| 6 | Overhang | +60 +60 | 8 in 14 | Up a wall that leans out over you in two pitches, a hatch sliding across the second, and stop before its open end. To v1.545.0 it went over a shelf and round on to the underside. |
 
-Two engine changes came with it. `FOLD_MAX` went from 12 to 20 segments, so a
-hole may have up to nine hinges. And the camera now follows the ball round a
-**convex** bend (`foldCamera` → `foldBlocked`): a camera left on the near face
-looked at a ball round the corner *through* the deck, so when the folded net
-blocks its line of sight the offset is carried into the ball's face frame
-instead, eased in over `F.cam.w`. Up the Wall's shelf had the same fault.
+The ace column of holes 2, 4 and 6 is the bot with hands. `FOLD_MAX` is 20
+segments, so a hole may have up to nine hinges.
+
+**The steady camera** (`faces.view`, or `hole.view` on a hole with no folds;
+`render.js` → `viewCamera`, v1.546.0). The carried seat went round every bend
+with the ball, and the owner: "Camera is nauseous. Have to smooth it down. And
+the zoom in also werid". A view is a crane shot instead: a list of seats along
+the net, `{ z, el, az, d, up, mid }` (elevation, side, distance, how far up to
+look, how much to lean the look to the hole's middle), blended by where the
+ball is. World up is always up, the eye and the look are critically damped
+springs, and nothing cuts or closes in. Two rules for the hole under it: no
+face the ball plays on may point away from the one side the camera can sit on
+(that is why the block and the underside went), and the whole of it should
+fit in a phone's width. Folded holes without a `view` (Up the Wall, Little
+Planet, Upside Down) keep the carried seat.
+
 Putter and mallet only, as on every gravity hole.
 
 ### Curio Hall: three halls (v1.354.0)
@@ -8046,7 +8056,7 @@ way. Four things keep the ball in sight now, all in `render-camera.js`:
 - **`foldCamera`** (`render.js`) — a carried seat that is blocked at its whole
   length comes in on the ball (`FOLD_NEAR`), and cuts there: every seat between
   is inside the slab. The closer it comes the more it looks at the ball itself,
-  not ahead of it. `faces.deck` keeps the seat over the deck under the ball and
+  not ahead of it. (Every Way Up has the steady camera instead.) `faces.deck` keeps the seat over the deck under the ball and
   lets a close seat stand further out (`FOLD_OUT`): for holes round the outside
   of something, not for rooms. Last, a rolling ball is held inside `FOLD_FRAME`
   of the picture: the look turns only as far towards it as that takes.

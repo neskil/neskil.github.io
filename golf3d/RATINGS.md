@@ -149,7 +149,7 @@ piece of work.
    dominoes, which should fall "when you land on the green"); a finish with
    some drama ("some effect when ball is swallowed by hole", Three-Body).
 
-## Where it stands (2026-12-25, v1.535.0)
+## Where it stands (2026-12-25, v1.546.0)
 
 **Ready to review**: every hole in `REWORKED` (`js/forge.js`). That table is
 the one list: the game shows it as ☰ → Dev menu → To review, sets the old
@@ -157,6 +157,12 @@ score aside (kept beside the new one) and asks again when the hole is played.
 A hole drops off it on the phone when it is scored. Never repeat the list here.
 
 **Left to do**, worst first (score):
+
+- The copy of 2026-12-25 (24 new scores, ledger below). First batch done in
+  v1.546.0: all of Every Way Up, Liftoff, Apogee, The Level Crossing, and a
+  longer putter on mini golf (`CONFIG.MINI_PUTTER`). Still open: Drop Targets
+  and Magna Save (an ace the player can find), Xylophone, Möbius, Rollover
+  Lane, Curio Hall's backgrounds, Hang Time's small stones, Aurora Drift.
 
 - The copy of 2026-12-24 (36 new scores). First batch done in v1.535.0:
   Cooling Lake, Tabletop, Up the Wall, Little Planet (was The Tube), the white
@@ -339,6 +345,39 @@ Prism, The Vault, Lighthouse, Space Filler), was built at the same time on
 Prism kept on the adventure shelf.
 
 ## The ledger
+
+### Copy of 2026-12-25 (build v1.545.0), 24 released holes
+
+Header: "new since last copy (120 sent before, not repeated)". The four forge
+lines (b8-01 to b8-04) came back "(not rated)" again. Just after it the owner
+wrote: "I had mini golf set top 160% so perhaps that's why it felt off", which
+is the Dev menu's simulation speed (90% by default): the ball rolls as far,
+in about half the time.
+
+- `orbital:1` Over the Hump · 2 · 2 (3) · "Camera is nauseous. Have to smooth it down. And the zoom in also werid.pmeae fix. And too advanced gravity thing here" · played 1
+- `orbital:2` Giant Steps · 2 · 2 (3) · "Camera Soo bad." · played 1
+- `orbital:3` Blast Doors · 2 · 2 (3) · "Re think deisng. Helix perhaps?" · played 1
+- `apogee:3` Liftoff · 3 · 2 (3) · "You should be able to aim directly at the hole? This map is trange to me." · cards 6,2
+- `orbital:5` Overhang · 3 · 1 (3) · "Camera bad" · played 1
+- `apogee:5` Apogee · 4 · 5 (3) · "Still a bit werid. Perhaps without the rail close to the black hole so and remove the jump." · played 1
+- `curio:1` Xylophone · 4 · 2 (3) · "But w4id. What is the point of play here" · cards 3,2
+- `curio:3` Lighthouse · 4 · 3 (3) · "Backgrounds could be imtpvenmed on these courers" · cards 2,3
+- `curio:4` Möbius · 4 · 2 (3) · "Strange!" · cards 2,2
+- `curio:5` Zeno's Bridge · 4 · 2 (3) · "Kinda ok.. putter too weak" · cards 2,2
+- `orbital:4` Inside Out · 4 · 4 (3) · "Camera bad" · played 1
+- `parlour:2` Drop Targets · 4 · 4 (3) · "Weird. No way to ace?" · cards 2,4 · on v1.539.0
+- `parlour:3` Magna Save · 4 · 3 (3) · "Can you ace it?" · cards 3,3 · on v1.539.0
+- `apogee:2` The Crater · 6 · 2 (3) · "Can you make the putter have some mor etange please. Feels so weak." · cards 2,2
+- `orbital:0` Bulkhead · 6 · 3 (3) · "Good but a bit laggy and I think the friction is a bit too high? You'd feel like the ball could roll a bit longer. Adjust the camera and I think this might be great." · cards 2,3
+- `parlour:0` Rollover Lane · 6 · 4 (3) · "A bit uninspiring" · cards 4,3,2,4 · on v1.539.0
+- `apogee:4` Orbit · 7 · 2 (3) · no note · cards x,2
+- `world-fjord:0` Aurora Drift · 7 · 2 (3) · "Make it smooth then it's great" · cards 4,4,2 · on v1.539.0
+- `apogee:0` Hang Time · 8 · 3 (3) · "But make the stone a bit better. The small stones can orbit around the big one?" · cards 5,3
+- `parlour:1` The Slingshots · 8 · 2 (3) · no note · cards 2,2 · *(old, v1.541.0)*
+- `world-railway:0` The Level Crossing · 8 · 4 (3) · "Great if you remove the weird bumpers" · cards 2,2,4 · on v1.539.0
+- `apogee:1` Slipway · 9 · 3 (3) · no note · cards 2,3
+- `curio:0` Record Player · 9 · 7 (2) · "Super fun!" · cards 3,7
+- `curio:2` Prism · 9 · 2 (3) · "Nice" · cards 2,2
 
 ### Copy of 2026-12-24 (build v1.533.1), 36 released holes
 
