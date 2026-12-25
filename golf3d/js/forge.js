@@ -277,18 +277,14 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
-<<<<<<< HEAD
-        'lyngvik:0': ['1.554.0', '2026-12-26T00:15Z', 'Three pot bunkers in the middle of the fairway where the drive finishes, a longer hole, and a tee up on a dune.'],
-        'lyngvik:2': ['1.554.0', '2026-12-26T00:15Z', 'A winding stream across the fairway where a full drive finishes, a tee up on a dune, and dunes between the holes.'],
-        'lyngvik:4': ['1.554.0', '2026-12-26T00:15Z', 'The same stream crosses at the end of the drive, one huge bunker lies across the second landing, and the tee is up on a dune.'],
-        'lyngvik:5': ['1.554.0', '2026-12-26T00:15Z', 'Two bunkers staggered where the drive finishes, and a tee up on a dune.'],
-        'hakone:1': ['1.554.0', '2026-12-26T00:15Z', 'Three steaming hot springs lie where a second shot from the island comes down. Lay up on either side of them.'],
-||||||| f9b19a30
-=======
+        'lyngvik:0': ['1.554.0', '2026-12-25T23:53Z', 'Three pot bunkers in the middle of the fairway where the drive finishes, a longer hole, and a tee up on a dune.'],
+        'lyngvik:2': ['1.554.0', '2026-12-25T23:53Z', 'A winding stream across the fairway where a full drive finishes, a tee up on a dune, and dunes between the holes.'],
+        'lyngvik:4': ['1.554.0', '2026-12-25T23:53Z', 'The same stream crosses at the end of the drive, one huge bunker lies across the second landing, and the tee is up on a dune.'],
+        'lyngvik:5': ['1.554.0', '2026-12-25T23:53Z', 'Two bunkers staggered where the drive finishes, and a tee up on a dune.'],
+        'hakone:1': ['1.554.0', '2026-12-25T23:53Z', 'Three steaming hot springs lie where a second shot from the island comes down. Lay up on either side of them.'],
         'blossom:1': ['1.553.0', '2026-12-25T23:30Z', 'The banks between the shelves are rice terraces now: narrow curving steps behind real stone walls. Fly them, or a low ball comes back off.'],
         'halfmoon:2': ['1.552.0', '2026-12-25T23:22Z', 'Now The Raft: a floating raft that rocks when your ball rolls on, with the cup on it.'],
         'halfmoon:1': ['1.552.0', '2026-12-25T23:22Z', 'Now The Ferry: roll on to a boat, and it carries your ball over the lake to the green.'],
->>>>>>> origin/master
         'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],
         'halfmoon:5': ['1.550.0', '2026-12-25T20:10Z', 'A much wider way in to the cup.'],
         'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
