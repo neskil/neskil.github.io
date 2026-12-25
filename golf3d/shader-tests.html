@@ -2583,6 +2583,11 @@
                 Object.keys(hit).forEach(function (k) { cupHalo.push(label + ' ' + k); });
             }
             function cupShows(label, hole, theme) {
+                // A cup under a lake until its bells are rung (Low Tide) is looked
+                // at with them rung, the way it is played.
+                if (hole.needs) {
+                    hole = G3.physics.bellState(hole, hole.needs.reduce(function (all, n) { return all | 1 << n; }, 0));
+                }
                 R.buildHole(hole, theme, null);
                 cupHaloCheck(label, hole);
                 var c = hole.cup, HR = G3.holeR(hole), at = new THREE.Vector3();
