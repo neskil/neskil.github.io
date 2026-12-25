@@ -40,6 +40,7 @@
     DW.inSunBox = inSunBox;
     DW.updateCullChunks = updateCullChunks;
     DW.buildInstancedChunks = buildInstancedChunks;
+    DW.castInstanced = castInstanced;
     DW.registerCull = registerCull;
     DW.updateInstCull = updateInstCull;
     DW.mergeStaticGroup = mergeStaticGroup;
@@ -1853,6 +1854,26 @@
         }
     }
 
+    /* A mesh that is only in the sun's map (render-trees.js, castOnly): it
+       holds what stands in the sun's box, whatever the camera sees. */
+    function castInstanced(mesh, entries, o) {
+        var n = entries.length, m16 = new Float32Array(n * 16);
+        var xs = new Float32Array(n), ys = new Float32Array(n), zs = new Float32Array(n), i;
+        for (i = 0; i < n; i++) {
+            entries[i].m.toArray(m16, i * 16);
+            xs[i] = entries[i].x; ys[i] = entries[i].y; zs[i] = entries[i].z;
+        }
+        mesh.instanceMatrix.array.set(m16);
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.count = n;
+        mesh.name = 'cast-only';
+        if (!R.instCull) R.instCull = [];
+        R.instCull.push({
+            mesh: mesh, n: n, m16: m16, c3: null, xs: xs, ys: ys, zs: zs,
+            yOff: o.yOff, r: o.yRad + o.padR, shadow: true, maxDist: 0, castOnly: true
+        });
+    }
+
     function updateInstCull(cx, cz, over, hasFrust, sb) {
         var list = R.instCull;
         if (!list || !list.length) return;
@@ -1884,7 +1905,7 @@
             for (i = 0; i < n; i++) {
                 x = xs[i]; z = zs[i];
                 dx = x - cx; dz = z - cz;
-                inF = !(maxD > 0 && dx * dx + dz * dz > maxD2);
+                inF = !L.castOnly && !(maxD > 0 && dx * dx + dz * dz > maxD2);
                 if (inF) {
                     _cullSph.center.set(x, ys[i] + yOff, z);
                     _cullSph.radius = r + 5;
@@ -2450,7 +2471,7 @@
         for (key in lots || {}) {
             var plain = lots[key], kind = plain.mat.userData.crown;
             if (kind === undefined) continue;
-            var all = lots['crown|' + kind] || (lots['crown|' + kind] = { mat: DW.crownMat(kind), parts: [], verts: 0, idx: 0 });
+            var all = lots['crown|' + kind] || (lots['crown|' + kind] = { mat: DW.crownMat(kind), crown: true, parts: [], verts: 0, idx: 0 });
             for (i = 0; i < plain.parts.length; i++) {
                 plain.parts[i].tint = plain.mat.color;
                 all.parts.push(plain.parts[i]);
@@ -2542,7 +2563,8 @@
                 geo.setIndex(new THREE.BufferAttribute(I, 1));
                 geo.computeBoundingSphere();
                 mesh = new THREE.Mesh(geo, lot.mat);
-                mesh.castShadow = mesh.receiveShadow = true;
+                mesh.receiveShadow = true;
+                mesh.castShadow = !(R.castTrees && (lot.crown || lot.mat === R.surf.trunkBark));
                 mesh.frustumCulled = true;
                 if (lot.mat.alphaTest && lot.mat.map) mesh.customDepthMaterial = DW.leafDepth();
                 // How many things this mesh is, for the inspector and the tests.
@@ -6177,6 +6199,8 @@
         R.standing = {};
         // Every crown of a made-up long hole goes in with the thickets' (addTree).
         R.crownsTogether = drawnLong(hole) && !R.fold.on;
+        // …and casts from a light model of its own, as its stem does (castTrees).
+        R.castTrees = R.crownsTogether || G3.realHole(hole) ? {} : null;
         R.pinePool = [];
         R.stems = [];            // the trunks drawn as plain columns, for their feet (render-roots.js)
         R.trunkFeet = [];
@@ -6202,6 +6226,7 @@
         }
         R.joins = null;
         standAll(g);
+        DW.castTrees(g);
         DW.innerWoods(hole, g);
         DW.buildPineLOD(g);
         DW.buildBirchLOD(g);

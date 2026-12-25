@@ -361,7 +361,7 @@
        boughs, a clump at the end of each and one over the middle. With
        `crownOnly` there is no wood and the crown is centred on the origin,
        one unit across, for a tree whose trunk is drawn on its own (addTree). */
-    function broadleafTree(seed, lo, crownOnly) {
+    function broadleafTree(seed, lo, crownOnly, thin) {
         var G = new TreeBuilder(), rnd = tseed(seed + 11), i;
         var lean = [(rnd() - 0.5) * 0.06, (rnd() - 0.5) * 0.06];
         var crown = [lean[0], 0.62, lean[1]], crownR = 0.4;
@@ -378,7 +378,7 @@
         if (lo) {
             foliageClump(G, rnd, crown, 0.36, 20, crown, crownR, ATLAS_CELL.leaf, 0);
         } else {
-            foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, 1);
+            foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, thin ? 0 : 1);
             tips.forEach(function (t) {
                 foliageClump(G, rnd, [t[0], t[1] + 0.04, t[2]], 0.17 + rnd() * 0.05, 14, crown, crownR, ATLAS_CELL.leaf, 0);
             });
@@ -400,7 +400,7 @@
         var i3 = G.v([tip[0] - side[0] * hw, tip[1] - side[1] * hw, tip[2] - side[2] * hw], up, hi2, [cell[0], cell[3]], 1);
         G.quad(i0, i1, i2, i3);
     }
-    function coniferTree(seed, lo, crownOnly) {
+    function coniferTree(seed, lo, crownOnly, thin) {
         var G = new TreeBuilder(), rnd = tseed(seed + 23), T = lo ? 8 : 12, per = lo ? 5 : 6, i, j;
         var y0 = crownOnly ? 0 : 0.14, y1 = 1;
         if (!crownOnly) barkTube(G, [[0, 0, 0], [0, 0.5, 0], [0, 0.9, 0]], [0.032, 0.02, 0.006], lo ? 5 : 6);
@@ -430,7 +430,7 @@
                 boughCard(G, base, tip, side, hw, up, lo2, hi2, cell);
                 // …crossed by a second, rolled the other way and steeper, so
                 // a bough still has body when it is seen end on.
-                if (!lo) boughCard(G, base, tip, [-dz * Math.cos(-roll * 4), Math.sin(-roll * 4), dx * Math.cos(-roll * 4)], hw * 0.8, up, lo2, hi2, cell);
+                if (!lo && !thin) boughCard(G, base, tip, [-dz * Math.cos(-roll * 4), Math.sin(-roll * 4), dx * Math.cos(-roll * 4)], hw * 0.8, up, lo2, hi2, cell);
             }
         }
         // …and the leader: one upright card at the top.
@@ -886,6 +886,7 @@
         var o = opts || {};
         var by = [[], [], []], v, i, it, c = new THREE.Color();
         for (i = 0; i < list.length; i++) by[Math.floor(treeHash(list[i].x * 0.7, list[i].z * 1.3) * 3) % 3].push(list[i]);
+        var casting = [];
         for (v = 0; v < 3; v++) {
             if (!by[v].length) continue;
             var mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
@@ -902,11 +903,54 @@
                     c: c.setHex(it.hex).multiplyScalar(0.9 + 0.2 * treeHash(it.z, it.x)).clone()
                 });
             }
+            if (o.cast !== false) casting = casting.concat(entries);
             DW.buildInstancedChunks(group, bushShape(v, o.lo || R.quality === 'low'), mat, entries, 'shrub-cards', {
-                castShadow: o.cast !== false, receiveShadow: true, depth: leafDepth(), yOff: 0.6, yRad: 1.5, padR: 2, maxDist: o.maxDist || 95
+                castShadow: false, receiveShadow: true, depth: leafDepth(), yOff: 0.6, yRad: 1.5, padR: 2, maxDist: o.maxDist || 95
             });
         }
+        castBushes(group, casting);
     };
+
+    /* What the bushes cast: one light bush for every variant, in one mesh.
+       A bush out of sight had to be drawn in the picture too for its shade to
+       be there, and each cast its whole near model: 861 of them were 290,000
+       triangles of the sun's map on Sveg 3. */
+    function castBushes(group, entries) {
+        if (entries.length) DW.castInstanced(castOnly(group, bushShape(0, true), entries.length, true), entries, { yOff: 0.6, yRad: 1.5, padR: 3 });
+    }
+
+    /* What the crowns and stems of a long hole cast (standAll draws them, in
+       squares 36 across). Each square with any of it in the sun's box cast all
+       of its trees, from the near models: Båstad 7 had 700,000 triangles of
+       that. Here a light crown and a plain stem a tree, each on its own. */
+    var _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cs = new THREE.Vector3(), _cp = new THREE.Vector3();
+    function castTree(kind, x, y, z, yaw, sx, sy, sz) {
+        _cm.compose(_cp.set(x, y, z), _cq.setFromEuler(_ce.set(0, yaw, 0)), _cs.set(sx, sy, sz));
+        (R.castTrees[kind] || (R.castTrees[kind] = [])).push({ m: _cm.clone(), x: x, y: y, z: z, r: Math.max(sx, sy, sz) });
+    }
+    /* The near oak is clumps standing clear of its stem, and the far one a
+       ball: cast from that, a tree by the tee stood in its own shade. The far
+       spruce has gaps between its boughs, and let the sun through on to Åda
+       7's tee. So both cast from the near one, the spruce less its crossed
+       cards and the oak with a plain core. Every card of the oak stays: with
+       half of them its shade was a card's width smaller all round. */
+    function castCrown(kind) {
+        var v = kind.split('|');
+        if (v[1] === undefined) return treeShape(kind, 0, true, true);
+        var key = 'castcrown' + kind;
+        return _treeCache[key] || (_treeCache[key] = v[0] === 'conifer' ? coniferTree(v[1] * 7 + 3, false, true, true)
+            : broadleafTree(v[1] * 5 + 1, false, true, true));
+    }
+    function castTrees(group) {
+        var lots = R.castTrees, kind;
+        R.castTrees = null;
+        for (kind in lots || {}) {
+            var stem = kind === 'stem', r = lots[kind].reduce(function (a, t) { return Math.max(a, t.r); }, 0);
+            var geo = stem ? castStem('broad') : castCrown(kind);
+            DW.castInstanced(castOnly(group, geo, lots[kind].length, !stem), lots[kind], { yOff: 0, yRad: r, padR: 1 });
+        }
+    }
+    DW.castTrees = castTrees;
 
     function fringeShapes() {
         var heather = new THREE.DodecahedronGeometry(1, 0);
@@ -1031,7 +1075,7 @@
             }
         }
 
-        var key, lot, mesh, i, mat;
+        var key, lot, mesh, i, mat, casting = [];
         for (key in lots) {
             lot = lots[key];
             var ftree = /^(ftree|bush)/.test(lot.shape), card = /^bush/.test(lot.shape);
@@ -1059,12 +1103,14 @@
                 }
                 entries.push({ m: lot.m[i], x: _fp.x, y: _fp.y, z: _fp.z, c: colObj });
             }
+            if (card) casting = casting.concat(entries);
             DW.buildInstancedChunks(group, shapes[lot.shape], mat, entries, 'fringe-' + lot.shape, {
-                castShadow: lot.shape !== 'bloom', receiveShadow: true,
+                castShadow: lot.shape !== 'bloom' && !card, receiveShadow: true,
                 depth: ftree ? leafDepth() : null, yOff: card ? 0.6 : 2, yRad: card ? 1.5 : 4, padR: 3,
                 maxDist: (card || !ftree) ? 95 : 0
             });
         }
+        castBushes(group, casting);
         R.fringe = count;
     }
     var _fm = DW._fm = new THREE.Matrix4(), _fl = new THREE.Matrix4(), _fs = DW._fs = new THREE.Vector3(), _fe = DW._fe = new THREE.Euler();
@@ -1717,6 +1763,7 @@
             // A spruce's is lost among its boughs, and its top is all needles.
             var stem = wall.spruce ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? 'straight' : 'broad';
             if (sk === 'straight') DW.stand(group, stemShape(sk, 0, lo, 0, 0), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
+            if (R.castTrees) castTree('stem', B.cx, B.base, B.cz, b * 6.283, foot, stem, foot);
             // Its foot is drawn on a real course (render-roots.js), but for a spruce's, which its boughs cover.
             if (R.stems && wall.still && !wall.spruce) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: STEM[sk].map(function (q) {
                 return { x: B.cx, y: B.base + h * q[0], z: B.cz, r: foot * q[1] };
@@ -1836,6 +1883,9 @@
                     crownAt.position.x + m.position.x, crownAt.position.y + m.position.y,
                     crownAt.position.z + m.position.z, m.rotation.x, m.rotation.y, m.rotation.z,
                     m.scale.x, m.scale.y, m.scale.z, swayBase);
+                if (R.castTrees) castTree(wall.pine ? 'scots' : wall.birch ? 'birch' : isCon || wall.fir ? (lo ? 'conifer' : 'conifer|' + Math.floor(b * 3)) : lo ? 'broadleaf' : 'broadleaf|' + Math.floor(a * 6) % 3,
+                    crownAt.position.x + m.position.x, crownAt.position.y + m.position.y, crownAt.position.z + m.position.z,
+                    m.rotation.y, m.scale.x, m.scale.y, m.scale.z);
             });
             group.remove(crownAt);
             return;
@@ -1955,7 +2005,8 @@
         var key = 'caststem-' + kind;
         if (_treeCache[key]) return _treeCache[key];
         var G = new TreeBuilder();
-        if (kind === 'scots') buildScotsTrunk(G, tseed(41), 1, true);
+        if (kind === 'broad') barkTube(G, [[0, 0, 0], [0, 0.1, 0], [0, 0.8, 0]], [1.1, 0.83, 0.38], 3);
+        else if (kind === 'scots') buildScotsTrunk(G, tseed(41), 1, true);
         else buildBirchTrunk(G, tseed(67), true, true);
         return (_treeCache[key] = G.geometry());
     }
