@@ -5497,18 +5497,24 @@
             pads: (function () {
                 var T = TABLE, top = pad(T.x - T.r, T.z - T.r, 2 * T.r, 2 * T.r, T.h);
                 top.r = top.rIn = T.r;
+                top.stands = true;      // its rim is a cliff, on purpose
                 top.bumps = [mesa(T.cx, T.cz, 1.35, T.flank, -T.dip)];
                 return [
                     rounded(pad(0, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
-                    rounded(pad(-3, 7.2, 13, 10), { sw: 2.5, se: 2.5, nw: 4, ne: 4 }),
+                    // The lawn, in three round the foot of the ramp.
+                    rounded(pad(-3, T.z - T.r - T.run + 0.5, T.x + 2, T.run), { sw: 2.5 }),
+                    rounded(pad(T.x + 1, T.z - T.r - T.run + 0.5, 9 - T.x, T.run), { se: 2.5 }),
+                    rounded(pad(-3, T.z - T.r + 0.5, 13, 7.3), { nw: 4, ne: 4 }),
                     top,
                     pad(T.x - 1, T.z - T.r - T.run + 0.5, 2, T.run, 0, 'wood', 0, T.h / T.run)
                 ];
             })(),
-            water: [rect(-8, 4.5, 24, 2.7, -0.7)],
+            water: [rect(-8, 4.5, 24, 2.4, -0.7)],
             gaps: [
                 shore(rect(0, 4.5, 6, 0.01), 0.4),
-                brink({ x: TABLE.x - TABLE.r, z: TABLE.z - TABLE.r, w: 2 * TABLE.r, d: 2 * TABLE.r }, 0.4)
+                brink({ x: TABLE.x - TABLE.r, z: TABLE.z - TABLE.r, w: 2 * TABLE.r, d: 2 * TABLE.r }, 0.4),
+                // No kerbs on the ramp: the lawn's own stood up through its boards.
+                rect(TABLE.x - 1.4, TABLE.z - TABLE.r - TABLE.run + 1.1, 2.8, TABLE.run)
             ],
             tee: { x: 3, z: 2.6 }, cup: { x: TABLE.cx, z: TABLE.cz },
             decor: [
@@ -8020,6 +8026,15 @@
                 pad(0, 11.5, 8, 3, 0.8, ice, 0, -0.8 / 3),       // and down the back
                 pad(0, 14.5, 8, 1.5, 0, ice),
                 pad(0, 16, 8, 2, 0, 'sand')                      // the grit
+            ],
+            /* The kerbs the outline lays along the foot of the ramp's side and
+               the face came up through the ramp's ice and hung clear of the
+               floor (the owner: "a bit of graphical glitch"). These two stand
+               on the floor and reach as high as those did. */
+            gaps: [rect(3, 4.3, 4.95, 2.55)],
+            extra: [
+                wall(3.4, 4.5, 0.3, 2, 1.57, { base: -0.35 }),
+                wall(3.4, 6.2, 4.75, 0.3, 1.6, { base: -0.35 })
             ],
             tee: { x: 1, z: 1.5 }, cup: { x: 4.8, z: 8.85 }
         })

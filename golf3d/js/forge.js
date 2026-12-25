@@ -273,6 +273,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'icehouse:5': ['1.534.0', '2026-12-25T02:05Z', 'Same hole. The kerbs that poked through the ice ramp and hung in the air are put right.'],
         'cinder:4': ['1.534.0', '2026-12-25T01:53Z', 'Slabs of stone rise out of the lava one after the other. Time it and it is a straight putt, or walk round.'],
         'cinder:2': ['1.534.0', '2026-12-25T01:53Z', 'Little Planet, was The Tube. Round the outside of a rock over the volcano. The sides are open.'],
         'tidewater:3': ['1.534.0', '2026-12-25T01:53Z', 'A round table with the pin in a dip on top, lawn all round it and a ramp up.'],
