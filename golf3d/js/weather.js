@@ -263,6 +263,8 @@
            these are the longest holes on the card. */
         canyon: ['clear', 'golden', 'fair', 'overcast', 'clear', 'golden'],
         hoodoo: ['clear', 'fair', 'golden', 'clear', 'golden', 'clear'],
+        // Indoors, by a window: the light changes and nothing falls.
+        playroom: ['clear', 'fair'],
         // The abbey on its lake. Little golden hour: it turns stone and bronze one yellow.
         mere: ['clear', 'fair', 'clear', 'fair', 'clear', 'golden'],
         /* High country, and the air up there is the point: clear and fair

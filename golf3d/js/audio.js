@@ -437,7 +437,17 @@
                 .forEach(function (q) { tone(f * q[0], q[1], 'sine', q[2] * p); });
             noise(0.05, 2400, 1, 0.05 * p);
         },
-        // A gate running in its slot, up or down.
+        // A wooden domino going over on the next: number `i` of the row, up a scale of wood blocks.
+        clack: function (i) {
+            var f = 392 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5) % 4 * 0.5);
+            tone(f, 0.09, 'triangle', 0.07);
+            noise(0.025, 1900 + (i % 3) * 300, 1.4, 0.07);
+        },
+        // Something big and flat landing: a book, a door.
+        thump: function () {
+            tone(92, 0.22, 'sine', 0.2);
+            noise(0.09, 420, 0.8, 0.14, 'lowpass');
+        },
         gate: function () {
             [0, 70, 140, 210, 280].forEach(function (t, i) { setTimeout(function () { noise(0.06, 300 + i * 40, 1.2, 0.09, 'lowpass'); }, t); });
         },

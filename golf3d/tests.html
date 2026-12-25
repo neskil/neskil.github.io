@@ -1424,8 +1424,8 @@
 
         section('Course data', 11) &&
         (function () {
-            assert('sixty-three courses', G3.COURSES.length === 63);
-            assert('489 holes in total', ALL.length === 489);
+            assert('sixty-four courses', G3.COURSES.length === 64);
+            assert('495 holes in total', ALL.length === 495);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1483,8 +1483,8 @@
                 G3.COURSE_TABS.map(function (t) { return t.name; }).join() === 'Mini golf,Long game' &&
                 G3.tabOfKind('mini').id === 'minigolf' && G3.tabOfKind('adventure').id === 'minigolf' &&
                 G3.tabOfKind('long').id === 'long' && G3.tabOfKind('nope') === null);
-            assert('mini golf is four classic courses and eight adventure ones',
-                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 8);
+            assert('mini golf is four classic courses and nine adventure ones',
+                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 9);
 
             /* Curio Hall is the three Freeform courses folded into one (the
                owner, 2026-12-07), and it walks through three halls: a theme a
@@ -2397,7 +2397,7 @@
                         P.circleBox(h.tee.x, h.tee.z, C.BALL_R, B)) teeBlocked = true;
                     if (h.cup.y + C.BALL_R > B.base && h.cup.y < B.top &&
                         P.circleBox(h.cup.x, h.cup.z, C.HOLE_R, B)) cupBlocked = true;
-                    minThick = Math.min(minThick, wl.w, wl.d);
+                    if (!wl.knock) minThick = Math.min(minThick, wl.w, wl.d);     // a domino is rolled through
                 });
                 assert(tag + ': the tee is clear of the walls', !teeBlocked);
                 assert(tag + ': the cup is clear of the walls', !cupBlocked);
@@ -6221,7 +6221,7 @@
                 course.id === 'bellwater' && course.holes.length === 6 && course.holes.every(function (h) { return h.bells.length > 0; }));
             var mini = [];
             G3.COURSES.forEach(function (c) {
-                if (c.id !== 'bellwater') c.holes.forEach(function (h) { if (h.bells) { mini.push(h); by[h.name] = h; } });
+                if (c.id !== 'bellwater' && c.id !== 'chain') c.holes.forEach(function (h) { if (h.bells) { mini.push(h); by[h.name] = h; } });
             });
             assert('three mini holes have them too', mini.length === 3 && by['Change Ringing'] && by['The Dry Dock'] && by['Drop Targets'],
                 mini.map(function (h) { return h.name; }).join());
@@ -6280,6 +6280,44 @@
             tw.time = secs + 0.1;
             P.tickBells(tw, ev);
             assert('While It Hums: the gate stays open for its time and no longer', still === 1 && tw.hole === hum && ev.lapsed === 0);
+        })();
+
+        /* Chain Reaction: one putt sets off a row of dominoes, and the row
+           sets off the rest. The promise every hole makes is that a first putt
+           that is right goes in by itself, so that putt is played here. */
+        section('Chain reactions') &&
+        (function () {
+            var course = G3.courseById('chain'), by = {};
+            course.holes.forEach(function (h) { by[h.name] = h; });
+            assert('Chain Reaction is there, and every hole on it has a row of dominoes', course.id === 'chain' && course.holes.length === 6 &&
+                course.holes.every(function (h) { return h.allWalls.some(function (w) { return w.kind === 'domino'; }); }));
+            function putt(h, power, yaw) {
+                var w = P.createWorld(h, h.tee, 0), seen = [], ev, i;
+                P.launch(w, yaw || 0, power, 0);
+                for (i = 0; i < 1000 && !P.done(w); i++) {
+                    P.advance(w, 1 / 60, ev = {});
+                    if (ev.rang) seen.push('row');
+                    if (ev.fell) seen.push(ev.fell.does);
+                    if (ev.thrown) seen.push('thrown');
+                }
+                w.seen = seen.join();
+                return w;
+            }
+            // The middle of each hole's window, and what goes off on the way.
+            [['First Domino', 9.7, 0, 'row,book'], ['Beat the Row', 14.5, 0.04, 'row,door'], ['Heads Up', 7.2, 0, 'row,throw,thrown'],
+                ['Music Box', 5.6, 0, 'row,wind'], ['Short Fuse', 9, 0, 'row,fire,thrown'],
+                ['The Whole Works', 7, 0, 'row,throw,thrown,row,book']].forEach(function (q) {
+                var w = putt(by[q[0]], q[1], q[2]);
+                assert(q[0] + ': one good putt sets it all off and goes in', w.sunk && w.seen === q[3], w.seen + (w.sunk ? '' : ', not in'));
+            });
+            var first = by['First Domino'], early = putt(first, 14), half = P.bellState(first, 1), down = P.bellState(first, 3);
+            assert('First Domino: a ball that beats the row meets the book standing', !early.sunk && !early.out && early.seen === 'row,book');
+            assert('…and the bridge is ground only once it has fallen',
+                !P.surfaceUnder(half, first.tee.x, 7.8, 1) && !!P.surfaceUnder(down, first.tee.x, 7.8, 1));
+            assert('Beat the Row: a soft putt finds the door shut', !putt(by['Beat the Row'], 9, 0.04).sunk);
+            var box = by['Music Box'], disc = box.pads.filter(function (p) { return p.turn; })[0];
+            assert('Music Box: the disc stands still until it is wound', !P.turning(box, disc) && P.turning(P.bellState(box, 3), disc));
+            assert('no hole is changed by having been played', course.holes.every(function (h) { return !h.rung; }));
         })();
 
         section('How far a club goes, in words') &&

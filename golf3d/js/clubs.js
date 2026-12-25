@@ -16,6 +16,7 @@
         "apogee": [{"name":"Hang Time","par":3},{"name":"Slipway","par":3},{"name":"The Crater","par":3},{"name":"Liftoff","par":3},{"name":"Orbit","par":3},{"name":"Apogee","par":3}],
         "orbital": [{"name":"Bulkhead","par":3},{"name":"Over the Hump","par":3},{"name":"Giant Steps","par":3},{"name":"The Helix","par":3},{"name":"Inside Out","par":3},{"name":"Overhang","par":3}],
         "curio": [{"name":"Record Player","par":2},{"name":"Xylophone","par":3},{"name":"Prism","par":3},{"name":"Lighthouse","par":3},{"name":"Möbius","par":3},{"name":"Zeno’s Bridge","par":3}],
+        "chain": [{"name":"First Domino","par":2},{"name":"Beat the Row","par":2},{"name":"Heads Up","par":2},{"name":"Music Box","par":2},{"name":"Short Fuse","par":3},{"name":"The Whole Works","par":3}],
         "parkland": [{"name":"Opening Drive","par":4},{"name":"Long Meadow","par":5},{"name":"The Elbow","par":4},{"name":"Over the Water","par":3},{"name":"The Dell","par":3},{"name":"Homeward","par":4}],
         "whinstone": [{"name":"The Whins","par":4},{"name":"The Punchbowl","par":4},{"name":"The Sandhill","par":4},{"name":"Burnside","par":4},{"name":"The Ait","par":3},{"name":"Elbow Point","par":5}],
         "dunmore": [{"name":"Bell Heather","par":4},{"name":"Gorse Corner","par":4},{"name":"The Beacon","par":4},{"name":"The Waste","par":3},{"name":"Long Ling","par":5},{"name":"The Ravine","par":4}],

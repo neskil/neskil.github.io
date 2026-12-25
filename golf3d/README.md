@@ -102,6 +102,7 @@ them.
 | `js/render-roots.js` | The foot of near trees on a real course: flared roots, bare soil or straw, twigs and nettles. |
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
 | `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
+| `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
@@ -1777,7 +1778,7 @@ say what it cost rather than how long it went on.
 
 ## The courses
 
-Twenty-seven courses and 171 holes, including three real nines, filed under three kinds (`course.group`:
+Twenty-eight courses and 177 holes, including three real nines, filed under three kinds (`course.group`:
 `mini` — shown as Classic — `adventure` and `long`) and shown
 under two tabs (`G3.COURSE_TABS`): Mini golf, which draws its two kinds as
 two shelves under a heading each, and Long game (see [The picker](#the-picker)).
@@ -1807,6 +1808,7 @@ being the three machine courses now first on the adventure shelf.
 | Redstone Canyon | long | `canyon` | Ground that is missing, six ways, and since v1.130.0 really missing: every piece of the course stands on its own banded walls out of a canyon floor that is out of play. A wall across the drive, a ledge along the rim, a rim seven up over a mesa, a pinnacle tee, benches to climb, and a temple to go round. |
 | Hoodoo Bend | long | `hoodoo` | [Trick shots](#hoodoo-bend). Six holes among rock spires nothing flies, each built round one shot that is not a straight one: a fade, a draw, backspin, a bank off a slab, one bend each way, and a drive round either side of a tower. |
 | Bellwater | long | `mere` | [Bells](#bellwater). Six short holes round a ruined abbey in a lake. The ball rings a bronze bell and the hole changes: a gate drops, the lake drains, or a way in shuts. |
+| Chain Reaction | mini | `playroom` | [Machines](#chain-reaction). Six holes of giant toys on a playroom floor. The ball knocks over a domino and the row sets off a bridge, a door, a seesaw, a music box or a cannon. |
 | Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a cove at the flag, a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. **Sculpted greens (v1.510.0):** Landfall is a turtleback, The Shelf has a swale across the middle, The Atoll a hump with the pin behind it, Two Ways Home an amphitheatre bank, The Cape a false front and Round the Point a saddle. The greens are a third to a half bigger, and four landings have a dune where the drive finishes. The human bot went from 20.1 to 21.2 against par 24. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
@@ -3669,6 +3671,50 @@ Aces are 0.12 to 0.18% of a sweep, off a bell or a bumper. `courses.ringUp`
 hangs the bells on any built hole. `handbell`, `leaf` and `target` are the mini
 pieces, and they are lively (`give` 0.75) where Bellwater's bells are dead.
 `any` is for a hole where one ring is enough: the caddie then goes for the cup.
+
+### Chain Reaction
+
+The owner picked it off a list of ideas (2026-12-25, "3 and 5"): "a new kind of
+golf", a course "where the ball sets off dominoes, seesaws and cannons". So it
+is the third exception to "rework, don't add". The six holes, the name, the
+playroom and the numbers are picks, not the owner's.
+
+Every hole makes the same promise: a first putt that is right sets off the
+whole machine and goes in by itself. What is right differs.
+
+| # | Hole | Par | The machine | The right putt |
+| --- | --- | --- | --- | --- |
+| 1 | First Domino | 2 | The row knocks a book over, and the book is the bridge. | Slow enough to find it down |
+| 2 | Beat the Row | 2 | The last book falls across the door. | Firm enough to be through |
+| 3 | Heads Up | 2 | A weight drops on a seesaw. | Stops at the right place on the plank |
+| 4 | Music Box | 2 | The row winds up a disc. | Stops where the disc lets it out |
+| 5 | Short Fuse | 3 | A swinging cannon fires when the row is down. | Struck at the right moment |
+| 6 | The Whole Works | 3 | Row, seesaw, row, bridge. | One putt, seven seconds |
+
+- **A row is one bell with a rope.** `courses.row(pts, n)` lays `domino` walls
+  along a line; the first one `rings` and the rest share its bell. `knock` is
+  the share of its speed a ball keeps going through one. The row falls at
+  `P.LINK` seconds a domino from the one that was struck.
+- **What a row sets off is a bell too**, `mode: 'after'`: it rings `secs` after
+  bell `of`. Ground that arrives with it is a pad in `later` with a `gate`
+  (`bellState` gives the hole its pads as well as its walls); `turn.after` is a
+  turntable that waits for it; `throwers` are the seesaw and the cannon.
+- **A seesaw's plank is a lever.** `v` and `up` are for a ball in the middle. One
+  nearer the hinge goes less far. The first version pulled the ball to the
+  middle and threw it the same every time, so any putt was an ace.
+- **A shot is not over while a row is falling** or a ball waits to be thrown
+  (`chainBusy`).
+- **The drawing reads the hole, not the shot.** render-chain keeps time by
+  `world.time` from when the bell is seen rung, so a second putt finds the row
+  down and the bridge in place.
+- **Let machines into wood.** The grass blades come up through anything laid
+  flat on a green, so the plank and the cannon stand on `wood` pads.
+
+Straight putts that go in, of 160 powers from 4 to 20: 11, 0 (it wants a hair
+of aim, 0.04), 18, 4, 74 and 10. Short Fuse is about the moment, not the
+power. With `BOT_HANDS` over 14 rounds: 1.2, 1.6, 1.8, 1.4, 1.1 and 1.7. The bot
+knows the clock, a player has to read it. `tests.html` → "Chain reactions" plays
+each hole's one good putt.
 
 ### Redstone Canyon
 

@@ -683,6 +683,31 @@
        so no two are the same and drawn across the seams so it repeats. It is
        lit, not glowing; under the parlour's dim light it reads as a carpet
        you could stand on, and the shapes catch the neon. */
+    /* Floorboards (Chain Reaction): long boards laid with their ends staggered,
+       each its own tone, with the grain along them. */
+    function boardsTexture(tint) {
+        return canvasTex(512, function (g, s) {
+            var n = 6, w = s / n, i, k, y, j;
+            g.fillStyle = tint;
+            g.fillRect(0, 0, s, s);
+            for (i = 0; i < n; i++) {
+                y = (i * 0.37 % 1) * s;
+                for (k = 0; k < 2; k++) {
+                    g.fillStyle = (i * 2 + k) % 3 ? 'rgba(60,30,8,' + (0.05 + 0.05 * ((i + k) % 3)) + ')' : 'rgba(255,226,170,0.12)';
+                    for (j = -1; j <= 1; j++) g.fillRect(i * w, y + (k * 0.5 + j) * s, w, s / 2);
+                    g.fillStyle = 'rgba(40,20,8,0.55)';
+                    for (j = -1; j <= 1; j++) g.fillRect(i * w, y + (k * 0.5 + j) * s, w, 2);
+                }
+                for (k = 0; k < 26; k++) {
+                    g.fillStyle = 'rgba(70,36,10,' + (0.04 + Math.random() * 0.07) + ')';
+                    g.fillRect(i * w + Math.random() * (w - 2), Math.random() * s, 1.5, s * (0.2 + Math.random() * 0.5));
+                }
+                g.fillStyle = 'rgba(40,20,8,0.6)';
+                g.fillRect(i * w, 0, 2, s);
+            }
+        });
+    }
+
     function carpetTexture(tint) {
         // Darker than the neon itself: the texture is handed over as linear
         // and comes out a good deal brighter than it is drawn (README → "Light").
@@ -962,7 +987,7 @@
         var key = (paving || 'rock') + tint;
         if (!rocks[key]) {
             rocks[key] = dress(paving === 'setts' ? settsTexture(tint)
-                : paving === 'carpet' ? carpetTexture(tint) : rockTexture(tint));
+                : paving === 'boards' ? boardsTexture(tint) : paving === 'carpet' ? carpetTexture(tint) : rockTexture(tint));
         }
         return rocks[key];
     }

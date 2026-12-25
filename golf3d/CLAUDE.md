@@ -43,7 +43,8 @@ point at them.
   owner asked for (README → "Home Turf", PLAN.md §0b), and Hoodoo Bend, the
   one trick-shot course they asked for (v1.439.0, README → "Hoodoo Bend"), and
   Bellwater, the bell course they asked for as a new format (2026-12-25,
-  README → "Bellwater"). A round with no named task takes the top open
+  README → "Bellwater"), and Chain Reaction, which they picked from a list
+  the same day (README → "Chain Reaction"). A round with no named task takes the top open
   row of `node golf3d/tools/feedback.mjs open` and reworks that hole the way Burnside was
   (below, "The worked example"), or the next item of PLAN.md §0a. A rework
   that does not change what the player has to *decide* is not a rework — the

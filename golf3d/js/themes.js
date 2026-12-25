@@ -936,6 +936,24 @@
             water: 0x14080e,
             side: '#3a1a22'
         },
+        /* Chain Reaction: a playroom on a bright afternoon, seen from the
+           height of a toy. Felt lanes on wooden blocks, a boarded floor a long
+           way down, papered walls (life.js → playroom) and daylight from one
+           side, so every domino throws its own shadow. */
+        playroom: {
+            sky: [0xbfd3da, 0xe9e0cd],
+            fog: 0xe6dcc8,
+            air: 1.6,
+            sun: 0xfff0d2, sunPos: [-9, 14, -5], ambient: 0xcfc3b2, ambientI: 0.62,
+            grass: ['#4d9a6a', '#458f61'],
+            rail: 0xc99a5e,
+            machine: 0xe0ad35,
+            cloudLum: 0.03,
+            birds: false,
+            surroundY: -3.2, surround: 'floor', floor: '#b98652', paving: 'boards',
+            water: 0x3a7fa0,
+            side: '#b07c46'
+        },
         /* Half Moon Park (classic): a town's putting park on a summer
            afternoon — lanes of felt laid in poured concrete, white kerbs, a
            lawn round them with limes and a bandstand, and a pond at the far

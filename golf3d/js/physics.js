@@ -2150,12 +2150,15 @@
             base.bellBase = base;
             base.rung = 0;
             base.allWalls = base.walls;
+            base.allPads = base.pads.concat(base.later || []);
         }
         if (kept[rung]) return kept[rung];
         // The hole as built is state 0, and keeps its own walls list in step.
         var v = rung ? Object.assign({}, base) : base;
         v.rung = rung;
         v.walls = base.allWalls.filter(function (w) { return !w.gate || !gateOpen(w, rung); });
+        // Ground that is not there yet (`later`: a bridge that has to fall first).
+        if (base.later) v.pads = base.allPads.filter(function (p) { return !p.gate || gateOpen(p, rung); });
         v.water = base.water.map(function (w) {
             return w.levels ? Object.assign({}, w, { y: w.levels[Math.min(bitCount(rung), w.levels.length - 1)] }) : w;
         });
@@ -2170,6 +2173,8 @@
         now = base.bells[i].mode === 'swap' ? was ^ bit : was | bit;
         if (base.bells[i].mode === 'timed') (world.shutAt || (world.shutAt = []))[i] = world.time + base.bells[i].secs;
         events.rang = w;
+        // Which domino it was: the row has that much less left to fall.
+        if (w.link !== undefined && now !== was) (world.links || (world.links = []))[i] = w.link;
         if (now !== was) world.hole = bellState(base, now);
     }
     /* A timed bell giving out. Asked every substep, and by the game while the
@@ -2179,6 +2184,7 @@
         var hole = world.hole, bells = hole.bells, i;
         if (!bells || !hole.rung) return;
         for (i = 0; i < bells.length; i++) {
+            if (bells[i].mode === 'after') { tickChain(world, i, events); continue; }
             if (bells[i].mode !== 'timed' || !(hole.rung & (1 << i))) continue;
             var s = world.shutAt || (world.shutAt = []);
             if (s[i] === undefined) s[i] = world.time + bells[i].secs;
@@ -2187,6 +2193,81 @@
             world.hole = bellState(hole, hole.rung & ~(1 << i));
             if (events) events.lapsed = i;
         }
+    }
+    /* ── chain reactions (courses.js → Chain Reaction) ──
+
+       A row of dominoes is a bell with a long rope. Any domino the ball
+       knocks (`wall.knock`: it gives way, and the ball rolls on a little
+       slower) rings the row's bell, and an 'after' bell rings by itself when
+       the row has run out: `secs` after it for the whole row, less LINK for
+       every domino the ball was already past. That one does the work: a book
+       falls and is a bridge (`hole.later`), a wall comes down across the way,
+       a turntable starts (`pad.turn.after`), or a thrower goes off.
+
+       A thrower (`hole.throwers`: seesaw or cannon) is a dish the ball stops
+       in, and a throw. It goes off when its bell has rung and the ball is in
+       the dish, whichever is last, so a ball that gets there late is only
+       waiting for less. The shot is not over while a row is falling or a ball
+       is waiting to be thrown (`chainBusy`), so the bot, the preview and the
+       path the camera reads all see the whole machine run. */
+    var LINK = 0.055, DISH = { drag: 5.5, plank: 3.2, pull: 9, wait: 0.45 };
+    function tickChain(world, i, events) {
+        var hole = world.hole, c = hole.bells[i], bit = 1 << i, s;
+        if ((hole.rung & bit) || !(hole.rung & (1 << c.of))) return;
+        s = world.shutAt || (world.shutAt = []);
+        if (s[i] === undefined || s[i] === null) s[i] = world.time + Math.max(0.2, c.secs - ((world.links && world.links[c.of]) || 0) * LINK);
+        if (world.time < s[i]) return;
+        s[i] = undefined;
+        world.hole = bellState(hole, hole.rung | bit);
+        if (events) events.fell = c;
+    }
+    function inDish(t, b) {
+        var dx = b.x - t.x, dz = b.z - t.z;
+        if (t.plank) return Math.abs(dx) < t.r && Math.abs(dz) < t.plank.half && Math.abs(b.y - (t.y || 0)) < 0.6;
+        return dx * dx + dz * dz < t.r * t.r && Math.abs(b.y - (t.y || 0)) < 0.6;
+    }
+    function throwerYaw(t, time) {
+        return t.yaw + (t.swing ? t.swing.a * Math.sin(t.swing.w * time + (t.swing.ph || 0)) : 0);
+    }
+    function takeDish(world, dt, events) {
+        var ts = world.hole.throwers, b = world.ball, i, t, k, dx, dz, on = -1;
+        for (i = 0; i < ts.length; i++) if (inDish(ts[i], b)) on = i;
+        if (on < 0) { world.dish = -1; world.dishFor = 0; return false; }
+        // A ball played out of the dish it lies in is let go.
+        if (world.dish === undefined) world.dish = on;
+        if (world.dish === -1) { world.dish = on + 100; world.dishFor = 0; }
+        if (world.dish < 100) return false;
+        t = ts[on];
+        k = Math.exp(-(t.plank ? DISH.plank : DISH.drag) * dt);
+        dx = t.x - b.x; dz = t.z - b.z;
+        b.vx = b.vx * k + dx * DISH.pull * dt;
+        b.vz = b.vz * k + (t.plank ? 0 : dz * DISH.pull * dt);
+        if (!(world.hole.rung & (1 << t.after)) || Math.hypot(b.vx, b.vz) > 1.2) return false;
+        world.dishFor = (world.dishFor || 0) + dt;
+        if (world.dishFor < (t.wait || DISH.wait)) return false;
+        /* A seesaw is a plank: `v` and `up` are for a ball in the middle of it,
+           and one nearer the pivot (`plank.pivot` past the middle) is thrown
+           less far, one out at the end further. So where it stops is the aim. */
+        var yaw = throwerYaw(t, world.time), f = t.plank ? (t.plank.pivot + dz) / t.plank.pivot : 1;
+        if (!t.plank) { b.x = t.x; b.z = t.z; }
+        b.vx = Math.sin(yaw) * t.v * f; b.vz = Math.cos(yaw) * t.v * f; b.vy = t.up * f;
+        b.y += 0.05;
+        world.grounded = false;
+        world.dish = -1; world.dishFor = 0;
+        events.thrown = t;
+        return true;
+    }
+    function chainBusy(world) {
+        var hole = world.hole, r = hole.rung || 0, i, c;
+        for (i = 0; i < hole.bells.length; i++) {
+            c = hole.bells[i];
+            if (c.mode === 'after' && !(r & (1 << i)) && (r & (1 << c.of))) return true;
+        }
+        return !!hole.throwers && world.dish >= 100 && !!(r & (1 << hole.throwers[world.dish - 100].after));
+    }
+    // A turntable waiting for its row stands still until then.
+    function turning(hole, pad) {
+        return pad.turn && (pad.turn.after === undefined || !!((hole.rung || 0) & (1 << pad.turn.after)));
     }
     // The bell this hole has to have rung next (`needs`, in order), or null.
     function bellDue(hole) {
@@ -2550,7 +2631,10 @@
             cupAge: w.cupAge || 0,
             overCup: w.overCup,
             rungAt: w.rungAt ? w.rungAt.slice() : null,
-            shutAt: w.shutAt ? w.shutAt.slice() : null
+            shutAt: w.shutAt ? w.shutAt.slice() : null,
+            links: w.links ? w.links.slice() : null,
+            dish: w.dish,
+            dishFor: w.dishFor || 0
         };
     }
 
@@ -2818,6 +2902,7 @@
         b.vy = Math.sin(la) * p;
         b.bite = Math.max(0, Math.min(0.95, bite || 0));
         world.moving = true;
+        world.dish = undefined;
         world.spin = 0;
         world.splash = false;
         world.burnt = false;
@@ -3188,6 +3273,15 @@
             if (w.sails && (b.y - br >= B.top || b.y + br <= B.base)) continue;
             hit = circleBox(b.x, b.z, br, B);
             if (!hit) continue;
+            // A domino goes over, and the ball goes on.
+            if (w.knock) {
+                if (b.vx * hit.nx + b.vz * hit.nz < -0.25) {
+                    b.vx *= w.knock; b.vz *= w.knock;
+                    events.bounce = true;
+                    events.struckBell = w;
+                    continue;
+                }
+            }
 
             b.x += hit.nx * hit.depth;
             b.z += hit.nz * hit.depth;
@@ -3680,6 +3774,7 @@
                 b.vy = 0;
             } else {
                 var pad = here.pad;
+                if (hole.throwers && takeDish(world, dt, events)) return;
                 // A key (a pad with a `note`) sounds once, as the ball rolls on to it.
                 if (pad.note && world.keyPad !== pad) events.keyed = pad;
                 world.keyPad = pad;
@@ -3721,7 +3816,7 @@
                    keep a ball. ω is a turn about +y counted the way three.js
                    counts `rotation.y` (+x towards −z), so the renderer turns
                    the deck's marks by ω·t and they cannot disagree. */
-                if (pad.turn) {
+                if (pad.turn && turning(hole, pad)) {
                     var tk = -lnFrictionOf(pad.kind) * pad.turn.w * dt;
                     b.vx += tk * (b.z - pad.turn.cz);
                     b.vz -= tk * (b.x - pad.turn.cx);
@@ -4125,12 +4220,14 @@
                     var mr = magnetPull(hole, b.x, b.z);
                     wellSlope += Math.sqrt(mr.x * mr.x + mr.z * mr.z) / grav;
                 }
-                settled = (lie && !lie.pad.push && !lie.pad.turn &&
+                settled = (lie && !lie.pad.push && !turning(hole, lie.pad) &&
                         slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind, hole)) ||
                     world.slowFor > C.STUCK;
             } else {
                 settled = world.slowFor > C.SLOPE_SETTLE;
             }
+            // Nor while a row of dominoes is still falling, or in a dish about to throw it.
+            if (settled && hole.bells && chainBusy(world)) settled = false;
             // In a firing bat's path it is not at rest, it is waiting to be hit.
             if (settled && inSweep(hole, b.x, b.z)) settled = false;
             // …and in a turning ring's track it is waiting to be pushed off it.
@@ -4496,6 +4593,9 @@
         crustAt: crustAt,
         crustSet: crustSet,
         bellState: bellState,
+        turning: turning,
+        throwerYaw: throwerYaw,
+        LINK: LINK,
         tickBells: tickBells,
         bellDue: bellDue,
         bellGoal: bellGoal,

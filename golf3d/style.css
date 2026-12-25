@@ -6405,6 +6405,11 @@ body.lane-swing .swipe-hint {
 .sim-ball { fill: #f2f2ee; }
 .trick-go { --cg-tint: #f0a05f; margin: -0.4rem 0 0.85rem; }
 .bell-go { --cg-tint: #c58a3a; margin: -0.4rem 0 0.85rem; }
+.chain-go { --cg-tint: #6fae9a; margin: -0.4rem 0 0.85rem; }
+.chain-go .sh-die svg { width: 1.3rem; height: 1.3rem; }
+.chain-a { fill: #c8402f; }
+.chain-b { fill: #e0ad35; }
+.chain-c { fill: #3a6fae; }
 .bell-go .sh-die svg { width: 1.3rem; height: 1.3rem; }
 .bell-body { fill: #b07a35; stroke: #f0d9a8; stroke-width: 0.8; stroke-linejoin: round; }
 .bell-clap { fill: #f0d9a8; }
@@ -6957,6 +6962,7 @@ body.lane-swing .swipe-hint {
 .menu-featured { grid-template-columns: repeat(6, 1fr); }
 .menu-featured .showcase-go { grid-column: span 2; }
 .menu-featured .challenge-go, .menu-featured .sim-go, .menu-featured .trick-go, .menu-featured .bell-go { grid-column: span 3; }
+.menu-featured .chain-go { grid-column: 1 / -1; }
 /* The draw sits right under the two doors, the full width: play on the
    left, the rules on a strip down its right side. */
 .menu-featured .surprise-cell { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr auto; }

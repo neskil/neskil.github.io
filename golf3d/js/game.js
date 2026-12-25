@@ -4213,11 +4213,18 @@
         }
         // A bell that changes the hole (Bellwater; physics.js → "bells").
         if (ev.rang) {
-            if (A.bell) A.bell(ev.rang.tone, P.groundSpeed(b));
+            if (A.bell && ev.rang.kind !== 'domino') A.bell(ev.rang.tone, P.groundSpeed(b));
             if (R.rang) R.rang(ev.rang, b.vx, b.vz);
             bellSays();
         }
         if (ev.lapsed !== undefined) bellLapsed();
+        // The end of a row of dominoes, and what it set off (Chain Reaction).
+        if (ev.fell && A.thump && (ev.fell.does === 'book' || ev.fell.does === 'door')) A.thump();
+        if (ev.thrown) {
+            if (ev.thrown.kind === 'cannon' && A.thump) A.thump();
+            if (A.pop) A.pop(P.speedOf(b));
+            if (R.thrown) R.thrown(ev.thrown, state.world.time);
+        }
         if (rung && A.note) {
             A.note(rung.note, P.groundSpeed(b));
             if (R.bumped) R.bumped(rung);
@@ -4285,7 +4292,7 @@
         var h = state.world.hole, n = 0, m = h.rung || 0;
         while (m) { n += m & 1; m >>= 1; }
         if (!demo && h.says && h.says[n]) toast(h.says[n], 'good');
-        if (A.gate) A.gate();
+        if (A.gate && !h.after) A.gate();
     }
     function bellLapsed() {
         if (A.gate) A.gate();
@@ -14864,6 +14871,7 @@
             newRound('range');
         });
         if ($('menu-bells')) $('menu-bells').addEventListener('click', function () { takeCourse('bellwater'); });
+        if ($('menu-chain')) $('menu-chain').addEventListener('click', function () { takeCourse('chain'); });
         if ($('menu-tricks')) $('menu-tricks').addEventListener('click', function () { takeCourse('hoodoo'); });
         // The live worlds behind the tour's holes, on or off (render.js → setLive).
         // It lives in ⚙ Settings; the tiny link under the World Tour grid it

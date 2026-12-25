@@ -10019,8 +10019,226 @@
         b.says = h.says;
         b.watch = h.watch;      // where a shot at the bell is watched from (render-bells.js)
         if (h.any) b.anyBell = true;
+        // A row's other dominoes are the same bell, and what a row sets off comes after it.
+        b.walls.forEach(function (w) { if (w.row) w.bell = w.row.head.bell; });
+        (h.after || []).forEach(function (c) { b.bells.push(Object.assign({ mode: 'after' }, c)); });
+        if (h.after) b.after = true;
+        if (h.later) b.later = h.later;
+        if (h.looks) b.looks = h.looks;
+        if (h.throwers) b.throwers = h.throwers;
         return P.bellState(b, 0);
     }
+
+    /* ── the adventure course that plays itself: Chain Reaction ───────────
+
+       The owner picked it off a list ("3 and 5"): a new kind of golf where
+       the ball sets things off. Every hole is a machine of giant toys, and
+       every one has the same promise: a first putt that is right runs the
+       whole machine and goes in by itself. What "right" means is the hole,
+       and it is a different thing each time: soft, firm, stopped in a dish,
+       stopped on a disc, on the moment, and all of it in one go.
+
+       The rows are dominoes (`row`), a bell with a rope (physics.js → "chain
+       reactions"). The ball rolls through the one it hits. A row runs at
+       about six units a second, so it outruns any putt that is going to stop. */
+    var ROW = { gap: 0.42, w: 0.46, t: 0.13, h: 0.86 };
+    /* A row of dominoes along `pts` ([x, z] each, rounded by the caller),
+       one every ROW.gap. `n` is which bell it is. Returns its walls, and the
+       seconds from the first to the last of them down. */
+    function row(pts, n) {
+        var walls = [], left = 0, i, k, head = null;
+        for (i = 1; i < pts.length; i++) {
+            var ax = pts[i - 1][0], az = pts[i - 1][1], dx = pts[i][0] - ax, dz = pts[i][1] - az;
+            var L = Math.sqrt(dx * dx + dz * dz), at = left;
+            for (; at <= L + 1e-6; at += ROW.gap) {
+                var x = ax + dx * at / L, z = az + dz * at / L;
+                var w = wall(x - ROW.w / 2, z - ROW.t / 2, ROW.w, ROW.t, ROW.h, { base: 0, kind: 'domino', yaw: Math.atan2(dx, dz) });
+                w.knock = 0.8;
+                w.gate = { bells: 1 << n };
+                w.link = walls.length;
+                if (!head) { head = w; w.rings = { mode: 'once', x: x, z: z }; }
+                w.row = { head: head };
+                walls.push(w);
+            }
+            left = at - L;
+        }
+        for (k = 0; k < walls.length; k++) walls[k].row = { head: head, n: walls.length };
+        return { walls: walls, secs: walls.length * G3.physics.LINK };
+    }
+    // Points round a curve, for a row: centre, radius, from and to (radians, atan2(z, x)).
+    function bend(cx, cz, r, a0, a1) {
+        var out = [], i, n = Math.max(3, Math.ceil(Math.abs(a1 - a0) * r / 0.2));
+        for (i = 0; i <= n; i++) out.push([cx + Math.cos(a0 + (a1 - a0) * i / n) * r, cz + Math.sin(a0 + (a1 - a0) * i / n) * r]);
+        return out;
+    }
+    /* A big book standing across the lane at (x, z), `w` wide and `len` tall,
+       that falls away from the tee and is a bridge from then on: shut lane
+       before bell `n`, ground after it. `drop` is how much lower it lands. */
+    function bridge(x, z, w, len, y, drop, n) {
+        var gate = { bells: 1 << n }, p = pad(x - w / 2, z, w, len, y, 'wood', 0, -drop / len);
+        var book = wall(x - w / 2, z - BOOK_D, w, BOOK_D, len, { base: y, kind: 'book' });
+        p.gate = book.gate = gate;
+        return { pad: p, wall: book, look: { kind: 'bridge', bell: n, x: x, z: z, w: w, len: len, y: y, drop: drop } };
+    }
+    // A first deck, W wide and L long, with a seesaw's plank let into it at z = D.
+    function plankDeck(W, L, D, half) {
+        var x = W / 2, z0 = D - half - 0.1, z1 = D + half + 0.1, hw = 0.54;
+        return [
+            rounded(pad(0, 0, W, z0), { sw: 1.2, se: 1.2 }),
+            pad(0, z0, x - hw, z1 - z0), pad(x - hw, z0, 2 * hw, z1 - z0, 0, 'wood'), pad(x + hw, z0, x - hw, z1 - z0),
+            pad(0, z1, W, L - z1)
+        ];
+    }
+    var PI = Math.PI, BOOK_T = 0.35, BOOK_D = 0.3;
+
+    var CH1 = { w: 4.4, z: 6.8, gap: 1.9, l: 6.2, cz: 12.2 };
+    var CH2 = { w: 5, z: 7.6 };
+    var CH3 = { dish: 6.0, v: 6.4, up: 8, y: 1.0, half: 0.9, pivot: 2.4, s: -0.05, cx: 0.7, cz: 6.8 };
+    var CH4 = { x: 3, z: 6.6, r: 2.3, w: -2.4 };
+    var CH5 = { z: 4.6, a: 0.42, w: 2.2, v: 7.4, up: 8.6, cx: 1.2, cz: 9.6 };
+    var CH6 = { v: 7, up: 6.4, half: 0.9, pivot: 4 };
+    var chainReaction = function () { return [
+        (function () {
+            /* The rule, and the soft one: the book stands across the lane until
+               the row has got to it, and the ball that gets there first
+               bounces off its cover. So the ace is a putt that takes its
+               time; the far side runs down to the pin and does the rest. */
+            var W = CH1.w, x = W / 2;
+            var r = row([[x, 2.6], [x + 0.32, 2.72]].concat(bend(x + 0.62, 3.7, 1.0, -1.9, 0), [[x + 1.62, CH1.z - BOOK_D - 0.2]]), 0);
+            var span = bridge(x, CH1.z, W - 0.5, CH1.gap, 0, 0.12, 1);
+            var far = pad(0, CH1.z + CH1.gap, W, CH1.l, -0.12, 'green', 0, -0.065);
+            far.round = { nw: W / 2, ne: W / 2 };
+            var h = {
+                name: 'First Domino', par: 2, teeClub: 'putter',
+                blurb: 'Roll through the first domino. The row knocks the book over, and the book is the bridge. Give it time to fall.',
+                pads: [rounded(pad(0, 0, W, CH1.z), { sw: 1.2, se: 1.2 }), far],
+                gaps: [rect(0.2, CH1.z - 0.3, W - 0.4, CH1.gap + 0.6)],
+                extra: r.walls.concat([span.wall]), later: [span.pad], looks: [span.look],
+                after: [{ of: 0, secs: r.secs + BOOK_T, does: 'book' }],
+                tee: { x: x, z: 1.2 }, cup: { x: x, z: CH1.cz },
+                says: []
+            };
+            return ringUp(build(h), h);
+        })(),
+        (function () {
+            /* The same row, and now it is a race: what falls at the end of it
+               lies across the doorway. So this one is firm, and the round end
+               of the lane is what brings the ball back to the pin. Beaten to
+               the door, there is the long way, round the end of the wall. */
+            var W = CH2.w, z = CH2.z, x = 1.5;
+            var r = row([[x, 2.5], [x - 0.34, 2.62]].concat(bend(x - 0.35, 3.3, 0.68, -1.6, -PI), [[x - 1.03, z - 0.9]]), 0);
+            var end = pad(0, z, W, 5.0);
+            end.round = { nw: W / 2, ne: W / 2 };
+            var door = wall(x - 1.12, z - 0.22, 1.74, 0.44, 0.5, { base: 0, kind: 'book' });
+            door.gate = { bells: 2, open: true };
+            // It stands in a slot at the door's left until then, and slides over to cover both.
+            var slot = wall(x - 1.12, z - 0.22, 0.5, 0.44, 1.74, { base: 0, kind: 'book' });
+            slot.gate = { bells: 2 };
+            var h = {
+                name: 'Beat the Row', par: 2, teeClub: 'mallet',
+                blurb: 'This time the last book falls across the door. Be through before it lands. The round end brings a firm ball back.',
+                pads: [rounded(pad(0, 0, W, z), { sw: 1.2, se: 1.2 }), end],
+                extra: r.walls.concat([door, slot,
+                    wall(-0.1, z - 0.22, x - 1.12 + 0.1, 0.44, 1.3, { base: -0.1, kind: 'books' }),
+                    wall(x + 0.62, z - 0.22, 1.3, 0.44, 1.3, { base: -0.1, kind: 'books' })]),
+                looks: [{ kind: 'door', bell: 1, x: x - 1.12, z: z, w: 1.74, t: 0.5, d: 0.44, y: 0 }],
+                after: [{ of: 0, secs: r.secs + BOOK_T, does: 'door' }],
+                tee: { x: x, z: 1.2 }, cup: { x: 1.9, z: 10.2 }
+            };
+            return ringUp(build(h), h);
+        })(),
+        (function () {
+            /* A seesaw is a dish on the low end of a ruler: stop the ball in
+               it, and the row tips a block on to the other end. No way up to
+               the pin on foot. */
+            var W = 4.8, x = W / 2, D = CH3.dish;
+            var r = row([[x, 2.8], [x + 0.33, 2.9]].concat(bend(x + 0.6, 3.95, 1.05, -1.85, 0), [[x + 1.65, D + 1.5]]), 0);
+            var top = pad(0, D + 3.2, W, 6.6, CH3.y, 'green', CH3.s);
+            top.round = { nw: W / 2, ne: W / 2 };
+            var h = {
+                name: 'Heads Up', par: 2, teeClub: 'putter',
+                blurb: 'Through the domino and stop in the dish. The row does the lifting.',
+                pads: plankDeck(W, D + 2.4, D, CH3.half).concat([top]),
+                gaps: [rect(0.2, D + 3.0, W - 0.4, 0.5)],
+                extra: r.walls,
+                after: [{ of: 0, secs: r.secs + BOOK_T, does: 'throw' }],
+                throwers: [{ kind: 'seesaw', x: x, z: D, r: 0.5, plank: { half: CH3.half, pivot: CH3.pivot }, after: 1, yaw: 0, v: CH3.v, up: CH3.up }],
+                tee: { x: x, z: 1.2 }, cup: { x: x + CH3.cx, z: D + CH3.cz }
+            };
+            return ringUp(build(h), h);
+        })(),
+        (function () {
+            /* The music box: the disc stands still until the row winds it up,
+               and then it carries off whatever has stopped on it. Where you
+               stop is where it lets you go. */
+            var c = CH4, W = 2 * c.r + 0.8, x = W / 2;
+            var r = row([[x, 2.4], [x + 0.33, 2.5]].concat(bend(x + 0.7, 3.4, 0.9, -1.8, -0.35)), 0);
+            var lawn = pad(0, 0, W, c.z + c.r + 0.4);
+            lawn.round = { sw: 1.2, se: 1.2, nw: 2.4, ne: 2.4 };
+            var disc = turntable(x, c.z, c.r, c.w);
+            disc.turn.after = 1;
+            var arm = pad(W, c.z - 1.6, 4.6, 3.2, 0, 'green', -0.04);
+            arm.round = { se: 1.6, ne: 1.6 };
+            var h = {
+                name: 'Music Box', par: 2, teeClub: 'putter',
+                blurb: 'Stop on the disc. When the row is down it starts to turn, and it takes you with it.',
+                pads: [lawn, arm, disc],
+                extra: r.walls,
+                after: [{ of: 0, secs: r.secs + 0.9, does: 'wind' }],
+                tee: { x: x, z: 1.2 }, cup: { x: W + 2.4, z: c.z - 0.6 }
+            };
+            return ringUp(build(h), h);
+        })(),
+        (function () {
+            /* The cannon swings, slowly, and it goes off when the row has
+               burnt down. So the putt is an easy one and the moment is not:
+               strike it so that the barrel is looking at the flag when the
+               last domino falls. */
+            var c = CH5, W = 4.8, x = W / 2;
+            var r = row([[x, 2.4], [x - 0.33, 2.5]].concat(bend(x - 0.62, 3.5, 1.0, -1.25, -PI), [[x - 1.62, c.z + 0.3]]), 0);
+            var isle = pad(x - 4, c.z + 5.6, 8, 6.4, 0.3);
+            isle.round = { nw: 2.6, ne: 2.6, sw: 1.6, se: 1.6 };
+            var plate = pad(x - 0.9, c.z - 0.9, 1.8, 1.8, 0, 'wood');
+            plate.r = plate.rIn = 0.9;
+            plate.inlay = true;
+            // A bowl round the pin: a shot that comes down near it stays near it.
+            isle.bumps = [mesa(x + c.cx, c.z + c.cz, 1.27, 1, -0.16)];
+            var h = {
+                name: 'Short Fuse', par: 3, teeClub: 'putter',
+                blurb: 'Roll into the cannon. It fires when the last domino is down, wherever it is pointing.',
+                pads: [rounded(pad(0, 0, W, c.z + 1.6), { sw: 1.2, se: 1.2 }), isle, plate],
+                extra: r.walls,
+                after: [{ of: 0, secs: r.secs + BOOK_T, does: 'fire' }],
+                throwers: [{ kind: 'cannon', x: x, z: c.z, r: 0.5, after: 1, yaw: 0, swing: { a: c.a, w: c.w }, v: c.v, up: c.up }],
+                tee: { x: x, z: 1.2 }, cup: { x: x + c.cx, z: c.z + c.cz }
+            };
+            return ringUp(build(h), h);
+        })(),
+        (function () {
+            /* All of it. The first row works the seesaw; the ball comes down
+               on the middle deck, rolls through the second row's first domino
+               and over a bridge that has only just landed. One putt, two
+               rows, nine seconds. */
+            var W = 4.4, x = W / 2, D = 5.6, m = D + 2.6, b = m + 7.2;
+            var r1 = row([[x, 2.6], [x + 0.32, 2.72]].concat(bend(x + 0.58, 3.7, 1.0, -1.85, 0), [[x + 1.58, D + 1.0]]), 0);
+            var r2 = row([[x, m + 3.4], [x - 0.32, m + 3.52]].concat(bend(x - 0.58, m + 4.5, 1.0, -1.3, -PI), [[x - 1.58, b - BOOK_D - 0.2]]), 1);
+            var span = bridge(x, b, W - 0.5, 1.7, 0.6, 0.12, 3);
+            var home = pad(0, b + 1.7, W, 5.6, 0.48, 'green', 0, -0.065);
+            home.round = { nw: W / 2, ne: W / 2 };
+            var h = {
+                name: 'The Whole Works', par: 3, teeClub: 'putter',
+                blurb: 'Domino, seesaw, domino, bridge. Stop in the dish, and then keep your hands behind your back.',
+                pads: plankDeck(W, D + 1.6, D, CH6.half).concat([pad(0, m, W, b - m, 0.6), home]),
+                gaps: [rect(0.2, m - 0.3, W - 0.4, 0.6), rect(0.2, b - 0.3, W - 0.4, 2.3)],
+                extra: r1.walls.concat(r2.walls.map(function (w) { w.base = 0.6; return w; }), [span.wall]),
+                later: [span.pad], looks: [span.look],
+                after: [{ of: 0, secs: r1.secs + BOOK_T, does: 'throw' }, { of: 1, secs: r2.secs + BOOK_T, does: 'book' }],
+                throwers: [{ kind: 'seesaw', x: x, z: D, r: 0.5, plank: { half: CH6.half, pivot: CH6.pivot }, after: 2, yaw: 0, v: CH6.v, up: CH6.up }],
+                tee: { x: x, z: 1.2 }, cup: { x: x, z: b + 5.4 }
+            };
+            return ringUp(build(h), h);
+        })()
+    ]; };
 
     var bellwater = function () { return [
         (function () {
@@ -14614,6 +14832,14 @@
             themes: ['stage', 'stage', 'prism', 'prism', 'dream', 'dream'],
             par: 17
         }, curio),
+        lazyCourse({
+            id: 'chain',
+            group: 'adventure',
+            name: 'Chain Reaction',
+            blurb: 'Giant toys on a playroom floor. Knock one domino over and the rest is up to the machine: bridges fall, a seesaw throws, a cannon fires. Get the first putt right and it does the whole hole for you.',
+            theme: 'playroom',
+            par: 14
+        }, chainReaction),
         lazyCourse({
             id: 'parkland',
             group: 'long',

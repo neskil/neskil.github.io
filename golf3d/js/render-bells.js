@@ -169,8 +169,9 @@
 
     // Every gate on the hole, open or shut: base.walls leaves the open ones out.
     function addGates(group, hole) {
+        if (hole.after) DW.addChain(group, hole);
         (hole.allWalls || []).forEach(function (w) {
-            if (!w.gate) return;
+            if (!w.gate || w.kind === 'domino' || w.kind === 'book') return;     // render-chain.js
             if (w.kind === 'target') { addTarget(group, w); return; }
             var M = mats(), low = w.h < 2, bar = low ? 0.09 : 0.17, gapY = low ? 0.32 : 0.8, y1 = low ? 0.3 : 0.5, x = w.w >= w.d, L = x ? w.w : w.d, D = x ? w.d : w.w, n = Math.max(3, Math.round(L / (low ? 0.24 : 0.42))), i, geos = [];
             var g = new THREE.Group(), inner = new THREE.Group(), y;
@@ -218,7 +219,7 @@
     function stepBells(dt, world) {
         var S = R.bells, hole = world && world.hole, i, b, q, k;
         if (!S || !S.on || !hole) return;
-        var rung = hole.rung || 0, busy = false;
+        var rung = R.rungNow = hole.rung || 0, busy = false;
         for (i = 0; i < S.gates.length; i++) {
             q = S.gates[i];
             var want = P.gateOpen(q.wall, rung) ? 1 : 0;
@@ -256,6 +257,7 @@
             var lit = (rung >> b.wall.bell) & 1 ? 0.3 : 0, flash = Math.max(0, 1 - b.t / 0.7) * 0.5;
             b.mat.emissive.setHex(0xd88a2a).multiplyScalar(lit * 0.7 + flash);
         }
+        if (S.chain && DW.stepChain(world, rung)) busy = true;
         S.busy = busy;
     }
 

@@ -640,7 +640,14 @@
     function stepBelts() {
         for (var i = 0; i < (R.belts || []).length; i++) placeBelt(R.belts[i], R.clock);
         for (i = 0; i < (R.turntables || []).length; i++) {
-            R.turntables[i].pivot.rotation.y = R.turntables[i].w * R.clock;
+            var t = R.turntables[i], c = R.clock;
+            // One a row of dominoes winds up (Chain Reaction) turns from when it is wound.
+            if (t.after !== undefined) {
+                if ((R.rungNow || 0) >> t.after & 1) t.ran = (t.ran || 0) + Math.max(0, c - (t.was === undefined ? c : t.was));
+                t.was = c;
+                c = t.ran || 0;
+            }
+            t.pivot.rotation.y = t.w * c;
         }
     }
 
@@ -685,7 +692,7 @@
             pivot.add(m);
         }
         group.add(pivot);
-        (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
+        (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w, after: t.after });
     }
 
     /* A record on its deck (Encore Hall, courses `record`): the turntable's

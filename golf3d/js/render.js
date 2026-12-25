@@ -6873,6 +6873,8 @@
         }
         ((R.bells && R.bells.list) || []).concat((R.bells && R.bells.gates) || []).forEach(function (b) { dyn.add(b.g); });
         ((R.bells && R.bells.wet) || []).forEach(function (w) { dyn.add(w.m); });
+        var chain = R.bells && R.bells.chain;
+        if (chain) chain.rows.concat(chain.looks, chain.throwers, chain.keys).forEach(function (q) { dyn.add(q.g); });
         // Unbatched shells stay live; batched estate shell chunks stay frozen
         // and swayShells updates matrices only for the nearby chunks that sway.
         for (i = 0; i < (R.shells || []).length; i++) if (R.shells[i].mesh && !R.shells[i].batched) dyn.add(R.shells[i].mesh);
