@@ -4042,6 +4042,21 @@
                 }
             }
         });
+        /* And on the treads between the walls of a stepped bank (courses
+           `brow`), two rows to a tread along its curve. Shorter, on dry ground
+           and only rough to a ball. */
+        hole.pads.forEach(function (pad) {
+            var steps = (pad.bumps || []).filter(function (m) { return m.brow; });
+            function edge(m, x) { var w = m.brow; return w[6] + w[0] * Math.sin(w[1] * x + w[2]) + w[3] * Math.sin(w[4] * x + w[5]); }
+            for (var i = 0; i + 1 < steps.length; i++) for (var j = 1; j < 3; j++) {
+                for (var x = pad.x + 0.2; x < pad.x + pad.w; x += RICE.step) {
+                    var z0 = edge(steps[i], x) + 0.1, z1 = edge(steps[i + 1], x) - 0.45, h = DW.treeHash(at.length * 0.71 + j, x);
+                    if (z1 - z0 < 0.25 || h < 0.06) continue;
+                    var z = z0 + (z1 - z0) * j / 3 + (h - 0.5) * 0.08;
+                    at.push([x, P.padHeight(pad, x, z), z, h * 0.8, 0.6]);
+                }
+            }
+        });
         if (!at.length) return;
         // A tuft is five blades leaning out from one foot, a triangle each.
         var pos = [], nrm = [], k, q, c, sn;
@@ -4059,7 +4074,7 @@
             q = at[k];
             DW._fe.set(0, q[3] * 40, 0);
             DW._fm.makeRotationFromEuler(DW._fe);
-            DW._fm.scale(DW._fs.set(1, RICE.tall * (0.75 + 0.5 * q[3]), 1));
+            DW._fm.scale(DW._fs.set(1, RICE.tall * (0.75 + 0.5 * q[3]) * (q[4] || 1), 1));
             DW._fm.setPosition(q[0], q[1] - 0.03, q[2]);
             m.setMatrixAt(k, DW._fm);
             m.setColorAt(k, tint.set(0x4f8f2c).lerp(pale, q[3] * 0.5));
@@ -6389,6 +6404,7 @@
         }
         if (batchWater) flushWaterBatch(g);
         plantPaddies(g, hole);
+        if (G3.scenery) G3.scenery.terraceWalls(g, hole);
         if (R.shoreline && G3.scenery) G3.scenery.shoreStones(g, R.shoreline, hole, theme);
         R.shoreline = null;
         if (share) estateGround.water = {

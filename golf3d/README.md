@@ -3896,7 +3896,7 @@ Each hole is a shape no other long course had:
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | Two Brooks | 4 | A brook on the slant where a full drive off the bluff comes down: a short carry on the right, on to a knoll, and a long one on the left. A second bends round the front of the green. |
-| 2 | The Terraces | 5 | Off a bluff and up four shelves a unit and a half apart. Since v1.545.0 the top three each hold a flooded rice paddy, from the right, the left and the left: past the first on the left, past the second on the right, and the pin is open from there; or fly them. The bluff is there so all three show from the tee. Bot with hands 4.08 → 4.71, a splash every three or four rounds (none before). |
+| 2 | The Terraces | 5 | Off a bluff and up four shelves a unit and a half apart, each bank between them four narrow treads behind stone walls (v1.552.0). Since v1.545.0 the top three each hold a flooded rice paddy, from the right, the left and the left: past the first on the left, past the second on the right, and the pin is open from there; or fly them. The bluff is there so all three show from the tee. Bot with hands 4.08 → 4.71, a splash every three or four rounds (none before). |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13). Since v1.542.0 the pond is close enough to catch a full drive (3.06 → 3.25).
 | 5 | Twin Lakes | 5 | Ninety-seven units zigzagging between a lake in from the left where the drive lands and one from the right where the second does. | Since v1.398.0 a hogback runs down the middle where the second comes down between the lakes (bot with hands 4.06 → 4.13). Since v1.542.0 both lakes reach in over the line, which no ball had ever found, and three trees stand on the hogback (4.25 → 4.29).
@@ -3913,6 +3913,17 @@ water) and fieldstones all the way round (`laid`, scenery.js → `shoreStones`).
 because the ball passes through it. White flowers, not pink: the owner does not
 like the pink. The shapes were made from written descriptions of Japanese rice
 terraces and clipped azalea gardens; this box could not open the photographs.
+
+**Stone-walled terraces (v1.552.0).** The Terraces' banks are stepped like
+Maruyama Senmaida in Mie, looked at in photographs. A step is a bump of its own
+kind, `brow` in courses.js: past a line that weaves on two waves the ground is
+`a` higher for the rest of the pad, and short of it falls away over `r`
+(`physics.spine`). So the wall is the ground, and a ball along the floor comes
+back off it. scenery.js → `terraceWalls` faces every brow with field stone from
+the same numbers, one mesh a hole, and `plantPaddies` sows short rice on the
+treads, which plays as the rough it stands in. Give the pad `resZ: 0.2` or the
+steps are drawn as slopes, and write its `y` a hair off the shelf before it, or
+`merge` glues the margins together and the wall ends in a bare cliff.
 
 The perfect bot plays it in 13 against par 25 and every drive leaves a real
 second (`REBUILT`). With `BOT_HANDS` over 12 rounds it scored 20.5, 4.5 under par 25 — the nearest to par of the long courses — with The Peninsula over par (a splash a round in two); widening the neck to the green took that hole to 2.33, two thirds under, like the course's other short hole.

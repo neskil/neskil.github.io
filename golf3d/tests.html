@@ -96,7 +96,7 @@
            held to every rule here whatever else it carries. The cup's own
            clearing is checked separately and has no exemptions. */
         function hasRelief(p) {
-            return !!(p.bumps && p.bumps.some(function (m) { return !m.line && !m.ring; }));
+            return !!(p.bumps && p.bumps.some(function (m) { return !m.line && !m.ring && !m.brow; }));
         }
 
         /* Where the bag stops keeping the ball down and starts putting it in

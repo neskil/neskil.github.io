@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'blossom:1': ['1.551.1', '2026-12-25T23:30Z', 'The banks between the shelves are rice terraces now: narrow curving steps behind real stone walls. Fly them, or a low ball comes back off.'],
         'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],
         'halfmoon:5': ['1.550.0', '2026-12-25T20:10Z', 'A much wider way in to the cup.'],
         'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
@@ -341,7 +342,6 @@
         'lyngvik:4': ['1.517.0', '2026-12-23T22:29Z', 'A bunker right in front of a bigger green with two knobs, and a hogback where the drive finishes. The green has a dip across the front as well.'],
         'lyngvik:5': ['1.517.0', '2026-12-23T22:29Z', 'The green bends round a front bunker, with the pin behind the sand. The green has a hollow at the front left as well.'],
         'blossom:0': ['1.517.0', '2026-12-23T22:29Z', 'Both brooks bend. The first slants to where the drive lands, so the carry is short on one side and long on the other, and the pin sits between two knobs. The green has a dip at the front right as well.'],
-        'blossom:1': ['1.545.0', '2026-12-25T09:20Z', 'A flooded rice paddy on each of the three shelves. Go left of the first and right of the second, or fly them. The tee is up on a bluff, so you see all three.'],
         'blossom:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross. The green has a mound at the front left as well.'],
         'blossom:3': ['1.542.0', '2026-12-25T06:16Z', 'The pond is closer, so a full drive finds it. A pot bunker on the slope, and cherries on both sides.'],
         'blossom:4': ['1.542.0', '2026-12-25T06:16Z', 'Both lakes reach in over the line now, and three trees stand on the hogback after them.'],

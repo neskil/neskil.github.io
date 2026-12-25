@@ -212,6 +212,20 @@
             }
             dx = x - (g.cx + Math.cos(ang) * g.R);
             dz = z - (g.cz + Math.sin(ang) * g.R);
+        } else if (m.brow) {
+            /* The edge of a terrace: a line that weaves across the hole
+               (courses `brow`). Past it the ground is at its full height for
+               as far as the pad goes; short of it, it falls away over `r`. */
+            var u = m.brow[1] * x + m.brow[2], v = m.brow[4] * x + m.brow[5];
+            dz = z - m.brow[6] - m.brow[0] * Math.sin(u) - m.brow[3] * Math.sin(v);
+            if (dz >= 0) {
+                _sp.x = 0; _sp.z = 0;
+                return 0;
+            }
+            // Square to the line rather than straight down the hole.
+            t = m.brow[0] * m.brow[1] * Math.cos(u) + m.brow[3] * m.brow[4] * Math.cos(v);
+            dz /= 1 + t * t;
+            dx = -dz * t;
         } else {
             dx = x - m.cx; dz = z - m.cz;
         }
@@ -568,6 +582,10 @@
                 var rr = m.ring.R + m.r;
                 x0 = m.ring.cx - rr; x1 = m.ring.cx + rr;
                 z0 = m.ring.cz - rr; z1 = m.ring.cz + rr;
+            } else if (m.brow) {
+                // From the lowest the line comes to the far edge of the pad.
+                x0 = pad.x; x1 = pad.x + pad.w;
+                z0 = m.brow[6] - Math.abs(m.brow[0]) - Math.abs(m.brow[3]) - m.r * 2; z1 = pad.z + pad.d;
             } else {
                 x0 = m.cx - m.r; x1 = m.cx + m.r;
                 z0 = m.cz - m.r; z1 = m.cz + m.r;
@@ -632,7 +650,7 @@
             }
             for (i = 0; i < b.length; i++) {
                 m = b[i];
-                if (m.line || m.ring) {
+                if (m.line || m.ring || m.brow) {
                     q = spine(m, x, z);
                 } else {
                     dx = x - m.cx; dz = z - m.cz;
@@ -675,7 +693,7 @@
             }
             for (i = 0; i < b.length; i++) {
                 m = b[i];
-                if (m.line || m.ring) {
+                if (m.line || m.ring || m.brow) {
                     q = spine(m, x, z);
                     dx = _sp.x; dz = _sp.z;
                 } else {

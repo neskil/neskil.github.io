@@ -520,6 +520,15 @@
         return m;
     }
 
+    /* The edge of a terrace: ground a step of `a` higher from a weaving line
+       on, for the rest of its pad (physics.spine). Two waves, so no two steps
+       of a hillside run alike. The step is as steep as a wall and the ball
+       takes it as one; scenery.terraceWalls faces it with stone. `size` keeps
+       the step itself from choosing the ground's grid: the pad says how fine. */
+    function brow(cx, z, a, r, waves) {
+        return { brow: [waves[0], waves[1], waves[2], waves[3], waves[4], waves[5], z], r: r, a: a, size: 3, cx: cx, cz: z };
+    }
+
     /* A road that bends: a pad laid along a centreline instead of over a
        rectangle (physics.laneHas has the shape). It is written the way you
        would drive it — set off from (x, z) heading along `dir`, then a list
@@ -3176,8 +3185,9 @@
                 // terrain, and a disc of terrain is drawn for the ground
                 // round it, not for a table three units up.
                 // …and ground that is out wherever it is (Redstone's canyon
-                // floor) is bare rock, not rough anybody plays out of.
-                if (p.kind !== 'rough' || p.stands || p.oob) return false;
+                // floor) is bare rock, not rough anybody plays out of. A
+                // stepped bank (`brow`) has treads too narrow for one.
+                if (p.kind !== 'rough' || p.stands || p.oob || p.terraced) return false;
                 if (Math.abs(p.sx || 0) + Math.abs(p.sz || 0) > HUMMOCK.tilt) return false;
                 // The row's tilt is not the only slope already there: a hole's
                 // own landforms run through its rough, and a hummock on the
@@ -3965,6 +3975,7 @@
             return [Math.min(L[0], L[2]) - m.r, Math.min(L[1], L[3]) - m.r,
                     Math.max(L[0], L[2]) + m.r, Math.max(L[1], L[3]) + m.r];
         }
+        if (m.brow) return [-Infinity, m.cz - Math.abs(m.brow[0]) - Math.abs(m.brow[3]) - m.r * 2, Infinity, Infinity];
         var R = (m.ring ? m.ring.R : 0) + m.r;
         return [m.cx - R, m.cz - R, m.cx + R, m.cz + R];
     }
@@ -11505,60 +11516,78 @@
             });
         })(),
         (function () {
-            /* The terraces: a par five climbing four flat shelves, each a
-               unit and a half over the last, and on each of the upper three
-               a flooded rice paddy (v1.545.0; until then the shelves were
-               four boxes of grass in a row and no shot had a question). The
-               paddies come in from alternate sides, right, left, left, each
-               under where the shot before it finishes, so the dry strip on
-               one shelf sets up the shot to the next: left past the first,
-               right past the second, and the pin is open from the right.
-               Fly the lot and the green is on in two or three. */
+            /* The terraces: a par five climbing four shelves, and on each of
+               the upper three a flooded rice paddy (v1.545.0). The paddies
+               come in from alternate sides, right, left, left, each under
+               where the shot before it finishes, so the dry strip on one
+               shelf sets up the shot to the next: left past the first, right
+               past the second, and the pin is open from the right. Fly the
+               lot and the green is on in two or three.
+
+               Between the shelves the hill is stepped like Maruyama's: four
+               narrow curving treads to a bank, each held up by a wall of
+               field stone. The walls are the ground itself (`brow`), so a
+               ball along the floor comes back off one and a pitch can stop on
+               a tread. The banks are written a hair lower than the shelf in
+               front, or `merge` glues their margins to it. */
             var park = commons(-5, [
                 [{ d: 10, y: 4.2 },    [8, rgh], [9, fwy], [7, rgh]],
                 [{ d: 6, sz: -0.7 },   [24, rgh]],
-                [10,                   [4, rgh], [14, fwy], [6, rgh]],
-                [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [8,                    [2, rgh], [15, fwy], [7, rgh]],
+                [8,                    [4, rgh], [14, fwy], [6, rgh]],
+                [{ d: 7, y: -0.001 },  [24, rgh]],
+                [{ d: 7, y: 1.5 },     [2, rgh], [15, fwy], [7, rgh]],
                 [8,                    [2, rgh], [7, fwy], [15, rgh]],
-                [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [7,                    [6, rgh], [15, fwy], [3, rgh]],
-                [9,                    [14, rgh], [8, fwy], [2, rgh]],
-                [{ d: 3, sz: 0.5 },    [24, rgh]],
-                [6,                    [14, rgh], [8, fwy], [2, rgh]],
+                [{ d: 6.5, y: 1.499 }, [24, rgh]],
+                [{ d: 6, y: 3 },       [6, rgh], [15, fwy], [3, rgh]],
+                [8.5,                  [14, rgh], [8, fwy], [2, rgh]],
+                [{ d: 6, y: 2.999 },   [24, rgh]],
+                [{ d: 6, y: 4.5 },     [14, rgh], [8, fwy], [2, rgh]],
                 [12,                   [6, rgh], [14, fwy], [4, rgh]],
                 [4,                    [24, rgh]]
             ]);
             var field = [].concat(massif(-11, 40, 11, 2.4, 5), massif(35, 40, 11, 2.4, 5));
             var ground = shape(scoop(park.pads, { seed: 95 }), field);
+            // Where each bank starts and ends, and how its four walls weave.
+            [[19, 26, 0.4], [41, 47.5, 2.3], [62, 68, 4.4]].forEach(function (b, n) {
+                ground.forEach(function (p) {
+                    if (p.z < b[0] - 0.01 || p.z + p.d > b[1] + 0.01) return;
+                    p.terraced = true;
+                    p.res = 0.6;
+                    p.resZ = 0.2;
+                    for (var i = 0; i < 4; i++) {
+                        p.bumps = p.bumps.concat(brow(12, b[0] + 1.75 + (b[1] - b[0] - 3.1) * i / 3, 0.375, 0.28,
+                            [1.05, 0.27, b[2] + i * 0.12, 0.17, 0.7 + 0.07 * i, n + i * 1.9]));
+                    }
+                });
+            });
             // Long and narrow along the hill, the way a paddy lies on its terrace.
             var beds = [
-                burn([[12.4, 36.6], [15, 35.6], [18.5, 35.4], [22.6, 36.2]], 2.3, 0.6, 8731),
-                burn([[0.6, 54.4], [4.6, 53.6], [8, 53.7], [11.6, 54.8]], 2.3, 0.6, 8733),
-                burn([[2.6, 66.6], [5.6, 65.8], [8.6, 65.6], [11.2, 66.0]], 1.7, 0.5, 8735)
+                burn([[12.4, 37.6], [15, 36.6], [18.5, 36.4], [22.6, 37.2]], 2.3, 0.6, 8731),
+                burn([[0.6, 57.7], [4.6, 56.9], [8, 57.0], [11.6, 58.1]], 2.3, 0.6, 8733),
+                burn([[2.6, 72.6], [5.6, 71.8], [8.6, 71.6], [11.2, 72.0]], 1.45, 0.45, 8735)
             ];
             var wet = [].concat.apply([], beds.map(function (q) { return clearOf(q); }));
             var paddies = beds.map(function (q) { return Object.assign(pond(ground, q), { paddy: q.line, line: null }); });
             return bloom({
                 name: 'The Terraces', par: 5, long: true, shaped: true, open: true,
-                blurb: 'Up four shelves with a flooded rice paddy on each of the top three. Go left of the first and right of the second, or fly them.',
+                blurb: 'Up a hill of stone-walled rice terraces, with a flooded paddy on each of the top three shelves. Go left of the first and right of the second, or fly them.',
                 pads: ground.concat([
-                    inlay(ground, 0.8, 36.6, 1.4, snd, 1.2),
-                    inlay(ground, 21.6, 54.4, 1.3, snd, 1.3),
-                    inlay(ground, 18.8, 76, 1.3, snd, 1.2),
+                    inlay(ground, 0.8, 37.6, 1.4, snd, 1.2),
+                    inlay(ground, 21.6, 57.7, 1.3, snd, 1.3),
+                    inlay(ground, 18.8, 82, 1.3, snd, 1.2),
                     // The fifth terrace: a front half and a back one, and the pin is up.
-                    tourGreen(ground, 11.5, 73.2, 6.2, 4.9, { seed: 8719, wild: 0.05, bumps: [knob(14.9, 72.2, 3.8, 0.29), terrace(9.8, 75.0, 1.7, 3.7, 0.29)] })
+                    tourGreen(ground, 11.5, 79.2, 6.2, 4.9, { seed: 8719, wild: 0.05, bumps: [knob(14.9, 78.2, 3.8, 0.29), terrace(9.8, 81.0, 1.7, 3.7, 0.29)] })
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: paddies,
                 extra: [].concat(
-                    forest(-3.5, 40, 2.4, 34, 14, 8711, { gap: 2.4, clear: wet }),
-                    forest(27.5, 40, 2.4, 34, 14, 8713, { gap: 2.4, clear: wet }),
-                    forest(22, 28, 1.0, 3, 2, 8715, { gap: 2.2, clear: wet }),
-                    forest(2, 47, 1.0, 3, 2, 8717, { gap: 2.2, clear: wet }),
-                    [tree(4, 81), tree(20, 81.5)]
+                    forest(-3.5, 43, 2.4, 37, 14, 8711, { gap: 2.4, clear: wet }),
+                    forest(27.5, 43, 2.4, 37, 14, 8713, { gap: 2.4, clear: wet }),
+                    forest(22, 29.5, 1.0, 3, 2, 8715, { gap: 2.2, clear: wet }),
+                    forest(2, 50.5, 1.0, 3, 2, 8717, { gap: 2.2, clear: wet }),
+                    [tree(4, 87), tree(20, 87.5)]
                 ),
-                tee: { x: 12, z: -2.5 }, cup: { x: 9.6, z: 75.2 }
+                tee: { x: 12, z: -2.5 }, cup: { x: 9.6, z: 81.2 }
             });
         })(),
         (function () {
