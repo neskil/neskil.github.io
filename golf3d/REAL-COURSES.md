@@ -493,6 +493,16 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
 - `courses.js` must not need `scenery.js`: `tests.html` does not load it.
 - **Tree crowns** (`fullCrown` in a theme) reach lower, as park oaks do. Below
   about a quarter of the height the camera behind a tee sits in the leaves.
+  Every club's theme needs it: without it a tall broadleaf is a tuft on a bare
+  pole (all of Båstad and Äppelgården, until every hole was looked at).
+- **The far side of a lake** (`addWoods`, `SHORE_FAR` in render-trees.js, and
+  `sunk` in render-horizon.js): two rows of cheap trees along the wooded shore,
+  and the land under the water takes the shore's colour, or its slope stands up
+  behind the lake as a blue wall (Åtvidaberg 14 to 18).
+- **Trees on open fields** past the property stand in groves, by the slow noise
+  in `addWoods`. A small even chance per spot gives a toy tree every few degrees.
+- **A town's `blocks`** are drawn as offices with bands of glass. Look at the
+  aerial for any that stands by a tee: Linköping 8's was the greenkeepers' barn.
 - **Long grass and bare rock** (Åda, v1.485.0): `trace-kit/land-use.py <club>`
   finds both on the aerial, writes `tools/traces/<club>-land.json`, and the bake
   takes it from there. Both are paint in the turf map (A 190 and 64); straw

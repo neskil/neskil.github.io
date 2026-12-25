@@ -101,8 +101,9 @@
             /* A lake that runs off the ground (Omberg's) has a sheet of its
                own out to the horizon (lakeSheet): the water here goes under
                it, and what stands above it is the far shore. */
-            if (lake && s.kind === WATER && (lake.sea || (lake.south ? z < lake.z1 : x > lake.x - 8))) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
-            return { y: y, dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
+            var sunk = !!lake && s.kind === WATER && (lake.sea || (lake.south ? z < lake.z1 : x > lake.x - 8));
+            if (sunk) y = Math.min(y, sheetY(lake.y, dist, r)) - Math.max(0.6, 1.5 * r / dist);
+            return { sunk: sunk, y: y, dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
         }
         hole._land = {
             x: vx, z: vz, x0: x0, z0: z0, x1: x1, z1: z1, exit: exit, trueTo: trueTo, put: put, up: up, sheetY: sheetY,
@@ -248,13 +249,14 @@
         var green = C[GRASS].clone().multiplyScalar(1.2);
         var S1 = SECT + 1, N = rows * S1;
         var pos = new Float32Array(N * 3), tru = new Float32Array(N * 3), col = new Float32Array(N * 3), land = new Float32Array(N * 3);
-        var v0 = sight(weather);
+        var v0 = sight(weather), sunk = new Uint8Array(N);
         for (j = 0; j <= SECT; j++) {
             a = (j % SECT) / SECT * Math.PI * 2;
             var ux = Math.cos(a), uz = Math.sin(a), ex = L.exit(ux, uz), rT = L.trueTo(ex);
             for (i = 0; i < rows; i++) {
                 r = i < n ? ex + NEAR_AT[i] * (rT - ex) / TRUE_OUT : rT + (RIM - rT) * (i - n + 1) / FAR_RINGS;
                 q = L.put(ux, uz, r, ex, floor);
+                sunk[i * S1 + j] = q.sunk ? 1 : 0;
                 v = (i * S1 + j) * 3;
                 /* A wood's first rows are trees (addWoods) and the rest of it is
                    its height, each crown a little different or it is a wall
@@ -274,6 +276,22 @@
                 land[v + 2] = 1 - Math.exp(-q.dist / v0);
             }
         }
+        /* Water under a lake's own sheet is never seen, only the bank that
+           comes up out of it: that is the shore's colour all the way down.
+           Left blue, it ran up the far side like a curtain. */
+        for (i = 0; i < rows; i++) for (j = 0; j <= SECT; j++) {
+            if (!sunk[i * S1 + j]) continue;
+            v = (i * S1 + j) * 3;
+            var from = -1;
+            [[1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 0], [2, 0]].some(function (o) {
+                var k = i + o[0], m = (j + o[1] + SECT) % SECT;
+                if (k < 0 || k >= rows || sunk[k * S1 + m]) return false;
+                from = (k * S1 + m) * 3;
+                return true;
+            });
+            if (from < 0) continue;
+            for (var e = 0; e < 3; e++) { col[v + e] = col[from + e]; if (e < 2) land[v + e] = land[from + e]; }
+        }
         // Lit by the slope it really has, not the one it is squeezed to.
         var idx = [];
         for (i = 0; i < rows - 1; i++) for (j = 0; j < SECT; j++) {
@@ -288,6 +306,11 @@
         for (i = 0; i < rows; i++) {        // the first bearing and the last are one
             v = i * S1;
             nrm.setXYZ(v + SECT, nrm.getX(v), nrm.getY(v), nrm.getZ(v));
+        }
+        // The side of a wood is stems and shade; only its top is in the sun.
+        for (v = 0; v < N; v++) {
+            var side = 1 - land[v * 3] * (0.2 + 0.4 * smooth((0.97 - nrm.getY(v)) / 0.3));
+            for (i = 0; i < 3; i++) col[v * 3 + i] *= side;
         }
         function cut(src, w0) {
             var o = new Float32Array(rows * (per + 1) * 3);

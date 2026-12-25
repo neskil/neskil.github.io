@@ -1309,6 +1309,8 @@
     function turned(hex) { return (hex >> 16) > ((hex >> 8) & 255) * 0.9; }
     var NEEDLES = 0x2c5638;
 
+    // How far off a far shore is looked for, and how close its trees stand.
+    var SHORE_FAR = 240, SHORE_STEP = 1.5;
     function addWoods(group, hole, theme, plan) {
         var spec = theme.woods;
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
@@ -1362,7 +1364,8 @@
                 if (land && (x < land.x0 || z < land.z0 || x > land.x1 || z > land.z1)) {
                     var lw = land.at(x, z, 0);
                     // Past where it lies true a full-size tree is a giant.
-                    want = lw.kind === 0 || lw.k < 0.5 ? 0 : 0.03 + lw.wood * (lw.gap < 16 ? 0.75 : 0.12);
+                    // On open fields they stand in groves: one here and one there reads as toys on a tray.
+                    want = lw.kind === 0 || lw.k < 0.5 ? 0 : 0.45 * Math.max(0, Math.min(1, (n - 0.62) * 8)) * (1 - lw.wood) + lw.wood * (lw.gap < 16 ? 0.75 : 0.12);
                 }
                 h3 = treeHash(x * 3.11 + 1.7, z * 2.29 - 7.3);
                 if (h3 >= want) continue;
@@ -1414,6 +1417,34 @@
                 if (con && spec.pine) put((far ? 'conF' : 'con') + vr, leaf, x, y - 0.05, z, th * 0.92, th * 1.18, th * 0.92, h2 * 6.28);
                 else if (con) put((far ? 'conF' : 'con') + vr, leaf, x, y - 0.05, z, cr * 3.1, th * 1.15, cr * 3.1, h2 * 6.28);
                 else put((far ? 'broF' : 'bro') + vr, leaf, x, y - 0.05, z, cr * 2.35, th * 0.92, cr * 2.35, h2 * 6.28);
+            }
+        }
+        /* The wood on the far side of a lake (Åtvidaberg's): the grid stops at
+           the water, and past it the land is a smooth sheet. Two rows of the
+           cheap trees along the shore, wherever it is wooded, are its edge
+           and its skyline. */
+        if (land && hole.scenery && hole.scenery.lake) for (var ba = 0; ba < Math.PI * 2;) {
+            var bx = Math.cos(ba), bz = Math.sin(ba), ex = land.exit(bx, bz), was = false, sh = null, br;
+            for (br = ex; br < SHORE_FAR; br += 1) {
+                sh = land.put(bx, bz, br, ex, 0);
+                if (was && !sh.sunk) break;
+                was = was || sh.sunk;
+            }
+            ba += Math.min(0.03, SHORE_STEP * (sh ? Math.max(0.4, sh.k) : 1) / Math.max(20, br));
+            if (br >= SHORE_FAR || Math.max(sh.wood, land.put(bx, bz, br + 3, ex, 0).wood) < 0.5) continue;
+            for (var row = 0; row < 2; row++) {
+                h1 = treeHash(ba * 91.7 + row * 7.3, br * 0.31); h2 = treeHash(br * 0.73 - row * 3.1, ba * 57.1); h4 = treeHash(ba * 133.1 + 0.4, row + 2.7);
+                d = br + (row * 1.5 + h1 * 0.9 - 1.5) * sh.k;
+                x = land.x + bx * d; z = land.z + bz * d;
+                var at = land.put(bx, bz, d, ex, 0);
+                y = land.sheetY(hole.scenery.lake.y, at.dist, d) + 0.35 * row * at.k;
+                th = (2.1 + 1.5 * h4) * at.k; cr = th * (0.26 + h1 * 0.08);
+                con = h2 < conifer;
+                leaf = con ? NEEDLES : leaves[Math.floor(h2 * 7919) % leaves.length];
+                trees.push(tr = []); leanX = leanZ = 0; rootY = y;
+                y -= 0.05;
+                put((con ? 'conF' : 'broF') + Math.floor(h4 * 2.99), leaf, x, y, z,
+                    con ? (spec.pine ? th * 0.92 : cr * 3.1) : cr * 2.35, con ? th * 1.15 : th * 0.92, con ? (spec.pine ? th * 0.92 : cr * 3.1) : cr * 2.35, h1 * 6.28);
             }
         }
         var every = Math.max(1, trees.length / WOODS_MAX), q;
