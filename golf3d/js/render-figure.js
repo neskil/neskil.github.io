@@ -58,8 +58,12 @@
         '    if (uHide.w <= 0.0) return 1.0;',
         '    vec3 o = cameraPosition - uHide.xyz, d = vGround - cameraPosition;',
         '    float far = length(d); d /= far;',
-        '    if (dot(-o, d) > far) return 1.0;',
-        '    return smoothstep(0.95 * uHide.w, 1.02 * uHide.w, length(cross(o, d)));',
+        // On to the turf itself: the patch lies LIFT over it, most of a ball's radius.
+        '    far += ' + LIFT.toFixed(4) + ' / max(0.05, -d.y);',
+        '    float off = length(cross(o, d));',
+        // Ground nearer than the ball's own face is in front of it.
+        '    if (dot(-o, d) - sqrt(max(0.0, uHide.w * uHide.w - off * off)) > far) return 1.0;',
+        '    return smoothstep(0.95 * uHide.w, 1.02 * uHide.w, off);',
         '}',
         'void main() {',
         '    float s, seen = clearOfBall();',
