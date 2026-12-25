@@ -504,7 +504,7 @@
         /* The ball's own lie is fanned out densely: 72 lines shared between
            the clubs (36 each for a putter and a mallet), never fewer than the
            fan. An ace off a bank is a window a few degrees wide (Bumper City's
-           mallet off the side rail is three), and the root is the one node
+           mallet off the side rail was three), and the root is the one node
            whose shot is actually played. Everywhere else a long bag gets a
            coarser fan, 48 lines between the clubs and never under six: seven
            clubs at a dozen lines is a third of a second of the long game's

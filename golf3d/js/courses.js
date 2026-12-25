@@ -4936,15 +4936,12 @@
 
     /* ── crazy golf, the first of three: Windmill Works ──────────────── */
 
-    /* Turnstile's yard (works 5): the approach lawn, the lawn round the
-       yard, and the ring of brick (centre x/z, radius r) with its front gate
-       (`front` radians wide, the turnstile in it) and its side gate (`back`)
-       facing east on to the path. The ring's west side stands on the lawn's
-       west edge and its top on the far edge, so the only way round is up
-       the east. Everything leans `lean` to the east. */
-    var YARD = { ax: 1.2, aw: 5.2, az: 5.4, w: 9.6, d: 8.1, lean: 0.03,
-                 x: 3.3, z: 10.2, r: 3.3, front: 0.56, back: 0.5, arm: 1.7, spin: 0.8,
-                 tx: 3.3, cx: 4.6, cz: 10.0 };
+    /* The Dry Dock (works 5): the green's middle, the ring of water round it
+       (`R` to the middle of the ditch, `r` half its width, `deep`), the bell
+       and the tee. */
+    // The Parlour's drop targets (parlour 3).
+    var TARGETS = { z: 7.2, w: 0.86, pz: 4.9, bx: 1.7, bz: 5.6, cz: 9.4, vx: 2.35, vz: 7.6 };
+    var DOCK = { d: 14.2, x: 4, z: 9.8, R: 2.55, r: 0.95, deep: 0.42, bx: 6.2, bz: 4.4, tx: 3.2 };
 
     var LN = { d: 4, a: 18, gx: 3, cx: 4.5, cz: 12.5 };
     var works = function () { return [
@@ -5165,51 +5162,39 @@
                 sign(7.6, 1.2, { yaw: -0.5 })
             ]
         }),
-        build({
-            /* The works yard (the owner, v1.356.0: "Weird design.. redo
-               please" — it was a fence bent into an L on a big rectangle of
-               felt, with a short bar turning in a gap). Now the yard is the
-               one round thing on the hole: a ring of brick with the cup
-               inside, two gates in it, and the lawn leaning a thirtieth to
-               the east.
-
-                 the turnstile  a bar turning on a post in the middle of
-                                the front gate, open twice a turn when it
-                                points at you. Time it and you are in the yard in
-                                one shot, and the ace is on: the cup is
-                                tucked east of the gate, so the line is
-                                the gate and the lean carries the ball
-                                across to the cup (The Mill's trick). A
-                                putt at the flag meets the brick; a
-                                mistimed one meets an arm and comes back.
-                 the way round  up the path down the east side of the
-                                ring to the side gate, which faces it and
-                                has nothing in it. Too far round to finish
-                                in one, so a putt up the path and a putt in
-                                through the side gate: a stroke dearer than
-                                the ace, and no arm to beat. */
-            name: 'Turnstile', par: 3,
-            blurb: 'A brick yard with a turnstile in the front gate. Time the bar and go in, or walk round to the side gate.',
-            pads: [
-                rounded(pad(YARD.ax, 0, YARD.aw, YARD.az, -YARD.lean * YARD.ax, 'green', -YARD.lean, 0), { sw: 1.0, se: 1.0 }),
-                rounded(pad(0, YARD.az, YARD.w, YARD.d, 0, 'green', -YARD.lean, 0), { nw: 1.6, ne: 3.2 })
-            ],
-            extra: [].concat(
-                arc(YARD.x, YARD.z, YARD.r, -Math.PI / 2 + YARD.front / 2, -YARD.back / 2,
-                    { t: 0.3, h: 0.62, drawn: 'mill' }),
-                arc(YARD.x, YARD.z, YARD.r, YARD.back / 2, 3 * Math.PI / 2 - YARD.front / 2,
-                    { t: 0.3, h: 0.62, drawn: 'mill' }),
-                [spinner(YARD.x, YARD.z - YARD.r, YARD.arm, 0.24, { spin: YARD.spin, yaw: Math.PI / 2 })]
-            ),
-            tee: { x: YARD.tx, z: 1.4 }, cup: { x: YARD.cx, z: YARD.cz },
-            decor: [
-                sign(YARD.ax - 1.4, 3.0, { yaw: 0.4 }),
-                barrel(-1.6, 9.0),
-                crate(-1.7, 10.4, { yaw: 0.3 }),
-                crate(YARD.w + 1.4, 3.4, { yaw: -0.4 }),
-                barrel(YARD.w + 1.5, 8.0)
-            ]
-        }),
+        (function () {
+            /* The Dry Dock (it was Turnstile, a brick yard with a bar turning
+               in its gate; the owner, 1/10, "Weird design.. redo please", and
+               the bot with hands aced the redo three rounds in four). The
+               green stands in a ring of water with no bridge. The works bell
+               lets the water out, and then the ring is a ditch to putt
+               through: down one side and up the other, so too soft stays in
+               the bottom and too firm goes across the green and into the
+               far side of it. */
+            var p = pad(0, 0, 8, DOCK.d);
+            p.round = { sw: 1.0, se: 1.0, nw: 2.6, ne: 2.6 };
+            p.res = 0.16;               // a round ditch, not a cut gem
+            p.bumps = [channel(DOCK.x, DOCK.z, DOCK.R, DOCK.r, -DOCK.deep)];
+            var pool = rect(DOCK.x - DOCK.R - DOCK.r, DOCK.z - DOCK.R - DOCK.r, 2 * (DOCK.R + DOCK.r), 2 * (DOCK.R + DOCK.r), -0.1);
+            pool.levels = [-0.1, -DOCK.deep - 0.3];
+            var h = {
+                name: 'The Dry Dock', par: 3,
+                blurb: 'Water all round the green, and no bridge. The bell pulls the plug.',
+                pads: [p], water: [pool],
+                extra: [handbell(DOCK.bx, DOCK.bz, 1)],
+                tee: { x: DOCK.tx, z: 1.4 }, cup: { x: DOCK.x, z: DOCK.z + 0.2 },
+                decor: [
+                    sign(-1.4, 3.0, { yaw: 0.4 }),
+                    barrel(-1.6, 9.0),
+                    crate(-1.7, 10.4, { yaw: 0.3 }),
+                    crate(9.4, 3.4, { yaw: -0.4 }),
+                    barrel(9.5, 8.0)
+                ],
+                needs: [0], says: [null, 'The water is running out'], look: { x: DOCK.x, z: DOCK.z },
+                watch: { eye: [3.4, 6.2, -2.6], at: [4, 0, 7.6] }
+            };
+            return ringUp(build(h), h);
+        })(),
         build((function () { var GF = { gx0: -3.0, gx1: 4.2, z0: 14.8, z1: 21.0, bx: 1.7, bz: 19.6, bl: 1.8, cx: -1.7, cz: 19.8, top: 1.2 }; return {
             /* The one hole on the course with a hill in it, and it is all
                hill: the tee is on top of the works, a plank chute runs down
@@ -7310,66 +7295,41 @@
             });
         })(),
         (function () {
-            /* The pin in a turning ring with two doors in it (v1.475.0; the
-               owner's 5/10: "Easy and ok"). The ring is two dials (`dial`),
-               half each, so the doors stand opposite and one comes round
-               every four and a half seconds.
-
-               The line is the bank it has been since v1.123.0: off either
-               side rail, about four units up, the ball comes back across the
-               table on the diagonal, and the lamps let into the baize say
-               so. What is new is the moment. A block of bumpers with fixed
-               doors stood here, and that bank went in every time at two
-               thirds of the swing or more. Three rubber posts on the line
-               from the tee keep a straight putt out. Too firm goes round the
-               ring to the bumpers, and the two drains between them.
-
-               0.39% → 0.10% of the sweep; the bot with hands, who waits
-               better than a person, 1.57. */
-            var CITY = { R: 1.45, door: 1.35, w: 0.7, ph: 0.4, fz: 5.2, st: 0.4, sz: 4.4 };
-            var W = 7, L = 12.5, cx = 3.5, cz = 7.8;
+            /* Drop Targets (it was Bumper City; the owner, 5/10, "Easy and
+               ok", and the bot with hands aced it every other round). The
+               oldest toy on a pinball table: three targets stand shoulder to
+               shoulder across the pin's lane, and the one that is hit goes
+               down into the table and stays there. So the first ball makes
+               the hole in the bank and the next one goes through it. The
+               bumpers in front are the ace: a ball that comes back off a
+               target on to one is fired at the gap it has just made (0.18% of
+               the sweep, against none with a single bumper in the middle). Wide of the bank
+               are the two drains. */
+            var W = 7, L = 12.5, cx = 3.5, z = TARGETS.z, w = TARGETS.w;
             var p = pad(0, 0, W, L);
             p.round = { nw: W / 2, ne: W / 2, sw: 1.4, se: 1.4 };
-            function at(deg, r) {
-                var t = deg * Math.PI / 180;
-                return { x: cx + Math.cos(t) * r, z: cz + Math.sin(t) * r };
-            }
-            p.voids = [60, 120].map(function (deg) {
-                var q = at(deg, 2.5);
-                return { x: q.x, z: q.z, r: 0.5 };
+            p.voids = [-1, 1].map(function (sx) { return { x: cx + sx * TARGETS.vx, z: TARGETS.vz, r: 0.55 }; });
+            var lamps = [];
+            [-1, 0, 1].forEach(function (k) {
+                lamps.push(lamp(cx + k * (w + 0.06), z - 0.75, 0.006, { variant: 4 }));
+                lamps.push(lamp(cx + k * (w + 0.06), z - 1.25, 0.006, { variant: 1 }));
             });
-            // Each half of the ring is a dial whose door is the other half and a gap.
-            var gap = Math.PI * CITY.R + CITY.door;
-            var lamps = [], k;
-            // The chase to each rail and back to the block, mirrored.
-            [1, -1].forEach(function (sx) {
-                var out = Math.atan2(0.8 * sx, 0.6), back = Math.atan2(-0.64 * sx, 0.77);
-                lamps.push(lamp(cx + sx * 1.15, 2.3, 0.006, { yaw: out, variant: 1 }));
-                lamps.push(lamp(cx + sx * 1.95, 2.9, 0.006, { yaw: out, variant: 1 }));
-                lamps.push(lamp(cx + sx * 2.55, 5.0, 0.006, { yaw: back, variant: 3 }));
-                lamps.push(lamp(cx + sx * 1.9, 5.8, 0.006, { yaw: back, variant: 3 }));
-            });
-            // And the block itself, ringed in round inserts.
-            for (k = 0; k < 8; k++) {
-                var q = at(22.5 + k * 45, 2.05);
-                if (k === 1 || k === 2) continue;           // the drains are there
-                lamps.push(lamp(q.x, q.z, 0.006, { variant: 4 }));
-            }
-            return build({
-                name: 'Bumper City', par: 3,
-                blurb: 'The pin is inside a turning ring with two doors. Bank it off a side rail as a door comes round. Too firm, and behind the ring are the bumpers and two drains.',
+            var h = {
+                name: 'Drop Targets', par: 3,
+                blurb: 'Three targets across the pin. Hit one and it drops into the table.',
                 pads: [p],
                 extra: [
-                    post(cx, CITY.fz),
-                    post(cx - CITY.st, CITY.sz), post(cx + CITY.st, CITY.sz),
-                    bumper(1.3, 9.9), bumper(5.7, 9.9), bumper(cx, 11.0)
-                ].concat(
-                    dial(cx, cz, CITY.R, CITY.w, { door: gap, at: 0, phase: CITY.ph }),
-                    dial(cx, cz, CITY.R, CITY.w, { door: gap, at: Math.PI, phase: CITY.ph })
-                ),
-                decor: lamps.concat([skyline(cx, 15.6, { w: 13 })], arcadeRoom(W, L, 'BUMPER CITY', 0)),
-                tee: { x: cx, z: 1.4 }, cup: { x: cx, z: cz }
-            });
+                    post(cx, TARGETS.pz),
+                    bumper(cx - TARGETS.bx, TARGETS.bz, 0.7), bumper(cx + TARGETS.bx, TARGETS.bz, 0.7),
+                    target(cx - w - 0.06, z, w, 0), target(cx, z, w, 1), target(cx + w + 0.06, z, w, 2),
+                    bank(cx - 1.5 * w - 0.3, z + 0.13, 0.5, 0, { t: 0.34 }), bank(cx + 1.5 * w + 0.3, z + 0.13, 0.5, 0, { t: 0.34 })
+                ],
+                decor: lamps.concat([skyline(cx, 15.6, { w: 13 })], arcadeRoom(W, L, 'DROP TARGETS', 0)),
+                tee: { x: cx, z: 1.4 }, cup: { x: cx, z: TARGETS.cz },
+                needs: [0, 1, 2], any: true, look: { x: cx, z: TARGETS.cz },
+                says: [null, 'One down', 'Two down', 'All three down']
+            };
+            return ringUp(build(h), h);
         })(),
         (function () {
             /* The magnet: a strip let into the table that carries a soft ball
@@ -7546,8 +7506,7 @@
        - **Pendulum** — two pendulums off one clock, and a jump between them.
        - **Three Against Two** — two offset clock faces at opposing speeds.
          The weight decides how far each one carries the ball.
-       - **Change Ringing** — two doors with a different clock behind each:
-         pick the beat you can count.
+       - **Change Ringing** — a double gate, and a bell for each half of it.
        - **The Weir** and **Full Flow** — the mill race under the machinery, so
          a mistimed shot is a stroke rather than a bounce, and laying up short
          of the machine is a real choice.
@@ -7620,53 +7579,32 @@
                 rect(-0.3, FACES.z + 0.5, 0.6, FACES.l - 1), rect(FACES.w - 0.3, FACES.z + 0.5, 0.6, FACES.l - 1)],
             tee: { x: FACES.w / 2, z: 1.4 }, cup: { x: FACES.cx, z: FACES.z + FACES.l + FACES.cz }
         }),
-        build({
-            /* Two doors in one wall, and a different clock behind each of
-               them: a bat on the player's right running fast, a bell on the
-               left running slow. Neither door is harder to hit than the other. What
-               differs is what you have to know before you take the shot,
-               because the machine behind a door is the one thing a door hides.
-
-               So this is the course's question asked backwards. Everywhere
-               else the two machines are both in front of you and the problem
-               is fitting them together; here the second one is out of sight
-               from the tee and the first thing to work out is which of them
-               you would rather be arriving at. The wall is far enough up the
-               hole that a lay-up short of it is a real option and the two
-               doors are then a metre apart — which is the polite version of
-               this hole, and the card says par three either way. */
-            name: 'Change Ringing', par: 3,
-            blurb: 'Two doors, a clock behind each — a quick bat on the right, a slow bell on the left. Through either on its beat and the dip behind the wall rolls you to the pin.',
-            /* Reworked v1.392.4 (the owner, v1.390.5, 2/10: "Werid hole with
-               no clear goal"). The pin was hidden behind the wall between
-               the doors and the ace was a bounce off a machine at the right
-               moment, which nobody could read from the tee.
-
-               Now the goal is in sight and the clocks are the whole question:
-               the pin sits at the bottom of a broad dip behind the wall, in
-               plain view over it, and anything through either door at a
-               sensible weight is gathered towards it. Behind each door its
-               machine turns: the bat on the player's right fast, the bell on
-               the left slow (an easier beat to count).
-               Mistime it and the machine sends you back through or off to
-               the side. Short of the wall is the lay-up, and then each door
-               is a short putt on its beat. The line at the flag is the wall
-               between the doors. */
-            pads: [(function () {
-                var p = pad(0, 0, 8, 13.4);
-                p.bumps = [mesa(4, 10.4, 1.3, 1.4, -0.12)];   // the dip round the pin
-                return p;
-            })()],
-            extra: [].concat(
-                aperture(-0.2, 6.4, 4.4, 0.4, { gap: 1.4, at: 2.2, h: 1.7, head: 1.15 }),
-                aperture(4.2, 6.4, 4.0, 0.4, { gap: 1.4, at: 2.0, h: 1.7, head: 1.15 }),
-                [
-                    flipper(1.9, 7.6, 2.0, { rest: -0.45, arc: 0.95, speed: 2.4 }),
-                    spinner(6.2, 7.8, 2.2, 0.4, { spin: 1.0 })
-                ]
-            ),
-            tee: { x: 4, z: 1.6 }, cup: { x: 4, z: 10.4 }
-        }),
+        (function () {
+            /* Change Ringing, with bells in it (the owner on the doors and
+               clocks that stood here, 2/10: "Werid hole with no clear goal").
+               The pin is in sight past a double gate, and each leaf of the
+               gate has its own bell, out to its own side. Ring one and there
+               is half a gate to squeeze through, off the line of the flag;
+               ring both and it is a plain putt. So the question is whether
+               the second bell is worth a stroke, or whether one shot can
+               ring the pair of them. The dip round the pin is kept. */
+            var p = pad(0, 0, 8, 13.4);
+            p.bumps = [mesa(4, 10.4, 1.3, 1.4, -0.12)];
+            p.round = { sw: 1.2, se: 1.2 };
+            var h = {
+                name: 'Change Ringing', par: 3,
+                blurb: 'Each bell opens its half of the gate. Squeeze through one half, or ring them both.',
+                pads: [p],
+                extra: aperture(-0.2, 6.4, 8.4, 0.4, { gap: 1.6, at: 4.2, h: 1.7, head: 1.15 }).concat([
+                    leaf(3.2, 6.46, 0.8, 0.28, 1.15, 1), leaf(4.0, 6.46, 0.8, 0.28, 1.15, 2),
+                    handbell(2.2, 3.6, 0), handbell(5.8, 4.4, 2)
+                ]),
+                tee: { x: 4, z: 1.6 }, cup: { x: 4, z: 10.4 },
+                needs: [0, 1], any: true, look: { x: 4, z: 10.4 },
+                says: [null, 'Half the gate is open', 'The whole gate is open']
+            };
+            return ringUp(build(h), h);
+        })(),
         build({
             /* Over the weir, which is the one place on a mill where the water
                is doing the falling rather than the turning. */
@@ -8493,7 +8431,7 @@
     var SLIDE = { h: 1.5, x: 5, w: 1.8, R: 3.2, a: 0.95, tx: 2.6, cx: 5.2, cz: 2.6 };
 
     // Liftoff's glass column and pin (apogee 4).
-    var LEAP = { x: 5.05, z: 20.3, s: 0.6, h: 2, cx: 5.2, cz: 21.6 };
+    var LEAP = { x: 5.05, z: 20.05, s: 0.6, h: 2, cx: 5.2, cz: 21.6 };
 
     var apogee = function () { return [
         build({
@@ -8969,7 +8907,8 @@
                     forest(25, 40, 1.8, 15, 7, 8107, { gap: 2.6, clear: [keep(20.5, 16, 4.5)] }),
                     crags(1.5, 19, 3.4, 5, 8101, { s: 1.3, h: 1.0 }),
                     crags(20.5, 16, 3, 4, 8117, { s: 1.15, h: 0.9 }),
-                    [tree(2.2, 55), tree(4, 58)]
+                    // Closer in round the green, and two on the right of the climb.
+                    [tree(2.2, 55), tree(4, 58), tree(4.6, 51.2), tree(18.6, 50.4), tree(19.8, 53.4), tree(18.9, 63), tree(7.2, 64), tree(18.2, 44)]
                 ),
                 tee: { x: 11, z: 2 }, cup: { x: 14.7, z: 57.7 }
             });
@@ -9001,18 +8940,20 @@
                 [14,                   [2, rgh], [9, fwy], [6, rgh], [6, fwy], [13, rgh]],
                 [8,                    [2, rgh], [28, fwy], [6, rgh]],
                 [{ d: 3, sz: 0.25 },   [18, rgh], [14, fwy], [4, rgh]],
-                [10,                   [20, rgh], [14, fwy], [2, rgh]],
-                [3,                    [36, rgh]]
+                [12,                   [18, rgh], [17, fwy], [1, rgh]],
+                [12,                   [36, rgh]]
             ], { e: 14 });
             var ground = shape(tilt(scoop(heath.pads, { seed: 7 }), 0.032, 0, 0, 0), field);
             /* The burn runs down the inside of the corner in a hollow of its
                own, narrow enough that its banks stay off both fairways. */
             var lobes = burn([[13.6, 9.6], [17.6, 13.4], [17.0, 18.4], [13.6, 22.6], [13.4, 28], [14.6, 33.4]], 1.8, 1.1, 8313);
             var wet = clearOf(lobes, 0.5);
+            // Water behind the green, all the way along it (the owner).
+            var behind = mere(27, 63.6, 8.5, 2.6, 1.9, 8331);
             /* A kidney: a pot in the bay at its front left, and the pin up on
                a shoulder behind that pot. Safe is the right half. */
-            var green = tourGreen(ground, 27.7, 52.6, 5.7, 3.6, { seed: 8325, bays: [[29.8, 47.6, 0.22, 0.5]], bumps: [
-                terrace(31.8, 54.4, 2.7, 3.8, 0.23)
+            var green = tourGreen(ground, 27.4, 52.4, 7.4, 5.3, { seed: 8325, bays: [[29.8, 46.4, 0.18, 0.5]], bumps: [
+                terrace(31.8, 54.4, 2.7, 3.8, 0.23), knob(23.2, 51.4, 3.4, 0.2)
             ] });
             return build({
                 name: 'Gorse Corner', par: 4, long: true, shaped: true, open: true,
@@ -9020,10 +8961,10 @@
                 pads: ground.concat([
                     inlay(ground, 6, 40, 1.6, snd, 2.0),
                     green,
-                    inlay(ground, 29.6, 48.0, 1.4, snd, 0.8)
+                    inlay(ground, 30.4, 46.0, 1.4, snd, 0.8)
                 ]),
                 fence: widen(heath.fence, 5, 5),
-                water: [pond(ground, lobes)],
+                water: [pond(ground, lobes), pond(ground, behind)],
                 extra: [].concat(
                     forest(16.9, 15, 0.45, 5, 4, 8315, { gap: 2, clear: wet }),
                     forest(25, 25, 0.7, 9, 6, 8317, { gap: 2.2, clear: [keep(30, 26, 4)] }),
@@ -9031,7 +8972,7 @@
                     forest(-3, 30, 1.8, 20, 8, 8321, { gap: 2.6 }),
                     forest(39, 32, 1.8, 20, 8, 8323, { gap: 2.6 }),
                     crags(30, 26, 3, 5, 8311, { s: 1.3, h: 1.0 }),
-                    [tree(35, 48), tree(35, 54)]
+                    [tree(35.4, 46), tree(35.2, 59.2)]
                 ),
                 tee: { x: 6, z: 2.5 }, cup: { x: 30.9, z: 53.5 }
             });
@@ -9060,7 +9001,7 @@
                That is the hole, and it is why it is shorter than the others. */
             var field = [].concat(
                 massif(-4, 21, 10, 1.7, 5),
-                [hill(20.5, 51, 2.5, 0.45), hill(6.5, 35, 3.6, 0.4)]
+                [hill(22.5, 51, 2.5, 0.45), hill(6.5, 35, 3.6, 0.4)]
             );
             var heath = commons(0, [
                 [6,                     [5, rgh], [9, fwy], [8, rgh]],
@@ -9078,8 +9019,8 @@
             var lake = pond(ground, tarn);
             /* A bank round the left and the back of the green sheds towards the
                tarn, and the pin is on the tarn's side. */
-            var green = tourGreen(ground, 14.2, 50.8, 3.4, 4.9, { seed: 8251, bumps: [knob(12.1, 47.4, 2.9, 0.20),
-                backstop(12.2, 50.6, 6.4, 3.9, 0.31, -0.7, 2.0)
+            var green = tourGreen(ground, 14.4, 50.6, 4.8, 6.6, { seed: 8251, bumps: [knob(12.1, 46.6, 3.2, 0.22),
+                backstop(12.2, 50.6, 7.4, 4.4, 0.36, -0.7, 2.0)
             ] });
             return build({
                 name: 'The Beacon', par: 4, long: true, shaped: true, open: true,
@@ -9303,6 +9244,7 @@
                     ] });
                     return g.concat([
                         inlay(g, 9.6, 48.5, 2.2, snd, 1.4),
+                        inlay(g, 17.6, 52.6, 1.7, snd, 1.2),
                         green
                     ]);
                 }(carve(shape(scoop(heath.pads, { seed: 13 }), field), cut, { rock: true }))),
@@ -9313,7 +9255,7 @@
                     forest(23, 34, 1.8, 18, 7, 8303, { gap: 2.6, clear: [keep(18.4, 48, 4)] }),
                     crags(2.4, 27, 3, 5, 8291, { s: 1.2, h: 0.8 }),
                     crags(18.4, 48, 2.6, 4, 8297, { s: 1.1, h: 0.75 }),
-                    [tree(21.6, 65.5)]
+                    [tree(21.6, 65.5), tree(15.2, 44.6), tree(5.4, 55.8), tree(4.8, 61.6), tree(12.4, 27.5)]
                 ),
                 tee: { x: 9.5, z: 2.5 }, cup: { x: 16.9, z: 57.3 }
             });
@@ -9624,9 +9566,16 @@
                Each step is four tenths, down the hole, so a ball rolls on
                across them and is never stopped by one. Long of the green is a
                band of rock that hands a hot approach back. (v1.131.0) */
-            var south = butte(9, 19, 14, 13, 1.6, { wild: 0.07, bays: [[-8, 12, 0.08, 0.3]] });
+            /* The tops roll (v1.537.0, the owner: "you should have some
+               variance. The top of the mountains ain all flat"): a spur down
+               the left of the first mesa and a knob on its right, and on the
+               second two swells short of the green. Each dies out inside the
+               rim, which stays level. */
+            var south = shape([butte(9, 19, 14, 13, 1.6, { wild: 0.07, bays: [[-8, 12, 0.08, 0.3]] })],
+                [spine(16, 14, 14.5, 23, 3.8, 0.6), knob(3.5, 22, 4, 0.6), knob(8.5, 13, 3.2, -0.3)])[0];
             var lane = butte(1, 35, 6, 9, 1.2, { wild: 0.06 });
-            var north = butte(14, 52, 14, 14, 0.8, { wild: 0.07, bays: [[32, 50, 0.1, 0.3]] });
+            var north = shape([butte(14, 52, 14, 14, 0.8, { wild: 0.07, bays: [[32, 50, 0.1, 0.3]] })],
+                [spine(8, 45.5, 13, 50, 3.0, 0.55), knob(20.5, 46.5, 3.6, 0.7), knob(6, 56.5, 4, 0.8)])[0];
             var rim = butte(6, -4, 7, 6, 8.0, { wild: 0.06 });
             return redrock({
                 name: 'Long Way Round', par: 4,
@@ -9978,6 +9927,25 @@
         w.give = 0.8;
         return w;
     }
+    // Mini golf's bell: waist high, and lively, so the ball comes off it.
+    function handbell(x, z, tone) {
+        return bell(x, z, { r: 0.46, h: 1.0, give: 0.75, tone: tone });
+    }
+    // One leaf of a small gate, shut until the bells in `bells` have rung.
+    function leaf(x, z, w, d, h, bells) {
+        var g = wall(x, z, w, d, h, { base: -0.1, kind: 'portcullis' });
+        g.gate = { bells: bells };
+        return g;
+    }
+    // A pinball drop target: a bell that is its own gate. `n` is which bell it is.
+    function target(cx, z, w, n) {
+        var t = wall(cx - w / 2, z, w, 0.26, 0.62, { base: -0.1, kind: 'target' });
+        t.rings = { mode: 'once', x: cx, z: z + 0.13 };
+        t.gate = { bells: 1 << n };
+        t.tone = n;
+        t.give = 0.75;
+        return t;
+    }
     // A length of curtain wall along x at z, from x0 to x1. It goes down past
     // the lowest the lake falls to.
     function curtain(x0, x1, z, o) {
@@ -10012,6 +9980,13 @@
             fence: { x: minX - 2, z: minZ - 2, w: maxX - minX + 4, d: maxZ - minZ + 4 },
             extra: h.extra, decor: h.decor || [], tee: h.tee, cup: h.cup
         });
+        return ringUp(b, h);
+    }
+
+    /* A built hole with its bells hung: `needs` and the rest off `h`. `any`
+       is a hole where one of them is enough to be getting on with. */
+    function ringUp(b, h) {
+        var P = G3.physics;
         b.bells = [];
         b.walls.forEach(function (w) {
             if (!w.rings) return;
@@ -10027,6 +10002,7 @@
         if (h.look) b.aim = h.look;
         b.says = h.says;
         b.watch = h.watch;      // where a shot at the bell is watched from (render-bells.js)
+        if (h.any) b.anyBell = true;
         return P.bellState(b, 0);
     }
 

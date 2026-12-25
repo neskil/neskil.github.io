@@ -1373,35 +1373,40 @@
        camera half of the note was the seat (render.js → seatLead, and
        sightLift's fix), not the hole.
 
-       v1.222.0, the owner: "cool map but too straight and boring layout"
-       (fun 1, difficulty 1, a two on the par four). The tee is on the right
-       of the valley now (7, 1), so the line to the green runs across it,
-       and two basins are dug into the floor and flooded (forge-finish --dig,
-       level-floored): one across the valley where a drive comes down, the
-       other short and right of the green. Carry the first or play round it
-       on the right; the second takes a long second shot that drifts. */
+       Until v1.537.0 it was played on a baked copy of that ground, with two
+       oval pools dug into it. The ground there is the world's dark river,
+       with the trunks doubled in it, so the ball sat on what looked like
+       water, the flag stood in nothing and the pools were blue plates laid
+       on top (the owner: "Unclear placement but ok. Water looks out of
+       place"). The river is the river now, all of it, and the hole is four
+       grass islands standing in it, on the same line and with the same tee
+       and flag. A full drive reaches the small island in the middle of the
+       river and leaves a chip; an iron to the big one on the left leaves
+       another iron. The green rises at the back. */
+    var ISLE = { y: 1, wet: 0.5, bx: 4.6, bz: 24.5, sx: -3.4, sz: 37.5, gx: -3.4, gz: 51.5 };
     add({
         id: 'fire', title: 'Before the Fire', world: 'Ahead of the Fire', kind: 'alien', tier: 2,
-        caption: 'A par four across a valley on Echronedal\'s night side, past two pools, with the Fire coming round behind the palace. The valley is the world\'s own.',
+        caption: 'A par four over islands in a dark river on Echronedal\'s night side, with the Fire coming round behind the palace.',
         theme: 'fire',
         hole: (function () {
-            var G = (G3.TOUR_GROUND || {}).fire, field = G ? [{ grid: G }] : [];
-            function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
-            var ground = on(pad(-12, -3, 24, 59, 0, 'fairway'));
-            ground.ghost = true;
+            var big = rounded(ISLE.bx, ISLE.bz, 9, 13, ISLE.y, 'fairway'),
+                small = rounded(ISLE.sx, ISLE.sz, 6, 7.5, ISLE.y, 'fairway'),
+                last = rounded(ISLE.gx, ISLE.gz, 12, 12, ISLE.y, 'fairway');
+            big.bumps = [hill(6.6, 20.5, 2.6, 0.5), hill(2.6, 28, 2.4, 0.35)];
+            last.bumps = [channel(ISLE.gx, ISLE.gz, 5.4, 2.4, 0.7, -0.2, Math.PI + 0.2)];
+            var river = A.rect(-24, -14, 48, 86, ISLE.wet);
+            river.ghost = true;         // the world draws it
             return world({
-                name: 'Before the Fire', par: 4, long: true,
-                blurb: 'Across the valley in the dark, with the Fire on the horizon. A pool lies where a drive comes down: carry it or go round it on the right. The green is on the foot of the bank, with a second pool short and right of it.',
+                name: 'Before the Fire', par: 4, long: true, grounded: true, plinth: 1.3,
+                blurb: 'Island to island up a dark river, with the Fire on the horizon. An iron finds the big island on the left. A full drive can hold the small one, and that leaves only a chip.',
                 pads: [
-                    ground,
-                    on(pad(6, 0, 2, 2, 0, 'fairway'), true),
-                    on(pad(-1, 2, 10.5, 24, 0, 'fairway'), true),
-                    on(pad(-6.5, 26, 10.5, 21.9, 0, 'fairway'), true),
-                    on(pad(-7, 48, 6, 6, 0, 'green'), true)
+                    rounded(7, 1.5, 6, 7, ISLE.y, 'fairway'),
+                    big, small, last,
+                    A.inlay([last], ISLE.gx - 0.3, ISLE.gz, 3.6, 'green', 3.2),
+                    A.inlay([last], ISLE.gx + 3.4, ISLE.gz - 3.8, 1.1, 'sand', 0.9)
                 ],
-                // Drawn to its waterline on the grid (render.js → addPondOnGrid).
-                water: G ? [Object.assign(A.rect(-2.5, 27.5, 9, 20, -0.04), { grid: G })] : [],
-                tee: { x: 7, z: 1 }, cup: { x: -4, z: 51 }
+                water: [river],
+                tee: { x: 7, z: 1 }, cup: { x: -4, z: 51.5 }
             });
         })()
     });
@@ -1809,11 +1814,12 @@
         },
         /* The forge's palette for this world as the owner rated it (forge.js →
            themeFor: Great A'Tuin's night, the grass turned to the world's
-           own hue), kept as it was: look 4/5. */
+           own hue), look 4/5; a shade darker since the grass stands in the river
+       (v1.537.0). */
         fire: {
             sky: [0x050816, 0x1b2a55], fog: 0x1b2a55,
             sun: 0xfff6dc, sunPos: [-9, 12, 7], ambient: 0x6c86c8, ambientI: 0.6,
-            grass: ['#608a4c', '#557a43'], rail: 0xe7d9a8,
+            grass: ['#527a43', '#486b3b'], rail: 0xe7d9a8,
             stars: 1, cloudLum: 0.1, birds: false,
             surroundY: -60, surround: 'floor', floor: '#070b1c',
             water: 0x2b6f8f, side: '#5a4a2e'

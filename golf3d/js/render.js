@@ -6429,7 +6429,7 @@
         buildHoleWater(g, hole, theme, sculpted);
         if (hole.bells) {
             // The lake and the sea it runs out into go down together (stepBells).
-            R.bells.built = hole.water[0].y;
+            R.bells.built = hole.water.length ? hole.water[0].y : 0;
             g.children.slice(n0).concat(R.seaPlane ? [R.seaPlane] : []).forEach(function (m) { R.bells.wet.push({ m: m, y: m.position.y }); });
         }
         if (sculpted && hole.wetGrid) {

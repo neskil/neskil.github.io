@@ -130,20 +130,20 @@
     /* A bell on its plinth, as wide all the way up as the ball finds it (the
        waist is drawn in by a tenth and no more). */
     function addBell(group, wall) {
-        var M = mats(), r = wall.w / 2, base = wall.base || 0, h = wall.h, foot = 0.55;
+        var M = mats(), r = wall.w / 2, base = wall.base || 0, h = wall.h, u = Math.min(1, r / 1.2), foot = 0.55 * u;
         var g = new THREE.Group(), body = new THREE.Group(), own = M.bronze.clone();
         g.position.set(wall.x + r, base, wall.z + r);
-        block(group, wall.x + r * 0.12, base - 0.3, wall.z + r * 0.12, r * 1.76, 0.3 + foot - 0.12, r * 1.76);
-        part(g, new THREE.CylinderGeometry(r * 0.98, r, 0.14, 40), M.dark, 0, foot - 0.07, 0);
+        block(group, wall.x + r * 0.12, base - 0.3, wall.z + r * 0.12, r * 1.76, 0.3 + foot - 0.12 * u, r * 1.76);
+        part(g, new THREE.CylinderGeometry(r * 0.98, r, 0.14 * u, 40), M.dark, 0, foot - 0.07 * u, 0);
         body.position.y = foot;
-        var H = h - foot - 0.22, pts = [[0.99, 0], [1, 0.05], [0.985, 0.1], [0.93, 0.2], [0.9, 0.36], [0.885, 0.55], [0.86, 0.72], [0.8, 0.86], [0.64, 0.96], [0.36, 1], [0, 1.01]]
+        var H = h - foot - 0.22 * u, pts = [[0.99, 0], [1, 0.05], [0.985, 0.1], [0.93, 0.2], [0.9, 0.36], [0.885, 0.55], [0.86, 0.72], [0.8, 0.86], [0.64, 0.96], [0.36, 1], [0, 1.01]]
             .map(function (q) { return new THREE.Vector2(q[0] * r, q[1] * H); });
         part(body, new THREE.LatheGeometry(pts, 48), own);
         [[0.955, 0.17], [0.92, 0.3], [0.885, 0.7]].forEach(function (q) {
-            var t = part(body, new THREE.TorusGeometry(q[0] * r, 0.035, 8, 48), M.dark, 0, q[1] * H, 0);
+            var t = part(body, new THREE.TorusGeometry(q[0] * r, 0.035 * u, 8, 48), M.dark, 0, q[1] * H, 0);
             t.rotation.x = Math.PI / 2;
         });
-        var loop = part(body, new THREE.TorusGeometry(0.2, 0.07, 8, 20), M.dark, 0, H + 0.12, 0);
+        var loop = part(body, new THREE.TorusGeometry(0.2 * u, 0.07 * u, 8, 20), M.dark, 0, H + 0.12 * u, 0);
         loop.rotation.y = 0.6;
         g.add(body);
         group.add(g);
@@ -171,7 +171,8 @@
     function addGates(group, hole) {
         (hole.allWalls || []).forEach(function (w) {
             if (!w.gate) return;
-            var M = mats(), x = w.w >= w.d, L = x ? w.w : w.d, D = x ? w.d : w.w, n = Math.max(3, Math.round(L / 0.42)), i, geos = [];
+            if (w.kind === 'target') { addTarget(group, w); return; }
+            var M = mats(), low = w.h < 2, bar = low ? 0.09 : 0.17, gapY = low ? 0.32 : 0.8, y1 = low ? 0.3 : 0.5, x = w.w >= w.d, L = x ? w.w : w.d, D = x ? w.d : w.w, n = Math.max(3, Math.round(L / (low ? 0.24 : 0.42))), i, geos = [];
             var g = new THREE.Group(), inner = new THREE.Group(), y;
             g.position.set(w.x + w.w / 2, w.base || 0, w.z + w.d / 2);
             if (!x) inner.rotation.y = Math.PI / 2;
@@ -184,16 +185,33 @@
                 m.frustumCulled = false;
                 inner.add(m);
             }
-            for (i = 0; i <= n; i++) geos.push([-L / 2 + 0.09 + (L - 0.18) * i / n, w.h / 2, 0, 0.17, w.h, D * 0.55]);
-            for (y = 0.5; y < w.h; y += 0.8) geos.push([0, y, 0, L, 0.17, D * 0.8]);
+            for (i = 0; i <= n; i++) geos.push([-L / 2 + 0.09 + (L - 0.18) * i / n, w.h / 2, 0, bar, w.h, D * 0.55]);
+            for (y = y1; y < w.h; y += gapY) geos.push([0, y, 0, L, bar, D * 0.8]);
             bars(geos, M.timber);
             geos = [];
-            for (y = 0.5; y < w.h; y += 0.8) for (i = 0; i <= n; i++) geos.push([-L / 2 + 0.09 + (L - 0.18) * i / n, y, 0, 0.1, 0.1, D * 0.92]);
+            for (y = y1; y < w.h; y += gapY) for (i = 0; i <= n; i++) geos.push([-L / 2 + 0.09 + (L - 0.18) * i / n, y, 0, bar * 0.6, bar * 0.6, D * 0.92]);
             bars(geos, M.iron);
             g.add(inner);
             group.add(g);
             R.bells.gates.push({ wall: w, g: g, y0: w.base || 0, at: -1 });
         });
+    }
+
+    // A drop target: a rubber-backed plate with a lit face, in the Parlour's colours.
+    var TARGET_HUES = [0x7cc850, 0xf0b440, 0x46b8c8];
+    function addTarget(group, w) {
+        var g = new THREE.Group(), base = w.base || 0, hue = TARGET_HUES[w.bell % 3], k;
+        var face = new THREE.MeshPhongMaterial({ color: hue, emissive: hue, emissiveIntensity: 0.35, specular: 0x222222, shininess: 10 });
+        var pale = new THREE.MeshLambertMaterial({ color: 0xf4ecd8, emissive: 0x3a362c });
+        g.position.set(w.x + w.w / 2, base, w.z + w.d / 2);
+        part(g, new THREE.BoxGeometry(w.w, w.h, w.d), face, 0, w.h / 2, 0);
+        for (k = -1; k <= 1; k += 2) {
+            var ring = part(g, new THREE.RingGeometry(0.11, 0.17, 28), pale, 0, w.h / 2 + 0.05, k * (w.d / 2 + 0.004));
+            var dot = part(g, new THREE.CircleGeometry(0.055, 20), pale, 0, w.h / 2 + 0.05, k * (w.d / 2 + 0.004));
+            if (k < 0) ring.rotation.y = dot.rotation.y = Math.PI;
+        }
+        group.add(g);
+        R.bells.gates.push({ wall: w, g: g, y0: base, at: -1 });
     }
 
     function stepBells(dt, world) {

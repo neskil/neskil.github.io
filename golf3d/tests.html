@@ -6209,9 +6209,12 @@
             course.holes.forEach(function (h) { by[h.name] = h; });
             assert('Bellwater is there, and every hole on it has a bell',
                 course.id === 'bellwater' && course.holes.length === 6 && course.holes.every(function (h) { return h.bells.length > 0; }));
-            assert('no other course has one', G3.COURSES.every(function (c) {
-                return c.id === 'bellwater' || c.holes.every(function (h) { return !h.bells; });
-            }));
+            var mini = [];
+            G3.COURSES.forEach(function (c) {
+                if (c.id !== 'bellwater') c.holes.forEach(function (h) { if (h.bells) { mini.push(h); by[h.name] = h; } });
+            });
+            assert('three mini holes have them too', mini.length === 3 && by['Change Ringing'] && by['The Dry Dock'] && by['Drop Targets'],
+                mini.map(function (h) { return h.name; }).join());
 
             // The caddie's shot at the next bell, played out in the real physics.
             function ring(world) {
@@ -6221,7 +6224,7 @@
                 P.settle(world, 14, 1 / 60);
                 return world;
             }
-            course.holes.forEach(function (h) {
+            course.holes.concat(mini).forEach(function (h) {
                 var walls = h.walls.length, water = h.water.map(function (w) { return w.y; }).join();
                 var all = (1 << h.bells.length) - 1, open = P.bellState(h, all);
                 assert(h.name + ': the bells change the hole',
@@ -6245,6 +6248,14 @@
             assert('Full Peal asks for its bells one at a time, and only the last opens the gate',
                 due.slice().sort().join() === '0,1,2' && gates[0] === gates[2] && done.walls.length < gates[2] && P.bellDue(done) === null, due.join());
             assert('…and with them all rung the caddie is back to the cup', P.bellGoal(done) === done);
+
+            var ring1 = P.bellState(by['Change Ringing'], 1), drop = by['Drop Targets'];
+            assert('Change Ringing: one bell opens half the gate, and that is enough for the caddie',
+                ring1.walls.length === by['Change Ringing'].walls.length - 1 && P.bellDue(ring1) === null);
+            assert('Drop Targets: each one goes down by itself', [1, 2, 4].every(function (m) {
+                var s = P.bellState(drop, m);
+                return s.walls.length === drop.walls.length - 1 && !s.walls.some(function (w) { return w.gate && w.gate.bells === m; });
+            }));
 
             var sleep = by['Let It Sleep'];
             assert('Let It Sleep: the bell shuts the gate instead',
@@ -7133,13 +7144,14 @@
                 'Dead Weight ' + cost(planned) + ' against ' + cost(greedy) +
                 ', the lip ' + cost(pLip) + ' against ' + cost(gLip));
 
-            /* Bumper City: the owner's "bot can't ace it". The ace is a mallet
-               off a rail, a window a few degrees wide that the greedy fan at
-               the game's density steps over; the root's denser fan is for
-               exactly this. */
-            var bc = hole('parlour', 'Bumper City');
+            /* The owner's "bot can't ace it", said of Bumper City, whose ace was
+               a mallet off a rail, a window a few degrees wide that the greedy
+               fan at the game's density steps over; the root's denser fan is
+               for exactly this. Drop Targets stands there now, so it is asked
+               of the table that is hardest to ace on the same course. */
+            var bc = hole('parlour', 'Jackpot');
             var rb = BOT.play(bc, MAX, G3.bagFor(bc), GAME);
-            assert('Bumper City: the caddie with a plan finds the ace at the game\'s settings',
+            assert('Jackpot: the caddie with a plan finds the ace at the game\'s settings',
                 rb.sunk && rb.strokes === 1, card(rb));
 
             /* Deterministic, and blind to how the work is sliced: the game
@@ -7227,7 +7239,7 @@
             var OPEN = [];   // empty since v1.146.0: Apogee was the last
             // The Mill is off it by the owner's word (v1.374.0: "you should ace it if you can go
             // straight and not hit the windmill"): its pin is straight through the door.
-            var CLOCKED = ['works/First Gear', 'works/Turnstile', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Change Ringing', 'clockwork/Midnight', 'seaside/The Whale'];
+            var CLOCKED = ['works/First Gear', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Midnight', 'seaside/The Whale'];
             assert('the lab module is loaded', !!L);
             var b0 = performance.now(), held = 0, asked = 0;
             ALL.forEach(function (entry) {

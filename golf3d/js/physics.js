@@ -2176,6 +2176,7 @@
     // The bell this hole has to have rung next (`needs`, in order), or null.
     function bellDue(hole) {
         var n = hole && hole.bells && hole.needs, i;
+        if (n && hole.anyBell && hole.rung) return null;     // one was enough
         for (i = 0; n && i < n.length; i++) if (!((hole.rung || 0) & (1 << n[i]))) return hole.bells[n[i]];
         return null;
     }
