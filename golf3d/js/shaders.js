@@ -1011,7 +1011,14 @@
             '    float scU = 0.5 + 0.5 * sin(scQ.x * 0.83 + 1.9 * sin(scQ.y * 0.47)) * sin(scQ.y * 0.71 + 1.6 * sin(scQ.x * 0.39));',
             '    float scM = 0.88 + 0.24 * scN;',
             '    scCol = mix(scCol, mix(vec3(0.60, 0.54, 0.43), vec3(0.70, 0.65, 0.54), scU) * (0.95 + 0.1 * scN), scSd);',
-            '    scCol = mix(scCol, mix(vec3(0.115, 0.095, 0.06), vec3(0.17, 0.112, 0.098), scU) * scM, scHt);',
+            // Bushes of a metre or two, olive to dusty brown, and dry grass showing between them.
+            '    if (scHt > 0.0) {',
+            '      vec2 scB = scQ * 2.6 + 0.6 * vec2(sin(scQ.y * 3.1), sin(scQ.x * 2.7)), scBi = floor(scB), scBf = scB - scBi; scBf *= scBf * (3.0 - 2.0 * scBf);',
+            '      float scBn = 0.7 * SC_NOISE(scB, scBi, scBf) + 0.3 * scN;',
+            '      vec3 scHc = mix(mix(vec3(0.13, 0.115, 0.06), vec3(0.185, 0.125, 0.10), scU), vec3(0.17, 0.165, 0.075), smoothstep(0.35, 0.6, scBn));',
+            '      scHc = mix(scHc, vec3(0.33, 0.29, 0.15), 0.75 * smoothstep(0.6, 0.78, scBn));',
+            '      scCol = mix(scCol, scHc * scM, scHt);',
+            '    }',
             '    scCol = mix(scCol, mix(vec3(0.185, 0.155, 0.085), vec3(0.27, 0.225, 0.125), scU) * scM, scRd);',
             '  }'
         ].join('\n');

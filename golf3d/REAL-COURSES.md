@@ -501,6 +501,8 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   behind the lake as a blue wall (Åtvidaberg 14 to 18).
 - **Trees on open fields** past the property stand in groves, by the slow noise
   in `addWoods`. A small even chance per spot gives a toy tree every few degrees.
+- **Heather** (`heath`, Falsterbo) grows: `longGrass` with the `HEATHER` kind
+  over a mottled paint. As paint alone it was a patch of mud from the tee.
 - **A town's `blocks`** are drawn as offices with bands of glass. Look at the
   aerial for any that stands by a tee: Linköping 8's was the greenkeepers' barn.
 - **Long grass and bare rock** (Åda, v1.485.0): `trace-kit/land-use.py <club>`

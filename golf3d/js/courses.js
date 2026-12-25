@@ -13371,7 +13371,8 @@
             return decor('turbine', t[0], t[1], { h: t[2], w: t[3], yaw: 4.2 });
         });
         trees = trees.filter(function (t) {
-            return !turbines.some(function (q) { return Math.hypot(t.x - q.x, t.z - q.z) < 2.2; });
+            // Under the rotor a tall one is the laser's hit on a blade (Sönnertorp).
+            return !turbines.some(function (q) { return Math.hypot(t.x - q.x, t.z - q.z) < (t.h > 4 ? Math.max(2.2, q.w + 0.5) : 2.2); });
         });
         // A power line on weathered wooden portals, 4.5 m between the legs. A
         // pole past the ground's edge stands as high as the edge does.
