@@ -480,15 +480,9 @@ hole-centred intro flyover, and active-hole shadow frustum. What is left:
 
 - **Phone frame rate & minimap check**: six holes of ground, trees and fescue
   are drawn at once. Since the grid went coarse between bunkers a frame at the
-  tee is 390 to 530 thousand triangles on an iPhone's screen, level with
+  tee is 420 to 570 thousand triangles on an iPhone's screen, level with
   Blossom 5 (`perf-budget.mjs --device iphone lyngvik:3`). Not yet played on a
   phone (`?course=lyngvik&hole=N`) for the real frame rate and the minimap.
-- **It may play a little easy.** With the wrong-green fix (v1.341.1) the
-  bot with hands finishes every round and averages 17.8 against par 23
-  (`human-check.mjs lyngvik --rounds 12`), 5.2 under — inside the long
-  courses' range but further under than Blossom Brook's 4.5. Neighbours and
-  Over the Top come out a stroke under on every card. If the owner finds it
-  easy, lengthen those two first.
 - **Fescue is scenery only.** A stand plays as the rough under it. A deeper
   lie in fescue would be a new surface (§2 below), not a dressing change.
 - **Load cost**: building the shared ground, its lips and the fescue adds

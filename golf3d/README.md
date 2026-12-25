@@ -3959,14 +3959,27 @@ short holes crossing at the ends.
 
 | # | Hole | Par | Length |
 | --- | --- | --- | --- |
-| 1 | Neighbours | 4 | 53 — up the first strip, the third beside you, a pond between |
+| 1 | Neighbours | 4 | 62 — up the first strip, the third beside you, pot bunkers in the middle |
 | 2 | Over the Top | 3 | 23 — across the top over the fescue |
-| 3 | Back Down | 4 | 62 — down the second strip towards the clubhouse |
+| 3 | Back Down | 4 | 67 — down the second strip towards the clubhouse, over the burn |
 | 4 | The Mere | 3 | 23 — over the pond at the foot, OB lawn past the green |
-| 5 | The Long Strip | 5 | 84 — up the third strip, a pond in from the right |
+| 5 | The Long Strip | 5 | 84 — up the third strip, over the burn, then round one huge bunker |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
 
 **Sculpted greens (v1.514.0, PLAN.md §0).** Each hole in `LYNG` carries its own `bumps` (and `bays`), laid once on the shared ground: Neighbours a false front, Over the Top a ridge with the pin over it, Back Down a hump, The Mere a plateau, The Long Strip two knobs behind a front bunker, Manor Home a kidney. A low knoll or hogback lies where each long drive finishes. The human bot went from 17.7 to 18.6 against par 23; Back Down is the one that did not get harder.
+
+**The burn and the dunes (v1.554.0).** The three long holes looked and played
+alike, so each strip got a thing of its own: pot bunkers mid-fairway on
+Neighbours (its tee moved back to z -1.5), one burn (`LYNG.burn`) winding from
+the first pond across Back Down and The Long Strip to the last pond, a huge
+bunker on The Long Strip, two staggered on Manor Home. Dunes stand between the
+strips with gaps to see through, and the four long tees are on dunes, because
+from the ground neither the burn nor the sand could be seen. The burn and both
+ponds are **one** water at one level: levels of their own spill where they
+meet. Its box therefore covers dry ground, so ask whether the ground is under
+the water, not only `waterAt`. A row less than about four units deep must not
+cross the burn (it is meshed too coarsely). Human bot, 24 rounds: Neighbours
+3.13 to 3.29, Back Down 2.88 to 3.08, The Long Strip 4.00 to 4.29.
 
 The perfect bot plays it in 11 against par 23 (Blossom Brook: 13 against 25).
 CLAUDE.md → "Adding a long-game course" has the recipe for another one.
@@ -3986,7 +3999,7 @@ around diamond passes, crescents, switchbacks, L-doglegs and amphitheatres.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | Twin Passes | 4 | Off a volcanic bluff into a valley split clean in two by a two-tiered basalt peak: thread the tighter west pass, or swing wide down the east meadow past the waterfall cove. | Since v1.398.0 a swale lies across the front of the green, a valley of sin for the approach a club short (the bot's card did not move: its approaches are never short).
-| 2 | Caldera Crossing | 5 | A huge volcanic caldera lake fills the middle of the valley: follow the sweeping west-and-north crescent shore in three, or leap onto the volcanic island in the lake to cut across the water. |
+| 2 | Caldera Crossing | 5 | A huge volcanic caldera lake fills the middle of the valley: follow the sweeping west-and-north crescent shore in three, or leap onto the volcanic island in the lake to cut across the water. Three hot springs (`water.hot`: turquoise, steam, no ducks) lie where that second lands. |
 | 3 | Crimson Bridge | 3 | Elevated basalt plateaus over a roaring mountain river gorge: carry the whole canyon diagonally straight at the flag, or play out to the east bench and cross the sweeping curved hover bridge. Since v1.472.0 ten units longer, to a bigger green with a false front, the pin on a shelf and a bunker right. Bot with hands 2.17 → 2.46. The pin is on the right since v1.515.0, on the line over the bunker. |
 | 4 | Switchback Ridge | 5 | A climbing mountain road in sweeping terraces from southeast to northwest: follow the wide east switchback round a high mountain tarn, or thread the narrow west ridge shortcut to the summit. |
 | 5 | Two Valleys | 4 | A dogleg left round a wooded basalt spur, off a bluff. Since v1.375.0 a brook comes in off the east woods and runs diagonally across the far valley exactly where a full drive runs out, then up between the two valleys: bite off as much of the diagonal as you dare, lay up short with a 3 wood, or go up the right-hand valley and cross the brook on the approach. Then a big green (12.4 × 10) with the pin on a top tier back left, a false front, a hollow and a pot behind, and bunkers short left and right. Eight units longer (70). Bot with hands 2.90 → 3.33. |

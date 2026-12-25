@@ -1015,7 +1015,7 @@ window.G3 = window.G3 || {};
         var w = hole.water || [], ponds = [], i, k;
         for (i = 0; i < w.length; i++) {
             var p = w[i];
-            if (p.w < 3 || p.d < 3 || p.grid) continue;
+            if (p.w < 3 || p.d < 3 || p.grid || p.hot) continue;
             var room = size < 1 ? afloat(hole, p) : 1;
             if (room) ponds.push({ p: p, idx: i, room: room });
         }
@@ -1468,6 +1468,41 @@ window.G3 = window.G3 || {};
                     var sc = o.ember ? 1 : (o.size || 1) * (0.5 + age * 1.6);
                     p.scale.set(sc, sc, sc);
                     p.material.opacity = (o.ember ? 1 : (o.alpha || 0.55)) * (1 - age) * Math.min(1, age * 6);
+                }
+            }
+        });
+    }
+
+    /* Steam lying on warm water: `smoke` seen from close by, where its round
+       puffs show as balls. One soft patch, always facing the camera, so there
+       is no edge to see. */
+    var steamTex = null;
+    function steam(group, x, y, z, size) {
+        if (!steamTex) {
+            var c = document.createElement('canvas'), g = c.getContext('2d'), f;
+            c.width = c.height = 64;
+            f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            f.addColorStop(0, 'rgba(255,255,255,1)');
+            f.addColorStop(0.45, 'rgba(255,255,255,0.42)');
+            f.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = f;
+            g.fillRect(0, 0, 64, 64);
+            steamTex = new THREE.CanvasTexture(c);
+            steamTex.userData = { shared: true };
+        }
+        var n = 5, puffs = [], i, m;
+        for (i = 0; i < n; i++) {
+            m = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false }));
+            group.add(m);
+            puffs.push(m);
+        }
+        rig({
+            step: function (t) {
+                for (var k = 0; k < n; k++) {
+                    var age = (t / 9 + k / n) % 1, p = puffs[k], sc = size * (0.45 + age * 0.8);
+                    p.position.set(x + Math.sin(k * 2.4) * size * 0.3 + age * size * 0.5, y + sc * 0.22 + age * 1.6, z + Math.cos(k * 2.4) * size * 0.3);
+                    p.scale.set(sc, sc * 0.8, 1);
+                    p.material.opacity = 0.22 * Math.sin(Math.PI * age);
                 }
             }
         });
@@ -3442,6 +3477,10 @@ window.G3 = window.G3 || {};
         if (b.bushes.length) G3.render.leafBushes(group, b.bushes);
         flock(group, hole, look);
         ducks(group, hole, sea);
+        // Steam off a hot spring, thin enough to putt through and see the flag.
+        (hole.water || []).forEach(function (p) {
+            if (p.hot) steam(group, p.x + p.w / 2, p.y, p.z + p.d / 2, Math.max(p.w, p.d) * 0.7);
+        });
         butterflies(group, hole, hole.dressing);
         L.update(0, 0);
     };

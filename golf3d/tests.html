@@ -3011,8 +3011,10 @@
                 var dx = h.cup.x - h.tee.x, dz = h.cup.z - h.tee.z, L = Math.hypot(dx, dz);
                 var ux = dx / L, uz = dz / L;
                 function kindAt(x, z) {
-                    if (P.waterAt(h, x, z)) return 'water';
-                    var g = P.surfaceTop(h, x, z);
+                    // Under the water, not only inside its box: Lyngvik's
+                    // takes in the dry strips its burn winds across.
+                    var w = P.waterAt(h, x, z), g = P.surfaceTop(h, x, z);
+                    if (w && (!g || g.y < w.y)) return 'water';
                     return g ? g.pad.kind : null;
                 }
                 (h.dressing || []).forEach(function (d) {

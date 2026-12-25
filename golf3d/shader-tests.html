@@ -2965,7 +2965,7 @@
 
             /* No turf lies over a bunker. One of Lyngvik's was all but buried
                until v1.525.0 (render-ground.js, cutRound). */
-            var buried = [], sandSeen = 0;
+            var buried = [], sandSeen = 0, dammed = 0, burnSeen = 0;
             var sandRan = attempt('bunkers build', function () {
                 var c = G3.courseById('lyngvik'), h = c.holes[0], T = window.THREE, turf = [];
                 R.buildHole(h, c.theme, null);
@@ -2973,6 +2973,16 @@
                 R.state.scene.traverse(function (o) {
                     if (o.isMesh && !o.isInstancedMesh && o.renderOrder >= 0.95 && o.renderOrder <= 1 && o.material.isMeshLambertMaterial) turf.push(o);
                 });
+                /* Nor over the burn: a fairway's rounded end ten units off
+                   slanted the ground's rows and drew a strip of grass across
+                   it (render-ground.js, mownFit). */
+                var burn = h.water[0], down = new T.Vector3(0, -1, 0);
+                for (var bx = 42; bx < 50; bx += 0.25) for (var bz = 45; bz < 55; bz += 0.25) {
+                    if (G3.physics.surfaceTop(h, bx, bz).y > burn.y - 1) continue;
+                    burnSeen++;
+                    var over = new T.Raycaster(new T.Vector3(bx, 20, bz), down, 0, 20 - burn.y);
+                    if (turf.some(function (o) { return over.intersectObject(o, false).length; })) dammed++;
+                }
                 h.pads.forEach(function (p) {
                     if (p.kind !== 'sand' || !p.r || !p.inlay) return;
                     sandSeen++;
@@ -2989,6 +2999,7 @@
             });
             assert('no grass lies over any of Lyngvik\'s ' + sandSeen + ' bunkers', sandRan.ok && sandSeen > 10 && !buried.length,
                 (sandRan.err ? sandRan.err.message + ' ' : '') + buried.join(' '));
+            assert('nor across its burn (' + burnSeen + ' spots)', sandRan.ok && burnSeen > 60 && !dammed, dammed + ' covered');
             /* …and none is missing beside one: a triangle with its corners in
                a bunker and a fairway was dropped with the gap between them
                (render-ground.js, `pockets`; 6 of 288 spots before). */

@@ -11775,10 +11775,10 @@
        skyline. README → "Lyngvik Links". */
     var LYNG = {
         holes: [
-            { name: 'Neighbours', par: 4, tee: { x: 11, z: 5 }, cup: { x: 12.6, z: 60.4 },
+            { name: 'Neighbours', par: 4, tee: { x: 11, z: -1.5 }, cup: { x: 12.6, z: 60.4 },
               green: [11.2, 58.6, 5.3, 4.6],
               bumps: [terrace(12.6, 60.4, 1.6, 3.7, 0.28), knob(8.5, 57.2, 3.3, 0.22)],
-              blurb: 'Up the first strip with the third coming back down beside you. Slice it and you are on their fairway, with the pond between you and home.' },
+              blurb: 'Up the first strip with the third coming back down beside you. Three pot bunkers sit in the middle where a drive finishes: go short, or pick a side.' },
             { name: 'Over the Top', par: 3, tee: { x: 15, z: 68 }, cup: { x: 39.9, z: 75.6 },
               green: [37.6, 75.4, 4.7, 4.3],
               bumps: [spine(36.2, 70.6, 35.4, 80.4, 2.5, 0.2), knob(41.6, 71.1, 3.5, -0.23)],
@@ -11786,7 +11786,7 @@
             { name: 'Back Down', par: 4, tee: { x: 30, z: 86 }, cup: { x: 32.7, z: 19.5 },
               green: [34, 21.9, 5.3, 4.6],
               bumps: [terrace(34.4, 24.0, 0.5, 2.9, 0.23), spine(37.6, 25.1, 36.4, 20.3, 2.4, 0.16)],
-              blurb: 'Down the second strip, the first on your right and the fifth on your left. The pond waits for the slice.' },
+              blurb: 'Down the second strip, the first on your right and the fifth on your left. The burn winds across where a full drive finishes.' },
             { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61.2, z: 9.7 },
               green: [60.8, 9.4, 4.3, 4.0],
               bumps: [terrace(61.2, 9.7, 1.4, 3.1, 0.24)],
@@ -11794,11 +11794,11 @@
             { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 56.7, z: 107.0 },
               green: [57.5, 104.6, 5.6, 4.7],
               bumps: [knob(54.9, 103.4, 2.5, 0.18), spine(61.7, 99.9, 53.6, 103.7, 2.9, -0.19), knob(60.6, 106.4, 2.5, 0.18)],
-              blurb: 'All the way up the third strip, the pond eating in from the right halfway and the eighteenth — the sixth — over the mounds beside you.' },
+              blurb: 'All the way up the third strip. The burn crosses at the end of the drive, and one huge bunker lies across the second.' },
             { name: 'Manor Home', par: 4, tee: { x: 80, z: 108 }, cup: { x: 79.4, z: 43.6 },
               green: [77.2, 43.4, 5.3, 4.5],
               bays: [[80.0, 48.9, 0.2, 0.5]], bumps: [spine(74.2, 38.4, 75.2, 48.6, 2.8, 0.22), knob(80.2, 38.4, 3.8, -0.28)],
-              blurb: 'Home down the last strip towards the white house. Hook it and you are back on the fifth, over the pond.' }
+              blurb: 'Home down the last strip towards the white house, between two bunkers. Hook it and you are back on the fifth, over the pond.' }
         ],
         // [x0, x1, z0, z1] — a hole's fairway may be written in pieces where
         // it steps sideways; the mower makes one ribbon of them. Every fairway
@@ -11807,26 +11807,31 @@
         fairways: [
             [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
             [32, 43, 70, 80.5],                                                    // 2 foregreen
-            [28, 39.5, 16.5, 32], [28, 40, 32, 50], [26, 38, 50, 68],             // 3
+            [28, 39.5, 16.5, 32], [28, 40, 32, 41], [26, 38, 54, 68],             // 3, either side of the burn
             [56.5, 66, 4.5, 14],                                                   // 4 foregreen
-            [50, 62, 28, 46], [48, 59, 46, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5
+            [50, 62, 28, 48], [48, 59, 60, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5, the same burn
             [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
         ],
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
             [18.2, 36, 1.5, 1.3, 0], [4.6, 53.8, 1.4, 1.1, 0],
+            [11.6, 37.6, 1.2, 1.0, 0], [9.2, 40.8, 1.2, 1.0, 0], [13.0, 41.4, 1.2, 1.0, 0],
             [31.6, 72.0, 1.2, 1.0, 1], [43.0, 80.2, 1.3, 1.1, 1],
-            [42.5, 44, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
+            [42.0, 39.0, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
             [56.8, 3.6, 1.3, 1.0, 3],
-            [54, 74, 1.6, 1.0, 4], [60.5, 88, 1.3, 1.1, 4], [56.8, 96.2, 1.6, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
-            [86.5, 82, 1.4, 1.2, 5], [80.0, 48.9, 1.6, 1.3, 5]
+            [54, 74, 1.6, 1.0, 4], [56.6, 91.0, 3.6, 2.3, 4], [61.0, 98.2, 1.3, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
+            [86.5, 82, 1.4, 1.2, 5], [75.4, 67.0, 1.5, 1.2, 5], [80.4, 64.0, 1.5, 1.2, 5], [80.0, 48.9, 1.6, 1.3, 5]
         ],
         // [cx, cz, rx, rz, depth, seed]: one between the first and third,
         // one under the fourth's carry, one between the fifth and sixth.
         ponds: [[22.5, 41, 2.2, 5, 4.2, 9101], [50, 10, 4.5, 3.8, 4.4, 9103], [66.5, 61, 2.3, 6, 4.4, 9105]],
+        // The burn: out of the first pond, across the third and the fifth
+        // where a full drive finishes, and into the last pond.
+        burn: [[23.6, 42.6], [27.5, 43.4], [30.8, 46.4], [34.4, 48.2], [38, 46.6], [41, 44.8], [44, 46], [46.2, 49.4], [48.2, 53], [51.6, 55.4],
+               [55.2, 54], [58.2, 53.6], [60.8, 56], [62.8, 59], [65.2, 60.4]],
         // The property: the first two strips stop at the top of the third
         // tee, the fourth starts above the clubhouse lawn.
-        fence: [{ x: 0, z: 0, w: 44, d: 90 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
+        fence: [{ x: 0, z: -7, w: 44, d: 97 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
         W: 92, D: 114,
         manor: { x: 80, z: 15 }
     };
@@ -11864,12 +11869,26 @@
             hill(67, 84, 3.6, 0.5), hill(67.5, 44, 3, 0.4),
             hill(27, 94, 6, 0.9),
             // One where each long drive finishes (v1.514.0).
-            hill(14.0, 43.4, 3.4, 0.42), hill(32.8, 45.4, 3.5, 0.44), hill(79.8, 67.8, 3.6, 0.45),
-            trough(54.6, 53, 53.8, 63, 3.3, 0.5)
+            hill(79.8, 67.8, 3.6, 0.45),
+            // The dunes: a broken line of them down each side of the strips,
+            // with gaps the next hole shows through.
+            hill(-2, 30, 5, 1.5), hill(-1.5, 40, 4.4, 1.3), hill(-2.5, 57, 5, 1.7),
+            hill(21.5, 29.5, 3.6, 1.1), hill(22.2, 68, 4.2, 1.3), hill(21.5, 79, 3.4, 0.9),
+            hill(43.6, 68, 4.0, 1.3), hill(44.2, 32, 3.6, 0.8), hill(45.5, 92, 4.6, 1.4),
+            hill(67.4, 92, 3.8, 1.1), hill(67, 74, 3.4, 0.9), hill(90, 62, 4.6, 1.5), hill(90.5, 90, 5, 1.6),
+            // The four long tees stand up on dunes of their own, so the burn
+            // and the bunkers show from them.
+            mesa(11, -1.5, 2.8, 5, 1.6), mesa(30, 86, 2.8, 5, 1.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6)
         ].concat(massif(14, 104, 11, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
         var ground = shape(pads, field);
         var lobes = L.ponds.map(function (p) { return mere(p[0], p[1], p[2], p[3], p[4], p[5]); });
-        var water = lobes.map(function (lb) { return pond(ground, lb); });        var keeps = [], inlays = [], g;
+        // The burn and the two ponds it joins are one water at one level: two
+        // levels would spill into each other where they meet.
+        var stream = burn(L.burn, 1.5, 2.1, 9127), joined = lobes[0].concat(stream, lobes[2]);
+        joined.line = stream.line; joined.r = stream.r;
+        lobes = [joined, lobes[1]];
+        var water = lobes.map(function (lb) { return pond(ground, lb); });
+        var keeps = [], inlays = [], g;
         L.holes.forEach(function (h) {
             keeps.push(keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT));
             g = h.green;
@@ -11914,9 +11933,10 @@
     function lyngDress(h, me) {
         var P = G3.physics, L = LYNG, out = [], i, x, z, r, t, ok, k;
         function kindAt(qx, qz) {
-            if (P.waterAt(h, qx, qz)) return null;
-            var s = P.surfaceTop(h, qx, qz);
-            return s ? s.pad.kind : null;
+            // The water's box takes in the strips the burn crosses, so ask
+            // whether the ground there is under it.
+            var w = P.waterAt(h, qx, qz), s = P.surfaceTop(h, qx, qz);
+            return s && !(w && s.y < w.y + 0.15) ? s.pad.kind : null;
         }
         if (!lyngFescue) {
             var rnd = seeded(9131), list = [];
@@ -13820,7 +13840,8 @@
                 [{ d: 8, y: 4.5 },    [6, rgh], [12, fwy], [44, rgh]],
                 [{ d: 8, sz: -0.5 },  [62, rgh]],
                 [52,                  [4, rgh], [14, fwy], [44, rgh]],
-                [14,                  [5, rgh], [49, fwy], [8, rgh]],
+                // Rough round the hot springs, so the far shore is two landings.
+                [14,                  [5, rgh], [28, fwy], [17, rgh], [7, fwy], [5, rgh]],
                 [{ d: 4, sz: 0.5 },   [62, rgh]],
                 [12,                  [34, rgh], [22, fwy], [6, rgh]],
                 [6,                   [62, rgh]]
@@ -13830,19 +13851,27 @@
                 massif(82, 42, 10, 2.8, 5),
                 // A knoll on the far shore where the second finishes, and a
                 // bank round the back right of the green (v1.515.0).
-                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65), hill(44.6, 75.2, 3.7, 0.46),
+                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65),
                  channel(48, 92, 10.6, 4.2, 0.8, 1.5, Math.PI - 0.45)]
             );
             var g = carve(scoop(land.pads, { seed: 9821 }), field);
             // Deep multi-lobe volcanic caldera filling the entire east-central basin.
             var caldera = mere(40.5, 42, 15.5, 17.5, 5.8, 9823);
             var lake = pond(g, caldera);
-            var wet = clearOf(caldera, 1.0);
+            // The hot springs: three round pools on the straight line to the
+            // green, where a second struck from the island comes down.
+            var springs = [mere(38.2, 71.8, 2.6, 2.2, 1.6, 9824), mere(44.8, 74.6, 3.0, 2.6, 1.7, 9826), mere(39.2, 78.0, 2.2, 1.9, 1.5, 9828)];
+            var pools = springs.map(function (s) {
+                var w = pond(g, s);
+                w.hot = true;
+                return w;
+            });
+            var wet = springs.reduce(function (all, s) { return all.concat(clearOf(s, 1.0)); }, clearOf(caldera, 1.0));
             // Its pinnacles are turned off the waterfall's lip.
             var fallRock = basalt(67, 42, 7.6, 13, 14.0, 4, 0);
             return hak({
                 name: 'Caldera Crossing', par: 5,
-                blurb: 'A volcanic caldera lake fills the valley. Follow the sweeping crescent shore in three, or leap onto the crater island and cut across the water.',
+                blurb: 'A volcanic caldera lake fills the valley. Follow the sweeping crescent shore in three, or leap onto the island and cut across the water. Three hot springs wait where that second comes down.',
                 pads: g.concat([
                     isle,
                     lay(isle, 34, 38, 6.0, 5.8, 'fairway')
@@ -13862,7 +13891,7 @@
                     { x: 24, z: 18, w: 38, d: 66 },
                     { x: 28, z: 80, w: 34, d: 24 }
                 ],
-                water: [lake],
+                water: [lake].concat(pools),
                 decor: [
                     toro(7.5, 3.5, { yaw: 0 }),
                     toro(16.5, 3.5, { yaw: 0 }),
