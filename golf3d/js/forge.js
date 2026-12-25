@@ -273,6 +273,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'tyreso:0': ['1.534.0', '2026-12-25T02:11Z', 'The tee lies along the iron fence, where the club had it.'],
+        'tyreso:1': ['1.534.0', '2026-12-25T02:11Z', 'A brook runs along the wood on the left. The green has its real shape.'],
+        'tyreso:2': ['1.534.0', '2026-12-25T02:11Z', 'Dense forest behind the green, and cars on the road to the left.'],
+        'tyreso:3': ['1.534.0', '2026-12-25T02:11Z', 'The green stands up on its hill, with its real shape and banks.'],
+        'tyreso:5': ['1.534.0', '2026-12-25T02:11Z', 'The rocky knoll in front of the tee has its real height, with pines close on the right.'],
+        'tyreso:6': ['1.534.0', '2026-12-25T02:11Z', 'The kiosk stands by the bridge behind the tee. The green has its real shape.'],
         'orbital:4': ['1.533.0', '2026-12-25T00:31Z', 'A radar arm turns under the ceiling. Time it from the tee, and do not run off the open end of the roof.'],
         'cinder:0': ['1.533.0', '2026-12-25T00:31Z', 'Two bounces now: over the wall on to a trampoline in the lava, then up to the pin. Short is safe, long is lava.'],
         'apogee:0': ['1.532.0', '2026-12-24T23:57Z', 'An asteroid drifts across the line to the far green. Wait for the gap, or step across.'],

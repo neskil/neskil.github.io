@@ -793,6 +793,30 @@
         if (g) hall(t, at, L, W, g.lo - 0.05, g.hi + 2.1 * M, 1.3, 0.35, 0x2c2a27, 0x232527);
     };
 
+    /* A kiosk by a path (Tyresö 7): the red hut, and on +w its hatch propped
+       open over a counter, a menu board, and a table with benches in front. */
+    S.hatch = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, half = W / 2 + 0.02;
+        if (!g) return;
+        var foot = g.lo - 0.05, up = function (m) { return g.hi + m * M; };
+        hall(t, at, L, W, foot, up(2.4), 1.2, 0.5, 0x7a2418, 0x2b2d30);
+        for (i = -1; i <= 1; i += 2) box(t, at, yaw, i * L / 2, W / 2, foot, 0.18, (up(2.4) - foot) / M, 0.18, WHITE);
+        pane(t, at, false, 1, half, -1.5, 0.9, up(0.95), up(2.05), 0x191512);
+        box(t, at, yaw, -0.3, half + 0.18, up(0.9), 0.45, 0.06, 2.7, WHITE);
+        // `u` and `w` of the flap's hinge and of its lifted edge.
+        t.quad(at(-1.6, half + 0.04, up(2.12)), at(1, half + 0.04, up(2.12)), at(1, half + 1.05, up(2.4)), at(-1.6, half + 1.05, up(2.4)), WHITE);
+        pane(t, at, false, 1, half, 1.35, 2.05, up(0.9), up(1.9), 0x20342a);
+        pane(t, at, true, 1, L / 2, -0.45, 0.45, foot, up(2), WHITE);
+        var n = at(-0.6, W / 2 + 3.2, 0), h = y(n[0], n[2]);
+        if (h === null) return;
+        box(t, at, yaw, -0.6, W / 2 + 3.2, h + 0.7 * M, 0.8, 0.06, 1.8, 0x7d5f3e);
+        for (i = -1; i <= 1; i += 2) {
+            box(t, at, yaw, -0.6, W / 2 + 3.2 + i * 0.75, h + 0.42 * M, 0.28, 0.05, 1.8, 0x7d5f3e);
+            box(t, at, yaw, -0.6 + i * 0.6, W / 2 + 3.2, h, 0.08, 0.7, 0.08, 0x5b4530);
+            box(t, at, yaw, -0.6 + i * 0.6, W / 2 + 3.2, h + 0.36 * M, 1.6, 0.06, 0.08, 0x5b4530);
+        }
+    };
+
     // A small red hut: white corners, dark roof.
     S.hut = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i, k;
@@ -1043,5 +1067,5 @@
             }
         }
     }
-    S.car = function (t, x, z, yaw, y) { var g = y(x, z); if (g !== null) car(t, [x, 0, z], g + 0.01, yaw, hash(x, z)); };
+    S.car = function (t, x, z, yaw, y, pick) { var g = y(x, z); if (g !== null) car(t, [x, 0, z], g + 0.01, yaw, pick === undefined ? hash(x, z) : pick); };
 })(window.G3);

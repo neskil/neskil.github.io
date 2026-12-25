@@ -60,9 +60,9 @@ function r2(v) { return Math.round(v * 100) / 100; }
 // ---- The card: par and what each hole asks (Front 9 par 32, Back 9 par 33) --
 const HOLES = [
     { n: 1, par: 4,
-        blurb: '293 m par 4 west from the clubhouse pond along Fnyskbäcken: pass beneath the 70 kV lines and a footbridge on the right to a green guarded by a front-right bunker.' },
+        blurb: '283 m par 4 west from the clubhouse pond along Fnyskbäcken: pass beneath the 70 kV lines and a footbridge on the right to a green guarded by a front-right bunker.' },
     { n: 2, par: 4,
-        blurb: '320 m par 4 heading west-southwest along the southern woods: right-side fairway bunkers narrow the landing zone before a green guarded front-left and short-right.' },
+        blurb: '320 m par 4 heading west-southwest with the southern woods and the brook along them on the left: right-side fairway bunkers narrow the landing zone before a green guarded front-left and short-right.' },
     { n: 3, par: 3,
         blurb: '140 m par 3 over the Fnyskbäcken footbridge into the southwest woods, with a front-right bunker guarding the tucked green.' },
     { n: 4, par: 4,
@@ -70,7 +70,7 @@ const HOLES = [
     { n: 5, par: 3,
         blurb: '156 m par 3 east-southeast over the Fnyskdiket ditch and wooden footbridge, framed by granite boulders on the left, a front-left bunker, and the 70 kV pylon beyond.' },
     { n: 6, par: 3,
-        blurb: '104 m par 3 gliding east-southeast beneath the 70 kV power lines to an open, unbunkered green beside the central crossroads.' },
+        blurb: '107 m par 3 east-southeast over a rocky knoll that hides the green from the tee, with pines close on the right. The green beyond is open, unbunkered and beside the central crossroads.' },
     { n: 7, par: 4,
         blurb: '275 m par 4 hugging the north bank of Fnyskbäcken all the way down the left to an unbunkered green tucked beside the creek.' },
     { n: 8, par: 3,
@@ -172,14 +172,17 @@ const LAND = TRACE.land, SCENERY = {
     houses: LAND.houses.map(([E, N, l, w, b, home, look]) => [...toGame(N, E).map(r2), r2(l / LONG_M), r2(w / LONG_M), yawOf(b), home].concat(look || [])),
     props: LAND.cars.map(([E, N, b]) => ['car', ...toGame(N, E).map(r2), yawOf(b)])
         .concat(LAND.props.map(([k, E, N, b, len]) => [k, ...toGame(N, E).map(r2), yawOf(b)].concat(len || []))),
+    roads: LAND.roads.map(([w, kind, ps]) => [r2(w / LONG_M), kind, flat2(ps)]),
+    driven: true,       // cars on them, the way each runs
     sedge: LAND.reed.map(flat2),       // round the first tee's pond; the creek's is laid along it (courses.js)
     fountains: LAND.fountains.map(([E, N]) => toGame(N, E).map(r2))
 };
 /* The two spruce plantations by the holes, about 9 m tall and 2.5 m apart in
    the 2021 and 2025 aerials: `ring`, and the sides of it (`face`) play is on.
    Three rows deep they stand as close as the real ones, a wall with boughs to
-   the ground; behind that a few, for the view from above. [x, z, height]. */
-const SPRUCES = LAND.spruce.flatMap(({ ring, face }) => {
+   the ground; behind that a few, for the view from above. [x, z, height].
+   One that is `among` others is undergrowth in a wood of tall trees, which stay. */
+const SPRUCES = LAND.spruce.flatMap(({ ring, face, tall: [low, more] = [8, 2.6] }) => {
     const p = ring.map(([E, N]) => [E, N]), out = [], step = 3;
     const inside = (e, n) => p.reduce((on, a, i) => {
         const b = p[(i + 1) % p.length];
@@ -197,17 +200,38 @@ const SPRUCES = LAND.spruce.flatMap(({ ring, face }) => {
         if (!inside(e, n)) continue;
         const d = toFace(e, n);
         if (d > 6.5 && h > (d < 30 ? 0.2 : 0.07)) continue;
-        out.push([...toGame(n, e).map(r2), r2((8 + 2.6 * noise(i * 3, j)) / LONG_M)]);
+        out.push([...toGame(n, e).map(r2), r2((low + more * noise(i * 3, j)) / LONG_M)]);
     }
     return out;
 });
-const SPRUCE_RINGS = LAND.spruce.map(s => flat2(s.ring));
-// --shapes: only these and the ponds, into the ground file as it stands (no laser needed).
+const SPRUCE_RINGS = LAND.spruce.filter(s => !s.among).map(s => flat2(s.ring));
+// Convert holes, bunkers, water, bridges, pylons into game coordinates
+const GAME_HOLES = SURVEY_HOLES.map(h => {
+    const t = toGame(h.tee[0], h.tee[1]);
+    const g = toGame(h.green[0], h.green[1]);
+    return {
+        n: h.n, par: h.par,
+        tee: [r2(t[0]), r2(t[1])],
+        green: [r2(g[0]), r2(g[1]), h.gr[0], h.gr[1]],
+        // Half across and half along: courses.js cuts one of its own for a tee without.
+        ...(h.tee.length > 2 ? { teeBox: h.tee.slice(2).map(m => r2(m / LONG_M)) } : {}),
+        blurb: h.blurb
+    };
+});
+
+const GAME_STREAMS = WATER_STREAMS.map(s => ({
+    w: r2(s.w / LONG_M), ...(s.thin ? { thin: s.thin } : {}),
+    pts: s.pts.map(([N, E]) => toGame(N, E).map(r2))
+}));
+// Tall pines the laser bake thinned out: [x, z, height, 0].
+const PINES = TRACE.pines.map(([N, E, h]) => [...toGame(N, E), h / LONG_M, 0].map(r2));
+// --shapes: only these, the water and the holes, into the ground file as it stands (no
+// laser needed). After moving a tee or a green: python3 golf3d/tools/bake-banks.py tyreso.
 if (args.includes('--shapes')) {
     const file = join(root, 'golf3d', 'js', 'tyreso-ground.js');
     const text = readFileSync(file, 'utf8');
     writeFileSync(file, text.replace(/var raw = (.*);\n/, (_, json) =>
-        `var raw = ${JSON.stringify({ ...JSON.parse(json), bunkers: GAME_BUNKERS, shapes: SHAPES,
+        `var raw = ${JSON.stringify({ ...JSON.parse(json), holes: GAME_HOLES, streams: GAME_STREAMS, pines: PINES, bunkers: GAME_BUNKERS, shapes: SHAPES,
             ponds: GAME_PONDS, pondLobes: POND_LOBES, rounds: ROUND_TREES, scenery: SCENERY, spruces: SPRUCES, spruceRings: SPRUCE_RINGS })};\n`));
     console.log(`${SHAPES.greens.length} greens and ${SHAPES.bunkers.length} bunkers with their outline`);
     process.exit(0);
@@ -253,24 +277,8 @@ for (let i = 0; i < meta.trees; i++) {
     rawTrees.push({ x, z, N, E, h: hm / LONG_M, crown: cm / LONG_M, hm, str });
 }
 
-// Convert holes, bunkers, water, bridges, pylons into game coordinates
-const GAME_HOLES = SURVEY_HOLES.map(h => {
-    const t = toGame(h.tee[0], h.tee[1]);
-    const g = toGame(h.green[0], h.green[1]);
-    return {
-        n: h.n, par: h.par,
-        tee: [r2(t[0]), r2(t[1])],
-        green: [r2(g[0]), r2(g[1]), h.gr[0], h.gr[1]],
-        blurb: h.blurb
-    };
-});
-
 const FAIRWAY_DISCS = Object.values(TRACE.fairways)
     .flatMap(line => fillDiscs(rounded(line.map(([N, E]) => toGame(N, E)))));
-const GAME_STREAMS = WATER_STREAMS.map(s => ({
-    w: r2(s.w / LONG_M),
-    pts: s.pts.map(([N, E]) => toGame(N, E).map(r2))
-}));
 const GAME_BRIDGES = FOOTBRIDGES.map(([N, E, yaw]) => {
     const [x, z] = toGame(N, E);
     return [r2(x), r2(z), yaw];
@@ -739,6 +747,7 @@ if (!DRY) {
         bridges: GAME_BRIDGES,
         pylons: GAME_PYLONS,
         fence: FENCE,
+        pines: PINES,
         trees: bakedTrees.map(t => [t.x, t.z, t.h, t.s])
     };
     const text = `/* Alec's Golf / Tyresö Golf (18 holes: Front 9 + Back 9) baked from
@@ -778,6 +787,10 @@ if (!DRY) {
     delete raw.hb64;
     raw.canopy.v = decodeU8(raw.canopy.b64);
     delete raw.canopy.b64;
+    if (raw.fine) raw.fine.forEach(function (g) {
+        g.h = Array.from(b64Bytes(g.b64), function (v) { return (v > 127 ? v - 256 : v) * g.q; });
+        delete g.b64;
+    });
     G3.TYRESO_GROUND = raw;
 })(window.G3);
 `;
