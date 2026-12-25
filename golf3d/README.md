@@ -1915,14 +1915,15 @@ green lying across the bay, with its back rail bringing the ball to the pin;
 **Short Side** tucks the pin behind sand on the near right with the fat of the
 green open on the left, and the whole green leans a fortieth towards it, so a
 chip landed just left of the sand is carried round behind it while a chip at
-the flag lands in the bunker against a timber face (v1.122.0); **The Letterbox** puts the
+the flag lands in the bunker against a timber face (v1.122.0). Arrow lamps on
+the green show the way round since v1.536.0, and its front is open so they can
+be seen from the tee; **The Letterbox** puts the
 pin indoors, in a boathouse across the bay with two ways in — post it through
-the slot in the front from the tee, where a miss is in the water, or land on the
-jetty and putt in by the front door, which costs a stroke; **Tabletop** puts the green a
-metre up, off to the right of an apron that runs under it, with every edge a
-brink — since v1.122.0 a long shallow table with a timber backboard, the pin at
-its far end just past where a chip on the flag's line can reach the top, so the
-ace is a carry to the near end and off the board; **Ducks and Drakes** (v1.280.0, replacing The Reach) puts two rubber stones in the bay
+the round window in the front (`porthole`, v1.536.0; a slot before) from the tee, where a miss is in the water, or land on the
+jetty and putt in by the front door, which costs a stroke; **Tabletop** is a
+round table with the pin in a dip on top, lawn all round it and a ramp up the
+front (`TABLE`, rebuilt v1.535.0: a chip that lands anywhere near is gathered,
+a miss is a chip or a putt and never the water); **Ducks and Drakes** (v1.280.0, replacing The Reach) puts two rubber stones in the bay
 between the tee and a gathering green: no club carries the bay, so the one-shot hole is a
 pitch skipped off the stones (`kind: 'rubber'`), and the safe way is an unrailed boardwalk.
 Since v1.532.0 the stones are bigger and the boardwalk wider (`DUCK`; the bot with hands 4.2 → 2.3).
@@ -2522,6 +2523,17 @@ it: level with it, the slabs could not be seen. The pin is straight behind the
 slabs, in a dip that slows the ball, so the timed straight putt is the ace
 (0.106%); the boardwalk round the side is the safe way. The first version had
 flat tiles and the pin off to one side; the owner gave it 1.
+
+**The Cone** (`cinder` 2, rebuilt v1.536.0, `VENT`) is a volcano 15 units across
+behind a moat of lava: a `mesa` for the cone and a `channel` with a gap in it
+for the crater's rim. The bridge stands ahead of the tee and the flag to the
+right of it, so the putt at the flag drowns. A moat needs its lava close under
+the bridge (0.06): half a unit down, a full mallet flew over it.
+
+**Caldera** (`cinder` 6): the floor falls into the black hole since v1.536.0
+(`FUNNEL`, a `mesa` with a negative height under the warp), and `addMouth` lays
+its light over the dish. A funnel evens the pace of every ball that reaches it,
+so where the pipe throws it decides the hole: straight at the pin aced 1%.
 
 Lava elsewhere: **The Iron River**'s canyon (World Tour) is lava now — with
 the live world on it is the world's own and the sheet is hidden as before;

@@ -1887,6 +1887,7 @@
         // A slingshot is drawn whole off its face; its two backs are in it.
         // An unseen wall is the solid part of something drawn as
         // something else: a fir's needles (portals.js → fir), a cairn (courses.js).
+        if (wall.porthole) { addPorthole(group, wall); return; }
         if (wall.kind === 'slingback' || wall.kind === 'unseen') return;
         if (wall.tri) { addSling(group, wall); return; }
         if (wall.sails) { DW.addSails(group, wall); return; }
@@ -1932,6 +1933,24 @@
                 group.add(post);
             }
         }
+    }
+
+    /* A timber front with a round window in it, and a brass ring round the
+       window on both faces (courses.js → porthole, whose strips are what the
+       ball meets). */
+    function addPorthole(group, wall) {
+        var o = wall.porthole, sh = new THREE.Shape(), ring = new THREE.Path();
+        sh.moveTo(0, 0); sh.lineTo(o.w, 0); sh.lineTo(o.w, o.h); sh.lineTo(0, o.h); sh.lineTo(0, 0);
+        ring.absarc(o.at, o.y - o.base, o.r, 0, Math.PI * 2, true);
+        sh.holes.push(ring);
+        DW.stand(group, new THREE.ExtrudeGeometry(sh, { depth: wall.d, bevelEnabled: false, curveSegments: 40 }),
+            wallMat({ kind: 'beam' }), o.x, o.base, wall.z, 0, 0, 0);
+        var brass = R.surf.cymbal || (R.surf.cymbal = new THREE.MeshPhongMaterial({
+            color: 0xd9a93a, emissive: 0x3a2808, shininess: 160, specular: 0xfff2c0
+        }));
+        [wall.z, wall.z + wall.d].forEach(function (z) {
+            DW.stand(group, new THREE.TorusGeometry(o.r + 0.05, 0.08, 10, 44), brass, o.x + o.at, o.y, z, 0, 0, 0);
+        });
     }
 
     /* Books (portals.js → The Orrery): a wall drawn as the books it is.

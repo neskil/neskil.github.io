@@ -1285,6 +1285,15 @@
             ring: 0.92 / MOUTH_REACH, feed: 1.1, shade: 0.8, beam: 0.3 });
         disc.rotation.x = -Math.PI / 2;
         disc.position.set(w.x, y, w.z);
+        // On a floor that falls into the hole (Caldera) the light lies on the dish.
+        var q = disc.geometry.parameters;
+        if (s && s.pad.bumps && s.pad.bumps.length && q && q.width) {
+            disc.geometry = new THREE.PlaneGeometry(q.width, q.height, 28, 28);
+            var at = disc.geometry.attributes.position, k, sx = disc.scale.x, sy = disc.scale.y;
+            for (k = 0; k < at.count; k++) {
+                at.setZ(k, P.padHeight(s.pad, w.x + at.getX(k) * sx, w.z - at.getY(k) * sy) - s.y + 0.05);
+            }
+        }
         group.add(disc);
         var portal = blackHole({ facing: true, size: PORTAL_R, hor: 0.3, ring: 0.44,
             feed: 1.2, shade: 0.2, beam: 0.35, gain: 2.2, open: 0, order: 2 });

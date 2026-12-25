@@ -296,6 +296,24 @@
         return out;
     }
 
+    /* A wall with a round window in it (The Letterbox): a full-width box to
+       the eye (render-props.js → addPorthole, off the first piece's
+       `porthole`) and, to the ball, strips cut to the circle. */
+    function porthole(x, z, w, d, o) {
+        var base = -0.1, n = 10, out = [], k, solid = function (px, pw, pb, ph) {
+            if (pw > 1e-6 && ph > 1e-6) out.push(wall(px, z, pw, d, ph, { base: pb, kind: 'unseen' }));
+        };
+        solid(x, o.at - o.r, base, o.h);
+        solid(x + o.at + o.r, w - o.at - o.r, base, o.h);
+        for (k = 0; k < n; k++) {
+            var u = -1 + (k + 0.5) * 2 / n, c = Math.sqrt(1 - u * u) * o.r;
+            solid(x + o.at - o.r + k * 2 * o.r / n, 2 * o.r / n, base, o.y - c - base);
+            solid(x + o.at - o.r + k * 2 * o.r / n, 2 * o.r / n, o.y + c, base + o.h - o.y - c);
+        }
+        out[0].porthole = { x: x, w: w, at: o.at, y: o.y, r: o.r, h: o.h, base: base };
+        return out;
+    }
+
     /* A flipper: a bat that sweeps between two angles and **stops at each of
        them**, which is the whole of what separates it from a blade. A spinner
        is always coming round again, so the shot at one is a gap in a cycle; a
@@ -5306,6 +5324,10 @@
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
     var SWELL = { z1: 5, z2: 9, z3: 14.8, r: 1.6, a: 0.36, a3: 0.2, end: 16.6, tx: 1.4, cx: 3.4, cz: 11.9, px: 2.7, pz: 8.0, qx: 4.2, qz: 9.6 };
 
+    // Stepping Stones' stones and the depth of its green (tidewater 1).
+    var STONES = { bx: 4.8, b: 2, s: 1.25, g: 3.6 };
+    // The Letterbox's round window (tidewater 3).
+    var PORT = { y: 1.2, r: 0.95 };
     // Tabletop's table: middle, radius, height, the dip round the pin, and its ramp (tidewater 4).
     var TABLE = { x: 4, z: 12, r: 2.6, h: 0.7, cx: 4.6, cz: 12.3, flank: 0.8, dip: 0.12, run: 3 };
 
@@ -5353,11 +5375,11 @@
             blurb: 'Two stones on the way across: the big one is safe, the little one short. Or carry it all to the near end and let the back rail bring it to the pin.',
             pads: [
                 rounded(pad(0, 0, 5.5, 4.5), { sw: 2.2, se: 2.2, nw: 1.1, ne: 1.1 }),   // the tee
-                rounded(pad(3.05, 5.25, 3.5, 3.5), allRound(1.75)),   // the big stone, half left from the tee
-                rounded(pad(-2.4, 5.0, 1.8, 1.8), allRound(0.9)),   // the little one, half right, on the flag's line
-                rounded(pad(-7, 7.6, 7.8, 2.6), allRound(1.3))   // the green, end on, off to the right
+                rounded(pad(STONES.bx - STONES.b, 7 - STONES.b, 2 * STONES.b, 2 * STONES.b), allRound(STONES.b)),   // the big stone, half left from the tee
+                rounded(pad(-1.5 - STONES.s, 5.9 - STONES.s, 2 * STONES.s, 2 * STONES.s), allRound(STONES.s)),   // the little one, half right, on the flag's line
+                rounded(pad(-7, 7.6, 7.8, STONES.g), allRound(1.3))   // the green, end on, off to the right
             ],
-            water: [rect(-9, 4.5, 20, 5.7, -0.7)],
+            water: [rect(-9, 4.5, 20, 5.7 + STONES.g - 2.6, -0.7)],
             tee: { x: 2.75, z: 1.8 }, cup: { x: -2.3, z: 8.8 },
             decor: [
                 palm(-5.8, 11.6),
@@ -5404,7 +5426,7 @@
                sent it back — and before that, seven units of lane with the
                sand straight across it. */
             name: 'Short Side', par: 3, needsLoft: true,
-            blurb: 'The pin hides behind the sand on the right, and the green leans towards it. Land on the fat of the green, or land it by the sand and let the slope bring it round.',
+            blurb: 'The pin hides behind the sand, and the green leans towards it. Land on the first arrow and let the slope carry the ball round.',
             pads: [
                 rounded(pad(1, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
                 rounded(pad(-1, 7, 7.2, 6, 0.3, 'green', -0.025, 0), { sw: 2.6 }),   // the fat of the green
@@ -5413,11 +5435,15 @@
                 rounded(pad(-1, 13, 12, 1.6, 0.3, 'green', -0.025, 0.2), { nw: 0.78, ne: 0.78 })   // the bank behind it all
             ],
             water: [rect(-5, 4.5, 20, 2.5, -0.7)],
-            gaps: [shore(rect(1, 4.5, 6, 0.01), 0.4)],
+            // Open at the front too, so the green and its arrows are seen from the tee.
+            gaps: [shore(rect(1, 4.5, 6, 0.01), 0.4), rect(1.6, 6.6, 4.5, 0.8)],
             // the bunker's revetted back face, between the sand and the pin
             extra: [wall(6.2, 9.92, 4.8, 0.28, 0.7, { base: -0.1, kind: 'beam' })],
             tee: { x: 4, z: 1.8 }, cup: { x: 7.2, z: 12.3 },
             decor: [
+                // The way round the sand, lit on the green.
+                lamp(5.05, 8.6, 0.156, { scale: 2, yaw: 0.2, variant: 1 }), lamp(5.3, 9.8, 0.15, { scale: 2, yaw: 0.25, variant: 1 }),
+                lamp(5.65, 11.0, 0.142, { scale: 2, yaw: 0.45, variant: 1 }), lamp(6.35, 11.95, 0.124, { scale: 1.6, yaw: 1.0, variant: 1 }),
                 palm(-2.4, 14.5),
                 palm(12.4, 13.8, { yaw: 1.4 }),
                 buoy(-1.5, 6.0, -0.7),
@@ -5472,7 +5498,7 @@
                low) on the tee's line, and the door (a doorway, with the lintel
                every doorway gets) at the head of the jetty. */
             extra: [].concat(
-                aperture(-1, 6.4, 6.4, 0.3, { gap: 2.0, at: 3.5, sill: 0.5, head: 1.7, h: 4.1, kind: 'beam' }),
+                porthole(-1, 6.4, 6.4, 0.3, { at: 3.5, y: PORT.y, r: PORT.r, h: 4.1 }),
                 aperture(5.4, 6.4, 4.2, 0.3, { gap: 1.4, at: 2.4, sill: 0, head: 1.0, h: 4.1, kind: 'beam' })
             ),
             tee: { x: 2.5, z: 1.6 }, cup: { x: 2.5, z: 11.3 },
@@ -8087,6 +8113,12 @@
         return out;
     }
 
+    // Caldera's black hole: how wide and how deep the floor falls into it, and where it throws the ball (cinder 6).
+    var FUNNEL = { hR: 0.7, hr: 0.95, hd: 0.18, ax: 10.6 };
+
+    // The Cone: the moat, the cone's middle, top, flank and height, the crater's rim and where it has broken open, and the pin (cinder 2).
+    var VENT = { tx: 2.6, bx: 1.2, bw: 2, moat: 2.6, z: 14.6, R: 3.3, r: 3.6, h: 1.2, rim: 2.8, rw: 1, rh: 0.45, a0: -0.38, a1: 4.9, cx: 0.5, cz: 14.9 };
+
     // Little Planet: its width, the two bends round it (radius, angle, middle), the far end, two beacons and the pin (cinder 3).
     var ROCK = { w: 7, r: 7, a: 0.55, m: 4.3, r2: 4, a2: 1.2, m2: 14.4, end: 18.2, b1x: 3.7, b1z: 6.4, b2x: 2.2, b2z: 9.4, cx: 4.4, cz: 9.9, R: 1.3, flank: 1.3, dip: -0.16 };
 
@@ -8145,45 +8177,39 @@
             tee: { x: 1.8, z: 1.6 }, cup: { x: HOPS.cx, z: HOPS.cz }
         }),
         build({
-            /* The cone the course is named for, which for sixty releases it
-               did not have: a hill in the middle of a round green with the
-               pin on the flat of its top. Nothing rests on the flank. A putt
-               that runs out of pace turns round and comes back down into
-               the moat, and one that gets there has a table four strides
-               across to stop on or run off the far side of.
+            /* The volcano the course is named for: a big cone behind a moat
+               of lava, with a crater in the top of it and the pin on the
+               crater's floor. The rim is a ridge a ball has to be sent over,
+               except where it has broken open (`VENT.a0` to `a1`, on the
+               left), and through the breach it rolls straight in. Too soft
+               and the flank hands it back, over the bridge if it is lucky and
+               into the lava if it is not. The bridge stands ahead of the tee
+               and the flag is off to the right of it, so the straight line
+               drowns: the ace hugs the bridge's right edge.
 
-               A lava bomb lies at the foot of the cone on the line from the
-               tee to the flag, and the pin is over on the east side of the
-               top. So the line is the other way: off the west rail of the
-               tee's lane, which sends the ball up the flank on the slant
-               and across the top to the pin (README → "The hole lab":
-               332–336° with 84% of the mallet or more). From the moat the
-               top is one firm putt from anywhere, so the hole is a three
-               for anybody and a one for the bank.
+               The floor is level because a cup has to be cut out of level
+               ground: a `mesa` for the cone, and a `channel` with a gap in it
+               for the rim, standing on the flat of its top.
 
-               The cone is a `mesa`: a ring of built ground, steep on
-               purpose as a ramp is, filled in level across the top. A
-               crater scooped out of a hump was tried first and is what a
-               volcano wants to be, but a cup has to be cut out of ground
-               that is flat, and the bottom of a scoop is not.
-
-               The Ash Slide stood here: a belt running back at the tee
-               across a six-wide lane, and a block on the line because the
-               putt at the flag was the ace. It asked how hard and never
-               where, and Loop the Loop's east lane still asks it. */
+               Until v1.536.0 it was a smaller, plain hill with a lava bomb at
+               its foot (the owner: "Remove the stone in the way and have some
+               more fun geometry that just a simple hill. Make it larger"). */
             name: 'The Cone', par: 3,
-            blurb: 'The pin is on top of the cone. Too soft and it rolls back down to you; and the way up is off the wall, not over the lava bomb.',
+            blurb: 'Over the bridge, up the volcano and into the crater, where the pin is. The rim has broken open on the left. Too soft and it rolls back towards the lava.',
             pads: [
-                pad(-1.5, 0, 3, 5),
+                rounded(pad(-4, 0, 8, 5), { sw: 1.8, se: 1.8 }),
+                pad(VENT.bx, 5, VENT.bw, VENT.moat, 0, 'wood'),
                 (function () {
-                    var p = pad(-6, 5, 12, 12);
-                    p.round = { nw: 6, ne: 6, sw: 4, se: 4 };
-                    p.bumps = [mesa(0, 11, 2.3, 3.4, 1.3)];
+                    var p = pad(-8, 5 + VENT.moat, 16, 16);
+                    p.round = { nw: 7.5, ne: 7.5, sw: 5, se: 5 };
+                    p.res = 0.3;            // the rim is a stride wide: draw it round
+                    p.bumps = [mesa(0, VENT.z, VENT.R, VENT.r, VENT.h), channel(0, VENT.z, VENT.rim, VENT.rw, VENT.rh, VENT.a0, VENT.a1)];
                     return p;
                 })()
             ],
-            extra: [meteor(0.5, 5.9, 0.8)],
-            tee: { x: 0, z: 1.4 }, cup: { x: 1.0, z: 11 }
+            water: [lavaRect(-9, 5, 18, VENT.moat, -0.06)],
+            gaps: [shore(rect(-9, 5, 18, VENT.moat), 0.5)],
+            tee: { x: VENT.tx, z: 1.6 }, cup: { x: VENT.cx, z: VENT.cz }
         }),
         build({
             /* Round the outside of a rock adrift over the volcano, and the
@@ -8357,7 +8383,7 @@
                in: a skill hole's share of the sweep, all of it through the
                tube. */
             name: 'Caldera', par: 3,
-            blurb: 'Up the vent, along the rim on the scree, and in through the tube. There is no other road into the crater.',
+            blurb: 'Up the vent, along the rim on the scree, and the floor falls away into the black hole. It drops you in the crater, by the pin.',
             pads: [
                 (function () {
                     // The lawn's far end is a half circle round the vent.
@@ -8374,7 +8400,15 @@
                 sprung(4, 8.55, 1.3, 10.4),
                 pad(0, 11, 2, 3.5, 2.2, 'wood'),
                 belt(2, 11, 12, 3.5, 3.5, 0, { y: 2.2, kind: 'wood' }),
-                pad(14, 11, 3.4, 3.5, 2.2, 'wood'),
+                /* The end of the rim, a funnel into the black hole (the owner:
+                   "Funnel things into black hole"). A dish round the pin was
+                   tried with it: one shot in ninety aced. */
+                (function () {
+                    var p = pad(14, 11, 3.4, 3.5, 2.2, 'wood');
+                    p.res = 0.3;
+                    p.bumps = [mesa(15.7, 12.75, FUNNEL.hR, FUNNEL.hr, -FUNNEL.hd)];
+                    return p;
+                })(),
                 pad(0, 15, 12, 10, 1)
             ],
             water: [lavaRect(-2, 10, 22, 5, -0.8)],
@@ -8382,7 +8416,7 @@
                 { x: -0.6, z: 10.7, w: 8.6, d: 0.6 },    // the face of the rim, where you land
                 { x: -1, z: 14.7, w: 21, d: 0.9 }        // and the crater's own
             ],
-            warps: [pipe(15.7, 12.75, 7.5, 17, Math.atan2(10 - 7.5, 19.5 - 17), 0.95)],
+            warps: [pipe(15.7, 12.75, 7.5, 17, Math.atan2(FUNNEL.ax - 7.5, 19.5 - 17), 0.95)],
             tee: { x: 4, z: 2 }, cup: { x: 10, z: 19.5 }
         })
     ]; };

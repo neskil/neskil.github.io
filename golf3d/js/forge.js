@@ -273,6 +273,11 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'cinder:5': ['1.536.0', '2026-12-25T02:20Z', 'The floor falls away into the black hole, so a ball that gets near is pulled in.'],
+        'cinder:1': ['1.536.0', '2026-12-25T02:20Z', 'A bigger volcano. Over the lava on the bridge, up the side and into the crater. The stone is gone.'],
+        'tidewater:2': ['1.536.0', '2026-12-25T02:20Z', 'The slot is a round window now.'],
+        'tidewater:1': ['1.536.0', '2026-12-25T02:20Z', 'Arrows on the green show the way round the sand.'],
+        'tidewater:0': ['1.536.0', '2026-12-25T02:20Z', 'Bigger stones and a deeper green, so it is easier.'],
         'icehouse:5': ['1.535.0', '2026-12-25T02:05Z', 'Same hole. The kerbs that poked through the ice ramp and hung in the air are put right.'],
         'cinder:4': ['1.535.0', '2026-12-25T01:53Z', 'Slabs of stone rise out of the lava one after the other. Time it and it is a straight putt, or walk round.'],
         'cinder:2': ['1.535.0', '2026-12-25T01:53Z', 'Little Planet, was The Tube. Round the outside of a rock over the volcano. The sides are open.'],

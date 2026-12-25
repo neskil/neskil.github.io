@@ -220,8 +220,8 @@ later copy, and its new score moves it in the queue.
 | 37 | Loop the Loop (`cinder:3`) | 3 | white ring; the camera lingers on the loop and misses the ball; no challenge | — | reworked v1.532.0, after the score. **Camera v1.535.0**: holds 0.3 s, was 0.9, and looks at the ball once it is off the track. Not yet re-rated |
 | 38 | Cold Store (`icehouse:0`) | 3 | white ring round the hole | the design | the ring does not show in v1.535.0 (scored before v1.472.0). Not yet re-rated |
 | 39 | The Sluice (`icehouse:3`) | 3 | the white block | "Otherwise great" | **block gone v1.535.0**: a mound of snow. Not yet re-rated |
-| 40 | Stepping Stones (`tidewater:0`) | 3 | a bit too hard | — | open |
-| 41 | Short Side (`tidewater:1`) | 3 | unclear guidance | — | open |
+| 40 | Stepping Stones (`tidewater:0`) | 3 | a bit too hard | — | **eased v1.536.0**: stones a fifth and a third bigger, the green a unit deeper (`STONES`). Not yet re-rated |
+| 41 | Short Side (`tidewater:1`) | 3 | unclear guidance | — | **v1.536.0**: arrow lamps from the landing spot round to the pin, and the front kerb gone so they show from the tee. Not yet re-rated |
 | 42 | Under the Boardwalk (`tidewater:4`) | 3 | unclear | — | reworked v1.531.0, after the score. Not yet re-rated |
 | 43 | Ducks and Drakes (`tidewater:5`) | 3 | the bounce is too low | — | reworked v1.532.0, after the score. Not yet re-rated |
 | 44 | Before the Fire (`world-fire:0`) | 3 | unclear placement; water looks out of place | — | open |
@@ -237,7 +237,7 @@ later copy, and its new score moves it in the queue.
 | 54 | The Whins (`whinstone:0`) | 4 | too short | — | **reworked v1.397.0**: the tee seven units back (drives now finish among the pots, z 40–44, not at the shelf's foot) and a leaning crest across the landing. Bot with hands 2.88 → 3.1. **v1.507.0**: A false front on a bigger green: short of the plateau runs back down. Bot with hands 3.17 → 3.42. Not yet re-rated |
 | 55 | Loop and Rink (`world-carnival:0`) | 4 | doesn't make sense | — | **reworked v1.474.0**: boards funnel to the loop, an angled board turns the ball to a flag on a round mound; the hidden rise in the ice is gone. The bot with hands 1.38. Not yet re-rated |
 | 56 | Wool on the Thorn (`world-moor:0`) | 4 | invisible hill outlines on the fairways | — | **fixed v1.474.0**: they were the world's own soft halo shells round its cushions (`cushion-halo`), seen through the plate; hidden by name (`place.hide`, a leading `*` takes every object of that name). Not yet re-rated |
-| 57 | The Cone (`cinder:1`) | 4 | remove the stone; more fun ground than a simple hill; larger | — | open |
+| 57 | The Cone (`cinder:1`) | 4 | remove the stone; more fun ground than a simple hill; larger | — | **reworked v1.536.0**: the stone gone, a volcano 15 units across behind a lava moat, pin in the crater (`VENT`). Bot with hands 1.85. Not yet re-rated |
 | 58 | The Draught (`icehouse:2`) | 4 | the white block in the path "Should be Outlawed on any map" | the design | **block gone v1.535.0**, here and on Liftoff and Giant Steps; `tests.html` forbids them. Not yet re-rated |
 | 59 | The Bowl (`halfmoon:2`) | 5 | start with the mallet; higher incline | otherwise OK | **reworked v1.381.0**: the mallet off the tee was done in v1.356.0; now the bank climbs 1.5 to the kerb instead of 0.8, over the same run, so it stands up round the far half like the side of a bowl. Hole lab 0.48% → 0.37%; the bot with hands 1.65 → 1.80. Not yet re-rated |
 | 60 | The Bend (`seaside:1`) | 5 | (no note) | — | **reworked v1.531.0** (now **The Whale**): a whale comes up across the corner of the harbour and goes down again; over her back in time, or round the quay. Bot with hands 1.45 → 2.13. Not yet re-rated |
@@ -261,7 +261,7 @@ later copy, and its new score moves it in the queue.
 | 78 | Jackpot (`parlour:5`) | 6 | hard to ace? | — | **eased v1.476.0**: the magnet pulls half as hard over a narrower strip (`JACK`): 0.10% → 0.33% of the sweep, the bot with hands 1.80. Not yet re-rated |
 | 79 | The Punchbowl (`whinstone:1`) | 6 | too short or driver too long | — | **reworked v1.398.0**: a spur off the bowl's front rim into the landing where the drive finishes (z 45–48), a sidehill shoulder that kicks it right; throttle it or take the right side. Bot with hands 3.19 → 3.25. **v1.507.0**: The stream now slants across the landing, short to carry on the left and long on the right, and a ridge splits the green in two. Bot with hands 3.42 → 4.33, half a splash a round. Not yet re-rated |
 | 80 | Gorse Corner (`dunmore:1`) | 6 | a green twice as big with water behind (scored before v1.508.0) | the looks | open: check |
-| 81 | The Letterbox (`tidewater:2`) | 6 | make the whole circular | fun | open |
+| 81 | The Letterbox (`tidewater:2`) | 6 | make the whole circular | fun | **v1.536.0**: a round window with a brass ring (`porthole`). Not yet re-rated |
 | 82 | Opening Drive (`parkland:0`) | 7 | very nice looking | everything | — |
 | 83 | The Hairpin (`seaside:2`) | 7 | (no note) | — | — |
 | 84 | The Line (`works:3`) | 7 | fun, a bit easy | — | **reworked v1.385.0**: the back rail 1.8 behind the pin sent every overhit ball straight back into the cup (an 18° fan of full-weight aces; the bot with hands 13 aces in 40, avg 1.70). The back is open between the round corners now: no back board, so the ace wants a judged weight (76–92%) and a blast that misses goes off the back. Bot with hands 2.20 (8 aces, 7 fours in 40) |
@@ -272,7 +272,7 @@ later copy, and its new score moves it in the queue.
 | 89 | The Drop (`quarry:1`) | 7 | remove the stone | the rest | **stone removed v1.476.0**: a slim rubber post stands on the heap instead; bare, a full putt rides over and drops (v1.392.0), and a birch hid the flag. Not yet re-rated |
 | 90 | Elbow Point (`whinstone:5`) | 7 | (no note) | — | **v1.507.0**: A two-tier green: the pin is up on the far tier with the water behind. Bot with hands 3.50 → 3.67. Not yet re-rated |
 | 91 | Aurora Drift (`world-fjord:0`) | 7 | a little wider and more inclined | — | **v1.476.0**: the ice road 4.0 → 4.8 wide, the bank 1.0 → 1.3 (`DRIFT`). A bank of 1.5 threw balls off (0.42 wet a round). Not yet re-rated |
-| 92 | Caldera (`cinder:5`) | 7 | funnel things into the black hole | — | open |
+| 92 | Caldera (`cinder:5`) | 7 | funnel things into the black hole | — | **v1.536.0**: the end of the rim falls into the black hole (`FUNNEL`). Bot with hands 2.13. Not yet re-rated |
 | 93 | The Bamboo Sea (`world-bamboo:0`) | 7 | "Cool" | everything | — |
 | 94 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
 | 95 | Sea Legs (`seaside:0`) | 8 | good starter | — | — |
@@ -503,6 +503,8 @@ Kept in HANDOFF.md, one section per copy ("From the forge's feedback …").
 Those were written before this file and hold the notes but not every score.
 
 ## What changed since the last copy
+
+- **v1.536.0**: The Cone and Caldera, The Letterbox, Short Side, Stepping Stones.
 
 - **v1.535.0**: Cooling Lake, Tabletop, Up the Wall and The Tube (now Little
   Planet) reworked; no plain white block stands in any mini hole; Loop the
