@@ -1671,7 +1671,7 @@
             puff = 0.95 * ease((t + 0.03) / 0.16) * (1 - ease((t - 0.30) / 0.55));
             at.y += 0.15 + 0.55 * t;
         } else if (b && b.cough > 0.02) {
-            puff = 0.13 * Math.min(1, b.cough); at = onChest(K, 0, NECK_Y, 0).add(V(0, 0.10, 0)).add(b.R(0, 0, -0.27 - 0.05 * b.cough));
+            puff = 0.13 * Math.min(1, b.cough); at = b.puff || onChest(K, 0, NECK_Y, 0).add(V(0, 0.10, 0)).add(b.R(0, 0, -0.27 - 0.05 * b.cough));
         }
         setBone(P, 'smoke', at, Q(Y, 2.2 * Math.max(0, t)), V(0, PUFF_Y, 0), null, null, puff);
         setBone(P, 'fire', at, Q(Y, 5 * Math.max(0, t)), V(0, PUFF_Y, 0), null, null, fire);
@@ -1850,6 +1850,7 @@
         angry:  { brow: 1, lift: -0.75, tilt: -1, odd: 0, smile: -1.7, wide: 0.27, open: 0, wave: 0, red: 0.45, cheek: 0, big: 1, iris: 0.85 },
         shout:  { brow: 1, lift: -0.70, tilt: -1.15, odd: 0, smile: -1.0, wide: 0.27, open: 0.42, wave: 0, red: 0.60, cheek: 0, big: 1.06, iris: 0.68 },
         sad:    { brow: 1, lift: -0.15, tilt: 1.05, odd: 0, smile: -1.4, wide: 0.22, open: 0, wave: 0, red: 0, cheek: 0, big: 1, iris: 1.05 },
+        sleepy: { brow: 1, lift: -1.15, tilt: 0.25, odd: 0, smile: 0.2, wide: 0.13, open: 0.12, wave: 0, red: 0, cheek: 0.55, big: 1, iris: 1 },
         dizzy:  { brow: 1, lift: 0.0, tilt: 0.5, odd: 0.80, smile: 0, wide: 0.28, open: 0, wave: 1, red: 0, cheek: 0, big: 1, iris: 0.75 }
     };
     // `list` is [when, which] in order: the last of them that has come.
@@ -2379,6 +2380,281 @@
             torso(F);
             return F;
         } },
+        /* "Do more fun animations" (the owner, 2026-12-25): fifteen more, for the
+           wait, a bad one, a good one and a ball holed. */
+
+        /* Leaning on the club as if there were nothing to it, one foot over
+           the other. The club has other ideas. */
+        lean: { dur: 4.7, faces: [[0, 'smug'], [2.12, 'wow'], [3.05, 'ooh'], [3.6, 'grin']], run: function (t, A) {
+            var on = span(t, 0.1, 0.6) * (1 - span(t, 4.1, 4.6)), slip = span(t, 2.10, 2.34) * (1 - span(t, 2.70, 3.15)), cool = on * (1 - span(t, 2.05, 2.2)), after = span(t, 3.2, 3.5) * on;
+            var F = A.stood(A.camera() * 0.9, { crouch: 0.10 * slip, twist: 0.10 * cool }), l = A.long;
+            // Over towards the club, a little, and then all at once.
+            A.spun(F, F.W(0.12, 0, 0), Q(F.R(0, 0, 1), -0.11 * cool - 0.50 * slip), 0);
+            F.foot.lead.lerp(F.W(0.17, ANKLE_Y, -0.02), on);
+            F.foot.trail.lerp(F.W(0.32, ANKLE_Y + 0.03, -0.13), cool); F.sole.trail.multiply(Q(X, -0.7 * cool));
+            F.foot.trail.lerp(F.W(-0.34, 0.42, 0.10), slip);
+            var head = F.W(mix(0.66, 1.42, slip), 0.03, -0.10), up = F.R(-0.20, 1, 0.02).lerp(F.R(-0.86, 0.50, 0.02), slip).normalize();
+            var d = F.R(-0.62, 0.72, 0.30).normalize().lerp(up, on).normalize(), grip = F.fist.lead.clone().lerp(head.addScaledVector(up, l * 0.98), on);
+            F.fist.lead.copy(grip); F.elbow.lead.lerp(F.R(0.8, -0.6, 0.3), on);
+            A.carry(F, 'lead', d);
+            // The other hand on the hip, then after anything there is to hold on to.
+            F.fist.trail.lerp(F.W(-0.215, 0.985, -0.02), Math.max(cool, after)); F.elbow.trail.lerp(F.R(-1, 0, 0.3), Math.max(cool, after));
+            F.fist.trail.lerp(onChest(F, -0.52, SHOULDER_Y + 0.12 + 0.16 * wave(t, 3.2), -0.10 + 0.16 * Math.cos(t * 20)), slip);
+            A.stare(F, 1 - slip);
+            return F;
+        } },
+        // The club stood on its end on one fist, for as long as that lasts.
+        balance: { dur: 4.9, faces: [[0, 'ooh'], [2.5, 'wow'], [3.6, 'happy'], [4.3, 'grin']], run: function (t, A) {
+            var on = span(t, 0.1, 0.7), over = span(t, 3.05, 3.50), hold = on * (1 - over), g = 0.35 + span(t, 1.2, 3.0);
+            var wx = (0.09 * wave(t, 0.62) + 0.04 * wave(t, 1.37)) * g * hold, wz = 0.07 * Math.sin(t * 5.1 + 1) * g * hold;
+            // They go after it, a step this way and a step that.
+            var F = A.stood(A.camera() * 0.8, { sway: 1.3 * wx, crouch: 0.07 * hold + 0.05 * g * hold * Math.abs(wave(t, 0.62)), lean: -0.10 * hold });
+            SIDEs(function (n, s) { F.foot[n].add(F.R(0.9 * wx + s * 0.05 * hold, 0, 0.6 * wz)); });
+            F.fist.lead.lerp(F.W(0.14 + 1.5 * wx, 1.16, -0.40 + wz), hold); F.elbow.lead.lerp(F.R(0.7, -1, 0.2), hold);
+            F.fist.trail.lerp(F.W(-0.50, 1.22 - 1.5 * wx, -0.14), hold); F.elbow.trail.lerp(F.R(-0.6, -1, 0.2), hold); F.along.trail.lerp(F.R(-1, 0.1, 0), hold);
+            var up = F.R(-3.0 * wx, -1, -2.2 * wz).normalize(), rest = F.R(-0.62, 0.72, 0.30).normalize();
+            // End over end on its way up, and on its way down.
+            function flip(k) { return rest.clone().applyAxisAngle(F.R(0, 0, 1), k * 2.45).lerp(up, ease(k * 3 - 2)).normalize(); }
+            A.carry(F, 'lead', flip(over > 0 ? 1 - over : on));
+            F.hold.y += 0.12 * hold;
+            F.look = onChest(F, 0.10, HEAD_Y, -0.30).add(V(0, 0.42, 0)).sub(onChest(F, 0, HEAD_Y, 0)).normalize().lerp(F.R(0, -0.08, -1), 1 - hold);
+            A.stare(F, span(t, 3.5, 3.9));
+            return F;
+        } },
+        // Both hands on the end of the club and the chin on them, and off they go.
+        nap: { dur: 6.6, faces: [[0, 'calm'], [0.9, 'sleepy'], [4.55, 'wow'], [5.5, 'ooh'], [6.0, 'grin']], run: function (t, A) {
+            var on = span(t, 0.1, 0.7) * (1 - span(t, 5.7, 6.3)), deep = clamp((t - 0.9) / 3.5, 0, 1) * (t < 4.5 ? 1 : 0), jolt = hump(t, 4.62, 0.12), awake = span(t, 4.5, 4.62), snore = wave(t, 0.42);
+            var tip = 0.34 * deep * deep * deep * (1 - span(t, 4.38, 4.5)), F = A.stood(A.camera() * 0.8, { lean: (0.20 + 0.10 * deep + 0.03 * snore * deep) * on * (1 - 0.9 * awake), crouch: (0.06 + 0.07 * deep) * on * (1 - awake), jump: 0.13 * jolt });
+            A.spun(F, F.W(0, 0, 0), Q(F.R(0, 0, 1), tip), 0);
+            var up = F.R(-0.02 - 0.9 * tip, 1, 0.10).normalize(), foot = F.W(0.02, 0.03, -0.50), G = { fist: {}, along: {} };
+            A.both(G, foot.addScaledVector(up, A.long * 0.96), up);
+            SIDEs(function (n, s) {
+                F.fist[n].lerp(G.fist[n], on); F.along[n].lerp(G.along[n], on); F.elbow[n].lerp(F.R(s, -0.5, 0.2), on);
+            });
+            F.hold.lerp(G.hold, on); F.club.slerp(G.club, on);
+            F.look = F.R(0.35 * tip, -0.12 - (0.44 + 0.07 * snore) * on * ease((t - 0.7) / 0.8) * (1 - awake), -1);
+            // Who? What? Oh.
+            F.look.applyAxisAngle(Y, 0.75 * (hump(t, 4.95, 0.16) - hump(t, 5.35, 0.16)));
+            A.stare(F, span(t, 5.5, 5.8));
+            return F;
+        } },
+        // Loosening up, to one side and the other, and one stretch too many.
+        limber: { dur: 5.9, faces: [[0, 'calm'], [0.4, 'effort'], [3.55, 'wow'], [3.95, 'sad'], [5.2, 'grin']], run: function (t, A) {
+            var on = span(t, 0.1, 0.5) * (1 - span(t, 3.75, 4.1)), side = 0.42 * Math.sin((clamp(t, 0.5, 2.6) - 0.5) / 2.1 * Math.PI * 2) * on;
+            var down = span(t, 2.75, 3.3) * (1 - 0.55 * span(t, 3.95, 4.45) - 0.45 * span(t, 4.6, 5.1)), ow = span(t, 3.75, 4.1) * (1 - span(t, 5.0, 5.4)), crick = hump(t, 3.62, 0.06);
+            var F = A.stood(A.camera() * 0.85, { lean: 1.25 * down - 0.08 * crick, crouch: 0.10 * down, sway: -0.16 * side, twist: 0.12 * side });
+            F.chest.premultiply(Q(F.R(0, 0, 1), side)); F.hips.premultiply(Q(F.R(0, 0, 1), side * 0.25));
+            torso(F);
+            SIDEs(function (n, s) {
+                F.foot[n].lerp(F.W(s * 0.21, ANKLE_Y, -0.01), Math.max(on, ow));
+                F.fist[n].lerp(onChest(F, s * 0.30, SHOULDER_Y + 0.44, -0.08).lerp(F.W(s * 0.24, 0.40 + 0.05 * hump(t, 3.45, 0.08), -0.50), down), on);
+                F.along[n].lerp(F.R(1, 0, 0), on); F.elbow[n].lerp(F.R(s, 0, 0.2), on);
+            });
+            // The club across, from hand to hand.
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30).normalize().lerp(F.fist.trail.clone().sub(F.fist.lead).normalize(), on));
+            F.hold.lerp(F.fist.trail, on);
+            F.fist.trail.lerp(onChest(F, -0.07, 1.06, 0.20), ow); F.elbow.trail.lerp(F.R(-1, 0.1, 0.3), ow); F.along.trail.lerp(F.R(1, 0, 0), ow);
+            F.look.copy(F.R(0.6 * side, -0.05 - 0.7 * down * (1 - ow), -1));
+            A.stare(F, Math.max(ow, span(t, 4.9, 5.2)), 0.10 * wave(t, 1.6) * ow);
+            return F;
+        } },
+        // Two fists for a pair of field glasses: the flag, and then you.
+        scout: { dur: 4.4, faces: [[0, 'calm'], [0.4, 'ooh'], [2.55, 'wow'], [3.6, 'grin']], run: function (t, A) {
+            var on = span(t, 0.15, 0.5) * (1 - span(t, 3.5, 3.85)), yaw = mix(-Math.PI / 2 * span(t, 0, 0.4), A.camera(), span(t, 2.15, 2.6)), peer = hump(t, 1.5, 0.45);
+            var F = A.stood(yaw, { lean: 0.10 * on + 0.22 * peer + 0.14 * hump(t, 3.0, 0.25), jump: 0 });
+            F.look = F.R(0.28 * wave(t, 0.55) * (1 - span(t, 1.9, 2.1)), -0.04, -1);
+            A.stare(F, span(t, 2.3, 2.6));
+            var face = onChest(F, 0, NECK_Y, 0).add(V(0, HEAD_Y - NECK_Y + 0.005, 0)), to = F.look.clone().normalize(), across = to.clone().cross(Y).normalize();
+            SIDEs(function (n, s) {
+                F.fist[n].lerp(face.clone().addScaledVector(to, HEAD_R + 0.055).addScaledVector(across, s * 0.072), on);
+                F.along[n].lerp(to.clone(), on); F.elbow[n].lerp(F.R(s, -0.75, -0.2), on);
+            });
+            A.plant(F, 0.55, 0.12);
+            var in1 = 1 - span(t, 0, 0.25) * (1 - span(t, 4.0, 4.3)), G = { fist: { lead: F.fist.lead }, along: {} };
+            if (in1 > 0) { A.carry(G, 'lead', F.R(-0.62, 0.72, 0.30)); F.hold.lerp(G.hold, in1); F.club.slerp(G.club, in1); }
+            return F;
+        } },
+        // Over the knee with it. It does not break, and the knee remembers.
+        knee: { dur: 4.4, faces: [[0, 'angry'], [0.35, 'effort'], [0.98, 'wow'], [1.35, 'shout'], [3.3, 'sad']], run: function (t, A) {
+            var HIT = 0.98, grab = span(t, 0.05, 0.35), high = span(t, 0.30, 0.70) * (1 - span(t, 0.84, HIT)), up = span(t, 0.70, HIT) * (1 - span(t, 3.15, 3.5)), ow = span(t, HIT + 0.10, HIT + 0.40) * (1 - span(t, 3.1, 3.4));
+            var both = grab * (1 - span(t, HIT + 0.06, HIT + 0.3)), hop = ow * Math.abs(wave(t - HIT - 0.4, 1.35)), ring = Math.exp(-Math.max(0, t - HIT) * 9) * (t > HIT ? 1 : 0);
+            var F = A.stood(A.camera() * 0.8 + 0.55 * wave(t - HIT, 0.36) * ow, { lean: 0.12 * up + 0.24 * ow - 0.10 * high, jump: 0.12 * hop, crouch: 0.05 * ow * (1 - hop), sway: -0.06 * up });
+            var h = F.hip.y - F.at.y, knee = F.W(0.10, h - 0.02 + 0.05 * ow, -0.40);
+            F.foot.lead.lerp(F.W(0.10, h - 0.42, mix(-0.32, -0.20, ow)), up); F.knee.lead.lerp(F.R(0.15, 0.6, -1), up);
+            F.foot.trail.lerp(F.W(-0.07, F.foot.trail.y - F.at.y, 0), up);
+            var bar = onChest(F, 0.05, 1.12, -0.36).lerp(F.W(0.05, 1.78, -0.28), high).lerp(knee.clone().add(V(0, 0.11 + 0.10 * ring * Math.abs(Math.sin((t - HIT) * 30)), 0)), up * (1 - high));
+            SIDEs(function (n, s) {
+                F.fist[n].lerp(bar.clone().add(F.R(s * 0.27, 0, 0)), both); F.along[n].lerp(F.R(1, 0, 0), both); F.elbow[n].lerp(F.R(s, -0.1, 0.4), both);
+            });
+            // One hand for the knee, and the club still whole in the other.
+            F.fist.lead.lerp(knee.clone().add(F.R(0.03, 0.02, -0.08)), ow); F.along.lead.lerp(F.R(1, 0, 0), ow); F.elbow.lead.lerp(F.R(1, -0.3, 0.2), ow);
+            F.fist.trail.lerp(F.W(-0.50, 1.22 + 0.10 * hop, -0.10), ow); F.elbow.trail.lerp(F.R(-0.6, -1, 0.2), ow);
+            var k = Math.max(both, ow), d = F.R(-1, 0.03, 0).lerp(F.R(0.25, 0.95, 0.1), ow).normalize();
+            A.carry(F, 'trail', d);
+            var idle = { fist: { lead: F.fist.lead }, along: {} };
+            if (k < 1) { A.carry(idle, 'lead', F.R(-0.62, 0.72, 0.30)); F.hold.lerp(idle.hold, 1 - k); F.club.slerp(idle.club, 1 - k); }
+            F.look = knee.clone().sub(onChest(F, 0, HEAD_Y, 0)).normalize().lerp(F.R(0, 0.25, -1), Math.max(ow * 0.8, 1 - up)).normalize();
+            A.stare(F, span(t, 3.2, 3.5));
+            F.glide = ow > 0.05;
+            return F;
+        } },
+        // Down on the knees with both arms to the sky. Why?
+        why: { dur: 4.4, faces: [[0, 'sad'], [0.55, 'shout'], [2.45, 'sad']], run: function (t, A) {
+            var k = span(t, 0.12, 0.55) * (1 - span(t, 3.55, 4.05)), up = span(t, 0.50, 0.85) * (1 - span(t, 2.25, 2.65)), low = span(t, 2.35, 2.8) * (1 - span(t, 3.4, 3.8)), shake = wave(t, 3.1) * up;
+            var F = A.stood(A.camera() * 0.75, { lean: -0.36 * up + 0.42 * low, twist: 0.05 * shake }), h;
+            F.hip.lerp(F.W(0, 0.47 - 0.10 * low, 0.12 + 0.10 * low), k);
+            torso(F);
+            h = F.hip.y - F.at.y;
+            SIDEs(function (n, s) {
+                F.foot[n].lerp(F.W(s * 0.14, 0.085, 0.50), k); F.sole[n].slerp(Q(Y, A.camera() * 0.75).multiply(Q(X, -2.3)), k); F.knee[n].lerp(F.R(s * 0.30, -1, -0.8), k);
+                F.fist[n].lerp(F.W(s * 0.24, h - 0.02, -0.26), k);
+                F.fist[n].lerp(onChest(F, s * 0.36, SHOULDER_Y + 0.40 + 0.03 * shake, -0.14), up);
+                F.elbow[n].lerp(F.R(s, -0.6, 0.3), Math.max(up, k)); F.along[n].lerp(F.R(s, 0.2, 0), up);
+            });
+            A.plant(F, 0.58, 0.12);
+            var G = { fist: { lead: F.fist.lead }, along: {} }, ends = 1 - span(t, 0, 0.3) * (1 - span(t, 3.95, 4.3));
+            if (ends > 0) { A.carry(G, 'lead', F.R(-0.62, 0.72, 0.30)); F.hold.lerp(G.hold, ends); F.club.slerp(G.club, ends); }
+            F.look = F.R(0, 0.75 * up - 0.75 * low - 0.05, -1);
+            A.stare(F, (1 - up) * (1 - low));
+            F.glide = k > 0.05;
+            return F;
+        } },
+        // Thank you, thank you. One arm across, the club out wide.
+        bow: { dur: 3.3, faces: [[0, 'smug'], [1.9, 'happy']], run: function (t, A) {
+            var on = span(t, 0.1, 0.5) * (1 - span(t, 2.5, 3.0)), dip = span(t, 0.55, 1.05) * (1 - span(t, 1.55, 2.0));
+            var F = A.stood(A.camera(), { lean: 0.95 * dip, crouch: 0.07 * dip });
+            F.foot.trail.lerp(F.W(-0.13, ANKLE_Y, 0.24), on);
+            F.fist.trail.lerp(onChest(F, 0.05, 1.10, -0.21), on); F.along.trail.lerp(F.R(0, 1, 0), on); F.elbow.trail.lerp(F.R(-1, -0.2, 0.1), on);
+            F.fist.lead.lerp(onChest(F, 0.62, 1.38, 0.10), on); F.elbow.lead.lerp(F.R(0.4, -1, 0.3), on);
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30).normalize().lerp(F.R(-0.86, -0.10 - 0.3 * dip, 0.1), on));
+            F.look = F.R(0, -0.85 * dip - 0.05, -1);
+            A.stare(F, 1 - dip);
+            return F;
+        } },
+        // The club to the shoulder, one shot at the flag, and the smoke blown off the end.
+        gunslinger: { dur: 4.2, faces: [[0, 'smug'], [0.88, 'effort'], [1.1, 'smug'], [2.0, 'ooh'], [2.9, 'smug']], run: function (t, A) {
+            var SHOT = 0.88, aim = span(t, 0.15, 0.55) * (1 - span(t, 1.30, 1.75)), kick = t > SHOT ? Math.exp(-(t - SHOT) * 7) * Math.min(1, (t - SHOT) * 30) : 0, blow = span(t, 1.45, 1.85) * (1 - span(t, 3.1, 3.6));
+            var F = A.stood(mix(-Math.PI / 2 * span(t, 0, 0.4), A.camera() * 0.85, span(t, 1.30, 1.75)), { lean: 0.10 * aim - 0.30 * kick, twist: -0.35 * aim, crouch: 0.04 * aim });
+            // Along the shaft at it: the grip at the shoulder, the head of the club out in front.
+            var out = F.R(0, 0.02 + 0.55 * kick, -1).normalize(), butt = onChest(F, -0.10, SHOULDER_Y + 0.02, -0.14);
+            F.fist.trail.lerp(butt.clone().addScaledVector(out, 0.10), aim); F.elbow.trail.lerp(F.R(-1, 0, 0.3), aim); F.along.trail.lerp(out, aim);
+            F.fist.lead.lerp(butt.clone().addScaledVector(out, 0.42), aim); F.elbow.lead.lerp(F.R(0.4, -1, 0), aim); F.along.lead.lerp(out, aim);
+            // Then on end in one hand, the head of it by the mouth.
+            var tip = onChest(F, 0.02, HEAD_Y - 0.19, -0.34), up = F.R(0.05, 1, 0.02).normalize(), mid = tip.clone().addScaledVector(up, -0.50);
+            F.fist.trail.lerp(mid, blow); F.elbow.trail.lerp(F.R(-1, -0.6, 0.1), blow); F.along.trail.lerp(up, blow);
+            F.fist.lead.lerp(F.W(0.215, 0.985, -0.02), blow); F.elbow.lead.lerp(F.R(1, 0, 0.3), blow);
+            var G = { fist: { lead: F.fist.lead }, along: {} };
+            A.carry(G, 'lead', F.R(-0.62, 0.72, 0.30));
+            F.hold = G.hold; F.club = G.club;
+            F.hold.lerp(butt, aim); F.club.slerp(A.club(out.clone().negate()), aim);
+            F.hold.lerp(tip.clone().addScaledVector(up, -A.long), blow); F.club.slerp(A.club(up.clone().negate()), blow);
+            F.look = F.R(0, 0, -1).lerp(F.R(0.02, -0.18, -1), blow);
+            A.stare(F, Math.max(span(t, 2.75, 3.0), 1 - span(t, 0, 0.3)));
+            F.bang = { t: -1, swell: 0, cough: 0.75 * span(t, 2.0, 2.15) * (1 - span(t, 2.55, 2.85)), wrong: 0, R: F.R, puff: tip.clone().add(V(0, 0.09 + 0.10 * span(t, 2.0, 2.9), 0)) };
+            return F;
+        } },
+        // Par, and it might not have been. Phew.
+        phew: { loop: true, faces: [[0, 'sad'], [0.95, 'ooh'], [1.7, 'grin'], [3.2, 'calm']], run: function (t, A) {
+            var up = span(t, 0.10, 0.42) * (1 - span(t, 1.02, 1.45)), wipe = span(t, 0.45, 0.95), flick = hump(t, 1.12, 0.12), sigh = hump(t, 1.55, 0.28), after = span(t, 1.7, 2.1);
+            var F = A.stood(A.camera(), { lean: -0.08 * up + 0.14 * sigh, crouch: 0.05 * sigh, sway: 0.02 * wave(t, 0.24) });
+            // Across the brow from one side to the other, and off the fingers.
+            F.fist.trail.lerp(onChest(F, mix(0.11, -0.15, wipe), HEAD_Y + 0.075, -0.205 + 0.05 * Math.abs(mix(1, -1, wipe))), up);
+            F.fist.trail.lerp(F.W(-0.56, 1.30, -0.24), flick); F.along.trail.lerp(F.R(1, 0.1, 0), up); F.elbow.trail.lerp(F.R(-1, -0.1, -0.2), Math.max(up, flick));
+            F.fist.trail.lerp(F.W(-0.215, 0.985, -0.02), after); F.elbow.trail.lerp(F.R(-1, 0, 0.3), after); F.along.trail.lerp(F.R(0.3, 0.2, -1), after);
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30));
+            A.stare(F, 1); F.look.y -= 0.22 * sigh;
+            return F;
+        } },
+        // One over, and it cannot have been them: along the shaft with one eye, and there, bent.
+        inspect: { loop: true, faces: [[0, 'smug'], [1.45, 'wow'], [1.95, 'angry'], [3.9, 'smug']], run: function (t, A) {
+            var on = span(t, 0.10, 0.55) * (1 - span(t, 3.4, 3.9)), show = span(t, 1.40, 1.75) * on, after = span(t, 3.6, 4.0), roll = 0.5 * wave(t, 0.9) * (1 - show);
+            var F = A.stood(A.camera() - 0.55 * on * (1 - show), { lean: 0.05 * on, sway: 0.02 * wave(t, 0.24) });
+            var eye = onChest(F, -0.055, HEAD_Y - 0.03, -0.27), out = F.R(0.10 * roll, -0.10, -1).lerp(F.R(0.62, 0.62, -0.30), show).normalize();
+            var butt = eye.lerp(F.W(0.02, 1.16, -0.32), show), G = { fist: { lead: F.fist.lead }, along: {} };
+            A.carry(G, 'lead', F.R(-0.62, 0.72, 0.30));
+            F.hold = G.hold.lerp(butt, on); F.club = G.club.slerp(A.club(out.clone().negate()), on);
+            F.fist.lead.lerp(butt.clone().addScaledVector(out, 0.34 * (1 - show)), on); F.along.lead.lerp(out, on); F.elbow.lead.lerp(F.R(0.7, -1, 0), on);
+            F.fist.trail.lerp(butt.clone().addScaledVector(out, 0.06), on * (1 - show)); F.elbow.trail.lerp(F.R(-1, -0.6, 0.1), on);
+            // That one. That is who.
+            F.fist.trail.lerp(F.W(-0.06, 1.42 + 0.03 * wave(t, 3) * show, -0.34), show); F.along.trail.lerp(F.R(1, 0.3, 0), on);
+            F.fist.trail.lerp(F.W(-0.215, 0.985, -0.02), after); F.elbow.trail.lerp(F.R(-1, 0, 0.3), after); F.along.trail.lerp(F.R(0.3, 0.2, -1), after);
+            F.look = F.R(0, -0.10, -1); A.stare(F, 1 - on * (1 - show), 0.16 * wave(t, 1.6) * show);
+            return F;
+        } },
+        // A birdie. The club is a horse, and it goes round and round.
+        horse: { loop: true, faces: [[0, 'smug'], [0.55, 'shout'], [1.5, 'happy'], [3.6, 'shout'], [4.4, 'happy']], run: function (t, A) {
+            var on = span(t, 0.10, 0.50), go = Math.max(0, t - 0.5), a = 1.9 * (go - 0.4 * (1 - Math.exp(-go / 0.4))), r = 0.42, ph = go * 1.9, hop = Math.abs(Math.sin(ph * Math.PI)) * Math.min(1, go * 3), rear = hump(t, 0.72, 0.20);
+            var base = A.camera(), F = A.stood(base + a, { jump: 0.13 * hop + 0.05 * rear, crouch: 0.09 * (1 - hop) * on, lean: (0.10 + 0.12 * Math.cos(ph * Math.PI * 2)) * on - 0.30 * rear }), run = Math.sin(ph * Math.PI) * Math.min(1, go * 3);
+            SIDEs(function (n, s) {
+                F.foot[n].add(F.R(s * 0.03, 0.10 * Math.max(0, s * run) + 0.12 * rear * (s > 0 ? 1 : 0), -0.24 * s * run));
+                F.knee[n].lerp(F.R(s * 0.6, 0, -1), on);
+            });
+            var rein = F.W(0, F.hip.y - F.at.y + 0.10 + 0.10 * rear, -0.36);
+            F.fist.lead.lerp(rein, on); F.elbow.lead.lerp(F.R(0.8, -0.8, 0.2), on);
+            // The other arm for the hat they are not waving.
+            var w = t * 9;
+            F.fist.trail.lerp(onChest(F, -0.30 + 0.09 * Math.cos(w), SHOULDER_Y + 0.42, -0.02 + 0.09 * Math.sin(w)), on); F.elbow.trail.lerp(F.R(-1, -0.2, 0.2), on); F.along.trail.lerp(F.R(1, 0, 0), on);
+            A.carry(F, 'lead', F.R(-0.62, 0.72, 0.30).normalize().lerp(F.R(0, 0.42, -1).normalize(), on));
+            F.look = F.R(0, 0.05, -1);
+            A.stare(F, 0.35 + 0.35 * Math.max(0, Math.cos(a)));
+            F.glide = true;
+            // Round where they stood, after the first few strides.
+            return A.shifted(F, V(r * (Math.cos(a) - 1 + span(go, 0, 1.4)), 0, -r * Math.sin(a)).applyQuaternion(Q(Y, base)), true);
+        } },
+        // Another: right down on the haunches with the arms folded, and the heels out in turn.
+        kicks: { loop: true, faces: [[0, 'effort'], [0.6, 'happy'], [3.0, 'shout'], [3.8, 'happy']], run: function (t, A) {
+            var on = span(t, 0.05, 0.45), n = Math.max(0, t - 0.4) * 2.1, u = n % 1, s0 = Math.floor(n) % 2 ? 1 : -1, out = t > 0.4 ? ease(u * 3.4) * (1 - ease((u - 0.62) / 0.38)) : 0, hop = Math.sin(Math.PI * u) * on;
+            var F = A.stood(A.camera() + 0.14 * wave(t, 0.26), { crouch: 0.37 * on, jump: 0.07 * hop, lean: -0.05 * on, sway: -0.03 * s0 * out });
+            SIDEs(function (m, s) {
+                var k = s === s0 ? out : 0;
+                F.foot[m].lerp(F.W(s * mix(0.13, 0.17, k), mix(ANKLE_Y + 0.07 * hop, 0.24, k), mix(0.02, -0.58, k)), on);
+                F.sole[m].multiply(Q(X, 0.55 * k - 0.35 * on * (1 - k))); F.knee[m].lerp(F.R(s * 0.75, 0.1, -1), on);
+                // One forearm on top of the other.
+                F.fist[m].lerp(onChest(F, -s * 0.13, 1.30 + s * 0.035, -0.30), on); F.elbow[m].lerp(F.R(s, 0.05, -0.35), on); F.along[m].lerp(F.R(0.1, 1, 0), on);
+            });
+            A.plant(F, 0.62, 0.14);
+            A.stare(F, 0.85);
+            F.look.y += 0.10 * out;
+            F.glide = true;
+            return F;
+        } },
+        // Another: straight arms one way and the hips the other.
+        floss: { loop: true, faces: [[0, 'smug'], [1.6, 'happy'], [3.6, 'smug']], run: function (t, A) {
+            var on = span(t, 0.05, 0.40), w = t * Math.PI * 2 * 1.15, k = Math.sin(w), c = Math.cos(w);
+            var F = A.stood(A.camera(), { sway: -0.085 * k * on, twist: 0.10 * c * on, crouch: (0.03 + 0.04 * Math.abs(c)) * on });
+            F.hips.premultiply(Q(F.R(0, 0, 1), 0.13 * k * on)); torso(F);
+            SIDEs(function (n, s) {
+                F.foot[n].lerp(F.W(s * 0.20, ANKLE_Y, 0), on);
+                // One goes by in front and the other behind, and next time the other way about.
+                F.fist[n].lerp(F.W(0.41 * k + s * 0.055, 0.90, (s * c > 0 ? 0.30 : 0.27) * -s * c), on);
+                F.elbow[n].lerp(F.R(s * 0.5, -0.2, 0.8), on); F.along[n].lerp(F.R(0, 0.2, -1), on);
+            });
+            A.plant(F, 0.66, 0.16);
+            A.stare(F, 1);
+            return F;
+        } },
+        // An eagle: the club round over the head until it lifts them off the grass.
+        chopper: { loop: true, faces: [[0, 'smug'], [0.6, 'effort'], [1.10, 'wow'], [1.75, 'happy'], [3.30, 'wow'], [3.75, 'happy']], run: function (t, A) {
+            var OFF = 0.95, DOWN = 3.55;
+            if (t > 4.0) return mixed(A.stood(A.camera(), {}), ACTS.dance.run(t - 4.0, A), span(t, 4.0, 4.3));
+            var up = span(t, 0.10, 0.45) * (1 - span(t, DOWN + 0.05, DOWN + 0.4)), fly = clamp((t - OFF) / 0.70, 0, 1) - clamp((t - 2.85) / (DOWN - 2.85), 0, 1), high = 0.62 * ease(fly), air = Math.min(1, high * 6);
+            var spin = Math.max(0, t - 0.30), a = 24 * (spin < 0.8 ? spin * spin / 1.6 : spin - 0.40), dip = hump(t, OFF - 0.12, 0.13) + hump(t, DOWN + 0.10, 0.10);
+            var bob = 0.03 * wave(t, 0.8) * air, F = A.stood(A.camera() + 0.22 * wave(t, 0.4) * air, { jump: high + bob, crouch: 0.13 * dip, sway: 0.05 * wave(t, 0.55) * air });
+            SIDEs(function (n, s) {
+                // Running, and nothing to run on.
+                var leg = t * 9 + (s > 0 ? 0 : Math.PI);
+                F.foot[n].add(F.R(0, (0.12 + 0.10 * Math.sin(leg)) * air, (0.05 + 0.20 * Math.cos(leg)) * air));
+            });
+            F.fist.lead.lerp(onChest(F, 0.10, SHOULDER_Y + 0.50, -0.06), up); F.elbow.lead.lerp(F.R(1, 0, 0.1), up); F.along.lead.lerp(F.R(0, 1, 0), up);
+            F.fist.trail.lerp(F.W(-0.50, F.hip.y - F.at.y + 0.30 + 0.05 * wave(t, 2.2), -0.10), up); F.elbow.trail.lerp(F.R(-0.5, -1, 0.2), up);
+            var d = F.R(-0.62, 0.72, 0.30).normalize().lerp(V(-Math.cos(a), -0.06, -Math.sin(a)), up).normalize(), fist = F.along.lead.clone();
+            A.carry(F, 'lead', d);
+            if (up > 0.5) F.along.lead = fist;
+            F.look = F.R(0, mix(0.35, -0.45, air), -1);
+            A.stare(F, 0.35 + 0.5 * air * (1 - hump(t, 1.30, 0.22)));
+            F.glide = air > 0;
+            return F;
+        }, warp: function (t, W) { W.burst = t - (t < 3 ? 1.00 : 3.55); } },
         /* Down behind the ball to read the green (the owner: "a friend who lies
            down to watch the incline of the green like a push up stance"). Back a
            couple of steps with an eye on the hole, hands to the turf, feet out
