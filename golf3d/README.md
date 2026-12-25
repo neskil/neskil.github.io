@@ -1846,11 +1846,11 @@ ball, which is what the classic shelf promises.
 
 | Hole | What to read | The safe way | The ace (hole lab, coarse) |
 | --- | --- | --- | --- |
-| Sea Legs | a block standing on the line, tee and pin both on the middle of the lane | up either side of the block, then a tap in | off the side rail beside the block and back across onto the pin (1.18%: an opener, and generous on purpose) |
+| Sea Legs | a deck that turns left round one big round corner (rebuilt v1.540.0: it was a straight lane with a plain block on the line) | up into the corner, then across | up the lane, riding the round rail to the pin (0.35%; the bot with hands 1.57, was 1.21) |
 | The Whale | an L of quay round a corner of the harbour, and a whale that comes up across the corner for 3.6 s in every 7 (a crust in a `tide`; she blows before she dives) | round the two legs | over her back while she is up and off the back rail to the pin (0.15%; a putt at the flag slides off her flank). Replaced The Bend, a dogleg with a 45° bank, v1.531.0 |
 | The Hairpin | a divider up the middle and a semicircular end: one curved rail | up, round with a putt short of the curve, then down | the mallet up the left rail, riding the whole curve and back down to the pin (0.26%) |
-| The Lighthouse | a striped tower on its own base in the lane, low rails from the base to the edges, its one door left of the middle (0.95 wide), and a 45° bank in the far left corner behind it (reworked v1.372.0: the base was a white slab right across the lane) | through the door, then back across | through the door and off the bank, which turns it right along the top to the pin (0.06%; the bot with hands 1.88, was 1.60) |
-| Island Green | a railed footbridge to an island, open at the front, and a kicker where the bridge lands | along the bridge, then a putt | straight up the bridge into the kicker, which turns it east to the pin (0.32%, and every miss of the bridge is a stroke) |
+| The Lighthouse | a striped tower on its own base in the lane, low rails from the base to the edges, its one door left of the middle (1.02 wide), and a round corner behind it (reworked v1.372.0: the base was a white slab right across the lane) | through the door, then back across | through the door and round the curve, which turns it right along the top to the pin (0.04%; the bot with hands 1.79) |
+| Island Green | a railed footbridge to an island, open at the front, and a kicker where the bridge lands | along the bridge, then a putt | straight up the bridge into the curved kicker, which turns it east to the pin (the bot with hands 2.21, was 1.21; and every miss of the bridge is a stroke) |
 | The Jetty | three railless planks with two turns, a bollard across each (each turned 0.12 rad off 45° so a centred ball leaves square, v1.382.0), and a round stage with no backboard | a putt along each plank, par four | off both bollards in one with a firm mallet through their middles; a degree off still holes, three off is in the sea (0.11%) |
 
 **The lighthouse** is the seaside course's windmill: `courses.lighthouse` is an
@@ -2271,15 +2271,11 @@ is a fluke and the hole is played in stages whether it means to be or not, and
 between them a tutorial hole runs 0.3–0.9%, a skill hole 0.1–0.3% and a closer
 0.05–0.15%. The share is the best club's, because a player picks one.
 
-**A putt struck straight at the flag never drops.** A hole whose ace is the line
-at the pin asks how hard and never where. `tests.html` holds every drawn hole
-with no clock on it to that — at every weight, half a degree either side — and
-the timing holes rebuilt to it as well (`CLOCKED`): a clock makes the check
-twelve times dearer, since it is played at twelve moments of the slowest beat,
-so the other clocked holes are left to the tool. A putt is any club under nine
-degrees, the suite's `LOFTED` line; a lofted club at the flag is reported apart,
-because on a hole built to be flown the carry at the pin is sometimes the bold
-line.
+**A putt struck straight at the flag may drop.** Until v1.540.0 `tests.html`
+held the still holes to "it never does", and holes passed it with a box or a post
+on the line. The owner wanted those gone, so the lab reports the straight putt
+and nothing requires it to miss (CLAUDE.md → "Designing a hole"). What the suite
+holds instead is that no mini hole has a plain box standing loose in it.
 
 What the first sweep found (v1.105.0), over the seventy-eight drawn holes:
 
@@ -2764,7 +2760,7 @@ sand, or somewhere it never arrives.
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.535.0; the pin moved so the putt at the flag still misses. |
 | 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.535.0. |
-| 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees with two racks across it (a sheer wall until v1.535.0), and a shelf at the top with the pin in view from the tee ([Gravity tiles](#gravity-tiles)). |
+| 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees (a sheer wall until v1.535.0), and a shelf at the top with the pin at the back of it and no rail behind ([Gravity tiles](#gravity-tiles)). |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
@@ -2975,8 +2971,8 @@ a ceiling's lip on to the roof, and round the far edge on to the underside.
 | # | Hole | Profile | Ace (coarse lab) | What it does |
 | --- | --- | --- | --- | --- |
 | 1 | Bulkhead | +90 | 0.31% opener | The pin is on the wall, a round plate with no rail along its top: too firm goes over into space. Two beacons before the flag (v1.531.0; it was an L with a 45° bank). |
-| 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; a bumper on the roof. |
-| 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a bumper on the first tread (a wall block until v1.535.0). |
+| 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; the roof has open sides. |
+| 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up; the second is narrower, with open space beside it and behind the pin. |
 | 4 | Blast Doors | +90 +90 | 0.28% skill | Up the wall and across the ceiling under two sliding doors. |
 | 5 | Inside Out | +90 +90 −180 | 0.30% skill | Up, across the ceiling past a turning radar arm (`RADAR`, seen and timed from the tee), round its lip on to the roof, which is open at its far end (v1.533.0). |
 | 6 | Overhang | +90 −90 −180 | 0.09% closer | Up on to a ledge, through an aperture, round its far edge on to the underside, which is open at its far end since v1.531.0. |
@@ -10392,14 +10388,6 @@ on every one. It is a stronger statement than "the wedge works here": it is
 several deliberately do — Under the Boardwalk wants one, The Backboard's bank
 and Two Roads' low road are the whole point of those holes, and The Gorge will
 let you lay up and blast it for the price of a stroke.
-
-And then it putts at the flag. Every drawn hole with no clock on it, and the
-timing holes rebuilt to the rule, is struck straight at the pin at every weight
-and half a degree either side, and must not drop ([the hole lab](#the-hole-lab)).
-The holes still open in PLAN.md are listed by name and have to keep *failing*
-it to stay listed, so the commit that fixes one is told to take it off. Both
-halves were mutation-checked: a pillar taken off Cold Store and a pad hole taken
-off the list each fail a named assertion.
 
 Being pure logic, `tests.html` needs no WebGL, no canvas and no AudioContext. It
 loads `config.js`, `physics.js`, `courses.js`, `scoring.js`, `bot.js` and `lab.js` and

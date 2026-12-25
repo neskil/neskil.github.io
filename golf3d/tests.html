@@ -7222,55 +7222,48 @@
 
         heading('The hole lab');
         (function () {
-            /* A putt aimed straight at the flag never drops (js/lab.js,
-               README → "The hole lab"). A hole whose ace is the line at the pin
-               asks how hard and never where, and Pocket Links made it a rule
-               for the same reason.
+            /* A putt straight at the flag may drop. Until v1.540.0 this section
+               held every still mini hole to "it never does", and the cheap way
+               to pass was a box or a post on the line: the owner found them on
+               the old holes ("a simple square box just to make it "harder" by
+               some scoring function. I tried to remove that so it was some
+               real challange and fun gameplay design"). So it is measured
+               (tools/hole-lab.mjs) and no longer asked for. What is held is
+               the opposite: nothing plain stands loose in the way. */
+            assert('the lab module is loaded', !!G3.lab && typeof G3.lab.straight === 'function');
+            assert('…and it still sees a putt at the flag drop on an open lane', !!G3.lab.straight(hole('orbital', 'Over the Hump')));
 
-               Held on every drawn hole with no clock on it. A clock makes the
-               check twelve times dearer — it is played at twelve moments of
-               the slowest beat — so the holes that move are measured by
-               tools/hole-lab.mjs, and only the ones rebuilt to the rule are
-               held here (CLOCKED), the way a long course joins REBUILT. OPEN
-               is the clock-free holes PLAN.md still lists; each has to *fail*
-               the rule to stay on it, so fixing one fails this until it comes
-               off the list. */
-            var L = G3.lab;
-            var OPEN = [];   // empty since v1.146.0: Apogee was the last
-            // The Mill is off it by the owner's word (v1.374.0: "you should ace it if you can go
-            // straight and not hit the windmill"): its pin is straight through the door.
-            var CLOCKED = ['works/First Gear', 'works/The Carousel', 'clockwork/Pendulum', 'clockwork/Three Against Two', 'clockwork/Midnight', 'seaside/The Whale'];
-            assert('the lab module is loaded', !!L);
-            var b0 = performance.now(), held = 0, asked = 0;
-            ALL.forEach(function (entry) {
-                var h = entry.hole, tag = entry.course.id + '/' + h.name;
-                if (C.MINI_GROUPS.indexOf(entry.course.group) < 0) return;
-                if (L.beat(h) && CLOCKED.indexOf(tag) < 0) return;
-                if (!mine(asked++)) return;
-                var drop = L.straight(h);
-                if (OPEN.indexOf(tag) >= 0) {
-                    assert(tag + ': is still open in PLAN.md (a putt at the flag drops)', !!drop,
-                        'it never drops now — take it off OPEN, and out of PLAN.md');
-                    return;
-                }
-                held++;
-                assert(tag + ': a putt struck straight at the flag never drops', !drop, drop ? drop.club + ' at ' +
-                    Math.round(drop.power * 100) + '%' + (drop.at ? ', t ' + drop.at : '') : '');
-            });
-            /* No plain block standing in the way (v1.535.0, the owner: "Should
-               be Outlawed on any map"): a short, thick piece of kerb on its own
-               in the fairway says nothing about why it is there. Use a mound, a
-               bumper, a stone or a machine. */
+            /* A loose box: a still piece of plain rail under three long that
+               touches no other wall and no edge of the ground. A divider that
+               grows out of a kerb, a curve (its pieces touch), a key that
+               plays a note and a machine are all something. Use a mound, a
+               curve, an open edge or a machine. */
+            function plain(w) {
+                return (w.kind || 'rail') === 'rail' && !(w.move || w.spin || w.swing || w.sails || w.tri || w.r || w.note || w.hand) &&
+                    (w.base || 0) < 0.5 && Math.max(w.w, w.d) < 3;
+            }
+            function loose(h, w) {
+                var x = w.x + w.w / 2, z = w.z + w.d / 2, reach = Math.max(w.w, w.d) / 2 + 0.35;
+                if (h.walls.some(function (o) {
+                    if (o.x === w.x && o.z === w.z && o.w === w.w && o.d === w.d) return false;
+                    var c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0);
+                    var dx = x - o.x - o.w / 2, dz = z - o.z - o.d / 2;
+                    var u = Math.abs(dx * c - dz * s), v = Math.abs(dx * s + dz * c);
+                    return Math.hypot(Math.max(0, u - o.w / 2), Math.max(0, v - o.d / 2)) < reach;
+                })) return false;
+                return true;
+            }
             var blocks = [];
             ALL.forEach(function (entry) {
                 if (C.MINI_GROUPS.indexOf(entry.course.group) < 0) return;
                 (entry.hole.extra || []).forEach(function (w) {
-                    if ((w.kind || 'rail') !== 'rail' || w.move || w.spin || w.swing || w.sails || w.tri || w.r) return;
-                    if (Math.min(w.w, w.d) >= 0.5 && Math.max(w.w, w.d) <= 2) blocks.push(entry.course.id + '/' + entry.hole.name);
+                    if (plain(w) && loose(entry.hole, w)) blocks.push(entry.course.id + '/' + entry.hole.name);
                 });
             });
-            assert('no mini hole has a plain white block standing in it', blocks.length === 0, blocks.join(', '));
-            note(held + ' holes held to the straight putt in ' + Math.round(performance.now() - b0) + 'ms');
+            assert('no mini hole has a plain box standing loose in it', blocks.length === 0, blocks.join(', '));
+            var box = { x: 2, z: 5, w: 1.6, d: 0.6, yaw: 0, base: -0.1 }, kerb = { x: 0, z: 0, w: 0.3, d: 12, yaw: 0 };
+            assert('…and the check knows one when it sees it', plain(box) && loose({ walls: [kerb, box] }, box) &&
+                !loose({ walls: [kerb, { x: 0.3, z: 5, w: 1.7, d: 0.6, yaw: 0 }, box] }, box));
         })();
 
         /* ── the intro flyover ─────────────────────────────────────────── */

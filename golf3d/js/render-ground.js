@@ -946,10 +946,15 @@
        That is continuous from tile to tile and smooths the facets, while the
        surface the ball rolls on stays exactly where it was. */
     function fieldNormals(geo, pad, cx, cz, any) {
-        if (!R.estateEdges) return;
+        /* A mini golf hole's mounds and banks are written as curves, so they
+           are lit as curves: the slope is asked of the ground a hand's width
+           either side. Averaged off the triangles, The Cone was a cut gem
+           (the owner, circling it, v1.540.0: "Non smooth in my mind"). */
+        var curved = R.miniGround && pad.bumps && pad.bumps.length;
+        if (!R.estateEdges && !curved) return;
         var grid = pad.field && pad.field[0] && pad.field[0].grid;
-        if (!grid && !pad.fairwayPaint && !any) return;
-        var coarse = grid ? grid.d : 0.5, e = coarse;
+        if (!grid && !pad.fairwayPaint && !any && !curved) return;
+        var coarse = grid ? grid.d : curved ? 0.08 : 0.5, e = coarse;
         // A tee's own bank (courses.js → svegField) is finer than the course.
         var banks = (pad.field || []).filter(function (t) { return t.fine; }).map(function (t) { return t.grid; });
         var pos = geo.attributes.position, nor = geo.attributes.normal, i, x, z, gx, gz, l;
@@ -1377,10 +1382,13 @@
        and it is paid for by every shell over the pad as well as by the ground
        itself, which is why it is floored rather than left to shrink. */
     var TERRAIN_MIN = 0.45, TERRAIN_FINE = 0.2;
+    // …and a mini golf hole's, whose whole hill is on the screen at once.
+    var TERRAIN_MINI = 0.22;
 
     function terrainRes(pad) {
         /* Explicit per-pad resolution first, so a coarse outer fade tile on a
            baked grid stays light and a fine local pad keeps its detail. */
+        if (R.miniGround && pad.bumps && pad.bumps.length) return Math.min(TERRAIN_MINI, Math.max(TERRAIN_FINE, pad.res || TERRAIN_MINI));
         if (pad.res) return Math.max(TERRAIN_FINE, pad.res);
         // A function surface has no smallest hump to read a scale off, and its
         // waves are a few units long: a fixed fine grid, at the floor.
