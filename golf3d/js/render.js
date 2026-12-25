@@ -3495,6 +3495,7 @@
             R.crusts.push({ crust: c, mesh: wh.body, step: wh.step });
             return;
         }
+        if (c.slab) { addSlab(group, c); return; }
         var lw = P.waterAt(hole, c.x + c.w / 2, c.z + c.d / 2);
         var y = (lw ? lw.y : 0) + 0.006;
         var geo = new THREE.PlaneGeometry(c.w, c.d);
@@ -3505,6 +3506,38 @@
         mesh.renderOrder = 2;
         group.add(mesh);
         R.crusts.push({ crust: c, mesh: mesh, mat: mat });
+    }
+
+    /* A slab of basalt that comes up out of the lava and goes down again
+       (`crusts[i].slab`, Cooling Lake): the crust's own pad cut thick, dark
+       stone with a red-hot foot. The physics has it all there or not at
+       all, so the picture is up at the moment it sets: it climbs for
+       SLAB_RISE seconds before that, and trembles and heats while the melt
+       is coming. */
+    var SLAB_RISE = 0.5, SLAB_SINK = 0.6, SLAB_DEEP = 0.75;
+    function addSlab(group, c) {
+        var p = c.pad, r = 0.42, w = c.w / 2 - 0.05, d = c.d / 2 - 0.05, sh = new THREE.Shape();
+        sh.moveTo(-w + r, -d); sh.lineTo(w - r, -d); sh.lineTo(w, -d + r); sh.lineTo(w, d - r);
+        sh.lineTo(w - r, d); sh.lineTo(-w + r, d); sh.lineTo(-w, d - r); sh.lineTo(-w, -d + r);
+        var geo = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 });
+        geo.rotateX(Math.PI / 2);
+        var top = new THREE.MeshPhongMaterial({ color: 0x352d2f, specular: 0x4a3d36, shininess: 18, emissive: 0xff4a10, emissiveIntensity: 0, flatShading: true });
+        var side = new THREE.MeshPhongMaterial({ color: 0x2c2426, emissive: 0xc2320a, emissiveIntensity: 0.55, flatShading: true });
+        var mesh = new THREE.Mesh(geo, [top, side]);
+        mesh.position.set(c.x + c.w / 2, p.y - 0.045, c.z + c.d / 2);
+        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.userData.moves = true;
+        group.add(mesh);
+        var y0 = mesh.position.y;
+        R.crusts.push({ crust: c, mesh: mesh, step: function (f, cr, clock) {
+            var u = f.age, down = 0;
+            if (!f.set) down = Math.max(0, Math.min(1, (u - cr.open) / SLAB_SINK, (cr.period - u) / SLAB_RISE));
+            down = down * down * (3 - 2 * down);
+            var shake = f.set ? f.warn * 0.012 * Math.sin(clock * 46) : 0;
+            mesh.position.y = y0 - down * SLAB_DEEP + shake;
+            mesh.visible = down < 0.995;
+            top.emissiveIntensity = f.set ? f.warn * f.warn * 0.5 : 0.5;
+        } });
     }
 
     var _crust = {};
@@ -5516,6 +5549,89 @@
         });
     }
 
+    /* The field itself (`faces.field`, the owner: "show that it's gravity
+       field"): on every face past the first band, motes of the machine's
+       light falling straight on to that face's floor, whichever way it is
+       turned, with a ring where each one lands. Down is where they fall. */
+    var FIELD_TOP = 1.5, FIELD_PACE = 0.42;
+    function addField(group, hole, col) {
+        var f = hole.faces, z0 = f.hinges[0].z + 0.9, z1 = -Infinity, list = [];
+        hole.pads.forEach(function (p) { z1 = Math.max(z1, p.z + p.d); });
+        var mote = new THREE.SphereGeometry(0.045, 6, 5), ring = new THREE.RingGeometry(0.1, 0.14, 18);
+        var moteMat = DW.markMat(col, 0.55), ringMat = DW.markMat(col, 0.5);
+        mote.scale(1, 3.2, 1);
+        ring.rotateX(-Math.PI / 2);
+        for (var z = z0, k = 0; z < z1 - 0.5; z += 1.25, k++) for (var x = f.x0 + 1.5 + (k % 2) * 0.9; x < f.x1 - 1.2; x += 1.8) {
+            var surf = P.surfaceUnder(hole, x, z, 50);
+            if (!surf || Math.hypot(x - hole.cup.x, z - hole.cup.z) < 1) continue;
+            var a = new THREE.Mesh(mote, moteMat), b = new THREE.Mesh(ring, ringMat);
+            a.position.set(x, surf.y + FIELD_TOP, z);
+            b.position.set(x, surf.y + 0.03, z);
+            a.userData.moves = b.userData.moves = true;
+            group.add(a); group.add(b);
+            list.push({ a: a, b: b, y: surf.y, ph: (list.length * 0.61) % 1 });
+        }
+        R.field = list;
+    }
+    function stepField() {
+        (R.field || []).forEach(function (m) {
+            var u = (R.clock * FIELD_PACE + m.ph) % 1, v = Math.min(1, u / 0.7), land = Math.max(0, (u - 0.7) / 0.3);
+            m.a.position.y = m.y + 0.1 + FIELD_TOP * (1 - v * v);
+            m.a.visible = u < 0.7;
+            m.b.scale.setScalar(0.4 + 1.3 * land);
+            m.b.visible = u >= 0.7 && land < 0.9;
+        });
+    }
+
+    /* The body of a little planet (`faces.rock`): the net's own outline a
+       deck's depth in, filled across the width and closed at both sides
+       with broken rock. It stands under FOLD_FLOOR, so it is not folded. */
+    function addPlanet(group, hole, theme) {
+        var F = R.fold, f = hole.faces, z0 = Infinity, z1 = -Infinity, ring = [], i, k, z, l;
+        hole.pads.forEach(function (p) { z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z + p.d); });
+        for (i = 0; i <= 22; i++) {
+            z = z0 + 0.3 + (z1 - z0 - 0.6) * i / 22;
+            l = foldLine(foldSegAt(z), z);
+            ring.push([l[0] + 0.96 * Math.sin(l[2]), l[1] - 0.96 * Math.cos(l[2])]);
+        }
+        // Closed the short way, bulging a little: the side nobody putts on.
+        var a = ring[ring.length - 1], b = ring[0], n = ring.length, my = 0, mz = 0;
+        for (i = 1; i < 8; i++) {
+            var u = i / 8, s = Math.sin(u * Math.PI) * 1.6;
+            var dz = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dz, dy) || 1;
+            ring.push([a[0] + dz * u - dy / len * s, a[1] + dy * u + dz / len * s]);
+        }
+        ring.forEach(function (q) { mz += q[0]; my += q[1]; });
+        mz /= ring.length; my /= ring.length;
+        var w = (f.x0 + f.x1) / 2, half = (f.x1 - f.x0) / 2 - 1, across = [[-1.5, 0.3], [-1.15, 0.72], [-0.98, 0.97], [0, 1], [0.98, 0.97], [1.15, 0.72], [1.5, 0.3]];
+        var pos = [], idx = [], m = ring.length;
+        across.forEach(function (c, r) {
+            ring.forEach(function (q, j) {
+                var h = Math.sin(j * 12.9898 + r * 78.233) * 43758.5453, rnd = h - Math.floor(h);
+                var g = c[1] * (1 - (r === 3 ? 0 : 0.09) * rnd);
+                pos.push(w + c[0] * half + (Math.abs(c[0]) > 1 ? (rnd - 0.5) * 0.7 : 0), my + (q[1] - my) * g, mz + (q[0] - mz) * g);
+            });
+        });
+        for (k = 0; k < across.length - 1; k++) for (i = 0; i < m; i++) {
+            var p0 = k * m + i, p1 = k * m + (i + 1) % m;
+            idx.push(p0, p0 + m, p1, p1, p0 + m, p1 + m);
+        }
+        [0, across.length - 1].forEach(function (r) {
+            var c = pos.length / 3;
+            pos.push(w + across[r][0] * half * 1.06, my, mz);
+            for (i = 0; i < m; i++) idx.push(c, r * m + i, r * m + (i + 1) % m);
+        });
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setIndex(idx);
+        geo = geo.toNonIndexed();
+        geo.computeVertexNormals();
+        var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: new THREE.Color(theme.side || '#4b332c').lerp(new THREE.Color(0x8a6a5c), 0.35), flatShading: true, side: THREE.DoubleSide }));
+        mesh.receiveShadow = true;
+        mesh.userData.g3Sliced = true;
+        group.add(mesh);
+    }
+
     /* The gravity bands: a strip of chevrons across each hinge, pointing on
        up the net, drawn flat on the net and folded with it — so a band bends
        round the corner it marks. "Cross the band and down changes." */
@@ -5524,6 +5640,8 @@
         var mat = DW.markMat(col, 0.9), i, k;
         var geo = new THREE.ShapeGeometry(DW.chevronShape(0.32, 0.28, 0.13));
         geo.rotateX(-Math.PI / 2);
+        if (f.field) addField(group, hole, col);
+        if (f.rock) addPlanet(group, hole, theme);
         for (i = 0; i < f.hinges.length; i++) {
             var hz = f.hinges[i].z, n = Math.max(2, Math.floor((f.x1 - f.x0) / 0.9));
             for (k = 0; k < n; k++) {
@@ -6102,6 +6220,8 @@
         R.cupD = G3.cupDepth(hole);
         DW.openCup(hole);
         var theme = G3.themeFor(themeName);
+        // A folded hole that hangs in the air (`faces.over`): the country is that far below it.
+        if (hole.faces && hole.faces.over) theme = Object.assign({}, theme, { surroundY: -hole.faces.over });
         DW.syncCanopy(theme, hole);
         DW.syncFairwayEdge(hole);
         DW.syncForest(theme, hole);
@@ -6127,6 +6247,7 @@
         R.theme = theme;
         R.weather = weather;
         R.loopCam = null;
+        R.field = null;
         R.dive = null;
         R.diveBH = null;
         R.lap = null;
@@ -8541,6 +8662,7 @@
         DW.stepRipples(dt);
         DW.stepBlackHoles(dt, world);
         DW.stepBelts();
+        stepField();
         stepLava(world);
         if (G3.worlds) G3.worlds.step(dt, R.clock);
         DW.watchLoop(world, dt);

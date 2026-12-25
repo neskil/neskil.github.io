@@ -7245,6 +7245,19 @@
                 assert(tag + ': a putt struck straight at the flag never drops', !drop, drop ? drop.club + ' at ' +
                     Math.round(drop.power * 100) + '%' + (drop.at ? ', t ' + drop.at : '') : '');
             });
+            /* No plain block standing in the way (v1.534.0, the owner: "Should
+               be Outlawed on any map"): a short, thick piece of kerb on its own
+               in the fairway says nothing about why it is there. Use a mound, a
+               bumper, a stone or a machine. */
+            var blocks = [];
+            ALL.forEach(function (entry) {
+                if (C.MINI_GROUPS.indexOf(entry.course.group) < 0) return;
+                (entry.hole.extra || []).forEach(function (w) {
+                    if ((w.kind || 'rail') !== 'rail' || w.move || w.spin || w.swing || w.sails || w.tri || w.r) return;
+                    if (Math.min(w.w, w.d) >= 0.5 && Math.max(w.w, w.d) <= 2) blocks.push(entry.course.id + '/' + entry.hole.name);
+                });
+            });
+            assert('no mini hole has a plain white block standing in it', blocks.length === 0, blocks.join(', '));
             note(held + ' holes held to the straight putt in ' + Math.round(performance.now() - b0) + 'ms');
         })();
 

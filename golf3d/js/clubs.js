@@ -12,7 +12,7 @@
         "parlour": [{"name":"Rollover Lane","par":3},{"name":"The Slingshots","par":3},{"name":"Bumper City","par":3},{"name":"Magna Save","par":3},{"name":"The Flippers","par":3},{"name":"Jackpot","par":3}],
         "clockwork": [{"name":"Pendulum","par":3},{"name":"Three Against Two","par":3},{"name":"Change Ringing","par":3},{"name":"The Weir","par":3},{"name":"Upside Down","par":3},{"name":"Midnight","par":3}],
         "icehouse": [{"name":"Cold Store","par":3},{"name":"The Turntable","par":3},{"name":"The Draught","par":3},{"name":"The Sluice","par":3},{"name":"Up the Wall","par":3},{"name":"The Cold Room","par":3}],
-        "cinder": [{"name":"The Springboard","par":3},{"name":"The Cone","par":3},{"name":"The Tube","par":3},{"name":"Loop the Loop","par":3},{"name":"Cooling Lake","par":3},{"name":"Caldera","par":3}],
+        "cinder": [{"name":"The Springboard","par":3},{"name":"The Cone","par":3},{"name":"Little Planet","par":3},{"name":"Loop the Loop","par":3},{"name":"Cooling Lake","par":3},{"name":"Caldera","par":3}],
         "apogee": [{"name":"Hang Time","par":3},{"name":"Slipway","par":3},{"name":"The Crater","par":3},{"name":"Liftoff","par":3},{"name":"Orbit","par":3},{"name":"Apogee","par":3}],
         "orbital": [{"name":"Bulkhead","par":3},{"name":"Over the Hump","par":3},{"name":"Giant Steps","par":3},{"name":"Blast Doors","par":3},{"name":"Inside Out","par":3},{"name":"Overhang","par":3}],
         "curio": [{"name":"Record Player","par":2},{"name":"Xylophone","par":3},{"name":"Prism","par":3},{"name":"Lighthouse","par":3},{"name":"Möbius","par":3},{"name":"Zeno’s Bridge","par":3}],

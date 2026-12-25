@@ -1825,7 +1825,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
 | Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Upside Down, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
-| Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), The Tube (v1.286.0, where Through the Pipe stood), Loop the Loop, Blowhole, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
+| Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.534.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
 record set there before is a record for a different six holes, the same as
@@ -2506,25 +2506,22 @@ is flush with the lawn and why Through the Pipe's green is split: its east
 two thirds lean, and the lava beside a lean that falls below the crust's level
 has to be a second, lower pool.
 
-**Through the Pipe** (`cinder` 3, until v1.286.0, when The Tube replaced it) was the first crust hole: the pipe or the
+**Through the Pipe** (`cinder` 3, until v1.286.0) was the first crust hole: the pipe or the
 crust, aim or timing. The field went from eleven deep to eight so a mallet
 gets across; the crust sets four seconds in seven. The pipe is the ace (0.82%
 in the hole lab, "tutorial"); the crust is the walk across that leaves a
 putt, with a rare ace off its east edge for the full mallet struck as it
 sets. The putt at the flag runs off the crust into the lava.
 
-**Cooling Lake** (`cinder` 5, v1.226.0) is the second, and the crust as a
-*wave*: three tiles across a lava lake, each a crust (`LAKE` in courses.js)
-whose `phase` is a step behind the last, so the ground sets a tile at a time
-running away from the tee. Struck too early, a firm ball outruns it and meets
-the last tile still molten, where a softer one sent at the same moment keeps
-pace — so pace and moment are one question. The pin is in a crater east of
-the line (a `mesa` with a negative `a`: a flat floor, flanks at 0.21, just
-inside what a green holds), which draws a ball coming off the tiles over its
-west rim down on to the floor; the boardwalk up the east side is the safe
-three. The floor is the cup's whole flat clearing (CUP_FLAT) and no wider.
-0.106% in the hole lab, every ace across the tiles; the bot scores two. It replaced Blowhole. A bank in the far corner turning the ball back to
-the pin was tried first and wanted one exact weight (0.01%).
+**Cooling Lake** (`cinder` 5, rebuilt v1.534.0) is the crust as a *wave*: four
+slabs (`lakeSlabs`, `LAKE`), each a crust whose `phase` is a step behind the
+last, so the way over the lava comes up running away from the tee. A crust with
+`slab: true` and a `pad` of its own is drawn as a slab of basalt that rises and
+sinks (`addSlab`) instead of a sheet on the pool, and the lava lies 0.16 under
+it: level with it, the slabs could not be seen. The pin is straight behind the
+slabs, in a dip that slows the ball, so the timed straight putt is the ace
+(0.106%); the boardwalk round the side is the safe way. The first version had
+flat tiles and the pin off to one side; the owner gave it 1.
 
 Lava elsewhere: **The Iron River**'s canyon (World Tour) is lava now — with
 the live world on it is the world's own and the sheet is hidden as before;
@@ -2753,9 +2750,9 @@ sand, or somewhere it never arrives.
 | --- | --- | --- | --- |
 | 1 | Cold Store | 3 | The pin is on a mat beside the tee, behind the racking down the middle of the store. Putt away from it: up the ice, round the banked end and back down the other aisle — thirty units for a gap of four, which only ice can do. Short stops on the ice; the mat is where it has to die, and past it is the open door. |
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
-| 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole. A pillar stands where the putt at the flag crosses the sheet, and a kerb with two drains in it runs along the foot of the ice, so the gutter is reached only through a drain (v1.279.0). |
-| 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor — whatever pace a ball brings, it leaves at the belt's — so the pin is past the spot where that pace dies, and the line up the west side has to bring some of its own. The tee hands you the putter (see "The putter or the mallet" below). |
-| 5 | Up the Wall | 3 | A gravity hole (v1.284.0, replacing Glass Table): the floor, the store's back wall in ice with two racks across it, and a shelf at the top with the pin on it. Over each band of chevrons, down changes ([Gravity tiles](#gravity-tiles)). |
+| 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.534.0; the pin moved so the putt at the flag still misses. |
+| 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.534.0. |
+| 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees with two racks across it (a sheer wall until v1.534.0), and a shelf at the top with the pin in view from the tee ([Gravity tiles](#gravity-tiles)). |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
@@ -2909,7 +2906,7 @@ carry ratio and the fact the slope does not budge.
 | 1 | Hang Time | 0.7 | 3 | Three round stones in the dust: the tee, a big one half left, and the green, further than anything carries at home. An asteroid (a `meteor` with a `move`, `ROID`) drifts across the straight line at the height the ball flies, so the carry is timed; the step across goes round it (v1.532.0). |
 | 2 | Slipway | 0.7 | 3 | A slide that snakes down to the green (`SLIDE`), with a rail on the outside of each bend only: rolled in gently it is handed from rail to rail, hit hard it comes off the first over the open side (v1.532.0; it was a straight plank with a 45° kicker at the foot). |
 | 3 | The Crater | 0.7 | 3 | One round pad sixteen across with a wall 2.6 high, the tee on the rim, the pin on the floor between two meteorites. At this weight the mallet climbs the wall: thirty degrees wide, up the far side and back down to the flag. |
-| 4 | Liftoff | 0.7 | 3 | Two steps of one point two and no ramps, putter and mallet only. The first pad is rated at 10.8: all of the mallet clears both steps in one leap and the leaning top green brings it round a post to the pin; less goes up a step at a time. |
+| 4 | Liftoff | 0.7 | 3 | Two steps of one point two and no ramps, putter and mallet only. The first pad is rated at 10.8: all of the mallet clears both steps in one leap and the leaning top green brings it round a glass column to the pin; less goes up a step at a time. |
 | 5 | Orbit | 0.7 | 3 | A round table, a gravity well in the middle (`wells`) and the cup straight behind it. Ten degrees wide, either side, and the pull bends it round the back on to the pin. |
 | 6 | Apogee | 0.7 | 3 | The pad throws the ball high and a black hole standing in the void bends the flight round on to a crescent green; the further round it lands, the nearer the flag. Putter and mallet only. |
 
@@ -2967,7 +2964,7 @@ a ceiling's lip on to the roof, and round the far edge on to the underside.
 | --- | --- | --- | --- | --- |
 | 1 | Bulkhead | +90 | 0.31% opener | The pin is on the wall, a round plate with no rail along its top: too firm goes over into space. Two beacons before the flag (v1.531.0; it was an L with a 45° bank). |
 | 2 | Over the Hump | +90 −90 −90 +90 | 0.34% opener | Up a block, across its top, down the back; a bumper on the roof. |
-| 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a wall block on the first tread. |
+| 3 | Giant Steps | +90 −90 +90 −90 | 0.32% | Two steps up, a bumper on the first tread (a wall block until v1.534.0). |
 | 4 | Blast Doors | +90 +90 | 0.28% skill | Up the wall and across the ceiling under two sliding doors. |
 | 5 | Inside Out | +90 +90 −180 | 0.30% skill | Up, across the ceiling past a turning radar arm (`RADAR`, seen and timed from the tee), round its lip on to the roof, which is open at its far end (v1.533.0). |
 | 6 | Overhang | +90 −90 −180 | 0.09% closer | Up on to a ledge, through an aperture, round its far edge on to the underside, which is open at its far end since v1.531.0. |
@@ -4133,8 +4130,7 @@ fifth of the drain's radius, and the lines a cup's square would drop are kept
 
 The owner's ask (v1.186.0): "some gravity tiles (so you can play either on the
 wall or upside down on some gravity bending maps)". Built in v1.284.0, on Up
-the Wall (`icehouse` 5) and Upside Down (`clockwork` 5); The Tube (`cinder` 3)
-followed in v1.286.0.
+the Wall (`icehouse` 5) and Upside Down (`clockwork` 5).
 
 **The physics stays flat; the picture folds.** The physics is a height field —
 "down" is always −y, and nothing can stand on a wall — so a gravity hole is
@@ -4162,8 +4158,7 @@ mesh bends only where it has vertices, so `sliceForFold` cuts every mesh of the
 hole across each arc into strips a tenth of a unit deep when the hole is built,
 at the same world-z cuts for every mesh so shared edges open no cracks. Keep
 the tee and the cup (its whole radius) off the arcs — a cup in a bend is drawn
-curved — which is why The Tube, three units high with its cup close to the
-last hinge, has `r: 0.55`. Inside a bend a point higher over the net than the
+curved. Inside a bend a point higher over the net than the
 radius would be drawn past the centre, backwards, so the camera's height is
 capped under the radius near an arc (`foldCamCap`).
 
@@ -4190,12 +4185,25 @@ the ball's face instead put a camera behind a ball on the wall under the floor.
 The bands themselves are chevrons across each hinge (`addHinges`), drawn on the
 net and folded with it, so they bend round the corner they mark.
 
-**The Tube** (`cinder` 3, v1.286.0) is the third: five strips round the inside
-of a lava tube, up the back wall, along the roof and down the front on to a
-floor beside the tee. The net jogs east on the way round — the front wall and
-the second floor are the east half only — so the front of the tube is open in
-front of the tee, where the camera stands, and the roof is crossed on the
-slant. It added two things. In a room three units high the camera's height
+**Little Planet** (`cinder` 3, v1.534.0) goes round the *outside* of a rock
+(the owner on The Tube, the inside of one, which stood here: "rather go outside
+than inside something. Like Mario Galaxy"). One lawn bent over two long arcs
+(a hinge's own `r`: 7, then 4) with a flat face between them for the pin. Three
+flags on `faces` came with it:
+
+- `rock: true` fills the net's outline with broken rock (`addPlanet`).
+- `over: 15` drops the country that far for this hole, so the planet hangs.
+- `field: true` (Up the Wall has it too) shows the field: motes that fall
+  straight on to each face past the first band, with a ring where they land.
+
+Over a convex bend the pin goes below the horizon, so the first bend is wide
+and shallow (0.55 rad at 7): that is what keeps the flag standing up over it
+from the tee. A sharper one hid it.
+
+A hinge need not be a right angle. Up the Wall's is 0.87 since v1.534.0, and at
+that slope the shelf and its flag are in view from the tee.
+
+In a room three units high the camera's height
 over a folded face is capped (`faces.camY`, 2.2 by default; `faces.side` keeps the seat that near the net's middle once the ball is off the floor, and `faces.look` lifts what the tee looks at, both for Upside Down, v1.472.0); uncapped, a seat
 four units up was folded through the far wall and out under the floor. And a
 deck's underside on a gravity hole is the side material (`punchedSlab` splits

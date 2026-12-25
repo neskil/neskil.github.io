@@ -5306,6 +5306,9 @@
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
     var SWELL = { z1: 5, z2: 9, z3: 14.8, r: 1.6, a: 0.36, a3: 0.2, end: 16.6, tx: 1.4, cx: 3.4, cz: 11.9, px: 2.7, pz: 8.0, qx: 4.2, qz: 9.6 };
 
+    // Tabletop's table: middle, radius, height, the dip round the pin, and its ramp (tidewater 4).
+    var TABLE = { x: 4, z: 12, r: 2.6, h: 0.9, cx: 4.6, cz: 12.3, flank: 0.8, dip: 0.12, run: 3 };
+
     // Ducks and Drakes' second stone and pin (tidewater 6).
     var DUCK = { x: 2.2, z1: 7.8, z2: 12.3, r1: 1.9, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.8, flank: 0.7, walk: 2.2 };
 
@@ -5482,64 +5485,37 @@
             ]
         }),
         build({
-            /* A long table a metre up, out to the right across the far side
-               of the bay, with a timber backboard along its back edge and the
-               pin at its far right-hand end, in front of the board.
-
-               The pin is out of reach on its own line. The table runs away
-               from the tee as it goes right, so the line at the flag crosses
-               the front of it a little further off than a pitch carries up a
-               metre: a shot at the flag comes down on the apron in front of
-               the table, however hard it is hit, and runs away underneath.
-               The near end of the table, on the left, is well within reach.
-
-               So the bold line is a bank. Land on the left half of the table
-               with most of a full swing, run on up into the backboard, and it
-               hands the ball back down and to the right, along the table to
-               the pin — the angle in is the angle out, off a flat board, a
-               line you can read from the tee (golf README, "A bank to learn on
-               is flat"). Too far left and it comes back down the table short
-               of the pin; too far right and it comes off the board too wide
-               and runs off the far end of the table.
-
-               The safe way is the one the hole always had: land short on the
-               apron to the left and chip up. The board makes that chip kinder
-               than it was, because a chip up that runs on is stopped at the
-               back of the table instead of rolling off it.
-
-               It used to be a deeper table with the pin in the middle of it,
-               and the only ace was a full pitch at the flag that landed on the
-               front edge and ran in (the hole lab had it at 96% of a swing). */
+            /* A round table a metre up with the pin in a dip in the middle of
+               it: the dip gathers a pitch that lands anywhere near. Around it
+               is one big lawn, so a miss is a chip or a putt, never the
+               water, and a ramp climbs to the table from the front for the
+               ball that would rather roll. The owner gave the long table that
+               stood here one out of ten, "Broken and too hard": its pin could
+               only be reached off a backboard. */
             name: 'Tabletop', par: 3, needsLoft: true,
-            blurb: 'The green is a metre up, out to the right, with a board along the back. Land on the near end and bank it off the board, or land short and chip.',
-            pads: [
-                rounded(pad(0, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
-                /* The apron runs under the table rather than up to it — pads
-                   are allowed to overlap when one is clearly above the other,
-                   which is the same rule that makes a bridge work. It turns a
-                   missed wedge from a swim into a chip, and it is the reason
-                   this hole is hard rather than cruel. The table is out to the
-                   right of the apron rather than in the middle of it, so the
-                   safe pitch and the brave one are aimed at different places,
-                   and the three edges without a board are brinks: short or wide
-                   rolls off on to the apron, which is a chip back rather than a
-                   kerb that saves you. */
-                rounded(pad(0.5, 7.5, 12, 8), { sw: 2.5, se: 1.5, nw: 3, ne: 3 }),   // se stays clear of the table's brink
-                pad(5.6, 8.2, 5.8, 2.6, 0.9)
-            ],
-            water: [rect(-5, 4.5, 23, 3, -0.7), rect(-5, 7.5, 5.5, 9, -0.7), rect(12.5, 7.5, 6, 9, -0.7)],
+            blurb: 'A round table a metre up, with a dip in the middle. Drop it on top, or land short on the lawn and putt up the ramp.',
+            pads: (function () {
+                var T = TABLE, top = pad(T.x - T.r, T.z - T.r, 2 * T.r, 2 * T.r, T.h);
+                top.r = top.rIn = T.r;
+                top.bumps = [mesa(T.cx, T.cz, 1.35, T.flank, -T.dip)];
+                return [
+                    rounded(pad(0, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
+                    rounded(pad(-3, 7.2, 13, 10), { sw: 2.5, se: 2.5, nw: 4, ne: 4 }),
+                    top,
+                    pad(T.x - 1, T.z - T.r - T.run + 0.5, 2, T.run, 0, 'wood', 0, T.h / T.run)
+                ];
+            })(),
+            water: [rect(-8, 4.5, 24, 2.7, -0.7)],
             gaps: [
-                { x: 0.05, z: 4.1, w: 5.9, d: 0.8 },       // the tee's own shoreline
-                brink({ x: 5.6, z: 8.2, w: 5.8, d: 2.6 }, 0.4)   // …and every edge of the table
+                shore(rect(0, 4.5, 6, 0.01), 0.4),
+                brink({ x: TABLE.x - TABLE.r, z: TABLE.z - TABLE.r, w: 2 * TABLE.r, d: 2 * TABLE.r }, 0.4)
             ],
-            // the backboard: a timber board standing on the back edge of the table
-            extra: [wall(5.6, 10.5, 5.8, 0.3, 0.7, { base: 0.8, kind: 'beam' })],
-            tee: { x: 3.4, z: 3.2 }, cup: { x: 10.5, z: 9.2 },
+            tee: { x: 3, z: 2.6 }, cup: { x: TABLE.cx, z: TABLE.cz },
             decor: [
-                palm(-1.6, 15.4),
-                palm(13.2, 16.0, { yaw: 1.8 }),
+                palm(-4.2, 15.4),
+                palm(11.6, 16.0, { yaw: 1.8 }),
                 buoy(12.8, 5.5, -0.7),
-                boat(-2.8, 5.8, -0.7, { yaw: 0.9 })
+                boat(-4.8, 5.8, -0.7, { yaw: 0.9 })
             ]
         }),
         build({
@@ -7817,6 +7793,11 @@
 
     var ice = 'ice';
 
+    // The Draught's and The Sluice's pins, and Up the Wall's slope, racks and pin (icehouse 3, 4, 5).
+    var DRAUGHT = { cx: 9.2, cz: 15.6 };
+    var SLUICE = { tx: 2.5, cx: 14.5, cz: 13.7, mx: 3.7, mz: 6.8, R: 0.3, r: 0.9, h: 0.24 };
+    var CLIMB = { a: 0.87, len: 7, cx: 4.4, cz: 17.6 };
+
     var icehouse = function () { return [
         build({
             /* The opener, and it teaches the one number the course is built
@@ -7904,14 +7885,10 @@
                the ice decides where you finish; the only choice you have is
                how far down the gutter that turns out to be.
 
-               A pillar stands on the sheet where the putt aimed at the flag
-               crosses it, so that putt is not the ace any more: the aces are
-               aimed north of the flag and let the fall bring them down past
-               the pillar to the gutter, or come off the rail beside the ledge
-               first. The pillar stands square on that line rather than with
-               its corner in it — a corner sent the putt at the flag north to
-               the back rail and round into the gutter, once the stronger
-               mallet of v1.126.0 had the pace to get there.
+               Nothing stands on the sheet: a white block did until v1.534.0,
+               and the owner outlawed those ("Should be Outlawed on any map").
+               The pin is where the putt at the flag, which the fall bends,
+               does not finish; the aces are aimed well up the slope.
 
                And a kerb along the foot of the sheet, with two drains in it
                (v1.279.0). Without it every line that slid off the ice crossed
@@ -7930,12 +7907,11 @@
                 pad(8, 0, 3.2, 18)
             ],
             extra: [
-                wall(4.3, 7.5, 1.0, 1.0, 1.1, { base: -0.3 }),
                 wall(7.7, 0, 0.3, 3, 0.4, { base: -0.1 }),
                 wall(7.7, 4.6, 0.3, 8.4, 0.4, { base: -0.1 }),
                 wall(7.7, 14.6, 0.3, 3.4, 0.4, { base: -0.1 })
             ],
-            tee: { x: 1.2, z: 2 }, cup: { x: 9.2, z: 15.6 }
+            tee: { x: 1.2, z: 2 }, cup: { x: DRAUGHT.cx, z: DRAUGHT.cz }
         }),
         build({
             /* And the first travelator: a belt running across the ice at the
@@ -7949,22 +7925,26 @@
                off at one spot — which is where the pin used to be, so two
                shots in every hundred from the tee were aces, a putt at the
                flag among them (README → "The hole lab"). The pin is a unit
-               further on now, past where the belt's pace dies, and a pillar
-               stands in the ice where the putt at the flag comes off the east
-               wall. What is left is the line up the west side, hit firmly
+               further on now, past where the belt's pace dies, and a mound
+               of packed snow stands in the ice where the putt at the flag
+               comes through (a plain white block until v1.534.0). What is
+               left is the line up the west side, hit firmly
                enough to bring some pace of its own to the belt. */
             name: 'The Sluice', par: 3,
             blurb: 'A belt across the corner, and grit on the far side of it. Let it take you round.',
             pads: [
                 pad(0, 0, 5, 4),
-                pad(0, 4, 5, 8, 0, ice),
+                (function () {
+                    var p = pad(0, 4, 5, 8, 0, ice);
+                    p.bumps = [mesa(SLUICE.mx, SLUICE.mz, SLUICE.R, SLUICE.r, SLUICE.h)];
+                    return p;
+                })(),
                 belt(0, 12, 5, 3.4, 7.5, 0),
                 pad(0, 15.4, 5, 2.6, 0, 'sand'),
                 pad(5, 12, 6, 3.4, 0, ice),
                 pad(11, 12, 5, 3.4)
             ],
-            extra: [wall(2.9, 6.4, 1.2, 1.2, 0.9, { base: -0.1 })],
-            tee: { x: 2.5, z: 1.6 }, cup: { x: 14.4, z: 13.7 }
+            tee: { x: SLUICE.tx, z: 1.6 }, cup: { x: SLUICE.cx, z: SLUICE.cz }
         }),
         build({
             /* Up the wall: the first gravity hole (README → "Gravity tiles").
@@ -7974,12 +7954,13 @@
                shelf is. physics.js plays it flat; render.js folds the
                picture, and the camera turns with the face the ball is on.
 
-               The wall is ice, so a putt carries up it, and two racks stand
-               across it with a gap between them off to the west. The pin is
-               on the shelf at the top, behind the east rack's line: a putt at
-               the flag meets the rack. Through the gap and off the shelf's
-               back board is the ace; short of the top, the ball waits on the
-               wall for the next putt, which is the strangest lie in the game.
+               The slope is ice at fifty degrees. It was a sheer wall until
+               v1.534.0, and the owner asked for "some other incline", a camera
+               that shows the shot, and a field you can see: at this angle the
+               pin on the shelf is in view from the tee, and motes fall
+               straight on to the ice (`faces.field`). Two racks stand across
+               it with a gap between them. Short of the top, the ball waits
+               on the slope for the next putt.
 
                It replaced Glass Table (an iced table only the Checker could
                stop on), the flattest plan left on the drawn courses. */
@@ -7990,12 +7971,12 @@
                 pad(0, 8, 6, 7, 0, ice),
                 pad(0, 15, 6, 5)
             ],
-            faces: { x0: -1, x1: 7, hinges: [{ z: 8, angle: Math.PI / 2 }, { z: 15, angle: -Math.PI / 2 }] },
+            faces: { x0: -1, x1: 7, field: true, hinges: [{ z: 8, angle: CLIMB.a }, { z: 15, angle: -CLIMB.a }] },
             extra: [
                 wall(0, 11.4, 1.6, 0.4, 0.6, { base: -0.1 }),
                 wall(3.0, 11.4, 3.0, 0.4, 0.6, { base: -0.1 })
             ],
-            tee: { x: 3, z: 1.6 }, cup: { x: 4.4, z: 17.6 }
+            tee: { x: 3, z: 1.6 }, cup: { x: CLIMB.cx, z: CLIMB.cz }
         }),
         build({
             /* The finisher, and it asks the course's two questions at once:
@@ -8082,8 +8063,16 @@
     }
 
     // Cooling Lake's wave of crust (cinder 5).
-    var LAKE = { x: 1.0, w: 1.8, period: 6, open: 2.8, step: 0.4,
-        cup: { x: 3.4, z: 17.6 }, crater: { R: 1.27, r: 2.2, a: -0.3 } };
+    var LAKE = { x: 1.8, w: 2, n: 4, period: 6, open: 2.2, step: 0.36, cx: 2.8, cz: 17, R: 1.35, flank: 1.8, a: -0.22 };
+    // Its slabs, end to end from the lawn to the green.
+    function lakeSlabs() {
+        var out = [], d = 9 / LAKE.n;
+        for (var k = 0; k < LAKE.n; k++) out.push(rounded(pad(LAKE.x, 5 + k * d, LAKE.w, d, 0, 'crust'), allRound(0.5)));
+        return out;
+    }
+
+    // Little Planet: its width, the two bends round it (radius, angle, middle), the far end, two beacons and the pin (cinder 3).
+    var ROCK = { w: 7, r: 7, a: 0.55, m: 4.3, r2: 4, a2: 1.2, m2: 14.4, end: 18.2, b1x: 3.7, b1z: 6.4, b2x: 2.2, b2z: 9.4, cx: 4.4, cz: 9.9, R: 1.3, flank: 1.3, dip: -0.16 };
 
     // Loop the Loop's two loops: the deck's height, the run under them, their radius and distance, and the pin (cinder 4).
     var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
@@ -8181,45 +8170,31 @@
             tee: { x: 0, z: 1.4 }, cup: { x: 1.0, z: 11 }
         }),
         build({
-            /* Round the inside of a lava tube, and the course's gravity hole
-               (README → "Gravity tiles"). The net is five strips folded at
-               four bands of chevrons (`faces`): the floor the tee is on, the
-               back wall, the roof, the front wall and a floor beside the
-               first. physics.js plays it flat; render.js folds it, so a putt
-               struck away from the pin goes up the back wall, along the roof
-               upside down, down the front and out on to the floor beside the
-               tee — where the pin is.
-
-               The net jogs east on the way round. The tee's floor and the
-               back wall are the west half and the full width; the roof is the
-               full width; the front wall and the second floor are the east
-               half only. So the way round crosses the roof on the slant, and
-               the front of the tube is open in front of the tee, where the
-               camera stands. A drip of basalt hangs from the roof on the
-               straight line, so a putt at the flag strikes it; the line that
-               goes round it is the hole, and a ball that runs out of pace on
-               the roof waits there, upside down, for the next putt.
-
-               It replaced Through the Pipe (a lane, a pipe under a lava pool
-               and a crust), a third hole that aced 0.8% and was still a lane. */
-            name: 'The Tube', par: 3,
-            blurb: 'Away from the pin, up the wall, along the roof upside down and down beside you.',
-            pads: [
-                pad(0, 0, 3.6, 5),
-                pad(0, 5, 8, 3, 0, 'wood'),
-                pad(0, 8, 8, 5, 0, 'wood'),
-                pad(4.4, 13, 3.6, 3, 0, 'wood'),
-                pad(4.4, 16, 3.6, 5)
-            ],
-            // camY: the camera's height over a folded face, under the tube's three.
-            // r: tighter bends than the default, in a room three units high,
-            // and the last one clear of the cup (shader-tests → "GRAVITY TILES").
-            faces: { x0: -1, x1: 9, camY: 1.7, r: 0.55, hinges: [
-                { z: 5, angle: Math.PI / 2 }, { z: 8, angle: Math.PI / 2 },
-                { z: 13, angle: Math.PI / 2 }, { z: 16, angle: Math.PI / 2 }
+            /* Round the outside of a rock adrift over the volcano, and the
+               course's gravity hole (README → "Gravity tiles"). It was The
+               Tube, round the inside of one, and the owner asked for the
+               outside: "Like Mario Galaxy". One lawn is bent over two long
+               curves (`faces`): the first as wide as it can be while the
+               flag still stands up over the horizon from the tee, then a
+               flat face with the pin, then a tighter one on round the back.
+               The sides are open, so a crooked putt leaves the planet, and a
+               long one rolls on underneath and has to come back.
+               `faces.rock` draws the planet's body and `faces.over` drops
+               the country far enough to leave it hanging. A beacon stands on
+               the straight line. */
+            name: 'Little Planet', par: 3,
+            blurb: 'A rock adrift over the volcano, and down is always the rock. Putt over the horizon to the flag. The sides are open.',
+            pads: [(function () {
+                var p = rounded(pad(0, 0, ROCK.w, ROCK.end), allRound(1.6));
+                p.bumps = [mesa(ROCK.cx, ROCK.cz, ROCK.R, ROCK.flank, ROCK.dip)];
+                return p;
+            })()],
+            faces: { x0: -1, x1: ROCK.w + 1, field: true, rock: true, over: 15, hinges: [
+                { z: ROCK.m, angle: -ROCK.a, r: ROCK.r }, { z: ROCK.m2, angle: -ROCK.a2, r: ROCK.r2 }
             ] },
-            extra: [bumper(4.75, 10.5, 0.9)],
-            tee: { x: 1.8, z: 1.4 }, cup: { x: 6.8, z: 16.9 }
+            gaps: [rect(-0.6, 4, 1.2, ROCK.end - 6), rect(ROCK.w - 0.6, 4, 1.2, ROCK.end - 6)],
+            extra: [bumper(ROCK.b1x, ROCK.b1z, 1.0), bumper(ROCK.b2x, ROCK.b2z, 1.0)],
+            tee: { x: ROCK.w / 2, z: 1.6 }, cup: { x: ROCK.cx, z: ROCK.cz }
         }),
         build({
             /* Two loops in a row, and the one ride on the course the ball goes
@@ -8270,71 +8245,41 @@
             tee: { x: 3.3, z: 1.5 }, cup: { x: RIDE.cx, z: RIDE.cz }
         }),
         build({
-            /* A lake of lava with three tiles of crust across it, and the
-               crust sets a tile at a time, away from the tee: a wave of
-               ground running north at the wave's pace, one tile every
-               LAKE.step seconds, each holding for LAKE.open. A ball sent
-               out with the wave rides it across; too early and the first
-               tile is not there yet, too late and the last has gone. The
-               pace is forgiving — anything from a firm putt-and-a-half to a
-               full mallet keeps up for three tiles — and the moment is not.
-               It is the crust's question asked three times in a row
-               (physics → "lava, and the crust"), and the first hole on the
-               course where *when* is the whole shot.
+            /* A lake of lava with four slabs of basalt in it that come up one
+               after another, running away from the tee: one every LAKE.step
+               seconds, each up for LAKE.open. A ball sent out with the wave
+               rides it across to the flag, which is straight behind it; too
+               early and the first slab is not there yet, too late and the
+               last has gone. *When* is the whole shot, and the slabs show it
+               (`crusts[i].slab`, drawn by render.js → addSlab). The lava lies
+               a hand below them so they stand up out of it.
 
-               And it is a wave, not a gate: struck too early, a firm ball
-               outruns it and reaches the last tile before it has set, where
-               a softer one sent at the same moment keeps pace and gets over.
+               The pin is in a dip in the green that slows a ball coming off
+               the slabs. The safe way is the boardwalk round the side.
 
-               The tiles run straight up from the tee, so the line is easy
-               and the ace is not on it: the pin is in a crater sunk into the
-               green east of the line, a flat floor with flanks as steep as a
-               green will hold a ball on (0.21). A ball that comes off the
-               tiles over the crater's west rim is drawn down the flank on to
-               the floor and rocks to a stop there, and now and then the stop
-               is the cup. One that comes off wide of the rim, or soft, stops
-               on the green for a putt — the two the crust is for. The putt at
-               the flag runs off the first tile into the lava.
-
-               The floor is exactly as wide as a cup's flat clearing
-               (CUP_FLAT, which the renderer cuts the hole out of), and the
-               pin sits just east of the tiles' line, so the line at the flag
-               leaves the last tile's edge and drowns.
-
-               Measured (hole lab): 0.106%, every ace across the tiles in the
-               wave's window, none off the boardwalk; the bot scores two. The bank in the far corner that turned a ball
-               back to a pin on the east side was tried first: it wanted one
-               exact weight and aced 0.01%.
-
-               The safe way costs a stroke and no nerve: the boardwalk up the
-               east side of the lake. A putt across the lawn to its foot, one
-               up it on to the green, and one at the pin.
-
-               Blowhole stood here (v1.115.0–v1.225.0): a vent in a hollow
-               that threw the ball on to a shelf. Caldera opens with the same
-               vent a hole later, and the lava wanted a hole of its own. */
+               Until v1.534.0 the crust was three tiles painted on the pool and
+               the pin stood off to one side of them: "Bad looking lava.
+               Uninspiring design. Can't ace it." */
             name: 'Cooling Lake', par: 3,
-            blurb: 'The crust sets one tile at a time, running away from you. Send the ball out with the wave — or take the boardwalk the long way round.',
+            blurb: 'Slabs of basalt rise out of the lava one after the other, running away from you. Send the ball out with them, or take the boardwalk round.',
             pads: [
                 pad(0, 0, 8, 5),                                         // the lawn
                 (function () {                                           // the green
-                    var p = pad(0, 14, 8, 6);
-                    // The crater: a `mesa` the other way up, its floor level for the cup.
-                    p.bumps = [mesa(LAKE.cup.x, LAKE.cup.z, LAKE.crater.R, LAKE.crater.r, LAKE.crater.a)];
+                    var p = rounded(pad(0, 14, 8, 6), { nw: 3, ne: 3 });
+                    p.bumps = [mesa(LAKE.cx, LAKE.cz, LAKE.R, LAKE.flank, LAKE.a)];
                     return p;
                 })(),
-                pad(6.6, 5, 1.4, 9, 0, 'wood'),                          // the boardwalk
-                pad(LAKE.x, 5, LAKE.w, 3, 0, 'crust'),
-                pad(LAKE.x, 8, LAKE.w, 3, 0, 'crust'),
-                pad(LAKE.x, 11, LAKE.w, 3, 0, 'crust')
-            ],
-            water: [lavaRect(-2, 5, 8.6, 9)],
-            crusts: [0, 1, 2].map(function (k) {
-                return crust(LAKE.x, 5 + 3 * k, LAKE.w, 3, LAKE.period, LAKE.open,
-                    LAKE.period - k * LAKE.step);
+                pad(6.6, 5, 1.4, 9, 0, 'wood')                           // the boardwalk
+            ].concat(lakeSlabs()),
+            water: [lavaRect(-2, 5, 8.6, 9, -0.16)],
+            crusts: lakeSlabs().map(function (p, k) {
+                var c = crust(p.x, p.z, p.w, p.d, LAKE.period, LAKE.open, LAKE.period - k * LAKE.step);
+                c.pad = p;
+                c.slab = true;
+                return c;
             }),
             gaps: [shore(rect(-2, 5, 8.6, 9), 0.5)],
-            tee: { x: LAKE.x + LAKE.w / 2, z: 1.6 }, cup: { x: LAKE.cup.x, z: LAKE.cup.z }
+            tee: { x: LAKE.x + LAKE.w / 2, z: 1.6 }, cup: { x: LAKE.cx, z: LAKE.cz }
         }),
         build({
             /* The finisher, and it is the whole course in one hole: the vent
@@ -8497,6 +8442,9 @@
     var ROID = { x: 5.4, z: 10.2, base: 2.6, s: 2.8, amp: 3.4, speed: 0.9, rim: 0.45 };
     var SLIDE = { h: 1.5, x: 5, w: 1.8, R: 3.2, a: 0.95, tx: 2.6, cx: 5.2, cz: 2.6 };
 
+    // Liftoff's glass column and pin (apogee 4).
+    var LEAP = { x: 5.05, z: 20.3, s: 0.6, h: 2, cx: 5.2, cz: 21.6 };
+
     var apogee = function () { return [
         build({
             /* The introduction, and it is still one number said out loud:
@@ -8613,10 +8561,10 @@
                and that is the hole's decision. Fifteen clears one step.
                Twenty, met by a full mallet, clears both in one leap and lands
                on the top green still running — and the top green leans east,
-               with the pin over on that side behind a post. Aim a touch left
-               of straight, land, and the lean brings it round the post to
+               with the pin over on that side behind a tall glass column. Aim a touch left
+               of straight, land, and the lean brings it round the column to
                the flag (0.11%). Straight at the flag is the same leap into
-               the post. Anything less than all of the mallet lands on the
+               the column. Anything less than all of the mallet lands on the
                middle step and goes up by the second pad: three shots, the
                way it always was. */
             name: 'Liftoff', par: 3, gravity: 0.7,
@@ -8631,9 +8579,9 @@
             extra: [
                 bank(1.2, 9, 2.9, -0.62), bank(5.8, 9, 2.9, 0.62),
                 bank(1.2, 15, 2.9, -0.62, { base: 1.1 }), bank(5.8, 15, 2.9, 0.62, { base: 1.1 }),
-                wall(4.75, 20.0, 0.6, 0.6, 2.0, { base: 1.9 })
+                wall(LEAP.x - LEAP.s / 2, LEAP.z - LEAP.s / 2, LEAP.s, LEAP.s, LEAP.h, { base: 2.3, kind: 'pillar', tint: 0x9fd8ff })
             ],
-            tee: { x: 3.5, z: 2 }, cup: { x: 5.2, z: 21.6 }
+            tee: { x: 3.5, z: 2 }, cup: { x: LEAP.cx, z: LEAP.cz }
         }),
         build({
             /* A gravity anomaly in the middle of a round table (`wells`,
@@ -8770,10 +8718,10 @@
             /* Two giant steps, and the risers are played on: up the first,
                across the tread, up the second to the top. The top step is
                the east part only, so the second riser is narrower than the
-               first and a ball has to be east of the tread's block to climb
-               it. Straight at the flag meets the block. */
+               first and a ball has to be east of the bumper on the tread to
+               climb it. Straight at the flag meets the bumper. */
             name: 'Giant Steps', par: 3,
-            blurb: 'Walk up the risers. The top step is off to the right, and the block on the tread is in the way.',
+            blurb: 'Walk up the risers. The top step is off to the right, and a bumper on the tread is in the way.',
             pads: [
                 pad(0, 0, 7, 5),
                 pad(0, 5, 7, 2.5, 0, 'wood'),
@@ -8785,7 +8733,7 @@
                 { z: 5, angle: Math.PI / 2 }, { z: 7.5, angle: -Math.PI / 2 },
                 { z: 11, angle: Math.PI / 2 }, { z: 13.5, angle: -Math.PI / 2 }
             ] },
-            extra: [wall(3.0, 8.9, 1.2, 0.6, 0.6, { base: -0.1 })],
+            extra: [bumper(3.6, 9.2, 1.1)],
             tee: { x: 1.5, z: 1.6 }, cup: { x: 5.4, z: 16.4 }
         }),
         build({
@@ -14552,7 +14500,7 @@
             id: 'cinder',
             group: 'adventure',
             name: 'Cinder Cone',
-            blurb: 'Launch pads, belts, a pipe, a loop and a crust of lava on the side of a mountain. The floor decides; you only decide how hard, and when.',
+            blurb: 'Launch pads, belts, a little planet, a loop and a lake of lava on the side of a mountain. The floor decides; you only decide how hard, and when.',
             theme: 'volcano',
             par: 18
         }, cinder),

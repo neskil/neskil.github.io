@@ -273,11 +273,20 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'cinder:4': ['1.534.0', '2026-12-25T01:53Z', 'Slabs of stone rise out of the lava one after the other. Time it and it is a straight putt, or walk round.'],
+        'cinder:2': ['1.534.0', '2026-12-25T01:53Z', 'Little Planet, was The Tube. Round the outside of a rock over the volcano. The sides are open.'],
+        'tidewater:3': ['1.534.0', '2026-12-25T01:53Z', 'A round table with the pin in a dip on top, lawn all round it and a ramp up.'],
+        'icehouse:4': ['1.534.0', '2026-12-25T01:53Z', 'A slope of ice, not a sheer wall, so the flag is in view from the tee. Falling lights show which way is down.'],
+        'icehouse:3': ['1.534.0', '2026-12-25T01:53Z', 'The white block is gone. A mound of snow stands on the straight line.'],
+        'icehouse:2': ['1.534.0', '2026-12-25T01:53Z', 'The white block is gone from the ice, and the pin has moved a little.'],
+        'icehouse:0': ['1.534.0', '2026-12-25T01:53Z', 'The white ring round the cup does not show in this version. The layout is the same.'],
+        'orbital:2': ['1.534.0', '2026-12-25T01:53Z', 'The white block on the first step is a bumper now.'],
+        'apogee:3': ['1.534.0', '2026-12-25T01:53Z', 'The white block on the top green is a tall glass column now, so the flag shows through it.'],
         'orbital:4': ['1.533.0', '2026-12-25T00:31Z', 'A radar arm turns under the ceiling. Time it from the tee, and do not run off the open end of the roof.'],
         'cinder:0': ['1.533.0', '2026-12-25T00:31Z', 'Two bounces now: over the wall on to a trampoline in the lava, then up to the pin. Short is safe, long is lava.'],
         'apogee:0': ['1.532.0', '2026-12-24T23:57Z', 'An asteroid drifts across the line to the far green. Wait for the gap, or step across.'],
         'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
-        'cinder:3': ['1.532.0', '2026-12-24T23:57Z', 'Two loops in a row. Only a nearly full mallet gets round both, or take the belt lane.'],
+        'cinder:3': ['1.534.0', '2026-12-25T01:53Z', 'The camera lets go of the loops sooner and turns to the ball.'],
         'tidewater:5': ['1.532.0', '2026-12-24T23:57Z', 'Bigger rubber stones and a wider boardwalk. A firm chip skips over to the green now.'],
         'seaside:1': ['1.531.0', '2026-12-24T23:26Z', 'A new hole, The Whale: cut the corner on her back while she is up, or walk round. She blows before she dives.'],
         'parlour:0': ['1.531.0', '2026-12-24T23:26Z', 'Two ramps and two lamps. One lamp gets you up one ramp, or light both on one slanted line.'],

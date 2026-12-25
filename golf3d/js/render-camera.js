@@ -1880,6 +1880,8 @@
         var tx = _seat.tx, ty = _seat.ty, tz = _seat.tz;
         if (R.loopCam && R.cam.mode !== 'over' && R.cam.mode !== 'editor' && R.cam.mode !== 'flight') {
             loopSeat(R.loopCam, _seat);
+            // Off the track, the ball is what is watched, not the empty loop.
+            if (R.loopCam.hold < LOOP_HOLD) { _seat.tx = ball.x; _seat.ty = ball.y; _seat.tz = ball.z; }
             px = _seat.px; py = _seat.py; pz = _seat.pz;
             tx = _seat.tx; ty = _seat.ty; tz = _seat.tz;
         }
@@ -3116,15 +3118,16 @@
        loop seen from its foot is a hoop seen edge-on: the ride, which is the
        best thing on the course, was a ball going up and coming down a line.
        So while the ball is on the track — riding it, or falling off it — and
-       for a moment after it comes out, the camera stands off to the side and
+       for a third of a second after it comes out, turned to the ball by then, the camera stands off to the side and
        looks at the loop's face, on whichever side it already was so it never
        swings through the track. The ordinary easing in updateCamera carries
        it over and back; the seat itself is untouched, which is what the
        intro's hand-off is measured against. */
+    var LOOP_HOLD = 0.3;   // seconds; 0.9 to v1.533.1 (the owner: "lingers for too long so you miss the ball")
     function watchLoop(world, dt) {
         var rd = world.ride || world.fall;
         if (rd && rd.loop) {
-            R.loopCam = { L: rd.loop, F: rd.frame, base: rd.base, hold: 0.9, side: R.loopCam ? R.loopCam.side : 0 };
+            R.loopCam = { L: rd.loop, F: rd.frame, base: rd.base, hold: LOOP_HOLD, side: R.loopCam ? R.loopCam.side : 0 };
         } else if (R.loopCam) {
             R.loopCam.hold -= dt;
             if (R.loopCam.hold <= 0 || !world.moving) R.loopCam = null;

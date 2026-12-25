@@ -267,6 +267,11 @@ really have the game play feeling"). What that has meant in practice:
   courses too, and its average, worst round and splashes are what a person
   feels — Over the Top's ace share was in band while it averaged 3.75
   (RATINGS → v1.365.0).
+- **No plain white block in the way, on any map (the owner, 2026-12-24:
+  "Should be Outlawed on any map").** `tests.html` holds the mini holes to it.
+  Put a mound, a bumper, a stone or a machine there. From the same scores: lava
+  wants a timing challenge and an ace you can reach; a gravity hole goes round
+  the *outside*, tilts less than a right angle where it can, and shows its field.
 - **The suite is there to catch faults, not to pick the design.** If a test
   fails a hole that plays well and looks right, read the test before bending
   the hole: ask what fault it was written to catch and whether this is one.
