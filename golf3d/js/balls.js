@@ -1013,22 +1013,22 @@ window.G3 = window.G3 || {};
         },
         {
             id: 'cad-frog', kind: 'caddie', name: 'Ripple the Frog', animal: 'frog', cost: 40, tier: 5, badge: 'Water hazard',
-            blurb: 'Grew up in a water hazard and is thrilled every time you visit. Catches flies while you think.',
+            blurb: 'Grew up in a water hazard and is thrilled every time you visit. Goes in after your ball and comes up with somebody else\'s.',
             colors: ['#6fb53a', '#e4eeb0', '#f6a5c4']
         },
         {
             id: 'cad-shoe', kind: 'caddie', name: 'Mulligan the Old Shoe', animal: 'shoe', cost: 45, tier: 5, badge: 'Lost property',
-            blurb: 'Left in a locker in 1974 and still waiting for the other one. Tap-dances when you play well. Nails for teeth.',
+            blurb: 'Left in a locker in 1974 and still waiting for the other one. Tap-dances when you play well. Has a fish in it.',
             colors: ['#e9e0ca', '#7a4526', '#d8433f']
         },
         {
             id: 'cad-hedgehog', kind: 'caddie', name: 'Divot the Hedgehog', animal: 'hedgehog', cost: 50, tier: 5, badge: 'Rough',
-            blurb: 'Your biggest fan. Cannot bear to look when it goes wrong, and rolls up until it is over.',
+            blurb: 'Your biggest fan. Cannot bear to look when it goes wrong, so it builds a sandcastle instead.',
             colors: ['#6d4b33', '#f6e3c6', '#e8432e']
         },
         {
             id: 'cad-goose', kind: 'caddie', name: 'Fore the Goose', animal: 'goose', cost: 65, tier: 5, badge: 'Fairway',
-            blurb: 'Has lived on golf courses all its life and has seen better. Honks when impressed. Mostly stares.',
+            blurb: 'Has lived on golf courses all its life and has seen better. Honks when impressed. Count the balls in your bag.',
             colors: ['#7a6552', '#1b1b1f', '#b93240']
         },
         {

@@ -1973,7 +1973,7 @@
         // An unseen wall is the solid part of something drawn as
         // something else: a fir's needles (portals.js → fir), a cairn (courses.js).
         if (wall.porthole) { addPorthole(group, wall); return; }
-        if (wall.kind === 'slingback' || wall.kind === 'unseen') return;
+        if (wall.kind === 'slingback' || wall.kind === 'unseen' || wall.kind === 'brick') return;    // a brick: render-machines.addBricks
         if (wall.tri) { addSling(group, wall); return; }
         if (wall.sails) { DW.addSails(group, wall); return; }
         if (wall.kind === 'train') { addTrain(group, wall); return; }
@@ -2113,7 +2113,7 @@
         }
     }
 
-    /* A gear for a gate (courses.js → First Gear): a slider drawn as a
+    /* A gear for a gate (First Gear had it until v1.558.0; no hole does now): a slider drawn as a
        cog wheel standing on its edge, half sunk in a slot in the floor and
        rolling along the rack in it as it slides, so the thing that moves is
        a machine part rather than a plank. Its axle is across the way it

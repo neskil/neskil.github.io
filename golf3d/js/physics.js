@@ -2602,6 +2602,7 @@
 
     function createWorld(hole, from, time) {
         if (hole.rafts) poseRafts({ hole: hole, time: 0, rocks: null });    // as another world left them
+        if (hole.hours) poseCup({ hole: hole, time: time || 0, cupAt: null });
         var y = from.y !== undefined ? from.y : ballTop(hole, from.x, from.z);
         return {
             hole: hole,
@@ -2621,6 +2622,7 @@
             boostOn: null,      // the speed tile the ball is on, if any
             rocks: null,        // the rafts the ball has set rocking: see "a raft"
             loose: hole.loose ? hole.loose.map(looseCopy) : null,   // see "loose balls"
+            cupAt: null,        // where a cup that moves was as the ball went in: see "the hour cup"
             looseLive: false,   // one of them is rolling
             warpFor: 0,         // seconds before a mouth will swallow again
             warping: null,      // inside a pipe: see "the wormhole"
@@ -2660,6 +2662,8 @@
             sprung: w.sprung || 0,
             rocks: w.rocks ? w.rocks.slice() : null,
             loose: w.loose ? w.loose.map(looseCopy) : null,
+            cupAt: w.cupAt === undefined ? null : w.cupAt,
+            smashAt: w.smashAt,
             looseLive: !!w.looseLive,
             warpFor: w.warpFor || 0,
             warping: cloneWarp(w.warping),
@@ -3245,6 +3249,32 @@
         }
     }
 
+    /* ── bricks ─────────────────────────────────────────────────────────
+
+       A wall that can be knocked through (courses.brickwork). Each brick
+       costs a ball `toll`, in speed squared, so a fast ball goes through and
+       is slower after it and a slow one comes back as it would off a rail. A
+       ball is wider than the joint between two, so the one beside it goes
+       free with it (BRICK_PAIR seconds). A brick that is down stays down for
+       the rest of the hole: the world's hole becomes one without it, the way
+       a bell changes the hole, and `hole.down` says which are gone. */
+    var BRICK_PAIR = 0.12;
+    function smash(world, w, hit, events) {
+        var b = world.ball, vn = b.vx * hit.nx + b.vz * hit.nz, v2 = b.vx * b.vx + b.vz * b.vz;
+        var pair = world.smashAt !== undefined && world.time - world.smashAt < BRICK_PAIR, toll = pair ? 0 : w.toll;
+        if (vn >= 0 || (!pair && vn * vn < w.toll)) return false;
+        var k = Math.sqrt(Math.max(0, v2 - toll) / v2), hole = world.hole;
+        (events.smashed || (events.smashed = [])).push({ wall: w, vx: b.vx, vz: b.vz });
+        events.bounce = true;
+        b.vx *= k; b.vz *= k;
+        if (!pair) world.smashAt = world.time;
+        world.hole = Object.assign({}, hole, {
+            walls: hole.walls.filter(function (o) { return o !== w; }),
+            down: (hole.down || []).concat([w.brick])
+        });
+        return true;
+    }
+
     function collideWalls(world, dt, events) {
         var b = world.ball, hole = world.hole, br = G3.ballR(hole);
         var hc = wallCache(hole);
@@ -3318,6 +3348,8 @@
             if (w.sails && (b.y - br >= B.top || b.y + br <= B.base)) continue;
             hit = circleBox(b.x, b.z, br, B);
             if (!hit) continue;
+            // A brick goes over too, if it is hit hard enough: see "bricks".
+            if (w.toll && smash(world, w, hit, events)) continue;
             // A domino goes over, and the ball goes on.
             if (w.knock) {
                 if (b.vx * hit.nx + b.vz * hit.nz < -0.25) {
@@ -3976,8 +4008,45 @@
         world.hole = looseState(world.hole, world.loose);
     }
 
+    /* ── the hour cup ───────────────────────────────────────────────────
+
+       A cup that moves on (`hole.hours`, courses.hours): it is at one of
+       `at`, the hours round a clock's face, and every `every` seconds of the
+       world's clock it is at the next. So a putt is aimed at where the cup
+       will be when the ball gets there. A ball that has started to drop keeps
+       its cup (`world.cupAt`), and one that stops on an hour is not at rest:
+       the cup is on its way round to it, and it falls in when it opens.
+
+       `hole.cup` is shared by every world on the hole, so each sets it to its
+       own hour before it reads it, as the rafts' decks are. */
+    function hourOf(hole, t) {
+        var h = hole.hours, n = h.at.length;
+        return ((Math.floor(t / h.every) + (h.from || 0)) % n + n) % n;
+    }
+    function poseCup(world) {
+        var hole = world.hole, i = world.cupAt === null || world.cupAt === undefined ? hourOf(hole, world.time) : world.cupAt;
+        hole.cup.x = hole.hours.at[i].x;
+        hole.cup.z = hole.hours.at[i].z;
+        return i;
+    }
+    function onHour(hole, b) {
+        var R = G3.holeR(hole);
+        return hole.hours.at.some(function (a) { return (b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z) < R * R; });
+    }
+
     function substep(world, dt, events) {
         world.time += dt;
+        if (world.hole.hours) {
+            var hc = world.hole.cup, hin = world.ball, hd = Math.hypot(hin.x - hc.x, hin.z - hc.z);
+            if (world.cupAt === null && world.overCup && !world.grounded && hd < G3.holeR(world.hole)) world.cupAt = hourOf(world.hole, world.time - dt);
+            else if (world.cupAt !== null && !world.holed && !world.overCup) world.cupAt = null;
+            var ho = poseCup(world);
+            if (world.hour !== undefined && world.hour !== ho) {
+                events.hour = ho;
+                world.slowFor = 0;      // the ground may have gone from under it
+            }
+            world.hour = ho;
+        }
         if (world.loose && !world.ride && !world.warping) stepLoose(world, dt, events);
         if (world.hole.rafts) poseRafts(world);
         if (world.hole.rung) tickBells(world, events);
@@ -4474,6 +4543,8 @@
             if (settled && lie && ((lie.pad.raft && rocking(world, lie.pad)) || lie.pad.ferry)) settled = false;
             // …nor on a table where something is still rolling.
             if (settled && world.looseLive) settled = false;
+            // On one of the clock's hours it is waiting for the cup to come round.
+            if (settled && hole.hours && world.grounded && onHour(hole, b)) settled = false;
             // In a firing bat's path it is not at rest, it is waiting to be hit.
             if (settled && inSweep(hole, b.x, b.z)) settled = false;
             // …and in a turning ring's track it is waiting to be pushed off it.
@@ -4819,6 +4890,7 @@
         isPost: isPost,
         poseRafts: poseRafts,
         looseCopy: looseCopy,
+        poseCup: poseCup,
         isTrunk: isTrunk,
         foliage: foliage,
         TRUNK: TRUNK,

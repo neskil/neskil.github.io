@@ -6620,6 +6620,8 @@
         R.turntables = [];
         R.rafts = [];
         R.loose = null;
+        R.hours = null;
+        R.bricks = null;
         R.posts = [];
         R.seaPlane = null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
@@ -6778,9 +6780,13 @@
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         if (hole.loose) DW.addLoose(g, hole.loose);
+        if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
         var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
-        addCup(afloat ? DW.raftGroup(g, afloat) : g, hole, themeName);
+        // …and one that goes round a clock has a group to go round in.
+        var hour = hole.hours ? new THREE.Group() : null;
+        if (hour) { g.add(hour); DW.addHours(g, hole, hour); }
+        addCup(hour || (afloat ? DW.raftGroup(g, afloat) : g), hole, themeName);
         // No ring on the tee any more: it sat round the ball at every
         // address and said where the ball was while the ball said so itself
         // (the owner, v1.74.0).
@@ -8956,6 +8962,8 @@
         if (aim && aim.club) R.aimClub = aim.club;
         DW.stepRafts(world);
         if (R.loose) DW.stepLoose(world, dt);
+        if (R.hours) DW.stepHours(world, dt);
+        if (R.bricks) DW.stepBricks(world, dt);
 
         R.worldT = world.time;
         syncMovers(world.time);

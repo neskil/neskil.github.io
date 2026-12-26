@@ -6683,7 +6683,7 @@
     // A caddie companion, for the Caddies shelf: the same one, going through what it does.
     function showCaddie(id) {
         var it = G3.critter.make(id), t = 0, n = 0;
-        var list = ['foresee', 'joy', 'idle', 'wrong', 'bad', 'right', 'ace', 'splash', 'meh'].filter(it.knows);
+        var list = ['foresee', 'joy', 'idle', 'wrong', 'bad', 'trick', 'right', 'ace', 'splash', 'sand', 'meh'].filter(it.knows);
         it.still = false;
         return {
             group: it.root,

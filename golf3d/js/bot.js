@@ -168,6 +168,7 @@
        for candidate the search it always was. */
     function Search(hole, from, time, bag, opts) {
         opts = opts || {};
+        if (hole.hours) P.poseCup({ hole: hole, time: time || 0, cupAt: null });    // where another world left it
         var self = this, fan = opts.fan || 16, cup = hole.cup, i;
         var base = Math.atan2(cup.x - from.x, cup.z - from.z);
         this.hole = hole; this.from = from; this.time = time; this.opts = opts;
@@ -194,6 +195,11 @@
         if (turn) {
             this.waits = [];
             for (i = 0; i < 12; i++) this.waits.push(+(turn * i / 12).toFixed(3));
+        }
+        // A cup that goes round a clock: a wait for each of its hours, and between.
+        if (hole.hours) {
+            this.waits = [];
+            for (i = 0; i < 8; i++) this.waits.push(+(hole.hours.every * i / 2).toFixed(3));
         }
         /* `opts.score` is the planner's (see "the plan", below): strokes to
            go from wherever a candidate comes to rest, read off the route it
@@ -491,7 +497,7 @@
 
     function moving(hole) {
         return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit; }) ||
-            !!(hole.crusts && hole.crusts.length);
+            !!(hole.crusts && hole.crusts.length) || !!hole.hours;
     }
 
     function Planner(hole, bag, opts) {
@@ -994,8 +1000,8 @@
                 hole = P.bellState(hole, shot.world.hole.rung);
                 if (planner) planner = new Planner(hole, bag, opts);
             }
-            // …and so have loose balls knocked about (physics → "loose balls").
-            if (hole.loose && shot.world.hole !== hole) {
+            // …and so have loose balls knocked about, and bricks knocked down (physics).
+            if ((hole.loose || hole.bricks) && shot.world.hole !== hole) {
                 hole = shot.world.hole;
                 if (planner) planner = new Planner(hole, bag, opts);
             }

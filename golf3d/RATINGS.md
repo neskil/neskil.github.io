@@ -160,7 +160,9 @@ went, and long holes worth a rework that were never scored:
 - 2026-12-26, the owner: "Gogo more fixes and improvements". No new scores.
   The two plainest mini holes left became the first with loose balls on them
   (v1.556.0): The Terrace is The Bowling Green, Rollover Lane is Eight Ball.
-  Plainest after those: The Gateway, First Gear, The Weir, Cold Store.
+  Then the next three plainest (v1.558.0): First Gear is Knock It Through
+  (brick walls), The Weir is Round the Clock (a cup that moves), Cold Store is
+  The Bob Run. Plainest after those: The Gateway.
 - The copy of 2026-12-25 (24 new scores, ledger below). First batch done in
   v1.546.0: all of Every Way Up, Liftoff, Apogee, The Level Crossing, and a
   longer putter on mini golf (`CONFIG.MINI_PUTTER`). The rest in v1.547.0:
@@ -177,7 +179,7 @@ went, and long holes worth a rework that were never scored:
   hole lacked. Next weakest, 0.75 or more under par (The Terraces done in v1.545.0;
   Lyngvik and Caldera Crossing in v1.554.0): The Tarn.
   2026-12-26, thirteen more looked at: Ember Hill and High Pasture were the
-  plainest and are done in v1.558.0. Long Meadow (6) and The Dell are still the
+  plainest and are done in v1.559.0. Long Meadow (6) and The Dell are still the
   easiest by the bot, but look good; leave them for a new score.
 - From test play instead (the owner, 2026-12-24: "Nice nice. More!" and "Do you
   think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a

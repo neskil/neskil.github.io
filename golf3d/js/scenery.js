@@ -1611,7 +1611,7 @@
     /* The rocks in play on a made-up long hole (courses.crag), given as their
        bodies (physics.wallBox): one worn stone as wide and as high as what the
        ball meets, a couple of small ones fallen at its foot, all of a hole's
-       in one mesh. They were three faceted lumps each until v1.558.0. */
+       in one mesh. They were three faceted lumps each until v1.559.0. */
     S.outcrops = function (group, list, theme) {
         _c = _c || new THREE.Color();
         var t = new Tris(), tint = new THREE.Color(theme.rock || (theme.ridge && theme.ridge.cap) || 0x8b8578)
