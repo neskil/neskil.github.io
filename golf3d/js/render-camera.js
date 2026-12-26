@@ -2254,7 +2254,7 @@
     function direct(q) {
         var LC = C.LONG_CAM, hole = q.hole, real = G3.realHole(hole), c = R.cam;
         R.dirMove = null;
-        if (!G3.director || !LC.DIRECT || !G3.longHole(hole) || !R.smooth.started || c.mode !== 'follow' || c.lock || R.bay || R.place ||
+        if (!G3.director || !LC.DIRECT || !G3.longHole(hole) || !R.smooth.started || c.mode !== 'follow' || c.lock || R.bay ||
             R.fly || R.dive || R.replay || R.lap || R.drop || (hole.loops && hole.loops.length) || (hole.warps && hole.warps.length)) return false;
         var e = R.smooth.pos, l = R.smooth.target, p = q.path, o = { x: p.x[0], y: p.y[0], z: p.z[0] }, last = p.n - 1;
         // Round the green it stands still and watches; a longer pitch is flown after.
@@ -2265,7 +2265,7 @@
             // Lost, it is walked up to on the line it was hit, until the drop; holed, it is left where it is for the lap.
             to: q.end === 'sunk' || q.end === 'moving' ? null :
                 nextSeat(hole, { x: p.x[last], y: p.y[last], z: p.z[last] }, q.end === 'rest' ? q.yaw : c.yaw, q.end === 'rest' ? q.pitch : c.pitch),
-            wide: real ? 0 : LC.DIRECTOR.FAR, fov: R.camera.fov, aspect: R.camera.aspect, clear: real ? 0.18 : LC.CLEAR,
+            wide: real || hole.place ? 0 : LC.DIRECTOR.FAR, fov: R.camera.fov, aspect: R.camera.aspect, clear: real ? 0.18 : LC.CLEAR,
             ground: function (x, z) { var t = P.surfaceTop(hole, x, z); return t ? t.y : null; } });
         if (!tr) return false;
         R.dirMove = { tr: tr, hole: hole, world: q.world, path: p, yaw: q.yaw, out: {}, fix: null, rest: false,

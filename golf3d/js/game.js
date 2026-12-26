@@ -1414,7 +1414,7 @@
         if (R.restAt) R.restAt(null);
         var h = state.world.hole;
         if (sim || demo || !R.shotPath || !G3.longHole(h)) return;
-        var real = G3.realHole(h), on = C.LONG_CAM.DIRECT && R.cam.mode === 'follow' && !h.place;
+        var real = G3.realHole(h), on = C.LONG_CAM.DIRECT && R.cam.mode === 'follow';
         if (!on && !real) return;
         var p = pathOf(shot);
         if (!p) return;
