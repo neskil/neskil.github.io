@@ -2112,7 +2112,7 @@
         }
     }
 
-    /* A gear for a gate (First Gear had it until v1.557.0; no hole does now): a slider drawn as a
+    /* A gear for a gate (First Gear had it until v1.558.0; no hole does now): a slider drawn as a
        cog wheel standing on its edge, half sunk in a slot in the floor and
        rolling along the rack in it as it slides, so the thing that moves is
        a machine part rather than a plank. Its axle is across the way it

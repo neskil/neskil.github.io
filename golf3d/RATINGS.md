@@ -160,7 +160,7 @@ went, and long holes worth a rework that were never scored:
 - 2026-12-26, the owner: "Gogo more fixes and improvements". No new scores.
   The two plainest mini holes left became the first with loose balls on them
   (v1.556.0): The Terrace is The Bowling Green, Rollover Lane is Eight Ball.
-  Then the next three plainest (v1.557.0): First Gear is Knock It Through
+  Then the next three plainest (v1.558.0): First Gear is Knock It Through
   (brick walls), The Weir is Round the Clock (a cup that moves), Cold Store is
   The Bob Run. Plainest after those: The Gateway.
 - The copy of 2026-12-25 (24 new scores, ledger below). First batch done in

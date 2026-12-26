@@ -5028,7 +5028,7 @@
                knocked down stays down, so a first stroke that makes a hole is
                never wasted.
 
-               First Gear was here until v1.557.0: a dogleg with a cog wheel
+               First Gear was here until v1.558.0: a dogleg with a cog wheel
                sliding across the mouth of the green. */
             name: 'Knock It Through', par: 3, teeClub: 'mallet',
             blurb: 'Smash through the brick walls. Every brick takes pace off the ball, and the yellow ones hardly any. Too hard and you are in the ditch behind the pin.',
@@ -7668,7 +7668,7 @@
                far ahead is how hard you hit it. Or stop on any of the six
                hours, which are the brass rings, and it comes round to you.
 
-               This was The Weir until v1.557.0 (steps, a face with a sluice
+               This was The Weir until v1.558.0 (steps, a face with a sluice
                and a race down the side; the owner, 1/10 on the one before
                it: "No fun"). */
             name: 'Round the Clock', par: 3, teeClub: 'mallet',
@@ -7811,7 +7811,7 @@
                too much and it goes over the top of a bend.
 
                The course's one number is still what it teaches: ice hardly
-               slows a ball at all. Cold Store was here until v1.557.0, two
+               slows a ball at all. Cold Store was here until v1.558.0, two
                aisles of ice and a round end between them (the owner, 3/10,
                "ok map design!"). */
             var B = BOB, bank = { bank: { a: B.bank, r: B.r, span: [B.s, 1 - B.s] }, kerb: B.kerb };
