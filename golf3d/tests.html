@@ -8185,7 +8185,7 @@
             assert('every reworked hole on the list is a hole there is', gone.length === 0, gone.join(' '));
             var wk = 'released:halfmoon:3', wk2 = 'released:halfmoon:1', all0 = F.notes();
             all0[wk] = { score: 3, verdict: 'drop', note: 'old gate', at: '2026-12-08T00:00:00Z' };
-            all0[wk2] = { score: 8, verdict: 'keep', note: 'since', at: '2099-01-01T00:00:00Z', v: '999.0.0' };   // later than any rework of that hole
+            all0[wk2] = { score: 8, verdict: 'keep', note: 'since', at: '2026-12-20T00:00:00Z', v: '99.0.0' };
             localStorage.setItem('loftLinks.forgeNotes', JSON.stringify(all0));
             function waiting(k) { return F.toReview().some(function (e) { return e.key === k; }); }
             assert('a score from before a rework is set aside and the hole is up for review; one from after stands',

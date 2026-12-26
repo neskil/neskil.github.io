@@ -64,6 +64,7 @@
         HEAD_Y = 1.682, HEAD_R = 0.166,
         UPPER = 0.295, FORE = 0.262, HAND = 0.049, PALM = 0.045;
     var SPINE = SHOULDER_Y - HIP_Y;
+    var UPHILL = 0.42;                // how far above the ball the feet can stand, in metres
 
     /* How they stand and how far each part goes, radians for a whole turn. */
     var STANCE = 0.235, STANCE_PUTT = 0.16;
@@ -1482,7 +1483,10 @@
     function swing(P, o) {
         var t = o.turn, u = Math.abs(t), back = t < 0, on = back ? 0 : u, putt = !!o.putt, grip = o.grip;
         var arm, wrist = 0, turn, hips, lean, rad = 1;
-        var ground = clamp((o.lead + o.trail) / 2, -0.2, 0.2), hipY = HIP_Y - 0.035 + ground;
+        /* Ground above the ball lifts the feet to it. The hips go up with them
+           a hand's breadth, as far as the arms still reach the club, and from
+           there on it is the knees that bend. */
+        var ground = clamp((o.lead + o.trail) / 2, -0.2, UPHILL), hipY = HIP_Y - 0.035 + Math.min(0.2, ground) + 0.25 * Math.max(0, ground - 0.2);
         var S = stand(o, hipY), lean0 = S.lean, C0 = S.C0;
         var hipZ = grip.z + S.back, footX = grip.x - (putt ? 0 : 0.02), footZ = hipZ - 0.06;
         if (putt) {
@@ -2895,7 +2899,7 @@
     }
 
     G3.golfer = {
-        build: build, pose: pose, dress: dress, BODIES: Object.keys(BODIES), idle: idle, PRINTS: PRINTS, INKS: Object.keys(INK), HATS: Object.keys(HATS), EXTRAS: Object.keys(EXTRAS), ACTS: ACTS, FACES: FACES, HEIGHT: H, STANCE: STANCE,
+        build: build, pose: pose, dress: dress, BODIES: Object.keys(BODIES), idle: idle, PRINTS: PRINTS, INKS: Object.keys(INK), HATS: Object.keys(HATS), EXTRAS: Object.keys(EXTRAS), ACTS: ACTS, FACES: FACES, HEIGHT: H, STANCE: STANCE, UPHILL: UPHILL,
         /* Where a joint is now, from where it was modelled and its own bone:
            'Hand' the middle of the fist, 'Wrist' the forearm's end, 'Foot' the ankle. */
         joint: function (P, side, name, out) {
