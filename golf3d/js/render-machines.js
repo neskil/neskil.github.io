@@ -29,6 +29,7 @@
     DW.addTurntable = addTurntable;
     DW.raftGroup = raftGroup;
     DW.addRaft = addRaft;
+    DW.addHoist = addHoist;
     DW.addFerry = addFerry;
     DW.stepRafts = stepRafts;
     DW.addSurf = addSurf;
@@ -821,6 +822,71 @@
         g.add(m);
     }
 
+    /* A lift (`pad.raft.sink`, courses.hoist): the deck is the pad, with a
+       steel edge, in the group stepRafts lowers and leans. It hangs in a
+       gantry that stands still, by four cables that pay out as it goes down
+       (`cables`), and a red counterweight comes up beside it (`weight`). The
+       yellow bar is the wall across the far edge, which stays at the top. */
+    function addHoist(group, pad) {
+        var g = raftGroup(group, pad), r = pad.raft, own = new THREE.Group(), m;
+        var steel = new THREE.MeshLambertMaterial({ color: 0x2f5d7c }), yellow = new THREE.MeshLambertMaterial({ color: 0xe9b53a });
+        var red = new THREE.MeshLambertMaterial({ color: 0xc8453a }), rope = new THREE.MeshLambertMaterial({ color: 0x2b2f36 });
+        var hw = pad.w / 2, hd = pad.d / 2, top = r.y + 2.7;
+        function box(to, w, h, d, x, y, z, mat) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.castShadow = m.receiveShadow = true;
+            to.add(m);
+            return m;
+        }
+        [-1, 1].forEach(function (s) {
+            box(g, 0.08, 0.26, pad.d, r.cx + s * (hw + 0.04), r.y - 0.12, r.cz, steel);
+            // Two legs a side, down into the water, and the beam over them.
+            [-1, 1].forEach(function (e) {
+                box(own, 0.16, top + 1.2, 0.16, r.cx + s * (hw + 0.42), (top - 1.2) / 2, r.cz + e * (hd - 0.3), steel);
+            });
+            box(own, 0.18, 0.18, pad.d - 0.1, r.cx + s * (hw + 0.42), top, r.cz, steel);
+        });
+        [-1, 1].forEach(function (e) {
+            box(own, pad.w + 1.0, 0.16, 0.16, r.cx, top, r.cz + e * (hd - 0.3), steel);
+        });
+        // The bar at the front, on the gantry's own legs.
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, pad.w + 0.84, 14), yellow);
+        m.rotation.z = Math.PI / 2;
+        m.position.set(r.cx, r.y + 0.24, pad.z + pad.d - 0.07);
+        m.castShadow = true;
+        own.add(m);
+        [-1, 1].forEach(function (s) {
+            box(own, 0.1, 0.1, 0.34, r.cx + s * (hw + 0.42), r.y + 0.24, pad.z + pad.d - 0.2, yellow);
+        });
+        DW.fuse(own);
+        group.add(own);
+        var hang = R.rafts.filter(function (a) { return a.pad === pad; })[0];
+        hang.top = top;
+        hang.cables = [];
+        [-1, 1].forEach(function (s) {
+            [-1, 1].forEach(function (e) {
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 6), rope);
+                m.position.set(r.cx + s * (hw + 0.04), 0, r.cz + e * (hd - 0.3));
+                m.userData.moves = true;
+                group.add(m);
+                hang.cables.push(m);
+            });
+        });
+        hang.weight = box(group, 0.34, 0.6, 0.7, r.cx + hw + 0.42, 0, r.cz, red);
+        hang.weight.userData.moves = true;
+        poseHoist(hang);
+    }
+    function poseHoist(a) {
+        var r = a.pad.raft, dy = r.dy || 0;
+        a.cables.forEach(function (c) {
+            var foot = r.y + dy + a.pad.sz * (c.position.z - r.cz);
+            c.scale.y = a.top - foot;
+            c.position.y = (a.top + foot) / 2;
+        });
+        a.weight.position.y = r.y + 0.5 - dy;
+    }
+
     /* A see-saw (`pad.saw`): the plank is the pad, in the group stepRafts
        leans, with a brass band round each end and a line across the pivot.
        What it turns on stands still: a brass wheel between two legs. */
@@ -935,8 +1001,9 @@
                 g.matrixWorldNeedsUpdate = true;
                 continue;
             }
-            g.matrix.set(1, 0, 0, 0, p.sx, 1, p.sz, -p.sx * r.cx - p.sz * r.cz, 0, 0, 1, 0, 0, 0, 0, 1);
+            g.matrix.set(1, 0, 0, 0, p.sx, 1, p.sz, (r.dy || 0) - p.sx * r.cx - p.sz * r.cz, 0, 0, 1, 0, 0, 0, 0, 1);
             g.matrixWorldNeedsUpdate = true;
+            if (r.sink) poseHoist(R.rafts[i]);
         }
     }
 

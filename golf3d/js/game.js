@@ -5669,6 +5669,7 @@
         r.world.warping = r.t >= 0 ? s.warping : null;
         r.world.loose = s.loose;
         r.world.saw = s.saw;
+        r.world.rocks = s.rocks;
         r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
         r.world.down = s.down;

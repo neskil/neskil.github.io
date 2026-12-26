@@ -772,6 +772,18 @@
         p.deck = 0.34;
         return p;
     }
+    /* A lift: a deck w across and d long from (x, z), hung level with the
+       ground at y. With a ball aboard it waits a moment, goes down `drop`,
+       and leans to let the ball off over its far edge (physics.js, "a raft":
+       it is one that sinks in place of rocking). */
+    function hoist(x, z, w, d, y, o) {
+        var p = pad(x, z, w, d, y, 'wood');
+        p.raft = { cx: x + w / 2, cz: z + d / 2, R: d / 2, y: y, amp: 0, period: 1, last: o.last, rim: [],
+                   sink: { by: o.drop - o.lean * d / 2, time: o.time, wait: o.wait, lean: o.lean } };
+        p.hover = true;
+        p.deck = 0.24;
+        return p;
+    }
     /* A see-saw (physics.js, "a see-saw"): a plank w across and d long from
        (x, z), its pivot under the middle, leaning by `amp` either way. Both
        ends come down to the height y, so lay the ground at each end there. */
@@ -4636,56 +4648,36 @@
             ]
         }),
         build({
-            /* The island green: the first water on the game. The tee box
-               ends at the water's edge, the green is an island across a
-               channel, and a footbridge with a rail on each side runs out to
-               it. The island is open on the side that faces the tee — no
-               rail along the shore — so anything that misses the bridge, or
-               runs off the island's front edge, is in the water: a stroke.
+            /* Island Green was here until v1.565.0: a footbridge, and a board
+               at the end of it to turn the ball to the pin (the owner, 6: "hard
+               to get the angle right"). The harbour stayed. The tee is up on
+               the quay now and the pin down on the pontoon, and the way down is
+               the quay's own lift: a deck hung from a gantry, which goes down
+               under the ball and leans it off at the bottom (`hoist`).
 
-               The bridge is the safe way: a putt along it and a putt to the
-               pin. The pin is off to the east, away from the bridge's line,
-               so a putt at the flag runs off the side of the bridge. The ace
-               is straight up the bridge into the kicker where it lands, which
-               turns the ball east along the island to the pin.
-
-               v1.476.0 (the owner, 6: "hard to get the angle right with the
-               45 degree bump"): a bank at 45° sends a ball 13° short of
-               square, so the holing line was a degree and a half off the
-               bridge's own. The kicker is turned past that (`ISLE.ky`), and
-               what decides it is the weight: the island has no rail past the
-               pin, so firm runs off into the water. */
-            name: 'Island Green', par: 3,
-            blurb: 'Straight over the footbridge and round the curved board to the pin. Miss the bridge, or hit it too firm, and it is in the water.',
+               Where the ball lies on the deck is how far it runs when it is
+               let off, so the shot is a weight, and the line has to be the
+               flag's. Off a side or over the front before the deck is down,
+               and it is in the sea or on the pontoon the hard way. The owner
+               on The Raft, 10: "Very innovative. More stuff like this." */
+            name: 'The Quay Lift', par: 3,
+            blurb: 'Stop the ball on the lift. It takes the ball down and tips it out towards the flag. The further back it lies, the further it runs.',
             pads: [
-                pad(0, 0, 6, 4.5),
-                pad(1.9, 4.5, 1.3, 4, 0, 'wood'),
-                // The island: square to the channel, round at the back.
-                rounded(pad(-0.5, 8.5, 7, 6.2), { nw: 3.0, ne: 3.0 })
+                pad(QUAY.x, 0, QUAY.w, QUAY.d, QUAY.h),
+                hoist(QUAY.lx, QUAY.d, QUAY.lw, QUAY.ld, QUAY.h, { drop: QUAY.h - 0.02, time: 1.9, wait: 0.35, lean: QUAY.lean, last: 12 }),
+                rounded(pad(QUAY.px, QUAY.d + QUAY.ld + 0.1, QUAY.pw, QUAY.pd), { nw: 2.2, ne: 2.2 })
             ],
-            water: [rect(-1.5, 4.5, 3.4, 4, -0.55), rect(3.2, 4.5, 4.3, 4, -0.55), rect(6.5, 8.5, 2.2, 4.2, -0.55)],
-            /* Open along the tee box's front and the island's, and nowhere
-               else: the bridge keeps both its rails, so a gap stops short of
-               the bridge's sides by more than a rail sample. */
-            gaps: [
-                { x: -0.2, z: 4.2, w: 2.09, d: 0.6 }, { x: 3.25, z: 4.2, w: 3.0, d: 0.6 },
-                { x: -0.7, z: 8.2, w: 2.59, d: 0.6 }, { x: 3.25, z: 8.2, w: 3.45, d: 0.6 },
-                { x: 6.2, z: 8.6, w: 0.6, d: 3.0 }
-            ],
-            /* The kicker: a curved kerb where the bridge lands, which carries
-               a ball coming off the bridge round to the east and along the
-               island to the pin. */
-            extra: arc(TURN.ix, TURN.iz, TURN.ir, TURN.i0, TURN.i1, { t: 0.3, h: 0.55, drawn: 'rail' }),
-            tee: { x: 2.55, z: 1.3 }, cup: { x: ISLE.cx, z: ISLE.cz },
+            // The bar across the far edge stays up with the quay: the ball goes out under it.
+            extra: [wall(QUAY.lx, QUAY.d + QUAY.ld - 0.14, QUAY.lw, 0.24, 0.5, { base: QUAY.h + 0.02, kind: 'unseen' })],
+            water: [rect(-9, QUAY.d + 0.1, 26, 15, -0.7)],
+            gaps: [rect(QUAY.lx, QUAY.d - 0.3, QUAY.lw, QUAY.ld + 0.9), rect(QUAY.px + 0.4, QUAY.d + QUAY.ld + QUAY.pd - 0.3, QUAY.pw - 0.8, 0.9)],
+            tee: { x: QUAY.tx, z: 1.3 }, cup: { x: QUAY.cx, z: QUAY.cz },
             decor: [
-                piling(1.6, 4.6, -0.55),
-                piling(3.5, 4.6, -0.55),
-                piling(1.6, 8.4, -0.55),
-                piling(3.5, 8.4, -0.55),
-                buoy(5.5, 6.4, -0.55),
-                buoy(-0.8, 6.2, -0.55, { variant: 1 }),
-                boat(-3.4, 2.0, { yaw: 0.7 }),
-                sailboat(10.0, 9.0, { yaw: -0.8 })
+                piling(QUAY.px - 0.2, 10.4, -0.55),
+                piling(QUAY.px + QUAY.pw + 0.2, 12.4, -0.55),
+                buoy(-3.4, 8.4, -0.55, { variant: 1 }),
+                boat(-4.6, 12.0, { yaw: 0.7 }),
+                sailboat(12.0, 13.0, { yaw: -0.8 })
             ]
         }),
         build({
@@ -5428,13 +5420,13 @@
     // Jackpot's table: the shell, its two speed lamps, the dish, the pipe and the bumpers (parlour 6).
     var JACK = { W: 8, L: 14.4, R: 2.7, tx: 4.6, boost: 7, boost2: 11, bx: 7.25, bz: 8.6, dish: 0.35, flat: 1.3, flank: 1.15, mx: 1.2, mz: 7, px: 2.9, pz: 4.4, qx: 4.4, qz: 5.6, ex: 0, ez: 1.8, yaw: 2.2 };
 
-    // Island Green's kicker and pin (seaside 5), The Slingshots' kickers, drains and pin
+    // The Quay Lift's quay, deck, pontoon and pin (seaside 5), The Slingshots' kickers, drains and pin
     // (parlour 2), The Flippers' beat, drain and pin (parlour 5).
     /* The curves that stand where a loose 45° board used to (v1.540.0, the
        owner: "Smoother curves for the mini golf as well. And no weird
        obstacles"): the radius of the corner that turns the ball. */
-    var TURN = { lh: 3, gap: 1.02, fg: 2.8, pen: 2.6, mid: 2.2, gfx: 0.6, gfz: 18.6, gfr: 1.5, ix: 4.0, iz: 9.6, ir: 1.5, i0: 1.75, i1: 3.0 };
-    var ISLE = { ky: 0.665, kz: 11.0, cx: 5.4, cz: 10.9 };
+    var TURN = { lh: 3, gap: 1.02, fg: 2.8, pen: 2.6, mid: 2.2, gfx: 0.6, gfz: 18.6, gfr: 1.5 };
+    var QUAY = { x: 0, w: 6, d: 4.6, h: 1.5, lx: 1.5, lw: 3, ld: 3.4, lean: 0.25, px: 0.2, pw: 5.6, pd: 7, tx: 4, cx: 2.4, cz: 11 };
     var SLING = { cx: 6.4, cz: 5.2, dx: 6.1, dz: 3.4, dr: 0.9, ex: 4.9, ez: 8.8, er: 1.0 };
     // The Flippers (Pinball Parlour 5).
     var BATS = { W: 8, L: 13.8, lz: 2.1, le: 8.4, tilt: 3.4, lane: 1.35, hz: 3.5, hl: 2.05, hr: 7.35, len: 2.4, rest: 0.42, arc: 1.2, up: 0.16, pull: 3.5, cx: 4.7, cz: 9.2, r: 1.3, gap: 2.4, b1x: 2.7, b1z: 6.8, b2x: 6.7, b2z: 6.8 };
@@ -16431,7 +16423,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,

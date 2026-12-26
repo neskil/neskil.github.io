@@ -6628,7 +6628,7 @@
         R.sandIn = hole.open && !R.estateEdges ? DW.sandIn(hole.pads) : null;
         R.mownAt = hole.open && !R.estateEdges ? DW.mownSteps(hole.pads) : null;
         // A see-saw is built level, and stepRafts leans it.
-        (hole.rafts || []).forEach(function (p) { if (p.saw) { p.sz = 0; p.y = p.saw.y; } });
+        (hole.rafts || []).forEach(function (p) { if (p.saw) { p.sz = 0; p.y = p.saw.y; } else if (p.raft && p.raft.sink) { p.sz = p.raft.dy = 0; p.y = p.raft.y; } });
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
         R.farTurf = batchLong && !R.place ? {} : null;
@@ -6984,7 +6984,7 @@
             if (hole.pads[i].push) DW.addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring && !hole.pads[i].key) DW.addSpring(g, hole.pads[i], theme);
             if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme, hole.cup);
-            if (hole.pads[i].raft) DW.addRaft(g, hole.pads[i]);
+            if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : DW.addRaft)(g, hole.pads[i]);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);
             if (hole.pads[i].surf) DW.addSurf(g, hole, hole.pads[i]);

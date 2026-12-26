@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'seaside:4': ['1.565.0', '2026-12-26T13:27Z', 'A new hole, The Quay Lift. Stop the ball on the hanging deck: it takes the ball down and tips it out towards the flag.'],
         'alpine:1': ['1.564.0', '2026-12-26T12:51Z', 'The bank up to the green is natural ground now, higher on one side and hollow on the other, and a mountain with five peaks stands behind it.'],
         'emberwood:2': ['1.564.0', '2026-12-26T12:51Z', 'The bank in front of the green has a nose and a gully in it instead of a straight ramp.'],
         'chain:0': ['1.562.1', '2026-12-26T12:30Z', 'a longer run and a quicker book: a firm putt can cross the bridge and go in'],
@@ -398,7 +399,6 @@
         'quarry:5': ['1.476.0', '2026-12-22T19:41Z', 'Arrows show the way to a hole-in-one: up the ramp at a slant and round the curved rail.'],
         'works:2': ['1.540.0', '2026-12-25T03:53Z', 'The two stubs by the door are gone, so the way into the clock is open.'],
         'parlour:5': ['1.541.0', '2026-12-25T04:45Z', 'A new table: over the lamp, right round the snail shell and in to the pin. Or through the hole in the table.'],
-        'seaside:4': ['1.540.0', '2026-12-25T03:53Z', 'The angled board is a smooth curve now.'],
         'world-custard:0': ['1.475.0', '2026-12-22T19:06Z', 'You start with the chipper. The islands are dished so they hold a chip, with a bigger one round the flag.'],
         'clockwork:5': ['1.540.0', '2026-12-25T03:53Z', 'The post by the pin is gone, and the angled board is a round corner.'],
         'world-moor:0': ['1.474.0', '2026-12-22T18:38Z', 'The see-through hill outlines over the fairway are gone. The layout is the same.'],

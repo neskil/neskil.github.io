@@ -4113,6 +4113,29 @@
             P.createWorld(sea, { x: 10, z: 14 });
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
+            // ── the lift ──
+            /* A deck that goes down with the ball on it (`hoist`): level and
+               up until the ball boards, down after, and it lets the ball off
+               at the bottom, further the further back it lay. */
+            (function () {
+                function rideTo(z) {
+                    var h = lab({
+                        pads: [A.pad(0, 0, 20, 5, 1.5), A.hoist(8, 5, 4, 4, 1.5, { drop: 1.48, time: 1.5, wait: 0.3, lean: 0.2, last: 9 }), A.pad(0, 9.1, 20, 14)],
+                        tee: { x: 10, z: 2 }, cup: { x: 3, z: 12 }
+                    });
+                    var deck = h.rafts[0], up = deck.y, w = P.createWorld(h, { x: 10, y: 1.5, z: z }), n;
+                    P.launch(w, 0, 1.2, 0);
+                    for (n = 0; n < 4000 && !P.done(w); n++) P.advance(w, C.SIM_DT, {});
+                    return { up: up, dy: deck.raft.dy, z: w.ball.z, y: w.ball.y, out: w.splash || w.out };
+                }
+                var back = rideTo(5.6), front = rideTo(8);
+                assert('a lift hangs level with the quay until the ball is on it', back.up === 1.5);
+                assert('…goes down with it and lets it off at the bottom', back.dy < -1 && !back.out && back.z > 9.2 && back.y < 0.3,
+                    'dy ' + back.dy.toFixed(2) + ', ball at ' + back.z.toFixed(2));
+                assert('…further, the further back on the deck it lay', back.z > front.z + 0.3,
+                    back.z.toFixed(2) + ' against ' + front.z.toFixed(2));
+            })();
+
             // ── the ferry ──
             /* A deck that crosses with the ball on it (`pad.ferry`): a ball
                left on it at the near end is at the far end when the boat is,
@@ -8637,6 +8660,10 @@
                         // A raft's float (courses.raftRim): round the edge of its deck, where addRaft draws it.
                         if ((h.rafts || []).some(function (p) {
                             return p.raft && p.raft.rim.length && Math.abs(Math.hypot(cx - p.raft.cx, cz - p.raft.cz) - p.raft.R + 0.12) < 0.05;
+                        })) return;
+                        // A lift's bar (courses.hoist): across the far edge of its deck, where addHoist draws it.
+                        if ((h.rafts || []).some(function (p) {
+                            return p.raft && p.raft.sink && Math.abs(cx - p.raft.cx) < 0.05 && Math.abs(cz - p.raft.cz - p.d / 2) < 0.15;
                         })) return;
                         var on = h.walls.some(function (t) {
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;

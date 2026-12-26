@@ -4010,6 +4010,7 @@
        The pads are shared by every world on the hole, though, so a world
        sets them to its own tilt before it reads them: here at each substep,
        and again when the frame is drawn (render.js). */
+    var LIFT_LEAN = 0.7;    // seconds a lift takes to lean, once it is down (courses.hoist)
     function poseRafts(world) {
         var rafts = world.hole.rafts, i, k, p, r, on, u, s;
         for (i = 0; i < rafts.length; i++) {
@@ -4033,7 +4034,15 @@
                 p.sx = s * on.x;
                 p.sz = s * on.z;
             }
-            p.y = r.y - p.sx * (r.cx - p.x) - p.sz * (r.cz - p.z);
+            r.dy = 0;
+            if (r.sink) {                     // a lift: down with the ball on it, then it leans it off
+                u = on ? world.time - on.t - r.sink.wait : 0;
+                s = Math.max(0, Math.min(1, u / r.sink.time));
+                r.dy = -r.sink.by * s * s * (3 - 2 * s);
+                s = Math.max(0, Math.min(1, (u - r.sink.time) / LIFT_LEAN));
+                p.sz = -r.sink.lean * s * s * (3 - 2 * s);
+            }
+            p.y = r.y + r.dy - p.sx * (r.cx - p.x) - p.sz * (r.cz - p.z);
             // A cup cut in the deck goes up and down with it.
             if (r.cup) world.hole.cup.y = padHeight(p, world.hole.cup.x, world.hole.cup.z);
         }
