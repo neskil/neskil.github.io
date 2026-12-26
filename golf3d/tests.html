@@ -8466,6 +8466,32 @@
                     })() && Math.abs(th2.tee.y) < 0.1 && Math.abs(th2.cup.y) < 0.1);
             })();
 
+            /* Inside the worlds: the hole is laid round one thing, and that
+               thing is in the way (portals.js → inside, tools/world-hole.mjs). */
+            (function () {
+                var ids = ['castle', 'spires', 'zip', 'cake', 'road'];
+                ids.forEach(function (id) {
+                    var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
+                    assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
+                        G.h.length === G.nx * G.nz && h.pads[0].ghost === true && h.pads[0].field[0].grid === G);
+                    assert('…the tee and the green are clear of what stands there', [h.tee, h.cup].every(function (p) {
+                        for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+                            if (G.top[Math.round((p.z - G.z0) / G.d + a) * G.nx + Math.round((p.x - G.x0) / G.d) + b]) return false;
+                        }
+                        return true;
+                    }));
+                });
+                // The cake: a low ball struck straight at the flag never gets there, and comes to rest short of the icing.
+                var c = PW.byId('cake').hole, d = G3.bagFor(c).filter(function (k) { return k.id === 'driver'; })[0];
+                var bw = P.createWorld(c, c.tee, 0), i;
+                P.launch(bw, Math.atan2(c.cup.x - c.tee.x, c.cup.z - c.tee.z), d.power, d.loft, d.bite);
+                for (i = 0; i < 40 * 120 && !P.done(bw); i++) P.advance(bw, 1 / 120);
+                assert('the cake is hard: a drive straight at the flag stops in front of it', bw.ball.z < 60, bw.ball.z.toFixed(1));
+                var set = G3.courseById('inside');
+                assert('the six are a course of their own, the same one every time', set.holes.length === 6 && set.set && set.isPortals &&
+                    set === G3.courseById('inside') && set.holes.every(function (q) { return q.long; }));
+            })();
+
             /* Stuck (game.js → the stuck check): a lie no shot in the bag
                gets out of is a hazard. physics.escapes is the one question
                it asks, a shot at a time. */

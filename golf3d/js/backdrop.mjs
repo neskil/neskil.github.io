@@ -511,6 +511,15 @@ function sculpt(W, place) {
             if (e >= F) continue;
             // Ground only: the top of the land, not a cliff's face or a bridge's underside.
             if (nor) { _n.fromBufferAttribute(nor, i).transformDirection(o.matrixWorld); if (_n.y < 0.35) continue; }
+            /* A thing the hole has at its own height (`top`: a cake, a castle
+               wall) is already where the ball strikes it: moved to the grid,
+               its edge would be pulled into a slope a cell wide. */
+            if (G.top) {
+                const ti = Math.round((g[0] - G.x0) / G.d), tk = Math.round((g[1] - G.z0) / G.d);
+                let near = false;
+                for (let a = -1; a <= 1 && !near; a++) for (let b = -1; b <= 1; b++) if (G.top[(tk + a) * G.nx + ti + b]) { near = true; break; }
+                if (near) continue;
+            }
             const gy = gridAt(g[0], g[1]), diff = at.y + gy * s - _p.y;
             // …and only where the bake is this ground: not a sea bed under
             // a sea the bake stopped at, not the far side of a cliff it rounded.

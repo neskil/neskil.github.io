@@ -6405,6 +6405,11 @@ body.lane-swing .swipe-hint {
 .sim-ball { fill: #f2f2ee; }
 .trick-go { --cg-tint: #f0a05f; margin: -0.4rem 0 0.85rem; }
 .bell-go { --cg-tint: #c58a3a; margin: -0.4rem 0 0.85rem; }
+.inside-go { --cg-tint: #b79be0; margin: -0.4rem 0 0.85rem; }
+.inside-go .sh-die svg { width: 1.3rem; height: 1.3rem; }
+.inside-wall { fill: #a99bc4; }
+.inside-gate { fill: #3a2f52; }
+.inside-flag { fill: #e0574a; stroke: #f2f2ee; stroke-width: 0.8; stroke-linejoin: round; }
 .chain-go { --cg-tint: #6fae9a; margin: -0.4rem 0 0.85rem; }
 .chain-go .sh-die svg { width: 1.3rem; height: 1.3rem; }
 .chain-a { fill: #c8402f; }
@@ -6957,12 +6962,12 @@ body.lane-swing .swipe-hint {
 
 /* Six columns: the two doors across the top, the three showcases (every
    kind, mini golf, the long game) a third each, then the challenge and the
-   simulator, and the two trick courses, a half each; the draw is full width under the doors. The long game used to be one deal in four inside a
+   simulator, the two trick courses, and the worlds and the dominoes, a half each; the draw is full width under the doors. The long game used to be one deal in four inside a
    single Showcase button, and easy to never meet (v1.189.0). */
 .menu-featured { grid-template-columns: repeat(6, 1fr); }
 .menu-featured .showcase-go { grid-column: span 2; }
 .menu-featured .challenge-go, .menu-featured .sim-go, .menu-featured .trick-go, .menu-featured .bell-go { grid-column: span 3; }
-.menu-featured .chain-go { grid-column: 1 / -1; }
+.menu-featured .inside-go, .menu-featured .chain-go { grid-column: span 3; }
 /* The draw sits right under the two doors, the full width: play on the
    left, the rules on a strip down its right side. */
 .menu-featured .surprise-cell { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr auto; }

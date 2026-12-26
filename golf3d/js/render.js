@@ -7367,7 +7367,7 @@
             var rects = [];
             if (gp) {
                 (hole.pads || []).forEach(function (p) {
-                    if (p.ghost || !p.inlay || p.w === undefined) return;
+                    if (p.ghost || !p.inlay || p.w === undefined || p.grown) return;
                     /* A road is cleared along its own band, not its box
                        (batch 6: a dogleg's slanted leg has a box twice its
                        width, and the trees cleared from it all stood where
@@ -7391,7 +7391,7 @@
                        off), and the one mark on it is the target. */
                     if (p.lane || p.kind !== 'green') return;
                     var e = 0.3;
-                    rects.push([p.x - e, p.z - e, p.x + p.w + e, p.z + p.d + e, [1, 0, 0], p.w / 2 + e]);
+                    rects.push([p.x - e, p.z - e, p.x + p.w + e, p.z + p.d + e, [1, hole.turf ? 1 : 0, 0], p.w / 2 + e]);
                 });
                 place.grid = gp.field[0].grid;
                 if (rects.length) R.placeDecals = { grid: place.grid, rects: rects.slice(0, 6), dirty: true };
@@ -7950,7 +7950,7 @@
                 '    float minI = min(min(i00, i10), min(i01, i11)), maxI = max(max(i00, i10), max(i01, i11));',
                 '    float iz = minI > maxI * 0.8 ? mix(mix(i00, i10, df.x), mix(i01, i11, df.x), df.y) : inv(floor(vUv * dSize));',
                 '    float depth = 0.9999995;',
-                '    float pa = 0.0, pg = 0.0, stripe = 0.0;',
+                '    float pa = 0.0, pg = 0.0, pt = 0.0, stripe = 0.0;',
                 '    if (iz > 0.00002) {',
                 '        float z = 1.0 / iz;',
                 '        vec3 at = (camWorld * vec4(vRay * z, 1.0)).xyz;',
@@ -8008,7 +8008,7 @@
                 '                            d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - rc;',
                 '                        }',
                 '                        float a = (1.0 - smoothstep(-0.07, 0.07, d + wob)) * step(0.001, abs(k.z - k.x) + abs(k.w - k.y));',
-                '                        pa = max(pa, a); pg = max(pg, a * t.r);',
+                '                        pa = max(pa, a); pg = max(pg, a * t.r); pt = max(pt, a * t.g);',
                 '                    }',
                 /* The world's own picture is left sharp under the paint (batch
                    7). It used to be softened over a few texels first, "calmer
@@ -8047,9 +8047,12 @@
                 '        float l = max(dot(g, vec3(0.2126, 0.7152, 0.0722)), 1e-3), gk = pg / pa;',
                 '        float br = smoothstep(0.24, 0.34, l);',
                 '        float lt = mix(l * mix(1.35, 1.6, gk) + mix(0.05, 0.08, gk), l * mix(mix(0.74, 0.84, smoothstep(0.7, 0.9, l)), 0.66, gk), br);',
+                // Real turf in a world with none (hole.turf): never lost in a shadow, and green for sure.
+                '        float tk = pt / pa;',
+                '        lt = mix(lt, clamp(lt, 0.42, 0.62), tk);',
                 '        lt *= 1.0 + mix(0.07, 0.0, gk) * (stripe - 0.5);',
                 '        vec3 s = max(mix(vec3(l), g, 1.1), 0.0) * (lt / l);',
-                '        s = mix(s, vec3(0.45, 0.68, 0.36) * (lt / 0.6), mix(0.2, 0.28, gk));',
+                '        s = mix(s, vec3(0.45, 0.68, 0.36) * (lt / 0.6), mix(mix(0.2, 0.28, gk), 0.8, tk));',
                 '        c = mix(c, pow(clamp(s, 0.0, 0.97), vec3(2.2)), pa * 0.95);',
                 '    }',
                 /* The world arrives graded by its own makers, and this

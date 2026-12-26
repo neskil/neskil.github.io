@@ -616,6 +616,10 @@
     // …and batch 8's two (v1.392.0): an iced birch wood and the snow under a wall of ice, so the frozen river's.
     SCENES.birches = SCENES.carnival; SCENES.sheerice = SCENES.carnival;
 
+    // …and the holes laid inside a world by hand (2026-12-26).
+    SCENES.cake = SCENES.breakfast; SCENES.zip = SCENES.attic; SCENES.spires = SCENES.stairs;
+    SCENES.castle = SCENES.clouds; SCENES.road = SCENES.mushroom;
+
     G3.worlds = { build: build, step: step, SCENES: SCENES, state: W };
 
 })(window.G3);

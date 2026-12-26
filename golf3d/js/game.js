@@ -5857,7 +5857,7 @@
         // A journey says how far through it you are, in worlds.
         if (c.isPortals) {
             return c.single ? 'Multiverse \u00B7 one hole'
-                : 'Multiverse \u00B7 hole ' + (state.holeIndex + 1) + ' of ' + c.holes.length;
+                : (c.set ? c.name : 'Multiverse') + ' \u00B7 hole ' + (state.holeIndex + 1) + ' of ' + c.holes.length;
         }
         if (!c.isShowcase) return c.name;
         return c.name + ' \u00B7 ' + G3.courseById(holeRef(state.holeIndex).id).name;
@@ -8575,7 +8575,7 @@
         var c = state && state.course;
         return !!(c && state.world && !demo && state.phase !== 'finished' &&
             !c.isShowcase && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
-            G3.courseById(c.id) === c && (!c.isPortals || c.single));
+            G3.courseById(c.id) === c && (!c.isPortals || c.single || c.set));
     }
     function roundToKeep() {
         if (!keepable()) return null;
@@ -9837,7 +9837,7 @@
 
     // A journey nobody has started is behind the list: that one is on offer.
     function journeyWaiting() {
-        return !!(state && state.course && state.course.isPortals && !state.course.single && !state.course.isEndless &&
+        return !!(state && state.course && state.course.isPortals && !state.course.single && !state.course.set && !state.course.isEndless &&
                   state.world && state.strokes === 0 && !anyPlayed());
     }
 
@@ -9859,7 +9859,7 @@
 
         var rec = S.courseRecord(save, 'portals');
         var waiting = journeyWaiting();
-        var mid = state && state.course && state.course.isPortals && !state.course.single && !state.course.isEndless &&
+        var mid = state && state.course && state.course.isPortals && !state.course.single && !state.course.set && !state.course.isEndless &&
             state.phase !== 'finished' && !waiting;
         $('menu-portals-title').textContent = mid ? 'Start a new Multiverse run' : 'Play the Multiverse';
         $('menu-portals-sub').textContent =
@@ -14875,6 +14875,7 @@
             newRound('range');
         });
         if ($('menu-bells')) $('menu-bells').addEventListener('click', function () { takeCourse('bellwater'); });
+        if ($('menu-inside')) $('menu-inside').addEventListener('click', function () { takeCourse('inside'); });
         if ($('menu-chain')) $('menu-chain').addEventListener('click', function () { takeCourse('chain'); });
         if ($('menu-tricks')) $('menu-tricks').addEventListener('click', function () { takeCourse('hoodoo'); });
         // The live worlds behind the tour's holes, on or off (render.js → setLive).
