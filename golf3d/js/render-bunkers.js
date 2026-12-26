@@ -253,7 +253,10 @@
                 'varying vec4 vCol;',
                 '#include <fog_pars_fragment>',
                 'void main() {',
-                '  gl_FragColor = vec4(min(tint * vCol.rgb, vec3(1.0)), vCol.a);',
+                // Clamped both ways: on a rim seen edge on, a multisampled pixel reads
+                // the colour from outside its triangle, and an alpha below nought
+                // lit it white, blue or black (a string of sparks along the sand).
+                '  gl_FragColor = vec4(clamp(tint * vCol.rgb, 0.0, 1.0), clamp(vCol.a, 0.0, 1.0));',
                 '  #include <fog_fragment>',
                 '}'
             ].join('\n'),
