@@ -2420,7 +2420,11 @@
         if (w.swing) {
             var sw = w.swing, rate;
             var ph = t * sw.speed + (sw.phase || 0);
-            if (sw.snap) {
+            if (sw.tap) {
+                tapAt(sw.tap, t, SNAP);
+                yaw += sw.from + (sw.to - sw.from) * SNAP.p;
+                rate = (sw.to - sw.from) * SNAP.dp;
+            } else if (sw.snap) {
                 snapAt(sw.snap, ph, SNAP);
                 yaw += sw.from + (sw.to - sw.from) * SNAP.p;
                 rate = (sw.to - sw.from) * SNAP.dp * sw.speed;
@@ -2502,6 +2506,55 @@
         }
         out.dp /= 2 * Math.PI;
         return out;
+    }
+
+    /* A flipper the player fires (courses.flipper with `tap`; hole.taps lists
+       them). It lies at rest until the screen is tapped, and then goes up,
+       holds and falls back in the seconds `up`, `hold` and `down` say.
+       `world.flipAt` is when that was. The bats are shared by every world on
+       the hole, so each sets them to its own tap before it reads them, as the
+       rafts do. */
+    function tapAt(s, t, out) {
+        var u = s.at === null ? Infinity : t - s.at;
+        out.p = out.dp = 0;
+        if (u < 0) return out;
+        if (u < s.up) { out.p = u / s.up; out.dp = 1 / s.up; }
+        else if (u < s.up + s.hold) out.p = 1;
+        else if (u < s.up + s.hold + s.down) {
+            u = (u - s.up - s.hold) / s.down;
+            out.p = (1 + Math.cos(Math.PI * u)) / 2;
+            out.dp = -Math.PI * Math.sin(Math.PI * u) / (2 * s.down);
+        }
+        return out;
+    }
+    function poseBats(world) {
+        var taps = world.hole.taps, i, at = world.flipAt === undefined ? null : world.flipAt;
+        for (i = 0; i < taps.length; i++) taps[i].swing.tap.at = at;
+    }
+    // Fire them, if they are down. True if they fired.
+    function flip(world) {
+        var taps = world.hole.taps;
+        if (!taps || !world.moving) return false;
+        var s = taps[0].swing.tap;
+        if (world.flipAt !== null && world.flipAt !== undefined && world.time - world.flipAt < s.up + s.hold + s.down) return false;
+        world.flipAt = world.time;
+        world.flips = (world.flips || 0) + 1;
+        return true;
+    }
+    /* Nobody taps for the bot, the lab or the demo, so there the bats fire by
+       themselves (`world.autoFlip`, which game.js turns off for a player): as
+       the ball lies on a bat, `autoFlip` of the way out from the hinge. */
+    function autoFlip(world) {
+        var taps = world.hole.taps, b = world.ball, i, sw, yaw, dx, dz, along, off, len;
+        for (i = 0; i < taps.length; i++) {
+            sw = taps[i].swing;
+            yaw = (taps[i].yaw || 0) + sw.from;
+            dx = b.x - sw.hinge.x; dz = b.z - sw.hinge.z;
+            len = 2 * sw.reach;
+            along = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / len;
+            off = Math.abs(dx * Math.sin(yaw) + dz * Math.cos(yaw));
+            if (along > world.autoFlip && along < 1.1 && off < taps[i].d / 2 + G3.ballR(world.hole) + 0.12) { flip(world); return; }
+        }
     }
 
     /* Whether a ball at (x, z) is somewhere a firing bat will sweep. A ball
@@ -2639,6 +2692,7 @@
     function createWorld(hole, from, time) {
         if (hole.rafts) poseRafts({ hole: hole, time: 0, rocks: null });    // as another world left them
         if (hole.hours) poseCup({ hole: hole, time: time || 0, cupAt: null });
+        if (hole.taps) poseBats({ hole: hole, flipAt: null });
         var y = from.y !== undefined ? from.y : ballTop(hole, from.x, from.z);
         return {
             hole: hole,
@@ -2656,6 +2710,8 @@
             sprung: 0,          // springs fired this shot; each is worth less
             boosted: 0,         // speed tiles fired this shot
             boostOn: null,      // the speed tile the ball is on, if any
+            flipAt: null,       // when the flippers were last tapped
+            autoFlip: 0.45,     // …and where they fire by themselves: see `autoFlip`
             rocks: null,        // the rafts the ball has set rocking: see "a raft"
             loose: hole.loose ? hole.loose.map(looseCopy) : null,   // see "loose balls"
             cupAt: null,        // where a cup that moves was as the ball went in: see "the hour cup"
@@ -2696,6 +2752,8 @@
             burnt: !!w.burnt,
             out: w.out,
             sprung: w.sprung || 0,
+            flipAt: w.flipAt === undefined ? null : w.flipAt,
+            autoFlip: w.autoFlip,
             rocks: w.rocks ? w.rocks.slice() : null,
             saw: w.saw ? { k: w.saw.k, v: w.saw.v } : null,
             loose: w.loose ? w.loose.map(looseCopy) : null,
@@ -4124,6 +4182,10 @@
             tipSaw(world, dt);
             poseRafts(world);
         }
+        if (world.hole.taps) {
+            if (world.autoFlip) autoFlip(world);
+            poseBats(world);
+        }
         if (world.hole.rung) tickBells(world, events);
         var b = world.ball, hole = world.hole;
         var grav = gravityOf(hole);
@@ -4178,6 +4240,15 @@
                    a push has a speed rather than a shove, and a ball put down
                    on one against the run of it is turned round rather than
                    stopped. */
+                if (pad.tilt) {                  // a pinball table: it runs down to the flippers
+                    b.vx += pad.tilt.x * dt;
+                    b.vz += pad.tilt.z * dt;
+                }
+                if (pad.pull) {                  // a dish with a magnet under it (The Flippers)
+                    var plx = pad.pull.x - b.x, plz = pad.pull.z - b.z, pld = Math.hypot(plx, plz) || 1;
+                    b.vx += plx / pld * pad.pull.a * dt;
+                    b.vz += plz / pld * pad.pull.a * dt;
+                }
                 if (pad.push) {
                     b.vx += pad.push.x * dt;
                     b.vz += pad.push.z * dt;
@@ -4613,7 +4684,9 @@
                     var mr = magnetPull(hole, b.x, b.z);
                     wellSlope += Math.sqrt(mr.x * mr.x + mr.z * mr.z) / grav;
                 }
-                settled = (lie && !lie.pad.push && !turning(hole, lie.pad) && !lie.pad.ferry &&
+                // On a tilted table it is at rest once it lies against something.
+                if (lie && (lie.pad.tilt || lie.pad.pull)) settled = world.slowFor > 0.5;
+                else settled = (lie && !lie.pad.push && !turning(hole, lie.pad) && !lie.pad.ferry &&
                         slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind, hole)) ||
                     world.slowFor > C.STUCK;
             } else {
@@ -4975,6 +5048,8 @@
         isPost: isPost,
         poseRafts: poseRafts,
         crestAt: crestAt,
+        poseBats: poseBats,
+        flip: flip,
         moleAt: moleAt,
         looseCopy: looseCopy,
         poseCup: poseCup,

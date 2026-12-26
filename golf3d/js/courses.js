@@ -361,6 +361,8 @@
                 down: sn.down === undefined ? 0.25 : sn.down
             };
         }
+        // `tap` is a bat the player fires (physics.tapAt), in seconds.
+        if (o.tap) w.swing.tap = { up: o.tap.up || 0.13, hold: o.tap.hold || 0.1, down: o.tap.down || 0.2, at: null };
         if (o.hinge) {
             var arm = o.hinge * (len / 2 - t / 2);
             w.swing.hinge = { x: cx + Math.cos(rest) * arm, z: cz - Math.sin(rest) * arm };
@@ -5380,7 +5382,8 @@
     var TURN = { lh: 3, gap: 1.02, fg: 2.8, pen: 2.6, mid: 2.2, gfx: 0.6, gfz: 18.6, gfr: 1.5, ix: 4.0, iz: 9.6, ir: 1.5, i0: 1.75, i1: 3.0 };
     var ISLE = { ky: 0.665, kz: 11.0, cx: 5.4, cz: 10.9 };
     var SLING = { cx: 6.4, cz: 5.2, dx: 6.1, dz: 3.4, dr: 0.9, ex: 4.9, ez: 8.8, er: 1.0 };
-    var BATS = { s: 2.4, ph: 0, dx: 3.5, dz: 10.2, dr: 0.9 };
+    // The Flippers (Pinball Parlour 5).
+    var BATS = { W: 8, L: 13.8, lz: 2.1, le: 8.4, tilt: 3.4, lane: 1.35, hz: 3.5, hl: 2.05, hr: 7.35, len: 2.4, rest: 0.42, arc: 1.2, up: 0.16, pull: 3.5, cx: 4.7, cz: 9.2, r: 1.3, gap: 2.4, b1x: 2.7, b1z: 6.8, b2x: 6.7, b2z: 6.8 };
 
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
     var SWELL = { z1: 5, z2: 8.2, z3: 11.4, r: 1.6, a: 0.36, end: 16.6, tx: 1.4, cx: 3.4, cz: 15, k: 0.2 };
@@ -7467,52 +7470,57 @@
             });
         })(),
         (function () {
-            /* Two bats that fire, hung down the rails.
+            /* A pinball table, with a player on the buttons: a tap anywhere
+               fires both bats (physics.tapAt; the bot's fire by themselves),
+               for as long as the ball rolls. The putt is the plunger. It goes
+               up the lane on the right, round the top and comes down the
+               table, which runs down to the bats (`pad.tilt`), and from there
+               one stroke lasts for as long as the ball is kept out of the
+               drain between them. The pin is in a saucer up the middle, in a
+               cup of rubber open towards the bats, and the saucer is level: a
+               ball that stops in it is a putt.
 
-               The bats were sines (v1.126.0 to v1.132.0) behind a funnel of
-               banks, and a sine is a blade that stops: it pushes a ball at the
-               pace it happens to be turning at, which is never much, so
-               nothing a bat touched ever went anywhere and the hole had no ace.
-               A real flipper lies still and then fires. These do
-               (courses.flipper `snap`, physics.snapAt): at rest most of their
-               beat, flat against the rail like a stretch of it, then up
-               through a radian in a quarter of a second and held, and a ball
-               the bat meets on the way up leaves at the bat's own pace — at
-               the tip, more than a full putt. A ball that stops anywhere a bat
-               sweeps is not at rest (physics.inSweep); it gets flipped.
-
-               The left bat, swung out across the lane, fires up and to the
-               right: off the far rail and down on to the pin, which stands at
-               the top of the table on the right behind a rubber post on the
-               line from the tee, with another on the rail where a plain bank
-               would have done the bat's work for it. The right bat, lower and
-               quicker, fires across the table — into the left one, if it
-               catches you right, and that is the long way to the same pin.
-               The safe way is up the middle, short of both, and in from below.
-
-               v1.476.0 (the owner, 6: "Ok but too easy or weird"): both bats
-               fire on one beat, so there is one thing to watch, and a drain
-               stands in the middle of the table past them. */
-            var W = 7, L = 15, p = pad(0, 0, W, L);
-            p.round = { nw: 3, ne: 1.4, sw: 1.8, se: 1.8 };   // the pin keeps most of its corner
-            p.voids = [{ x: BATS.dx, z: BATS.dz, r: BATS.dr }];
-            var lamps = [], k, yaw = Math.atan2(4.8, 3.6);
-            // The chase the left bat fires along: to the far rail, and the pin.
-            for (k = 0; k < 4; k++) {
-                lamps.push(lamp(2.1 + k * 1.05, 7.7 + k * 0.8, 0.006, { yaw: yaw, variant: 1 }));
-            }
-            return build({
+               Up to v1.561 the bats fired on a clock and the ball was putted
+               past them (the owner, 6: "Ok but too easy or weird"). */
+            var B = BATS, W = B.W, L = B.L, p = pad(0, 0, W, L, 0, 'wood'), mid = (B.hl + B.hr) / 2;
+            p.round = { nw: W / 2 - 0.01, ne: W / 2 - 0.01, sw: 0.5, se: 0.5 };
+            p.tilt = { x: 0, z: -B.tilt };
+            // Under the bats it runs across to the plunger instead.
+            var back = pad(0, 0, W, B.lz, 0, 'wood');
+            back.round = { sw: 0.5, se: 0.5 };
+            back.inlay = true;
+            back.tilt = { x: -B.tilt, z: -0.6 };
+            var saucer = pad(B.cx - B.r, B.cz - B.r, 2 * B.r, 2 * B.r, 0, 'sand');
+            saucer.r = saucer.rIn = B.r;
+            saucer.inlay = true;
+            saucer.tilt = { x: 0, z: 0 };
+            // A magnet under it draws a slow ball in, as Magna Save's strip does.
+            saucer.pull = { x: B.cx, z: B.cz, a: B.pull };
+            var lamps = [], k;
+            for (k = 0; k < 4; k++) lamps.push(lamp(mid, 5.0 + k * 1.0, 0.006, { yaw: 0, variant: 1 }));
+            var h = build({
                 name: 'The Flippers', par: 3,
-                blurb: 'Two bats hung on the rails, firing together. Roll past one as it fires and it sends you up the table, past the drain in the middle.',
-                pads: [p],
+                blurb: 'Pinball! Putt the ball up the lane and round the top. When it comes down, tap the screen to fire the flippers and send it up to the pin.',
+                pads: [p, back, saucer],
                 extra: [
-                    flipper(0.38, 7.4, 2.8, { hinge: -1, rest: Math.PI / 2, arc: -0.9, speed: BATS.s, snap: true }),
-                    flipper(6.62, 5.4, 2.8, { hinge: -1, rest: Math.PI / 2, arc: 0.9, speed: BATS.s, phase: BATS.ph, snap: true }),
-                    post(5.62, 11.16), post(6.55, 9.75)
-                ],
+                    wall(B.lane - 0.12, B.lz, 0.24, B.le - B.lz, 0.62, { base: -0.1 }),
+                    flipper(B.hl + Math.cos(B.rest) * (B.len / 2 - 0.17), B.hz - Math.sin(B.rest) * (B.len / 2 - 0.17), B.len, { hinge: -1, rest: B.rest, arc: -B.arc, tap: {} }),
+                    flipper(B.hr - Math.cos(B.rest) * (B.len / 2 - 0.17), B.hz - Math.sin(B.rest) * (B.len / 2 - 0.17), B.len, { hinge: 1, rest: -B.rest, arc: B.arc, tap: {} }),
+                    bumper(B.b1x, B.b1z), bumper(B.b2x, B.b2z)
+                ].concat(
+                    // From the sides down to the bats.
+                    plank(B.lane, 4.6, B.hl, B.hz + 0.1), plank(W, 4.6, B.hr, B.hz + 0.1),
+                    arc(B.cx, B.cz, B.r + 0.12, -Math.PI / 2 + B.gap / 2, 1.5 * Math.PI - B.gap / 2, { t: 0.24, h: 0.55, drawn: 'rail' })),
                 decor: lamps.concat(arcadeRoom(W, L, 'FLIPPERS', 2, [cabinet, claw])),
-                tee: { x: 2.4, z: 1.4 }, cup: { x: 6.0, z: 12.3 }
+                tee: { x: 0.62, z: 1.0 }, cup: { x: B.cx, z: B.cz }
             });
+            // Where the player stands at the machine: the whole table, bats nearest.
+            h.stand = { px: W / 2, py: 14, pz: -7.5, tx: W / 2, ty: 0, tz: 5.6 };
+            h.taps = h.walls.filter(function (w) { return w.swing && w.swing.tap; });
+            return h;
+            function plank(x0, z0, x1, z1) {
+                return [bank((x0 + x1) / 2, (z0 + z1) / 2, Math.hypot(x1 - x0, z1 - z0) + 0.1, Math.atan2(z0 - z1, x1 - x0), { t: 0.24 })];
+            }
         })(),
         (function () {
             /* The finisher, and the two shots a pinball machine is played for:

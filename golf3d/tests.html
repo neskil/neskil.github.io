@@ -4874,6 +4874,30 @@
                     }
                 });
             });
+            // ── bats the player fires (The Flippers) ──
+            var tapHole = G3.courseById('parlour').holes[4];
+            var tapWorld = function () {
+                var tw = P.createWorld(tapHole, { x: tapHole.tee.x, z: tapHole.tee.z }, 0), tc = G3.bagFor(tapHole)[0];
+                tw.autoFlip = 0;
+                P.launch(tw, 0, tc.power * 0.95, tc.loft, tc.bite);
+                return tw;
+            };
+            var barAngle = function (tw) { P.poseBats(tw); return P.wallBox(tapHole.taps[0], tw.time).yaw; };
+            var tA = tapWorld(), tB = tapWorld(), restYaw = barAngle(tA);
+            P.advance(tA, 0.5, {}); P.advance(tB, 0.5, {});
+            assert('nothing moves the bats until the player taps', barAngle(tA) === restYaw && !tA.flips);
+            assert('a tap fires them', P.flip(tA) && tA.flips === 1);
+            assert('…and a second tap while they are up does not', !P.flip(tA) && tA.flips === 1);
+            P.advance(tA, 0.2, {}); P.advance(tB, 0.2, {});
+            assert('they swing up', Math.abs(barAngle(tA) - restYaw) > 1);
+            assert('…in the world that was tapped and no other', barAngle(tB) === restYaw);
+            P.advance(tA, 0.6, {});
+            assert('…and fall back', Math.abs(barAngle(tA) - restYaw) < 1e-6);
+            assert('a stopped ball cannot flip', !P.flip(P.createWorld(tapHole, { x: tapHole.tee.x, z: tapHole.tee.z }, 0)));
+            var spent = 0;
+            while (!P.done(tB) && spent < 60) { P.advance(tB, 1 / 60, {}); spent += 1 / 60; }
+            assert('the table runs an untouched ball down past the bats, and it stops', P.done(tB) && !tB.sunk && !tB.lost && tB.ball.z < 3, tB.ball.z.toFixed(1) + ' after ' + spent.toFixed(0) + ' s');
+
             assert('the flippers on the course are all real ones', !worst, worst);
             assert('there are flippers to check', swung >= 2, swung + ' found');
             assert('and a hole where down is a different number', shifted >= 1);
