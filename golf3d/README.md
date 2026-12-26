@@ -885,8 +885,8 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   **The lane's scale** (v1.190.0, game.js `drawScale`; the owner, after
   playing another finger-golf game: "the slight colours for the swing meter
   is a good idea, and it's better at displaying distance for the long game").
-  Down the pull, a line at round distances (`scaleLines`: 10, 25, 50, 75 m on
-  a pitch, 5, 10, 20, 30, 40 on a lob wedge) and one at the full swing, on
+  Down the pull, a line at round distances (`scaleLines`: 10, 25, 50 m on
+  a pitch, with one too near the full swing left out; 5, 10, 20, 30, 40 on a lob wedge) and one at the full swing, on
   flat ground in still air, capped by the lie; a dot rather than a number
   inside NEAR, except on a real course; then the overdraw in rust to its end.
   The pin is **the whole stretch between the two lines it falls between** (the
@@ -899,7 +899,7 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   on the green is measured on green, with the check its lie leaves it. On
   fairway, as the club's card is, every pitch and chip pulled to the mark
   finished 3 to 5 m past ("you often overshoots your short game"); now the
-  median is within a metre from 40 m in and 2 m from 60. So the full-swing
+  median is within a metre from 40 m in, 2 m at 60 and up to 4 short at 80. So the full-swing
   line of a wedge reads a metre or three over its card there. (A chip beside the thumb used to say what was loaded; the owner
   had it taken out in v1.375.1: "don't show the distance during the
   pullback".) Across the start, the line's
