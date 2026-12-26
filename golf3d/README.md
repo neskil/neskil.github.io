@@ -3895,7 +3895,7 @@ What is new to draw:
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | The Perch | 3 | Off a granite crag seven and a half units up, down on to a meadow green twenty-eight away, with the glacier stream across its front and sand behind it. The fall adds a third to every club; short is wet. |
-| 2 | High Pasture | 4 | Up a climbing meadow: a brook across the flat where a full drive finishes, so the drive is the club that stops short, then over the brook and up a bank to a shelf under a snow-capped cliff band. |
+| 2 | High Pasture | 4 | Up a rolling meadow with three glacier boulders where the drive stops (v1.558.0), the biggest over two units high: pick a side, or stop short and fly them. Then over the brook and up a bank to a shelf under a snow-capped cliff band. Bot with hands 3.38 → 3.56. |
 | 3 | Two Fords | 5 | Down a valley from six units up, with the stream across it twice: carry the first ford off the tee and the second is in reach; lay up and it is three shots with a ford in front of two of them. A stand of firs splits the fairway between the fords and a chute of firs lines the second (v1.232.0). |
 | 4 | The Tarn | 4 | Off a granite knoll over a glacier tarn under a waterfall to the landing beyond, or round it on the fairway out east, into a valley between two ridges. The green stands on a table of ground a unit and a quarter up (v1.394.0, `mesa`): a short iron that lands on the face comes back down it, and a pool lies at its west foot. Bot with hands 3.04 → 3.21. |
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
@@ -3935,7 +3935,7 @@ theme keeps the summer greens.
 | 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
 | 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
 | 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. | Since v1.397.0 the green lies in a dell, a flat floor most of a unit down with banks round it (the bot's card did not move: the banks feed approaches in — a look and a feel, not a difficulty). Since v1.542.0 three staggered bunkers cross the landing (3.06 → 3.38).
-| 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then two pitches back up — a shelf between two bunkers and a bank — to a green on the hilltop. |
+| 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then a climb with church pews up its middle (v1.558.0, after Oakmont's): six strips of sand with rough banks between, a narrow lane on the left, a wider one on the right past a great oak, or carry the lot. The green is on the hilltop. Bot with hands 4.31 → 4.38. |
 
 **Sculpted greens (v1.512.0, PLAN.md §0).** Kindling has a swale on the slant with the pin over it, The Avenue a hump in front of the pin, The Hollow a plateau at the left end, Switchback a ridge with the pin behind the sand, Mill Pond a dome in the bottom of its dell and Ember Hill a false front under a back shelf. The burn on The Avenue winds and the brook on The Hollow bends in under the pin; Switchback's pond is bigger and a knoll stands at each of its crossings. The human bot went from 21.3 to 22.0 against par 26.
 
@@ -10451,6 +10451,9 @@ compiling on the frame something happened. Five changes:
   foot, under one granite texture. The underside is left out, which pays for
   the finer shape near play. `S.boulders` lays a
   list of them for the forest floor.
+  Since v1.558.0 the rocks in play on the made-up long holes (`crag`) are these
+  too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
+  three faceted lumps each. Same number of draws, no more triangles.
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
   trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
   `gridOf` works out one grid from the scanned trees: forest where they stand

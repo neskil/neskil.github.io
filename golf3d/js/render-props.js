@@ -29,6 +29,7 @@
     function addRock(group, wall) {
         var B = P.wallBox(wall, 0);
         if (wall.move) { addAsteroid(group, wall, B); return; }
+        if (R.outcrops && wall.kind === 'rock') { R.outcrops.push(B); return; }
         var a = DW.treeHash(B.cx * 1.31, B.cz), b = DW.treeHash(B.cz, B.cx * 2.07);
         var s = Math.max(B.hw, B.hd), i, mesh, geo, f;
         for (i = 0; i < 3; i++) {

@@ -277,6 +277,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'emberwood:5': ['1.558.0', '2026-12-26T02:59Z', 'Church pews on the climb: six strips of sand with grass banks between. Go up the narrow side, the wide side past the oak, or fly them all.'],
+        'alpine:1': ['1.558.0', '2026-12-26T02:59Z', 'Three big boulders lie where the drive stops, and the meadow rolls. Pick a side, or stop short and fly them.'],
         'whinstone:2': ['1.557.0', '2026-12-26T02:33Z', 'One great sandhill stands in the middle with a face of blown sand. The fairway goes round it on both sides, with a pot bunker on each, and the tee is further back, up on a dune.'],
         'whinstone:0': ['1.557.0', '2026-12-26T02:33Z', 'Thickets of yellow gorse on both sides of the landing and up the bank to the green. They stop a ball. The tee is raised, so you see over the crest.'],
         'hakone:4': ['1.557.0', '2026-12-26T02:33Z', 'From the tee you look up the valley through the gate now, not into the rock.'],
@@ -355,9 +357,7 @@
         'emberwood:2': ['1.517.0', '2026-12-23T22:29Z', 'The brook bends in under the pin, and the pin sits on a small plateau on a wider green. The green has a dip on the right as well.'],
         'emberwood:3': ['1.517.0', '2026-12-23T22:29Z', 'A bigger pond in the second corner, a knoll at each crossing, and the pin tucked behind the sand on a ridged green. The green has a hollow on the left as well.'],
         'emberwood:4': ['1.542.0', '2026-12-25T06:16Z', 'Three staggered bunkers across the landing: stop short, find a gap or carry them.'],
-        'emberwood:5': ['1.512.0', '2026-12-23T19:14Z', 'A false front on a bigger green, with the pin on a shelf at the back.'],
         'alpine:0': ['1.511.0', '2026-12-23T19:12Z', 'The pin is on a small plateau: short of it runs back towards a stream that now bends round the green.'],
-        'alpine:1': ['1.511.0', '2026-12-23T19:12Z', 'The brook bends out to meet the drive, and the bigger green has a false front above the bank.'],
         'alpine:2': ['1.517.0', '2026-12-23T22:29Z', 'Both streams bend. The far one loops up under the pin, and a ridge splits the green. The green has a hollow on the right as well.'],
         'alpine:3': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green with a hump in the middle and the pin behind it, and the tee is further back. The green has a dip across the front half as well.'],
         'alpine:4': ['1.542.0', '2026-12-25T06:16Z', 'A much bigger green with more shape, sand on the safe side and firs up the right.'],

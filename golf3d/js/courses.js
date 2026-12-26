@@ -10851,7 +10851,12 @@
                that stops short. Then the second is the hole — over the brook
                and up the bank to the flag, and a ball short on the bank comes
                back down into the water. Firs down the east side; a pot bunker
-               where a lay-up drive comes to rest on the west. */
+               where a lay-up drive comes to rest on the west.
+
+               v1.558.0: the meadow was a bare ruled strip. It rolls now, and
+               the glacier left three boulders on it where the drives stop,
+               the biggest taller than a golfer: pick a side of them, or stop
+               short and fly them with the second. */
             var land = commons(0, [
                 [6,                  [5, rgh], [10, fwy], [9, rgh]],
                 [{ d: 14, sz: 0.12 }, [5, rgh], [11, fwy], [8, rgh]],
@@ -10861,7 +10866,9 @@
                 [{ d: 13, sz: 0.02 }, [24, rgh]],
                 [4,                  [24, rgh]]
             ], { m: 12 });
-            var field = massif(-6, 30, 6, 1.8, 5).concat([hill(22.8, 52, 3, 0.45), hill(-6, 6, 4, 0.8), hill(30, 10, 5, 1.2)]);
+            var field = massif(-6, 30, 6, 1.8, 5).concat([hill(22.8, 52, 3, 0.45), hill(-6, 6, 4, 0.8), hill(30, 10, 5, 1.2),
+                // The meadow rolls on its way up.
+                hill(7, 14, 4.2, 0.42), hill(14.5, 19.5, 4.4, 0.5), hill(6.5, 23.5, 3.6, -0.3)]);
             var g = shape(land.pads, field);
             var brook = pond(g, burn([[-10, 40.0], [0, 39.6], [6, 36.8], [11, 35.9], [16, 37.4], [21, 40], [34, 40.2]], 1.3, 0.5, 9717));
             // A false front over the bank: the pin is up on the plateau behind it.
@@ -10870,7 +10877,7 @@
             ] });
             return alp({
                 name: 'High Pasture', par: 4,
-                blurb: 'Up a climbing meadow to a green on a shelf under the cliffs. The brook bends out to meet the drive. Then carry the bank and the false front above it.',
+                blurb: 'Up a rolling meadow, round the boulders the glacier left, to a green on a shelf under the cliffs. The brook bends out to meet the drive. Then carry the bank and the false front above it.',
                 pads: g.concat([
                     granite(12, 67, 16, 6, 13.5, { wild: 0.1 }),
                     inlay(g, 6.4, 30, 1.4, snd, 1.2),
@@ -10881,7 +10888,8 @@
                 extra: [].concat(
                     forest(20.5, 25, 2.2, 12, 9, 9711, { fir: true }),
                     forest(-6.5, 14, 4, 7, 7, 9713, { fir: true }),
-                    crags(2, 50, 1.5, 3, 9715, { s: 1.2, h: 0.9 })
+                    crags(2, 50, 1.5, 3, 9715, { s: 1.2, h: 0.9 }),
+                    [crag(11.6, 29.6, { s: 2.7, h: 2.3 }), crag(13.7, 30.6, { s: 1.6, h: 1.2 }), crag(8.6, 26.2, { s: 1.9, h: 1.5 })]
                 ),
                 tee: { x: 10, z: 2 }, cup: { x: 12.6, z: 54.7 }
             });
@@ -11424,7 +11432,15 @@
                in it where the second comes down, a pool waits right of where
                a drive does, and the green is up on the
                right with one bunker short of its left side and a fall-away
-               on its right. Nothing either side matches the other. */
+               on its right. Nothing either side matches the other.
+
+               v1.558.0: the climb was sixty units of plain lawn. Church pews
+               now, after Oakmont's: six strips of sand across the middle of
+               it with grass benches between, where the second comes down
+               (z 74 to 82, the bot with hands). Lay up in front of them, go
+               up the narrow side on the left or the wide one on the right
+               past the oak, or carry the lot. */
+            var PEWS = [[11.4, 62.4], [11.8, 65.5], [12.2, 68.6], [12.6, 71.7], [13.0, 74.8], [13.4, 77.9]];
             var park = commons(0, [
                 [{ d: 5, y: 5.0 },     [8, rgh], [9, fwy], [9, rgh]],
                 [{ d: 4, sz: -0.9 },   [26, rgh]],
@@ -11433,17 +11449,22 @@
                 [4,                    [3, rgh], [15, fwy], [8, rgh]],
                 [14,                   [2, rgh], [15, fwy], [9, rgh]],
                 [10,                   [3, rgh], [13, fwy], [10, rgh]],
-                [{ d: 10, sz: 0.12 },  [5, rgh], [12, fwy], [9, rgh]],
-                [{ d: 10, sz: 0.12 },  [8, rgh], [11, fwy], [7, rgh]],
-                [8,                    [10, rgh], [12, fwy], [4, rgh]],
+                [{ d: 10, sz: 0.12 },  [2, rgh], [5, fwy], [10, rgh], [6, fwy], [3, rgh]],
+                [{ d: 10, sz: 0.12 },  [3, rgh], [5, fwy], [10, rgh], [6, fwy], [2, rgh]],
+                [{ d: 2, sz: 0.1 },    [3, rgh], [5, fwy], [10, rgh], [6, fwy], [2, rgh]],
+                [6,                    [7, rgh], [16, fwy], [3, rgh]],
                 [{ d: 3, sz: 0.4 },    [26, rgh]],
                 [13,                   [9, rgh], [13, fwy], [4, rgh]],
                 [4,                    [26, rgh]]
-            ]);
+            ], { multi: true });
             var field = [].concat(
                 massif(-10, 54, 12, 2.6, 5),
                 massif(35, 80, 8, 1.5, 4),
-                [hill(24.6, 96, 3.0, -0.45)]
+                [hill(24.6, 96, 3.0, -0.45)],
+                PEWS.slice(1).map(function (p, i) {
+                    var q = PEWS[i], z = (p[1] + q[1]) / 2, x = (p[0] + q[0]) / 2;
+                    return trough(x - 3.2, z, x + 3.2, z, 1.3, 0.36);
+                })
             );
             var ground = shape(scoop(park.pads, { seed: 91 }), field);
             // The slant: the lake reaches further up the hole on the right.
@@ -11454,8 +11475,10 @@
             var wet = clearOf(lobes);
             return ember({
                 name: 'Ember Hill', par: 5,
-                blurb: 'Off the top of the course over a lake that slants across the valley: the more of it you carry, the shorter the climb. Round the oak, then up to a green on the right of the hilltop.',
-                pads: ground.concat([
+                blurb: 'Off the top of the course over a lake that slants across the valley: the more of it you carry, the shorter the climb. Then the church pews, six strips of sand across the hill: go round either side, or carry them all.',
+                pads: ground.concat(PEWS.map(function (p, i) {
+                    return inlay(ground, p[0], p[1], 3.5 - Math.abs(i - 2.5) * 0.2, snd, 0.8);
+                }), [
                     inlay(ground, 10.6, 90.6, 1.5, snd, 1.3),
                     // A false front, and a shelf at the back for the pin.
                     tourGreen(ground, 16.2, 94.8, 5.3, 4.8, { seed: 8615, wild: 0.05, bumps: [terrace(17.4, 97.2, 1.7, 3.6, 0.28), knob(15.2, 91.2, 2.2, -0.14)] })
@@ -11467,7 +11490,7 @@
                     forest(31, 30, 2.6, 16, 10, 8605, { gap: 2.4, clear: wet }),
                     forest(0.5, 70, 1.4, 12, 6, 8607, { gap: 2.4 }),
                     forest(26, 62, 1.0, 10, 6, 8609, { gap: 2.4 }),
-                    [tree(14.8, 79), tree(5, 101), tree(25.5, 88)]
+                    [tree(21.2, 71, { t: 0.95, h: 4.2, oak: true }), tree(5, 101), tree(25.5, 88)]
                 ),
                 tee: { x: 12.5, z: 2.5 }, cup: { x: 17.6, z: 97.0 },
                 decor: [sign(10, 2.5, { yaw: 0.2 })]
