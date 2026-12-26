@@ -2620,6 +2620,8 @@
             boosted: 0,         // speed tiles fired this shot
             boostOn: null,      // the speed tile the ball is on, if any
             rocks: null,        // the rafts the ball has set rocking: see "a raft"
+            loose: hole.loose ? hole.loose.map(looseCopy) : null,   // see "loose balls"
+            looseLive: false,   // one of them is rolling
             warpFor: 0,         // seconds before a mouth will swallow again
             warping: null,      // inside a pipe: see "the wormhole"
             ride: null,         // on a loop: { loop, frame, th, v, base }
@@ -2657,6 +2659,8 @@
             out: w.out,
             sprung: w.sprung || 0,
             rocks: w.rocks ? w.rocks.slice() : null,
+            loose: w.loose ? w.loose.map(looseCopy) : null,
+            looseLive: !!w.looseLive,
             warpFor: w.warpFor || 0,
             warping: cloneWarp(w.warping),
             ride: w.ride ? { loop: w.ride.loop, frame: w.ride.frame, th: w.ride.th,
@@ -3855,8 +3859,126 @@
         });
     }
 
+    /* ── loose balls ────────────────────────────────────────────────────
+
+       Balls that lie on the hole and are not the player's (`hole.loose`,
+       courses.bowl and courses.poolBall): bowls round the pin, a rack of
+       pool balls. The player's ball knocks them, they knock each other, and
+       they come off the rails; one that finds a hole in the floor is gone.
+       Each is a disc on flat ground: { x, z, y, r, m }, `m` its weight in
+       player's balls (a light one goes on ahead and lets the ball follow, a
+       heavy one sends it back) and `drag` what it loses beyond the cloth's
+       own roll.
+
+       `hole.loose` is where they lie as a stroke is played; the world has
+       its own copy to move. When the stroke is over, and it is not over until
+       they lie still, the world's hole becomes one with them where they
+       stopped (`looseState`), the way a bell changes the hole, so the bot,
+       the drop and the preview all see the table as it is. */
+    var LOOSE_GIVE = 0.88, LOOSE_RAIL = 0.72, LOOSE_STILL = 0.12, LOOSE_LEAN = 5;
+    function looseCopy(l) {
+        return { x: l.x, z: l.z, y: l.y || 0, r: l.r, m: l.m, drag: l.drag || 0, look: l.look, vx: l.vx || 0, vz: l.vz || 0, gone: !!l.gone };
+    }
+    function looseState(hole, loose) {
+        return Object.assign({}, hole, { loose: loose.map(function (l) {
+            var c = looseCopy(l);
+            c.vx = c.vz = 0;
+            return c;
+        }) });
+    }
+    // The player's ball against one of them.
+    function strikeLoose(world, l, events) {
+        var b = world.ball, br = G3.ballR(world.hole), dx = b.x - l.x, dz = b.z - l.z, dy = 0, reach = l.r + br;
+        if (world.grounded) reach = 2 * Math.sqrt(l.r * br);      // both on the floor, so they meet nearer
+        else dy = b.y - (l.y + l.r);
+        var d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 >= reach * reach || d2 < 1e-9) return;
+        var d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, push = reach - d;
+        b.x += nx * push; b.y += ny * push; b.z += nz * push;
+        var vn = (b.vx - l.vx) * nx + b.vy * ny + (b.vz - l.vz) * nz;
+        if (vn >= 0) return;
+        var j = -(1 + LOOSE_GIVE) * vn / (1 + 1 / l.m);
+        b.vx += j * nx; b.vy += j * ny; b.vz += j * nz;
+        l.vx -= j * nx / l.m; l.vz -= j * nz / l.m;
+        world.looseLive = true;
+        world.looseHit = true;
+        if (vn < -0.3) { events.bounce = true; events.clack = Math.max(events.clack || 0, -vn); }
+    }
+    function stepLoose(world, dt, events) {
+        var hole = world.hole, all = world.loose, i, k, l, o, w, hit, dx, dz, d, reach, vn, s, live = false;
+        for (i = 0; i < all.length; i++) if (!all[i].gone) strikeLoose(world, all[i], events);
+        if (!world.looseLive) return;
+        for (i = 0; i < all.length; i++) {
+            l = all[i];
+            if (l.gone) continue;
+            for (k = i + 1; k < all.length; k++) {
+                o = all[k];
+                if (o.gone) continue;
+                dx = o.x - l.x; dz = o.z - l.z; reach = 2 * Math.sqrt(l.r * o.r);
+                d = dx * dx + dz * dz;
+                if (d >= reach * reach || d < 1e-9) continue;
+                d = Math.sqrt(d); dx /= d; dz /= d;
+                l.x -= dx * (reach - d) / 2; l.z -= dz * (reach - d) / 2;
+                o.x += dx * (reach - d) / 2; o.z += dz * (reach - d) / 2;
+                vn = (o.vx - l.vx) * dx + (o.vz - l.vz) * dz;
+                if (vn >= 0) continue;
+                s = -(1 + LOOSE_GIVE) * vn / (1 / l.m + 1 / o.m);
+                l.vx -= s * dx / l.m; l.vz -= s * dz / l.m;
+                o.vx += s * dx / o.m; o.vz += s * dz / o.m;
+                if (vn < -0.3) events.clack = Math.max(events.clack || 0, -vn);
+            }
+            /* None lies in the way of the cup it is too big to fall in: the
+               green is a shade proud there and they roll off it. */
+            var cx = l.x - hole.cup.x, cz = l.z - hole.cup.z, clear = l.r + G3.holeR(hole) + 0.06, cd = Math.sqrt(cx * cx + cz * cz);
+            var proud = l.r >= G3.holeR(hole) && cd < clear;
+            if (proud) {
+                l.vx += (cd > 1e-3 ? cx / cd : 1) * LOOSE_LEAN * dt;
+                l.vz += (cd > 1e-3 ? cz / cd : 0) * LOOSE_LEAN * dt;
+            }
+            s = Math.sqrt(l.vx * l.vx + l.vz * l.vz);
+            if (s < LOOSE_STILL && !proud) { l.vx = l.vz = 0; continue; }
+            live = true;
+            var under = surfaceUnder(hole, l.x, l.z, l.y + 0.2), fell = !under || (under.pad === CUP_PAD && !(l.r >= G3.holeR(hole)));
+            if (fell) {
+                l.gone = true;
+                events.potted = l;
+                continue;
+            }
+            var kind = under.pad === CUP_PAD ? 'green' : under.pad.kind, cover = s * dt, v = s;
+            if (runOut(kind, gravityOf(hole), s, dt, false, _run, hole)) { cover = _run.cover; v = _run.v; }
+            else v = s * Math.pow(frictionOf(kind), dt);
+            v *= Math.exp(-l.drag * dt);
+            l.x += l.vx / s * cover; l.z += l.vz / s * cover;
+            l.vx *= v / s; l.vz *= v / s;
+            for (k = 0; k < hole.walls.length; k++) {
+                w = hole.walls[k];
+                dx = l.x - (w.x + w.w / 2); dz = l.z - (w.z + w.d / 2);
+                reach = (w.w + w.d) / 2 + l.r;
+                if (dx * dx + dz * dz > reach * reach) continue;
+                hit = circleBox(l.x, l.z, l.r, wallBox(w, world.time, SCRATCH));
+                if (!hit) continue;
+                l.x += hit.nx * hit.depth; l.z += hit.nz * hit.depth;
+                vn = l.vx * hit.nx + l.vz * hit.nz;
+                if (vn < 0) { l.vx -= (1 + LOOSE_RAIL) * vn * hit.nx; l.vz -= (1 + LOOSE_RAIL) * vn * hit.nz; }
+            }
+        }
+        world.looseLive = live;
+    }
+    // The stroke is over: what still rolls runs out, and the hole is the one they lie on now.
+    function layLoose(world) {
+        var ball = world.ball, i;
+        if (world.looseLive) {
+            world.ball = { x: 1e6, y: 1e6, z: 1e6, vx: 0, vy: 0, vz: 0 };
+            for (i = 0; i < 1200 && world.looseLive; i++) stepLoose(world, C.SIM_DT, {});
+            world.ball = ball;
+        }
+        world.looseHit = false;
+        world.hole = looseState(world.hole, world.loose);
+    }
+
     function substep(world, dt, events) {
         world.time += dt;
+        if (world.loose && !world.ride && !world.warping) stepLoose(world, dt, events);
         if (world.hole.rafts) poseRafts(world);
         if (world.hole.rung) tickBells(world, events);
         var b = world.ball, hole = world.hole;
@@ -4350,6 +4472,8 @@
             // Nor while a row of dominoes is still falling, or in a dish about to throw it.
             if (settled && hole.bells && chainBusy(world)) settled = false;
             if (settled && lie && ((lie.pad.raft && rocking(world, lie.pad)) || lie.pad.ferry)) settled = false;
+            // …nor on a table where something is still rolling.
+            if (settled && world.looseLive) settled = false;
             // In a firing bat's path it is not at rest, it is waiting to be hit.
             if (settled && inSweep(hole, b.x, b.z)) settled = false;
             // …and in a turning ring's track it is waiting to be pushed off it.
@@ -4421,6 +4545,7 @@
             if (atCup && events.path) events.path.push((i + 1) / steps, b.x, b.y, b.z);
             if (world.sunk || world.splash || world.out) break;
         }
+        if (world.looseHit && done(world)) layLoose(world);
         return events;
     }
 
@@ -4693,6 +4818,7 @@
     G3.physics = {
         isPost: isPost,
         poseRafts: poseRafts,
+        looseCopy: looseCopy,
         isTrunk: isTrunk,
         foliage: foliage,
         TRUNK: TRUNK,

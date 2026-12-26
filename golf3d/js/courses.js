@@ -782,6 +782,18 @@
         }, []);
     }
 
+    /* Loose balls (physics.js, "loose balls"), for a hole's `loose` list. A
+       bowl is bigger than the cup, so it lies in the way and never drops in,
+       and heavier than the player's ball; a pool ball is about the player's
+       own size and falls into any pocket. `look` is what render-machines draws. */
+    function bowl(x, z, colour, o) {
+        o = o || {};
+        return { x: x, z: z, y: o.y || 0, r: 0.42, m: o.m || 1.5, drag: 0.5, look: { bowl: colour, yaw: o.yaw || 0 } };
+    }
+    function poolBall(x, z, n, y) {
+        return { x: x, z: z, y: y || 0, r: 0.2, m: 0.5, drag: 0.1, look: { n: n } };
+    }
+
     /* A speed tile: a rollover of radius r at (cx, cz) that adds `kick` to a
        rolling ball's speed along its own heading, once per crossing
        (physics.substep, "a speed tile"). An inlay, like a launch pad. */
@@ -4684,7 +4696,8 @@
        4. **The Gateway** — there and back: the cup is beside the tee behind
           a wall, and the way to it is up one side, round the moon and home
           through the gate, with a pond behind the cup.
-       5. **The Terrace** — no moon: the cup up on a terrace, and two ways
+       5. **The Bowling Green** — no moon: bowls round the pin to knock away
+          (until v1.556.0 The Terrace, the cup up on a terrace, and two ways
           up round a flowerbed, a steep flight that rolls a short ball all the
           way back and a long ramp that holds it where it stops.
        6. **Over the Top** — no kerb round the top of a tall moon, and
@@ -4747,15 +4760,20 @@
     var FERRY = { y: 0.25, line: 3.6, w: 2.2, lane: 3.2, d: 2.4, run: 6.4, period: 9, dwell: 0.22, fall: 0.1, gz: 9.0, gw: 4.6, gd: 3.8, gy: -0.15, gs: -0.05, cx: 4.8, cz: 10.9 };
     var FERRY_BOAT = ferry(0, FERRY.lane, FERRY.w, FERRY.d, FERRY);
 
-    /* The Terrace, in numbers: a lawn at the bottom, a terrace across the
-       top `h` up, and between them on the left a flat alley and a steep
-       flight, on the right one long ramp; the flowerbed is the gap between
-       the two. A flight is a pad rising `rise` over its depth, kerbs
-       following it. */
-    var TERRACE = { w: 6.4, lawn: 3.4, alley: 1.6, ramp: 1.6, flat: 2.0, steep: 1.2, deep: 2.2, h: 0.6,
-                    corner: 1.5, tx: 2.4, cx: 2.8 };
-    TERRACE.top = TERRACE.lawn + TERRACE.flat + TERRACE.steep;
-    TERRACE.cz = TERRACE.top + TERRACE.deep - 0.5;
+    /* The Bowling Green, in numbers: the green, the pin and the head round it,
+       `n` bowls on a ring of radius `R`, `step` apart by angle and with the
+       middle one (weight `soft`) on the line from the tee, and two strays. */
+    var RINK = { w: 7, d: 16.5, tx: 3.5, cx: 3.5, cz: 11.2, R: 1.5, step: 0.62, n: 5, soft: 0.4 };
+    RINK.head = function () {
+        var out = [], k, a, paint = [0x7c2f2a, 0x1d1b1a, 0xe9dfc6, 0x1d1b1a, 0x7c2f2a];
+        for (k = 0; k < RINK.n; k++) {
+            a = Math.atan2(RINK.tx - RINK.cx, 1.0 - RINK.cz) + (k - (RINK.n - 1) / 2) * RINK.step;
+            out.push(bowl(RINK.cx + Math.sin(a) * RINK.R, RINK.cz + Math.cos(a) * RINK.R, paint[k],
+                { m: k === (RINK.n - 1) / 2 ? RINK.soft : 1.6, yaw: a * 2 }));
+        }
+        out.push(bowl(1.3, 6.6, 0x7c2f2a, { yaw: 0.4 }), bowl(5.9, 8.2, 0x1d1b1a, { yaw: 2 }));
+        return out;
+    };
     var GATES = { w: 7, wall: 3.0, flat: 4.2, deep: 4.0, rise: 1.3, home: 1.7, gh: 1.0, tx: 5.3, cx: 1.7, cz: 1.2, open: 1, ax: 4.2 };
     function stairs(x, z, w, d, rise) {
         var p = pad(x, z, w, d, 0, 'green', 0, rise / d);
@@ -4895,49 +4913,31 @@
             ]
         }),
         build({
-            /* The terrace (the owner on the Two Moons that was here, v1.356.0:
-               "I don't get this design at all. Do something else."). The cup
-               is up on a terrace across the top of the hole, and there are
-               two ways up to it round a flowerbed, which is all the tee sees
-               between them: on the left a narrow alley and a short, steep
-               flight (TERRACE.steep), on the right a long, gentle ramp.
+            /* A bowling green, which every park has, and the first hole with
+               balls on it that are not the player's (physics.js, "loose
+               balls"). The Terrace was here until v1.556.0: a flowerbed with
+               a steep way and a long way round it.
 
-               The steep way is the short one and the only real chance of a
-               one: up the alley, up the flight, and the terrace's round
-               corner turns the ball along the back rail to the cup. Short of
-               the top and the flight rolls it all the way back down to the
-               lawn. The gentle ramp is too shallow to roll anything back —
-               a ball short on it stays where it stops — so it is the safe
-               way, and the long way round to the cup: a putt along the
-               terrace to finish. Too firm either way and the ball runs the
-               length of the terrace and down the other side, a lap of the
-               flowerbed back to the lawn.
-
-               The long ramp holds only a ball sent straight up it: one that
-               goes up it on the slant from the tee still has its sideways
-               pace when it runs out of climb, and comes back down. So the
-               safe way is two shots — across to the foot of the ramp, then up
-               it — and that is the stroke it costs. Hole lab 0.24%, every ace
-               up the steep side at three quarters of a swing or more. */
-            name: 'The Terrace', par: 3, teeClub: 'mallet',
-            blurb: 'Two ways up to the terrace. The steep steps on the left roll you back if you are short; the long ramp on the right holds you where you stop.',
+               The end of somebody's game: the cup is where the jack would be,
+               and their bowls lie round the front of it closer together than
+               a ball is wide. So a putt at the flag has to hit them, and how
+               is the hole. Hard and full scatters them and leaves the way
+               open for the next one. The middle bowl is the light one, and
+               knocked clean out past the cup it takes the ball in after it.
+               The head is open behind, for a ball that comes back off the
+               round end of the green. */
+            name: 'The Bowling Green', par: 3, teeClub: 'mallet',
+            blurb: 'Somebody left their bowls round the pin. The white one is the light one: hit it hard and follow it through. Or knock the rest aside first.',
             pads: [
-                rounded(pad(0, 0, TERRACE.w, TERRACE.lawn), { sw: 1.5, se: 1.5 }),
-                pad(0, TERRACE.lawn, TERRACE.alley, TERRACE.flat),
-                stairs(0, TERRACE.lawn + TERRACE.flat, TERRACE.alley, TERRACE.steep, TERRACE.h),
-                stairs(TERRACE.w - TERRACE.ramp, TERRACE.lawn, TERRACE.ramp, TERRACE.flat + TERRACE.steep, TERRACE.h),
-                rounded(pad(0, TERRACE.top, TERRACE.w, TERRACE.deep, TERRACE.h),
-                    { nw: TERRACE.corner, ne: TERRACE.corner })
+                rounded(pad(0, 0, RINK.w, RINK.d), { sw: 1.2, se: 1.2, nw: RINK.w / 2 - 0.01, ne: RINK.w / 2 - 0.01 })
             ],
-            // The flowerbed between the two ways up (life.js → park draws it).
-            beds: [{ x: TERRACE.alley + 0.3, z: TERRACE.lawn + 0.3,
-                     w: TERRACE.w - TERRACE.alley - TERRACE.ramp - 0.6, d: TERRACE.flat + TERRACE.steep - 0.6 }],
-            tee: { x: TERRACE.tx, z: 0.9 }, cup: { x: TERRACE.cx, z: TERRACE.cz },
+            loose: RINK.head(),
+            tee: { x: RINK.tx, z: 1.0 }, cup: { x: RINK.cx, z: RINK.cz },
             decor: [
                 bench(-1.6, 3.0, { yaw: Math.PI / 2 }),
-                bench(TERRACE.w + 1.6, 3.0, { yaw: -Math.PI / 2 }),
-                bin(TERRACE.w + 1.4, 0.8),
-                sign(-1.2, TERRACE.top + 1.2, { yaw: 1.2 })
+                bench(RINK.w + 1.6, 6.0, { yaw: -Math.PI / 2 }),
+                bin(RINK.w + 1.4, 0.8),
+                sign(-1.2, 7.4, { yaw: 1.2 })
             ]
         }),
         build({
@@ -7254,47 +7254,48 @@
         return out;
     }
 
-    // Rollover Lane's two lamps, their kicks, the ramps' rise, the jump and the pin (parlour 1).
-    var LAMPS = { tx: 5.6, ax: 4.96, az: 4.4, ka: 9, bx: 3.68, bz: 10.5, kb: 8, h: 1.0, jump: 1.6, down: 0.25, cx: 1.9, cz: 21.2 };
+    /* Eight Ball (parlour 1): the table, its pockets, the rack and the eight,
+       which lies `over` short of the cup on the line from the tee. */
+    var POOL = {
+        w: 7.4, d: 12.6, tx: 5.0, tz: 1.9, cx: 0.85, cz: 11.75, rx: 3.1, rz: 5.6, over: 0.95, r: 0.4 };
+    POOL.cloth = function () {
+        var p = pad(0, 0, POOL.w, POOL.d), e = 0.62, far = POOL.w - e;
+        p.tint = 0x1f7a55;
+        p.voids = [[e, e], [far, e], [0.42, POOL.d / 2], [POOL.w - 0.42, POOL.d / 2], [far, POOL.d - e]].map(function (v) {
+            return { x: v[0], z: v[1], r: POOL.r };
+        });
+        return p;
+    };
+    POOL.rack = function () {
+        var out = [], g = 0.405, n = [1, 11, 3, 6, 14, 5], row, k;
+        for (row = 0; row < 3; row++) {
+            for (k = 0; k <= row; k++) out.push(poolBall(POOL.rx + (k - row / 2) * g, POOL.rz + row * g * 0.87, n[out.length]));
+        }
+        var dx = POOL.tx - POOL.cx, dz = POOL.tz - POOL.cz, L = Math.sqrt(dx * dx + dz * dz);
+        out.push(poolBall(POOL.cx + dx / L * POOL.over, POOL.cz + dz / L * POOL.over, 8));
+        return out;
+    };
 
     var parlour = function () { return [
         build({
-            /* The opener, and the course's first lesson: on a pinball table
-               the table gives the ball its pace. Two ramps with a shelf
-               between them, each too steep for a putter on its own, and two
-               lamps set in the floor (`rollover`, physics "a speed tile"):
-               one before the first ramp, one across the shelf before the
-               second. Cross a lamp and it adds its kick along whatever line
-               the ball is already on.
+            /* The other table in the room: pool. Six balls in a rack to break
+               and an eight sitting over the pocket the pin is in, all of them
+               loose (physics.js, "loose balls").
 
-               The second ramp stops in mid-air: the lamp before it throws the
-               ball off its lip and over a gap on to the top table, the ramp
-               jump every table worth a coin has. One lamp buys one ramp, so
-               the safe way is a lamp at a time. The bold one is a single slant
-               that lights both, and the pin stands where a ball on that line
-               comes down and stops. A ball that misses its lamp rolls back
-               down; one that finds the second ramp without the lamp drops in
-               the gap.
+               The rack stands on the line to the pin, so a putt at the flag
+               is the break: off they go, and the way is open or it is not.
+               The ace is a pool shot: off the side rail past the rack, on to
+               the eight, and both of them down. The other five pockets are
+               holes in the table, so a ball let loose there is a stroke.
 
-               The putter is the whole bag, as a plunger is the whole of a
-               pinball's launch. To v1.546.0 the second ramp ran straight on to
-               the top table, with two bumpers by the pin (the owner, 6: "A
-               bit uninspiring"). */
-            name: 'Rollover Lane', par: 3,
-            bag: ['putter'],
-            blurb: 'Two ramps, two lamps, and a jump. Each lamp gives you the pace for one ramp, and the second one throws you over the gap. Light both on one slanted line, or take them one at a time.',
-            pads: [
-                pad(0, 0, 7, 6),
-                rollover(LAMPS.ax, LAMPS.az, 0.6, LAMPS.ka),
-                pad(0, 6, 7, 3, 0, 'wood', 0, LAMPS.h / 3),
-                pad(0, 9, 7, 3, LAMPS.h),
-                rollover(LAMPS.bx, LAMPS.bz, 0.6, LAMPS.kb, LAMPS.h),
-                pad(0, 12, 7, 3, LAMPS.h, 'wood', 0, LAMPS.h / 3),
-                rounded(pad(0, 15 + LAMPS.jump, 7, 6.5, 2 * LAMPS.h - LAMPS.down), { nw: 3, ne: 3 })
-            ],
-            gaps: [rect(-1, 14.7, 9, LAMPS.jump + 0.6)],
-            decor: arcadeRoom(7, 23.3, 'ROLLOVER LANE', 0),
-            tee: { x: LAMPS.tx, z: 1.4 }, cup: { x: LAMPS.cx, z: LAMPS.cz }
+               To v1.555 this was Rollover Lane, two ramps with a lamp before
+               each (the owner, 6: "A bit uninspiring"). */
+            name: 'Eight Ball', par: 3, teeClub: 'mallet',
+            blurb: 'The pin is in the corner pocket, behind the rack. Break it up, or go off the side rail past it: the eight ball first, and yours after it. Stay out of the other pockets.',
+            pads: [POOL.cloth()],
+            loose: POOL.rack(),
+            decor: arcadeRoom(POOL.w, POOL.d, 'EIGHT BALL', 0),
+            tee: { x: POOL.tx, z: POOL.tz }, cup: { x: POOL.cx, z: POOL.cz }
         }),
         (function () {
             /* The table the slingshots are named for. A slingshot is a triangle
@@ -16202,7 +16203,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, bowl: bowl, poolBall: poolBall, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,

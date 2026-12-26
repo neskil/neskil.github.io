@@ -278,6 +278,12 @@
             var p = Math.max(0.1, Math.min(1, speed / 12));
             tone(320 + p * 220, 0.06, 'square', 0.03 + p * 0.05, 180);
         },
+        // Two balls meeting: a click for pool balls, a knock of wood for bowls (`r` is the struck one's radius).
+        clack: function (speed, r) {
+            var p = Math.max(0.12, Math.min(1, speed / 9)), wood = r > 0.3;
+            tone(wood ? 420 : 1900, wood ? 0.07 : 0.03, 'triangle', 0.05 + p * 0.12, wood ? 170 : 1200);
+            noise(wood ? 0.04 : 0.02, wood ? 700 : 3200, 1.6, 0.03 + p * 0.07);
+        },
         // A pop bumper firing: the bell and the coil together, bright and
         // short, and the same whatever hit it, because the bumper decides.
         pop: function () {

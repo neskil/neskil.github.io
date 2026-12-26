@@ -72,6 +72,7 @@
             cutT: 0
         };
         tape.frames.push(frame(0, b, 0));
+        if (world.loose) tape.frames[0].loose = world.loose.map(P.looseCopy);
         return tape;
     }
 
@@ -113,6 +114,7 @@
             }
         }
         tape.frames.push(frame(now, world.ball, bits, world.warping));
+        if (world.loose) tape.frames[tape.frames.length - 1].loose = world.loose.map(P.looseCopy);
         if (world.holed || world.sunk) tape.sunk = true;
     }
 
@@ -195,6 +197,7 @@
         out.vy = a.vy + (b.vy - a.vy) * u;
         out.vz = a.vz + (b.vz - a.vz) * u;
         out.i = hi === lo ? lo : (u >= 1 ? hi : lo);
+        out.loose = b.loose || a.loose || null;
         out.time = tape.t0 + Math.max(f[0].t, Math.min(f[n - 1].t, t));
         // In a pipe: the ride says where, on its own clock (see `frame`).
         out.warping = null;

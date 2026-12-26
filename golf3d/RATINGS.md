@@ -157,6 +157,10 @@ A hole drops off it on the phone when it is scored. Never repeat the list here.
 **Left to do**: run `node golf3d/tools/feedback.mjs open`. How the earlier rounds
 went, and long holes worth a rework that were never scored:
 
+- 2026-12-26, the owner: "Gogo more fixes and improvements". No new scores.
+  The two plainest mini holes left became the first with loose balls on them
+  (v1.556.0): The Terrace is The Bowling Green, Rollover Lane is Eight Ball.
+  Plainest after those: The Gateway, First Gear, The Weir, Cold Store.
 - The copy of 2026-12-25 (24 new scores, ledger below). First batch done in
   v1.546.0: all of Every Way Up, Liftoff, Apogee, The Level Crossing, and a
   longer putter on mini golf (`CONFIG.MINI_PUTTER`). The rest in v1.547.0:

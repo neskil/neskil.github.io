@@ -22,7 +22,7 @@
     var canvas;
     var state = null;
     var raf = 0, last = 0;
-    var lastBounceAt = 0, lastLandAt = 0, lastRimAt = 0;
+    var lastBounceAt = 0, lastLandAt = 0, lastRimAt = 0, lastClackAt = 0;
 
     function $(id) { return document.getElementById(id); }
 
@@ -4245,7 +4245,10 @@
             if (A.rim && now - lastRimAt > 55) { lastRimAt = now; A.rim(ev.pinHit * 2); }
             if (R.shakePin) R.shakePin(0.15 + ev.pinHit / 6);
         }
-        if (ev.bounce && now - lastBounceAt > 60) {
+        // Loose balls (physics.js): the click of one on another, and one down a pocket.
+        if (ev.clack && A.clack && now - lastClackAt > 40) { lastClackAt = now; A.clack(ev.clack, state.world.loose[0].r); }
+        if (ev.potted) A.land(5);
+        if (ev.bounce && !ev.clack && now - lastBounceAt > 60) {
             lastBounceAt = now;
             A.bounce(P.groundSpeed(b));
             if (R.hitAt) R.hitAt(b.x, b.y - G3.ballR(state.world.hole), b.z, P.groundSpeed(b));
@@ -5592,6 +5595,7 @@
         // Inside a pipe the renderer needs the ride, for the portal and the
         // size of the ball; the tape carries it (replay.js `frame`).
         r.world.warping = r.t >= 0 ? s.warping : null;
+        r.world.loose = s.loose;
         r.world.moving = r.t >= 0 && r.t < end;
         r.world.sunk = r.t >= end;
         R.frame(dt * rate, r.world, replayIntent);
