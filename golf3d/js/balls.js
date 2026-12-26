@@ -654,7 +654,7 @@ window.G3 = window.G3 || {};
             colors: ['#9ff3ff', '#d8f1ff', '#2fb8e8']
         },
         {
-            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 32, tier: 5, badge: 'Extreme', lock: 'perfect',
+            id: 'club-inferno', kind: 'club', name: 'Inferno', cost: 36, tier: 5, badge: 'Extreme', lock: 'perfect',
             blurb: 'Charred black heads with lava creeping through the cracks, fills that burn like a forge and scorched leather grips glowing at the seams.',
             paint: 0xff6a1a, head: 0x2a1f1b, grip: 0x3a1a10, shaft: 0x2a2320, glow: 'fire', emissive: 0xff4a0a, headGlow: 0x8a2a06,
             fx: 'lava', fxA: 0xff3a06, fxB: 0xffc23a, gripStyle: 'glow', gripAccent: 0xff5a14,
@@ -900,7 +900,7 @@ window.G3 = window.G3 || {};
             colors: ['#ffe28a', '#ff7a1a', '#c8200e']
         },
         {
-            id: 'trail-haunted', kind: 'trail', name: 'Haunted', cost: 30, tier: 5, extra: true, badge: 'Boo',
+            id: 'trail-haunted', kind: 'trail', name: 'Haunted', cost: 34, tier: 5, extra: true, badge: 'Boo',
             blurb: 'Every ball you ever lost is following this one. Small ghosts climb out of it and drift off, looking surprised.',
             colors: ['#f5f7ff', '#8f7bd0', '#2a2440']
         },
@@ -979,7 +979,7 @@ window.G3 = window.G3 || {};
             colors: ['#8b939c', '#6d5136', '#9aa3ad']
         },
         {
-            id: 'fit-gala', kind: 'outfit', name: 'Black Tie', cost: 32, tier: 5, badge: 'Under Par', lock: 'under',
+            id: 'fit-gala', kind: 'outfit', name: 'Black Tie', cost: 35, tier: 5, badge: 'Under Par', lock: 'under',
             blurb: 'Dinner jacket, bow tie, top hat and shoes you can see the flag in. Dress for the score you want.',
             look: { plain: true, sleeve: 'long', hat: 'top', buttons: [1.36, 1.29, 1.22], extras: ['bow'],
                 print: { shirt: ['jacket', 0xf6f4ee, 0x2b2c33] },

@@ -6171,11 +6171,11 @@ is the place.
 | The Forge | Black Glass and Lava | A belt through a hammer sets the ball down on a deck; then a jump off a kicker ramp the width of the lane, over a river of iron into the dish of an anvil — soft is the iron, firm flies it (v1.378.0). |
 | The Iron River | Black Glass and Lava | Sculpted. A par four off the bridge over the lava canyon to a green far below on the east bank. |
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
-| Storm the Castle | A Plain With Two Sides | [Inside the worlds](#inside-the-worlds). A par five over a stream and past a windmill to a flag in the castle yard. |
+| Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds). A par five over a stream and past a windmill to a flag in the castle yard. |
 | Under the Leaning Stone | Three Shadows Each | Inside the worlds. A par four between a lake and the foot of a leaning stone. |
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
 | Round the Cake | Which One Is the Dog | Inside the worlds. A par four dogleg round a three-storey cake. |
-| Follow the Yellow Road | Green Gate Past the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
+| Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
@@ -10953,8 +10953,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
   shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 30–38. The
-  first things cost one good hole. Everything costs about 1,020 (the Legends went up by 4 when
-  Vidbynäs came, by 4 more with Mariestad and by 4 again with Drottningholm and Knistad), and
+  first things cost one good hole. Everything costs about 1,030 (the Legends went up by 4 when
+  Vidbynäs came, by 4 more with Mariestad and by 4 again with Drottningholm and Knistad, three of them a little more with Inside the Worlds), and
   `tests.html` holds the sum between 60% and 80% of the stars there are, so
   re-price when the courses grow. **A price may go up**: `save.paid` keeps what
   each item cost its owner, `balls.js → WAS` is what things cost before that

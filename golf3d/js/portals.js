@@ -1831,7 +1831,7 @@
     });
 
     add({
-        id: insideAt('castle'), title: 'Storm the Castle', world: 'A Plain With Two Sides', kind: 'planetary', tier: 2,
+        id: insideAt('castle'), title: 'Storm the Castle', world: 'Not Giants but Windmills', kind: 'after', tier: 2,
         caption: 'A par five over the stream and past the windmill, to a flag in the castle yard.',
         theme: 'castle',
         hole: inside('castle', {
@@ -1841,7 +1841,7 @@
     });
 
     add({
-        id: insideAt('road'), title: 'Follow the Yellow Road', world: 'Green Gate Past the Poppies', kind: 'bizarre', tier: 2,
+        id: insideAt('road'), title: 'Follow the Yellow Road', world: 'The Road Through the Poppies', kind: 'after', tier: 2,
         caption: 'A par five on yellow brick: through the wood, out over the poppies, to the gate of the green city.',
         theme: 'road',
         hole: inside('road', {
