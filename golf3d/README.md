@@ -10886,6 +10886,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   goes back (`SHOWS`), and less movement (`calm`) leaves them out. The balls in
   them are striped range balls, so that none is taken for the one in play:
   nothing here may touch the ball, the score or the save.
+  Between acts it shifts its weight and glances about (`glance` in `tick`). An
+  eye has two highlights: with one, it stares.
   `game.js → caddieFeels` and `caddieHoled` say what a shot was, `bag.js →
   placeCaddie` stands it by the bag (it is not in `screenBox`, so the swing pad
   does not move for it) and, on a phone, on top of the stroke card, which covers

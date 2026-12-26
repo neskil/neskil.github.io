@@ -155,12 +155,16 @@
         var cap = new THREE.SphereBufferGeometry(r * 1.035, 20, 6, 0, TAU, 0, 0.60).rotateX(Math.PI / 2);
         k.add('pupil' + n, cap, 0x08080a);
         k.add('pupil' + n, new THREE.SphereBufferGeometry(r * 1.06, 10, 3, 0, TAU, 0, 0.17).rotateX(Math.PI / 2 - 0.26).rotateY(-0.24), 0xffffff);
+        // A second, smaller light low on the other side: with one alone it stares.
+        k.add('pupil' + n, new THREE.SphereBufferGeometry(r * 1.06, 8, 2, 0, TAU, 0, 0.085).rotateX(Math.PI / 2 + 0.27).rotateY(0.25), 0xc9d2da);
         [['lid', 1], ['low', -1]].forEach(function (l) {
             k.bone(l[0] + n, 'eye' + n, 0, 0, 0);
             var g = new THREE.SphereBufferGeometry(r * 1.10, 20, 8, 0, TAU, 0, Math.PI / 2);
             if (l[1] < 0) g.rotateX(Math.PI);
             k.add(l[0] + n, g, lid);
         });
+        // Shut, the third eye was a bump: a dark edge makes a lid of it.
+        if (!side) k.add('lid' + n, new THREE.TorusBufferGeometry(r * 1.12, r * 0.07, 5, 18, Math.PI * 0.72).rotateZ(Math.PI * 0.14).rotateX(Math.PI / 2 - 0.85), 0x3a3550);
     }
     /* A mouth on the front of a head that is a ball of (rx, ry, rz): a line
        that turns up or down with `smile`, and a dark opening under it. */
@@ -221,7 +225,7 @@
             var SKIN = 0x6fb53a, DARK = 0x4b8f2c, PALE = 0xe4eeb0;
             k.bone('body', null, 0, 0, 0);
             k.add('body', turned([[0, 0.008], [0.062, 0.012], [0.094, 0.045], [0.092, 0.090], [0.070, 0.135], [0.045, 0.165], [0, 0.175]]),
-                function (x, y, z) { return blend(blend(SKIN, DARK, y > 0.05 && z < 0.03 ? (Math.sin(x * 90) * Math.sin(y * 80 + 1) - 0.45) * 4 : 0), PALE, (z - 0.030 - 0.35 * Math.abs(x)) / 0.016); }, at(0, 0, 0, 1, 1, 0.92));
+                function (x, y, z) { return blend(SKIN, PALE, (z - 0.030 - 0.35 * Math.abs(x)) / 0.016); }, at(0, 0, 0, 1, 1, 0.92));
             [-1, 1].forEach(function (s) {
                 // A folded back leg and a long flat foot with round toes.
                 k.add('body', ball(0.05), SKIN, at(s * 0.088, 0.047, -0.004, 0.72, 0.92, 1.25, 0, s * 0.35));
@@ -230,6 +234,7 @@
                 var arm = 'arm' + (s < 0 ? 'R' : 'L');
                 k.bone(arm, 'body', s * 0.066, 0.118, 0.034);
                 k.add(arm, tube([[0, 0, 0], [s * 0.018, -0.045, 0.026], [s * 0.004, -0.098, 0.034]], 0.0135, 8), SKIN);
+                k.add(arm, ball(0.0185, 12, 9), SKIN, at(-s * 0.002, -0.002, 0, 1, 1.15, 1));
                 [-1, 0, 1].forEach(function (t) { k.add(arm, ball(0.0105, 10, 8), DARK, at(s * 0.004 + t * 0.013, -0.103, 0.044 - Math.abs(t) * 0.005)); });
             });
             k.bone('puff', 'body', 0, 0.128, 0.042);
@@ -241,6 +246,11 @@
                 k.add('head', ball(0.0035, 6, 5), DARK, at(s * 0.012, 0.056, 0.083));
                 eye(k, s, 'head', s * 0.055, 0.094, 0.030, 0.042, 0.20, DARK);
             });
+            // Spots, down its back and between the eyes, and a blush.
+            [[0.030, 0.130, -0.052, 0.017], [-0.034, 0.112, -0.062, 0.021], [0.044, 0.085, -0.068, 0.019], [-0.012, 0.078, -0.082, 0.014], [-0.052, 0.062, -0.066, 0.013], [0.012, 0.150, -0.036, 0.011]].forEach(function (d) {
+                k.add('body', ball(1, 12, 8), DARK, at(d[0], d[1], d[2], d[3], d[3], 0.007, 0.35, Math.atan2(d[0], d[2])));
+            });
+            [-1, 1].forEach(function (s) { k.add('head', ball(1, 12, 8), 0xe8a07e, at(s * 0.080, 0.045, 0.054, 0.013, 0.009, 0.005, 0, s * 0.9)); });
             k.bone('face', 'head', 0, 0.040, 0.006);
             mouth(k, 'face', -0.008, 1.0, 0.104, 0.058, 0.080, 0x2f5a1c, 0.040);
             // For flies. Modelled full length, and no size at all until there is one.
@@ -289,17 +299,19 @@
                 var arm = 'arm' + (s < 0 ? 'R' : 'L');
                 k.bone(arm, 'body', s * 0.070, 0.112, 0.040);
                 k.add(arm, tube([[0, 0, 0], [s * 0.012, -0.030, 0.018], [-s * 0.006, -0.056, 0.026]], 0.0135, 8), FUR);
-                k.add(arm, ball(0.0155, 12, 9), PINK, at(-s * 0.007, -0.060, 0.028));
+                k.add(arm, ball(0.0175, 10, 8), FUR, at(-s * 0.002, -0.002, 0, 1, 1.15, 1));
+                k.add(arm, ball(0.0155, 10, 8), PINK, at(-s * 0.007, -0.060, 0.028));
             });
             k.bone('head', 'body', 0, 0.150, 0.010);
             k.add('head', ball(1, 26, 18), function (x, y, z) { return z > -0.01 ? FUR : SPINE; }, at(0, 0.044, 0.004, 0.082, 0.070, 0.072));
             // The snout, tipped up, with a nose on the end of it.
             k.add('head', turned([[0, 0.066], [0.014, 0.060], [0.026, 0.034], [0.040, 0.0], [0, -0.004]].reverse(), 20), 0xf6e3c6, at(0, 0.026, 0.056, 1, 1, 0.86, Math.PI / 2 - 0.12));
-            k.add('head', ball(0.0165), NOSE, at(0, 0.036, 0.122, 1.1, 0.9, 0.85));
+            k.add('head', ball(0.0165, 12, 9), NOSE, at(0, 0.036, 0.122, 1.1, 0.9, 0.85));
             spines('head', 0, 0.048, -0.004, 0.084, 0.074, 0.072, 140, 0.038, function (d) { return d.z < 0.12 + 0.30 * Math.max(0, d.y - 0.55) && d.y > -0.5; });
             [-1, 1].forEach(function (s) {
                 k.add('head', ball(0.021, 12, 9), PINK, at(s * 0.074, 0.078, 0.022, 0.9, 1, 0.5, 0, s * 0.4));
                 eye(k, s, 'head', s * 0.036, 0.070, 0.060, 0.034, 0.22, 0xcfa678);
+                k.add('head', ball(1, 10, 8), 0xeaa58c, at(s * 0.060, 0.026, 0.050, 0.013, 0.009, 0.005, 0, s * 0.85));
             });
             // The mouth is under the snout.
             k.bone('face', 'head', 0, 0.014, 0.020);
@@ -312,7 +324,7 @@
             // Curled up: all spines and nothing else. No size until it is.
             k.bone('curl', null, 0, 0.088, 0);
             k.add('curl', ball(0.080, 12, 9), SPINE);
-            spines('curl', 0, 0, 0, 0.082, 0.082, 0.082, 160, 0.036, function () { return true; });
+            spines('curl', 0, 0, 0, 0.082, 0.082, 0.082, 135, 0.036, function () { return true; });
             golfBall(k, 'ball', null, 0, 0, 0);
             // A sandcastle: a keep, two towers and a flag.
             var SAND = 0xe3c489, DAMP = 0xc9a566;
@@ -335,22 +347,28 @@
             // An egg on its side, breast up and tail down behind.
             k.add('body', ball(1, 40, 28), function (x, y, z) {
                 var v = z * 0.7 - y * 0.55 - 0.9 * Math.abs(x) + 0.060;
-                return z < -0.085 ? (y > 0.105 ? BLACK : WHITE) : blend(blend(BACK, 0x5f4d3b, Math.sin(y * 210 + z * 60) * 1.4 - 0.4), BREAST, (v - 0.022) / 0.028);
+                return z < -0.085 ? (y > 0.105 ? BLACK : WHITE) : blend(BACK, BREAST, (v - 0.022) / 0.028);
             }, at(0, 0.112, -0.012, 0.080, 0.074, 0.112, -0.30));
             k.add('body', new THREE.ConeBufferGeometry(0.036, 0.075, 12), BLACK, at(0, 0.098, -0.128, 1, 1, 0.45, -1.75));
             [-1, 1].forEach(function (s) {
                 k.add('body', new THREE.CylinderBufferGeometry(0.0075, 0.0075, 0.055, 8), FEET, at(s * 0.036, 0.028, 0.004));
-                k.add('body', new THREE.CylinderBufferGeometry(0.004, 0.034, 0.007, 3, 1).rotateY(Math.PI), FEET, at(s * 0.038, 0.005, 0.026, 1, 1, 1.25, 0, s * 0.2));
+                k.add('body', new THREE.CylinderBufferGeometry(0.004, 0.034, 0.007, 3, 1).rotateY(Math.PI), 0x453f3b, at(s * 0.038, 0.005, 0.026, 1, 1, 1.25, 0, s * 0.2));
+                [-1, 0, 1].forEach(function (n) { k.add('body', tube([[s * 0.036, 0.010, 0.002], [s * 0.040 + n * 0.014, 0.008, 0.024], [s * 0.043 + n * 0.027, 0.005, 0.047 - Math.abs(n) * 0.005]], 0.0046, 5), FEET); });
                 var w = 'arm' + (s < 0 ? 'R' : 'L');
                 k.bone(w, 'body', s * 0.070, 0.142, 0.020);
-                k.add(w, ball(1, 16, 12), function (x, y, z) { return z < -0.085 ? BLACK : Math.sin(z * 150 + y * 40) > 0.4 ? 0x5b4a3a : BACK; }, at(s * 0.006, -0.028, -0.050, 0.016, 0.044, 0.082, -0.20));
+k.add(w, ball(1, 16, 12), BACK, at(s * 0.006, -0.024, -0.036, 0.017, 0.042, 0.066, -0.20));
+                // Three rows of feathers, each with a pale edge, over long dark ones.
+                k.add(w, ball(1, 12, 8), BLACK, at(s * 0.002, -0.030, -0.098, 0.009, 0.020, 0.056, -0.10));
+                [[-0.014, -0.084, 0.026, 0.050], [-0.034, -0.076, 0.022, 0.048], [-0.050, -0.056, 0.017, 0.042]].forEach(function (f, n) {
+                    k.add(w, ball(1, 14, 10), function (x, y, z) { return blend(n % 2 ? 0x5f4d3b : 0x6b5745, 0xc4b196, (f[1] - f[3] * 0.72 - z) / (f[3] * 0.16)); }, at(s * (0.013 - n * 0.001), f[0], f[1], 0.012, f[2], f[3], -0.12));
+                });
             });
             // The neck: three joints, and a sleeve that bends over them.
             k.bone('neck0', 'body', 0, 0.150, 0.066);
             k.bone('neck1', 'neck0', 0, 0.050, 0.004);
             k.bone('neck2', 'neck1', 0, 0.050, 0);
             var N = [['neck0', 'neck1', -0.02, 0.05], ['neck1', 'neck2', 0, 0.05]];
-            k.add('neck0', turned([[0, -0.030], [0.040, -0.024], [0.034, 0.0], [0.024, 0.030], [0.021, 0.050], [0, 0.056]], 18), function (x, y) { return blend(BREAST, BLACK, (y + 0.014) / 0.012); });
+            k.add('neck0', turned([[0, -0.030], [0.040, -0.024], [0.034, 0.0], [0.024, 0.030], [0.021, 0.050], [0, 0.056]], 18), function (x, y) { return blend(BREAST, BLACK, (y - 0.004) / 0.006); });
             k.add('neck0', turned([[0.0235, 0.026], [0.0225, 0.034], [0.0205, 0.054], [0.019, 0.066]], 18), BLACK, null, 'neck1', function (x, y) { return ease((y - 0.026) / 0.04); });
             k.add('neck1', turned([[0.019, 0], [0.0195, 0.014], [0.019, 0.030], [0.019, 0.048], [0.021, 0.066]], 18), BLACK, null, 'neck2', function (x, y) { return ease((y - 0.026) / 0.04); });
             k.add('neck1', ball(0.0195, 14, 10), BLACK);
@@ -362,9 +380,9 @@
             k.add('jaw', turned([[0, 0.054], [0.010, 0.050], [0.014, 0.034], [0.017, 0.006], [0, 0]].reverse(), 16), function (x, y) { return y > 0.0005 ? 0xd4606a : 0x232328; }, at(0, -0.002, 0.004, 1, 1, 0.30, Math.PI / 2 + 0.06));
             [-1, 1].forEach(function (s) { eye(k, s, 'head', s * 0.024, 0.036, 0.024, 0.030, 0.42, 0x3b3b42); });
             // A flat cap, because somebody has standards.
-            k.add('head', ball(1, 24, 12), 0xb93240, at(0, 0.064, -0.010, 0.042, 0.015, 0.044, 0.10));
-            k.add('head', ball(1, 18, 8), 0x8e2430, at(0, 0.059, 0.026, 0.030, 0.006, 0.026, 0.20));
-            k.add('head', ball(0.0055, 8, 6), 0xf2d15a, at(0, 0.080, -0.010));
+            k.add('head', ball(1, 24, 12), 0xb93240, at(0, 0.068, -0.004, 0.045, 0.021, 0.046, 0.10));
+            k.add('head', ball(1, 18, 8), 0x8e2430, at(0, 0.070, 0.036, 0.034, 0.006, 0.027, 0.12));
+            k.add('head', ball(0.0055, 8, 6), 0xf2d15a, at(0, 0.090, -0.005));
             // A ball in its bill, the same one on its way down, and the same one again.
             golfBall(k, 'held', 'head', 0, 0.000, 0.088);
             k.bone('gulp', 'neck1', 0, 0, 0);
@@ -437,7 +455,9 @@
                 });
             });
             [-1, 1].forEach(function (s) {
-                k.add('head', tube([[0, 0.112, 0.016], [s * 0.022, 0.124, 0.030], [s * 0.036, 0.108, 0.034], [s * 0.016, 0.104, 0.024]], 0.0034, 12), LACE, up.clone());
+k.add('head', tube([[0, 0.104, 0.022], [s * 0.016, 0.116, 0.024], [s * 0.034, 0.113, 0.026], [s * 0.033, 0.099, 0.029], [s * 0.015, 0.098, 0.027], [0, 0.104, 0.022]], 0.0036, 18), LACE, up.clone());
+                k.add('head', tube([[0, 0.103, 0.024], [s * 0.010, 0.090, 0.032], [s * 0.019, 0.077, 0.040]], 0.0034, 8), LACE, up.clone());
+                if (s > 0) k.add('head', ball(0.0072, 10, 8), LACE, up.clone().multiply(at(0, 0.104, 0.024)));
                 eye(k, s, 'head', s * 0.036, 0.136, 0.100, 0.037, 0.16, BROWN);
                 var arm = 'arm' + (s < 0 ? 'R' : 'L');
                 k.bone(arm, 'head', s * 0.050, 0.072, 0.098);
@@ -810,7 +830,7 @@
         var pupils = ['R', 'L', 'C'].filter(function (n) { return k.by['pupil' + n]; }).map(function (n) { return { bone: k.by['pupil' + n], x: 0, y: -1, vx: 0, vy: 0 }; });
         var now = {}, want = {}, A = { id: kind, root: root, mesh: mesh, bones: k.by, act: null, look: null, side: 1, t: Math.random() * 9, waited: 0, tense: 0, onSay: null, still: STILL };
         KEYS.forEach(function (n) { now[n] = REST[n]; });
-        var blink = 2, wasUp = 0, wasV = 0, turnOf = 0, pokes = 0, poked = -9;
+        var blink = 2, wasUp = 0, wasV = 0, turnOf = 0, glance = 2, gaze = 0, pokes = 0, poked = -9;
 
         A.play = function (name) {
             if (name === 'poke') {
@@ -846,11 +866,19 @@
                 // Breathing, and looking about.
                 want.sq = 0.012 * Math.sin(A.t * (nap > 0.5 ? 1.5 : 2.4)) * (1 + 1.5 * nap);
                 want.tip = 0.05 * Math.sin(A.t * 0.7);
+                // Its weight goes from one foot to the other, its arms with it, and
+                // it has a look at something: the hole, the bag, you.
+                want.roll = 0.028 * Math.sin(A.t * 0.9) * (1 - nap);
+                want.armL = 0.05 + 0.05 * Math.sin(A.t * 1.3); want.armR = 0.05 + 0.05 * Math.sin(A.t * 1.3 + 1.4);
+                if (kind === 'goose') want.armL = want.armR = 0;
+                if ((glance -= dt) < 0) { glance = 1.6 + Math.random() * 3; gaze = Math.random() < 0.4 ? 0 : (Math.random() < 0.7 ? A.side : -A.side) * (0.2 + 0.3 * Math.random()); }
+                want.yaw = gaze * (1 - nap); want.neck = 0.12 * Math.sin(A.t * 0.8);
                 want.puff = kind === 'frog' ? 0.22 + 0.18 * Math.sin(A.t * 5) : 0;
                 want.lid = REST.lid + 0.88 * nap;
                 want.nod = 0.30 * nap;
-                want.neck = -0.8 * nap;
-                if (A.look) { want.yaw = 0.45 * A.look.x; want.nod = -0.30 * A.look.y; want.lid = 0; want.neck = 0.6; }
+                want.neck += -0.8 * nap;
+                // A ball in the air turns all of it, not just the head.
+                if (A.look) { want.yaw = 0.45 * A.look.x; want.turn = 0.22 * A.look.x; want.roll = 0; want.nod = -0.30 * A.look.y; want.lid = 0; want.neck = 0.6; }
                 // A swing going back: down it goes, eyes on the ball.
                 if (A.tense) { want.sq = 0.14 * A.tense; want.lid = 0; want.neck = -0.5 * A.tense; want.yaw = 0.45 * A.side; want.armL = want.armR = kind === 'goose' ? 0 : 0.4 * A.tense; want.smile = 0.4; }
                 else if (!A.look && A.waited > EVERY && A.waited < DOZE && A.waited % EVERY < dt) { var w = A.waited; A.play(!A.still && turnOf++ % 2 ? 'trick' : 'idle'); A.waited = w; }
