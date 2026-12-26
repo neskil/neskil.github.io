@@ -22,7 +22,7 @@
     var canvas;
     var state = null;
     var raf = 0, last = 0;
-    var lastBounceAt = 0, lastLandAt = 0, lastRimAt = 0, lastClackAt = 0;
+    var lastBounceAt = 0, lastLandAt = 0, lastRimAt = 0, lastClackAt = 0, lastHour = -1;
 
     function $(id) { return document.getElementById(id); }
 
@@ -85,7 +85,7 @@
     }
 
     /* The club for a mini tee that has to be chipped from. A hole flagged
-       `needsLoft` cannot be played along the floor, so the mallet the other
+       `needsLoft` cannot be played along the floor, so the putter the other
        mini tees start with is the one club sure to be wrong here: the Gap Wedge
        if the bag has it, which is the chip, or else the club in it that flies
        the shortest — Glass Table hands out an iron and a checker, and the
@@ -111,8 +111,9 @@
        slope, a belt and a rail to bank off all count, a dogleg's line round
        its corner is among them where the straight one runs into a pillar
        (The Sluice's does), and a putt that climbs a loop and rolls back
-       counts for nothing. Otherwise the mallet. Null when the bag lacks
-       either. */
+       counts for nothing. Otherwise the mallet, which no mini golf bag has
+       since v1.560.0 (CONFIG.MINI_PUTTER): there it is the putter or null, and
+       what is left of the question is when to put a chipper away. */
     var ROLL_MARGIN = 1.3, ROLL_NEAR = 1.5, ROLL_FAN = [0];
     for (var rf = 0.2; rf < 1.31; rf += 0.2) ROLL_FAN.push(-rf, rf);
     function rollClub(hole, from) {
@@ -121,7 +122,7 @@
             if (b[i].id === 'putter') putter = b[i];
             else if (b[i].id === 'mallet') mallet = b[i];
         }
-        if (!putter || !mallet) return null;
+        if (!putter || (!mallet && !hole.mini)) return null;
         var cx = hole.cup.x, cz = hole.cup.z, yaw = Math.atan2(cx - from.x, cz - from.z);
         var n = Math.ceil(C.MAX_SHOT_SECONDS / C.SIM_DT), t = state.world ? state.world.time : 0;
         for (j = 0; j < ROLL_FAN.length; j++) {
@@ -834,17 +835,12 @@
            of those holes started with a putter on the tee. A tee there is a
            fresh choice, so it is made for the distance (teeClub). */
         if (hole.longGame && !state.course.isRange) state.club = teeClub(hole);
-        /* And a mini tee is the mallet's — unless the hole has to be chipped
-           from, when it is the chip's (loftClub). Left to the rule above, a driver
-           carried in from the last round fell through to the bag's first club,
-           which is the putter — nine units of roll on a lane the mallet runs
-           the length of. A hole whose own bag has no mallet keeps that rule. */
-        /* A hole may name its tee club (`teeClub`), first for The Bowl, gone
-           since (the owner, v1.356.0): "Should start with mallet" — the putter reaches the
-           cup there, so rollClub below would hand it over. */
+        /* A mini tee is the putter's, unless the hole names another club
+           (`teeClub`) or has to be chipped from, when it is the chip's
+           (loftClub). */
         else if (hole.mini && hole.teeClub && clubById(hole.teeClub).id === hole.teeClub) state.club = clubById(hole.teeClub);
         else if (hole.mini && hole.needsLoft && loftClub()) state.club = loftClub();
-        else if (hole.mini && clubById('mallet').id === 'mallet') state.club = rollClub(hole, hole.tee) || clubById('mallet');
+        else if (hole.mini) state.club = clubById('putter');
         // A mini tee handed the putter says so, the way a swap after a stroke does.
         if (hole.mini && clubBefore && clubBefore !== state.club.id && state.club.id === 'putter') setTimeout(cueSwap, 900);
         if (G3.bag && G3.bag.setBag) {
@@ -4248,6 +4244,8 @@
         // Loose balls (physics.js): the click of one on another, and one down a pocket.
         if (ev.clack && A.clack && now - lastClackAt > 40) { lastClackAt = now; A.clack(ev.clack, state.world.loose[0].r); }
         if (ev.potted) A.land(5);
+        // A brick wall gone through (physics.js, "bricks").
+        if (ev.smashed && A.smash) A.smash(P.groundSpeed(b));
         if (ev.bounce && !ev.clack && now - lastBounceAt > 60) {
             lastBounceAt = now;
             A.bounce(P.groundSpeed(b));
@@ -5346,7 +5344,9 @@
        straight away: it sits by the bag, which is on the screen already. It
        asks before the golfer, who puts `struckBad` away. A ball holed is
        answered as it drops (`sinkFeedback`), since the bag goes off for the
-       lap. Most shots are neither here nor there and get no more than a look. */
+       lap. Most shots are neither here nor there and get no more than a look,
+       or, now and then, its party piece, which has nothing to do with them. */
+    var TRICK_ODDS = 0.3;
     var NEAR = { SHARE: 0.12, FROM: 6 };          // left this share of the way, from this far, is a good one
     function caddieFeels(w) {
         if (demo || !G3.bag || !G3.bag.caddie) return;
@@ -5355,8 +5355,14 @@
         if (w.splash) act = 'splash';
         else if (state.struckBad || w.out) act = 'bad';
         else if (cup && from && !state.course.isRange && off(from) > NEAR.FROM && off(w.ball) < off(from) * NEAR.SHARE) act = 'joy';
+        else if (inSand(w)) act = 'sand';
         act = oracleJudges(w) || act;
+        if (!act && !state.course.isRange && Math.random() < TRICK_ODDS) act = 'trick';
         if (act) G3.bag.caddie.react(act);
+    }
+    function inSand(w) {
+        var b = w.ball, under = w.splash || w.holed ? null : P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
+        return !!under && (under.pad.kind === 'sand' || under.pad.kind === 'beach');
     }
     var CADDIE_HOLED = { ace: 'ace', great: 'ace', good: 'joy', par: 'joy', over: 'meh', bad: 'bad' };
     function caddieHoled(w) {
@@ -5412,10 +5418,9 @@
         oracle.claim = null;
         if (!c || !from || !cup) return null;
         var dx = cup.x - from.x, dz = cup.z - from.z, d2 = dx * dx + dz * dz || 1, b = w.ball, mx = b.x - from.x, mz = b.z - from.z;
-        var under = w.splash ? null : P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
         var e = {
             far: w.holed ? 1 : (mx * dx + mz * dz) / d2, side: w.holed ? 0 : (mz * dx - mx * dz) / d2,
-            holed: !!w.holed, water: !!w.splash, sand: !!under && !w.holed && (under.pad.kind === 'sand' || under.pad.kind === 'beach'),
+            holed: !!w.holed, water: !!w.splash, sand: inSand(w),
             bad: !!(w.splash || w.out || state.struckBad), fine: !!w.holed || (!w.splash && !w.out && Math.hypot(b.x - cup.x, b.z - cup.z) < Math.sqrt(d2) * NEAR.SHARE)
         };
         var so = !!PROPHECY[c][1](e);
@@ -5596,6 +5601,8 @@
         // size of the ball; the tape carries it (replay.js `frame`).
         r.world.warping = r.t >= 0 ? s.warping : null;
         r.world.loose = s.loose;
+        r.world.cupAt = s.cupAt;
+        r.world.down = s.down;
         r.world.moving = r.t >= 0 && r.t < end;
         r.world.sunk = r.t >= end;
         R.frame(dt * rate, r.world, replayIntent);
@@ -7588,15 +7595,22 @@
         return realPutt() ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER;
     }
 
+    /* The putter's pull grows steeper towards the end (swing.js, puttPower):
+       on the real greens, and on mini golf, where one putter does the tap-in
+       and the length of the lane (CONFIG.MINI_PUTTER). */
+    function curvedPull() {
+        return realPutt() || !!(state && state.club && state.club.id === 'putter' && state.world && state.world.hole.mini);
+    }
+
     // Keep simulation, preview and shot percentages in actual club power.
     // The longer pull only belongs to the controls.
     function meterPower(pos) {
-        if (!realPutt()) return pos * maxPower();
+        if (!curvedPull()) return pos * maxPower();
         return SW.puttPower(pos / SW.markAt()) * state.club.power;
     }
 
     function meterPosition(power) {
-        if (!realPutt()) return power / maxPower();
+        if (!curvedPull()) return power / maxPower();
         return SW.puttPull(power / state.club.power) * SW.markAt();
     }
 
@@ -12653,6 +12667,11 @@
                 P.tickBells(state.world, bellEv);
                 if (bellEv.lapsed !== undefined) bellLapsed();
             }
+        }
+        // The clock under an hour cup (physics.js): one tick as the cup moves on.
+        if (state.world.hole.hours && !demo && (state.phase === 'aim' || state.phase === 'rolling')) {
+            var hourNow = P.poseCup(state.world);
+            if (hourNow !== lastHour) { if (lastHour >= 0 && A.tick) A.tick(0.3); lastHour = hourNow; }
         }
         syncBellClock();
         syncLieChip();

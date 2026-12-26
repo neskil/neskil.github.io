@@ -7951,9 +7951,12 @@ body.flight-mode .controls { display: none; }
 /* ── the forge (dev mode): the batch of new maps and the form after each ──
    Played on a phone, so every choice is a thumb-sized button. */
 .topbar-menu button.chip.tm-dev, .topbar-menu a.chip.tm-leave { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; padding: 0.6rem 1rem; font-weight: 600; }
-.topbar-menu button.chip.tm-dev { opacity: 1; }
+/* A full row in Extras, so the build and the counts fit beside the name on a
+   phone; padded like the chips above it so the icons line up. */
+.topbar-menu button.chip.tm-dev { opacity: 1; grid-column: 1 / -1; padding: 0.85rem 0.8rem; }
 .topbar-menu button.chip.tm-dev[hidden] { display: none; }
-.tm-dev .tm-dev-sub { margin-left: auto; font-size: 0.78rem; font-weight: 500; opacity: 0.8; }
+.tm-dev .chip-text { flex: none; }
+.tm-dev .tm-dev-sub { margin-left: auto; text-align: right; font-size: 0.78rem; font-weight: 500; opacity: 0.8; }
 .tm-dev .tm-dev-sub[hidden] { display: none; }
 #forge-form .modal-inner, #dev-menu .modal-inner { max-width: 34rem; }
 .forge-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.8rem; }
