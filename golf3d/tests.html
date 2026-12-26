@@ -2046,14 +2046,40 @@
                 var Q = G3.quest, R = Q.road(), K = G3.CONFIG.QUEST_KEY;
                 var kinds = Q.KINDS.map(function (k) { return k.id; });
                 var lap = ['mini', 'real', 'adventure', 'long', 'real', 'worlds', 'challenge'];
-                assert('the road starts classic, real, adventure, long game, real, worlds, challenge — and round again',
-                    R.slice(0, 14).map(function (s) { return s.kind; }).join() === lap.concat(lap).join() &&
-                    kinds.every(function (k) { return lap.indexOf(k) >= 0; }),
-                    R.slice(0, 14).map(function (s) { return s.kind; }).join());
-                var courses = R.filter(function (s) { return s.course; }).map(function (s) { return s.course; });
+                assert('the road opens on the two mixes, then classic, real, adventure, long game, real, worlds, challenge — and round again',
+                    R.slice(0, 16).map(function (s) { return s.kind; }).join() === ['best', 'best'].concat(lap, lap).join() &&
+                    kinds.every(function (k) { return k === 'best' || lap.indexOf(k) >= 0; }),
+                    R.slice(0, 16).map(function (s) { return s.kind; }).join());
+                var courses = R.filter(function (s) { return s.course && s.kind !== 'best'; }).map(function (s) { return s.course; });
                 var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'), G3.questLine('real'));
                 assert('every course is on the road exactly once',
                     courses.length === every.length && every.every(function (c) { return courses.indexOf(c.id) >= 0; }));
+                /* The owner, 2026-12-26: the new and less refined maps go at
+                   the end. MAIN is a list by hand, so a name in it that is
+                   gone would drop a stage without a word. */
+                var main = R.filter(function (s) { return !s.extra; }), mainIds = [];
+                main.filter(function (s) { return s.kind !== 'best'; }).forEach(function (s) { mainIds = mainIds.concat(s.worlds || s.course || []); });
+                var named = Object.keys(Q.MAIN).reduce(function (a, k) { return a.concat(Q.MAIN[k]); }, []);
+                assert('the main quest is exactly the courses and worlds picked for it, and the rest come after',
+                    main.length > 0 && main.length < R.length && R.slice(0, main.length).every(function (s) { return !s.extra; }) &&
+                    mainIds.length === named.length && named.every(function (id) { return mainIds.indexOf(id) >= 0; }),
+                    main.length + ' main, ' + (R.length - main.length) + ' extra');
+                assert('each part numbers its own stages', R.every(function (s, i) {
+                    return s.no === (s.extra ? i - main.length : i) + 1 && s.of === (s.extra ? R.length - main.length : main.length); }) &&
+                    Q.label(R[0]) === 'Stage 1' && Q.label(R[main.length]) === 'Extra 1');
+                var seen = [];
+                Q.MIXES.forEach(function (m) {
+                    var c = G3.courseById(m.id);
+                    assert(m.name + ' is nine holes, each the hole it is at home and no world first',
+                        c.id === m.id && c.isMix && c.holes.length === 9 && c === G3.courseById(m.id) && !c.holes[0].place &&
+                        c.holes.every(function (h, i) {
+                            var home = G3.courseById(c.from[i].id);
+                            return h && home.id === c.from[i].id.replace(/-\d+$/, '') &&
+                                h.name === home.holes[c.from[i].index].name && !!c.themes[i];
+                        }));
+                    c.from.forEach(function (f) { seen.push(f.id + ':' + f.index); });
+                });
+                assert('no hole is in the opening twice', seen.every(function (k, i) { return seen.indexOf(k) === i; }));
                 var legWorlds = [];
                 R.forEach(function (s) { if (s.worlds) legWorlds = legWorlds.concat(s.worlds); });
                 assert('every world of the tour is on the road exactly once, in legs',
@@ -2075,17 +2101,20 @@
                     st1.done === 1 && st1.next === R[1] && st1.vsPar === -1 && st1.last === R[0]);
                 /* A save from before the real courses joined the road: what was
                    done stays done, and the road goes back for the first real one. */
-                R.slice(0, 7).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
+                R.slice(0, 9).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var stOld = Q.status();
                 assert('a save from the old road keeps its stages and is sent to the first real course',
-                    stOld.done === 5 && stOld.next === R[1] && R[1].kind === 'real');
+                    stOld.done === 7 && stOld.next === R[3] && R[3].kind === 'real');
                 R.forEach(function (s) { Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var st2 = Q.status();
                 assert('a walked road is complete', st2.complete && st2.done === R.length);
                 // Mastery: the course with the smallest share of its stars.
                 var save = { courses: {}, holes: {} };
                 R.forEach(function (s) {
-                    if (s.course) G3.courseById(s.course).holes.forEach(function (h, i) { save.holes[s.course + ':' + i] = { plays: 1, stars: 3 }; });
+                    if (s.course) {
+                        var c = G3.courseById(s.course);
+                        c.holes.forEach(function (h, i) { save.holes[c.from ? c.from[i].id + ':' + c.from[i].index : c.id + ':' + i] = { plays: 1, stars: 3 }; });
+                    }
                     if (s.worlds) s.worlds.forEach(function (id) { save.holes['world-' + id + ':0'] = { plays: 1, stars: 3 }; });
                 });
                 var weak = R.filter(function (s) { return s.kind === 'long'; })[2];

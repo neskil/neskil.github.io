@@ -738,10 +738,13 @@
         return state.phase === 'rolling' || state.phase === 'penalty';
     }
 
+    // The rounds that go from hole to hole through a portal: the tours, and the main quest's mixes.
+    function portalled(c) { return !!(c.isPortals || c.isMix); }
+
     var aheadTimer = 0;
     function prepareAhead() {
         clearInterval(aheadTimer);
-        if (!state.course.isPortals || demo || !R.liveWanted) return;
+        if (!portalled(state.course) || demo || !R.liveWanted) return;
         var at = state.holeIndex, course = state.course, nx = course.holes[at + 1];
         if (!nx || !nx.place) return;
         var id = nx.place.world, since = Date.now();
@@ -765,7 +768,7 @@
     }
 
     function prepareNext() {
-        if (!state.course.isPortals || demo || !R.liveWanted) return;
+        if (!portalled(state.course) || demo || !R.liveWanted) return;
         var at = state.holeIndex, course = state.course, nx = course.holes[at + 1];
         if (!nx || !nx.place) return;
         setTimeout(function () {
@@ -5647,7 +5650,7 @@
             setTurn(0);
         }
         if (state.holeIndex < state.course.holes.length - 1) {
-            if (state.course.isPortals) {
+            if (portalled(state.course)) {
                 var to = state.holeIndex + 1;
                 endReplay(true);
                 throughPortal(themeAt(to), function () { loadHole(to); }, state.phase === 'holed');
@@ -5739,8 +5742,8 @@
        card with its courses. */
     function cardKind() {
         var c = state.course;
-        if (c.isPortals) return 'worlds';
         if (c.isShowcase && c.from[state.holeIndex]) c = G3.courseById(c.from[state.holeIndex].id) || c;
+        if (c.isPortals) return 'worlds';
         return c.real ? 'real' : c.group === 'long' ? 'long' : 'mini';
     }
 
@@ -5869,7 +5872,12 @@
                 : (c.set ? c.name : 'Multiverse') + ' \u00B7 hole ' + (state.holeIndex + 1) + ' of ' + c.holes.length;
         }
         if (!c.isShowcase) return c.name;
-        return c.name + ' \u00B7 ' + G3.courseById(holeRef(state.holeIndex).id).name;
+        return c.name + ' \u00B7 ' + homeName(state.holeIndex);
+    }
+    // A world has its hole's own name, so it goes by the shelf it is on.
+    function homeName(i) {
+        var home = G3.courseById(holeRef(i).id);
+        return home.isPortals ? 'Multiverse' : home.name;
     }
 
     /* The one rule of a hole the picture cannot show besides its bag: the
@@ -8590,7 +8598,7 @@
     function keepable() {
         var c = state && state.course;
         return !!(c && state.world && !demo && state.phase !== 'finished' &&
-            !c.isShowcase && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
+            (!c.isShowcase || c.set) && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
             G3.courseById(c.id) === c && (!c.isPortals || c.single || c.set));
     }
     function roundToKeep() {
@@ -11379,12 +11387,14 @@
         if (!host || !G3.quest) return;
         var Q = G3.quest, nx = questNext(), st = nx ? nx.status : Q.status(), R = st.road;
         var p = Q.load();
+        // The opening has a real hole in it: have its ground here before the press.
+        if (nx && nx.stage.kind === 'best') G3.loadClub(G3.courseById(nx.stage.course), function () {});
         host.classList.toggle('mastery', !!st.complete);
         host.classList.toggle('open', !!questOpen);
-        var head = st.complete ? 'Mastery' : 'Main quest';
+        var head = st.complete ? 'Mastery' : st.next.extra ? 'Main quest done \u00B7 extras' : 'Main quest';
         var chapter = st.complete ? 'All ' + st.total + ' stages done' + (st.mastery ? ' \u00B7 ' + st.mastery + (st.mastery === 1 ? ' mastery round' : ' mastery rounds') : '')
-            : 'Stage ' + (st.next.index + 1) + ' of ' + st.total;
-        var tally = st.done + '/' + st.total + (st.done ? ' \u00B7 ' + S.formatVsPar(st.vsPar) + ' \u00B7 \u2605 ' + st.stars + '/' + st.max : '');
+            : Q.label(st.next) + ' of ' + st.next.of;
+        var tally = st.part.done + '/' + st.part.total + (st.done ? ' \u00B7 ' + S.formatVsPar(st.vsPar) + ' \u00B7 \u2605 ' + st.stars + '/' + st.max : '');
         if (st.complete && nx && nx.pick) tally = '\u2605 ' + nx.pick.total.got + '/' + nx.pick.total.max;
 
         var at = st.complete ? R.length : st.next.index;
@@ -11413,7 +11423,7 @@
             var ir = zj === at ? 6.8 : 6;
             zoomSvg += '<g class="qc-dot' + (zDone ? ' done' : '') + (zj === at ? ' here' : '') + (questPeek === zj ? ' peek' : '') +
                 '" data-i="' + zj + '" tabindex="0" role="button" style="--k:' + zk.tint + '">' +
-                '<title>Stage ' + (zj + 1) + ' \u00B7 ' + esc(zk.name) + (zDone || zj === at ? ' \u00B7 ' + esc(zs.name) : '') + '</title>' +
+                '<title>' + Q.label(zs) + ' \u00B7 ' + esc(zk.name) + (zDone || zj === at ? ' \u00B7 ' + esc(zs.name) : '') + '</title>' +
                 (zj === at ? '<circle class="qc-pulse" cx="' + zx + '" cy="' + ZY + '" r="14.5"/>' : '') +
                 '<circle cx="' + zx + '" cy="' + ZY + '" r="' + (zj === at ? 11.5 : 9.8) + '"/>' +
                 '<use class="qc-sym" href="#i-k-' + zk.id + '" x="' + (zx - ir) + '" y="' + (ZY - ir) + '" width="' + (ir * 2) + '" height="' + (ir * 2) + '"/></g>';
@@ -11438,11 +11448,11 @@
         }
         R.forEach(function (s, idx) {
             var c = pos(idx), k = Q.kind(s.kind), done = !!p.done[s.key];
-            fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') +
+            fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') + (s.extra ? ' extra' : '') +
                 '" data-i="' + idx + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
-                '<title>Stage ' + (idx + 1) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
+                '<title>' + Q.label(s) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
                 (idx === at ? '<circle class="qc-pulse" cx="' + c.x + '" cy="' + c.y + '" r="9"/>' : '') +
-                '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (idx === at ? 7 : 5.5) + '"/></g>';
+                '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (idx === at ? 7 : s.extra ? 4 : 5.5) + '"/></g>';
         });
         fullSvg += '</svg>';
 
@@ -11451,7 +11461,7 @@
         var pk = questPeek !== null ? R[questPeek] : null;
         if (pk) {
             var kk = Q.kind(pk.kind), dd = p.done[pk.key];
-            peekHead = 'Stage ' + (pk.index + 1) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
+            peekHead = Q.label(pk) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
                 (dd || pk.index === at ? pk.name : 'locked') +
                 (dd ? ' \u00B7 ' + S.formatVsPar(dd.vsPar) + (dd.max ? ' \u00B7 \u2605 ' + dd.stars + '/' + dd.max : '') : '');
         }
@@ -11462,7 +11472,7 @@
             var ks = Q.kind(nx.stage.kind);
             go = '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + ks.tint + '">' +
                 '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
-                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : 'Stage ' + (nx.stage.index + 1) + ': ') + esc(nx.stage.name) + '</b>' +
+                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : Q.label(nx.stage) + ': ') + esc(nx.stage.name) + '</b>' +
                 '<small>' + esc(ks.name) + ' \u00B7 ' + esc(nx.stage.short) +
                 (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span></button>';
         }
@@ -11472,7 +11482,7 @@
             if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
             var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
             book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
-                '<span class="qb-n">' + (i2 + 1) + '</span><span class="qb-dot" aria-hidden="true"></span>' +
+                '<span class="qb-n">' + s2.no + '</span><span class="qb-dot" aria-hidden="true"></span>' +
                 '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
                 '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
                 '</span></li>';
@@ -11510,7 +11520,7 @@
                 var txt = '';
                 if (pk2) {
                     var kk2 = Q.kind(pk2.kind), dd2 = p.done[pk2.key];
-                    txt = 'Stage ' + (pk2.index + 1) + ' \u00B7 ' + kk2.name + ' \u00B7 ' +
+                    txt = Q.label(pk2) + ' \u00B7 ' + kk2.name + ' \u00B7 ' +
                         (dd2 || pk2.index === at ? pk2.name : 'locked') +
                         (dd2 ? ' \u00B7 ' + S.formatVsPar(dd2.vsPar) + (dd2.max ? ' \u00B7 \u2605 ' + dd2.stars + '/' + dd2.max : '') : '');
                 }
@@ -11630,7 +11640,7 @@
                 (typeof sc === 'number' && !state.course.isChallenge
                     ? '<span class="card-stars">' + S.starText(S.stars(sc, holes[i].par)) + '</span>' : '') +
                 (state.course.isShowcase
-                    ? '<span class="card-from">' + G3.courseById(holeRef(i).id).name + '</span>'
+                    ? '<span class="card-from">' + homeName(i) + '</span>'
                     : '') + '</td>' +
                 '<td>' + holes[i].par + '</td>' +
                 '<td class="' + scoreClass(sc, holes[i].par) + '">' + scoreMark(sc, holes[i].par) + '</td></tr>';
@@ -11648,7 +11658,7 @@
              : state.course.isPortals && !state.course.single && res && tourMedal(res.totals)
                 ? ' — ' + tourMedal(res.totals) + (res.isBest ? ' Your best tour yet.' : '')
              : res && res.isBest && state.course.isPortals && !state.course.single ? ' — your best tour yet, against par.'
-             : res && res.isBest && state.course.isShowcase ? ' — your best showcase yet, against par.'
+             : res && res.isBest && state.course.isShowcase && !state.course.isMix ? ' — your best showcase yet, against par.'
              : res && res.isBest ? ' — a new personal best.' : '');
         $('card-body').innerHTML =
             '<table class="card-table"><thead><tr><th></th><th>Hole</th><th>Par</th><th>Score</th></tr></thead>' +
@@ -11684,7 +11694,7 @@
         for (i = 0; i < holes.length; i++) {
             rows += '<tr><td class="n">' + (i + 1) + '</td><td class="nm">' + holes[i].name +
                 (state.course.isShowcase
-                    ? '<span class="card-from">' + G3.courseById(holeRef(i).id).name + '</span>'
+                    ? '<span class="card-from">' + homeName(i) + '</span>'
                     : '') + '</td><td>' + holes[i].par + '</td>';
             for (j = 0; j < ps.length; j++) {
                 sc = ps[j].scores[i];
@@ -11744,9 +11754,9 @@
                the card before the press. */
             /* And a showcase offers another one. It is a draw already, so it
                outranks the shuffle switch: the deal is the surprise. */
-            var qn = state.quest && G3.quest ? questNext(state.quest.key) : null;
+            var qn = (state.quest || state.course.isMix) && G3.quest ? questNext(state.quest ? state.quest.key : null) : null;
             next.textContent = qn
-                ? (qn.mastery ? '\u2691 Mastery: ' : '\u2691 Stage ' + (qn.stage.index + 1) + ': ') + qn.stage.name
+                ? (qn.mastery ? '\u2691 Mastery: ' : '\u2691 ' + G3.quest.label(qn.stage) + ': ') + qn.stage.name
                 : state.course.isEndless
                 ? '\u221E A new endless round'
                 : state.course.single && shuffleOn
@@ -14921,7 +14931,7 @@
         $('card-next').addEventListener('click', function () {
             $('scorecard').className = 'modal';
             // A quest round: on down the road.
-            if (state.quest && G3.quest) { menuTaking = false; takeQuestNext(); return; }
+            if ((state.quest || state.course.isMix) && G3.quest) { menuTaking = false; takeQuestNext(); return; }
             if (state.course.isEndless) { newEndless(); return; }
             // A world played on its own, which the draw may have handed you:
             // with shuffle on, the next is drawn too.
