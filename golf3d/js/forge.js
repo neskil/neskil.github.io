@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'parlour:4': ['1.561.3', '2026-12-26T12:05Z', 'real pinball: tap the screen to fire the flippers, on a table that runs down to them'],
         'clockwork:1': ['1.561.0', '2026-12-26T06:12Z', 'Now The Balance Beam: a see-saw over the water that tips when your ball is past the middle. Too hard and you fly off the end.'],
         'halfmoon:3': ['1.561.0', '2026-12-26T06:12Z', 'Now The Mole Hole: drop your ball down a molehill and it comes up where the mole is looking out. Wait until he is by the flag.'],
         'tidewater:1': ['1.561.0', '2026-12-26T06:12Z', 'Now Catch the Wave: the sand stops any putt, and the next wave carries your ball up the beach. Get it in line with the flag and wait.'],
@@ -396,7 +397,6 @@
         'quarry:5': ['1.476.0', '2026-12-22T19:41Z', 'Arrows show the way to a hole-in-one: up the ramp at a slant and round the curved rail.'],
         'works:2': ['1.540.0', '2026-12-25T03:53Z', 'The two stubs by the door are gone, so the way into the clock is open.'],
         'parlour:5': ['1.541.0', '2026-12-25T04:45Z', 'A new table: over the lamp, right round the snail shell and in to the pin. Or through the hole in the table.'],
-        'parlour:4': ['1.476.0', '2026-12-22T19:41Z', 'Both bats fire together now, on one beat, and there is a drain in the middle of the table.'],
         'seaside:4': ['1.540.0', '2026-12-25T03:53Z', 'The angled board is a smooth curve now.'],
         'world-custard:0': ['1.475.0', '2026-12-22T19:06Z', 'You start with the chipper. The islands are dished so they hold a chip, with a bigger one round the flag.'],
         'clockwork:5': ['1.540.0', '2026-12-25T03:53Z', 'The post by the pin is gone, and the angled board is a round corner.'],

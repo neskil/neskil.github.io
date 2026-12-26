@@ -2112,6 +2112,15 @@
             }
         }
 
+        /* A table played from one place (hole.stand): while the ball rolls the
+           eye glides back to it and stays, so the bats are in the picture
+           when the ball comes down to them. */
+        if (R.standOn && hole.stand && R.cam.mode === 'follow') {
+            var st = hole.stand;
+            px = st.px; py = st.py; pz = st.pz;
+            tx = st.tx; ty = st.ty; tz = st.tz;
+        }
+
         if (!R.smooth.started || (R.cam.mode === 'editor' && R.cam.instant) || R.cam.mode === 'flight') {
             R.smooth.pos.set(px, py, pz);
             R.smooth.target.set(tx, ty, tz);

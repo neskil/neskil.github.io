@@ -354,6 +354,27 @@ Prism kept on the adventure shelf.
 
 ## The ledger
 
+### Copy of 2026-12-26 (build v1.561.3), 18 released holes
+
+- `tidewater:5` Ducks and Drakes · 2 · 5 (3) · "The wedge can you over shoot it. You should have putter only with s ramp. Or mallet." · cards x,5 · gave up 1 · on v1.561.3
+- `challenge-475285862:5` Caldera · 3 · 1 (3) · "Too easy" · played 1 · on v1.561.3
+- `challenge-942366941:3` Slingshot · 3 · 2 (3) · "All these kind of challange maps. They don't need to be strict math functions. I just want that style of interesting geometric forms" · played 1 · on v1.561.3
+- `cinder:2` Little Planet · 3 · 3 (3) · "Weird rain and placement of bumpers. But good concept. Perhaps one could do it without the gravity so you have to hit the hole otherwise it will always fall off" · cards 5,3 · on v1.561.3
+- `seaside:1` The Whale · 3 · 5 (3) · "I thought that you could roll the ball l the whale?" · cards 2,2,5 · on v1.561.3
+- `tidewater:3` Tabletop · 3 · 3 (3) · "Nice but kinda easy?" · cards x,3 · gave up 1 · on v1.561.3
+- `clockwork:1` The Balance Beam · 5 · 2 (3) · "Fun but too easy. Should be challange in doing just hard enough first stroke." · cards 3,2 · on v1.561.3
+- `alpine:1` High Pasture · 6 · 3 (4) · "Food improvements, but the incline near the great is still unrefined and synetrical and straight lines." · cards 2,3 · on v1.561.3
+- `chain:0` First Domino · 7 · 2 (2) · "Nice and fun, but impossible to ace. If you hit just hard enough you should be able to cross the bridge domino in one stroke?" · played 1 · on v1.561.3
+- `chain:5` The Whole Works · 8 · 2 (3) · no note · played 1 · on v1.561.3
+- `emberwood:4` Mill Pond · 8 · 3 (4) · no note · cards 3,3 · on v1.561.3
+- `sonnertorp:4` Sönnertorp 5 · 8 · 5 (4) · "But I kind of remember a heightened green?" · played 1 · on v1.561.3
+- `works:5` Grand Finale · 8 · 3 (3) · no note · cards 2,3 · on v1.561.3
+- `challenge-270681356:5` Ziggurat · 9 · 2 (3) · "Fun challange but could be smoother incline." · played 1 · on v1.561.3
+- `icehouse:2` The Draught · 9 · 2 (3) · no note · cards 3,2 · on v1.561.3
+- `lyngvik:5` Manor Home · 9 · 2 (4) · no note · cards 4,3,2,3,2 · on v1.561.3
+- `redstone:3` Long Way Round · 9 · 2 (4) · no note · cards 2,3,2 · on v1.561.3
+- `halfmoon:2` The Raft · 10 · 2 (3) · "Very innovative. More stuff lle. This to break it up. Good job." · cards 2,2 · on v1.561.3
+
 ### Copy of 2026-12-26 (build v1.558.3), 4 released holes
 
 - `hoodoo:2` Stop Dead · 4 · 4 (4) · "What was the trick shot here?" · played 1 · on v1.558.1

@@ -738,10 +738,13 @@
         return state.phase === 'rolling' || state.phase === 'penalty';
     }
 
+    // The rounds that go from hole to hole through a portal: the tours, and the main quest's mixes.
+    function portalled(c) { return !!(c.isPortals || c.isMix); }
+
     var aheadTimer = 0;
     function prepareAhead() {
         clearInterval(aheadTimer);
-        if (!state.course.isPortals || demo || !R.liveWanted) return;
+        if (!portalled(state.course) || demo || !R.liveWanted) return;
         var at = state.holeIndex, course = state.course, nx = course.holes[at + 1];
         if (!nx || !nx.place) return;
         var id = nx.place.world, since = Date.now();
@@ -765,7 +768,7 @@
     }
 
     function prepareNext() {
-        if (!state.course.isPortals || demo || !R.liveWanted) return;
+        if (!portalled(state.course) || demo || !R.liveWanted) return;
         var at = state.holeIndex, course = state.course, nx = course.holes[at + 1];
         if (!nx || !nx.place) return;
         setTimeout(function () {
@@ -1228,11 +1231,33 @@
         strike(null);
     }
 
+    /* The Flippers (physics.js, `flip`): any press on the course while the ball
+       rolls, or the space bar, fires the bats. */
+    var flipTold = false;
+    function tapFlip(e) {
+        if (!state || state.phase !== 'rolling' || demo || sim || R.replay || !state.world.hole.taps) return;
+        if (e.type === 'keydown') {
+            if (e.key !== ' ' && e.key !== 'f' && e.key !== 'F') return;
+            e.preventDefault(); e.stopPropagation();
+            if (e.repeat) return;
+        } else if (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar')) return;
+        if (P.flip(state.world)) flipFelt();
+    }
+    function flipFelt() {
+        A.clack(6, 1);
+        if (navigator.vibrate && !demo) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
+    }
+
     /* The shot itself. `g` is the gate that was just played, or null for a
        swing that never needed one. */
     function strike(g) {
         if (!demo && !sim) { hintDid('swing'); hints.strokes++; tutorPlayedPast(); }
         if (g && g.junk && g.junk.kind === 'whiff') { whiff(g); return; }
+        // The flippers are the player's to fire; the caddie's and the lab's fire by themselves.
+        if (state.world.hole.taps) {
+            state.world.autoFlip = demo || sim ? 0.45 : 0;
+            if (!demo && !sim && !flipTold) { toast('Tap the screen to flip!', '', 2600); flipTold = true; }
+        }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
         var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
@@ -3802,29 +3827,30 @@
 
     /* ── the lane's scale ──
 
-       Down the pull, a tick at a quarter, a half and three quarters of a full
-       swing and at the full swing itself, each with what that pull runs on
-       flat grass in still air (the readout's own `runTable`, rounded the way
-       every distance in the game is, and nothing said inside NEAR); the
-       overdraw past it in rust; and a small flag where the pin falls on the
-       scale. Across the start, the line's band: the clean lean in moss, the
-       close miss in brass, and out to a full miss in rust — the same
-       angles the strike reads (`swipeTol`, the feel's SPAN), drawn at the
-       depth of the pull, so the band widens as the thumb goes down and
+       Down the pull, a line at each round distance the club has (`scaleLines`)
+       and at the full swing, on flat ground in still air; the overdraw past it
+       in rust; and the pin as the whole stretch between the two lines its
+       distance falls between. Across the start, the line's band: the clean
+       lean in moss, the close miss in brass, and out to a full miss in rust,
+       at the angles the strike reads (`swipeTol`, the feel's SPAN), drawn at
+       the depth of the pull, so the band widens as the thumb goes down and
        narrows past a full swing exactly as the strike does. Before a pull it
        is drawn at a full swing's depth. */
-    var SCALE_AT = [0.25, 0.5, 0.75, 1];
+    var SCALE_STEPS = [1, 2, 5, 10, 25, 50, 100];   // metres between the lines
+    var SCALE_MOST = 5;                             // …the smallest that gives no more than this many
+    var SCALE_GAP = 18, SCALE_LAST = 28;            // px; a line nearer the one before, or the full swing, is left out
+    var SCALE_TICKS = SCALE_MOST + 3;               // with a short one before them, the full swing and the overdraw
     var scaleBuilt = false;
     function buildScale() {
         var g = $('sw-ticks'), ns = 'http://www.w3.org/2000/svg';
-        SCALE_AT.concat([1 + C.OVERDRAW]).forEach(function (f, i) {
+        for (var i = 0; i < SCALE_TICKS; i++) {
             var l = document.createElementNS(ns, 'line'), t = document.createElementNS(ns, 'text');
             l.id = 'sw-tick-' + i;
             t.id = 'sw-tick-label-' + i;
             t.setAttribute('text-anchor', 'end');
             g.appendChild(l);
             g.appendChild(t);
-        });
+        }
         scaleBuilt = true;
     }
 
@@ -3844,17 +3870,30 @@
         return a <= tol ? 'clean' : a <= tol + span * 0.5 ? 'near' : 'miss';
     }
 
-    // The flat-grass run at a power for the club in hand, capped by the lie.
-    function laneRun(power) {
-        var club = state.club, hole = state.world.hole;
-        var t = runTable(club, runKind(), shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        return runAt(t, Math.min(power, P.lieCeiling(club, lieKind())), club);
+    /* The run table the scale is read off: how far each pull goes at *this*
+       pin. A chip comes down on the green, which runs on further than the
+       fairway the club's card is measured on, and out of the rough it lands
+       with less check. Measured on fairway, every pitch pulled to the mark
+       finished three to five metres past (the owner: "you often overshoots
+       your short game"). So a shot that lands on the green is read on green. */
+    function pinTable(d) {
+        var club = state.club, hole = state.world.hole, b = state.world.ball, cup = hole.cup, kind = runKind();
+        var grav = hole.gravity || 1, air = G3.longHole(hole);
+        if (hole.longGame && club.loft > 0 && kind === 'fairway' && d > 0 && !state.course.isRange) {
+            var t = runTable(club, 'green', shapeNow(), grav, air, P.lieSpin(lieKind()));
+            var p = powerFor(t, d);
+            if (p > 0) {
+                var f = runAt(t.carry, p, club) / d;
+                var at = P.surfaceUnder(hole, b.x + (cup.x - b.x) * f, b.z + (cup.z - b.z) * f, Infinity);
+                if (at && P.lieOf(at.pad, hole) === 'green') return t;
+            }
+        }
+        return runTable(club, kind, shapeNow(), grav, air);
     }
 
-    // The power whose run is `d` units, or -1 past the club's reach.
-    function powerFor(d) {
-        var club = state.club, hole = state.world.hole;
-        var t = runTable(club, runKind(), shapeNow(), hole.gravity || 1, G3.longHole(hole));
+    // The power whose run on the table is `d` units, or -1 past the club's reach.
+    function powerFor(t, d) {
+        var club = state.club;
         var top = maxPower(club), cap = P.lieCeiling(club, lieKind());
         var steps = t.length - 1;
         for (var i = 1; i <= steps; i++) {
@@ -3867,6 +3906,28 @@
         return -1;
     }
 
+    /* The lines: round metres, one shorter one under the first of them (a
+       chip and a tap want it), the full swing and the end of the overdraw.
+       Each is { y, run, cls }, top to bottom. */
+    function scaleLines(t, sy, len) {
+        var club = state.club, m = G3.distance.scale(state.world.hole);
+        var cap = P.lieCeiling(club, lieKind()), out = [], k = 0, i, last = sy;
+        function yOf(p) { return sy + len * meterPosition(p); }
+        var fullRun = runAt(t, Math.min(cap, club.power), club), fullY = yOf(club.power);
+        while (k < SCALE_STEPS.length - 1 && fullRun * m / SCALE_STEPS[k] > SCALE_MOST) k++;
+        var step = SCALE_STEPS[k], at = k ? [SCALE_STEPS[k - 1]] : [];
+        for (i = 1; i * step < fullRun * m; i++) at.push(i * step);
+        at.forEach(function (d) {
+            var p = powerFor(t, d / m), y = yOf(p);
+            if (p <= 0 || y - last < SCALE_GAP || fullY - y < SCALE_LAST) return;
+            out.push({ y: y, run: d / m, cls: '' });
+            last = y;
+        });
+        out.push({ y: fullY, run: fullRun, cls: ' full' });
+        out.push({ y: sy + len, run: runAt(t, Math.min(cap, maxPower(club)), club), cls: ' over' });
+        return out;
+    }
+
     function metresText(units) {
         var hole = state.world.hole, m = units * G3.distance.scale(hole);
         return G3.distance.round(m) + ' m';
@@ -3876,54 +3937,54 @@
         if (!state || !state.club || !state.world) return;
         if (!scaleBuilt) buildScale();
         var needleOn = s ? s.needle : styleLive() === 'needle';
-        var club = state.club, hole = state.world.hole;
+        var hole = state.world.hole, b = state.world.ball, cup = hole.cup;
         var near = G3.distance.near(hole) / G3.distance.scale(hole);
-        var top = maxPower(club), fullY = sy + len * SW.markAt();
+        var fullY = sy + len * SW.markAt();
         var floor = r.height + 26;              // nothing drawn far over the controls
         var labelX = Math.max(34, x0 - 10);
-        SCALE_AT.concat([1 + C.OVERDRAW]).forEach(function (f, i) {
-            var y = sy + len * (f * club.power / top);
-            var run = laneRun(meterPower(f * club.power / top));
-            var on = y <= floor && run > 0;
-            var cls = f > 1 ? ' over' : f === 1 ? ' full' : '';
-            var w = f === 1 ? 9 : 6;
+        var dist = Math.sqrt((cup.x - b.x) * (cup.x - b.x) + (cup.z - b.z) * (cup.z - b.z));
+        var table = pinTable(dist), lines = scaleLines(table, sy, len);
+        // A real course's tag gives the pin to the metre, so its lines are numbered all the way in.
+        var real = G3.realHole(hole);
+        for (var i = 0; i < SCALE_TICKS; i++) {
+            var q = lines[i], on = !!q && q.y <= floor && q.run > 0;
             var l = $('sw-tick-' + i), t = $('sw-tick-label-' + i);
             l.setAttribute('visibility', on ? 'visible' : 'hidden');
             t.setAttribute('visibility', on ? 'visible' : 'hidden');
-            if (!on) return;
-            l.setAttribute('class', 'sw-tick' + cls);
-            attrs('sw-tick-' + i, { x1: x0 - w, y1: y, x2: x0 + w, y2: y });
-            t.setAttribute('class', 'sw-tick-label' + cls + (run < near ? ' near' : ''));
-            attrs('sw-tick-label-' + i, { x: labelX - 4, y: y + 4 });
-            t.textContent = run < near ? '·' : metresText(run);
-        });
+            if (!on) continue;
+            var w = q.cls === ' full' ? 9 : 6, dot = !real && q.run < near - 1e-6;
+            l.setAttribute('class', 'sw-tick' + q.cls);
+            attrs('sw-tick-' + i, { x1: x0 - w, y1: q.y, x2: x0 + w, y2: q.y });
+            t.setAttribute('class', 'sw-tick-label' + q.cls + (dot ? ' near' : ''));
+            attrs('sw-tick-label-' + i, { x: labelX - 4, y: q.y + 4 });
+            t.textContent = dot ? '·' : real ? Math.round(q.run * G3.distance.scale(hole)) + ' m' : metresText(q.run);
+        }
         // The overdraw, from the full swing to the end of the pull.
         attrs('sw-over', { x1: x0, y1: fullY, x2: x0, y2: Math.min(floor, sy + len) });
 
-        // The flag, where the pin's distance falls on the scale.
-        var b = state.world.ball, cup = hole.cup;
-        var pin = powerFor(Math.sqrt((cup.x - b.x) * (cup.x - b.x) + (cup.z - b.z) * (cup.z - b.z)));
-        var flagY = pin > 0 ? sy + len * meterPosition(pin) : -1;
+        /* The pin: the whole stretch between the two lines its distance falls
+           between (the owner: "if the scale is 25 50 75 100 and range to flag
+           is 82 then mark between 75-100"). It never says where in the
+           stretch ("still some skill to guess range"): the tag on the pin
+           has the distance and the lines have theirs. */
+        var pin = powerFor(table, dist), flagY = pin > 0 ? sy + len * meterPosition(pin) : -1;
         var flagOn = pin > 0 && flagY <= floor && !state.course.isRange;
         $('sw-flag').setAttribute('visibility', flagOn ? 'visible' : 'hidden');
         if (flagOn) {
-            /* Roughly how far, never exactly (the owner: "more subtle and less
-               super easy so there's still some skill to guess range"). A soft
-               stretch of the lane with the right depth somewhere in it, and
-               the flag beside its middle, which is off the true depth by a
-               share of its own that holds for as long as the ball lies there
-               with this club. A share of the pull, so a putt gets the same
-               help as a drive. */
-            var half = Math.max(9, Math.min(26, (flagY - sy) * 0.15));
-            var luck = Math.sin(b.x * 127.1 + b.z * 311.7 + club.loft * 74.7) * 43758.5453;
-            var midY = flagY + (2 * (luck - Math.floor(luck)) - 1) * 0.65 * half;
-            attrs('sw-flag-zone', { x: x0 - 7, y: midY - half, width: 14, height: 2 * half });
-            var fx = x0 + 15, d = 'M' + fx + ',' + (midY + 8).toFixed(1) + ' v-17';
+            var from = sy, to = sy + len;
+            lines.forEach(function (n) {
+                if (n.y <= flagY) from = Math.max(from, n.y); else to = Math.min(to, n.y);
+            });
+            to = Math.min(to, floor);
+            attrs('sw-flag-zone', { x: x0 - 8, y: from, width: 16, height: Math.max(2, to - from) });
+            // The pole is the stretch, line to line, and the cloth flies from its top: nothing points at a depth inside it.
+            var fx = x0 + 17, d = 'M' + (fx - 5) + ',' + from.toFixed(1) + ' h5 V' + to.toFixed(1) + ' h-5';
             $('sw-flag-case').setAttribute('d', d);
             $('sw-flag-pole').setAttribute('d', d);
-            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (midY - 9).toFixed(1) + ' l12,4.5 l-12,4.5 z');
+            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + from.toFixed(1) + ' l12,4.5 l-12,4.5 z');
             // "Low shot" stands beside the lane too: the words make room.
-            if (Math.abs(midY - (y0 + 0.25 * len * SW.markAt())) < 16) attrs('sw-low', { x: x0 + 34 });
+            var lowY = y0 + 0.25 * len * SW.markAt();
+            if (lowY > from - 12 && lowY < to + 12) attrs('sw-low', { x: x0 + 36 });
         }
 
         // The band across the start: the target, which stays on the guide.
@@ -5603,6 +5664,7 @@
         r.world.warping = r.t >= 0 ? s.warping : null;
         r.world.loose = s.loose;
         r.world.saw = s.saw;
+        r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
         r.world.down = s.down;
         r.world.moving = r.t >= 0 && r.t < end;
@@ -5647,7 +5709,7 @@
             setTurn(0);
         }
         if (state.holeIndex < state.course.holes.length - 1) {
-            if (state.course.isPortals) {
+            if (portalled(state.course)) {
                 var to = state.holeIndex + 1;
                 endReplay(true);
                 throughPortal(themeAt(to), function () { loadHole(to); }, state.phase === 'holed');
@@ -5739,8 +5801,8 @@
        card with its courses. */
     function cardKind() {
         var c = state.course;
-        if (c.isPortals) return 'worlds';
         if (c.isShowcase && c.from[state.holeIndex]) c = G3.courseById(c.from[state.holeIndex].id) || c;
+        if (c.isPortals) return 'worlds';
         return c.real ? 'real' : c.group === 'long' ? 'long' : 'mini';
     }
 
@@ -5869,7 +5931,12 @@
                 : (c.set ? c.name : 'Multiverse') + ' \u00B7 hole ' + (state.holeIndex + 1) + ' of ' + c.holes.length;
         }
         if (!c.isShowcase) return c.name;
-        return c.name + ' \u00B7 ' + G3.courseById(holeRef(state.holeIndex).id).name;
+        return c.name + ' \u00B7 ' + homeName(state.holeIndex);
+    }
+    // A world has its hole's own name, so it goes by the shelf it is on.
+    function homeName(i) {
+        var home = G3.courseById(holeRef(i).id);
+        return home.isPortals ? 'Multiverse' : home.name;
     }
 
     /* The one rule of a hole the picture cannot show besides its bag: the
@@ -6719,31 +6786,37 @@
         return club.loft && estate ? estate.overdrawGain : undefined;
     }
 
-    // `air`: measured in the long game's air (CONFIG.AIR, G3.longHole).
-    function runTable(club, kind, shape, gravity, air) {
+    /* `air`: measured in the long game's air (CONFIG.AIR, G3.longHole). `spin`:
+       the share of the club's check the lie leaves it (physics.lieSpin). The
+       table's `carry` is where each of those shots first came down. */
+    function runTable(club, kind, shape, gravity, air, spin) {
         var gain = extraGain(club), real = G3.realHole(state.world.hole);
-        // Home Turf's slow rolls sit down in the grass (physics.runOut).
-        // Include that drag in the flag marker and sample short putts more finely.
+        // The long game's slow rolls sit down in the grass (physics.runOut), so
+        // the table's do too; and a real course's short putts are sampled more finely.
+        var sits = !!state.world.hole.long;
         var stimp = G3.stimpOf(state.world.hole), putt = real && club.id === 'putter', steps = putt ? 2 * RUN_STEPS : RUN_STEPS;
-        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real + '|' + stimp;
+        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real + '|' + stimp + '|' + sits + '|' + spin;
         if (runTables[key]) return runTables[key];
         var field = {
             pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
-            water: [], walls: [], gravity: gravity, longGame: !!air, long: putt, estate: real ? { real: true, stimp: stimp } : null,
+            water: [], walls: [], gravity: gravity, longGame: !!air, long: sits, estate: real ? { real: true, stimp: stimp } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
-        var top = maxPower(club), out = [], i, p, s, w;
+        var top = maxPower(club), out = [], carry = [], i, p, s, w;
+        out.carry = carry;
         for (i = 0; i <= steps; i++) {
             p = top * i / steps;
             out.push(0);
+            carry.push(0);
             if (p < (putt ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER)) continue;
-            s = { yaw: 0, power: P.deliver(p, club.power, gain), loft: club.loft, bite: club.bite || 0, spin: 0, topped: false };
+            s = { yaw: 0, power: P.deliver(p, club.power, gain), loft: club.loft, bite: (club.bite || 0) * (spin === undefined ? 1 : spin), spin: 0, topped: false };
             if (shape !== 'straight') s = SW.shape(s, shape, club.loft, club.bite, P.gravityOf(field), 0, field, p / club.power);
             w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0);
             if (!P.launch(w, s.yaw, s.power, s.loft, s.bite, s.topped)) continue;
             w.spin = s.spin || 0;
             P.settle(w);
             out[i] = Math.sqrt(w.ball.x * w.ball.x + w.ball.z * w.ball.z);
+            if (w.firstLand) carry[i] = Math.sqrt(w.firstLand.x * w.firstLand.x + w.firstLand.z * w.firstLand.z);
         }
         return (runTables[key] = out);
     }
@@ -8590,7 +8663,7 @@
     function keepable() {
         var c = state && state.course;
         return !!(c && state.world && !demo && state.phase !== 'finished' &&
-            !c.isShowcase && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
+            (!c.isShowcase || c.set) && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
             G3.courseById(c.id) === c && (!c.isPortals || c.single || c.set));
     }
     function roundToKeep() {
@@ -11379,12 +11452,14 @@
         if (!host || !G3.quest) return;
         var Q = G3.quest, nx = questNext(), st = nx ? nx.status : Q.status(), R = st.road;
         var p = Q.load();
+        // The opening has a real hole in it: have its ground here before the press.
+        if (nx && nx.stage.kind === 'best') G3.loadClub(G3.courseById(nx.stage.course), function () {});
         host.classList.toggle('mastery', !!st.complete);
         host.classList.toggle('open', !!questOpen);
-        var head = st.complete ? 'Mastery' : 'Main quest';
+        var head = st.complete ? 'Mastery' : st.next.extra ? 'Main quest done \u00B7 extras' : 'Main quest';
         var chapter = st.complete ? 'All ' + st.total + ' stages done' + (st.mastery ? ' \u00B7 ' + st.mastery + (st.mastery === 1 ? ' mastery round' : ' mastery rounds') : '')
-            : 'Stage ' + (st.next.index + 1) + ' of ' + st.total;
-        var tally = st.done + '/' + st.total + (st.done ? ' \u00B7 ' + S.formatVsPar(st.vsPar) + ' \u00B7 \u2605 ' + st.stars + '/' + st.max : '');
+            : Q.label(st.next) + ' of ' + st.next.of;
+        var tally = st.part.done + '/' + st.part.total + (st.done ? ' \u00B7 ' + S.formatVsPar(st.vsPar) + ' \u00B7 \u2605 ' + st.stars + '/' + st.max : '');
         if (st.complete && nx && nx.pick) tally = '\u2605 ' + nx.pick.total.got + '/' + nx.pick.total.max;
 
         var at = st.complete ? R.length : st.next.index;
@@ -11413,7 +11488,7 @@
             var ir = zj === at ? 6.8 : 6;
             zoomSvg += '<g class="qc-dot' + (zDone ? ' done' : '') + (zj === at ? ' here' : '') + (questPeek === zj ? ' peek' : '') +
                 '" data-i="' + zj + '" tabindex="0" role="button" style="--k:' + zk.tint + '">' +
-                '<title>Stage ' + (zj + 1) + ' \u00B7 ' + esc(zk.name) + (zDone || zj === at ? ' \u00B7 ' + esc(zs.name) : '') + '</title>' +
+                '<title>' + Q.label(zs) + ' \u00B7 ' + esc(zk.name) + (zDone || zj === at ? ' \u00B7 ' + esc(zs.name) : '') + '</title>' +
                 (zj === at ? '<circle class="qc-pulse" cx="' + zx + '" cy="' + ZY + '" r="14.5"/>' : '') +
                 '<circle cx="' + zx + '" cy="' + ZY + '" r="' + (zj === at ? 11.5 : 9.8) + '"/>' +
                 '<use class="qc-sym" href="#i-k-' + zk.id + '" x="' + (zx - ir) + '" y="' + (ZY - ir) + '" width="' + (ir * 2) + '" height="' + (ir * 2) + '"/></g>';
@@ -11438,11 +11513,11 @@
         }
         R.forEach(function (s, idx) {
             var c = pos(idx), k = Q.kind(s.kind), done = !!p.done[s.key];
-            fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') +
+            fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') + (s.extra ? ' extra' : '') +
                 '" data-i="' + idx + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
-                '<title>Stage ' + (idx + 1) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
+                '<title>' + Q.label(s) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
                 (idx === at ? '<circle class="qc-pulse" cx="' + c.x + '" cy="' + c.y + '" r="9"/>' : '') +
-                '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (idx === at ? 7 : 5.5) + '"/></g>';
+                '<circle cx="' + c.x + '" cy="' + c.y + '" r="' + (idx === at ? 7 : s.extra ? 4 : 5.5) + '"/></g>';
         });
         fullSvg += '</svg>';
 
@@ -11451,7 +11526,7 @@
         var pk = questPeek !== null ? R[questPeek] : null;
         if (pk) {
             var kk = Q.kind(pk.kind), dd = p.done[pk.key];
-            peekHead = 'Stage ' + (pk.index + 1) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
+            peekHead = Q.label(pk) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
                 (dd || pk.index === at ? pk.name : 'locked') +
                 (dd ? ' \u00B7 ' + S.formatVsPar(dd.vsPar) + (dd.max ? ' \u00B7 \u2605 ' + dd.stars + '/' + dd.max : '') : '');
         }
@@ -11462,7 +11537,7 @@
             var ks = Q.kind(nx.stage.kind);
             go = '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + ks.tint + '">' +
                 '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
-                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : 'Stage ' + (nx.stage.index + 1) + ': ') + esc(nx.stage.name) + '</b>' +
+                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : Q.label(nx.stage) + ': ') + esc(nx.stage.name) + '</b>' +
                 '<small>' + esc(ks.name) + ' \u00B7 ' + esc(nx.stage.short) +
                 (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span></button>';
         }
@@ -11472,7 +11547,7 @@
             if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
             var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
             book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
-                '<span class="qb-n">' + (i2 + 1) + '</span><span class="qb-dot" aria-hidden="true"></span>' +
+                '<span class="qb-n">' + s2.no + '</span><span class="qb-dot" aria-hidden="true"></span>' +
                 '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
                 '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
                 '</span></li>';
@@ -11510,7 +11585,7 @@
                 var txt = '';
                 if (pk2) {
                     var kk2 = Q.kind(pk2.kind), dd2 = p.done[pk2.key];
-                    txt = 'Stage ' + (pk2.index + 1) + ' \u00B7 ' + kk2.name + ' \u00B7 ' +
+                    txt = Q.label(pk2) + ' \u00B7 ' + kk2.name + ' \u00B7 ' +
                         (dd2 || pk2.index === at ? pk2.name : 'locked') +
                         (dd2 ? ' \u00B7 ' + S.formatVsPar(dd2.vsPar) + (dd2.max ? ' \u00B7 \u2605 ' + dd2.stars + '/' + dd2.max : '') : '');
                 }
@@ -11630,7 +11705,7 @@
                 (typeof sc === 'number' && !state.course.isChallenge
                     ? '<span class="card-stars">' + S.starText(S.stars(sc, holes[i].par)) + '</span>' : '') +
                 (state.course.isShowcase
-                    ? '<span class="card-from">' + G3.courseById(holeRef(i).id).name + '</span>'
+                    ? '<span class="card-from">' + homeName(i) + '</span>'
                     : '') + '</td>' +
                 '<td>' + holes[i].par + '</td>' +
                 '<td class="' + scoreClass(sc, holes[i].par) + '">' + scoreMark(sc, holes[i].par) + '</td></tr>';
@@ -11648,7 +11723,7 @@
              : state.course.isPortals && !state.course.single && res && tourMedal(res.totals)
                 ? ' — ' + tourMedal(res.totals) + (res.isBest ? ' Your best tour yet.' : '')
              : res && res.isBest && state.course.isPortals && !state.course.single ? ' — your best tour yet, against par.'
-             : res && res.isBest && state.course.isShowcase ? ' — your best showcase yet, against par.'
+             : res && res.isBest && state.course.isShowcase && !state.course.isMix ? ' — your best showcase yet, against par.'
              : res && res.isBest ? ' — a new personal best.' : '');
         $('card-body').innerHTML =
             '<table class="card-table"><thead><tr><th></th><th>Hole</th><th>Par</th><th>Score</th></tr></thead>' +
@@ -11684,7 +11759,7 @@
         for (i = 0; i < holes.length; i++) {
             rows += '<tr><td class="n">' + (i + 1) + '</td><td class="nm">' + holes[i].name +
                 (state.course.isShowcase
-                    ? '<span class="card-from">' + G3.courseById(holeRef(i).id).name + '</span>'
+                    ? '<span class="card-from">' + homeName(i) + '</span>'
                     : '') + '</td><td>' + holes[i].par + '</td>';
             for (j = 0; j < ps.length; j++) {
                 sc = ps[j].scores[i];
@@ -11744,9 +11819,9 @@
                the card before the press. */
             /* And a showcase offers another one. It is a draw already, so it
                outranks the shuffle switch: the deal is the surprise. */
-            var qn = state.quest && G3.quest ? questNext(state.quest.key) : null;
+            var qn = (state.quest || state.course.isMix) && G3.quest ? questNext(state.quest ? state.quest.key : null) : null;
             next.textContent = qn
-                ? (qn.mastery ? '\u2691 Mastery: ' : '\u2691 Stage ' + (qn.stage.index + 1) + ': ') + qn.stage.name
+                ? (qn.mastery ? '\u2691 Mastery: ' : '\u2691 ' + G3.quest.label(qn.stage) + ': ') + qn.stage.name
                 : state.course.isEndless
                 ? '\u221E A new endless round'
                 : state.course.single && shuffleOn
@@ -14536,6 +14611,8 @@
             nextHole();
         });
         $('banner-replay').addEventListener('click', playReplay);
+        window.addEventListener('pointerdown', tapFlip, true);
+        window.addEventListener('keydown', tapFlip, true);
         window.addEventListener('pointerdown', skipReplay, true);
         window.addEventListener('keydown', skipReplay, true);
         // The hold after the water or out of play (the penalty card): any
@@ -14921,7 +14998,7 @@
         $('card-next').addEventListener('click', function () {
             $('scorecard').className = 'modal';
             // A quest round: on down the road.
-            if (state.quest && G3.quest) { menuTaking = false; takeQuestNext(); return; }
+            if ((state.quest || state.course.isMix) && G3.quest) { menuTaking = false; takeQuestNext(); return; }
             if (state.course.isEndless) { newEndless(); return; }
             // A world played on its own, which the draw may have handed you:
             // with shuffle on, the next is drawn too.
