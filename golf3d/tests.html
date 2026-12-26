@@ -81,6 +81,7 @@
     <script src="js/bot.js"></script>
     <script src="js/lab.js"></script>
     <script src="js/flag.js"></script>
+    <script src="js/flag-art.js"></script>
     <script src="js/director.js"></script>
     <script src="js/camtune.js"></script>
 
@@ -6397,7 +6398,7 @@
                     if (leg.shapes[0] === 'straight') hole.walls = [];
                     var s = straights(hole, from, leg.land);
                     hole.walls = walls;
-                    // Stop Dead's green can be held by a perfect straight iron, seldom.
+                    // Stop Dead's shelf holds a straight iron that only just clears the lip, seldom.
                     assert(name + ': a straight ball does not do it', s.n / s.of < 0.05, s.n + ' of ' + s.of);
                 });
             });
@@ -8890,7 +8891,7 @@
                climbs all of them from its free item, in catalog order, rising
                in price inside a tier and never undercutting the tier below. */
             var tierFaults = [];
-            [['balls', G3.BALLS], ['clubs', G3.CLUB_FINISHES], ['bags', G3.BAG_SKINS], ['celebrations', G3.CELEBRATIONS], ['trails', G3.TRAILS], ['outfits', G3.OUTFITS]].forEach(function (sh) {
+            [['balls', G3.BALLS], ['clubs', G3.CLUB_FINISHES], ['bags', G3.BAG_SKINS], ['celebrations', G3.CELEBRATIONS], ['trails', G3.TRAILS], ['outfits', G3.OUTFITS], ['flags', G3.FLAGS]].forEach(function (sh) {
                 var list = sh[1].filter(function (b) { return !b.secret && !b.retired; }), top = 0;
                 list.forEach(function (b, k) {
                     var prev = list[k - 1];
@@ -8903,7 +8904,7 @@
                 if (list[0].tier !== 1 || list[0].cost !== 0) tierFaults.push(sh[0] + ' does not start with its free item in tier I');
                 if (top !== G3.SHOP_TIERS.length) tierFaults.push(sh[0] + ' stops at tier ' + top);
             });
-            assert('all six shelves climb all five tiers in order from their free item, rising in price and never undercutting the tier below',
+            assert('all seven shelves but the caddies climb all five tiers in order from their free item, rising in price and never undercutting the tier below',
                 G3.SHOP_TIERS.length === 5 && !tierFaults.length, tierFaults.join('; '));
 
             // Build a save with ~50 earned stars across mock holes + worlds and test buying in ANY order.
@@ -8983,8 +8984,8 @@
                     var spare = G3.TRAILS.filter(function (t) { return t.tier < 5 && t.extra; })[0];
                     var v = S.emptySave();
                     asked.slice(SKIP + 1).forEach(function (t) { v = S.unlockBallFree(v, t.id).save; });
-                    var shut = S.tierStatus(v, 'trail-haunted').locked;
-                    return shut && !S.tierStatus(S.unlockBallFree(v, spare.id).save, 'trail-haunted').locked;
+                    var shut = S.tierStatus(v, 'trail-aurora').locked;
+                    return shut && !S.tierStatus(S.unlockBallFree(v, spare.id).save, 'trail-aurora').locked;
                 })());
             var gone = S.buyBall(ballsUpTo(sv, 3), 'tour-divide', opts), kept = S.emptySave();
             kept.balls.push('tour-divide');
@@ -9213,7 +9214,7 @@
                same wallet, its own slot, and its looks in trails.js. */
             var trls = G3.TRAILS || [];
             var allCost = (G3.SHOP_ITEMS || []).reduce(function (t, b) { return t + (b.retired || b.kind === 'caddie' ? 0 : b.cost); }, 0);
-            assert('trails exist, ship with the White Line free, and everything on the six shelves before the caddies costs between 60% and 80% of the stars there are',
+            assert('trails exist, ship with the White Line free, and everything on the shelves but the caddies costs between 60% and 80% of the stars there are',
                 trls.length >= 6 && trls[0].id === 'trail-classic' && trls[0].cost === 0 &&
                 trls.every(function (t) { return t.kind === 'trail' && S.slotOf(t) === 'trail'; }) &&
                 allCost >= maxStars * 0.6 && allCost <= maxStars * 0.8, allCost + ' / ' + maxStars);
@@ -9254,6 +9255,26 @@
                 S.equippedOutfit(badFit) === 'fit-club' && S.equippedOutfit(S.emptySave()) === 'fit-club' &&
                 S.resetFreeBalls(S.unlockBallFree(S.emptySave(), 'fit-king').save).save.outfit === 'fit-club');
 
+            /* Flags: the eighth shelf, worn on `save.flag` and painted by flag-art.js. */
+            var flags = G3.FLAGS || [], F0 = G3.flag;
+            assert('there are flags, the free one is each course\'s own, and every other has a picture that paints',
+                flags.length >= 6 && flags[0].id === 'flag-course' && F0.bought('flag-course') === null && F0.bought(null) === null &&
+                flags.slice(1).every(function (b) {
+                    var cv = document.createElement('canvas'), d = F0.bought(b.id);
+                    cv.width = 64; cv.height = 72;
+                    if (!d || S.slotOf(b) !== 'flag') return false;
+                    F0.paint(cv, d, 1.77);
+                    // Cloth to every corner, on the front and on the back.
+                    var px = cv.getContext('2d').getImageData(0, 0, 64, 72).data;
+                    return [0, 63, 64 * 35, 64 * 36 + 63, 64 * 71, 64 * 72 - 1].every(function (k) { return px[k * 4 + 3] === 255; });
+                }) && Object.keys(G3.FLAG_ART).length === flags.length - 1);
+            var flown = S.unlockBallFree(S.emptySave(), 'flag-folk').save, badFlag = S.emptySave();
+            badFlag.flag = 'flag-stars';
+            S.save(flown);
+            assert('a flag comes back with the save, can be taken down, and one that is not owned does not fly',
+                S.equippedFlag(S.load()) === 'flag-folk' && S.equippedFlag(S.emptySave()) === 'flag-course' && S.equippedFlag(badFlag) === 'flag-course' &&
+                S.equippedFlag(S.equipBall(flown, 'flag-course').save) === 'flag-course' && S.resetFreeBalls(flown).save.flag === 'flag-course');
+
             /* Caddies (the owner: "Make it expensive to buy and default is to
                have none"): the seventh shelf. No ladder and no achievement,
                only a price above everything else in the shop. */
@@ -9272,8 +9293,8 @@
                 !poor.ok && S.equippedCaddie(S.load()) === 'cad-frog' && S.equippedOutfit(hired) === 'fit-club' &&
                 S.equippedCaddie(S.equipBall(hired, 'cad-none').save) === 'cad-none' && S.resetFreeBalls(hired).save.caddie === 'cad-none');
 
-            /* …and each one pours what it should off a ball: nothing for the
-               White Line, a sensible number of particles for the rest, none
+            /* …and each one pours what it should off a ball: nothing for a
+               trail that is only lines, a few particles for the rest, none
                of them flung far off the line of flight, all of them gone
                soon after the ball stops, and a slime drop dropped on the
                ground staying on it. */
@@ -9293,16 +9314,23 @@
                 }
                 G3.trails.lift(fx);
                 for (n = 0; n < 240 && fx.parts.length; n++) G3.trails.step(fx, 1 / 60);
-                var none = t.id === 'trail-classic';
+                var none = !G3.trails.style(t.id).emit.length;
                 assert(t.name + ' pours off the ball, stays on its line and clears ' + (n / 60).toFixed(1) + 's after it stops',
-                    (none ? most === 0 : most >= 8 && most <= G3.trails.MAX_PARTS) && bad === 0 && off === 0 && !fx.parts.length,
+                    (none ? most === 0 : most >= 2 && most <= 140) && bad === 0 && off === 0 && !fx.parts.length,
                     'peak ' + most + ', ' + off + ' far off the line, ' + bad + ' not finite, ' + fx.parts.length + ' left');
-                var rb0 = G3.trails.ribbon(t.id, 1, 0.5, 0.2).slice(), rbOk = true;
-                for (var rf = 0; rf <= 1; rf += 0.1) {
-                    var rb = G3.trails.ribbon(t.id, rf, 0.37, rf * 3);
-                    if (!(rb[0] >= 0 && rb[0] <= 1.6 && rb[1] >= 0 && rb[1] <= 1.6 && rb[2] >= 0 && rb[2] <= 1.6 && rb[3] > 0 && isFinite(rb[4]))) rbOk = false;
+                /* The lines are the trail: each strand has a colour, a width and
+                   a place at every age, is a fine line rather than a smear, and
+                   starts on the ball. */
+                var st = G3.trails.style(t.id), lineBad = [], seen = 0;
+                for (var sj = 0; sj < st.strands; sj++) {
+                    for (var rf = 0; rf <= 60; rf++) {
+                        var L = G3.trails.strand(t.id, sj, 1 - rf / 60, 0.37 + rf * 0.01, rf * 1.3, 0.2);
+                        if (!L.every(isFinite) || L[0] < 0 || L[1] < 0 || L[2] < 0 || L[3] <= 0 || L[3] > 0.8 || L[4] < 0 || L[4] > 1.001) lineBad.push(sj + '@' + rf);
+                        if (!rf && Math.sqrt(L[5] * L[5] + L[6] * L[6]) > 1) lineBad.push(sj + ' starts off the ball');
+                        seen = Math.max(seen, L[4]);
+                    }
                 }
-                assert(t.name + '\'s streak has a colour at every age, and its head stays on the ball', rbOk && rb0[4] === 0);
+                assert(t.name + ' is drawn with fine lines that start at the ball', !lineBad.length && st.strands <= 5 && (st.strands ? seen > 0.3 : st.emit.length > 0), lineBad.slice(0, 4).join(', '));
             });
             var slimeFx = G3.trails.start('trail-slime'), sunk = 0, landed = 0;
             for (var sn = 0; sn < 90; sn++) {

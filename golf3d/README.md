@@ -108,6 +108,7 @@ them.
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
 | `js/bag.js` | The club picker: a modelled bag that rides in front of the camera, holding whichever clubs this hole hands out. |
 | `js/golfer.js` | The golfer holding the club at the ball on the real courses: the model and its one pose function. Loaded before `bag.js`, which places it. |
+| `js/flag-art.js` | The pictures on the Pro Shop's flags, by item id. Loaded after `flag.js`, which paints them. |
 | `js/critter.js` | The caddie companions: three animals, an old shoe and an oracle, all with googly eyes; how each is built and what it does about a shot. Loaded before `bag.js`, which places the one that is hired ("The Pro Shop", Caddies). |
 | `js/debug.js` | The course inspector — `?debug=1`, or <kbd>G</kbd>. The tool for building a hole. |
 | `js/game.js` | Loop, input, and what a shot means. |
@@ -3572,7 +3573,7 @@ straight way that costs about a stroke.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Banana | 4 | A driver faded round a fin | 0% | 72% |
 | 2 | Behind the Door | 3 | A 5 iron drawn on to a green behind the rock | 0% | 92% |
-| 3 | Stop Dead | 4 | Backspin on to a shallow green leaning away | 30% | 68% |
+| 3 | Stop Dead | 3 | A 9 iron with backspin, down on to a thin shelf tipping away | 40%, only soft; 0% at a full swing | 100% |
 | 4 | Off the Wall | 3 | A 7 iron off a slab at 45°, round a corner | 35% without the slab | 93% |
 | 5 | Slalom | 5 | A driver drawn, then a 3 wood topped under an arch | 0%, 0% | 70%, 72% |
 | 6 | Corkscrew | 4 | A driver bent round either side of one tower | 5% | 85% fade, 77% draw |
@@ -3587,6 +3588,13 @@ came out of building it:
 - **The landing is narrower than the rock's shadow.** A straight ball that slips
   past the edge of a fin is twice as far off the line where it comes down, and
   must find only the drop. The safe island has to be somewhere else.
+- **The reason for the trick is in view from the tee.** Banana scored 10: its
+  rock stands on the first shot's line. Stop Dead scored 4 (v1.558.3, "What was
+  the trick shot here?"): its spin came on the second shot, on to a green whose
+  tilt could not be seen, with a step behind that caught every miss. Now the
+  spin is the tee shot, and the shelf, its drop and the river behind it are all
+  in the first view. The tilt is -0.12: at -0.16 a strike with three quarters of
+  the spin starts to slide off, and at -0.09 a plain iron holds.
 - **Teach the swipe, not the shot.** `hole.trick` lists the shot: where from,
   shape, clubs, aim and landing. game.js puts the club in hand and no more. It
   first shipped with the clean flight drawn as a trail of beads and the answer
@@ -10868,19 +10876,19 @@ the draw, stored as the ones excluded so that an empty value is every kind and
 a new group of courses arrives ticked rather than hidden. All these writes are wrapped — a browser with storage
 disabled should cost you your records, not your round.
 
-## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails, caddies and what they cost
+## The Pro Shop: balls, club finishes, bags, outfits, celebrations, trails, caddies, flags and what they cost
 
-Seven shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
+Eight shelves behind one wallet (`B`, the menu's brass plate, or the plate on a
 finished round's card). `js/balls.js` is the catalog — `BALLS`,
-`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `CADDIES`, `TIERS` and `LOCKS` —
+`CLUB_FINISHES`, `BAG_SKINS`, `CELEBRATIONS`, `TRAILS`, `OUTFITS`, `CADDIES`, `FLAGS`, `TIERS` and `LOCKS` —
 and `js/scoring.js` owns the rules: `availableStars` is stars earned minus
 stars spent, every purchase lives in `save.balls`, and what is worn is one
-slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`; `slotOf`).
+slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`, `flag`; `slotOf`).
 
 - **One picture, one button, no scrolling** (the owner, on watching somebody
   use it: "How to buy and equip something. Too many buttons and up and down.
   Perhaps we can have only one precis of the different stuff so you swipe and
-  move between options"). The shop is one screen on a phone: seven tabs, one
+  move between options"). The shop is one screen on a phone: eight tabs, one
   large picture, a rail, the words, and one button that says what it does
   (`Buy for ★ 5`, `Use this ball`, `✓ In use`, or what is missing). A swipe on
   the picture goes to the next item (`game.js → wireShop`, `stepShop`), as do
@@ -10949,12 +10957,21 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   anything else in the shop (`tests.html`), all are Legend with no ladder and
   no achievement, and they are outside the 60–80% rule below: with them, all of
   it may cost up to 97% of the stars, so that nothing is ever out of reach.
+- **Flags** (the owner, 2026-12-26: "think of if there is any more cosmetics you
+  could add? Like a new category?"). The flag on every pin, on `save.flag`; the
+  free one leaves each course its own (`flag.js → DESIGNS`). A bought one is a
+  picture in `js/flag-art.js`, keyed by the item's id, on the same cloth and in
+  the same texture (`flag.bought`, `render.js → setFlag`), so it costs the
+  course nothing and compiles nothing. The back of a flag is its front in a
+  mirror: letters go in `lines`, never in `draw`. It is seen from thirty metres
+  and often against the light, so give it one strong shape and a cloth that is
+  not near black. The shop's picture is `game.js → drawFlagFrame`.
 - **The economy** (the owner: "reblanace the rewards points"). The old prices
   were set when the game held 456 stars; the real courses took it near 1,200,
   so everything was bought early. One band a tier now, the same on every
   shelf: Range 1–3, Clubhouse 4–6, Pro 7–9, Major 10–14, Legend 30–38. The
-  first things cost one good hole. Everything costs about 1,030 (the Legends went up by 4 when
-  Vidbynäs came, by 4 more with Mariestad and by 4 again with Drottningholm and Knistad, three of them a little more with Inside the Worlds), and
+  first things cost one good hole. Everything but the caddies costs about 1,170 (the Legends went up by 4 when
+  Vidbynäs came, by 4 more with Mariestad and by 4 again with Drottningholm and Knistad), and
   `tests.html` holds the sum between 60% and 80% of the stars there are, so
   re-price when the courses grow. **A price may go up**: `save.paid` keeps what
   each item cost its owner, `balls.js → WAS` is what things cost before that
@@ -10965,10 +10982,10 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   takes it from its owners and gives the stars back. `extra: true` marks an item added to a shelf people are
   already climbing: it helps to open the tiers above and is never asked for,
   so nobody's open tier shuts. Retired so far, each for being plain: Crimson
-  Flare, Half & Half and the Argyle bag. In came Watermelon and Googly Eye
-  (modes 31 and 33), the Dala Horse and Arcade Carpet bags, and Close Encounter, a saucer
-  that beams the balls up out of the cup (`celebrate.js → cele-ufo`: points on
-  circles round the cup, all carried by one height).
+  Flare, Half & Half and the Argyle bag. In came Watermelon
+  (mode 31), the Dala Horse and Arcade Carpet bags, and Close Encounter. The
+  Googly Eye ball went on 2026-12-26 (the owner: "the eye ball is very creepy"),
+  deleted, so its stars went back.
 - **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
   unlocked the previous tier"). Every item has a `tier`, 1–5 — Range,
   Clubhouse, Pro, Major, Legend — and a tier is shut until all but
@@ -10990,34 +11007,42 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   tier, and a toast when a purchase opens one.
 - **Trails** (v1.329.0, the owner: "add new category, ball trail? Could be
   fire, smoke, etc. … Standard is the white line"). The fifth shelf, worn on
-  `save.trail`; the White Line is free and is the streak the game always
-  drew. `js/trails.js` is how each one looks, DOM-free like celebrate.js: the
-  ribbon's width, life and colour at each age (`ribbon`, which render.js's
-  `drawTrail` asks per sample, and lightning's zigzag), and a particle
-  emitter laid along the way the ball came each frame, in ball radii so it
-  keeps its shape behind the long game's ball. `render.js` draws the
-  particles as two point clouds (`trailLight` additive, `trailMatter` in
-  normal blend with `TRAIL_FS_MATTER`, whose alpha's sign picks a soft puff
-  or a glossy drop), built once with the ribbon and always in the scene, so
-  nothing compiles mid-hole — `shader-tests.html` runs every trail on a
-  moving ball and counts programs and lights. **The ribbon stays air-only for
-  every trail** (the owner, v1.302.0: "don't like this white line on the
-  green"); a bought trail's particles pour off a rolling ball too, which is
-  what makes one worth buying on a mini golf course. The shop draws the same
-  simulation flat (`game.js → drawTrailFrame` over `trails.demo`: a chip,
-  a landing and a roll-out to the flag, on a loop), in the celebration's
-  canvas.
-  **No two trails may be alike, and the shelf climbs from plain to odd** (the
-  owner: "quality over quantity. I feel some trails is very similar. More
-  variety and sense of progression in how unusual they are"). So each has its
-  own shape, not only its own colour: a line, glitter, smoke, five stripes
-  (`lanes`), soap bubbles, slime, paper, pixels on a grid, a double helix,
-  fire, ghosts, lightning. A matter particle's `shape` (`SHAPES`) is drawn by
-  `TRAIL_FS_MATTER` and, flat, by `game.js → drawTrailShape`: change both.
-  Frost, Cherry Blossom and Fireflies went, being streaks of coloured dots like
-  Stardust, and so did the Fried Egg ball ("weird please remove"). These four
-  were taken out of the catalog, not retired: an id it does not know costs
-  nothing, so whoever bought one has the stars back and wears the default.
+  `save.trail`; the White Line is free.
+  **They are lines** (the owner, 2026-12-26: "The trails should have some more
+  refined and subtle. More like …" a line). They had grown into clouds of
+  particles, each louder than the last. Now each is one to five fine strands
+  along the way the ball came, and is told from the others by how its line is
+  drawn: sewn, inked, curled, twisted, sagging, a curtain. At most a few
+  particles, small beside the ball. A new trail has to pass the same test: what
+  does its *line* do that no other one does?
+  `js/trails.js` is how each looks, DOM-free like celebrate.js: `strand` gives a
+  strand's colour, width, alpha and place beside the ball's path at each age,
+  and `render.js → drawTrail` turns it to the camera, one mesh for them all. A
+  pattern runs on `way`, distance with a speed limit, so a helix is as fine
+  behind a drive as behind a putt. A line is never thinner than
+  `TRAIL_LOOK.PX`; it goes fainter instead. The few particles are two point
+  clouds (`trailLight`, `trailMatter`). All of it is built once with the
+  course and always in the scene, so nothing compiles mid-hole:
+  `shader-tests.html` runs every trail and counts programs and lights.
+  **The White Line stays off the ground** (the owner, v1.302.0: "don't like
+  this white line on the green"); a bought trail follows a rolling ball too,
+  which is what makes one worth buying on a mini golf course. On a long shot
+  the tracer starts where a bought trail ends (`R.trailLen`), not down the
+  middle of it. The shop draws the same strands flat (`game.js →
+  drawTrailFrame` over `trails.demo`: a chip, a landing and a roll-out).
+  Gone, with the stars back, because an id the catalog does not know costs
+  nothing and its owner wears the default: Frost, Cherry Blossom, Fireflies
+  (streaks of coloured dots), the Fried Egg ball ("weird please remove"), and
+  Haunted ("I don't like the haunted one").
+- **Sprites are laid over the course, not added to it** (`overSky`, `SPRITE_FS`).
+  Celebrations and trails used to be additive round dots, which on the game's
+  pale skies all came out white ("some of the celebrations are too cheap and
+  lame"). One shader now draws every particle premultiplied, in linear colour,
+  by its `kind` (`SPR`): a spark is a streak as long as it flew while the
+  shutter was open (`run`), and paper, coins, bubbles, smoke, cloud, glints and
+  lightning have their own shapes. A new effect picks a kind; a round glowing
+  dot is not one of them. `game.js → drawSpriteFlat` is the shop's version:
+  change both.
 - **Star Collector** (the `collector` lock): 200 stars earned. Quicksilver.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on an ace
@@ -11025,8 +11050,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   (`game.js → celebrates`). Replays also play it at the drop, including
   birdies on Home Turf. `balls.js → CELEBRATIONS` is the catalog and `save.cele`
   the slot; `js/celebrate.js` is how each one moves, a DOM-free particle
-  script that both `render.js` (two point clouds — light added, paper drawn
-  over — four flat rings and two beams, all built once in `buildCelebration`)
+  script that both `render.js` (two point clouds, light and matter, four
+  flat rings, two beams and the models in `PROPS`, all built once in `buildCelebration`)
   and the shop (`game.js → drawCeleFrame`, a flat picture of the same
   simulation: the looping preview, and the achievements' icons from a fixed
   seed at each effect's `peek`) draw from. The victory lap uses 1.5 times the
@@ -11057,6 +11082,11 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   cup, then comes in; a cup boxed in on every side keeps its seat.
   `clearTo` skips particles (`Points`): the raycaster gives each point a
   unit's pick radius, so a burst in the air used to read as a wall.
+- **Whole things are models** (`fx.props`, `render.js → PROPS`): Close
+  Encounter's saucer, Lantern Festival's paper lanterns and Silverware's gold
+  cup, instanced in the ducks' own material so they cost no program. The script
+  says where, which way up and how big; the shop draws them through the same
+  stage as the ducks.
 - **Singularity is a real black hole** (v1.201.0): `fx.hole` is drawn with the
   game's own black-hole shader (the facing one a pipe opens in the sky, its own
   material so it outlives the hole), and the celebration hands postfx's lens

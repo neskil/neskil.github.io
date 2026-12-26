@@ -330,19 +330,6 @@ window.G3 = window.G3 || {};
             swatch: { type: 'camo', palette: ['#4b6137', '#7b8b52', '#8f7854', '#22281d'] }
         },
         {
-            id: 'googly-eye',
-            name: 'Googly Eye',
-            cost: 9, tier: 3,
-            category: 'pattern',
-            badge: 'Staring',
-            inspired: 'The craft drawer',
-            blurb: 'An enormous eyeball that looks about as it rolls, and blinks. It has seen your putting.',
-            mode: 'eye',
-            pose: [0.1, 0],
-            colors: ['#f7f4ec', '#2f8fd0', '#0c0d10'],
-            swatch: { type: 'plain', base: '#f7f4ec' }
-        },
-        {
             id: 'circuit',
             name: 'Overclock',
             cost: 10, tier: 4,
@@ -766,67 +753,77 @@ window.G3 = window.G3 || {};
     var CELEBRATIONS = [
         {
             id: 'cele-classic', kind: 'cele', name: 'Cup Sparkle', cost: 0, tier: 1, badge: 'Classic',
-            blurb: 'A pop of gold sparks off the lip and a ring across the green. Quiet, tidy, the clubhouse way.',
+            blurb: 'Gold sparks off the lip and a fine ring across the green. Quiet, tidy, the clubhouse way.',
             colors: ['#ffd36a', '#fff8e8']
         },
         {
             id: 'cele-confetti', kind: 'cele', name: 'Confetti Cannon', cost: 2, tier: 1, badge: 'Party',
-            blurb: 'Three cannon shots of paper out of the cup, fluttering down on the green round the flag.',
+            blurb: 'Three cannons in the cup, and paper all the way down. Somebody will have to sweep.',
             colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
         },
         {
             id: 'cele-bubbles', kind: 'cele', name: 'Bubble Bath', cost: 3, tier: 1, badge: 'Bubbly',
-            blurb: 'The cup foams over: soap bubbles wobble up out of it catching rainbows, drift over the flag and pop one by one.',
+            blurb: 'The cup foams over, and big wobbling bubbles drift up past the flag and pop one by one.',
             colors: ['#bfe9ff', '#ffc4f0', '#ffffff']
         },
         {
             id: 'cele-geyser', kind: 'cele', name: 'Geyser', cost: 4, tier: 2, badge: 'Nature',
-            blurb: 'The cup blows: a column of spray five units high, a splash ring and the drops raining back.',
+            blurb: 'The cup blows: a column of water five units high, and the drops raining back.',
             colors: ['#4fb6ff', '#9fe2ff', '#ffffff']
         },
         {
             id: 'cele-jackpot', kind: 'cele', name: 'Jackpot', cost: 5, tier: 2, badge: 'Lucky',
-            blurb: 'Ding ding ding: a fountain of gold coins pours out of the cup, spinning as they fly, and rains down in a glittering heap round the flag.',
+            blurb: 'Ding ding ding. Gold coins pour out of the cup, bounce on the green and lie there glinting.',
             colors: ['#ffd23f', '#c99a2e', '#fff3b0']
         },
         {
             id: 'cele-shockwave', kind: 'cele', name: 'Shockwave', cost: 5, tier: 2, badge: 'Impact',
-            blurb: 'A flash, three rings racing out across the green and a skirt of sparks and dust thrown off it.',
+            blurb: 'One thump. The air bends, and a wall of dust runs out across the green.',
             colors: ['#ffcf6a', '#c9a352', '#ff7a2a']
         },
         {
             id: 'cele-fireworks', kind: 'cele', name: 'Fireworks', cost: 7, tier: 3, badge: 'Show',
-            blurb: 'Three rockets out of the cup on fizzing trails, each bursting in its own colour over the flag.',
+            blurb: 'Four shells, no two alike, and the last one a gold willow that hangs over the flag.',
             colors: ['#ff4d5e', '#45d0ff', '#ffd447', '#7dff8a']
         },
         {
+            id: 'cele-lanterns', kind: 'cele', name: 'Lantern Festival', cost: 8, tier: 3, extra: true, badge: 'Quiet',
+            blurb: 'Thirteen paper lanterns drift up past the flag with their candles lit. Nobody says anything.',
+            colors: ['#ffd890', '#f0703a', '#fff0b0']
+        },
+        {
             id: 'cele-thunder', kind: 'cele', name: 'Thunderstrike', cost: 8, tier: 3, badge: 'Storm',
-            blurb: 'A storm cloud gathers over the flag and lightning hits the cup — twice — with a flash, a shock ring, sparks off the lip and the green left crackling.',
+            blurb: 'A black cloud rolls up over the flag and lightning hits the cup. Twice.',
             colors: ['#a8d4ff', '#ffffff', '#3b4150']
         },
         {
             id: 'cele-ember', kind: 'cele', name: 'Ember Spiral', cost: 9, tier: 3, badge: 'Elemental',
-            blurb: 'A fire twister winds up out of the cup in a column of light and bursts into embers at the top.',
+            blurb: 'A fire twister winds up out of the cup, smoke off its top, and bursts into embers.',
             colors: ['#ffa53a', '#c4200a', '#fff0a0']
         },
         {
             id: 'cele-meteors', kind: 'cele', name: 'Meteor Shower', cost: 11, tier: 4, badge: 'Cosmic',
-            blurb: 'Shooting stars streak down round the flag, each landing in a flash of sparks, and the last and biggest goes straight in the cup.',
+            blurb: 'Shooting stars come down round the flag, and the last and biggest goes in the cup.',
             colors: ['#ffb36a', '#9fd8ff', '#ffffff']
         },
         {
             id: 'cele-ufo', kind: 'cele', name: 'Close Encounter', cost: 13, tier: 4, extra: true, badge: 'Unexplained',
-            blurb: 'A flying saucer drops out of the dark, parks over the flag and beams up every ball in the cup. Then it is gone, and nobody will believe you.',
+            blurb: 'A saucer swings down, beams up every ball in the cup and is gone. Nobody will believe you.',
             colors: ['#8dffb0', '#9aa6b5', '#ffffff']
         },
         {
+            id: 'cele-trophy', kind: 'cele', name: 'Silverware', cost: 13, tier: 4, extra: true, badge: 'Champion',
+            blurb: 'The cup comes up out of the cup, takes a slow turn in a shower of gold leaf, and goes home.',
+            colors: ['#ffc53a', '#ffe59a', '#4a3018']
+        },
+        {
             id: 'cele-supernova', kind: 'cele', name: 'Supernova', cost: 14, tier: 4, badge: 'Extreme', lock: 'rounds',
-            blurb: 'A white flash, a pillar of light ten units tall and a shell of ice-blue and gold blown out in every direction.',
+            blurb: 'The light falls in on itself, and goes: blue and gold in every direction.',
             colors: ['#9fe9ff', '#ffd36a', '#ffffff']
         },
         {
             id: 'cele-singularity', kind: 'cele', name: 'Singularity', cost: 36, tier: 5, badge: 'Ace Hunter', lock: 'ace',
-            blurb: 'A real black hole tears open over the cup, bends the course round it and drinks a spiral of light — then shuts, and lets it all go in a ripple through space.',
+            blurb: 'A real black hole opens over the cup, drinks the light, and lets it all go again.',
             colors: ['#b27bff', '#5fa8ff', '#ffc44d']
         },
         /* The Easter egg. Free, and not for sale: `secret` keeps it a "???"
@@ -851,62 +848,77 @@ window.G3 = window.G3 || {};
     var TRAILS = [
         {
             id: 'trail-classic', kind: 'trail', name: 'White Line', cost: 0, tier: 1, badge: 'Classic',
-            blurb: 'The clubhouse streak: a thin white line behind a ball in the air, gone the moment it lands.',
+            blurb: 'The clubhouse line: thin, white, behind a ball in the air, and gone when it lands.',
             colors: ['#f2f4ea', '#c9cbbf']
         },
         {
             id: 'trail-stardust', kind: 'trail', name: 'Stardust', cost: 2, tier: 1, badge: 'Glitter',
-            blurb: 'A gold streak, and glitter left hanging in the air behind the ball, twinkling as it drifts down.',
+            blurb: 'A gold thread, and a speck of glitter left hanging here and there along it.',
             colors: ['#ffd36a', '#fff4d0']
         },
         {
-            id: 'trail-smoke', kind: 'trail', name: 'Smoke Signal', cost: 4, tier: 2, badge: 'Puff',
-            blurb: 'Grey smoke pours off the ball and billows up behind it, as if it had been fired out of a cannon.',
-            colors: ['#9a9a96', '#5c5c58']
+            id: 'trail-stitch', kind: 'trail', name: 'Running Stitch', cost: 3, tier: 1, extra: true, badge: 'Handmade',
+            blurb: 'Red wool, sewn through the air a stitch at a time. Somebody’s grandmother is very proud.',
+            colors: ['#db2b33', '#8c1a20']
+        },
+        {
+            id: 'trail-smoke', kind: 'trail', name: 'Smoke Signal', cost: 4, tier: 2, badge: 'Wisp',
+            blurb: 'Two threads of smoke that loosen and curl round each other, like a candle just blown out.',
+            colors: ['#c9c9c6', '#85858a']
+        },
+        {
+            id: 'trail-vapour', kind: 'trail', name: 'Vapour Trail', cost: 5, tier: 2, extra: true, badge: 'Cruising',
+            blurb: 'Two fine white lines, high up, drawing apart. Please put your tray table away.',
+            colors: ['#f4f8ff', '#a9bfd6']
         },
         {
             id: 'trail-rainbow', kind: 'trail', name: 'Double Rainbow', cost: 5, tier: 2, badge: 'Colourful',
-            blurb: 'Five stripes, red to blue, painted across the sky side by side. No pot of gold, but there is a cup.',
-            colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
+            blurb: 'Five fine lines side by side, red to blue. No pot of gold, but there is a cup.',
+            colors: ['#ee4545', '#f2d94d', '#4d85ed', '#59c26b']
         },
         {
             id: 'trail-bubbles', kind: 'trail', name: 'Bubble Bath', cost: 7, tier: 3, extra: true, badge: 'Soapy',
-            blurb: 'Somebody washed the ball and did not rinse it. Soap bubbles, big and small, wobble up behind it and pop.',
+            blurb: 'A thin wet line, and a soap bubble now and then that wobbles up off it and pops.',
             colors: ['#b8f2ff', '#ffb8ee', '#ffffff']
         },
         {
             id: 'trail-slime', kind: 'trail', name: 'Slime', cost: 7, tier: 3, badge: 'Gooey',
-            blurb: 'Luminous green goo: a glowing streak, and fat drips falling off the ball and splatting wherever it rolls.',
-            colors: ['#7dff4a', '#2f9a18']
+            blurb: 'A string of green goo that sags and beads as it stretches, and drips where it likes.',
+            colors: ['#5ccc24', '#2f8a18']
         },
         {
-            id: 'trail-party', kind: 'trail', name: 'Party Popper', cost: 9, tier: 3, extra: true, badge: 'Birthday',
-            blurb: 'Paper confetti in every colour, fired out of the back of the ball and left all over the fairway. The greenkeeper has been told.',
-            colors: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7be067']
+            id: 'trail-party', kind: 'trail', name: 'Party Streamers', cost: 9, tier: 3, extra: true, badge: 'Birthday',
+            blurb: 'Three paper streamers curling round each other. The greenkeeper has been told.',
+            colors: ['#f55c7a', '#facc4d', '#4daeeb']
+        },
+        {
+            id: 'trail-ink', kind: 'trail', name: 'Brush Stroke', cost: 10, tier: 4, extra: true, badge: 'Calligraphy',
+            blurb: 'Black ink off a full brush, and one red hairline beside it. Every shot is signed.',
+            colors: ['#14161c', '#cc2921', '#f3ead2']
         },
         {
             id: 'trail-arcade', kind: 'trail', name: 'Insert Coin', cost: 10, tier: 4, extra: true, badge: '8-Bit',
-            blurb: 'The ball falls out of 1984: fat square pixels in five colours, stepping down to the grass one row at a time.',
-            colors: ['#ff4059', '#ffd133', '#4cf273', '#40b3ff']
+            blurb: 'The ball falls out of 1984: a line one pixel wide, a square at a time.',
+            colors: ['#f24559', '#facc3d', '#54d978', '#47a8f5']
         },
         {
             id: 'trail-helix', kind: 'trail', name: 'Helix', cost: 11, tier: 4, badge: 'Neon',
-            blurb: 'Two neon strands, cyan and magenta, twisting round each other behind the ball like a strand of DNA.',
-            colors: ['#33e6ff', '#ff3fd8']
+            blurb: 'Two neon wires, cyan and magenta, wound round each other like a strand of DNA.',
+            colors: ['#29dbfa', '#ff42c7']
         },
         {
             id: 'trail-fire', kind: 'trail', name: 'Afterburner', cost: 14, tier: 4, badge: 'Blazing',
-            blurb: 'The ball is on fire: white-hot at the core, flames licking off orange and red, embers flying and dark smoke behind.',
+            blurb: 'White-hot at the ball, cooling through orange to a red thread and a wisp of smoke.',
             colors: ['#ffe28a', '#ff7a1a', '#c8200e']
         },
         {
-            id: 'trail-haunted', kind: 'trail', name: 'Haunted', cost: 34, tier: 5, extra: true, badge: 'Boo',
-            blurb: 'Every ball you ever lost is following this one. Small ghosts climb out of it and drift off, looking surprised.',
-            colors: ['#f5f7ff', '#8f7bd0', '#2a2440']
+            id: 'trail-aurora', kind: 'trail', name: 'Northern Lights', cost: 30, tier: 5, extra: true, badge: 'Norrsken',
+            blurb: 'A green line across the sky, and a curtain of light hanging up from it, folding slowly.',
+            colors: ['#6bffa8', '#38f294', '#9e57f2']
         },
         {
-            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 34, tier: 5, badge: 'Portal Hopper', lock: 'tour',
-            blurb: 'A jagged bolt of lightning behind the ball, crackling and flickering and throwing sparks off as it goes.',
+            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 30, tier: 5, badge: 'Portal Hopper', lock: 'tour',
+            blurb: 'A hair-thin bolt that strikes again twenty times a second, with a fork off it here and there.',
             colors: ['#a8d4ff', '#ffffff', '#5a7dff']
         }
     ];
@@ -1038,6 +1050,68 @@ window.G3 = window.G3 || {};
         }
     ];
 
+    /* Flags: the eighth shelf (Niklas: "think of if there is any more
+       cosmetics you could add? Like a new category?"). The flag on every pin,
+       whichever course it is; the free one leaves each course its own.
+       flag-art.js paints them, by id. Equipped on `save.flag`. */
+    var FLAGS = [
+        {
+            id: 'flag-course', kind: 'flag', name: 'Course Flag', cost: 0, tier: 1, badge: 'Classic',
+            blurb: 'Every course flies its own colours. The way the greenkeeper left it.',
+            colors: ['#d93a36', '#fff8ec']
+        },
+        {
+            id: 'flag-red', kind: 'flag', name: 'Plain Red', cost: 1, tier: 1, badge: 'Traditional',
+            blurb: 'No name and no slogan. A red flag, easy to find and easy to aim at.',
+            colors: ['#d3262b']
+        },
+        {
+            id: 'flag-deck', kind: 'flag', name: 'Deckchair', cost: 3, tier: 1, badge: 'Seaside',
+            blurb: 'Teal and cream canvas with an orange thread, cut from a chair nobody could fold.',
+            colors: ['#1c7c86', '#f6ecd6', '#e8643c']
+        },
+        {
+            id: 'flag-check', kind: 'flag', name: 'Chequered Flag', cost: 4, tier: 2, badge: 'Finish',
+            blurb: 'For everybody who treats the last putt as a photo finish.',
+            colors: ['#16171a', '#f7f6f1']
+        },
+        {
+            id: 'flag-oscar', kind: 'flag', name: 'Man Overboard', cost: 6, tier: 2, badge: 'Signal',
+            blurb: 'The ship\'s signal flag for somebody in the water. It is usually your ball.',
+            colors: ['#d8262c', '#f7cf1d']
+        },
+        {
+            id: 'flag-white', kind: 'flag', name: 'White Flag', cost: 7, tier: 3, badge: 'Surrender',
+            blurb: 'A pressed handkerchief with one word sewn on it. For the eighth stroke on a par 3.',
+            colors: ['#fbfaf5', '#b3262b']
+        },
+        {
+            id: 'flag-folk', kind: 'flag', name: 'Midsommar', cost: 9, tier: 3, badge: 'Folk art',
+            blurb: 'Flowers off an old painted chest, on midnight-sun blue.',
+            colors: ['#1d3a66', '#d8412f', '#f2b632']
+        },
+        {
+            id: 'flag-wave', kind: 'flag', name: 'Woodblock Sea', cost: 11, tier: 4, badge: 'Printed',
+            blurb: 'A red sun going down behind row upon row of indigo waves.',
+            colors: ['#1b3763', '#f3e8d2', '#cf3a2b']
+        },
+        {
+            id: 'flag-pirate', kind: 'flag', name: 'Jolly Bogey', cost: 14, tier: 4, badge: 'Pirate',
+            blurb: 'Two crossed irons and a ball in a red kerchief. Takes no prisoners and the odd mulligan.',
+            colors: ['#15161a', '#ece7d8', '#c4302b']
+        },
+        {
+            id: 'flag-champion', kind: 'flag', name: 'Club Champion', cost: 32, tier: 5, badge: 'Gold thread',
+            blurb: 'The cup in a laurel wreath, gold thread on winner\'s green.',
+            colors: ['#14613f', '#d9a93f']
+        },
+        {
+            id: 'flag-stars', kind: 'flag', name: 'Star Chart', cost: 36, tier: 5, badge: 'Star Collector', lock: 'collector',
+            blurb: 'A page from an old atlas of the sky, open at a constellation nobody else has found: the Golfer.',
+            colors: ['#18285c', '#e2be6c', '#fff6da']
+        }
+    ];
+
     var BY_ID = {};
     for (var i = 0; i < BALLS.length; i++) BY_ID[BALLS[i].id] = BALLS[i];
 
@@ -1081,6 +1155,12 @@ window.G3 = window.G3 || {};
         return (id && CADDIE_BY_ID[id]) ? CADDIE_BY_ID[id] : CADDIES[0];
     }
 
+    var FLAG_BY_ID = {};
+    for (i = 0; i < FLAGS.length; i++) FLAG_BY_ID[FLAGS[i].id] = FLAGS[i];
+    function flagById(id) {
+        return (id && FLAG_BY_ID[id]) ? FLAG_BY_ID[id] : FLAGS[0];
+    }
+
     G3.BALLS = BALLS;
     G3.ballById = ballById;
     G3.CLUB_FINISHES = CLUB_FINISHES;
@@ -1096,7 +1176,9 @@ window.G3 = window.G3 || {};
     G3.outfitById = outfitById;
     G3.CADDIES = CADDIES;
     G3.caddieById = caddieById;
-    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS, CADDIES);
+    G3.FLAGS = FLAGS;
+    G3.flagById = flagById;
+    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS, CADDIES, FLAGS);
     G3.SHOP_WAS = WAS;
     G3.SHOP_LOCKS = LOCKS;
     G3.SHOP_TIERS = TIERS;

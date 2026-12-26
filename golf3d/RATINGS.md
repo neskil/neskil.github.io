@@ -354,6 +354,13 @@ Prism kept on the adventure shelf.
 
 ## The ledger
 
+### Copy of 2026-12-26 (build v1.558.3), 4 released holes
+
+- `hoodoo:2` Stop Dead · 4 · 4 (4) · "What was the trick shot here?" · played 1 · on v1.558.1
+- `hoodoo:1` Behind the Door · 7 · 8 (3) · no note · played 1 · gave up 1 · on v1.558.1
+- `hoodoo:3` Off the Wall · 9 · 6 (3) · no note · played 1 · on v1.558.1
+- `hoodoo:0` Banana · 10 · 3 (4) · "Yes!!" · played 1 · on v1.556.2
+
 ### Copy of 2026-12-26 (build v1.556.2), 16 released holes
 
 - `quarry:1` The Drop · 4 · 5 (3) · "Mini golf still feels weak. I don't know if we need mallet and putter? Perhaps if we make the range a bit more exponential in strength? I don't know." · cards 4,2,3,1,5 · on v1.556.2

@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'hoodoo:2': ['1.560.2', '2026-12-26T06:06Z', 'Now one shot from a high tee down to a thin shelf that tips away, with nothing behind it, so you see from the tee why the ball has to stop dead.'],
         'cinder:0': ['1.560.0', '2026-12-26T02:56Z', 'The trampoline in the lava is a lot bigger, so the second bounce is easier to hit.'],
         'halfmoon:5': ['1.560.0', '2026-12-26T02:50Z', 'Starts with the strong putter, like every mini golf hole now.'],
         'parlour:1': ['1.560.0', '2026-12-26T02:50Z', 'The table you gave an 8 is back: up into the slingshot, and it fires you round the wall to the pin.'],
