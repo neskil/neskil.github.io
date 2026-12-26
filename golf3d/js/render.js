@@ -5001,7 +5001,8 @@
 
     function addFlagCloth(swivel, hole, themeName) {
         var F = G3.flag;
-        var design = F ? F.designFor(hole, themeName) : null;
+        var design = F ? F.bought(R.flagId) || F.designFor(hole, themeName) : null;
+        R.flagOf = { hole: hole, theme: themeName };
         var mat = new THREE.MeshPhongMaterial({
             color: design ? 0xffffff : 0xe23b3b, side: THREE.DoubleSide, shininess: 6,
             specular: design ? 0x1c1c1c : 0x2a1010, map: design ? flagTexture(design) : null
@@ -5030,6 +5031,16 @@
         } else {
             R.flagRest = cloth.geometry.attributes.position.array.slice();
         }
+    }
+
+    /* The flag from the Pro Shop, or the course's own. The cloth keeps its
+       mesh and its material and is only printed again, so nothing compiles. */
+    function setFlag(id) {
+        if ((R.flagId || null) === (id || null)) return;
+        R.flagId = id || null;
+        if (!R.flagCloth || !R.flagCloth.material.map || !G3.flag) return;
+        R.flagDesign = G3.flag.bought(R.flagId) || G3.flag.designFor(R.flagOf.hole, R.flagOf.theme);
+        R.flagCloth.material.map = flagTexture(R.flagDesign);
     }
 
     /* Three lights, and the weather sets all three.
@@ -10414,6 +10425,7 @@
         celebrate: celebrate,
         setCelebration: setCelebration,
         setTrail: setTrail,
+        setFlag: setFlag,
         stopCelebration: stopCelebration,
         celebrating: celebrating,
         divot: divot,

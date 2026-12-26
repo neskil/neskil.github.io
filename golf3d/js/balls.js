@@ -1050,6 +1050,68 @@ window.G3 = window.G3 || {};
         }
     ];
 
+    /* Flags: the eighth shelf (Niklas: "think of if there is any more
+       cosmetics you could add? Like a new category?"). The flag on every pin,
+       whichever course it is; the free one leaves each course its own.
+       flag-art.js paints them, by id. Equipped on `save.flag`. */
+    var FLAGS = [
+        {
+            id: 'flag-course', kind: 'flag', name: 'Course Flag', cost: 0, tier: 1, badge: 'Classic',
+            blurb: 'Every course flies its own colours. The way the greenkeeper left it.',
+            colors: ['#d93a36', '#fff8ec']
+        },
+        {
+            id: 'flag-red', kind: 'flag', name: 'Plain Red', cost: 1, tier: 1, badge: 'Traditional',
+            blurb: 'No name and no slogan. A red flag, easy to find and easy to aim at.',
+            colors: ['#d3262b']
+        },
+        {
+            id: 'flag-deck', kind: 'flag', name: 'Deckchair', cost: 3, tier: 1, badge: 'Seaside',
+            blurb: 'Teal and cream canvas with an orange thread, cut from a chair nobody could fold.',
+            colors: ['#1c7c86', '#f6ecd6', '#e8643c']
+        },
+        {
+            id: 'flag-check', kind: 'flag', name: 'Chequered Flag', cost: 4, tier: 2, badge: 'Finish',
+            blurb: 'For everybody who treats the last putt as a photo finish.',
+            colors: ['#16171a', '#f7f6f1']
+        },
+        {
+            id: 'flag-oscar', kind: 'flag', name: 'Man Overboard', cost: 6, tier: 2, badge: 'Signal',
+            blurb: 'The ship\'s signal flag for somebody in the water. It is usually your ball.',
+            colors: ['#d8262c', '#f7cf1d']
+        },
+        {
+            id: 'flag-white', kind: 'flag', name: 'White Flag', cost: 7, tier: 3, badge: 'Surrender',
+            blurb: 'A pressed handkerchief with one word sewn on it. For the eighth stroke on a par 3.',
+            colors: ['#fbfaf5', '#b3262b']
+        },
+        {
+            id: 'flag-folk', kind: 'flag', name: 'Midsommar', cost: 9, tier: 3, badge: 'Folk art',
+            blurb: 'Flowers off an old painted chest, on midnight-sun blue.',
+            colors: ['#1d3a66', '#d8412f', '#f2b632']
+        },
+        {
+            id: 'flag-wave', kind: 'flag', name: 'Woodblock Sea', cost: 11, tier: 4, badge: 'Printed',
+            blurb: 'A red sun going down behind row upon row of indigo waves.',
+            colors: ['#1b3763', '#f3e8d2', '#cf3a2b']
+        },
+        {
+            id: 'flag-pirate', kind: 'flag', name: 'Jolly Bogey', cost: 14, tier: 4, badge: 'Pirate',
+            blurb: 'Two crossed irons and a ball in a red kerchief. Takes no prisoners and the odd mulligan.',
+            colors: ['#15161a', '#ece7d8', '#c4302b']
+        },
+        {
+            id: 'flag-champion', kind: 'flag', name: 'Club Champion', cost: 28, tier: 5, badge: 'Gold thread',
+            blurb: 'The cup in a laurel wreath, gold thread on winner\'s green.',
+            colors: ['#14613f', '#d9a93f']
+        },
+        {
+            id: 'flag-stars', kind: 'flag', name: 'Star Chart', cost: 32, tier: 5, badge: 'Star Collector', lock: 'collector',
+            blurb: 'A page from an old atlas of the sky, open at a constellation nobody else has found: the Golfer.',
+            colors: ['#18285c', '#e2be6c', '#fff6da']
+        }
+    ];
+
     var BY_ID = {};
     for (var i = 0; i < BALLS.length; i++) BY_ID[BALLS[i].id] = BALLS[i];
 
@@ -1093,6 +1155,12 @@ window.G3 = window.G3 || {};
         return (id && CADDIE_BY_ID[id]) ? CADDIE_BY_ID[id] : CADDIES[0];
     }
 
+    var FLAG_BY_ID = {};
+    for (i = 0; i < FLAGS.length; i++) FLAG_BY_ID[FLAGS[i].id] = FLAGS[i];
+    function flagById(id) {
+        return (id && FLAG_BY_ID[id]) ? FLAG_BY_ID[id] : FLAGS[0];
+    }
+
     G3.BALLS = BALLS;
     G3.ballById = ballById;
     G3.CLUB_FINISHES = CLUB_FINISHES;
@@ -1108,7 +1176,9 @@ window.G3 = window.G3 || {};
     G3.outfitById = outfitById;
     G3.CADDIES = CADDIES;
     G3.caddieById = caddieById;
-    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS, CADDIES);
+    G3.FLAGS = FLAGS;
+    G3.flagById = flagById;
+    G3.SHOP_ITEMS = BALLS.concat(CLUB_FINISHES, CELEBRATIONS, BAG_SKINS, TRAILS, OUTFITS, CADDIES, FLAGS);
     G3.SHOP_WAS = WAS;
     G3.SHOP_LOCKS = LOCKS;
     G3.SHOP_TIERS = TIERS;

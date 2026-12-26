@@ -9672,7 +9672,8 @@
         { slot: 'cele', label: 'Hole-in' },
         { slot: 'trail', label: 'Trails' },
         { slot: 'outfit', label: 'Outfits' },
-        { slot: 'caddie', label: 'Caddies' }
+        { slot: 'caddie', label: 'Caddies' },
+        { slot: 'flag', label: 'Flags' }
     ];
 
     function syncMenuStatsToggle() {
@@ -12846,7 +12847,7 @@
     var shopFromMenu = false;
     var shopFromCard = false;
     var shopTab = 'balls';
-    /* The seven shelves: the slot each is worn on, its catalog, how to find an
+    /* The eight shelves: the slot each is worn on, its catalog, how to find an
        item in it, what is worn now, and what one and several are called. */
     var SHOP = {
         balls: { slot: 'ball', list: 'BALLS', byId: 'ballById', worn: 'equippedBall', one: 'ball', many: 'balls' },
@@ -12855,7 +12856,8 @@
         fits: { slot: 'outfit', list: 'OUTFITS', byId: 'outfitById', worn: 'equippedOutfit', one: 'outfit', many: 'outfits' },
         cele: { slot: 'cele', list: 'CELEBRATIONS', byId: 'celebrationById', worn: 'equippedCele', one: 'celebration', many: 'celebrations' },
         trails: { slot: 'trail', list: 'TRAILS', byId: 'trailById', worn: 'equippedTrail', one: 'trail', many: 'trails' },
-        caddies: { slot: 'caddie', list: 'CADDIES', byId: 'caddieById', worn: 'equippedCaddie', one: 'caddie', many: 'caddies' }
+        caddies: { slot: 'caddie', list: 'CADDIES', byId: 'caddieById', worn: 'equippedCaddie', one: 'caddie', many: 'caddies' },
+        flags: { slot: 'flag', list: 'FLAGS', byId: 'flagById', worn: 'equippedFlag', one: 'flag', many: 'flags' }
     };
     // The item showing on each shelf, by tab; none yet is the one worn.
     var shopAt = {};
@@ -12866,9 +12868,9 @@
     function shopList(save) {
         return (G3[SHOP[shopTab].list] || []).filter(function (b) { return S.stocked(save, b); });
     }
-    /* The two shelves shown as flat moving pictures (the celebration, the
-       trail) rather than on the 3D stage, whose preview is left alone. */
-    function shopFlat() { return shopTab === 'cele' || shopTab === 'trails'; }
+    /* The three shelves shown as flat moving pictures (the celebration, the
+       trail, the flag) rather than on the 3D stage, whose preview is left alone. */
+    function shopFlat() { return shopTab === 'cele' || shopTab === 'trails' || shopTab === 'flags'; }
     // Which club of the set the Clubs shelf's 3D preview is showing: a tap on it brings the next.
     var shopClubId = 'iron';
     var SHOP_CLUBS = ['iron', 'wedge', 'putter', 'driver'];
@@ -12889,6 +12891,7 @@
         }
         if (R.setCelebration && S.equippedCele) R.setCelebration(S.equippedCele(save));
         if (R.setTrail && S.equippedTrail) R.setTrail(S.equippedTrail(save));
+        if (R.setFlag && S.equippedFlag) R.setFlag(S.equippedFlag(save));
         if (G3.bag && G3.bag.setSkin && S.equippedBag && G3.bagSkinById) {
             var bagId = S.equippedBag(save);
             G3.bag.setSkin(bagId === 'bag-stock' ? null : G3.bagSkinById(bagId));
@@ -13134,6 +13137,64 @@
             me.last = now;
             G3.trails.stepDemo(me.demo, dt);
             drawTrailFrame(cv, me.demo);
+            me.raf = requestAnimationFrame(tick);
+        }
+        me.raf = requestAnimationFrame(tick);
+    }
+
+    /* A flag, drawn flat: flag.js paints it, and here it flies from its pin
+       over the green in upright slices, each a little on from the last along
+       the wave and lit by which way it leans. The free one shows the flag of
+       the course that is open. The shop's live preview and the achievement
+       cards. */
+    var flagPrints = {};
+    function flagPrint(id) {
+        var d = G3.flag.bought(id) || G3.flag.designFor(state && state.world ? state.world.hole : null, state && state.course ? state.course.theme : ''), hit = flagPrints[d.key];
+        if (hit) return hit;
+        var cv = flagPrints[d.key] = document.createElement('canvas');
+        cv.width = 512; cv.height = 580;                  // the front in the top half, 1.77 to 1
+        G3.flag.paint(cv, d, 512 / 290);
+        G3.flag.whenFont(function () { G3.flag.paint(cv, d, 512 / 290); });
+        return cv;
+    }
+    function drawFlagFrame(canvas, id, t) {
+        var ctx = canvas.getContext('2d');
+        if (!ctx || !G3.flag) return;
+        var w = canvas.width, h = canvas.height, cv = flagPrint(id), n = 96, i;
+        var fw = Math.min(w * 0.72, h * 0.98), fh = fw / 1.77, x0 = (w - fw) / 2, y0 = h * 0.15, gy = h * 0.86;
+        var sky = ctx.createLinearGradient(0, 0, 0, gy);
+        sky.addColorStop(0, '#46606a');
+        sky.addColorStop(1, '#a9b7a2');
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#3f6b3a';
+        ctx.fillRect(0, gy, w, h - gy);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.beginPath(); ctx.ellipse(x0, gy + (h - gy) * 0.4, h * 0.045, h * 0.014, 0, 0, Math.PI * 2); ctx.fill();
+        var pole = Math.max(2, h * 0.014);
+        ctx.fillStyle = '#e9e4d4';
+        ctx.fillRect(x0 - pole / 2, y0 - h * 0.03, pole, gy + (h - gy) * 0.4 - y0 + h * 0.03);
+        for (i = 0; i < n; i++) {
+            // Whole pixels, or the edges of the slices show as threads.
+            var xa = Math.round(x0 + i / n * fw), xb = Math.round(x0 + (i + 1) / n * fw);
+            if (xb <= xa) continue;
+            var u = i / n, amp = fh * 0.075 * Math.sqrt(u), ph = u * 7.5 - t * 4.2;
+            var y = y0 + Math.sin(ph) * amp + fh * 0.07 * u * u, lean = Math.cos(ph) * Math.sqrt(u);
+            ctx.drawImage(cv, u * cv.width, 0, cv.width / n, cv.height / 2, xa, y, xb - xa, fh);
+            ctx.fillStyle = lean > 0 ? 'rgba(255,255,255,' + (lean * 0.13).toFixed(3) + ')' : 'rgba(0,0,0,' + (-lean * 0.26).toFixed(3) + ')';
+            ctx.fillRect(xa, y, xb - xa, fh);
+        }
+    }
+    function playFlagPreview(id) {
+        var cv = $('shop-cele-preview');
+        if (!cv || !G3.flag || (celeLoop && celeLoop.id === id)) return;
+        stopCelePreview();
+        var me = celeLoop = { id: id };
+        function tick(now) {
+            if (celeLoop !== me) return;
+            drawFlagFrame(cv, id, now / 1000);
             me.raf = requestAnimationFrame(tick);
         }
         me.raf = requestAnimationFrame(tick);
@@ -13849,6 +13910,7 @@
         if (!flat) stopCelePreview();
         if (mystery) { stopCelePreview(); drawMysteryCard($('shop-cele-preview')); }
         else if (cele) playCelePreview(cur.id);
+        else if (shopTab === 'flags') playFlagPreview(cur.id);
         else if (flat) playTrailPreview(cur.id);
         else if (gear && !gear3d) {
             var flatCv = $('shop-club-preview');
@@ -14023,6 +14085,7 @@
                     cv.width = cv.height = 116;
                     if (cele) { if (G3.celebrate) drawCeleFrame(cv, G3.celebrate.peek(b.id)); }
                     else if (trail) { if (G3.trails) drawTrailFrame(cv, G3.trails.peekDemo(b.id)); }
+                    else if (b.kind === 'flag') drawFlagFrame(cv, b.id, 0.6);
                     else if (shopThumbs[b.id]) cv.getContext('2d').drawImage(shopThumbs[b.id], 0, 0);
                     else {
                         if (club) drawClubSwatch(cv, b); else if (bagItem) drawBagSwatch(cv, b); else if (b.kind === 'outfit') drawFitSwatch(cv, b); else if (b.kind === 'caddie') drawCaddieSwatch(cv, b); else drawBallSwatch(cv, b);
@@ -14031,7 +14094,7 @@
                     it.appendChild(cv);
                     var nm = document.createElement('span');
                     nm.className = 'ach-item-name';
-                    nm.textContent = b.name + (club ? ' clubs' : bagItem ? ' bag' : trail ? ' trail' : '');
+                    nm.textContent = b.name + (club ? ' clubs' : bagItem ? ' bag' : trail ? ' trail' : b.kind === 'flag' ? ' flag' : '');
                     it.appendChild(nm);
                     var st = document.createElement('span');
                     st.className = 'ach-item-st';
