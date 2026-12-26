@@ -431,6 +431,14 @@
             // Two notes a hair apart, so that they beat against each other.
             else if (what === 'vision') { tone(220, 1.6, 'sine', 0.05, 330); tone(223, 1.6, 'sine', 0.05, 336); tone(880 * f, 1.2, 'sine', 0.012, 1320 * f); }
             else if (what === 'fizzle') { tone(520 * f, 0.5, 'triangle', 0.04, 130 * f); noise(0.25, 900, 1.5, 0.02); }
+            else if (what === 'plop') { tone(300 * f, 0.14, 'sine', 0.07, 760 * f); noise(0.3, 1300, 0.9, 0.05); }
+            else if (what === 'pop') { tone(420 * f, 0.07, 'sine', 0.10, 1100 * f); noise(0.03, 1800, 1.5, 0.05); }
+            else if (what === 'gulp') { tone(330 * f, 0.13, 'sine', 0.08, 120 * f); setTimeout(function () { tone(150 * f, 0.12, 'sine', 0.06, 260 * f); }, 150); }
+            else if (what === 'pour') noise(1.5, 950, 1.1, 0.035);
+            else if (what === 'sift') noise(1.5, 4200, 0.7, 0.022);
+            else if (what === 'pat') noise(0.07, 480, 1.2, 0.09, 'lowpass');
+            // The air going out of a frog.
+            else if (what === 'pfft') { tone(210 * f, 0.7, 'sawtooth', 0.035, 95 * f); noise(0.7, 1500, 1.2, 0.03); }
             else if (what === 'grunt') tone(170 * f, 0.22, 'sawtooth', 0.04, 120 * f);
             else if (what === 'ribbit' || what === 'croak') {
                 // A run of short pulses, the second half higher; a croak only goes down.

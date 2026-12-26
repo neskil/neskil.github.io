@@ -10872,7 +10872,22 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   at nothing, so it can never help anybody; keep it that way. It speaks off the
   tee and before half the other shots, is gone when a swing starts, and is
   silent for the coach, the range, autoplay and the demo. A new one needs a `MAKE`, all
-  seven acts and a `CADDIES` entry; quality over quantity.
+  eight acts and a `CADDIES` entry; quality over quantity.
+  **Each has a party piece** (`trick`) with props of its own: the frog blows
+  itself up like a balloon and lets go, the shoe has trodden in gum, the
+  hedgehog walks on a ball, the goose swallows a ball out of the bag and lays
+  it, and the Oracle juggles its worlds. It comes every other time a player is
+  slow, after three in ten of the shots that were neither good nor bad
+  (`TRICK_ODDS`), and for three pokes in a row. In the water the frog dives in
+  after the ball and the shoe pours out a fish; in a bunker (`sand`, which only
+  some know) the hedgehog builds a castle and the shoe empties itself. The
+  props are bones of the same mesh with no size until they are wanted, so they
+  cost no draw. The long acts give way in a quarter of a second when a swing
+  goes back (`SHOWS`), and less movement (`calm`) leaves them out. The balls in
+  them are striped range balls, so that none is taken for the one in play:
+  nothing here may touch the ball, the score or the save.
+  Between acts it shifts its weight and glances about (`glance` in `tick`). An
+  eye has two highlights: with one, it stares.
   `game.js → caddieFeels` and `caddieHoled` say what a shot was, `bag.js →
   placeCaddie` stands it by the bag (it is not in `screenBox`, so the swing pad
   does not move for it) and, on a phone, on top of the stroke card, which covers

@@ -5348,7 +5348,9 @@
        straight away: it sits by the bag, which is on the screen already. It
        asks before the golfer, who puts `struckBad` away. A ball holed is
        answered as it drops (`sinkFeedback`), since the bag goes off for the
-       lap. Most shots are neither here nor there and get no more than a look. */
+       lap. Most shots are neither here nor there and get no more than a look,
+       or, now and then, its party piece, which has nothing to do with them. */
+    var TRICK_ODDS = 0.3;
     var NEAR = { SHARE: 0.12, FROM: 6 };          // left this share of the way, from this far, is a good one
     function caddieFeels(w) {
         if (demo || !G3.bag || !G3.bag.caddie) return;
@@ -5357,8 +5359,14 @@
         if (w.splash) act = 'splash';
         else if (state.struckBad || w.out) act = 'bad';
         else if (cup && from && !state.course.isRange && off(from) > NEAR.FROM && off(w.ball) < off(from) * NEAR.SHARE) act = 'joy';
+        else if (inSand(w)) act = 'sand';
         act = oracleJudges(w) || act;
+        if (!act && !state.course.isRange && Math.random() < TRICK_ODDS) act = 'trick';
         if (act) G3.bag.caddie.react(act);
+    }
+    function inSand(w) {
+        var b = w.ball, under = w.splash || w.holed ? null : P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
+        return !!under && (under.pad.kind === 'sand' || under.pad.kind === 'beach');
     }
     var CADDIE_HOLED = { ace: 'ace', great: 'ace', good: 'joy', par: 'joy', over: 'meh', bad: 'bad' };
     function caddieHoled(w) {
@@ -5414,10 +5422,9 @@
         oracle.claim = null;
         if (!c || !from || !cup) return null;
         var dx = cup.x - from.x, dz = cup.z - from.z, d2 = dx * dx + dz * dz || 1, b = w.ball, mx = b.x - from.x, mz = b.z - from.z;
-        var under = w.splash ? null : P.surfaceUnder(w.hole, b.x, b.z, b.y + P.stepUp(w.hole));
         var e = {
             far: w.holed ? 1 : (mx * dx + mz * dz) / d2, side: w.holed ? 0 : (mz * dx - mx * dz) / d2,
-            holed: !!w.holed, water: !!w.splash, sand: !!under && !w.holed && (under.pad.kind === 'sand' || under.pad.kind === 'beach'),
+            holed: !!w.holed, water: !!w.splash, sand: inSand(w),
             bad: !!(w.splash || w.out || state.struckBad), fine: !!w.holed || (!w.splash && !w.out && Math.hypot(b.x - cup.x, b.z - cup.z) < Math.sqrt(d2) * NEAR.SHARE)
         };
         var so = !!PROPHECY[c][1](e);
