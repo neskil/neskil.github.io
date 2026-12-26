@@ -21,7 +21,7 @@
         "whinstone": [{"name":"The Whins","par":4},{"name":"The Punchbowl","par":4},{"name":"The Sandhill","par":4},{"name":"Burnside","par":4},{"name":"The Ait","par":3},{"name":"Elbow Point","par":5}],
         "dunmore": [{"name":"Bell Heather","par":4},{"name":"Gorse Corner","par":4},{"name":"The Beacon","par":4},{"name":"The Waste","par":3},{"name":"Long Ling","par":5},{"name":"The Ravine","par":4}],
         "redstone": [{"name":"First Cut","par":4},{"name":"The Rim","par":4},{"name":"Stone Bridge","par":3},{"name":"Long Way Round","par":4},{"name":"Switchback","par":5},{"name":"Redstone","par":5}],
-        "hoodoo": [{"name":"Banana","par":4},{"name":"Behind the Door","par":3},{"name":"Stop Dead","par":4},{"name":"Off the Wall","par":3},{"name":"Slalom","par":5},{"name":"Corkscrew","par":4}],
+        "hoodoo": [{"name":"Banana","par":4},{"name":"Behind the Door","par":3},{"name":"Stop Dead","par":3},{"name":"Off the Wall","par":3},{"name":"Slalom","par":5},{"name":"Corkscrew","par":4}],
         "bellwater": [{"name":"Knock First","par":3},{"name":"Low Tide","par":3},{"name":"Let It Sleep","par":3},{"name":"Two Birds","par":3},{"name":"While It Hums","par":4},{"name":"Full Peal","par":5}],
         "keys": [{"name":"Landfall","par":3},{"name":"The Shelf","par":4},{"name":"The Atoll","par":4},{"name":"Two Ways Home","par":5},{"name":"The Cape","par":4},{"name":"Round the Point","par":4}],
         "alpine": [{"name":"The Perch","par":3},{"name":"High Pasture","par":4},{"name":"Two Fords","par":5},{"name":"The Tarn","par":4},{"name":"Knife Edge","par":4},{"name":"Alpenglow","par":4}],

@@ -6398,7 +6398,7 @@
                     if (leg.shapes[0] === 'straight') hole.walls = [];
                     var s = straights(hole, from, leg.land);
                     hole.walls = walls;
-                    // Stop Dead's green can be held by a perfect straight iron, seldom.
+                    // Stop Dead's shelf holds a straight iron that only just clears the lip, seldom.
                     assert(name + ': a straight ball does not do it', s.n / s.of < 0.05, s.n + ' of ' + s.of);
                 });
             });
