@@ -379,6 +379,8 @@
         if (!hole.open || theme.surround === 'water') return null;
         // A portal world's islands hang in the air: no bank down to anything.
         if (hole.portal && !hole.grounded) return null;
+        // Nor from glass that floats (Challenge mode's forms).
+        if (hole.pads.every(function (p) { return p.inlay || p.hover && p.kind === 'glass'; })) return null;
 
         var b = hole.bounds;
         var cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;

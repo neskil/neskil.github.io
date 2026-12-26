@@ -8091,27 +8091,38 @@ is swapped, and swap one that is scored down. Mastery comes
 after both. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 
-## Challenge mode: maths in a grid world
+## Challenge mode: strange shapes in a grid world
 
-The button under the showcase. Six holes whose ground is a mathematical
-function rather than a place, out of a **curated library** of fourteen
-families and thirty-one variants (`courses.js → CHALLENGE_LIBRARY`), in
-climbing order: sine seas (*Sine Sea*, *Crosscurrent*, *Long Swell*), crossed
-seas (*Egg Crate*, *Waffle*), lattices (*Quasicrystal* — five seas at
+The button under the showcase. Six holes a deal: four **forms** and two
+**functions**, out of a curated library (`courses.js → CHALLENGE_LIBRARY`).
+
+The forms (`CHALLENGE_FORMS`, v1.564.0) answer the owner on the functions:
+"They don't need to be strict math functions. I just want that style of
+interesting geometric forms." Each is glass built into one shape you can name
+from the tee, hung over nothing, so the edge is the hazard: *Pyramid*,
+*Falling Discs* (roll off one on to the next), *Gear Train* (two wheels
+turning against each other), *Spinning Plate* (a raft of glass that tips, with
+a hole in it), *Halo* (tee on a banked ring, pin in the middle), *Glass Arch*,
+*Ribbon* (an S banked on every bend) and *Corkscrew*. A form is a `make()` that
+returns what `build` takes. Glass that all floats gets no bank of land under
+it (`render-land.js → skirtPlan`). Out at the same time, as dull or too easy:
+*Slingshot*, *Caldera*, *Crosscurrent*, *Waffle*, *Gravity Assist*.
+
+The functions are fourteen families: sine seas (*Sine Sea*, *Long Swell*), crossed
+seas (*Egg Crate*), lattices (*Quasicrystal* — five seas at
 five-fold angles, a pattern that never repeats — and *Honeycomb*, three at
 sixty degrees), ripples (*Stone in a Pond*, *Bullseye*, *Two Stones*),
-saddles (*The Pass*, *Shoulder*), wells (*Twin Wells*, *Gravity Assist*), a
+saddles (*The Pass*, *Shoulder*), wells (*Twin Wells*), a
 hovering tee (*Hover*, *High Wire*), spirals (*Whirlpool*, *Galaxy*), roses
 (*Four-Leaf*, a clover of hills round the cup with one square on the line,
 and *Pinwheel*, five twisted blades whose valleys curl into the middle),
-black holes (*Event Horizon*, *Slingshot*, *Binary*), holes in the floor
+black holes (*Event Horizon*, *Binary*), holes in the floor
 (*Swiss Cheese*, *Bridgework*), lemniscates (*Infinity*, tee in one loop of a
 figure-eight wall and cup in the other, the wall low only where the loops
 cross; *Figure Eight*, a ditch you hop or ride round), terraces (*Ziggurat*,
-four squared steps up to the cup on the roof; *Amphitheatre*, the back row
-down to the stage) and cones with the cup in the crater (*Volcano*,
-*Caldera*). Every variant's numbers and cup were chosen by hand; a deal
-(`dealChallenge`) picks six of the fourteen families and one variant of each,
+four squared steps with soft risers up to the cup on the roof; *Amphitheatre*, the back row
+down to the stage) and a cone with the cup in the crater (*Volcano*). Every variant's numbers and cup were chosen by hand; a deal
+(`dealChallenge`) picks four forms and two families, one variant of each,
 so every round is different and every hole in it has been looked at.
 `turntable.html?course=challenge` photographs the whole library at once.
 
@@ -8130,7 +8141,7 @@ so every round is different and every hole in it has been looked at.
   patches. Most tees sit off to one side, so the line is not the hole's
   middle. The suite checks the gradient against a
   finite difference, that a seed deals the same six twice and another seed
-  does not, that forty deals reach every variant, that every cup in the
+  does not, that a hundred and sixty deals reach every variant, that every cup in the
   library is on flat ground, and that the bot holes every variant.
 - **The floor is glass** (`kind: 'glass'`): quicker than a green, holds less
   of a slope, no grass. Dark, glossy, faintly lit from inside.

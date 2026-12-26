@@ -2129,6 +2129,11 @@
                 return tints[key];
             });
         }
+        // Challenge glass in its family's colour, flat pads as well as terrain.
+        if (pad.hue && pad.kind === 'glass') {
+            DW.tintRainbow(geo, pad, cx, cy - thick / 2, cz, DW.RAINBOW_GLASS);
+            look = look.map(function (m) { return m === R.surf.side ? m : DW.rainbowGlass(); });
+        }
         // Out of play is bare rock, as it is in addTerrain: a ledge under a
         // rim or the top of a butte nobody can reach wears no grass.
         if (bareOob) {

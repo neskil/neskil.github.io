@@ -11629,7 +11629,7 @@
     function drawChallenge() {
         var rec = S.courseRecord(state && state.save ? state.save : S.load(), 'challenge');
         $('menu-challenge-sub').textContent =
-            'Six mathematical surfaces in a grid world, and a new cup on every one each round.' +
+            'Six strange shapes in a grid world, and a new six every round.' +
             (rec.best === null ? '' : ' Your best: ' + S.formatVsPar(rec.bestVsPar) + ' against par.');
     }
 

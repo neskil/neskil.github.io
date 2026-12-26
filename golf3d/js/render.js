@@ -6983,7 +6983,7 @@
         for (i = 0; i < hole.pads.length; i++) {
             if (hole.pads[i].push) DW.addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring && !hole.pads[i].key) DW.addSpring(g, hole.pads[i], theme);
-            if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme);
+            if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme, hole.cup);
             if (hole.pads[i].raft) DW.addRaft(g, hole.pads[i]);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);

@@ -15842,14 +15842,11 @@
 
     /* ── Challenge mode ──────────────────────────────────────────────────
 
-       Six holes on ground that is a mathematical function rather than a
-       place (physics.js, "surfaces that are a function"): a sea of sine
-       ridges, an egg crate, a ripple from a stone dropped in, a saddle you
-       play over the pass of, two wells, and a field you tee off a platform
-       hovering above, a spiral and a volcano. Each deal picks its own
-       holes out of a curated library, so the
-       same fourteen families make a different six holes every round (see the
-       library below: the variants are curated, the deal is not).
+       Six holes in a grid world: four **forms**, glass built into a shape
+       and hung over nothing (CHALLENGE_FORMS), and two on ground that is a
+       mathematical function (physics.js, "surfaces that are a function").
+       Each deal picks its own holes out of a curated library (see below:
+       the variants are curated, the deal is not).
 
        Wherever the cup is, the ground there is made flat: the field is faded
        out by a `calm` round the cup and round the tee, flat inside CUP_FLAT
@@ -15869,12 +15866,13 @@
         });
     }
 
-    /* The library: fourteen families, two or three curated variants each.
+    /* The library: fourteen families of functions, one to three curated
+       variants each, and the forms after them.
        Every one is a hole somebody chose — the field's numbers, the tee and
        the cup — rather than a roll of the dice, because a random cup on a
        random sea is more often a dull hole than a strange one. What a deal
-       does is pick six of the fourteen families and one variant out of each
-       (dealChallenge), so a round is still a surprise and every hole in it is
+       does is pick two of those families and four of the forms, and one
+       variant out of each (dealChallenge), so a round is still a surprise and every hole in it is
        one that has been looked at.
 
        Two things to know when adding one. The calm round the cup flattens
@@ -15901,9 +15899,6 @@
             { name: 'Sine Sea', par: 3, f: [0, 0, 12, 22], tee: [2.5, 2.5], edge: { a: 1.4, s: 5 }, cup: [6, 18.5],
               blurb: 'Ridge after ridge across the line. Pace it to crest the last one and no more.',
               field: [{ wave: [0, TAU / 5.5], a: 0.42, ph: 0.6 }, { wave: [TAU / 12, 0], a: 0.1, ph: 1.3 }] },
-            { name: 'Crosscurrent', par: 3, f: [0, 0, 12, 22], tee: [6, 2], cup: [9.4, 17.5],
-              blurb: 'The ridges run slantwise, and every one of them turns the ball a little more.',
-              field: [{ wave: [TAU / 5 * 0.6, TAU / 5 * 0.8], a: 0.36, ph: 2.1 }] },
             { name: 'Long Swell', par: 3, f: [0, 0, 12, 22], tee: [6, 2], cup: [9.6, 18.5],
               blurb: 'Three gutters running the length of it. The cup is in the next one over.',
               field: [{ wave: [TAU / 3.6, 0], a: 0.32, ph: ph(TAU / 3.6, 6) }] }
@@ -15911,10 +15906,7 @@
         { family: 'crate', variants: [
             { name: 'Egg Crate', par: 3, f: [0, 0, 13, 22], tee: [10.5, 2.5], cup: [8.2, 17.2],
               blurb: 'Two seas crossed. Every hollow is a trap and every crest a ramp.',
-              field: [{ wave: [TAU / 6, 0], a: 0.36, ph: 0.4 }, { wave: [0, TAU / 6], a: 0.36, ph: 2.2 }] },
-            { name: 'Waffle', par: 3, f: [0, 0, 13, 22], tee: [6.5, 2], cup: [3.8, 19],
-              blurb: 'The same crossed seas, finer: forty little hollows between you and the flag.',
-              field: [{ wave: [TAU / 3.8, 0], a: 0.19, ph: 1.0 }, { wave: [0, TAU / 3.8], a: 0.19, ph: 0.2 }] }
+              field: [{ wave: [TAU / 6, 0], a: 0.36, ph: 0.4 }, { wave: [0, TAU / 6], a: 0.36, ph: 2.2 }] }
         ] },
         { family: 'lattice', variants: [
             { name: 'Quasicrystal', par: 3, f: [0, 0, 14, 22], tee: [2.5, 3], edge: { a: 0.8, s: 6, b: 0.5, k: 0.55 }, cup: [9.2, 18.4],
@@ -15947,10 +15939,7 @@
             { name: 'Twin Wells', par: 4, f: [0, 0, 14, 24], tee: [11, 2.5], edge: { a: -1.6, s: 4 }, cup: [7, 21],
               blurb: 'Two wells in a rolling floor, and they take anything that comes near.',
               field: [{ gauss: [4.6, 9.5], a: -1.5, s: 1.9 }, { gauss: [9.6, 15], a: -1.5, s: 1.9 },
-                      { wave: [TAU / 8, TAU / 6], a: 0.14, ph: 1.7 }] },
-            { name: 'Gravity Assist', par: 4, f: [0, 0, 14, 24], tee: [7, 2], cup: [7, 21],
-              blurb: 'One deep well dead on the line. Go round it, or use its rim to bend the ball in.',
-              field: [{ gauss: [7, 12], a: -1.9, s: 2.6 }] }
+                      { wave: [TAU / 8, TAU / 6], a: 0.14, ph: 1.7 }] }
         ] },
         { family: 'hover', variants: [
             { name: 'Hover', par: 3, f: [0, 5, 14, 19], tee: [7, 2], cup: [7, 17.5],
@@ -15987,10 +15976,6 @@
               blurb: 'A black hole dead on the line. Go round it close enough that it bends you in, not so close it keeps you.',
               field: [{ wave: [TAU / 7, TAU / 9], a: 0.1, ph: 0.4 }],
               wells: [{ x: 8, z: 10.5, pull: 26, core: 0.85 }] },
-            { name: 'Slingshot', par: 3, f: [0, 0, 16, 22], tee: [3, 2], cup: [4.5, 19],
-              blurb: 'The cup is behind you as far as the straight line goes. The well off to the right is the road.',
-              field: [{ wave: [0, TAU / 8], a: 0.12, ph: 1.1 }],
-              wells: [{ x: 11, z: 10, pull: 30, core: 0.9 }] },
             { name: 'Binary', par: 3, f: [0, 0, 16, 22], tee: [8, 2], cup: [8, 19.5],
               blurb: 'Two of them, and the only straight line on the hole runs between.',
               field: [],
@@ -16017,7 +16002,7 @@
         { family: 'terrace', variants: [
             { name: 'Ziggurat', par: 3, f: [0, 0, 16, 22], tee: [2, 3], edge: { a: 1.4, s: 5, b: 0.5, k: 0.5 }, cup: [8, 14], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
               blurb: 'Four square steps up to a flat top with the cup on it. Bump it up the stairs, or fly it on to the roof.',
-              field: [{ terrace: [8, 14], a: 2, n: 4, step: 1.6, r0: 2, w: 0.4, p: 6 }] },
+              field: [{ terrace: [8, 14], a: 2, n: 4, step: 1.6, r0: 2, w: 0.8, p: 6 }] },
             { name: 'Amphitheatre', par: 3, f: [0, 0, 16, 22], tee: [14, 4], edge: { a: 1.5, s: 5 }, cup: [8, 12.5], calmR: [CUP_FLAT + 0.2, CUP_FLAT + 0.6], teeFlat: true,
               blurb: 'You tee off from the back row. The cup is on the stage, and every step down is a step up on the far side.',
               field: [{ terrace: [8, 12.5], a: -1.8, n: 4, step: 1.5, r0: 2.4, w: 0.4 }] }
@@ -16025,12 +16010,112 @@
         { family: 'volcano', variants: [
             { name: 'Volcano', par: 3, f: [0, 0, 16, 18], tee: [3, 3], edge: { a: -1.4, s: 4, b: 0.5, k: 0.6 }, cup: [8, 11],
               blurb: 'Up the cone and into the crater. Not enough and it comes back down to you.',
-              field: [{ gauss: [8, 11], a: 2.1, s: 3 }] },
-            { name: 'Caldera', par: 3, f: [0, 0, 16, 18], tee: [8, 2], cup: [8, 11.5],
-              blurb: 'A broad cone with rings round its foot, and the crater at the top of it.',
-              field: [{ gauss: [8, 11.5], a: 1.7, s: 3.6 }, { ripple: [8, 11.5], k: TAU / 3, a: 0.26, fall: 0.02 }] }
+              field: [{ gauss: [8, 11], a: 2.1, s: 3 }] }
         ] }
     ];
+
+    /* ── the forms ──
+
+       The other half of a Challenge: glass built into a shape rather than
+       ground that is a function. The owner on the functions: "They don't need
+       to be strict math functions. I just want that style of interesting
+       geometric forms". Each hangs in the grid with nothing under it and has
+       no rails, so the edge is the hazard, and each is a shape you can name
+       from the tee. `make` returns what `build` takes. */
+    function glassy(p) { p.kind = 'glass'; p.hover = true; p.deck = 0.3; return p; }
+    function disc(cx, cz, r, y) { return glassy(allRounded(pad(cx - r, cz - r, 2 * r, 2 * r, y || 0), r)); }
+    function allRounded(p, r) { p.r = p.rIn = r; return p; }
+    var PYR = { x: 7, z: 11.5, half: 6, top: 1.45, run: 3.6, h: 2.2, p: 7 };
+    var STACK = [[4, 2, 2.1, 2.1], [6, 5.4, 2.1, 1.4], [4.6, 9.2, 2.1, 0.7], [6.6, 12.9, 2.5, 0]];
+    var GEARS = { x: 4, r: 2.5, z1: 6, z2: 11, w: 1.5, hw: 3.1, end: 18, cx: 5, cz: 15.8, tx: 4 };
+    var PLATE = { x: 5, z: 9.6, R: 4.6, amp: 0.14, period: 3.6, last: 7, hole: 0.85, cx: 7, cz: 12, tx: 5 };
+    var HALO = { x: 7, z: 8, R: 5.6, w: 2.2, bank: 0.5, r: 1.9, c: 2.1, br: 1.5, tz: 0 };
+    var ARCH = { w: 2.6, z: 3, len: 11, h: 1.9, end: 3.2, x: 4, cz: 1.9 };
+    var RIBBON = { x: 4, w: 2.4, R: 3.4, t: 1.9, bank: 0.8, r: 2.3, s: 0.15, in: 2, fall: 0.9, out: 4 };
+    var SCREW = { x: 3.6, z: 4, R: 3.6, w: 2.6, turn: 4.45, a: -1.9, cut: 4.46, tz: 0.2, pin: 0.36, cr: 3.6, kind: 'glass' };
+
+    var CHALLENGE_FORMS = [
+        { family: 'pyramid', form: true, variants: [
+            { name: 'Pyramid', par: 3, blurb: 'Four smooth faces and the pin on the flat top. Straight up a face, and stop. An edge throws you off to the side.',
+              make: function () {
+                  var P = PYR, p = glassy(pad(P.x - P.half, P.z - P.half, 2 * P.half, 2 * P.half, P.h));
+                  p.field = [{ terrace: [P.x, P.z], a: P.h, n: 1, step: P.run, r0: P.top, w: 1, p: P.p }];
+                  return { pads: [glassy(pad(P.x - 2, 0, 4, P.z - P.half)), p], tee: { x: P.x - 1, z: 1.6 }, cup: { x: P.x, z: P.z } };
+              } }
+        ] },
+        { family: 'stack', form: true, variants: [
+            { name: 'Falling Discs', par: 3, blurb: 'Four discs, each a step lower than the last. Roll off one on to the next, and mind the edge of the last.',
+              make: function () {
+                  var d = STACK.map(function (q) { return disc(q[0], q[1], q[2], q[3]); }), e = STACK[3];
+                  return { pads: d, tee: { x: STACK[0][0], z: STACK[0][1] }, cup: { x: e[0], z: e[1] } };
+              } }
+        ] },
+        { family: 'gears', form: true, variants: [
+            { name: 'Gear Train', par: 3, blurb: 'Two glass wheels turning against each other. One bends your ball out, the other bends it back.',
+              make: function () {
+                  var G = GEARS, a = turntable(G.x, G.z1, G.r, G.w), b = turntable(G.x, G.z2, G.r, -G.w);
+                  a.kind = b.kind = 'glass';
+                  a.hue = b.hue = [0.05, 0.12];   // the wheels stand out from the floor
+                  return { pads: [glassy(rounded(pad(G.x - G.hw, 0, 2 * G.hw, G.end), allRound(2.4))), a, b],
+                      tee: { x: G.tx, z: 1.6 }, cup: { x: G.cx, z: G.cz } };
+              } }
+        ] },
+        { family: 'plate', form: true, variants: [
+            { name: 'Spinning Plate', par: 3, blurb: 'A round plate balanced on nothing. It tips under your ball, and there is a hole in the middle.',
+              make: function () {
+                  var P = PLATE, p = raft(P.x, P.z, P.R, 0, P);
+                  // Round by its corners: drawn as ground, for the hole in it.
+                  delete p.r; delete p.rIn;
+                  rounded(p, allRound(P.R));
+                  p.kind = 'glass';
+                  p.voids = [{ x: P.x, z: P.z, r: P.hole }];
+                  return { pads: [glassy(pad(P.x - 2, 0, 4, 3)), glassy(pad(P.x - 1.1, 3, 2.2, P.z - P.R + 0.6 - 3, -0.015)), p],
+                      tee: { x: P.tx, z: 1.4 }, cup: { x: P.cx, z: P.cz } };
+              } }
+        ] },
+        { family: 'halo', form: true, variants: [
+            { name: 'Halo', par: 3, blurb: 'You are on the ring and the pin is in the middle of it. Ride the bank round to the bridge, or chip across.',
+              make: function () {
+                  var H = HALO, ring = road({ x: H.x, z: H.z - H.R, dir: Math.PI / 2, w: H.w, kind: 'glass' },
+                      [['arc', H.R, -Math.PI * 1.999, { bank: { a: H.bank, r: H.r } }]]);
+                  return { pads: [glassy(ring), glassy(pad(H.x - H.br / 2, H.z + H.c - 0.3, H.br, H.R - H.w / 2 - H.c + 0.5, -0.01)), disc(H.x, H.z, H.c)],
+                      tee: { x: H.x, z: H.z - H.R }, cup: { x: H.x, z: H.z } };
+              } }
+        ] },
+        { family: 'arch', form: true, variants: [
+            { name: 'Glass Arch', par: 3, blurb: 'One narrow arch over nothing at all. Enough to get over the top, and not much more: it is downhill to the pin.',
+              make: function () {
+                  var A = ARCH, p = glassy(pad(A.x - A.w / 2, A.z, A.w, A.len));
+                  p.res = 0.25;
+                  p.bumps = [trough(A.x - 20, A.z + A.len / 2, A.x + 20, A.z + A.len / 2, A.len / 2, A.h)];
+                  return { pads: [disc(A.x, 1.4, 2.1), p, glassy(rounded(pad(A.x - 2.6, A.z + A.len, 5.2, A.end + 1), { nw: 2.4, ne: 2.4 }))],
+                      tee: { x: A.x, z: 1.2 }, cup: { x: A.x + 0.9, z: A.z + A.len + A.cz } };
+              } }
+        ] },
+        { family: 'ribbon', form: true, variants: [
+            { name: 'Ribbon', par: 3, blurb: 'A ribbon of glass swinging left, right and left, banked on every bend. Let it carry you. Too fast and you leave it.',
+              make: function () {
+                  var B = RIBBON, bank = { bank: { a: B.bank, r: B.r, span: [B.s, 1 - B.s] } };
+                  var run = glassy(road({ x: B.x, z: 2.6, dir: 0, w: B.w, y: B.fall, kind: 'glass' }, [
+                      ['line', B.in], ['arc', B.R, B.t / 2, bank], ['arc', B.R, -B.t, bank], ['arc', B.R, B.t / 2, bank], ['line', B.in]
+                  ]));
+                  run.sz = -B.fall / run.d;
+                  var z1 = 2.6 + run.d, x1 = run.lane.x1;
+                  return { pads: [glassy(rounded(pad(B.x - 1.8, 0, 3.6, 2.6, B.fall), { sw: 1.4, se: 1.4 })), run,
+                          glassy(rounded(pad(x1 - 2.2, z1, 4.4, B.out), { nw: 2, ne: 2 }))],
+                      tee: { x: B.x, z: 1.3 }, cup: { x: x1, z: z1 + 1.9 } };
+              } }
+        ] },
+        { family: 'corkscrew', form: true, variants: [
+            { name: 'Corkscrew', par: 3, blurb: 'Down and round, most of a full turn, with a kerb on the outside only. The pin is on the last step. Do not arrive in a hurry.',
+              make: function () {
+                  var S = Object.create(HELIX), k;
+                  for (k in SCREW) S[k] = SCREW[k];
+                  return { pads: [glassy(S.pad())], extra: spiralKerbs(S), aim: { x: 0, z: S.z }, tee: { x: 0, z: S.tz }, cup: S.cup() };
+              } }
+        ] }
+    ];
+    CHALLENGE_LIBRARY = CHALLENGE_LIBRARY.concat(CHALLENGE_FORMS);
 
     /* How far the glass runs on past the play area. No rails and no stakes
        (the owner: "it doesn't have to have rails and should continue
@@ -16042,6 +16127,15 @@
     var CHALLENGE_RUN = 14;
 
     function challengeHole(v, hue) {
+        if (v.make) {
+            var o = v.make();
+            o.pads.forEach(function (p) { if (p.kind === 'glass' && !p.hue) p.hue = hue; });
+            o.name = v.name; o.par = v.par; o.blurb = v.blurb;
+            o.shaped = o.open = o.calm = o.bare = o.mini = true;
+            o.bag = CHALLENGE_BAG.slice();
+            o.stakes = false;
+            return build(o);
+        }
         var f = { x: v.f[0], z: v.f[1], w: v.f[2], d: v.f[3] }, m = CHALLENGE_RUN;
         var tee = { x: v.tee[0], z: v.tee[1] }, cup = { x: v.cup[0], z: v.cup[1] };
         var field = pad(f.x - m, f.z - m, f.w + 2 * m, f.d + 2 * m, 0, 'glass');
@@ -16074,12 +16168,13 @@
     // A colour range per family, so a round walks round the wheel.
     var CHALLENGE_HUES = [[0.78, 0.25], [0.52, 0.22], [0.92, 0.2], [0.08, 0.18],
                           [0.62, 0.3], [0.3, 0.2], [0.85, 0.35], [0.7, 0.1], [0.45, 0.25], [0.0, 0.12],
-                          [0.15, 0.2], [0.58, 0.3], [0.96, 0.25], [0.38, 0.22]];
+                          [0.15, 0.2], [0.58, 0.3], [0.96, 0.25], [0.38, 0.22],
+                          [0.1, 0.15], [0.5, 0.35], [0.12, 0.3], [0.8, 0.3], [0.55, 0.2], [0.9, 0.3], [0.45, 0.4], [0.7, 0.35]];
 
     function challengeCourse(id, ref, holes, extra) {
         var c = {
             id: id, group: 'challenge', name: 'Challenge',
-            blurb: 'Six mathematical surfaces in a grid world. A new six every round.',
+            blurb: 'Six strange shapes in a grid world. A new six every round.',
             theme: 'neon', holes: holes, isChallenge: true,
             from: holes.map(function (h, i) { return { id: ref, index: i }; })
         };
@@ -16102,8 +16197,12 @@
        variant out of each. Seeded, so a seed is a deal. */
     G3.dealChallenge = function (seed) {
         if (seed === undefined) seed = Math.floor(Math.random() * 1e9);
-        var rnd = seeded(seed), pool = CHALLENGE_LIBRARY.map(function (f, i) { return i; });
-        while (pool.length > 6) pool.splice(Math.floor(rnd() * pool.length), 1);
+        // Four forms to two functions, shuffled together.
+        var rnd = seeded(seed), forms = [], waves = [];
+        CHALLENGE_LIBRARY.forEach(function (f, i) { (f.form ? forms : waves).push(i); });
+        while (forms.length > 4) forms.splice(Math.floor(rnd() * forms.length), 1);
+        while (waves.length > 2) waves.splice(Math.floor(rnd() * waves.length), 1);
+        var pool = [forms[0], waves[0], forms[1], forms[2], waves[1], forms[3]];
         var holes = pool.map(function (i) {
             var fam = CHALLENGE_LIBRARY[i];
             return challengeHole(fam.variants[Math.floor(rnd() * fam.variants.length)], CHALLENGE_HUES[i]);

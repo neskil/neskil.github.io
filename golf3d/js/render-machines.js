@@ -683,22 +683,35 @@
        on one pivot that stepBelts turns by the same ω·t the physics uses
        (physics.substep, "a turntable"), so a mark cannot run the other way
        from the floor. The real ω is slow enough to draw as it is. */
-    function addTurntable(group, pad, theme) {
+    function addTurntable(group, pad, theme, cup) {
         var t = pad.turn, r = pad.r || Math.min(pad.w, pad.d) / 2;
         var pivot = new THREE.Object3D();
         pivot.position.set(t.cx, markY(pad, t.cx, t.cz), t.cz);
         if (pad.record) { addRecord(group, pad, pivot, r, t); return; }
         var seamMat = markMat(0x120e18, 0.45);
         var i, m, n = Math.max(6, Math.round(2 * r / 0.6));
+        var away = cup ? Math.hypot(cup.x - t.cx, cup.z - t.cz) : Infinity;
+        var clear = away < r ? [Math.max(0, away - R.cupR - 0.08), away + R.cupR + 0.08] : null;
         for (i = 1; i < n; i++) {
             var off = -r + 2 * r * i / n, half = Math.sqrt(Math.max(0, r * r - off * off)) * 0.94;
             if (half < 0.15) continue;
-            var g = new THREE.PlaneGeometry(2 * half, 0.06);
-            g.rotateX(-Math.PI / 2);
-            m = new THREE.Mesh(g, seamMat);
-            m.position.z = off;
-            m.renderOrder = 1;
-            pivot.add(m);
+            seam(off, -half, half, clear);
+        }
+        /* One seam, broken where the turning deck carries it over the cup:
+           the ring of the deck that passes the cup stays bare. */
+        function seam(off, a, b, ring) {
+            var lo = ring && ring[0] > Math.abs(off) ? Math.sqrt(ring[0] * ring[0] - off * off) : 0;
+            var hi = ring && ring[1] > Math.abs(off) ? Math.sqrt(ring[1] * ring[1] - off * off) : 0;
+            var runs = hi > lo ? [[a, -hi], [-lo, lo], [hi, b]] : [[a, b]];
+            runs.forEach(function (q) {
+                if (q[1] - q[0] < 0.05) return;
+                var g = new THREE.PlaneGeometry(q[1] - q[0], 0.06);
+                g.rotateX(-Math.PI / 2);
+                var s = new THREE.Mesh(g, seamMat);
+                s.position.set((q[0] + q[1]) / 2, 0, off);
+                s.renderOrder = 1;
+                pivot.add(s);
+            });
         }
         var wide = Math.min(0.42, r * 0.14);
         var chevGeo = new THREE.ShapeGeometry(chevronShape(wide, wide * 0.85, wide * 0.42));

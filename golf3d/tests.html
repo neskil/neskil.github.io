@@ -429,8 +429,8 @@
 
             /* The library is curated (courses.js → CHALLENGE_LIBRARY), so it is
                the library that is proven: every variant in it on flat ground
-               at the cup and holed by the bot. A deal is six of the fourteen
-               families, one variant each, and a seed is a deal. */
+               at the cup and holed by the bot. A deal is four forms and two
+               functions, one variant each, and a seed is a deal. */
             (function () {
                 var a1 = G3.dealChallenge(424242), a2 = G3.dealChallenge(424242), b1 = G3.dealChallenge(99);
                 var names = function (c) { return c.holes.map(function (h) { return h.name; }).join(','); };
@@ -440,12 +440,16 @@
                     a1.from.every(function (r, i) { return r.id === 'challenge-424242' && r.index === i; }));
                 var lib = G3.challengeLibrary(), byName = {};
                 lib.holes.forEach(function (h) { byName[h.name] = h; });
-                var seen = {}, s, c;
-                for (s = 1; s <= 40; s++) {
+                var seen = {}, s, c, mixed = true;
+                // A form floats: every pad of it hangs in the grid.
+                var floats = function (h) { return h.pads.every(function (p) { return p.hover || p.inlay; }); };
+                for (s = 1; s <= 160; s++) {
                     c = G3.dealChallenge(s * 7919);
+                    if (c.holes.filter(floats).length !== 4) mixed = false;
                     c.holes.forEach(function (h) { seen[h.name] = true; });
                 }
-                assert('forty deals between them reach every variant in the library',
+                assert('every deal is four floating forms and two functions', mixed);
+                assert('a hundred and sixty deals between them reach every variant in the library',
                     lib.holes.every(function (h) { return seen[h.name]; }),
                     lib.holes.filter(function (h) { return !seen[h.name]; }).map(function (h) { return h.name; }).join(', '));
                 assert('…and every hole a deal hands out is one out of the library',
