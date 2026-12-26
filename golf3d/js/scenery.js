@@ -39,13 +39,42 @@
         var a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
         return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
     }
+    /* A traced outline with its corners rounded. The traces step in cells of a
+       metre or five, and a patch of long grass drawn on them as they are had
+       the edge of a saw from the air. A long side keeps its line: no corner
+       is cut deeper than CUT. */
+    var CUT = 1.1;
+    function rounded(f) {
+        var out, k;
+        for (var pass = 0; pass < 2; pass++) {
+            out = [];
+            var n = f.length / 2, most = pass ? CUT / 3 : CUT;
+            for (k = 0; k < n; k++) {
+                var q = (k + 1) % n, ax = f[k * 2], az = f[k * 2 + 1], dx = f[q * 2] - ax, dz = f[q * 2 + 1] - az, t = Math.min(0.25, most / (Math.hypot(dx, dz) || 1));
+                out.push(ax + dx * t, az + dz * t, ax + dx * (1 - t), az + dz * (1 - t));
+            }
+            f = out;
+        }
+        // Points closer than a texel or two draw nothing more, and each is paid for.
+        out = f.slice(0, 2);
+        for (k = 2; k < f.length; k += 2) {
+            if (Math.abs(f[k] - out[out.length - 2]) + Math.abs(f[k + 1] - out[out.length - 1]) > 0.45) out.push(f[k], f[k + 1]);
+        }
+        return out.length > 6 ? out : f;
+    }
+    // Rounded once a course: the paint and the plants that stand on it share the line.
+    function patches(sc, name) {
+        var all = sc.patches || (sc.patches = {});
+        return all[name] || (all[name] = (sc[name] || []).map(rounded));
+    }
     // What the ground is by the sea (Falsterbo), and its mark in the map's A (shaders.js, PATH_GLSL).
     var COVER = [['reed', 230], ['heath', 207], ['sand', 180]], COVERED = { 230: 1, 207: 1, 180: 1 };
+    var GROWN = { 230: 1, 207: 1, 190: 1, 201: 1 }, VERGED = EDGE + 0.6;     // how far from a path a patch is itself again
     /* `at(i, j)` is a texel's place; `keepOff(n)` says the texel is mown and
        stays so: a path OSM draws over a fairway or a tee stops at its edge. */
     S.paint = function (sc, rgba, nx, nz, x0, z0, cx, cz, keepOff) {
         var i, j, n, k;
-        function fill(f, b, a, free) {        // `free`: only where nothing is laid yet
+        function fill(f, b, a) {
             var m = f.length / 2, lo = Infinity, hi = -Infinity;
             for (k = 0; k < m; k++) { lo = Math.min(lo, f[k * 2 + 1]); hi = Math.max(hi, f[k * 2 + 1]); }
             for (j = Math.max(0, Math.ceil((lo - z0) / cz)); j < nz && z0 + j * cz <= hi; j++) {
@@ -58,7 +87,7 @@
                 for (k = 0; k + 1 < xs.length; k += 2) {
                     for (i = Math.max(0, Math.ceil((xs[k] - x0) / cx)); i < nx && x0 + i * cx <= xs[k + 1]; i++) {
                         n = j * nx + i;
-                        if (keepOff(n) || free && rgba[n * 4 + 2]) continue;
+                        if (keepOff(n)) continue;
                         rgba[n * 4 + 2] = b;
                         rgba[n * 4 + 3] = a;
                     }
@@ -66,21 +95,67 @@
             }
         }
         (sc.fields || []).forEach(function (f) { fill(f, Math.round(FIELD * 255), 255); });
-        // Long grass has a mark of its own (190) laid a little wide, or its
-        // edge blends through the dry field's yellow.
-        // 201 is a meadow in June, green in the straw (`meadow`).
-        var hayMark = sc.meadow ? 201 : 190;
-        (sc.hay || []).forEach(function (f) { fill(inset(f, -0.4), 0, hayMark); });
-        (sc.hay || []).forEach(function (f) { fill(f, 105, hayMark); });
-        // Beach, heather and reed marsh. The mark goes on wider than the colour, as the long grass's does.
-        COVER.forEach(function (c) { (sc[c[0]] || []).forEach(function (f) { fill(inset(f, -0.5), 0, c[1], true); }); });
-        COVER.forEach(function (c) { (sc[c[0]] || []).forEach(function (f) { fill(f, 255, c[1]); }); });
+        /* What grows in patches: `full` inside and `line` on the outline, the
+           shader's threshold, so the texture's own filter draws a line that
+           curves. All or nothing by the texel, it was a staircase. The mark
+           `a` goes on wider than the colour, or the edge blends through the
+           dry field's yellow. `free`: only where nothing else is laid yet. */
+        var SOFT = 0.42, WIDE = SOFT + 0.4;
+        function grow(rings, full, line, a, free) {
+            if (!rings.length) return;
+            // `fround`: read back out of the array it must equal itself, or every texel counts as rim.
+            var i, j, k, n, FAR = Math.fround(WIDE * WIDE), dist = new Float32Array(nx * nz), inside = new Uint8Array(nx * nz);
+            dist.fill(FAR);           // squared
+            rings.forEach(function (f) {
+                var m = f.length / 2, lo = Infinity, hi = -Infinity;
+                for (k = 0; k < m; k++) {
+                    var q = (k + 1) % m, ax = f[k * 2], az = f[k * 2 + 1], dx = f[q * 2] - ax, dz = f[q * 2 + 1] - az, L2 = dx * dx + dz * dz || 1e-6;
+                    lo = Math.min(lo, az); hi = Math.max(hi, az);
+                    var i0 = Math.max(0, Math.ceil((Math.min(ax, ax + dx) - WIDE - x0) / cx)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, ax + dx) + WIDE - x0) / cx));
+                    var j0 = Math.max(0, Math.ceil((Math.min(az, az + dz) - WIDE - z0) / cz)), j1 = Math.min(nz - 1, Math.floor((Math.max(az, az + dz) + WIDE - z0) / cz));
+                    for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
+                        var px = x0 + i * cx - ax, pz = z0 + j * cz - az, t = Math.max(0, Math.min(1, (px * dx + pz * dz) / L2));
+                        px -= dx * t; pz -= dz * t;
+                        var e = px * px + pz * pz;
+                        if (e < dist[j * nx + i]) dist[j * nx + i] = e;
+                    }
+                }
+                for (j = Math.max(0, Math.ceil((lo - z0) / cz)); j < nz && z0 + j * cz <= hi; j++) {
+                    var z = z0 + j * cz, xs = [];
+                    for (k = 0; k < m; k++) {
+                        var o = (k + 1) % m, za = f[k * 2 + 1], zb = f[o * 2 + 1];
+                        if ((za > z) !== (zb > z)) xs.push(f[k * 2] + (z - za) / (zb - za) * (f[o * 2] - f[k * 2]));
+                    }
+                    xs.sort(function (u, v) { return u - v; });
+                    for (k = 0; k + 1 < xs.length; k += 2) {
+                        for (i = Math.max(0, Math.ceil((xs[k] - x0) / cx)); i < nx && x0 + i * cx <= xs[k + 1]; i++) inside[j * nx + i] = 1;
+                    }
+                }
+            });
+            for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
+                n = j * nx + i;
+                var rim = dist[n] < FAR;
+                if (!rim && !inside[n] || keepOff(n)) continue;
+                // It wanders a little: nothing that seeds itself keeps a line.
+                var d = rim ? Math.sqrt(dist[n]) : WIDE;
+                if (inside[n]) d = -d;
+                if (rim) d += 0.36 * (smooth((x0 + i * cx) * 1.3, (z0 + j * cz) * 1.3) - 0.5);
+                var b = Math.round(Math.max(0, Math.min(full, d < 0 ? line - (full - line) * d / SOFT : line * (1 - d / SOFT))));
+                if (free && d > 0 && rgba[n * 4 + 2]) continue;
+                rgba[n * 4 + 2] = b;
+                rgba[n * 4 + 3] = a;
+            }
+        }
+        // Long grass is 190; 201 is a meadow in June, green in the straw (`meadow`).
+        grow(patches(sc, 'hay'), 105, 66, sc.meadow ? 201 : 190);
+        // Beach, heather and reed marsh.
+        COVER.forEach(function (c) { grow(patches(sc, c[0]), 255, 128, c[1], true); });
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
         (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
         // Under a crop the ground is bare earth, with no turf on it.
         (sc.crops || []).forEach(function (c) { if (c.kind !== 'pasture') fill(inset(c.p, VERGE), 255, 128); });
         (sc.paths || []).concat((sc.rocks || []).map(function (l) { return [ROCK * 2, 2, l]; })).forEach(function (p) {
-            var rock = p[1] === 2, hw = p[0] / 2, a = rock ? 64 : p[1] ? 128 : 0, l = p[2], m = hw + EDGE + (rock ? 1.6 : 0.3);
+            var rock = p[1] === 2, hw = p[0] / 2, a = rock ? 64 : p[1] ? 128 : 0, l = p[2], m = hw + VERGED + (rock ? 1.6 : 0);
             for (k = 0; k + 3 < l.length; k += 2) {
                 var ax = l[k], az = l[k + 1], dx = l[k + 2] - ax, dz = l[k + 3] - az, L2 = dx * dx + dz * dz || 1e-6;
                 var i0 = Math.max(0, Math.floor((Math.min(ax, ax + dx) - m - x0) / cx)), i1 = Math.min(nx - 1, Math.ceil((Math.max(ax, ax + dx) + m - x0) / cx));
@@ -90,13 +165,21 @@
                     var d = Math.hypot(px - dx * t, pz - dz * t) - hw;
                     // Rock shows through in tongues, not as a strip.
                     if (rock) d -= 3 * smooth((x0 + i * cx) * 0.7, (z0 + j * cz) * 0.7) + smooth((x0 + i * cx) * 2.3, (z0 + j * cz) * 2.3) - 1.9;
-                    if (d > EDGE + 0.3) continue;
                     n = j * nx + i;
+                    /* What grows in patches stands back from it, and is down to
+                       nothing where the one mark turns into the other: the
+                       ramp between them passes through the wet bank's (140),
+                       and drew a dark saw's edge along every path. */
+                    var grown = GROWN[rgba[n * 4 + 3]];
+                    if (d > EDGE + (grown ? 0.08 : 0.3)) {
+                        if (grown && d < VERGED) rgba[n * 4 + 2] = Math.min(rgba[n * 4 + 2], Math.round(255 * Math.max(0, d - EDGE - 0.26) / (VERGED - EDGE - 0.26)));
+                        continue;
+                    }
                     // The mown side has the material too, or the ramp down to it passes through a field's and stains the edge yellow.
                     if (keepOff(n)) { if (!rgba[n * 4 + 2]) rgba[n * 4 + 3] = a; continue; }
                     var b = Math.round(255 * Math.max(0, Math.min(1, 0.5 - d / (2 * EDGE))));
-                    if (b >= rgba[n * 4 + 2] || rgba[n * 4 + 3] === 255) rgba[n * 4 + 3] = a;
-                    if (b > rgba[n * 4 + 2]) rgba[n * 4 + 2] = b;
+                    if (b >= rgba[n * 4 + 2] || grown || rgba[n * 4 + 3] === 255) rgba[n * 4 + 3] = a;
+                    if (b > rgba[n * 4 + 2] || grown) rgba[n * 4 + 2] = b;
                 }
             }
         });
@@ -415,6 +498,18 @@
         });
         spots.sort(function (a, b) { return a[0] - b[0]; });
         spots = spots.slice(0, K.most);
+        // Off the verge the paint leaves along a path (`grow`), or they stand on mown turf there.
+        var lanes = [];
+        ((hole.scenery && hole.scenery.paths) || []).forEach(function (p) {
+            for (var l = p[2], at = 0; at + 3 < l.length; at += 2) lanes.push([l[at], l[at + 1], l[at + 2] - l[at], l[at + 3] - l[at + 1], p[0] / 2 + EDGE + 0.45]);
+        });
+        spots = spots.filter(function (s) {
+            return !lanes.some(function (l) {
+                var px = s[1] - l[0], pz = s[2] - l[1], t = Math.max(0, Math.min(1, (px * l[2] + pz * l[3]) / (l[2] * l[2] + l[3] * l[3] || 1e-6)));
+                px -= l[2] * t; pz -= l[3] * t;
+                return px * px + pz * pz < l[4] * l[4];
+            });
+        });
         function rough(x, z) { var t = P.surfaceTop(hole, x, z); return !t || t.pad.kind === 'rough'; }
         var pos = [], uv = [], col = [], nor = [], idx = [], n = 0;
         spots.forEach(function (s) {
@@ -1641,9 +1736,9 @@
                 }
             }
         });
-        if (sc.hay) longGrass(group, sc.hay, hole, lineDist, y, sc.meadow);
-        if (sc.heath) longGrass(group, sc.heath, hole, lineDist, y, false, HEATHER);
-        if (sc.reed) longGrass(group, sc.reed, hole, lineDist, y, false, REEDS);
+        if (sc.hay) longGrass(group, patches(sc, 'hay'), hole, lineDist, y, sc.meadow);
+        if (sc.heath) longGrass(group, patches(sc, 'heath'), hole, lineDist, y, false, HEATHER);
+        if (sc.reed) longGrass(group, patches(sc, 'reed'), hole, lineDist, y, false, REEDS);
         // Green reeds along a creek (Tyresö): cards only, the ground under them stays grass.
         if (sc.sedge) longGrass(group, sc.sedge, hole, lineDist, y, true, REEDS, true);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);

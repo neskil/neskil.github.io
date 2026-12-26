@@ -46,6 +46,14 @@ your task. Don’t start a second copy of the refactor.
   Auto's step and the seed, so two runs agree to 0.2%. Counts before that
   moved with how busy the machine was.
 
+- **Fused machines and rooms, 2026-12-26** — v1.545 against v1.555.3 on
+  Android settings: every mini and long hole and a sample of the real ones
+  kept their mean number of draws, but Curio Hall, The Raft and Orbital 2 and
+  3 had grown. `DW.fuse` and instanced marks (README, "Fewer draws…") took
+  Curio 5 from 164 to 110 draws on Android and 228 to 110 on iPad, Cinder 4
+  (its two loops were 148 boxes) from 293 to 126 and 309 to 142, Orbital 2
+  from 197 to 123. Curio 5 and Cinder 4 are tracked now. The long holes stay
+  at about 300: turf and trees in cells, as on the real courses.
 - **Light shadow models, 2026-12-25** — The scenery of v1.532 to v1.541
   cost about 1% more on average over the real holes, on Android settings
   (Tyresö 3 most, 690k to 829k triangles). The heavy part was older: 720k

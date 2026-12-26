@@ -598,14 +598,13 @@
             }
         }
         kinds.forEach(function (l) {
-            var lane = { gap: l[3], lift: l[4], side: l[6], half: wide, meshes: [] };
-            for (var i = 0; i < l[2]; i++) {
-                var m = new THREE.Mesh(l[0], l[1]);
-                m.rotation.y = yaw;
-                m.renderOrder = l[5];
-                lane.meshes.push(m);
-                group.add(m);
-            }
+            var lane = { gap: l[3], lift: l[4], side: l[6], half: wide, n: l[2] };
+            // One draw a lane; its box is the belt's, since the marks run over all of it.
+            l[0].boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, markY(pad, cx, cz), cz), Math.hypot(pad.w, pad.d) + 1);
+            var m = lane.mesh = new THREE.InstancedMesh(l[0], l[1], l[2]);
+            m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            m.renderOrder = l[5];
+            group.add(m);
             belt.lanes.push(lane);
         });
         placeBelt(belt, 0);
@@ -623,23 +622,35 @@
 
     /* Where every piece of a belt is `t` seconds into its run. */
     function placeBelt(b, t) {
-        var half = b.run / 2, k, i, lane, off, f, s, x, z, m;
+        var half = b.run / 2, k, i, lane, off, f, s, x, z, m, e, o;
         for (k = 0; k < b.lanes.length; k++) {
             lane = b.lanes[k];
             off = (t * b.pace) % lane.gap;
-            for (i = 0; i < lane.meshes.length; i++) {
+            m = lane.mesh;
+            e = m.instanceMatrix.array;
+            o = 0;
+            for (i = 0; i < lane.n; i++) {
                 f = (i + 0.5) * lane.gap + off;
                 if (f > b.run) f -= b.run;
                 s = Math.min(1, f / BELT_FADE, (b.run - f) / BELT_FADE);
                 s = s * s * (3 - 2 * s);
-                m = lane.meshes[i];
                 f -= half;
                 x = b.cx + b.sx * f + b.sz * lane.side;
                 z = b.cz + b.sz * f - b.sx * lane.side;
-                m.visible = s > 0.02 && (!b.pad.mask || onMask(b.pad, x, z, lane.half, b.sx, b.sz));
-                m.scale.set(s, 1, s);
-                m.position.set(x, markY(b.pad, x, z) + lane.lift, z);
+                if (s <= 0.02 || (b.pad.mask && !onMask(b.pad, x, z, lane.half, b.sx, b.sz))) continue;
+                // Turned to the belt's way (its sine and cosine are b.sx and b.sz) and sized by s.
+                e[o] = e[o + 10] = b.sz * s;
+                e[o + 2] = -b.sx * s;
+                e[o + 8] = b.sx * s;
+                e[o + 5] = e[o + 15] = 1;
+                e[o + 1] = e[o + 3] = e[o + 4] = e[o + 6] = e[o + 7] = e[o + 9] = e[o + 11] = 0;
+                e[o + 12] = x;
+                e[o + 13] = markY(b.pad, x, z) + lane.lift;
+                e[o + 14] = z;
+                o += 16;
             }
+            m.count = o / 16;
+            m.instanceMatrix.needsUpdate = true;
         }
     }
 
@@ -697,6 +708,7 @@
             m.renderOrder = 2;
             pivot.add(m);
         }
+        DW.fuse(pivot);
         group.add(pivot);
         (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w, after: t.after });
     }
@@ -719,7 +731,7 @@
     }
 
     function addRaft(group, pad) {
-        var g = raftGroup(group, pad), r = pad.raft, i, k, m;
+        var g = raftGroup(group, pad), r = pad.raft, own = new THREE.Group(), i, k, m;
         var red = new THREE.MeshLambertMaterial({ color: 0xd8433a }), white = new THREE.MeshLambertMaterial({ color: 0xf6f1e4 });
         // The float: a ring in red and white lengths, round-ended where it stops.
         var T = 0.13, RR = r.R - 0.12, y = r.y + 0.09;
@@ -732,27 +744,29 @@
                 m.position.set(r.cx, y, r.cz);
                 m.rotation.y = -(a[0] + i * step);
                 m.castShadow = m.receiveShadow = true;
-                g.add(m);
+                own.add(m);
             }
             for (k = 0; k < 2; k++) {
                 m = new THREE.Mesh(new THREE.SphereGeometry(T, 12, 8), k && !(n % 2) ? white : red);
                 m.position.set(r.cx + Math.cos(a[k]) * RR, y, r.cz + Math.sin(a[k]) * RR);
-                g.add(m);
+                own.add(m);
             }
         });
         // Its side in timber, and the barrels it floats on, half under water.
         var wood = new THREE.MeshLambertMaterial({ color: 0x6d4a2f });
         m = new THREE.Mesh(new THREE.CylinderGeometry(r.R + 0.012, r.R + 0.012, 0.3, 72, 1, true), wood);
         m.position.set(r.cx, r.y - 0.17, r.cz);
-        g.add(m);
+        own.add(m);
         for (i = 0; i < 8; i++) {
             var an = (i + 0.5) / 8 * Math.PI * 2;
             m = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.1, 12), wood);
             m.rotation.set(0, -an, 0);
             m.rotateX(Math.PI / 2);
             m.position.set(r.cx + Math.cos(an) * (r.R - 0.2), r.y - 0.56, r.cz + Math.sin(an) * (r.R - 0.2));
-            g.add(m);
+            own.add(m);
         }
+        DW.fuse(own);
+        g.add(own);
     }
 
     /* A ferry (`pad.ferry`, courses.ferry): its deck is the pad, and this is
@@ -898,6 +912,7 @@
         m.position.y = 0.008;
         m.renderOrder = 3;
         pivot.add(m);
+        DW.fuse(pivot);
         group.add(pivot);
         (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
     }
@@ -1719,5 +1734,6 @@
         axle.position.set((sides[0] + sides[1]) / 2, cy, 0);
         axle.castShadow = true;
         g.add(axle);
+        DW.fuse(g);
     }
 })(window.G3);
