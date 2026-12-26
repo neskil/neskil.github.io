@@ -5309,9 +5309,10 @@ body.compact-ui :is(.hole-card, .school, .lm) { left: var(--tb-g); }
 }
 .sw-tick-label.over { fill: var(--over); }
 .sw-tick-label.near { opacity: 0.5; }
-/* About how far to pull for the pin. Clear enough to find on any grass (the
-   owner: "make the flag a bit more clear") but not an answer: a soft stretch
-   of the lane, no line (then: "a bit more subtle … still some skill"). */
+/* The two lines the pin is between (the owner: "mark between 75-100"). Clear
+   enough to find on any grass, and no depth inside it is marked: "still some
+   skill to guess range". */
+.sw-flag-zone { fill: #ffd257; opacity: 0.4; }
 .sw-flag { opacity: 0.85; }
 .sw-flag path { stroke-linecap: round; stroke-linejoin: round; }
 .sw-flag-case { fill: none; stroke: rgba(18, 20, 14, 0.55); stroke-width: 4.5; }
