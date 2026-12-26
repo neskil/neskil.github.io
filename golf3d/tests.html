@@ -9472,7 +9472,7 @@
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
                 }
                 // 260 for all of them until the owner had twice called the turn back after an overshoot too slow (2026-12-25).
-                var jolt = t[2] === 'lob' ? 650 : 360;
+                var jolt = t[2] === 'lob' ? 720 : 480;
                 assert(say + ': the view never jolts (its turn changes pace by under ' + jolt + ' degrees a second, a second)', acc * 180 / Math.PI < jolt, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
                 if (t[2] === 'lob') {

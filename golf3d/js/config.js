@@ -1982,10 +1982,10 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    landing it starts round to the next address, WALK how long the
    way round to the next address then takes for no turn and for a half turn,
    and IN the share of that spent coming in to the ball. */
-G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [0.8, 1.35], EARLY: 0.05, PUTT_TURN: [0.8, 1.3], WALK: 1.2, SETTLE: 0.1, PASS: 0.1, FRAME: 0.7,
+G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.32, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [0.45, 1.1], EARLY: 0.05, PUTT_TURN: [0.7, 1.15], WALK: 0.95, SETTLE: 0.1, PASS: 0.1, FRAME: 0.7,
     PASSES: 8, WIDE: 4, RISE: 0.6,
-    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.55, EARLY: 0.4, WALK: [1, 1.55], IN: 0.8 } };
+    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.55, EARLY: 0.4, WALK: [0.9, 1.35], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the

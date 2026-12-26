@@ -9924,6 +9924,14 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   1.6), 0.5 after a lob (1.3). The jolt limits in the tests went up for it,
   from 260°/s² to 360 and 650 for a lob. Not earlier for a full shot: with
   `EARLY` at 0.3 the flag was out of the picture before the ball landed by it.
+  "Still think camera rotation is a bit too slow on real course when you miss
+  green" (the owner, 2026-12-26): those numbers were of balls that stop at once.
+  The turn was spread over all of the roll, so a miss that ran on for three
+  seconds was turned after at a third of the speed. Now the turn takes its own
+  time (`TURN`, 1.1 s for a half turn, 0.8 for 60 degrees) and the rest of the
+  roll is ridden along with, facing the flag; a ball that lands short and runs
+  past waits to be turned after until it is about to pass (`turnFrom`). The
+  limits went to 480 and 720.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If
