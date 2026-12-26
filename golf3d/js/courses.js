@@ -9842,29 +9842,32 @@
             });
         })(),
         (function () {
-            /* Spin. The drive is a plain one down a wide bench; the green is
-               a shelf across the line, thirteen wide and under five deep, and
-               it leans away. An iron that lands on it and runs is off the
-               back, on to the step below, and chipping up again: the shot is
-               the one let go early, that bites. The further the drive, the
-               shorter and steeper the iron. */
-            var tee = butte(0, -1, 7, 6, 2.0);
-            var fair = butte(-2, 34, 8, 10, 0.8, { sx: 0.012 });
-            var home = butte(2, 57.2, 8, 3.1, 1.4, { sz: -0.09 });
-            var step = butte(2, 62.4, 9.4, 5.8, 0.5);
+            /* The whole shot is in view from a high tee: one thin shelf, tipped
+               away like a plate about to slide off a table, with nothing behind
+               it and the pin past its middle. The tilt is what asks for the spin.
+               A ball that lands and runs is gone; one that stops trickles down
+               to the pin. Too little tilt and a plain iron holds, too much and
+               nothing does (README, "Hoodoo Bend"). The step on the left is the
+               way round: near enough for a pitch, which drops in soft. The tee
+               stands at the front of its rock so the drop, the shelf's wall and
+               the river behind it are all seen over the edge. */
+            var tee = butte(0, -3, 6.4, 4.9, 5.5);
+            var home = butte(1, 21, 8, 3.8, 0.8, { sz: -0.12 });
+            var step = butte(-10.5, 10.5, 4.4, 4.2, 0.6);
             return hoodoo({
-                name: 'Stop Dead', par: 4,
-                blurb: 'A drive, then a green like a shelf: wide, hardly deep, and leaning away. Put backspin on the iron or it runs off the back.',
-                pads: [tee, fair, home, step, ledge(tee, 2.4, 1.8, 6), ledge(step, 2.0, 1.6, 7), ledge(fair, 2.2, 1.8, 8)].concat(
-                    fin([[13, 44, 2.4, 9.6], [15.6, 47.6, 2.6, 12.0]], 101), fin([[-15, 22, 2.8, 11.0]], 107), [
-                    lay(tee, 0, 0, 2.4, 2.4, 'fairway'),
-                    lay(fair, -2, 34, 5.4, 8, 'fairway'),
-                    lay(home, 2, 57.2, 6.6, 2.4, 'green', { wild: 0.04 })
+                name: 'Stop Dead', par: 3,
+                blurb: 'One jump down to a thin shelf that tips away from you, and nothing behind it. The step on the left is the careful way.',
+                pads: [tee, home, step, ledge(tee, 2.6, 1.6, 6), ledge(step, 2.2, 1.4, 7)].concat(
+                    fin([[7.4, 38, 2.2, 2.6], [11.6, 39.4, 2.6, 5.4]], 101), fin([[-7.6, 36.4, 2.4, 3.8]], 107), [
+                    lay(tee, 0, -1, 2.4, 2.1, 'fairway'),
+                    lay(step, -10.5, 10.5, 3.0, 2.8, 'fairway'),
+                    lay(home, 1, 21, 7, 3.2, 'green', { wild: 0.04 })
                 ]),
-                fence: { x: -13, z: -7, w: 28, d: 79 },
-                tee: { x: 0, z: 0 }, cup: { x: 1, z: 57 }, look: { x: -2, z: 34 },
-                trick: [{ from: { x: -2, z: 34, r: 11 }, shapes: ['backspin'], clubs: ['iron9', 'iron', 'iron5'], at: { x: 1, z: 56 },
-                    land: { x: 2, z: 57.2, rx: 6.8, rz: 2.5 }, test: { x: -2, z: 38.5 } }]
+                river: { pts: [[-30, 47], [-14, 45.4], [2, 46.6], [18, 44.8], [30, 46.0]], r: 2.4, depth: 0.6, seed: 9871 },
+                fence: { x: -17, z: -9, w: 34, d: 52 },
+                tee: { x: 0, z: 0 }, cup: { x: 1.4, z: 21.6 }, look: { x: 1.2, z: 20.4 },
+                trick: [{ from: { x: 0, z: 0, r: 2 }, shapes: ['backspin'], clubs: ['iron9'],
+                    at: { x: 1.2, z: 19.6 }, land: { x: 1, z: 21, rx: 8, rz: 3.8 } }]
             });
         })(),
         (function () {

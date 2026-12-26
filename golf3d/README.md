@@ -3582,7 +3582,7 @@ straight way that costs about a stroke.
 | --- | --- | --- | --- | --- | --- |
 | 1 | Banana | 4 | A driver faded round a fin | 0% | 72% |
 | 2 | Behind the Door | 3 | A 5 iron drawn on to a green behind the rock | 0% | 92% |
-| 3 | Stop Dead | 4 | Backspin on to a shallow green leaning away | 30% | 68% |
+| 3 | Stop Dead | 3 | A 9 iron with backspin, down on to a thin shelf tipping away | 40%, only soft; 0% at a full swing | 100% |
 | 4 | Off the Wall | 3 | A 7 iron off a slab at 45°, round a corner | 35% without the slab | 93% |
 | 5 | Slalom | 5 | A driver drawn, then a 3 wood topped under an arch | 0%, 0% | 70%, 72% |
 | 6 | Corkscrew | 4 | A driver bent round either side of one tower | 5% | 85% fade, 77% draw |
@@ -3597,6 +3597,13 @@ came out of building it:
 - **The landing is narrower than the rock's shadow.** A straight ball that slips
   past the edge of a fin is twice as far off the line where it comes down, and
   must find only the drop. The safe island has to be somewhere else.
+- **The reason for the trick is in view from the tee.** Banana scored 10: its
+  rock stands on the first shot's line. Stop Dead scored 4 (v1.558.3, "What was
+  the trick shot here?"): its spin came on the second shot, on to a green whose
+  tilt could not be seen, with a step behind that caught every miss. Now the
+  spin is the tee shot, and the shelf, its drop and the river behind it are all
+  in the first view. The tilt is -0.12: at -0.16 a strike with three quarters of
+  the spin starts to slide off, and at -0.09 a plain iron holds.
 - **Teach the swipe, not the shot.** `hole.trick` lists the shot: where from,
   shape, clubs, aim and landing. game.js puts the club in hand and no more. It
   first shipped with the clean flight drawn as a trail of beads and the answer

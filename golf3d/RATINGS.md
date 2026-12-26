@@ -351,6 +351,13 @@ Prism kept on the adventure shelf.
 
 ## The ledger
 
+### Copy of 2026-12-26 (build v1.558.3), 4 released holes
+
+- `hoodoo:2` Stop Dead · 4 · 4 (4) · "What was the trick shot here?" · played 1 · on v1.558.1
+- `hoodoo:1` Behind the Door · 7 · 8 (3) · no note · played 1 · gave up 1 · on v1.558.1
+- `hoodoo:3` Off the Wall · 9 · 6 (3) · no note · played 1 · on v1.558.1
+- `hoodoo:0` Banana · 10 · 3 (4) · "Yes!!" · played 1 · on v1.556.2
+
 ### Copy of 2026-12-25 (build v1.548.3), 3 released holes
 
 - `world-pins:0` The Knuckles · 1 · 8 (3) · "Broken map with boring design" · cards 1,1,4,x · gave up 1 · on v1.548.3

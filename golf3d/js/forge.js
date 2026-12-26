@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'hoodoo:2': ['1.558.3', '2026-12-26T03:12Z', 'Now one shot from a high tee down to a thin shelf that tips away, with nothing behind it, so you see from the tee why the ball has to stop dead.'],
         'whinstone:2': ['1.557.0', '2026-12-26T02:33Z', 'One great sandhill stands in the middle with a face of blown sand. The fairway goes round it on both sides, with a pot bunker on each, and the tee is further back, up on a dune.'],
         'whinstone:0': ['1.557.0', '2026-12-26T02:33Z', 'Thickets of yellow gorse on both sides of the landing and up the bank to the green. They stop a ball. The tee is raised, so you see over the crest.'],
         'hakone:4': ['1.557.0', '2026-12-26T02:33Z', 'From the tee you look up the valley through the gate now, not into the rock.'],
