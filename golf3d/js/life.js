@@ -1284,24 +1284,45 @@ window.G3 = window.G3 || {};
         t.anisotropy = 4;
         return new THREE.MeshLambertMaterial({ map: t, emissive: 0x2a2c28, fog: false });
     }
+    /* A piece built of plain-coloured meshes, painted into a batch where it
+       stands and taken off the scene: one draw for a whole room of toys. A mesh
+       marked `userData.own` stays itself. */
+    function bank(batch, piece) {
+        var e = new THREE.Euler(), q = new THREE.Quaternion(), at = new THREE.Vector3(), s = new THREE.Vector3(), done = [];
+        piece.updateWorldMatrix(true, true);
+        piece.traverse(function (m) {
+            if (!m.isMesh || m.userData.own) return;
+            m.matrixWorld.decompose(at, q, s);
+            e.setFromQuaternion(q, 'YXZ');
+            batch.add(m.geometry.toNonIndexed(), m.material.color.getHex(), at.x, at.y, at.z, s.x, s.y, s.z, e.y, e.x, e.z);
+            done.push(m);
+        });
+        done.forEach(function (m) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); });
+    }
+
     function playroom(w) {
         var H = hallOf(w), hole = w.hole, y0 = w.ground(w.cx, hole.bounds.maxZ + 6), i, k, p, m;
         var X = H.hx + 26, Z0 = -H.hz - 24, Z1 = H.end + 24, HT = 30, D = Z1 - Z0, zm = (Z0 + Z1) / 2;
         var HUES = [0xc8402f, 0xe0ad35, 0x3a6fae, 0x6f9a3c, 0x7a4f9c, 0xd9772b], ivory = hallMat(0xf0e8d6, 0x2a2822);
         function lam(c) { return new THREE.MeshLambertMaterial({ color: c }); }
-        function solid(geo, mat, x, y, z) { var q = put(H.g, geo, mat, x, y, z); q.castShadow = q.receiveShadow = true; return q; }
+        var loose = [];
+        function solid(geo, mat, x, y, z) { var q = put(H.g, geo, mat, x, y, z); loose.push(q); return q; }
+        // The woodwork and the curtains: one mesh, clear of the haze like the walls.
+        var room = new Batch();
         // The walls, their skirting, and the picture rail.
         [[2 * X, 0, Z1, Math.PI], [2 * X, 0, Z0, 0], [D, X, zm, -Math.PI / 2], [D, -X, zm, Math.PI / 2]].forEach(function (q) {
             put(H.g, new THREE.PlaneGeometry(q[0], HT), wallpaper(q[0], HT), q[1], HT / 2, q[2]).rotation.y = q[3];
             [[2.6, 1.3, 0.8], [0.7, 15, 0.5]].forEach(function (b) {
-                put(H.g, new THREE.BoxGeometry(q[0], b[0], b[2]), ivory, q[1], b[1], q[2]).rotation.y = q[3];
+                var rail = put(H.g, new THREE.BoxGeometry(q[0], b[0], b[2]), ivory, q[1], b[1], q[2]);
+                rail.rotation.y = q[3];
+                bank(room, rail);
             });
         });
         // Two windows down the far wall and one in each side: a bright pane in a painted frame.
         function window3(x, z, yaw) {
             var g = new THREE.Group(), a, sky = new THREE.MeshBasicMaterial({ color: 0xd3ebf5, fog: false }), cloth = hallMat(0xd98a72, 0x3a1c14);
             g.position.set(x, 15.5, z); g.rotation.y = yaw;
-            put(g, new THREE.PlaneGeometry(9, 13), sky, 0, 0, 0.3);
+            put(g, new THREE.PlaneGeometry(9, 13), sky, 0, 0, 0.3).userData.own = true;
             for (a = -1; a <= 1; a++) put(g, new THREE.BoxGeometry(0.5, 13.6, 0.6), ivory, a * 4.6, 0, 0.5);
             for (a = -1; a <= 1; a++) put(g, new THREE.BoxGeometry(9.7, 0.5, 0.6), ivory, 0, a * 6.6, 0.5);
             put(g, new THREE.BoxGeometry(11.5, 0.5, 1.6), ivory, 0, -7, 0.9);
@@ -1309,9 +1330,14 @@ window.G3 = window.G3 || {};
                 put(g, new THREE.CylinderGeometry(0.42, 0.52, 15, 10), cloth, a * (5.2 + k * 0.62), -0.2, 1 + (k % 2) * 0.25);
             }
             H.g.add(g);
+            bank(room, g);
         }
         window3(-10, Z1, Math.PI); window3(10, Z1, Math.PI);
         window3(X, zm, -Math.PI / 2); window3(-X, zm, Math.PI / 2);
+        m = room.mesh();
+        m.material = hallMat(0xffffff, 0x2a2822, { vertexColors: true });
+        m.castShadow = false;
+        w.group.add(m);
         // The rug.
         [[0xb4473a, 0], [0xe6d3a8, 0.9], [0x3d6d8c, 1.5]].forEach(function (q, n) {
             var r = put(H.g, new THREE.PlaneGeometry(2 * H.hx + 13 - 2 * q[1], 2 * H.hz + 13 - 2 * q[1]), lam(q[0]), 0, 0.05 + n * 0.02, 0);
@@ -1319,21 +1345,31 @@ window.G3 = window.G3 || {};
             r.receiveShadow = true;
         });
         // Wooden blocks under the lanes, a pair every few units, so they stand on something.
-        var wood = [0xc99a5e, 0xb98346, 0xd6ab6e].map(lam), n = 0;
+        var stack = [], o = new THREE.Object3D(), tint = new THREE.Color(), wood = [0xc99a5e, 0xb98346, 0xd6ab6e];
         hole.pads.forEach(function (pad) {
             if (pad.gate || pad.turn || pad.w < 1.5) return;
             var top = (pad.y || 0) - 0.55, c = Math.max(1, Math.round(pad.d / 3.4));
             for (i = 0; i < c; i++) for (k = -1; k <= 1; k += 2) {
-                var z = pad.z + pad.d * (i + 0.5) / c, x = pad.x + pad.w / 2 + k * (pad.w / 2 - 0.85), y = y0, u = 0;
-                while (y < top - 0.05) {
-                    var hh = Math.min(1.1, top - y);
-                    m = put(w.group, new THREE.BoxGeometry(1.1, hh, 1.1), wood[n++ % 3], x, y + hh / 2, z);
-                    m.rotation.y = (u++ % 2 ? 0.09 : -0.06) * k;
-                    m.castShadow = m.receiveShadow = true;
-                    y += hh;
+                var y = y0, u = 0, hh;
+                o.position.x = pad.x + pad.w / 2 + k * (pad.w / 2 - 0.85);
+                o.position.z = pad.z + pad.d * (i + 0.5) / c;
+                for (; y < top - 0.05; y += hh) {
+                    hh = Math.min(1.1, top - y);
+                    o.position.y = y + hh / 2;
+                    o.scale.set(1.1, hh, 1.1);
+                    o.rotation.y = (u++ % 2 ? 0.09 : -0.06) * k;
+                    o.updateMatrix();
+                    stack.push(o.matrix.clone());
                 }
             }
         });
+        if (stack.length) {
+            m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lam(0xffffff), stack.length);
+            stack.forEach(function (q, n) { m.setMatrixAt(n, q); m.setColorAt(n, tint.setHex(wood[n % 3])); });
+            m.castShadow = m.receiveShadow = true;
+            m.frustumCulled = false;
+            w.group.add(m);
+        }
         // Letter blocks, in heaps.
         var WORD = 'NESKILGOLF';
         for (i = 0; i < 7; i++) {
@@ -1357,8 +1393,23 @@ window.G3 = window.G3 || {};
             put(g, new THREE.CylinderGeometry(0.12, 0.36, 0.8, 16), hue, 0, 2.5, 0);
             g.position.set(p.x, y0 + 0.43, p.z);
             g.rotation.set(Math.PI / 2, 0, w.rnd() * 6.28);
-            g.children.forEach(function (q) { q.castShadow = true; });
             w.group.add(g);
+            bank(w.b, g);
+        }
+        // A humming top, still going.
+        if ((p = w.spot(4, 9, 2))) {
+            var top = new THREE.Group(), tb = new Batch();
+            for (i = 0; i < 8; i++) {
+                put(top, new THREE.CylinderGeometry(1.5, 0.12, 1.5, 4, 1, false, i * Math.PI / 4, Math.PI / 4), lam(HUES[i % 4]), 0, 0.85, 0);
+                put(top, new THREE.CylinderGeometry(0.3, 1.5, 0.6, 4, 1, false, i * Math.PI / 4, Math.PI / 4), lam(HUES[(i + 1) % 4]), 0, 1.9, 0);
+            }
+            put(top, new THREE.CylinderGeometry(0.1, 0.1, 1.2, 10), lam(0xe8cfa0), 0, 2.7, 0);
+            put(top, new THREE.SphereGeometry(0.24, 12, 10), lam(HUES[0]), 0, 3.3, 0);
+            bank(tb, top);
+            m = tb.mesh();
+            m.castShadow = true;
+            m.rotation.z = 0.1;
+            spinner(w.group, p.x, y0, p.z, 'y', 4.5).add(m);
         }
         // Stacking rings, a striped ball, and a toy chest against the far wall.
         var t = new THREE.Group();
@@ -1384,7 +1435,7 @@ window.G3 = window.G3 || {};
             solid(new THREE.BoxGeometry(1.1, bh, 4.6), lam(HUES[i % 6]), 8.5 + i * 1.16, bh / 2, Z1 - 3.4);
             solid(new THREE.BoxGeometry(1.12, 0.35, 0.1), trim, 8.5 + i * 1.16, bh * 0.8, Z1 - 5.72);
         }
-        [t, ball].forEach(function (o) { o.children.forEach(function (q) { q.castShadow = q.receiveShadow = true; }); });
+        [t, ball].concat(loose).forEach(function (q) { bank(w.b, q); });
     }
 
     // The music room: velvet between two gilt columns, organ pipes, footlights.

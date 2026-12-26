@@ -3710,6 +3710,9 @@ whole machine and goes in by itself. What is right differs.
 - **The drawing reads the hole, not the shot.** render-chain keeps time by
   `world.time` from when the bell is seen rung, so a second putt finds the row
   down and the bridge in place.
+- **The playroom's toys are banked** (life.js → `bank`): built as plain-coloured
+  meshes, then painted into the world's one batch. As loose meshes they were a
+  couple of hundred draws, and the "THE WORLD IS ALIVE" check counted none of them.
 - **Let machines into wood.** The grass blades come up through anything laid
   flat on a green, so the plank and the cannon stand on `wood` pads.
 
