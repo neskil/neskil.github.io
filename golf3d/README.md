@@ -6399,10 +6399,10 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Hole | The thing | The question |
 | --- | --- | --- |
 | Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. |
-| Under the Leaning Stone, par 4 | a stone that leans over the way in | The straight drive is in the lake: stop short, or squeeze between water and stone. |
+| Under the Leaning Stone, par 4 | a stone that leans over the way in | Drive between lake and stone and turn right, or cut the corner over the water. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
-| Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Over the trees, then carry the poppies (deep rough) or go round by the meadow. |
+| Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 
 **How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
 from above with its coordinates. The hole goes into `tools/world-holes.json`:
@@ -6431,7 +6431,10 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
-stood among the houses. Aim the tee shot past the thing, not at it, but keep
+stood among the houses. **Play the default drive**, ten times and a few degrees
+either side: the first yellow road started in its avenue of trees and a full
+drive at the flag came back to the tee, which the bot, who finds the gap, never
+said. Aim the tee shot past the thing, not at it, but keep
 it in the picture. A world whose ground is moved in a shader (Heavy Things on
 a Sheet) cannot be sampled this way.
 

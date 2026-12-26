@@ -1814,9 +1814,9 @@
         caption: 'A par four on a salt flat under three suns. The stone has been about to fall for a million years.',
         theme: 'spires',
         hole: inside('spires', {
-            name: 'Under the Leaning Stone', par: 4, tee: { x: 0, z: 0 }, cup: { x: 0, z: 104 }, green: [-5, 99, 5, 109],
-            aim: { x: 7, z: 46 },
-            blurb: 'The straight drive is in the lake. Stop short of it, or squeeze left between the water and the foot of the stone; the flag is on the other side, under its shadow.'
+            name: 'Under the Leaning Stone', par: 4, tee: { x: 10, z: 36 }, cup: { x: -17, z: 100 }, green: [-22, 95, -12, 105],
+            aim: { x: 6, z: 74 },
+            blurb: 'Drive between the lake and the foot of the stone, then turn right for the flag. Or cut the corner, over the water.'
         })
     });
     add({
@@ -1836,19 +1836,20 @@
         theme: 'castle',
         hole: inside('castle', {
             name: 'Storm the Castle', par: 5, tee: { x: 0, z: 0 }, cup: { x: -1, z: 113.5 }, green: [-5.5, 106.5, 3, 119.5],
+            aim: { x: 7, z: 40 },
             blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in.'
         })
     });
 
     add({
         id: insideAt('road'), title: 'Follow the Yellow Road', world: 'The Road Through the Poppies', kind: 'after', tier: 2,
-        caption: 'A par five on yellow brick: through the wood, out over the poppies, to the gate of the green city.',
+        caption: 'A par five on yellow brick: past the wood, over the poppies, to the gate of the green city.',
         theme: 'road',
         hole: inside('road', {
-            name: 'Follow the Yellow Road', par: 5, tee: { x: 0, z: 0 }, cup: { x: 0, z: 138.8 }, green: [-5, 134, 5, 143],
+            name: 'Follow the Yellow Road', par: 5, tee: { x: -20, z: 4 }, cup: { x: 0, z: 138.8 }, green: [-5, 134, 5, 143],
             deep: [[-5, 10, -5, 11, 12], [2, 73, -14, 80, 16], [-14, 80, -8, 98, 20], [-8, 98, 7, 117, 13]],
             fair: [[4, 65], [-5, 71], [-8, 80], [-7, 95], [0, 106], [7, 116], [8, 125]], fairW: 3,
-            blurb: 'The poppies are deep rough, and only the brick runs through them. Over the wood, then carry the red to the gate, or go round by the meadow on the left.'
+            blurb: 'The poppies are deep rough, and only the brick runs through them. Drive up beside the wood, then carry the red to the gate, or lay up on the road.'
         })
     });
 
