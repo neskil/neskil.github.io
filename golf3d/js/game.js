@@ -4274,8 +4274,9 @@
         if (ev.swallowed && R.swallowAt) R.swallowAt(b.x, b.y, b.z);
         // A pipe (physics.js, "the wormhole"): swallowed, the sky opening,
         // and the landing on the far side, which is a landing like any other.
-        if (ev.warp && A.warpIn) A.warpIn();
-        if (ev.warpOpen && A.warpOpen) A.warpOpen();
+        var mole = !!state.world.hole.mole;      // a burrow is earth, not a black hole
+        if (ev.warp && A.warpIn) { if (mole) A.thump(); else A.warpIn(); }
+        if (ev.warpOpen && A.warpOpen) { if (mole) A.squeak(); else A.warpOpen(); }
         if (ev.warpOut) {
             A.land(P.groundSpeed(b) + 6);
             if (R.hitAt) R.hitAt(b.x, b.y - G3.ballR(state.world.hole), b.z, 6);
@@ -5601,6 +5602,7 @@
         // size of the ball; the tape carries it (replay.js `frame`).
         r.world.warping = r.t >= 0 ? s.warping : null;
         r.world.loose = s.loose;
+        r.world.saw = s.saw;
         r.world.cupAt = s.cupAt;
         r.world.down = s.down;
         r.world.moving = r.t >= 0 && r.t < end;

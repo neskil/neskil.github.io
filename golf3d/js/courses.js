@@ -770,6 +770,26 @@
         p.deck = 0.34;
         return p;
     }
+    /* A see-saw (physics.js, "a see-saw"): a plank w across and d long from
+       (x, z), its pivot under the middle, leaning by `amp` either way. Both
+       ends come down to the height y, so lay the ground at each end there. */
+    function seesaw(x, z, w, d, y, amp) {
+        var p = pad(x, z, w, d, y + amp * d / 2, 'wood', 0, amp);
+        p.saw = { cz: z + d / 2, y: y + amp * d / 2, amp: amp };
+        p.hover = true;
+        p.deck = 0.14;
+        return p;
+    }
+    /* A beach that waves run up (physics.js, "a beach"): a new one every
+       `every` seconds from z = `from`, out in the sea, at `v` until the top of
+       the pad. The ball it is under goes with it, and leaves the sand at
+       about `v`, so the wave is the weight of the shot and the line is the
+       player's. */
+    function beach(x, z, w, d, y, sz, o) {
+        var p = pad(x, z, w, d, y, 'sand', 0, sz);
+        p.surf = { v: o.v, every: o.every, from: o.from, to: z + d + 0.2, phase: o.phase || 0 };
+        return p;
+    }
     // …and its bow, the wall that keeps the ball from rolling off the front.
     function ferryBow(p) {
         var f = p.ferry, w = wall(p.x, p.z + p.d - 0.24 + f.amp, p.w, 0.24, 1.0, { base: p.y - 0.6, move: f });
@@ -4178,7 +4198,7 @@
         h.water = h.water || [];
         h.decor = (h.decor || []).slice();
         // The decks that float (raft): physics tilts them, render.js draws them tilted.
-        var rafts = h.pads.filter(function (p) { return p.raft || p.ferry; });
+        var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
         if (rafts.length) h.rafts = rafts;
         rafts.forEach(function (p) { if (p.raft) p.raft.cup = P.padContains(p, h.cup.x, h.cup.z); });
 
@@ -4789,7 +4809,11 @@
         out.push(bowl(1.3, 6.6, 0x7c2f2a, { yaw: 0.4 }), bowl(5.9, 8.2, 0x1d1b1a, { yaw: 2 }));
         return out;
     };
-    var GATES = { w: 7, wall: 3.0, flat: 4.2, deep: 4.0, rise: 1.3, home: 1.7, gh: 1.0, tx: 5.3, cx: 1.7, cz: 1.2, open: 1, ax: 4.2 };
+    // The Mole Hole (Half Moon Park 4): two lawns with a pond between, and the hills.
+    var MOLE = { w: 7, a: 6.4, gap: 2.6, b: 7.4, tx: 3.5, cx: 4.9, cz: 13.5, ex: 1.5, ez: 11.4, hx: 2.2, hz: 5.0, every: 1.2, r: 0.42 };
+    function burrow(x, z, yaw, r) {
+        return pipe(x, z, x + Math.sin(yaw) * 0.95, z + Math.cos(yaw) * 0.95, yaw, r);
+    }
     function stairs(x, z, w, d, rise) {
         var p = pad(x, z, w, d, 0, 'green', 0, rise / d);
         p.kerbs = 'follow';
@@ -4901,29 +4925,39 @@
             ]
         }),
         build({
-            /* There and back (v1.472.0; the owner's 3/10: "too similar to
-               first hole", which it was for being one more lane with a moon
-               at the end). The cup is beside the tee, on the right of a brick
-               wall, and the only way to it is away from it: up the left half,
-               round the moon at the top and home through the gate in the
-               cross wall. No back board past the cup, only the pond, so the
-               weight that brings the ball round has to be the weight that
-               stops it. Sweep about 0.20%; the bot with hands 2.67 → 2.29. */
-            name: 'The Gateway', par: 3,
-            blurb: 'The cup is right beside you, behind the wall. Send the ball away: up the left side, round the half moon, and home through the gate.',
+            /* A mole has dug up the lawn, and the holes are all one burrow: a
+               ball that goes down any of them comes up at the hill the mole
+               is looking out of (physics.js, "molehills"). There is a pond
+               between the tee and the flag and no bridge, so that is the way
+               over, and the question is when. He goes round the hills in
+               turn. At the one by the flag he faces it, and the ball comes
+               out at the pace it went in, so the right moment is an ace if
+               the weight is right too. The other two over the water leave a
+               putt, or another go down; the fourth is the hole it went down,
+               and he sends it back to the tee.
+
+               The Gateway was here until v1.561.0: a wall beside the tee, out
+               and round a half moon and home through a gate (3/10, "Too
+               similar to first hole"). */
+            name: 'The Mole Hole', par: 3,
+            blurb: 'No way over the pond but down. Your ball comes up wherever the mole is looking out, so wait until he is by the flag.',
             pads: [
-                rounded(pad(0, 0, GATES.w, GATES.flat), { se: 1.0 }),
-                moon(0, GATES.flat, GATES.w, GATES.deep, GATES.rise, 'n')
+                rounded(pad(0, 0, MOLE.w, MOLE.a), { sw: 1.4, se: 1.4 }),
+                rounded(pad(0, MOLE.a + MOLE.gap, MOLE.w, MOLE.b), { nw: MOLE.w / 2 - 0.01, ne: MOLE.w / 2 - 0.01 })
             ],
-            extra: [wall(GATES.w / 2 - 0.2, -0.1, 0.4, GATES.wall + 0.1, 0.62, { base: -0.1, kind: 'mill' })].concat(
-                aperture(0, GATES.wall, GATES.w / 2, 0.45, { gap: GATES.gh, at: GATES.home, h: 1.0, head: 0.72, kind: 'mill' })),
-            water: GATES.open ? [rect(-4, -4.2, GATES.w / 2 + 3.8, 4.0, -0.6)] : [],
-            gaps: GATES.open ? [rect(0.2, -0.3, GATES.w / 2 - 0.5, 0.6)] : [],
-            tee: { x: GATES.tx, z: 1.0 }, cup: { x: GATES.cx, z: GATES.cz },
-            aim: { x: GATES.ax, z: GATES.flat + 2 },     // the tee looks up the moon, not at the wall
+            water: [rect(-3, MOLE.a, MOLE.w + 6, MOLE.gap, -0.6)],
+            gaps: [shore(rect(0.2, MOLE.a - 0.3, MOLE.w - 0.4, 0.6), 0.4), shore(rect(0.2, MOLE.a + MOLE.gap - 0.3, MOLE.w - 0.4, 0.6), 0.4)],
+            warps: [
+                burrow(5.9, 10.6, -1.5, MOLE.r),
+                burrow(MOLE.ex, MOLE.ez, Math.atan2(MOLE.cx - MOLE.ex, MOLE.cz - MOLE.ez), MOLE.r),
+                burrow(3.6, 10.2, -0.5, MOLE.r),
+                burrow(MOLE.hx, MOLE.hz, Math.atan2(MOLE.tx - MOLE.hx, 1 - MOLE.hz), MOLE.r)
+            ],
+            mole: { every: MOLE.every },
+            tee: { x: MOLE.tx, z: 1.0 }, cup: { x: MOLE.cx, z: MOLE.cz },
             decor: [
-                bench(-1.6, 6.4, { yaw: Math.PI / 2 }),
-                bin(GATES.w + 1.6, 4.0),
+                bench(-1.6, 3.4, { yaw: Math.PI / 2 }),
+                bin(MOLE.w + 1.6, 3.0),
                 sign(-1.2, 0.2, { yaw: 0.6 })
             ]
         }),
@@ -5361,6 +5395,8 @@
     // Ducks and Drakes' second stone and pin (tidewater 6).
     var DUCK = { x: 2.2, z1: 7.8, z2: 12.3, r1: 1.9, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.8, flank: 0.7, walk: 2.2 };
 
+    // Catch the Wave (Tidewater Reach 2).
+    var SURFS = { x: 0, w: 9, z: 3.4, d: 8.5, g: 5.4, tx: 6.9, cx: 2.6, cz: 3.0, lean: 0.05, v: 5.2, every: 4.2, from: -6 };
     var tidewater = function () { return [
         build({
             /* Two stones and a green across a bay, and the green is the one
@@ -5418,64 +5454,35 @@
             ]
         }),
         build({
-            /* Short-sided: the pin is tucked in behind the sand on the right,
-               a step from the bank at the back, and the whole of the left of
-               the green is open. Two pitches, and neither of them is at the
-               flag.
+            /* A beach, and the waves play the second half of the stroke. No
+               putt rolls up it, because the sand stops the hardest one half
+               way (CONFIG.FRICTION.sand); every few seconds a wave runs up
+               from the sea behind the tee, takes whatever lies on the sand
+               and puts it off at the top at its own pace, and that pace is
+               the weight of a putt from there to the pin. So the wave has the
+               weight and the player has the line: get the ball over to where
+               the flag is up the beach from it, and wait. A ball still
+               running when the wave takes it goes on sideways as it climbs.
 
-               The safe one is to the fat of the green on the left and two
-               putts across. The bold one is to the same green, but to the
-               near edge of it, just left of the bunker: the whole green
-               leans to the right — a fortieth, the same fall from the left
-               rail to the right one, so every seam meets level (README → "A
-               lean across a seam is a lip") — and a pitch landed by the sand
-               runs on up the green and is carried round behind the bunker to
-               the pin. That is the ace: a line a few degrees left of the flag
-               and most of a full swing, the slope doing the turning, the way
-               The Mill's lawn does. Land it further left and the slope only
-               brings it part of the way; land it in the sand and it is a
-               bunker shot.
-
-               A pitch straight at the flag is in the sand, because the bunker
-               runs as deep as the club carries on that line, and the back of
-               the bunker is a revetted face of sleepers — knee-high timber
-               along its far edge, the board a real pot bunker has. It is what
-               keeps the pin hidden: without it a pitch into the sand kicked up
-               off the first bounce, hopped out over the lip and ran into the
-               cup, and the hole's ace was the shot at the flag again — which
-               is what it had been before this layout, a full pitch at the pin
-               (the hole lab had it at 96% of a swing). The bay is narrower
-               than it was so the green can be deeper, which is what gives the
-               slope room to work.
-
-               It used to be a pitch at the flag over the bay and the bunker,
-               with a club-length to stop in before the bank behind the pin
-               sent it back — and before that, seven units of lane with the
-               sand straight across it. */
-            name: 'Short Side', par: 3, needsLoft: true,
-            blurb: 'The pin hides behind the sand, and the green leans towards it. Land on the first arrow and let the slope carry the ball round.',
+               The flag is across the beach from the tee, so a putt at it
+               comes up well to the side. Short Side stood here
+               until v1.561.0: a pitch over a bay to a hidden pin (3/10,
+               "unclear guidance"). */
+            name: 'Catch the Wave', par: 3,
+            blurb: 'The sand stops any putt, but the next wave carries your ball up the beach. Get it in line with the flag and wait.',
             pads: [
-                rounded(pad(1, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
-                rounded(pad(-1, 7, 7.2, 6, 0.3, 'green', -0.025, 0), { sw: 2.6 }),   // the fat of the green
-                rounded(pad(6.2, 7, 4.8, 3.2, 0.12, 'sand', -0.025, 0), { se: 1.5 }),   // the trap, short right
-                pad(6.2, 10.2, 4.8, 2.8, 0.12, 'green', -0.025, 0),   // the pin's shelf
-                rounded(pad(-1, 13, 12, 1.6, 0.3, 'green', -0.025, 0.2), { nw: 0.78, ne: 0.78 })   // the bank behind it all
+                pad(SURFS.tx - 1.5, 0, 3, SURFS.z, 0.3, 'wood'),
+                beach(SURFS.x, SURFS.z, SURFS.w, SURFS.d, SURFS.lean * SURFS.d / 2, SURFS.lean, { v: SURFS.v, every: SURFS.every, from: SURFS.from }),
+                rounded(pad(SURFS.x, SURFS.z + SURFS.d, SURFS.w, SURFS.g, SURFS.lean * SURFS.d, 'green'), { nw: 2.2, ne: 2.2 })
             ],
-            water: [rect(-5, 4.5, 20, 2.5, -0.7)],
-            // Open at the front too, so the green and its arrows are seen from the tee.
-            gaps: [shore(rect(1, 4.5, 6, 0.01), 0.4), rect(1.6, 6.6, 4.5, 0.8)],
-            // the bunker's revetted back face, between the sand and the pin
-            extra: [wall(6.2, 9.92, 4.8, 0.28, 0.7, { base: -0.1, kind: 'beam' })],
-            tee: { x: 4, z: 1.8 }, cup: { x: 7.2, z: 12.3 },
+            water: [rect(SURFS.x - 6, -9, SURFS.w + 12, 9 + SURFS.z - 0.02, -0.05)],
+            gaps: [rect(SURFS.x - 0.3, -0.5, SURFS.w + 0.6, SURFS.z + 0.8)],
+            tee: { x: SURFS.tx, z: 1.1 }, cup: { x: SURFS.cx, z: SURFS.z + SURFS.d + SURFS.cz },
             decor: [
-                // The way round the sand, lit on the green.
-                lamp(5.05, 8.6, 0.156, { scale: 2, yaw: 0.2, variant: 1 }), lamp(5.3, 9.8, 0.15, { scale: 2, yaw: 0.25, variant: 1 }),
-                lamp(5.65, 11.0, 0.142, { scale: 2, yaw: 0.45, variant: 1 }), lamp(6.35, 11.95, 0.124, { scale: 1.6, yaw: 1.0, variant: 1 }),
-                palm(-2.4, 14.5),
-                palm(12.4, 13.8, { yaw: 1.4 }),
-                buoy(-1.5, 6.0, -0.7),
-                boat(9.8, 5.6, -0.7, { yaw: -0.5 }),
-                piling(0.2, 5.0, -0.7)
+                palm(SURFS.x - 1.4, SURFS.z + SURFS.d + 1),
+                palm(SURFS.x + SURFS.w + 1.3, SURFS.z + SURFS.d + 3, { yaw: 2 }),
+                sailboat(SURFS.x - 4, -5, { yaw: 0.8 }),
+                buoy(SURFS.x + 1, -2.4, -0.05)
             ]
         }),
         build({
@@ -7569,7 +7576,7 @@
        to them as well as a clock.
 
        - **Pendulum** — two pendulums off one clock, and a jump between them.
-       - **Three Against Two** — two offset clock faces at opposing speeds.
+       - **The Balance Beam** — a see-saw the ball tips over with its own weight.
          The weight decides how far each one carries the ball.
        - **Change Ringing** — a double gate, and a bell for each half of it.
        - **Round the Clock** — the cup is an hour on a clock face and moves on
@@ -7584,7 +7591,8 @@
 
     // Both discs need 1.05 × r of clearance for render-grass.js → bareInlays.
     // The first sits off centre so an aimed putt needs a correction for drift.
-    var FACES = { k: -2, w: 7, l: 12.4, z: 2.8, r: 2.9, s: 2.2, ax: 3.15, az: 3.1, bx: 3.5, bz: 9.3, gx: 3.4, gw: 3.6, gd: 3.2, cx: 5.2, cz: 1.5 };
+    // The Balance Beam (Clockwork Court 2).
+    var BEAM = { x: 2.4, w: 2.2, l: 7.6, z: 3.4, amp: 0.15, gx: -0.6, gw: 8.2, gd: 6.6, tx: 3.5, cx: 4.6, cz: 3.9 };
     // Round the Clock's face (clockwork 4): its middle, the ring the hours stand on, and seconds to a tick.
     var FACE = { x: 5.2, z: 9.2, R: 3.3, every: 1.5 };
     var clockwork = function () { return [
@@ -7618,31 +7626,29 @@
             tee: { x: 3, z: 1.5 }, cup: { x: PEN.cx, z: PEN.cz }
         }; })()),
         build({
-            /* Two clock faces turning opposite ways, the first three turns to
-               the second's two (v1.472.0; the owner's 3/10: "Werid map with
-               no clear goal or path", when it was two bars and a blind
-               corner). The way is plain, straight over both to a landing on
-               the far left, and what is asked is a pair: the first face
-               carries the ball right, the second back left, and a slow ball
-               is carried further than a quick one. The sides and the far end
-               are open to the water. At the original speed a 78% mallet
-               could drop almost straight at the pin. The offset and faster
-               pair keep the three-to-two rhythm and ask for aim as well.
-               Coarse sweep 0.15% (27 aces in 18,000 shots). */
-            name: 'Three Against Two', par: 3,
-            blurb: 'Two clock faces in the floor, turning opposite ways: three turns of the first to two of the second. The first carries your ball right, the second brings it back, and a slow ball goes further with both. No back board.',
+            /* A clock's balance beam, laid over the water as a see-saw, and
+               the ball is the weight that tips it (physics.js, "a see-saw").
+               So the hole is one question of pace. Too soft and the ball
+               stops short of the pivot and rolls back. Just over the pivot
+               and the beam goes down with it and lets it off gently, towards
+               the pin. Too hard and it is off the high end before the beam
+               has moved, over the pin and into the water behind the green,
+               which has no rail there. The pin is a little to the left of
+               the beam, so the line crosses it on the slant and the sides
+               are open.
+
+               Three Against Two stood here until v1.561.0: two turning clock
+               faces (3/10, "Werid map with no clear goal or path"). */
+            name: 'The Balance Beam', par: 3,
+            blurb: 'The beam tips when your ball is past the middle. Just enough and it sets you down by the pin. Too much and you fly off the end.',
             pads: [
-                rounded(pad(FACES.w / 2 - 1.8, 0, 3.6, FACES.z), { sw: 1.0, se: 1.0 }),
-                pad(0, FACES.z, FACES.w, FACES.l),
-                rounded(pad(FACES.gx, FACES.z + FACES.l, FACES.gw, FACES.gd), {}),
-                turntable(FACES.ax, FACES.z + FACES.az, FACES.r, FACES.s * 3),
-                turntable(FACES.bx, FACES.z + FACES.bz, FACES.r, FACES.s * FACES.k)
+                rounded(pad(BEAM.x - 0.9, 0, BEAM.w + 1.8, BEAM.z), { sw: 1.0, se: 1.0 }),
+                seesaw(BEAM.x, BEAM.z, BEAM.w, BEAM.l, 0, BEAM.amp),
+                pad(BEAM.gx, BEAM.z + BEAM.l, BEAM.gw, BEAM.gd)
             ],
-            water: [rect(-3.2, FACES.z - 0.5, 3, FACES.l + 1, -0.7), rect(FACES.w + 0.2, FACES.z - 0.5, 3, FACES.l + 1, -0.7),
-                rect(FACES.gx - 3, FACES.z + FACES.l + FACES.gd + 0.2, FACES.gw + 6, 4, -0.7)],
-            gaps: [rect(FACES.gx + 0.2, FACES.z + FACES.l + FACES.gd - 0.3, FACES.gw - 0.4, 0.6),
-                rect(-0.3, FACES.z + 0.5, 0.6, FACES.l - 1), rect(FACES.w - 0.3, FACES.z + 0.5, 0.6, FACES.l - 1)],
-            tee: { x: FACES.w / 2, z: 1.4 }, cup: { x: FACES.cx, z: FACES.z + FACES.l + FACES.cz }
+            water: [rect(BEAM.gx - 3, BEAM.z, BEAM.gw + 6, BEAM.l + BEAM.gd + 4, -0.8)],
+            gaps: [rect(BEAM.x - 0.4, BEAM.z - 0.3, BEAM.w + 0.8, BEAM.l + 0.6), rect(BEAM.gx + 0.2, BEAM.z + BEAM.l + BEAM.gd - 0.3, BEAM.gw - 0.4, 0.6)],
+            tee: { x: BEAM.tx, z: 1.2 }, cup: { x: BEAM.cx, z: BEAM.z + BEAM.l + BEAM.cz }
         }),
         (function () {
             /* Change Ringing, with bells in it (the owner on the doors and
@@ -14876,7 +14882,7 @@
             id: 'halfmoon',
             group: 'mini',
             name: 'Half Moon Park',
-            blurb: 'Six holes, each with a half moon at the top of a slope and a cup at its foot you cannot putt straight at. Judge the weight, ride the curve, and let it fall back down.',
+            blurb: 'Half moons to ride at the top of the slope, a boat and a raft on the lake, somebody’s bowls on the green, and a mole in the lawn.',
             theme: 'park',
             par: 18
         }, halfmoon),
@@ -14892,7 +14898,7 @@
             id: 'tidewater',
             group: 'mini',
             name: 'Tidewater Reach',
-            blurb: 'Water where the fairway should be. Six holes you have to fly.',
+            blurb: 'Water where the fairway should be. Fly it, skip across it, or let a wave do the work.',
             theme: 'lagoon',
             par: 18
         }, tidewater),
@@ -16259,7 +16265,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,

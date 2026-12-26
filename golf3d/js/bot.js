@@ -194,11 +194,22 @@
         /* And so does a turning ring (courses.dial): its door comes round
            once a turn, so on a ring hole the waits are spread over the
            slowest ring's whole turn. */
-        var turn = 0;
+        var turn = 0, surf = 0;
         hole.walls.forEach(function (wl) { if (wl.orbit) turn = Math.max(turn, 2 * Math.PI / Math.abs(wl.orbit.w)); });
         if (turn) {
             this.waits = [];
             for (i = 0; i < 12; i++) this.waits.push(+(turn * i / 12).toFixed(3));
+        }
+        // A beach: spread over the time between two waves.
+        hole.pads.forEach(function (p) { if (p.surf) surf = p.surf.every; });
+        if (surf) {
+            this.waits = [];
+            for (i = 0; i < 6; i++) this.waits.push(+(surf * i / 6).toFixed(3));
+        }
+        // A mole: the same over its round of the hills.
+        if (hole.mole) {
+            this.waits = [];
+            for (i = 0; i < 8; i++) this.waits.push(+(hole.mole.every * hole.warps.length * i / 8).toFixed(3));
         }
         // A cup that goes round a clock: a wait for each of its hours, and between.
         if (hole.hours) {
@@ -501,7 +512,8 @@
 
     function moving(hole) {
         return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit; }) ||
-            !!(hole.crusts && hole.crusts.length) || !!hole.hours;
+            !!(hole.crusts && hole.crusts.length) || !!hole.hours || !!hole.mole ||
+            hole.pads.some(function (p) { return p.surf; });
     }
 
     function Planner(hole, bag, opts) {

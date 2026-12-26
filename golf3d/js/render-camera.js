@@ -3371,6 +3371,8 @@
        seat would be looking at the back of something). */
     var WARP_SEATS = [0.8, 0.45, 1.2, 0.1, 1.6];
     function watchWarp(world, dt) {
+        // A burrow is on one screen: the camera glides across with the ball.
+        if (world.hole.mole) return;
         var wr = world.warping;
         if (wr && P.warpPhase(wr).phase !== 'swallow') {
             if (!R.warpCam || R.warpCam.key !== wr.px + ':' + wr.pz + ':' + wr.w.tx) R.warpCam = warpSeat(world.hole, wr);

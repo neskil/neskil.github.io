@@ -216,7 +216,7 @@
                 cup: opts.cup || { x: 5, z: 15 }
             };
             h.walls = opts.walls || [];
-            var afloat = h.pads.filter(function (p) { return p.raft || p.ferry; });
+            var afloat = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
             if (afloat.length) h.rafts = afloat;      // as `build` lists them
             var t = P.surfaceTop(h, h.tee.x, h.tee.z);
             var c = P.surfaceTop(h, h.cup.x, h.cup.z);
@@ -4065,6 +4065,73 @@
                 for (var fi = 0; fi < 4.5 / C.SIM_DT; fi++) P.advance(w, C.SIM_DT, {});
                 assert('a ferry carries a ball over and keeps it moving',
                     w.moving && w.ball.z > 15 && w.ball.z < 19, 'at z=' + w.ball.z.toFixed(1) + ', the deck from ' + boat.z.toFixed(1));
+            })();
+
+            // ── the beach ──
+            /* Sand stops any putt; a wave (`pad.surf`) takes the ball off it
+               at the wave's own pace, whenever it was played, and a ball on
+               the sand is never at rest. */
+            (function () {
+                var h = lab({ pads: [A.pad(0, 0, 20, 4), A.beach(0, 4, 20, 9, 0, 0, { v: 5, every: 4, from: -5 }), A.pad(0, 13, 20, 14)],
+                    tee: { x: 10, z: 2 }, cup: { x: 2, z: 25 } });
+                var ends = [0, 1, 2, 3].map(function (t0) {
+                    var w = P.createWorld(h, { x: 10, z: 2 }, t0), ev = {}, on = false;
+                    P.launch(w, 0, 9, 0);
+                    for (var i = 0; i < 12 / C.SIM_DT && !P.done(w); i++) {
+                        P.advance(w, C.SIM_DT, ev);
+                        if (!w.moving && w.ball.z > 4 && w.ball.z < 13) on = true;
+                    }
+                    return on ? -1 : w.ball.z;
+                });
+                assert('a wave carries a ball up off the sand whenever it was played',
+                    Math.min.apply(null, ends) > 14, 'ends at ' + ends.map(function (z) { return z.toFixed(1); }).join(', '));
+                assert('and puts it off at the same pace each time',
+                    Math.max.apply(null, ends) - Math.min.apply(null, ends) < 0.5, ends.map(function (z) { return z.toFixed(2); }).join(', '));
+            })();
+
+            // ── molehills ──
+            // One burrow: the way out is the hill the mole is at when the ball gets there.
+            (function () {
+                var h = lab({ pads: [A.pad(0, 0, 20, 30)], tee: { x: 10, z: 2 }, cup: { x: 2, z: 28 },
+                    warps: [A.burrow(10, 6, 0, 0.5), A.burrow(4, 20, 0, 0.5), A.burrow(16, 20, 0, 0.5)] });
+                h.mole = { every: 1 };
+                var right = true, seen = {};
+                for (var t0 = 0; t0 < 3; t0 += 0.5) {
+                    var w = P.createWorld(h, { x: 10, z: 2 }, t0), ev = {}, up = null;
+                    P.launch(w, 0, 7, 0);
+                    for (var i = 0; i < 6 / C.SIM_DT && !ev.warpOut; i++) {
+                        P.advance(w, C.SIM_DT, ev);
+                        if (ev.warpOpen && up === null) up = P.moleAt(h, w.time);
+                    }
+                    seen[up] = 1;
+                    if (up === null || Math.abs(w.ball.x - h.warps[up].tx) > 0.05) right = false;
+                }
+                assert('a ball down a molehill comes up where the mole is', right && seen[0] && seen[1] && seen[2], 'hills ' + Object.keys(seen).join(', '));
+            })();
+
+            // ── the see-saw ──
+            /* The ball tips it: a soft one rolls back, one just over the
+               middle brings the far end down, and a hard one leaves the high
+               end through the air. A new world finds it as it was built. */
+            (function () {
+                var saw = A.seesaw(9, 4, 2, 8, 0, 0.15);
+                var h = lab({ pads: [A.pad(0, 0, 20, 4), saw, A.pad(0, 12, 20, 24)], tee: { x: 10, z: 2 }, cup: { x: 2, z: 34 } });
+                function roll(v) {
+                    var w = P.createWorld(h, { x: 10, z: 2 }), top = -1, high = 0;
+                    P.launch(w, 0, v, 0);
+                    for (var i = 0; i < 12 / C.SIM_DT && !P.done(w); i++) {
+                        P.advance(w, C.SIM_DT, {});
+                        if (w.saw) top = Math.max(top, w.saw.k);
+                        if (w.ball.z > 12) high = Math.max(high, w.ball.y);
+                    }
+                    return { z: w.ball.z, k: top, high: high };
+                }
+                var soft = roll(5), just = roll(10), hard = roll(19);
+                assert('too soft a putt comes back down the see-saw', soft.z < 4 && soft.k < 0, 'z ' + soft.z.toFixed(1));
+                assert('one past the middle tips it and is let off low', just.z > 12 && just.k > 0.9 && just.high < 0.35, 'k ' + just.k.toFixed(2) + ', ' + just.high.toFixed(2) + ' up');
+                assert('and a hard one flies off the high end', hard.high > 0.7, hard.high.toFixed(2) + ' up');
+                P.createWorld(h, { x: 10, z: 2 });
+                assert('a new world finds the see-saw as it was built', Math.abs(P.padHeight(saw, 10, 4)) < 1e-6 && saw.sz > 0, 'sz ' + saw.sz);
             })();
 
             // ── loose balls ──

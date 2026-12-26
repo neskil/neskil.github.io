@@ -277,6 +277,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'clockwork:1': ['1.561.0', '2026-12-26T06:12Z', 'Now The Balance Beam: a see-saw over the water that tips when your ball is past the middle. Too hard and you fly off the end.'],
+        'halfmoon:3': ['1.561.0', '2026-12-26T06:12Z', 'Now The Mole Hole: drop your ball down a molehill and it comes up where the mole is looking out. Wait until he is by the flag.'],
+        'tidewater:1': ['1.561.0', '2026-12-26T06:12Z', 'Now Catch the Wave: the sand stops any putt, and the next wave carries your ball up the beach. Get it in line with the flag and wait.'],
         'hoodoo:2': ['1.560.2', '2026-12-26T06:06Z', 'Now one shot from a high tee down to a thin shelf that tips away, with nothing behind it, so you see from the tee why the ball has to stop dead.'],
         'cinder:0': ['1.560.0', '2026-12-26T02:56Z', 'The trampoline in the lava is a lot bigger, so the second bounce is easier to hit.'],
         'halfmoon:5': ['1.560.0', '2026-12-26T02:50Z', 'Starts with the strong putter, like every mini golf hole now.'],
@@ -328,7 +331,6 @@
         'cinder:5': ['1.536.0', '2026-12-25T02:20Z', 'The floor falls away into the black hole, so a ball that gets near is pulled in.'],
         'cinder:1': ['1.543.0', '2026-12-25T06:02Z', 'Same hole. The light comes from behind you now, so the volcano is green instead of black.'],
         'tidewater:2': ['1.536.0', '2026-12-25T02:20Z', 'The slot is a round window now.'],
-        'tidewater:1': ['1.536.0', '2026-12-25T02:20Z', 'Arrows on the green show the way round the sand.'],
         'tidewater:0': ['1.536.0', '2026-12-25T02:20Z', 'Bigger stones and a deeper green, so it is easier.'],
         'icehouse:5': ['1.535.0', '2026-12-25T02:05Z', 'Same hole. The kerbs that poked through the ice ramp and hung in the air are put right.'],
         'cinder:4': ['1.535.0', '2026-12-25T01:53Z', 'Slabs of stone rise out of the lava one after the other. Time it and it is a straight putt, or walk round.'],
@@ -405,13 +407,11 @@
         'world-nave:0': ['1.473.0', '2026-12-22T18:17Z', 'The camera looks down the hole from the tee, and the kelp in front of it is cleared.'],
         'world-abyss:0': ['1.473.0', '2026-12-22T18:17Z', 'It stands on the seabed now, so it no longer slides over the world as the camera moves.'],
         'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],
-        'halfmoon:3': ['1.472.0', '2026-12-22T15:24Z', 'There and back: out up the half moon and home through the garden gate, with the cup beside you at the start.'],
         'halfmoon:4': ['1.556.0', '2026-12-26T02:40Z', 'A new hole, The Bowling Green: heavy bowls round the pin to knock out of the way. Hit the white one hard and follow it in.'],
         'works:0': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, Knock It Through: two brick walls you can smash. Hit it hard, or open a gap first.'],
         'works:1': ['1.374.0', '2026-12-08T16:12Z', 'Flat, less fog, and the pin straight through the door past the sails.'],
         'works:3': ['1.385.0', '2026-12-08T21:20Z', 'No back board: the ace needs a judged weight.'],
         'works:5': ['1.376.1', '2026-12-08T18:12Z', 'One path, the jump: short is water, long is sand.'],
-        'clockwork:1': ['1.472.5', '2026-12-22T15:58Z', 'The two turntables spin faster and the first sits off centre, so allow for drift when aiming.'],
         'clockwork:3': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, Round the Clock: the cup moves on every tick. Aim where it will be, or stop on a brass ring and wait.'],
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
         'parkland:1': ['1.360.0', '2026-12-08T00:48Z', 'A burn where the drive used to land: lay up or carry it.'],
