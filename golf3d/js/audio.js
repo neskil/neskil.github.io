@@ -284,6 +284,13 @@
             tone(wood ? 420 : 1900, wood ? 0.07 : 0.03, 'triangle', 0.05 + p * 0.12, wood ? 170 : 1200);
             noise(wood ? 0.04 : 0.02, wood ? 700 : 3200, 1.6, 0.03 + p * 0.07);
         },
+        // Through a brick wall: the thud, and the bricks coming down after it.
+        smash: function (speed) {
+            var p = Math.max(0.3, Math.min(1, speed / 12));
+            tone(110, 0.14, 'triangle', 0.1 + p * 0.1, 55);
+            noise(0.12, 900, 0.8, 0.12 + p * 0.1, 'lowpass');
+            [90, 160, 250, 330].forEach(function (t) { setTimeout(function () { noise(0.04, 1500 + t * 3, 1.4, 0.05); }, t); });
+        },
         // A pop bumper firing: the bell and the coil together, bright and
         // short, and the same whatever hit it, because the bumper decides.
         pop: function () {
