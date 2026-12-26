@@ -917,7 +917,10 @@ from a script.
 `bake-banks.py`, 2026-12-26). A ditch 11 m off used to take the bank away all
 round, and some fifty greens lay flat with the ground: Sönnertorp 6 stands a metre
 and a half up on its east. Each direction has its own room now. A green the
-height model has lower than the grid keeps the old rule, or it ends in a pit.
+height model has lower than the grid is lifted to the grid's level, or it ends in a
+pit, but its dry sides keep their own ground: the hill behind Vidbynäs North 11
+was planed off until 2026-12-26. Measured then, 336 greens are 8 cm off on average;
+the worst stand in the water, where the game needs a strip of turf.
 
 **Outlines are rounded when drawn, not in the trace** (`rounded` and `grow` in
 `scenery.js`, 2026-12-26). The traces step in cells of a metre or more, and the

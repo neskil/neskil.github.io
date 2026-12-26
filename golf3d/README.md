@@ -8873,6 +8873,13 @@ move only to the new tree model, it looks so much better."
   thicket and with firs no crown wears a plain leaf material and the batched
   crowns keep their shade and cut-out shadow.
 
+**A card is shaded corner by corner** (2026-12-26). Each had one normal and one
+tone, and on a tree of 25 m a card is ten metres wide, so crowns read as crumpled
+sheets of paper. `foliageClump` now shades every corner for where it is in its
+clump and in the crown, `leafify` lights the back of a card like its front (it was
+a dark blade), and a near broadleaf has 1.35 times the cards, each smaller, for
+3 to 5% more triangles. More cards than that bought little.
+
 ### The grid under the grass (v1.519.0)
 
 Three things decide how a drawn long course's ground meets what is laid in it

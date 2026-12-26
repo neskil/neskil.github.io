@@ -270,13 +270,13 @@ def bake(club):
         if abs(g.up) > MOST:
             notes.append(f'green {g.n}:{g.up:+.1f} m?')
             continue
-        # With no room for a bank it keeps its shape and the grid's level, but for one
-        # that stands up on a side: one that lies lower would end in a pit among the grid's banks.
+        # With no room for a bank on some side it keeps its shape and the grid's level, but for
+        # one that stands up: one that lies lower would end in a pit among the grid's banks.
+        # The sides with room have their own ground either way: a hill behind it is still there.
         tight = float(g.rooms.min())
         if 0 <= g.up < 0.6:
             g.shift = 0
         else:
-            g.rooms[:] = g.room = tight
             g.shift = -float((real - base)[on].mean()) * (1 - float(ease((tight - 0.4) / 0.8)))
         greens.append(g)
     sand = [Green(0, [b[1], b[2], b[3], b[4]], (raw.get('shapes') or {}).get('bunkers', [])[i] if i < len((raw.get('shapes') or {}).get('bunkers', [])) else 0)
