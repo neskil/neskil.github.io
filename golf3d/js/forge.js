@@ -277,9 +277,10 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
-        'halfmoon:5': ['1.558.0', '2026-12-26T02:50Z', 'Starts with the strong putter, like every mini golf hole now.'],
-        'parlour:1': ['1.558.0', '2026-12-26T02:50Z', 'The table you gave an 8 is back: up into the slingshot, and it fires you round the wall to the pin.'],
-        'quarry:1': ['1.558.0', '2026-12-26T02:50Z', 'Mini golf has one putter now, as strong as the mallet. Gentle at the start of the pull, steep at the end.'],
+        'cinder:0': ['1.559.0', '2026-12-26T02:56Z', 'The trampoline in the lava is a lot bigger, so the second bounce is easier to hit.'],
+        'halfmoon:5': ['1.559.0', '2026-12-26T02:50Z', 'Starts with the strong putter, like every mini golf hole now.'],
+        'parlour:1': ['1.559.0', '2026-12-26T02:50Z', 'The table you gave an 8 is back: up into the slingshot, and it fires you round the wall to the pin.'],
+        'quarry:1': ['1.559.0', '2026-12-26T02:50Z', 'Mini golf has one putter now, as strong as the mallet. Gentle at the start of the pull, steep at the end.'],
         'whinstone:2': ['1.557.0', '2026-12-26T02:33Z', 'One great sandhill stands in the middle with a face of blown sand. The fairway goes round it on both sides, with a pot bunker on each, and the tee is further back, up on a dune.'],
         'whinstone:0': ['1.557.0', '2026-12-26T02:33Z', 'Thickets of yellow gorse on both sides of the landing and up the bank to the green. They stop a ball. The tee is raised, so you see over the crest.'],
         'hakone:4': ['1.557.0', '2026-12-26T02:33Z', 'From the tee you look up the valley through the gate now, not into the rock.'],
@@ -335,7 +336,6 @@
         'tyreso:3': ['1.534.0', '2026-12-25T02:11Z', 'The green stands up on its hill, with its real shape and banks.'],
         'tyreso:5': ['1.534.0', '2026-12-25T02:11Z', 'The rocky knoll in front of the tee has its real height, with pines close on the right.'],
         'tyreso:6': ['1.534.0', '2026-12-25T02:11Z', 'The kiosk stands by the bridge behind the tee. The green has its real shape.'],
-        'cinder:0': ['1.533.0', '2026-12-25T00:31Z', 'Two bounces now: over the wall on to a trampoline in the lava, then up to the pin. Short is safe, long is lava.'],
         'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
         'cinder:3': ['1.543.0', '2026-12-25T06:02Z', 'Same hole. The kerb follows the ramp instead of standing as a tall board, and the ball shows through what hides it.'],
         'tidewater:5': ['1.532.0', '2026-12-24T23:57Z', 'Bigger rubber stones and a wider boardwalk. A firm chip skips over to the green now.'],

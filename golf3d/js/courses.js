@@ -8088,7 +8088,7 @@
     var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
 
     // The Springboard's second bounce: the stone in the lava, its pad and kick, the shelf before it and the table after (cinder 1).
-    var HOPS = { x: 3.7, z: 15.9, R: 2.0, r: 1.7, v: 17, shelf: 3, g: 20.6, d: 5, h: 1.5, cr: 1.35, flank: 1.4, deep: 0.22, cx: 1.4, cz: 23.1 };
+    var HOPS = { x: 2.9, z: 15.9, R: 2.6, r: 2.3, v: 17, shelf: 3, g: 20.6, d: 5, h: 1.5, cr: 1.35, flank: 1.4, deep: 0.22, cx: 1.4, cz: 23.1 };
 
     var cinder = function () { return [
         build({
@@ -8100,13 +8100,14 @@
                A pad throws a ball up and leaves its pace and heading alone,
                so how hard it was putted is how far it flies. Behind the wall
                is a lake of lava with a second pad on a stone in the middle
-               (HOPS): from two thirds to four fifths of a mallet comes down
+               (HOPS): from two thirds to three quarters of a full putt comes down
                on it, and is thrown again up on to a table with the pin in a
                hollow. Softer drops on to the shelf behind the wall, which has
                a rail, and goes up the ramp on the right in a stroke or two
                more. Harder flies the stone and is lost.
 
-               The stone stands left of the line to the flag, so the putt at
+               The stone was a quarter smaller and further left until v1.559.0,
+               when the bot with hands lost five rounds in fourteen here. The putt at
                the flag misses it, and the hollow brings a ball that came up
                over it back across to the pin.
 
