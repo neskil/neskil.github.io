@@ -626,6 +626,20 @@
         var up = function (u, w, h) { return at(u + back, w, h); };
         for (i = -1; i <= 1; i += 2) for (f = 0; f < 2; f++) windows(t, up, i, W / 2, l, 3, 1.7, floor + (0.6 + f * 2.8) * M, floor + (2.2 + f * 2.8) * M);
     };
+    // Knistad's new villas: a long low house in white under pale sheet metal, a
+    // lower wing off one end of it, and a wall that closes the courtyard.
+    S.atrium = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.hi + 0.03, D = Math.min(7.4, W * 0.56), X = W - D, ROOF = 0xa9adab, WALL = 0xd2cfc5;
+        var long = function (u, w, h) { return at(u, w + X / 2, h); }, c = at(L / 2 - 3, -D / 2, 0), wing = frame(c[0], c[2], yaw);
+        hall(t, long, L, D, foot, floor + 2.7 * M, 1.5, 0.4, WALL, ROOF);
+        for (i = -1; i <= 1; i += 2) windows(t, long, i, D / 2, L * (i < 0 ? 0.6 : 0.92), i < 0 ? 3 : 5, 1.8, floor + 0.3 * M, floor + 2.2 * M);
+        box(t, wing, yaw, 0, 0, foot, X, (floor - foot) / M + 2.5, 6, WALL);
+        box(t, wing, yaw, 0, 0, floor + 2.5 * M, X + 0.5, 0.2, 6.4, ROOF);
+        box(t, at, yaw, -3, -W / 2 + 0.15, foot, 0.3, (floor - foot) / M + 1.6, L - 6, WALL);
+        box(t, at, yaw, -L / 2 + 0.15, -D / 2, foot, X, (floor - foot) / M + 1.6, 0.3, WALL);
+    };
     // White walls under orange tiles; a dark low hall; a white marquee.
     S.whiteTile = function (t, q, y) { S.tiled(t, q, y, 0xd5cfbf, 0xa85a35); };
     S.whiteDark = function (t, q, y) { S.tiled(t, q, y, 0xd8d4c8, 0x3d4045); };
