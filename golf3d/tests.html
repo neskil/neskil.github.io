@@ -2302,8 +2302,9 @@
             /* A floor so the checks above cannot pass by finding nothing, not
                a quota: v1.288.0–v1.290.0 took the lofted clubs out of Under
                the Boardwalk, Two Ramps (now Magna Save) and Jackpot, whose chips at
-               the flag were dropping, and left three. */
-            assert('some holes are played out of a smaller bag', restricted >= 3,
+               the flag were dropping, and left three; v1.556.0 replaced Rollover
+               Lane, which was one of them. */
+            assert('some holes are played out of a smaller bag', restricted >= 1,
                 restricted + ' found');
             assert('the extra clubs are not in the default bag',
                 C.EXTRA_CLUBS.every(function (x) {
@@ -3787,6 +3788,11 @@
                     var u = Math.max(0, Math.min(1, ((wl.x - hole.tee.x) * dx + (wl.z - hole.tee.z) * dz) / (len * len)));
                     if (Math.hypot(hole.tee.x + dx * u - wl.x, hole.tee.z + dz * u - wl.z) < wl.core * 4) found.well = true;
                 });
+                // …and so is a loose ball lying on it.
+                (hole.loose || []).forEach(function (l) {
+                    var u = Math.max(0, Math.min(1, ((l.x - hole.tee.x) * dx + (l.z - hole.tee.z) * dz) / (len * len)));
+                    if (Math.hypot(hole.tee.x + dx * u - l.x, hole.tee.z + dz * u - l.z) < l.r + C.BALL_R) found.loose = true;
+                });
 
                 for (i = 1; i < steps; i++) {
                     t = i / steps;
@@ -4039,6 +4045,46 @@
                 for (var fi = 0; fi < 4.5 / C.SIM_DT; fi++) P.advance(w, C.SIM_DT, {});
                 assert('a ferry carries a ball over and keeps it moving',
                     w.moving && w.ball.z > 15 && w.ball.z < 19, 'at z=' + w.ball.z.toFixed(1) + ', the deck from ' + boat.z.toFixed(1));
+            })();
+
+            // ── loose balls ──
+            /* Balls on the hole that are not the player's (`hole.loose`): the
+               ball knocks them and leaves them somewhere else, the next stroke
+               is played on the hole as they lie, the hole as built is not
+               touched, and one the size of a pool ball goes down a hole. */
+            (function () {
+                function table(loose, voids) {
+                    var cloth = A.pad(0, 0, 20, 30);
+                    if (voids) cloth.voids = voids;
+                    var h = lab({ pads: [cloth], tee: { x: 10, z: 2 }, cup: { x: 2, z: 28 } });
+                    h.loose = loose;
+                    return h;
+                }
+                var h = table([A.bowl(10, 8, 0xffffff, { m: 1.6 }), A.bowl(15, 8, 0)]);
+                var w = shootFrom(h, { x: 10, z: 2 }, 0, 9, 0), hit = w.hole.loose;
+                assert('a bowl that is hit rolls on and one that is not stays',
+                    hit[0].z > 8.5 && Math.abs(hit[0].x - 10) < 0.05 && hit[1].x === 15 && hit[1].z === 8,
+                    'at z ' + hit[0].z.toFixed(2));
+                assert('a heavy bowl sends the ball back, and nothing is left rolling',
+                    w.ball.z < 7.6 && !w.looseLive && !w.moving, 'ball z ' + w.ball.z.toFixed(2));
+                assert('…and the hole as built keeps its bowls where they were', h.loose[0].z === 8 && w.hole !== h);
+                assert('…while the next stroke finds them where they lie', P.createWorld(w.hole, { x: 10, z: 2 }).loose[0].z === hit[0].z);
+                assert('a stroke that misses them leaves the hole alone', shootFrom(h, { x: 5, z: 2 }, 0, 6, 0).hole === h);
+                var light = shootFrom(table([A.bowl(10, 8, 0, { m: 0.4 })]), { x: 10, z: 2 }, 0, 12, 0);
+                assert('a light one lets the ball follow it', light.ball.z > 8, 'ball z ' + light.ball.z.toFixed(2));
+                var pot = shootFrom(table([A.poolBall(10, 8, 8)], [{ x: 10, z: 11, r: 0.45 }]), { x: 10, z: 2 }, 0, 13, 0);
+                assert('a pool ball goes down a pocket and stays down', pot.hole.loose[0].gone && !pot.out,
+                    'at z ' + pot.hole.loose[0].z.toFixed(2));
+                /* The bowls a player leaves never cover the cup: whatever the
+                   weight, one knocked at it rolls off to the side. */
+                var over = [];
+                for (var f = 4; f <= 16; f += 0.5) {
+                    var c = lab({ pads: [A.pad(0, 0, 20, 30)], tee: { x: 10, z: 2 }, cup: { x: 10, z: 11 } });
+                    c.loose = [A.bowl(10, 8, 0, { m: 1 })];
+                    var l = shootFrom(c, { x: 10, z: 2 }, 0, f, 0).hole.loose[0];
+                    if (Math.hypot(l.x - 10, l.z - 11) < l.r + C.HOLE_R) over.push(f);
+                }
+                assert('no bowl comes to rest over the cup', over.length === 0, 'at ' + over.join(', '));
             })();
 
             // ── the speed tile ──
