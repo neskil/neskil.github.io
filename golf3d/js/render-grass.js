@@ -187,6 +187,20 @@
         return v;
     }
 
+    /* A grid of yes and no with its corners rounded off (each point a quarter
+       itself, the rest its neighbours'), so that a line drawn between its
+       points bends instead of stepping. A wood's cells are 7 m across, and
+       read as they are they drew its edge as a saw blade (the owner,
+       2026-12-26, on Loftahammar 3: "Don't like the jagged edge"). */
+    DW.soften = function (v, nx, nz) {
+        var out = new Float32Array(v.length), x, z;
+        for (z = 0; z < nz; z++) for (x = 0; x < nx; x++) {
+            var l = x ? -1 : 0, r = x < nx - 1 ? 1 : 0, n = z * nx + x, u = n - (z ? nx : 0), d = n + (z < nz - 1 ? nx : 0);
+            out[n] = (4 * v[n] + 2 * (v[n + l] + v[n + r] + v[u] + v[d]) + v[u + l] + v[u + r] + v[d + l] + v[d + r]) / 16;
+        }
+        return out;
+    };
+
     // Laser canopy cover texture (the baked ground's `canopy`), which says
     // where the rough is forest floor: Sveg's tallhed, Tyresö's woods.
     function syncCanopy(theme, hole) {
@@ -194,9 +208,9 @@
         var Cg = ground ? ground.canopy : hole && hole.wood && woodGrid(hole.wood);
         if (!Cg || !Cg.v) { R.canopyBox.value.set(0, 0, 0, 0); return; }
         if (!Cg.tex) {
-            var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i, floor = ground ? Cg.v : woodFloor(Cg);
+            var n = Cg.nx * Cg.nz, rgba = new Uint8Array(n * 4), i, floor = ground ? Cg.v : DW.soften(woodFloor(Cg), Cg.nx, Cg.nz);
             for (i = 0; i < n; i++) {
-                var v = floor[i];
+                var v = Math.round(floor[i]);
                 rgba[i * 4] = v; rgba[i * 4 + 1] = v; rgba[i * 4 + 2] = v; rgba[i * 4 + 3] = 255;
             }
             var svegCanopyTex = Cg.tex = new THREE.DataTexture(rgba, Cg.nx, Cg.nz, THREE.RGBAFormat);
@@ -206,7 +220,9 @@
             svegCanopyTex.needsUpdate = true;
         }
         R.canopyMap.value = Cg.tex;
-        R.canopyBox.value.set(Cg.x0 - Cg.d / 2, Cg.z0 - Cg.d / 2, 1 / (Cg.nx * Cg.d), 1 / (Cg.nz * Cg.d));
+        // A club's wood counts its cells from their corners, a baked ground from their middles.
+        var half = ground ? Cg.d / 2 : 0;
+        R.canopyBox.value.set(Cg.x0 - half, Cg.z0 - half, 1 / (Cg.nx * Cg.d), 1 / (Cg.nz * Cg.d));
     }
 
     /* The soft edge of a traced fairway. A Home Turf fairway is a union of
