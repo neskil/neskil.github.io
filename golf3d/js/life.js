@@ -1986,7 +1986,7 @@ window.G3 = window.G3 || {};
                 }
             }
             /* A bed a hole asks for in the gap between two of its pads
-               (`hole.beds`, rectangles: The Terrace's flowerbed). A planter
+               (`hole.beds`, rectangles: The Terrace's flowerbed, until v1.556.0). A planter
                of soil from the lawn below up to just under the kerbs, so the
                gap reads as a bed and not a pit, and flowers in rows over it. */
             (w.hole.beds || []).forEach(function (bd, n) {

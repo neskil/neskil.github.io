@@ -31,6 +31,8 @@
     DW.addRaft = addRaft;
     DW.addFerry = addFerry;
     DW.stepRafts = stepRafts;
+    DW.addLoose = addLoose;
+    DW.stepLoose = stepLoose;
     DW.addMoonLine = addMoonLine;
     DW.addSpring = addSpring;
     DW.stepSprings = stepSprings;
@@ -795,6 +797,77 @@
             }
             g.matrix.set(1, 0, 0, 0, p.sx, 1, p.sz, -p.sx * r.cx - p.sz * r.cz, 0, 0, 1, 0, 0, 0, 0, 1);
             g.matrixWorldNeedsUpdate = true;
+        }
+    }
+
+    /* Loose balls (`hole.loose`, physics.js "loose balls"). A lawn bowl is one
+       colour with ivory rings on its two flat sides, a pool ball has its
+       number twice and, from nine up, its stripe. Each is a sphere turned by
+       the ground it covers, so the marks roll with it. */
+    var POOL_PAINT = [0xe3b22c, 0x2a4f9e, 0xc23a30, 0x5b3a85, 0xd9722a, 0x2d7a48, 0x7c2b2f, 0x17171a];
+    function looseMap(look) {
+        var c = document.createElement('canvas'), x = c.getContext('2d'), k;
+        c.width = 512; c.height = 256;
+        function css(n) { return '#' + ('000000' + n.toString(16)).slice(-6); }
+        if (look.bowl !== undefined) {
+            var ring = look.bowl > 0x808080 ? '#7c2f2a' : '#efe6d0';
+            x.fillStyle = css(look.bowl); x.fillRect(0, 0, 512, 256);
+            x.fillStyle = ring;
+            [0, 1].forEach(function (s) {
+                [[0, 14], [34, 6], [50, 4]].forEach(function (b) { x.fillRect(0, s ? 256 - b[0] - b[1] : b[0], 512, b[1]); });
+            });
+        } else {
+            var paint = css(POOL_PAINT[(look.n - 1) % 8]);
+            x.fillStyle = look.n > 8 ? '#f4efe2' : paint; x.fillRect(0, 0, 512, 256);
+            if (look.n > 8) { x.fillStyle = paint; x.fillRect(0, 70, 512, 116); }
+            x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.font = 'bold 62px Georgia, serif';
+            for (k = 0; k < 2; k++) {
+                x.fillStyle = '#f4efe2'; x.beginPath(); x.arc(128 + 256 * k, 128, 44, 0, 7); x.fill();
+                x.fillStyle = '#17171a'; x.fillText(String(look.n), 128 + 256 * k, 132);
+            }
+        }
+        var t = new THREE.CanvasTexture(c);
+        t.anisotropy = 4;
+        return t;
+    }
+    function addLoose(group, loose) {
+        R.loose = loose.map(function (l) {
+            var m = new THREE.Mesh(new THREE.SphereGeometry(l.r, 32, 20),
+                new THREE.MeshPhongMaterial({ map: looseMap(l.look), shininess: 40, specular: 0x333333 }));
+            m.castShadow = m.receiveShadow = true;
+            m.userData.moves = true;
+            m.position.set(l.x, l.y + l.r, l.z);
+            if (l.look.bowl !== undefined) {
+                m.rotation.set(0, l.look.yaw, Math.PI / 2 - 0.35);     // on its running edge, a flat side in view
+            } else {
+                m.rotation.set(-0.6, Math.PI / 2 + ((l.look.n * 7) % 5 - 2) * 0.2, 0, 'YXZ');
+            }
+            m.quaternion.setFromEuler(m.rotation);
+            group.add(m);
+            return { m: m, r: l.r, y: l.y + l.r, down: l.gone ? 1 : 0 };
+        });
+    }
+    var _looseTurn = null, _looseAxis = null;
+    function stepLoose(world, dt) {
+        var all = world && world.loose, i, l, q, dx, dz, d, k;
+        if (!R.loose || !all || all.length !== R.loose.length) return;
+        _looseTurn = _looseTurn || new THREE.Quaternion();
+        _looseAxis = _looseAxis || new THREE.Vector3();
+        for (i = 0; i < all.length; i++) {
+            l = all[i]; q = R.loose[i];
+            // A ball that drops into a pocket goes down it, and comes back up on a hole played again.
+            q.down = l.gone ? Math.min(1, q.down + dt * 5) : 0;
+            q.m.visible = q.down < 1;
+            q.m.position.y = q.y - 0.8 * q.down * q.down;
+            dx = l.x - q.m.position.x; dz = l.z - q.m.position.z;
+            d = Math.sqrt(dx * dx + dz * dz);
+            if (d < 1e-5) continue;
+            // What still rolled when the stroke was over is run out in one go (physics.layLoose): glide there.
+            k = d > 0.6 ? Math.min(1, dt * 6) : 1;
+            q.m.position.x += dx * k; q.m.position.z += dz * k;
+            _looseTurn.setFromAxisAngle(_looseAxis.set(dz / d, 0, -dx / d), d * k / q.r);
+            q.m.quaternion.premultiply(_looseTurn);
         }
     }
 
