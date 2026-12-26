@@ -772,7 +772,7 @@
     }
     // …and its bow, the wall that keeps the ball from rolling off the front.
     function ferryBow(p) {
-        var f = p.ferry, w = wall(p.x, p.z + p.d - 0.2 + f.amp, p.w, 0.2, 1.0, { base: p.y - 0.6, move: f });
+        var f = p.ferry, w = wall(p.x, p.z + p.d - 0.24 + f.amp, p.w, 0.24, 1.0, { base: p.y - 0.6, move: f });
         w.kind = 'bow';
         return w;
     }
@@ -4854,7 +4854,7 @@
             blurb: 'The cup is out on a raft, and it rocks when your ball rolls on. Off to one side it throws the ball about; near the middle it rolls it home.',
             pads: [
                 rounded(pad(RAFT.lx, 0, RAFT.lw, RAFT.lawn), { sw: 1.3, se: 1.3, nw: 0.8, ne: 0.8 }),
-                pad(RAFT.px, RAFT.lawn, RAFT.pw, RAFT.cz - RAFT.R + 0.7 - RAFT.lawn, 0, 'wood'),
+                pad(RAFT.px, RAFT.lawn, RAFT.pw, RAFT.cz - RAFT.R + 0.7 - RAFT.lawn, -0.015, 'wood'),   // under the raft's edge
                 raft(RAFT.cx, RAFT.cz, RAFT.R, 0, { amp: RAFT.amp, period: RAFT.period, last: RAFT.last, rim: RAFT_RIM })
             ],
             extra: raftRim(RAFT.cx, RAFT.cz, RAFT.R, RAFT_RIM),

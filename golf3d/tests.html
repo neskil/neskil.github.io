@@ -110,6 +110,20 @@
         var LOFTED = 9 * Math.PI / 180;
         var passed = 0, failed = 0;
         window.FAILS = [];
+        /* An error nobody caught ends the suite where it stands. Say so at
+           once: left at that, the page never finishes and the run waits for
+           its time limit, twenty minutes on CI, without naming the line. */
+        window.addEventListener('error', function (e) {
+            if (window.DONE) return;
+            var el = document.getElementById('summary');
+            window.FAILS.push('threw: ' + e.message + ' (line ' + e.lineno + ')');
+            el.className = 'bad';
+            el.textContent = '✗ ' + (failed + 1) + ' failed, ' + passed + ' passed: threw ' + e.message + ' at line ' + e.lineno;
+            window.PASSED = passed;
+            window.FAILED = failed + 1;
+            window.TEST_RESULT = { passed: passed, failed: failed + 1, fails: window.FAILS };
+            window.DONE = true;
+        });
         var out = document.getElementById('results');
         var t0 = performance.now();
 
@@ -2517,6 +2531,9 @@
                                    two floors flickering. Only its flat lip
                                    can fight, so the face is skipped. */
                                 if (onFace(a, x0 + sx2, z0 + sz2) || onFace(b, x0 + sx2, z0 + sz2)) continue;
+                                // A gangplank's end lies under a raft's edge, a hair lower, and the
+                                // raft goes up and down over it (courses.raft).
+                                if ((a.raft || b.raft) && Math.abs(a.y - b.y) > 0.01) continue;
                                 both = true;
                                 gap = Math.abs(P.padHeight(a, x0 + sx2, z0 + sz2) -
                                                P.padHeight(b, x0 + sx2, z0 + sz2));
@@ -8168,7 +8185,7 @@
             assert('every reworked hole on the list is a hole there is', gone.length === 0, gone.join(' '));
             var wk = 'released:halfmoon:3', wk2 = 'released:halfmoon:1', all0 = F.notes();
             all0[wk] = { score: 3, verdict: 'drop', note: 'old gate', at: '2026-12-08T00:00:00Z' };
-            all0[wk2] = { score: 8, verdict: 'keep', note: 'since', at: '2026-12-20T00:00:00Z' };
+            all0[wk2] = { score: 8, verdict: 'keep', note: 'since', at: '2099-01-01T00:00:00Z', v: '999.0.0' };   // later than any rework of that hole
             localStorage.setItem('loftLinks.forgeNotes', JSON.stringify(all0));
             function waiting(k) { return F.toReview().some(function (e) { return e.key === k; }); }
             assert('a score from before a rework is set aside and the hole is up for review; one from after stands',
@@ -8306,6 +8323,10 @@
                         if (h.walls.some(function (t) {
                             var o = t.porthole;
                             return o && wl.z === t.z && wl.d === t.d && wl.x >= o.x - 1e-6 && wl.x + wl.w <= o.x + o.w + 1e-6;
+                        })) return;
+                        // A raft's float (courses.raftRim): round the edge of its deck, where addRaft draws it.
+                        if ((h.rafts || []).some(function (p) {
+                            return p.raft && p.raft.rim.length && Math.abs(Math.hypot(cx - p.raft.cx, cz - p.raft.cz) - p.raft.R + 0.12) < 0.05;
                         })) return;
                         var on = h.walls.some(function (t) {
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
