@@ -6474,7 +6474,7 @@
     // Static estate trees, rocks and rails share the lawn's lifetime. Their
     // LOD pools repack on the first frame from the new tee, and quality changes
     // drop the estate so low/high tree shapes never mix.
-    function buildHoleWalls(g, hole) {
+    function buildHoleWalls(g, hole, theme) {
         var saved = estateGround && estateGround.walls;
         if (saved) {
             saved.group.children.forEach(function (o) { o.visible = true; });
@@ -6502,6 +6502,8 @@
         R.crownsTogether = drawnLong(hole) && !R.fold.on;
         // …and casts from a light model of its own, as its stem does (castTrees).
         R.castTrees = R.crownsTogether || G3.realHole(hole) ? {} : null;
+        // Its stones too, worn round (scenery.outcrops).
+        R.outcrops = drawnLong(hole) && G3.scenery ? [] : null;
         R.pinePool = [];
         R.stems = [];            // the trunks drawn as plain columns, for their feet (render-roots.js)
         R.trunkFeet = [];
@@ -6526,6 +6528,7 @@
             }
         }
         R.joins = null;
+        if (R.outcrops && R.outcrops.length) G3.scenery.outcrops(g, R.outcrops, theme);
         standAll(g);
         DW.castTrees(g);
         DW.innerWoods(hole, g);
@@ -6758,7 +6761,7 @@
         }
         for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) DW.addLoop(g, hole, hole.loops[i], theme);
-        buildHoleWalls(g, hole);
+        buildHoleWalls(g, hole, theme);
         if (hole.bells) DW.addGates(g, hole);
         DW.addRailShade(g, hole);
         DW.addMoverShade(hole);

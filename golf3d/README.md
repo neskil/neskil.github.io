@@ -142,7 +142,7 @@ loads `render.js` loads them all, `render-state.js` first and `render.js` last.
 
 Seven clubs by default, in `config.js`, and two more a hole may ask for — and
 **mini golf has a bag of its own**: every hole on a mini, crazy or adventure
-course is played with the putter and the mallet (`CONFIG.MINI_BAG`), a hole
+course is played with one putter (`CONFIG.MINI_BAG`, "One putter" below), a hole
 marked `needsLoft` adds the pitch and the wedge, and a hole may still name its
 own `bag`. With the long game's bag the bot's first club on two dozen mini
 lanes was the driver, and the wedges flew over the baffles, beaches and water
@@ -242,7 +242,7 @@ which club supplies which.
 
 ### What is in the bag today
 
-A hole may name its own bag — `bag: ['putter', 'mallet']` — out of
+A hole may name its own bag — `bag: ['putter', 'checker']` — out of
 `CONFIG.ALL_CLUBS`, and `G3.bagFor(hole)` is the one place that resolves it.
 Everything downstream reads that rather than `CONFIG.CLUBS`: the number keys,
 the cycle, the modelled bag in the corner (`bag.setBag`), the green lock, and
@@ -257,19 +257,22 @@ with a wedge in the bag that could be chipped straight over the thing it was
 about. The Backboard loses the lob for the same reason and keeps the driver,
 because that is a hole about a line rather than about pace.
 
-The mallet exists because of the other half of that. A lane you may only putt
-down is a good hole and the putter is the wrong club for it: 10.5 of power runs
-about nine units, which is most of a mini golf lane and nowhere near a hole in
-one, so the hole becomes two safe taps and no decision in either. Eighteen
-runs the length of one, and the same hole is a single committed shot that is
-either in or fifteen units past. It stays out of the default bag because a flat
-club with that much reach would quietly become the answer to half the course.
+**One putter** (v1.560.0). Mini golf had two flat clubs, a putter for the short
+ones and a mallet (power 20) for the length of a lane, and the owner asked what
+the second was for on The Springboard, The Crater and The Drop: "I don't know if
+we need mallet and putter? Perhaps if we make the range a bit more exponential in
+strength?" So there is one, `CONFIG.MINI_PUTTER`, with the mallet's reach, and its
+pull is the curve the real greens' putter has (`swing.puttPower`,
+`game.curvedPull`): a quarter of a pull is 3.4 units a second, a half 5.8, three
+quarters 10.2 and a full one 20. Where a note below or in `courses.js` says "the
+mallet at 84%", read the putter at 84% of its power; a soft putt is now a small
+share of the same club. The mallet is still in `EXTRA_CLUBS` for the range and
+the editor.
 
-Which club is in hand on a mini tee follows from the same split: the mallet,
-because the lane is the hole, except on a hole flagged `needsLoft`, which
-starts with the Gap Wedge (or, where the hole's own bag has none, the club in
-it that flies the shortest: the Checker on The Cold Room) — the mallet is the one club sure to be wrong on a hole
-that cannot be played along the floor (`loftClub` in `game.js`).
+The club in hand on a mini tee is the putter, except on a hole flagged
+`needsLoft`, which starts with the Gap Wedge (or, where the hole's own bag has
+none, the club in it that flies the shortest: the Checker on The Cold Room;
+`loftClub` in `game.js`), and on one that names its own `teeClub`.
 
 The bag is modelled once, for every club the game knows about, and `setBag`
 decides which of them are in the mouth of it, in the open row and pickable —
@@ -2007,12 +2010,11 @@ Clockwork Court asks you to find the moment. Pinball Parlour asks for neither �
 the obstacles there are not between you and the cup, they *are* the route, which
 is why it is the one course built out of things that give the ball pace rather
 than only taking it away. **The Slingshots** is the clearest case since v1.134.0:
-four of them climb a narrow table on alternate walls (v1.541.0), each leaning up
-it and kicking at `SLING.kick` (9.1, twice the usual), so a putt into the first
-is handed from one to the next and out at the pin: four kicks on one stroke. The
-strong kick is what makes it forgiving: a ball leaves a face mostly along the
-face's own normal, whatever it brought. The positions came from a random search
-for the table where most putts made three kicks and stopped in the same place. **The Flippers**
+the pin is beside the tee behind a wall up the middle of the table, and the way
+to it is away from it — a firm putt up into a slingshot at the far end, which
+fires it back round the end of the wall and down to the pin. (v1.541.0 had four
+of them in a chain up the table; the owner: "I think this is worse", so the old
+table came back in v1.560.0.) **The Flippers**
 has two bats that fire, hung down the rails; roll past one as it comes up and it
 sends you up the table, off the far rail and in.
 
@@ -2782,25 +2784,12 @@ sand, or somewhere it never arrives.
 | 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees (a sheer wall until v1.535.0), and a shelf at the top with the pin at the back of it and no rail behind ([Gravity tiles](#gravity-tiles)). |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
-**The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
-selector should pick putter (and show that you change it with some viz and or
-animation) and the ice is perhaps too icey?"; and on The Springboard: "Why do
-we even need both mallet and putter on most mini golf maps?"). Every mini tee
-started with the mallet and nothing picked again after a stroke, so on ice —
-where a full putt already coasts thirty-two units — you were handed the club
-that sails past everything, and a tap-in was struck with a hammer unless you
-went to the bag. Now the game picks between the two rolling clubs at the tee
-and after every stroke (`game.js → rollClub`): the putter when three quarters
-of its stroke brings the ball within a unit and a half of the cup on one of
-thirteen lines within 75° of it, simulated, so ice, slopes, belts and a rail
-to bank off all count and a putt that climbs a loop and rolls back counts for
-nothing; otherwise the mallet. A loft taken on purpose is left alone. The swap
-is shown the way the long game's is (`cueSwap`: the pill rings and the name
-rolls in, the bag lifts the club), and at a mini tee too when it is the
-putter. Four tees start with it — The Sluice, The Crater, The
-Flippers, The Backboard — and every hole hands it to you for the short one.
-The ice itself is unchanged: the putter is half the mallet's pace on it, and
-FRICTION.ice is the whole course's design.
+**When the chipper goes away** (`game.js → rollClub`, v1.277.0). On a hole that
+starts with a loft the game hands over the putter as soon as three quarters of
+its stroke brings the ball within a unit and a half of the cup on one of
+thirteen lines within 75° of it, simulated, so ice, slopes and belts count. The
+swap is shown the way the long game's is (`cueSwap`). It used to pick between
+the putter and the mallet too, until mini golf had one putter.
 
 **The glide** (render.js → `rollBall`, `onIce`). On ice the drawn ball's spin
 eases to about a third of a roll — it skates rather than rolls — and it
@@ -3903,7 +3892,7 @@ What is new to draw:
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | The Perch | 3 | Off a granite crag seven and a half units up, down on to a meadow green twenty-eight away, with the glacier stream across its front and sand behind it. The fall adds a third to every club; short is wet. |
-| 2 | High Pasture | 4 | Up a climbing meadow: a brook across the flat where a full drive finishes, so the drive is the club that stops short, then over the brook and up a bank to a shelf under a snow-capped cliff band. |
+| 2 | High Pasture | 4 | Up a rolling meadow with three glacier boulders where the drive stops (v1.559.0), the biggest over two units high: pick a side, or stop short and fly them. Then over the brook and up a bank to a shelf under a snow-capped cliff band. Bot with hands 3.38 → 3.56. |
 | 3 | Two Fords | 5 | Down a valley from six units up, with the stream across it twice: carry the first ford off the tee and the second is in reach; lay up and it is three shots with a ford in front of two of them. A stand of firs splits the fairway between the fords and a chute of firs lines the second (v1.232.0). |
 | 4 | The Tarn | 4 | Off a granite knoll over a glacier tarn under a waterfall to the landing beyond, or round it on the fairway out east, into a valley between two ridges. The green stands on a table of ground a unit and a quarter up (v1.394.0, `mesa`): a short iron that lands on the face comes back down it, and a pool lies at its west foot. Bot with hands 3.04 → 3.21. |
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
@@ -3943,7 +3932,7 @@ theme keeps the summer greens.
 | 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
 | 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
 | 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. | Since v1.397.0 the green lies in a dell, a flat floor most of a unit down with banks round it (the bot's card did not move: the banks feed approaches in — a look and a feel, not a difficulty). Since v1.542.0 three staggered bunkers cross the landing (3.06 → 3.38).
-| 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then two pitches back up — a shelf between two bunkers and a bank — to a green on the hilltop. |
+| 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then a climb with church pews up its middle (v1.559.0, after Oakmont's): six strips of sand with rough banks between, a narrow lane on the left, a wider one on the right past a great oak, or carry the lot. The green is on the hilltop. Bot with hands 4.31 → 4.38. |
 
 **Sculpted greens (v1.512.0, PLAN.md §0).** Kindling has a swale on the slant with the pin over it, The Avenue a hump in front of the pin, The Hollow a plateau at the left end, Switchback a ridge with the pin behind the sand, Mill Pond a dome in the bottom of its dell and Ember Hill a false front under a back shelf. The burn on The Avenue winds and the brook on The Hollow bends in under the pin; Switchback's pond is bigger and a knoll stands at each of its crossings. The human bot went from 21.3 to 22.0 against par 26.
 
@@ -9931,6 +9920,14 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   1.6), 0.5 after a lob (1.3). The jolt limits in the tests went up for it,
   from 260°/s² to 360 and 650 for a lob. Not earlier for a full shot: with
   `EARLY` at 0.3 the flag was out of the picture before the ball landed by it.
+  "Still think camera rotation is a bit too slow on real course when you miss
+  green" (the owner, 2026-12-26): those numbers were of balls that stop at once.
+  The turn was spread over all of the roll, so a miss that ran on for three
+  seconds was turned after at a third of the speed. Now the turn takes its own
+  time (`TURN`, 1.1 s for a half turn, 0.8 for 60 degrees) and the rest of the
+  roll is ridden along with, facing the flag; a ball that lands short and runs
+  past waits to be turned after until it is about to pass (`turnFrom`). The
+  limits went to 480 and 720.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If
@@ -10459,6 +10456,9 @@ compiling on the frame something happened. Five changes:
   foot, under one granite texture. The underside is left out, which pays for
   the finer shape near play. `S.boulders` lays a
   list of them for the forest floor.
+  Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
+  too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
+  three faceted lumps each. Same number of draws, no more triangles.
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
   trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
   `gridOf` works out one grid from the scanned trees: forest where they stand

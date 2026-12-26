@@ -42,6 +42,8 @@
         vidbynas: { cr: 71.8, slope: 128, par: 72 },     // South, yellow
         'vidbynas-north': { cr: 69.9, slope: 134, par: 70 },     // yellow
         mariestad: { cr: 71.9, slope: 134, par: 73 },     // tee 57
+        drottningholm: { cr: 71.6, slope: 135, par: 72 },   // tee II
+        knistad: { cr: 71.6, slope: 133, par: 72, est: true },   // from the white tee's 73.1 / 136
         // No rating found for these: set from their length beside the others.
         vardsberg: { cr: 64.5, slope: 113, par: 68, est: true },
         umea: { cr: 68.7, slope: 124, par: 71, est: true },

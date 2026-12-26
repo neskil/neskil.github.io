@@ -4851,7 +4851,7 @@
                aboard. Further on and it gets off past the cup, with a putt
                left; too hard and it comes back off the bow; no boat, and it
                is in the lake. The bot with hands 1.6. */
-            name: 'The Ferry', par: 3, teeClub: 'mallet',
+            name: 'The Ferry', par: 3,
             blurb: 'Roll on to the ferry while it lies at the quay. Stop the ball on the white line, just aboard, and the boat takes it over and lets it off at the flag.',
             pads: [
                 rounded(pad(0, 0, FERRY.w, FERRY.lane, FERRY.y), { sw: 0.7, se: 0.7 }),
@@ -4883,7 +4883,7 @@
                float, for a ball sent at it flat out. A still raft here was a
                worse hole for the bot than a rocking one: the rocking is help
                as well as trouble. The bot with hands 1.9. */
-            name: 'The Raft', par: 3, teeClub: 'mallet',
+            name: 'The Raft', par: 3,
             blurb: 'The cup is out on a raft, and it rocks when your ball rolls on. Off to one side it throws the ball about; near the middle it rolls it home.',
             pads: [
                 rounded(pad(RAFT.lx, 0, RAFT.lw, RAFT.lawn), { sw: 1.3, se: 1.3, nw: 0.8, ne: 0.8 }),
@@ -4909,7 +4909,7 @@
                cross wall. No back board past the cup, only the pond, so the
                weight that brings the ball round has to be the weight that
                stops it. Sweep about 0.20%; the bot with hands 2.67 → 2.29. */
-            name: 'The Gateway', par: 3, teeClub: 'mallet',
+            name: 'The Gateway', par: 3,
             blurb: 'The cup is right beside you, behind the wall. Send the ball away: up the left side, round the half moon, and home through the gate.',
             pads: [
                 rounded(pad(0, 0, GATES.w, GATES.flat), { se: 1.0 }),
@@ -4941,7 +4941,7 @@
                knocked clean out past the cup it takes the ball in after it.
                The head is open behind, for a ball that comes back off the
                round end of the green. */
-            name: 'The Bowling Green', par: 3, teeClub: 'mallet',
+            name: 'The Bowling Green', par: 3,
             blurb: 'Somebody left their bowls round the pin. The white one is the light one: hit it hard and follow it through. Or knock the rest aside first.',
             pads: [
                 rounded(pad(0, 0, RINK.w, RINK.d), { sw: 1.2, se: 1.2, nw: RINK.w / 2 - 0.01, ne: RINK.w / 2 - 0.01 })
@@ -5030,7 +5030,7 @@
 
                First Gear was here until v1.558.0: a dogleg with a cog wheel
                sliding across the mouth of the green. */
-            name: 'Knock It Through', par: 3, teeClub: 'mallet',
+            name: 'Knock It Through', par: 3,
             blurb: 'Smash through the brick walls. Every brick takes pace off the ball, and the yellow ones hardly any. Too hard and you are in the ditch behind the pin.',
             pads: [rounded(pad(0, 0, YARD.w, YARD.d), { sw: 1, se: 1 })],
             bricks: true,
@@ -5345,7 +5345,7 @@
        obstacles"): the radius of the corner that turns the ball. */
     var TURN = { lh: 3, gap: 1.02, fg: 2.8, pen: 2.6, mid: 2.2, gfx: 0.6, gfz: 18.6, gfr: 1.5, ix: 4.0, iz: 9.6, ir: 1.5, i0: 1.75, i1: 3.0 };
     var ISLE = { ky: 0.665, kz: 11.0, cx: 5.4, cz: 10.9 };
-    var SLING = { W: 5.4, L: 16.5, tx: 3.5, z1: 5.1, z2: 7.36, z3: 9.63, z4: 11.9, len: 3.03, d: 0.35, lean: 0.59, kick: 9.1, dx: 4.2, dz: 14.9, dr: 0.6, ex: 1.4, ez: 12.6, er: 0.6, cx: 1.3, cz: 14.5 };
+    var SLING = { cx: 6.4, cz: 5.2, dx: 6.1, dz: 3.4, dr: 0.9, ex: 4.9, ez: 8.8, er: 1.0 };
     var BATS = { s: 2.4, ph: 0, dx: 3.5, dz: 10.2, dr: 0.9 };
 
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
@@ -5786,7 +5786,7 @@
                half, a weight for every line, with the lip over the top of
                each. No putt at the flag drops. It was 0.075% in three thin
                windows, the widest of them off the east rail. */
-            name: 'The Backboard', par: 3, teeClub: 'mallet',   // the owner, v1.390.5: "Great, but start with mallet"
+            name: 'The Backboard', par: 3,   // the owner, v1.390.5: "Great, but start with mallet"
             blurb: 'The front door is bricked up. Send it round the end of the wall and let the curved bank hand it back.',
             pads: [(function () {
                 var p = pad(0, 0, 9, 13);
@@ -7320,7 +7320,7 @@
 
                To v1.555 this was Rollover Lane, two ramps with a lamp before
                each (the owner, 6: "A bit uninspiring"). */
-            name: 'Eight Ball', par: 3, teeClub: 'mallet',
+            name: 'Eight Ball', par: 3,
             blurb: 'The pin is in the corner pocket, behind the rack. Break it up, or go off the side rail past it: the eight ball first, and yours after it. Stay out of the other pockets.',
             pads: [POOL.cloth()],
             loose: POOL.rack(),
@@ -7328,43 +7328,53 @@
             tee: { x: POOL.tx, z: POOL.tz }, cup: { x: POOL.cx, z: POOL.cz }
         }),
         (function () {
-            /* The table the slingshots are named for. A slingshot is a triangle
-               of rubber with a kicker behind the face (courses.slingshot,
-               physics.collideWalls): it fires a ball off at the pace it came
-               with or better.
+            /* The table the slingshots are named for, and the first on the
+               course with something on it that gives the ball pace instead
+               of only taking it away.
 
-               Three of them climb the table on alternate walls, each leaning
-               up it, so a putt that meets the first on the right line is
-               fired across to the second, across to the third, and out at
-               the pin: one stroke and three kicks. That is the ace, and the
-               fun of it is watching. The safe way is soft: one kick, stop,
-               and putt from there. A drain waits in the middle, on the line
-               from the tee to the flag.
+               It was two banks set across the table as a V with a post in the
+               throat (v1.70.0 to v1.132.0), and nothing on it was ever an
+               ace: a bank only hands back a rail's share, so every line off
+               one died short of anything. Now the two are slingshots — a
+               triangle of rubber with a kicker behind the face
+               (courses.slingshot, physics.collideWalls) — up at the far end in
+               the corners, and the pin is back down beside the tee, behind a
+               wall that runs up the middle of the table from the near rail.
 
-               To v1.540 the pin was beside the tee, behind a plain wall up the
-               middle, and one kick sent the ball back round it (the owner,
-               6/10: "ok but so easy"). */
-            var S = SLING, W = S.W, L = S.L, p = pad(0, 0, W, L);
-            p.round = { nw: 2.2, ne: 2.2, sw: 1.8, se: 1.8 };
-            p.voids = [{ x: S.dx, z: S.dz, r: S.dr }, { x: S.ex, z: S.ez, r: S.er }];
-            // The chase from the tee to the first kicker.
-            var lamps = [], k, tx = 1.0 - S.tx, tz = S.z1 - 1.4;
-            for (k = 0; k < 3; k++) {
-                lamps.push(lamp(S.tx + tx * (0.28 + k * 0.17), 1.4 + tz * (0.28 + k * 0.17), 0.006, { yaw: Math.atan2(tx, tz), variant: 1 }));
-            }
-            // One on the low-x wall (side 1) or the far one (-1), its face leaning up the table.
-            function kicker(z, side) {
-                var x0 = side > 0 ? 0.25 : W - 0.25;
-                var lo = { x: x0 + side * (S.d + S.lean), z: z - S.len / 2 }, hi = { x: x0 + side * S.d, z: z + S.len / 2 };
-                return side > 0 ? slingshot(hi, lo, { x: x0, z: z }, { kick: S.kick }) : slingshot(lo, hi, { x: x0, z: z }, { kick: S.kick });
+               So the way to the pin is away from it. A firm putt up the left
+               lane into the left slingshot's face is fired back across the
+               table, round the end of the wall and down the right side; the
+               kick is the pace, and how firmly it was met is how far down the
+               lane it comes. The safe way is two putts round the end of the
+               wall, short of the kickers — and a putt round it struck too hard
+               reaches the right one, which fires it back across the top. A
+               putt at the flag hits the wall.
+
+               v1.476.0 (the owner, 6: "Ok but so easy"): two drains, one
+               between the kickers for a putt round the wall that is too
+               firm, one past the pin for a kick that is. That is the table he
+               gave an eight. v1.541.0 put a chain of four kickers up the
+               table in its place ("I think this is worse", 6), and v1.560.0
+               put this one back. */
+            var W = 8, L = 12, p = pad(0, 0, W, L);
+            p.round = { nw: 3, ne: 3, sw: 1.8, se: 1.8 };
+            p.voids = [{ x: SLING.dx, z: SLING.dz, r: SLING.dr }, { x: SLING.ex, z: SLING.ez, r: SLING.er }];
+            var lamps = [], k, yaw = Math.atan2(4.3, -2.5);
+            // The chase from the left kicker's face to the pin.
+            for (k = 0; k < 4; k++) {
+                lamps.push(lamp(1.9 + k * 0.95, 8.3 - k * 0.55, 0.006, { yaw: yaw, variant: 1 }));
             }
             return build({
                 name: 'The Slingshots', par: 3,
-                blurb: 'Three slingshots up the table. Hit the first one right and it fires the ball to the second, the second to the third, and the third at the pin.',
+                blurb: 'The pin is beside the tee and a wall is in the way. Putt up into the slingshot and it fires you back round the end of it, between two drains.',
                 pads: [p],
-                extra: [].concat(kicker(S.z1, 1), kicker(S.z2, -1), kicker(S.z3, 1), kicker(S.z4, -1)),
+                extra: [].concat(
+                    [wall(3.8, 0, 0.4, 6, 0.62), post(4.0, 6.0, 0.4)],
+                    slingshot({ x: 2.6, z: 9.4 }, { x: 0.25, z: 8.0 }, { x: 0.25, z: 9.4 }),
+                    slingshot({ x: W - 0.25, z: 8.0 }, { x: W - 2.6, z: 9.4 }, { x: W - 0.25, z: 9.4 })
+                ),
                 decor: lamps.concat(arcadeRoom(W, L, 'SLINGSHOTS', 3, [claw, jukebox])),
-                tee: { x: S.tx, z: 1.4 }, cup: { x: S.cx, z: S.cz }
+                tee: { x: 2, z: 1.4 }, cup: { x: SLING.cx, z: SLING.cz }
             });
         })(),
         (function () {
@@ -7619,7 +7629,7 @@
                could drop almost straight at the pin. The offset and faster
                pair keep the three-to-two rhythm and ask for aim as well.
                Coarse sweep 0.15% (27 aces in 18,000 shots). */
-            name: 'Three Against Two', par: 3, teeClub: 'mallet',
+            name: 'Three Against Two', par: 3,
             blurb: 'Two clock faces in the floor, turning opposite ways: three turns of the first to two of the second. The first carries your ball right, the second brings it back, and a slow ball goes further with both. No back board.',
             pads: [
                 rounded(pad(FACES.w / 2 - 1.8, 0, 3.6, FACES.z), { sw: 1.0, se: 1.0 }),
@@ -7671,7 +7681,7 @@
                This was The Weir until v1.558.0 (steps, a face with a sluice
                and a race down the side; the owner, 1/10 on the one before
                it: "No fun"). */
-            name: 'Round the Clock', par: 3, teeClub: 'mallet',
+            name: 'Round the Clock', par: 3,
             blurb: 'The cup moves on every tick. Aim where the hand will point when your ball gets there, or stop on a brass ring and wait for it.',
             pads: [
                 pad(FACE.x - 1.6, 0, 3.2, 4),
@@ -7994,7 +8004,7 @@
                the ramp and the pin on its own, which is the bold line played
                by accident. */
             name: 'The Cold Room', par: 3,
-            bag: ['putter', 'mallet', 'checker'],
+            bag: ['putter', 'checker'],
             blurb: 'The green is up on a dais. Putt up the ice ramp and stop it at the top, or fly the face with the Checker and let it sit.',
             pads: [
                 pad(0, 0, 8, 3),                                 // the tee
@@ -8078,7 +8088,7 @@
     var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
 
     // The Springboard's second bounce: the stone in the lava, its pad and kick, the shelf before it and the table after (cinder 1).
-    var HOPS = { x: 3.7, z: 15.9, R: 2.0, r: 1.7, v: 17, shelf: 3, g: 20.6, d: 5, h: 1.5, cr: 1.35, flank: 1.4, deep: 0.22, cx: 1.4, cz: 23.1 };
+    var HOPS = { x: 2.9, z: 15.9, R: 2.6, r: 2.3, v: 17, shelf: 3, g: 20.6, d: 5, h: 1.5, cr: 1.35, flank: 1.4, deep: 0.22, cx: 1.4, cz: 23.1 };
 
     var cinder = function () { return [
         build({
@@ -8090,13 +8100,14 @@
                A pad throws a ball up and leaves its pace and heading alone,
                so how hard it was putted is how far it flies. Behind the wall
                is a lake of lava with a second pad on a stone in the middle
-               (HOPS): from two thirds to four fifths of a mallet comes down
+               (HOPS): from two thirds to three quarters of a full putt comes down
                on it, and is thrown again up on to a table with the pin in a
                hollow. Softer drops on to the shelf behind the wall, which has
                a rail, and goes up the ramp on the right in a stroke or two
                more. Harder flies the stone and is lost.
 
-               The stone stands left of the line to the flag, so the putt at
+               The stone was a quarter smaller and further left until v1.560.0,
+               when the bot with hands lost five rounds in fourteen here. The putt at
                the flag misses it, and the hollow brings a ball that came up
                over it back across to the pin.
 
@@ -10179,7 +10190,7 @@
             var slot = wall(x - 1.12, z - 0.22, 0.5, 0.44, 1.74, { base: 0, kind: 'book' });
             slot.gate = { bells: 2 };
             var h = {
-                name: 'Beat the Row', par: 2, teeClub: 'mallet',
+                name: 'Beat the Row', par: 2,
                 blurb: 'This time the last book falls across the door. Be through before it lands. The round end brings a firm ball back.',
                 pads: [rounded(pad(0, 0, W, z), { sw: 1.2, se: 1.2 }), end],
                 extra: r.walls.concat([door, slot,
@@ -10810,7 +10821,12 @@
                that stops short. Then the second is the hole — over the brook
                and up the bank to the flag, and a ball short on the bank comes
                back down into the water. Firs down the east side; a pot bunker
-               where a lay-up drive comes to rest on the west. */
+               where a lay-up drive comes to rest on the west.
+
+               v1.559.0: the meadow was a bare ruled strip. It rolls now, and
+               the glacier left three boulders on it where the drives stop,
+               the biggest taller than a golfer: pick a side of them, or stop
+               short and fly them with the second. */
             var land = commons(0, [
                 [6,                  [5, rgh], [10, fwy], [9, rgh]],
                 [{ d: 14, sz: 0.12 }, [5, rgh], [11, fwy], [8, rgh]],
@@ -10820,7 +10836,9 @@
                 [{ d: 13, sz: 0.02 }, [24, rgh]],
                 [4,                  [24, rgh]]
             ], { m: 12 });
-            var field = massif(-6, 30, 6, 1.8, 5).concat([hill(22.8, 52, 3, 0.45), hill(-6, 6, 4, 0.8), hill(30, 10, 5, 1.2)]);
+            var field = massif(-6, 30, 6, 1.8, 5).concat([hill(22.8, 52, 3, 0.45), hill(-6, 6, 4, 0.8), hill(30, 10, 5, 1.2),
+                // The meadow rolls on its way up.
+                hill(7, 14, 4.2, 0.42), hill(14.5, 19.5, 4.4, 0.5), hill(6.5, 23.5, 3.6, -0.3)]);
             var g = shape(land.pads, field);
             var brook = pond(g, burn([[-10, 40.0], [0, 39.6], [6, 36.8], [11, 35.9], [16, 37.4], [21, 40], [34, 40.2]], 1.3, 0.5, 9717));
             // A false front over the bank: the pin is up on the plateau behind it.
@@ -10829,7 +10847,7 @@
             ] });
             return alp({
                 name: 'High Pasture', par: 4,
-                blurb: 'Up a climbing meadow to a green on a shelf under the cliffs. The brook bends out to meet the drive. Then carry the bank and the false front above it.',
+                blurb: 'Up a rolling meadow, round the boulders the glacier left, to a green on a shelf under the cliffs. The brook bends out to meet the drive. Then carry the bank and the false front above it.',
                 pads: g.concat([
                     granite(12, 67, 16, 6, 13.5, { wild: 0.1 }),
                     inlay(g, 6.4, 30, 1.4, snd, 1.2),
@@ -10840,7 +10858,8 @@
                 extra: [].concat(
                     forest(20.5, 25, 2.2, 12, 9, 9711, { fir: true }),
                     forest(-6.5, 14, 4, 7, 7, 9713, { fir: true }),
-                    crags(2, 50, 1.5, 3, 9715, { s: 1.2, h: 0.9 })
+                    crags(2, 50, 1.5, 3, 9715, { s: 1.2, h: 0.9 }),
+                    [crag(11.6, 29.6, { s: 2.7, h: 2.3 }), crag(13.7, 30.6, { s: 1.6, h: 1.2 }), crag(8.6, 26.2, { s: 1.9, h: 1.5 })]
                 ),
                 tee: { x: 10, z: 2 }, cup: { x: 12.6, z: 54.7 }
             });
@@ -11383,7 +11402,15 @@
                in it where the second comes down, a pool waits right of where
                a drive does, and the green is up on the
                right with one bunker short of its left side and a fall-away
-               on its right. Nothing either side matches the other. */
+               on its right. Nothing either side matches the other.
+
+               v1.559.0: the climb was sixty units of plain lawn. Church pews
+               now, after Oakmont's: six strips of sand across the middle of
+               it with grass benches between, where the second comes down
+               (z 74 to 82, the bot with hands). Lay up in front of them, go
+               up the narrow side on the left or the wide one on the right
+               past the oak, or carry the lot. */
+            var PEWS = [[11.4, 62.4], [11.8, 65.5], [12.2, 68.6], [12.6, 71.7], [13.0, 74.8], [13.4, 77.9]];
             var park = commons(0, [
                 [{ d: 5, y: 5.0 },     [8, rgh], [9, fwy], [9, rgh]],
                 [{ d: 4, sz: -0.9 },   [26, rgh]],
@@ -11392,17 +11419,22 @@
                 [4,                    [3, rgh], [15, fwy], [8, rgh]],
                 [14,                   [2, rgh], [15, fwy], [9, rgh]],
                 [10,                   [3, rgh], [13, fwy], [10, rgh]],
-                [{ d: 10, sz: 0.12 },  [5, rgh], [12, fwy], [9, rgh]],
-                [{ d: 10, sz: 0.12 },  [8, rgh], [11, fwy], [7, rgh]],
-                [8,                    [10, rgh], [12, fwy], [4, rgh]],
+                [{ d: 10, sz: 0.12 },  [2, rgh], [5, fwy], [10, rgh], [6, fwy], [3, rgh]],
+                [{ d: 10, sz: 0.12 },  [3, rgh], [5, fwy], [10, rgh], [6, fwy], [2, rgh]],
+                [{ d: 2, sz: 0.1 },    [3, rgh], [5, fwy], [10, rgh], [6, fwy], [2, rgh]],
+                [6,                    [7, rgh], [16, fwy], [3, rgh]],
                 [{ d: 3, sz: 0.4 },    [26, rgh]],
                 [13,                   [9, rgh], [13, fwy], [4, rgh]],
                 [4,                    [26, rgh]]
-            ]);
+            ], { multi: true });
             var field = [].concat(
                 massif(-10, 54, 12, 2.6, 5),
                 massif(35, 80, 8, 1.5, 4),
-                [hill(24.6, 96, 3.0, -0.45)]
+                [hill(24.6, 96, 3.0, -0.45)],
+                PEWS.slice(1).map(function (p, i) {
+                    var q = PEWS[i], z = (p[1] + q[1]) / 2, x = (p[0] + q[0]) / 2;
+                    return trough(x - 3.2, z, x + 3.2, z, 1.3, 0.36);
+                })
             );
             var ground = shape(scoop(park.pads, { seed: 91 }), field);
             // The slant: the lake reaches further up the hole on the right.
@@ -11413,8 +11445,10 @@
             var wet = clearOf(lobes);
             return ember({
                 name: 'Ember Hill', par: 5,
-                blurb: 'Off the top of the course over a lake that slants across the valley: the more of it you carry, the shorter the climb. Round the oak, then up to a green on the right of the hilltop.',
-                pads: ground.concat([
+                blurb: 'Off the top of the course over a lake that slants across the valley: the more of it you carry, the shorter the climb. Then the church pews, six strips of sand across the hill: go round either side, or carry them all.',
+                pads: ground.concat(PEWS.map(function (p, i) {
+                    return inlay(ground, p[0], p[1], 3.5 - Math.abs(i - 2.5) * 0.2, snd, 0.8);
+                }), [
                     inlay(ground, 10.6, 90.6, 1.5, snd, 1.3),
                     // A false front, and a shelf at the back for the pin.
                     tourGreen(ground, 16.2, 94.8, 5.3, 4.8, { seed: 8615, wild: 0.05, bumps: [terrace(17.4, 97.2, 1.7, 3.6, 0.28), knob(15.2, 91.2, 2.2, -0.14)] })
@@ -11426,7 +11460,7 @@
                     forest(31, 30, 2.6, 16, 10, 8605, { gap: 2.4, clear: wet }),
                     forest(0.5, 70, 1.4, 12, 6, 8607, { gap: 2.4 }),
                     forest(26, 62, 1.0, 10, 6, 8609, { gap: 2.4 }),
-                    [tree(14.8, 79), tree(5, 101), tree(25.5, 88)]
+                    [tree(21.2, 71, { t: 0.95, h: 4.2, oak: true }), tree(5, 101), tree(25.5, 88)]
                 ),
                 tee: { x: 12.5, z: 2.5 }, cup: { x: 17.6, z: 97.0 },
                 decor: [sign(10, 2.5, { yaw: 0.2 })]
@@ -13450,7 +13484,7 @@
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.48, 0.12, 0.35],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
-        mariestad: [0.42, 0.34]
+        mariestad: [0.42, 0.34], drottningholm: [0.4, 0.12], knistad: [0.15, 0.25]
     };
     // `kinds`: the bake has each tree's own, off a leafless photo (tools/trace-kit/kinds.py).
     // The shares above are for a club without.
@@ -13570,10 +13604,18 @@
             });
             lobes.push(lb);
         });
-        var water = layLaserWater(ground, lobes, function (l) {
+        // To the green's own edge on that side: a creek can run close along the
+        // flank of a long one, and was filled in there (Vidbynäs North 12). A pond
+        // keeps to the green's longest reach: its bank is steeper.
+        function offGreen(dx, dz, g) {
+            var d = Math.hypot(dx, dz) || 1e-6;
+            return d - 1 / Math.hypot(dx / d / g[2], dz / d / g[3]);
+        }
+        var water = layLaserWater(ground, lobes, function (l, i, lb) {
             return H.every(function (h) {
                 return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + 1.45 &&
-                    Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.6;
+                    (lb.line ? offGreen(l[0] - h.green[0], l[1] - h.green[1], h.green) > l[2] + 0.4 :
+                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.6);
             });
         });
 
@@ -14621,6 +14663,14 @@
         mariestad: {
             facts: 'Club formed 1975 \u00b7 All eighteen since 1984', site: 'https://www.mariestadsgk.se/',
             text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.'
+        },
+        drottningholm: {
+            facts: 'Club formed 1959 \u00b7 Designed by Rafael Sundblom and Nils Sk\u00f6ld', site: 'https://kdrgk.se/',
+            text: 'The course on Lov\u00f6n, a short walk from the palace where the royal family lives. Jack Nicklaus came for the Volvo Open in 1970 and lost to Jean Gara\u00efalde of France. Johan Benestam rebuilt it between 2010 and 2012. The front nine is open country, and the back nine goes into the trees.'
+        },
+        knistad: {
+            facts: '18 holes \u00b7 Designed by Jeremy Turner', site: 'https://www.knistad.se/',
+            text: 'The holes go round a yellow wooden manor outside Sk\u00f6vde, with a clock in a little tower on its roof. The estate goes back to the 1300s. These days the manor is a hotel, and you check in for golf and for dinner at the same door.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',

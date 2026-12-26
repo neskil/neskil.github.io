@@ -5,7 +5,8 @@
 # height model the ditch is the lowest line beside it. REAL-COURSES.md →
 # "Ditches, and long grass off the same flight".
 #
-#   python3 golf3d/tools/bake-ditches.py vardsberg ada      # or --all; --dry only says how far off they are
+#   python3 golf3d/tools/bake-ditches.py vardsberg ada:1,5   # or --all; `:1,5` only those lines, from 0
+#                                                            # --dry only says how far off they are
 #
 # Rewrites raw.streams in js/club-<id>.js. Run bake-banks.py for the club after
 # it, whose banks keep off the water, and look at the holes the ditch crosses.
@@ -63,7 +64,8 @@ def settle(line, height):
         k.append(int(b[k[-1]]))
     k = np.array(k[::-1])
     deep = (top[:, 0] - h[np.arange(len(p)), k])
-    d = np.where(np.nan_to_num(deep) > DEEP, o[k], np.nan)
+    # The end of its reach is no find: there is a slope there, not a ditch.
+    d = np.where((np.nan_to_num(deep) > DEEP) & (np.abs(o[k]) < REACH - 1), o[k], np.nan)
     if np.isfinite(d).mean() < 0.4:
         return p, np.zeros(len(p)), False
     i = np.arange(len(p))
@@ -72,7 +74,8 @@ def settle(line, height):
     return p + n * d[:, None], d, True
 
 
-def bake(club, dry):
+def bake(club, dry, only=()):
+    """`only`: the lines to move, counted from 0; none given is all of them. Returns them old and new, in metres."""
     path = os.path.join(HERE, '..', 'js', f'club-{club}.js')
     text = open(path, encoding='utf8').read()
     at = text.index('raw = ') + 6
@@ -97,19 +100,21 @@ def bake(club, dry):
             out = np.where(on & ~np.isfinite(out), ndimage.map_coordinates(m, [r, c], order=1, mode='nearest'), out)
         return out
 
-    said, moved = [], 0
-    for s, line in zip(raw['streams'], lines):
+    said, moved, out = [], 0, []
+    for i, (s, line) in enumerate(zip(raw['streams'], lines)):
         p, d, found = settle(line, height)
         a = np.abs(d)
-        said.append(f"{len(p) * STEP}m:{np.median(a):.1f}/{a.max():.1f}" if found else f'{len(p) * STEP}m:no ditch')
-        if not found or np.percentile(a, 75) < OFF:
+        said.append(f"{i}: {len(p) * STEP}m:{np.median(a):.1f}/{a.max():.1f}" if found else f'{i}: {len(p) * STEP}m:no ditch')
+        if not found or np.percentile(a, 75) < OFF or only and i not in only:
             continue
         p = thin(p, 0.6)
+        out.append((i, line, p, float(np.median(a))))
         s['pts'] = [[round(float((f['e'] - e) / M), 2), round(float((n - f['n']) / M), 2)] for e, n in p]
         moved += 1
     print(f"{club}: {moved} of {len(lines)} moved; metres off, median/most: {' '.join(said)}", flush=True)
     if moved and not dry:
         open(path, 'w', encoding='utf8').write(text[:at] + json.dumps(raw, separators=(',', ':'), ensure_ascii=False) + text[at + end:])
+    return out
 
 
 if __name__ == '__main__':
@@ -118,5 +123,6 @@ if __name__ == '__main__':
         clubs = sorted(p[5:-3] for p in os.listdir(os.path.join(HERE, '..', 'js')) if re.match(r'club-.*\.js$', p))
     if not clubs:
         sys.exit('usage: bake-ditches.py <club> [...] | --all [--dry]')
-    for c in clubs:
-        bake(c, '--dry' in sys.argv)
+    for c in clubs:              # `ada:1,5` moves only those
+        c, _, only = c.partition(':')
+        bake(c, '--dry' in sys.argv, [int(k) for k in only.split(',') if k])

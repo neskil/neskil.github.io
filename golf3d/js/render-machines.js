@@ -996,7 +996,7 @@
             var t = new THREE.CanvasTexture(c), d = Math.hypot(at.x - H.x, at.z - H.z), f = (R0 + 0.84) / d;
             t.anisotropy = 4;
             // Read from the tee, whichever hour it is.
-            group.add(flat(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }),
+            group.add(flat(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, depthWrite: false }),
                 H.x + (at.x - H.x) * f, H.z + (at.z - H.z) * f, 0.002, Math.PI));
         });
         // The hand, flat on the face so a ball rolls over it: a stem, a spade's head and the boss.

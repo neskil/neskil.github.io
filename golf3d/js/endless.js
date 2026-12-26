@@ -1103,7 +1103,7 @@
         extra = extra.concat(garden.walls);
 
         var hole = PW.world({
-            name: name, par: par, bag: ['putter', 'mallet'],
+            name: name, par: par, bag: ['putter'],
             blurb: blurb, pads: pads, extra: extra, tee: tee, cup: cup, warps: warps.length ? warps : undefined,
             loops: loops.length ? loops : undefined, decor: garden.decor
         });
