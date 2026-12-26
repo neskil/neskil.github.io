@@ -3060,7 +3060,10 @@
                     else if (k === 'green' || k === 'sand') dressFault = where + ' stands on the ' + k;
                     else if ((d.kind === 'cart' || d.kind === 'washer' || d.kind === 'bin') &&
                              along > -behind && !oob) dressFault = where + ' is in play: neither behind the tee nor out of bounds';
-                    else if (d.kind === 'shrub' && !oob) dressFault = where + ' is in bounds';
+                    // In play only where it is solid (courses.whin): a ball may not roll through one.
+                    else if (d.kind === 'shrub' && !oob && !h.walls.some(function (w) {
+                        return w.kind === 'unseen' && Math.hypot(w.x + w.w / 2 - d.x, w.z + w.d / 2 - d.z) < 0.05;
+                    })) dressFault = where + ' is in bounds';
                     else if ((d.kind === 'bench' || d.kind === 'shelter') && along > -1.2 && !oob)
                         dressFault = where + ' is in play: neither behind the tee nor out of bounds';
                     /* A wall or a fence (v1.310.0) is out of bounds every
@@ -8451,11 +8454,13 @@
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {
                             return d.kind === 'cairn' && Math.hypot(d.x - cx, d.z - cz) < 0.05;
+                        }) || (h.dressing || []).some(function (d) {
+                            return d.kind === 'shrub' && Math.hypot(d.x - cx, d.z - cz) < 0.05;
                         });
                         if (!on) stray.push(h.name);
                     });
                 });
-                assert('every unseen wall stands under the fir, sun or cairn it is the solid part of', n >= 9 && !stray.length,
+                assert('every unseen wall stands under the fir, sun, cairn or gorse it is the solid part of', n >= 9 && !stray.length,
                     n + ' unseen, astray on ' + stray.join(', '));
                 /* …and the globe's firs, rolled at from the tee across every
                    line that meets them: no ball's middle comes within a

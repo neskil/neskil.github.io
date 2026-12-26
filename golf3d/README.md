@@ -3466,10 +3466,16 @@ green behind a pool, an island and a point between sand and water.
 | --- | --- | --- | --- |
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. | Since v1.397.0 the tee is seven units further back and a leaning crest crosses the landing short of the pots: a drive that comes down on its face stops there, blind (bot with hands 2.88 → 3.1).
 | 2 | The Punchbowl | 4 | A burn slants across the landing, off a low dune of a tee: a short carry down the left, ten units more down the right where the pin is, or a 5 iron short of it. The green is in a ring of humps, split by a ridge. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
-| 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. | Since v1.395.0 a swale a unit deep lies diagonally across the hole where the drive finishes (further to run down the left): a full drive runs into it and leaves a blind pitch, a 3 wood stays on the lip (bot with hands 2.75 → 2.92).
+| 3 | The Sandhill | 4 | One great sandhill on the line, its face to the tee blown out to sand (v1.557.0). The fairway parts round it, narrow on the right and wider on the left, a pot at the end of each; the tee stands on a dune so the flag shows over it. Then the longest, thinnest green on the course between two bunkers. |
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | Two islands in one burn, the pin on the little one, off a dune thirty-four units back (v1.472.0): fly it all the way, or land on the big one and pitch across the neck. Bot with hands 1.88 → 2.38. Since v1.523.0 each island is a `mound`: its rim is drawn down under the ground by a `channel` with a negative height, so grass runs to the water where there was a bare step. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
+
+**Gorse in play (v1.557.0).** Shrubs are scenery and stand out of bounds, because
+a ball rolls through them. The Whins' gorse is in play, so `whin(pads, lobes,
+seed)` gives every bush an `unseen` wall for the hole's `extra`, and `dressWhin`
+adds the bushes once it is built. A dogleg whose flag is behind a rock or a pool
+sets `aim: { x, z }`, the point the tee looks at (Two Valleys, Elbow Point).
 
 **Sculpted greens (v1.507.0, PLAN.md §0).** The Whins has a false front under a plateau, The Punchbowl two hollows with a slanted ridge between them, The Sandhill a swale across its waist, Burnside a turtleback, The Ait a saddle between two knobs, and Elbow Point two tiers with the pin on the far one. The human bot went from 18.9 to 20.9 against par 23.
 
@@ -10349,6 +10355,13 @@ for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
   the oak's is a ball, which put its own stem in the shade, and the spruce's
   has gaps that let the sun through. Compare pictures of the tees on Båstad 7
   (oaks) and Åda 7 (spruces) after any change here.
+- **The pieces of a rigid thing are one draw a material** (`render.js →
+  DW.fuse`): a loop's ties and struts, a turntable's marks, a raft's float,
+  Curio Hall's rooms, the gravity bands. Build it piece by piece in a group
+  of its own and fuse the group last; the group can still move. Nothing may
+  keep hold of a piece to move or hide it later. **Things that move one by one
+  but look alike** are an instanced mesh: a belt's marks (`placeBelt`), the
+  falling motes of a gravity field (`stepField`).
 - **Phones and tablets rest at 60** (`game.js → resting`). A 90 or 120 Hz
   screen gets every frame while a finger is down, a ball moves or the camera
   flies, and 60 a second while the player stands and looks. The cap in

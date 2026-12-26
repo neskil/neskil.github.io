@@ -140,14 +140,14 @@
         '  sky += sunColour * (disc * sharp + glow * (0.3 + 0.7 * sharp)) * sunI;',
 
         '  if (h > 0.0) {',
-        // The ray is dropped onto a flat sheet overhead: divide the direction
-        // by its own height and you have where it crosses. max() keeps the
-        // last few degrees above the horizon from dividing by nothing.
-        // Keep clouds visible right down near the treeline so low tee views
-        // see real summer cumulus rather than a flat washed-out band.
-        '    float hh = max(h, 0.065);',
-        '    vec2 uv = d.xz / hh * 1.45 + drift;',
-        '    float lod = smoothstep(0.03, 0.30, hh);',
+        /* Where the ray meets the sheet of cloud, which bends down with the
+           earth as a real one does: so far off that the last degrees above
+           the treeline still have clouds that move from row to row. Flat, it
+           had to be held at 3.7 degrees, and below that every cloud was drawn
+           out into a pale block with straight sides (Sveg, from the air). */
+        '    float far = sqrt(h * h * 13900.0 + 237.0) - h * 117.9;',
+        '    vec2 uv = d.xz * far * 1.45 + drift;',
+        '    float lod = smoothstep(0.03, 0.30, 1.0 / far);',
         '    float f = fbm(uv, lod);',
         '    float wisp = fbm(uv * 2.15 + vec2(f * 0.85, -f * 0.55), lod);',
         '    float shape = mix(f, wisp, 0.34);',
@@ -968,7 +968,8 @@
             // The wet foot of a pond's bank (scenery.js, `margin`): dark, and no dry verge.
             '  float scWet = smoothstep(0.51, 0.54, scFm.a) * (1.0 - smoothstep(0.56, 0.59, scFm.a));',
             '  scDry *= 1.0 - scWet;',
-            '  scWet *= smoothstep(0.02, 0.30, scFm.b);',
+            // Never on more colour than `margin` lays: a path's edge on beach sand passes through the same mark.
+            '  scWet *= smoothstep(0.02, 0.30, scFm.b) * (1.0 - smoothstep(0.36, 0.40, scFm.b));',
             // …or, marked a little higher, a meadow: green in the straw, in patches.
             '  float scGr = smoothstep(0.76, 0.78, scFm.a) * (0.72 + 0.28 * sin(' + pos + '.x * 0.61 + 1.7 * sin(' + pos + '.z * 0.37)) * sin(' + pos + '.z * 0.53 + 1.3 * sin(' + pos + '.x * 0.29)));',
             '  vec3 scStraw = mix(vec3(0.50, 0.42, 0.235), vec3(0.29, 0.335, 0.13), scGr);',
