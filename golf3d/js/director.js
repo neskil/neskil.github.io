@@ -108,6 +108,20 @@
 
     var KEYS = ['x', 'y', 'z', 'yaw', 'tilt', 'far', 'fov'];
 
+    /* When the view starts round to the next shot, `early` at the soonest and
+       `need` samples long. It used to be spread over all of the roll, so the
+       longer a miss ran on, the slower the view turned: 60 degrees took two
+       seconds. Now it takes what it takes and then rides with the ball. But a
+       ball still short of the cup that will finish past it is not turned on
+       before it is about to go by, or the view would leave the flag to come
+       back to it; and never so late that it ends after the ball does. */
+    function turnFrom(q, yaw, early, need, rest) {
+        var p = q.path, r = p.n - 1, i = Math.min(early, r);
+        if (!q.cup) return early;
+        while (i < r && Math.abs(wrap(Math.atan2(q.cup.x - p.x[i], q.cup.z - p.z[i]) - yaw)) > 1.2) i++;
+        return Math.max(early, Math.min(i - Math.round(need * 0.3), rest - need));
+    }
+
     /* Plan the move.
        q.path   { dt, x, y, z, n, land } from the strike to rest
        q.end    'rest', or how else it finished: 'sunk', 'splash', 'out'
@@ -170,9 +184,11 @@
            to come in. It ends no sooner than SETTLE after the ball does. */
         var turn = B ? Math.abs(B.yaw - (q.putt ? A.yaw : yaw[Math.min(from2, land)])) : 0;
         var T = q.putt ? K.PUTT_TURN : K.TURN;
-        var need = T[0] + (T[1] - T[0]) * Math.sqrt(turn / Math.PI);
+        var need = T[0] + (T[1] - T[0]) * Math.sqrt(turn / Math.PI), spin = Math.round(need / ws);
         if (!q.putt) need = Math.max(need, K.WALK);
         var rest = r + Math.round(K.SETTLE / ws), end = B ? Math.max(rest, from2 + Math.round(need / ws)) : r + 3;
+        // The view's own part of that: over in `need`, however long the ball runs on.
+        var from3 = B && !q.putt ? turnFrom(q, B.yaw, from2, spin, rest) : from2, over = q.putt ? end : Math.min(end, from3 + spin);
         var N = end + 1;
 
         /* The wish. */
@@ -182,7 +198,7 @@
         var lead = Math.round(K.LEAD / ws), sp = 0;
         for (i = 0; i < N; i++) {
             var b = at(i), a = at(i + lead), t = i * ws;
-            var u = B ? quintic((i - from2) / Math.max(1, end - from2)) : 0;
+            var u = B ? quintic((i - from3) / Math.max(1, over - from3)) : 0;
             // Flying after it.
             var give = q.putt ? 1 : 1 - quintic(t / K.LOOK);
             var lx = p.x[a] + ox * give, ly = p.y[a] + oy * give, lz = p.z[a] + oz * give;
@@ -326,7 +342,8 @@
            "still takes too long" on a 15 m chip (the owner, 2026-12-22). */
         var y0 = G.yaw, turn = B ? Math.abs(wrap(B.yaw - y0)) : 0;
         var walk = B ? Math.round((V.WALK[0] + (V.WALK[1] - V.WALK[0]) * Math.sqrt(turn / Math.PI)) / ws) : 0, go = clamp(land - Math.round(V.EARLY / ws), 0, r);
-        if (B) walk = Math.max(walk, r + Math.round(0.15 / ws) - go);
+        var spin = walk, from = B ? turnFrom(q, B.yaw, go, spin, r + Math.round(0.15 / ws)) : go;     // the turn's own, as in the plan above
+        if (B) walk = Math.max(walk, r + Math.round(0.15 / ws) - go, from + spin - go);
         var N = Math.max(n, go + walk + 1);
         if (B) B.yaw = y0 + wrap(B.yaw - y0);
         var S = {}, far = Math.max(1e-3, Math.hypot(end.x - f.ex - cx, end.y - f.ey - cy, end.z - f.ez - cz)), H = n - 1;
@@ -340,7 +357,7 @@
             S.yaw[i] = yaw[m]; S.tilt[i] = tilt[m]; S.far[i] = Math.log(d);
             if (B && i > go) {
                 // The address's look rides with the ball until the ball is there.
-                var g = (i - go) / walk, near = quintic(g / V.IN), round = glide(g), j = Math.min(i, r);
+                var g = (i - go) / walk, near = quintic(g / V.IN), round = glide((i - from) / spin), j = Math.min(i, r);
                 S.x[i] += (p.x[j] - end.x + B.x - S.x[i]) * near;
                 S.y[i] += (p.y[j] - end.y + B.y - S.y[i]) * near;
                 S.z[i] += (p.z[j] - end.z + B.z - S.z[i]) * near;
