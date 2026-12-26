@@ -2412,12 +2412,12 @@
         g.children.slice().forEach(function (o) {
             if (!o.isMesh || o.isInstancedMesh || o.children.length || !o.visible || Array.isArray(o.material)) return;
             var geo = o.geometry;
-            if (o.material.map || o.material.vertexColors || o.customDepthMaterial || !geo.attributes.normal || o.userData.moves) return;
+            if (o.material.vertexColors || (o.material.map && !geo.attributes.uv) || o.customDepthMaterial || !geo.attributes.normal || o.userData.moves) return;
             key = [o.material.uuid, o.renderOrder, o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0].join();
             (lots[key] || (lots[key] = [])).push(o);
         });
         for (key in lots) {
-            var list = lots[key], pos = [], nor = [], idx = [];
+            var list = lots[key], pos = [], nor = [], uv = [], idx = [], pic = list[0].material.map;
             if (list.length < 2) continue;
             list.forEach(function (o) {
                 var geo = o.geometry, p = geo.attributes.position, n = geo.attributes.normal, base = pos.length / 3, k;
@@ -2429,6 +2429,7 @@
                     pos.push(_sv.x, _sv.y, _sv.z);
                     _sv.fromBufferAttribute(n, k).applyMatrix3(_sn).normalize();
                     nor.push(_sv.x, _sv.y, _sv.z);
+                    if (pic) uv.push(geo.attributes.uv.getX(k), geo.attributes.uv.getY(k));
                 }
                 for (k = 0; k < cnt; k++) {
                     var j = flip ? k - k % 3 + 2 - k % 3 : k;
@@ -2439,6 +2440,7 @@
             var out = new THREE.BufferGeometry();
             out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
             out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+            if (pic) out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
             out.setIndex(idx);
             var m = new THREE.Mesh(out, list[0].material);
             m.name = 'fused';

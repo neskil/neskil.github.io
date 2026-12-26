@@ -6478,6 +6478,14 @@ WebGL context cannot be had, the hole stands under its own theme's sky
 (`portals.js → THEMES`) with a simple stand-in set piece in this game's own
 three.js (`worlds.js → SCENES`).
 
+**A world can cost far more than its neighbours**, in pixels and not in
+draws: Three Shadows Each took almost four times as long a frame as the others
+in software. `backdrop.mjs → QUICKER` rewrites such a shader's text before it is
+compiled, only to skip work that shows nowhere, since the vendored files are
+not edited. SwiftShader runs a discarded pixel to its end, so a skip does not
+show in a headless timing: count the pixels skipped instead (58% of that
+world's shadow strips, which cover the screen about ten times over).
+
 **Measuring one**: `node tools/portal-check.mjs` plays every hole with the
 caddie and sweeps the tee for aces; `tools/portal-shot.mjs` traces one shot.
 `tests.html` holds each to a tee and a cup on level ground, a world of its
@@ -10419,7 +10427,8 @@ for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
   (oaks) and Åda 7 (spruces) after any change here.
 - **The pieces of a rigid thing are one draw a material** (`render.js →
   DW.fuse`): a loop's ties and struts, a turntable's marks, a raft's float,
-  Curio Hall's rooms, the gravity bands. Build it piece by piece in a group
+  Curio Hall's rooms, the gravity bands, a cloud, the arcade's towers, a clock's
+  face. Build it piece by piece in a group
   of its own and fuse the group last; the group can still move. Nothing may
   keep hold of a piece to move or hide it later. **Things that move one by one
   but look alike** are an instanced mesh: a belt's marks (`placeBelt`), the

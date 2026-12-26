@@ -46,6 +46,14 @@ your task. Don’t start a second copy of the refactor.
   Auto's step and the seed, so two runs agree to 0.2%. Counts before that
   moved with how busy the machine was.
 
+- **After v1.561.3, 2026-12-26** — Counted: the mini holes and part of the
+  long ones against v1.556.2, and the new Inside the Worlds, Drottningholm and
+  Knistad. The two clubs draw like the other real ones (267 to 358 on Android).
+  Clouds, arcade towers, magnet strips and the hour cup's face were drawn a
+  piece at a time and are fused; a magnet's arcs are drawn only while they
+  crackle. Under the Leaning Stone: README, "A world can cost far more".
+  The one putter's shadow is 2,000 triangles more than the old one's on every
+  mini hole, which the new baseline takes in.
 - **Fused machines and rooms, 2026-12-26** — v1.545 against v1.555.3 on
   Android settings: every mini and long hole and a sample of the real ones
   kept their mean number of draws, but Curio Hall, The Raft and Orbital 2 and

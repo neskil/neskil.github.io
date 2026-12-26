@@ -183,12 +183,41 @@ function boot() {
         if (early) slices++;
         tick(now);
     };
+    // A world's own shaders, spared work that shows nowhere (QUICKER), before they are compiled.
+    const prepare = engine._prepare;
+    engine._prepare = function (W) {
+        const fix = QUICKER[W.def.id];
+        if (fix) W.scene.traverse((o) => { if (o.isMesh && o.material && o.material.isShaderMaterial) fix(o.material); });
+        return prepare.call(this, W);
+    };
     // The engine names each step of a build as it starts it; that is what
     // the loading bar follows (track, below).
     const perf = engine.perf, setPhase = perf.setPhase.bind(perf);
     perf.setPhase = (p) => { setPhase(p); track(p); };
     return engine;
 }
+
+/* Work a world's shader does for pixels it then leaves as they were. The
+   vendored files are not edited, so the text is changed here, and a release
+   that words it differently is simply drawn as it comes.
+
+   Three Shadows Each lays three suns' shadows on the ground as wide strips
+   over one another, twice each, and every pixel of a strip worked out the
+   whole ground before it asked if the shadow is there at all. It asks first
+   now: outside the shadow (`cov`), and outside the rime near the stone's foot
+   on the second pass, the pixel is dropped. Those pixels added nothing, so
+   the picture is the same, and Under the Leaning Stone drew at a quarter of
+   the speed of its neighbours. */
+const QUICKER = {
+    'three-shadows-each'(m) {
+        if (!m.uniforms.uMode || !m.uniforms.uCapFade) return;
+        const surf = '  TseSurf s = tseSurfAt(p, fw);\n', veil = '  float veil = tseVeil(p, s);\n', main = m.fragmentShader.lastIndexOf('void main(){');
+        const head = m.fragmentShader.slice(0, main), body = m.fragmentShader.slice(main);
+        if (main < 0 || !body.includes(surf) || !body.includes(veil)) return;
+        m.fragmentShader = head + body.replace(surf, '').replace(veil,
+            '  if (cov <= 0. || (uMode > .5 && (v >= .9 || v * vLh >= 1.5 || abs(a) >= max(hwN, .05)))) discard;\n' + surf + veil);
+    }
+};
 
 /* ── how far along a build is ───────────────────────────────────────────
 

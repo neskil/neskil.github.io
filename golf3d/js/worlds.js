@@ -518,6 +518,7 @@
             for (k = 0; k < 7; k++) {
                 put(c, ball(s * (0.5 + rnd() * 0.5), m || white, 1, 0.7, 1), (rnd() - 0.5) * s * 2.4, (rnd() - 0.5) * s * 0.4, (rnd() - 0.5) * s * 1.6);
             }
+            G3.draw.fuse(c);
             put(g, c, x, y, z); return c;
         }
         // What each landing is standing on.
