@@ -77,6 +77,20 @@ class Green:
         s.r = np.interp(k * len(cm) / (2 * math.pi), np.arange(len(cm) + 1), np.r_[cm, cm[0]]) / 100 if cm else \
             1 / np.hypot(np.cos(k) / g[2], np.sin(k) / g[3])
 
+    def leave(s, o, shut, x, z):
+        """How far the bank may reach, in each of 80 directions: water on one side
+        is no reason to plane the other three."""
+        a = (np.arctan2(z - s.z, x - s.x)[shut] / (2 * math.pi) * 80 % 80).astype(int)
+        s.rooms = np.full(80, 9.0)
+        np.minimum.at(s.rooms, a, o[shut])
+        s.rooms = ndimage.uniform_filter1d(ndimage.minimum_filter1d(s.rooms, 13, mode='wrap'), 9, mode='wrap')
+        s.rooms = np.clip(s.rooms, 0.4, GREEN_OUT)
+        s.room = float(s.rooms.max())
+
+    def room_at(s, x, z):
+        a = np.arctan2(z - s.z, x - s.x) % (2 * math.pi)
+        return np.interp(a / (2 * math.pi) * 80, np.arange(81), np.r_[s.rooms, s.rooms[0]])
+
     def off(s, x, z):
         a = np.arctan2(z - s.z, x - s.x) % (2 * math.pi)
         return np.hypot(x - s.x, z - s.z) - np.interp(a / (2 * math.pi) * 80, np.arange(81), np.r_[s.r, s.r[0]])
@@ -198,10 +212,14 @@ def bake(club):
     W, H, border = (nx - 1) * raw['d'], (nz - 1) * raw['d'], 13
     wet = [tuple(l[:3]) for p in raw.get('ponds') or [] for l in p]
     # A creek is cut into the grid's own banks: ground moved beside it spills its water.
+    # A green's bank may come as near as the ditch is really wide, a tee's keeps further off.
+    thin = list(wet)
     for c in raw.get('streams') or []:
         for (x0, z0), (x1, z1) in zip(c['pts'], c['pts'][1:]):
             k = max(1, math.ceil(math.hypot(x1 - x0, z1 - z0) / 0.3))
-            wet += [(x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k, c['w'] / 2 + 0.8) for i in range(k + 1)]
+            line = [(x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k) for i in range(k + 1)]
+            wet += [(*p, c['w'] / 2 + 0.8) for p in line]
+            thin += [(*p, (c.get('thin') or c['w']) / 2 + 0.35) for p in line]
     tiles = [(t[0], t[1], q['d'], q['d']) for q in raw.get('rivers') or [] for t in q['tiles']]
     tiles += [tuple(t[:4]) for t in (raw.get('sea') or {}).get('tiles') or []]
     notes = []
@@ -237,12 +255,12 @@ def bake(club):
         x, z = np.meshgrid(g.x + a, g.z + a)
         o = g.off(x, z)
         shut = np.minimum(np.minimum(x - X0, z - Z0), np.minimum(W + X0 - x, H + Z0 - z)) < border
-        for l in wet:
-            shut |= np.hypot(x - l[0], z - l[1]) < l[2] + 0.5
+        for l in thin:
+            shut |= np.hypot(x - l[0], z - l[1]) < l[2] + 0.3
         for t in tiles:
             shut |= (x > t[0] - 1) & (x < t[0] + t[2] + 1) & (z > t[1] - 1) & (z < t[1] + t[3] + 1)
         # Water that close was laid to the grid's own banks: the bank there stays.
-        g.room = min(GREEN_OUT, max(0.4, float(o[shut].min()) if shut.any() else 9))
+        g.leave(o, shut, x, z)
         real, base = scan(x, z) - zero, grid(x, z)
         on = o < 0
         if not np.isfinite(real[on]).all():
@@ -252,8 +270,14 @@ def bake(club):
         if abs(g.up) > MOST:
             notes.append(f'green {g.n}:{g.up:+.1f} m?')
             continue
-        # With no room for a bank it keeps its shape and the grid's level.
-        g.shift = -float((real - base)[on].mean()) * (1 - float(ease((g.room - 0.4) / 0.8)))
+        # With no room for a bank it keeps its shape and the grid's level, but for one
+        # that stands up on a side: one that lies lower would end in a pit among the grid's banks.
+        tight = float(g.rooms.min())
+        if 0 <= g.up < 0.6:
+            g.shift = 0
+        else:
+            g.rooms[:] = g.room = tight
+            g.shift = -float((real - base)[on].mean()) * (1 - float(ease((tight - 0.4) / 0.8)))
         greens.append(g)
     sand = [Green(0, [b[1], b[2], b[3], b[4]], (raw.get('shapes') or {}).get('bunkers', [])[i] if i < len((raw.get('shapes') or {}).get('bunkers', [])) else 0)
             for i, b in enumerate(raw['bunkers'])]
@@ -291,8 +315,9 @@ def bake(club):
                 far = ndimage.distance_transform_edt(~on, return_distances=False, return_indices=True)
                 real = np.where(on, y, real + (y - real)[tuple(far)] * (1 - ease((o - 0.15) / 1.4)))
             # Beside water the bank starts inside the green: 5 m at the least.
-            edge = min(0.36, g.room - 0.95)
-            k = 1 - ease((o - edge) / (g.room - edge))
+            room = g.room_at(x, z)
+            edge = np.minimum(0.36, room - 0.95)
+            k = 1 - ease((o - edge) / (room - edge))
             real = real + g.shift * k
             green = np.maximum(green, k)
         for q in knolls:

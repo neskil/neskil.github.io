@@ -907,6 +907,18 @@ Vesterby, Vreta and both Vidbynäs; Umeå's one doubtful line by a hole (4 m) wa
 not clear on the photo and stays. Look at the bridges and at the water by each
 green afterwards: a creek is not laid where it touches a green or a tee.
 
+**Never let `%g` or a spreadsheet print a northing** (2026-12-26). Drottningholm's,
+Knistad's and Vidbynäs North's hand-read houses, bridges, yards and crags were
+saved as `6.57921e+06`: rounded to ten metres, so they stood up to five off and
+nobody saw why. Look for `e+0` in `bake-scenery.mjs` after writing coordinates
+from a script.
+
+**Water on one side of a green planes only that side** (`Green.leave` in
+`bake-banks.py`, 2026-12-26). A ditch 11 m off used to take the bank away all
+round, and some fifty greens lay flat with the ground: Sönnertorp 6 stands a metre
+and a half up on its east. Each direction has its own room now. A green the
+height model has lower than the grid keeps the old rule, or it ends in a pit.
+
 **Outlines are rounded when drawn, not in the trace** (`rounded` and `grow` in
 `scenery.js`, 2026-12-26). The traces step in cells of a metre or more, and the
 ground's texture was filled all or nothing by the texel, so every patch of long
@@ -1898,6 +1910,7 @@ back nine wooded. All of it is `trace-kit/drottningholm/make-trace.py`, off the
   across the pond on GolfPass (looked at, not copied).
 - The club's own site answers with a bot check, so nothing was read there.
 - **Picks, not measured:** stimp 10, the wind, the flag, the crops, the club flags' places.
+- **Its ponds are brown** (`water` in themes.js), as Knistad's are: clay, on every aerial.
 
 ## Knistad Golf & Country Club (quality 2)
 
@@ -1913,7 +1926,7 @@ Par 72 round a manor outside Skövde (58.421, 13.944). OSM has the outline and
 - **The manor** is `herrgard`: yellow boards, white windows, orange tiles and a
   clock tower, off the tourist board's picture (vastsverige.com, looked at, not
   copied). That the wings are yellow too is a pick.
-- The white villas between 6 and 7 are `cube`; the marquee by 18 is in both OSM and the photo.
+- The white villas between 6 and 7 are `atrium`, one low storey round a courtyard; the marquee by 18 is in both OSM and the photo.
 - **The rating is an estimate** (71.6 / 133), from the white tee's 73.1 / 136.
 - **Picks, not measured:** stimp 9, the wind, the flag, the crops, the red barns.
 
