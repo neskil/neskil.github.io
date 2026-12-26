@@ -3802,29 +3802,30 @@
 
     /* ── the lane's scale ──
 
-       Down the pull, a tick at a quarter, a half and three quarters of a full
-       swing and at the full swing itself, each with what that pull runs on
-       flat grass in still air (the readout's own `runTable`, rounded the way
-       every distance in the game is, and nothing said inside NEAR); the
-       overdraw past it in rust; and a small flag where the pin falls on the
-       scale. Across the start, the line's band: the clean lean in moss, the
-       close miss in brass, and out to a full miss in rust — the same
-       angles the strike reads (`swipeTol`, the feel's SPAN), drawn at the
-       depth of the pull, so the band widens as the thumb goes down and
+       Down the pull, a line at each round distance the club has (`scaleLines`)
+       and at the full swing, on flat ground in still air; the overdraw past it
+       in rust; and the pin as the whole stretch between the two lines its
+       distance falls between. Across the start, the line's band: the clean
+       lean in moss, the close miss in brass, and out to a full miss in rust,
+       at the angles the strike reads (`swipeTol`, the feel's SPAN), drawn at
+       the depth of the pull, so the band widens as the thumb goes down and
        narrows past a full swing exactly as the strike does. Before a pull it
        is drawn at a full swing's depth. */
-    var SCALE_AT = [0.25, 0.5, 0.75, 1];
+    var SCALE_STEPS = [1, 2, 5, 10, 25, 50, 100];   // metres between the lines
+    var SCALE_MOST = 5;                             // …the smallest that gives no more than this many
+    var SCALE_GAP = 18, SCALE_LAST = 28;            // px; a line nearer the one before, or the full swing, is left out
+    var SCALE_TICKS = SCALE_MOST + 3;               // with a short one before them, the full swing and the overdraw
     var scaleBuilt = false;
     function buildScale() {
         var g = $('sw-ticks'), ns = 'http://www.w3.org/2000/svg';
-        SCALE_AT.concat([1 + C.OVERDRAW]).forEach(function (f, i) {
+        for (var i = 0; i < SCALE_TICKS; i++) {
             var l = document.createElementNS(ns, 'line'), t = document.createElementNS(ns, 'text');
             l.id = 'sw-tick-' + i;
             t.id = 'sw-tick-label-' + i;
             t.setAttribute('text-anchor', 'end');
             g.appendChild(l);
             g.appendChild(t);
-        });
+        }
         scaleBuilt = true;
     }
 
@@ -3844,17 +3845,30 @@
         return a <= tol ? 'clean' : a <= tol + span * 0.5 ? 'near' : 'miss';
     }
 
-    // The flat-grass run at a power for the club in hand, capped by the lie.
-    function laneRun(power) {
-        var club = state.club, hole = state.world.hole;
-        var t = runTable(club, runKind(), shapeNow(), hole.gravity || 1, G3.longHole(hole));
-        return runAt(t, Math.min(power, P.lieCeiling(club, lieKind())), club);
+    /* The run table the scale is read off: how far each pull goes at *this*
+       pin. A chip comes down on the green, which runs on further than the
+       fairway the club's card is measured on, and out of the rough it lands
+       with less check. Measured on fairway, every pitch pulled to the mark
+       finished three to five metres past (the owner: "you often overshoots
+       your short game"). So a shot that lands on the green is read on green. */
+    function pinTable(d) {
+        var club = state.club, hole = state.world.hole, b = state.world.ball, cup = hole.cup, kind = runKind();
+        var grav = hole.gravity || 1, air = G3.longHole(hole);
+        if (hole.longGame && club.loft > 0 && kind === 'fairway' && d > 0 && !state.course.isRange) {
+            var t = runTable(club, 'green', shapeNow(), grav, air, P.lieSpin(lieKind()));
+            var p = powerFor(t, d);
+            if (p > 0) {
+                var f = runAt(t.carry, p, club) / d;
+                var at = P.surfaceUnder(hole, b.x + (cup.x - b.x) * f, b.z + (cup.z - b.z) * f, Infinity);
+                if (at && P.lieOf(at.pad, hole) === 'green') return t;
+            }
+        }
+        return runTable(club, kind, shapeNow(), grav, air);
     }
 
-    // The power whose run is `d` units, or -1 past the club's reach.
-    function powerFor(d) {
-        var club = state.club, hole = state.world.hole;
-        var t = runTable(club, runKind(), shapeNow(), hole.gravity || 1, G3.longHole(hole));
+    // The power whose run on the table is `d` units, or -1 past the club's reach.
+    function powerFor(t, d) {
+        var club = state.club;
         var top = maxPower(club), cap = P.lieCeiling(club, lieKind());
         var steps = t.length - 1;
         for (var i = 1; i <= steps; i++) {
@@ -3867,6 +3881,28 @@
         return -1;
     }
 
+    /* The lines: round metres, one shorter one under the first of them (a
+       chip and a tap want it), the full swing and the end of the overdraw.
+       Each is { y, run, cls }, top to bottom. */
+    function scaleLines(t, sy, len) {
+        var club = state.club, m = G3.distance.scale(state.world.hole);
+        var cap = P.lieCeiling(club, lieKind()), out = [], k = 0, i, last = sy;
+        function yOf(p) { return sy + len * meterPosition(p); }
+        var fullRun = runAt(t, Math.min(cap, club.power), club), fullY = yOf(club.power);
+        while (k < SCALE_STEPS.length - 1 && fullRun * m / SCALE_STEPS[k] > SCALE_MOST) k++;
+        var step = SCALE_STEPS[k], at = k ? [SCALE_STEPS[k - 1]] : [];
+        for (i = 1; i * step < fullRun * m; i++) at.push(i * step);
+        at.forEach(function (d) {
+            var p = powerFor(t, d / m), y = yOf(p);
+            if (p <= 0 || y - last < SCALE_GAP || fullY - y < SCALE_LAST) return;
+            out.push({ y: y, run: d / m, cls: '' });
+            last = y;
+        });
+        out.push({ y: fullY, run: fullRun, cls: ' full' });
+        out.push({ y: sy + len, run: runAt(t, Math.min(cap, maxPower(club)), club), cls: ' over' });
+        return out;
+    }
+
     function metresText(units) {
         var hole = state.world.hole, m = units * G3.distance.scale(hole);
         return G3.distance.round(m) + ' m';
@@ -3876,54 +3912,54 @@
         if (!state || !state.club || !state.world) return;
         if (!scaleBuilt) buildScale();
         var needleOn = s ? s.needle : styleLive() === 'needle';
-        var club = state.club, hole = state.world.hole;
+        var hole = state.world.hole, b = state.world.ball, cup = hole.cup;
         var near = G3.distance.near(hole) / G3.distance.scale(hole);
-        var top = maxPower(club), fullY = sy + len * SW.markAt();
+        var fullY = sy + len * SW.markAt();
         var floor = r.height + 26;              // nothing drawn far over the controls
         var labelX = Math.max(34, x0 - 10);
-        SCALE_AT.concat([1 + C.OVERDRAW]).forEach(function (f, i) {
-            var y = sy + len * (f * club.power / top);
-            var run = laneRun(meterPower(f * club.power / top));
-            var on = y <= floor && run > 0;
-            var cls = f > 1 ? ' over' : f === 1 ? ' full' : '';
-            var w = f === 1 ? 9 : 6;
+        var dist = Math.sqrt((cup.x - b.x) * (cup.x - b.x) + (cup.z - b.z) * (cup.z - b.z));
+        var table = pinTable(dist), lines = scaleLines(table, sy, len);
+        // A real course's tag gives the pin to the metre, so its lines are numbered all the way in.
+        var real = G3.realHole(hole);
+        for (var i = 0; i < SCALE_TICKS; i++) {
+            var q = lines[i], on = !!q && q.y <= floor && q.run > 0;
             var l = $('sw-tick-' + i), t = $('sw-tick-label-' + i);
             l.setAttribute('visibility', on ? 'visible' : 'hidden');
             t.setAttribute('visibility', on ? 'visible' : 'hidden');
-            if (!on) return;
-            l.setAttribute('class', 'sw-tick' + cls);
-            attrs('sw-tick-' + i, { x1: x0 - w, y1: y, x2: x0 + w, y2: y });
-            t.setAttribute('class', 'sw-tick-label' + cls + (run < near ? ' near' : ''));
-            attrs('sw-tick-label-' + i, { x: labelX - 4, y: y + 4 });
-            t.textContent = run < near ? '·' : metresText(run);
-        });
+            if (!on) continue;
+            var w = q.cls === ' full' ? 9 : 6, dot = !real && q.run < near - 1e-6;
+            l.setAttribute('class', 'sw-tick' + q.cls);
+            attrs('sw-tick-' + i, { x1: x0 - w, y1: q.y, x2: x0 + w, y2: q.y });
+            t.setAttribute('class', 'sw-tick-label' + q.cls + (dot ? ' near' : ''));
+            attrs('sw-tick-label-' + i, { x: labelX - 4, y: q.y + 4 });
+            t.textContent = dot ? '·' : real ? Math.round(q.run * G3.distance.scale(hole)) + ' m' : metresText(q.run);
+        }
         // The overdraw, from the full swing to the end of the pull.
         attrs('sw-over', { x1: x0, y1: fullY, x2: x0, y2: Math.min(floor, sy + len) });
 
-        // The flag, where the pin's distance falls on the scale.
-        var b = state.world.ball, cup = hole.cup;
-        var pin = powerFor(Math.sqrt((cup.x - b.x) * (cup.x - b.x) + (cup.z - b.z) * (cup.z - b.z)));
-        var flagY = pin > 0 ? sy + len * meterPosition(pin) : -1;
+        /* The pin: the whole stretch between the two lines its distance falls
+           between (the owner: "if the scale is 25 50 75 100 and range to flag
+           is 82 then mark between 75-100"). It never says where in the
+           stretch ("still some skill to guess range"): the tag on the pin
+           has the distance and the lines have theirs. */
+        var pin = powerFor(table, dist), flagY = pin > 0 ? sy + len * meterPosition(pin) : -1;
         var flagOn = pin > 0 && flagY <= floor && !state.course.isRange;
         $('sw-flag').setAttribute('visibility', flagOn ? 'visible' : 'hidden');
         if (flagOn) {
-            /* Roughly how far, never exactly (the owner: "more subtle and less
-               super easy so there's still some skill to guess range"). A soft
-               stretch of the lane with the right depth somewhere in it, and
-               the flag beside its middle, which is off the true depth by a
-               share of its own that holds for as long as the ball lies there
-               with this club. A share of the pull, so a putt gets the same
-               help as a drive. */
-            var half = Math.max(9, Math.min(26, (flagY - sy) * 0.15));
-            var luck = Math.sin(b.x * 127.1 + b.z * 311.7 + club.loft * 74.7) * 43758.5453;
-            var midY = flagY + (2 * (luck - Math.floor(luck)) - 1) * 0.65 * half;
-            attrs('sw-flag-zone', { x: x0 - 7, y: midY - half, width: 14, height: 2 * half });
-            var fx = x0 + 15, d = 'M' + fx + ',' + (midY + 8).toFixed(1) + ' v-17';
+            var from = sy, to = sy + len;
+            lines.forEach(function (n) {
+                if (n.y <= flagY) from = Math.max(from, n.y); else to = Math.min(to, n.y);
+            });
+            to = Math.min(to, floor);
+            attrs('sw-flag-zone', { x: x0 - 8, y: from, width: 16, height: Math.max(2, to - from) });
+            // The pole is the stretch, line to line, and the cloth flies from its top: nothing points at a depth inside it.
+            var fx = x0 + 17, d = 'M' + (fx - 5) + ',' + from.toFixed(1) + ' h5 V' + to.toFixed(1) + ' h-5';
             $('sw-flag-case').setAttribute('d', d);
             $('sw-flag-pole').setAttribute('d', d);
-            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + (midY - 9).toFixed(1) + ' l12,4.5 l-12,4.5 z');
+            $('sw-flag-cloth').setAttribute('d', 'M' + fx + ',' + from.toFixed(1) + ' l12,4.5 l-12,4.5 z');
             // "Low shot" stands beside the lane too: the words make room.
-            if (Math.abs(midY - (y0 + 0.25 * len * SW.markAt())) < 16) attrs('sw-low', { x: x0 + 34 });
+            var lowY = y0 + 0.25 * len * SW.markAt();
+            if (lowY > from - 12 && lowY < to + 12) attrs('sw-low', { x: x0 + 36 });
         }
 
         // The band across the start: the target, which stays on the guide.
@@ -6719,31 +6755,37 @@
         return club.loft && estate ? estate.overdrawGain : undefined;
     }
 
-    // `air`: measured in the long game's air (CONFIG.AIR, G3.longHole).
-    function runTable(club, kind, shape, gravity, air) {
+    /* `air`: measured in the long game's air (CONFIG.AIR, G3.longHole). `spin`:
+       the share of the club's check the lie leaves it (physics.lieSpin). The
+       table's `carry` is where each of those shots first came down. */
+    function runTable(club, kind, shape, gravity, air, spin) {
         var gain = extraGain(club), real = G3.realHole(state.world.hole);
-        // Home Turf's slow rolls sit down in the grass (physics.runOut).
-        // Include that drag in the flag marker and sample short putts more finely.
+        // The long game's slow rolls sit down in the grass (physics.runOut), so
+        // the table's do too; and a real course's short putts are sampled more finely.
+        var sits = !!state.world.hole.long;
         var stimp = G3.stimpOf(state.world.hole), putt = real && club.id === 'putter', steps = putt ? 2 * RUN_STEPS : RUN_STEPS;
-        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real + '|' + stimp;
+        var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real + '|' + stimp + '|' + sits + '|' + spin;
         if (runTables[key]) return runTables[key];
         var field = {
             pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
-            water: [], walls: [], gravity: gravity, longGame: !!air, long: putt, estate: real ? { real: true, stimp: stimp } : null,
+            water: [], walls: [], gravity: gravity, longGame: !!air, long: sits, estate: real ? { real: true, stimp: stimp } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
-        var top = maxPower(club), out = [], i, p, s, w;
+        var top = maxPower(club), out = [], carry = [], i, p, s, w;
+        out.carry = carry;
         for (i = 0; i <= steps; i++) {
             p = top * i / steps;
             out.push(0);
+            carry.push(0);
             if (p < (putt ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER)) continue;
-            s = { yaw: 0, power: P.deliver(p, club.power, gain), loft: club.loft, bite: club.bite || 0, spin: 0, topped: false };
+            s = { yaw: 0, power: P.deliver(p, club.power, gain), loft: club.loft, bite: (club.bite || 0) * (spin === undefined ? 1 : spin), spin: 0, topped: false };
             if (shape !== 'straight') s = SW.shape(s, shape, club.loft, club.bite, P.gravityOf(field), 0, field, p / club.power);
             w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0);
             if (!P.launch(w, s.yaw, s.power, s.loft, s.bite, s.topped)) continue;
             w.spin = s.spin || 0;
             P.settle(w);
             out[i] = Math.sqrt(w.ball.x * w.ball.x + w.ball.z * w.ball.z);
+            if (w.firstLand) carry[i] = Math.sqrt(w.firstLand.x * w.firstLand.x + w.firstLand.z * w.firstLand.z);
         }
         return (runTables[key] = out);
     }

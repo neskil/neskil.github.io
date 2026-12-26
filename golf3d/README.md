@@ -885,12 +885,22 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   **The lane's scale** (v1.190.0, game.js `drawScale`; the owner, after
   playing another finger-golf game: "the slight colours for the swing meter
   is a good idea, and it's better at displaying distance for the long game").
-  Down the pull, a tick at a quarter, half, three quarters and all of a full
-  swing, each with what that pull runs on flat grass in still air — the
-  readout's own `runTable`, capped by the lie, rounded as every distance is,
-  and a dot rather than a number inside NEAR — then the overdraw in rust to
-  its end. A small brass flag stands where the pin's distance falls on that
-  scale. (A chip beside the thumb used to say what was loaded; the owner
+  Down the pull, a line at round distances (`scaleLines`: 10, 25, 50, 75 m on
+  a pitch, 5, 10, 20, 30, 40 on a lob wedge) and one at the full swing, on
+  flat ground in still air, capped by the lie; a dot rather than a number
+  inside NEAR, except on a real course; then the overdraw in rust to its end.
+  The pin is **the whole stretch between the two lines it falls between** (the
+  owner, 2026-12-26: "if the scale is 25 50 75 100 and range to flag is 82 then
+  mark between 75-100"), with a pole from line to line and no depth marked
+  inside it: the player reads the tag's distance against the lines. It was a
+  soft patch round the true depth, moved off it by up to a tenth of the pull
+  at random, which on a putt or a chip was long as often as short.
+  **The scale is read at the pin** (`pinTable`): a lofted shot that comes down
+  on the green is measured on green, with the check its lie leaves it. On
+  fairway, as the club's card is, every pitch and chip pulled to the mark
+  finished 3 to 5 m past ("you often overshoots your short game"); now the
+  median is within a metre from 40 m in and 2 m from 60. So the full-swing
+  line of a wedge reads a metre or three over its card there. (A chip beside the thumb used to say what was loaded; the owner
   had it taken out in v1.375.1: "don't show the distance during the
   pullback".) Across the start, the line's
   band: moss for the clean lean, brass out to half the feel's SPAN, rust to a
