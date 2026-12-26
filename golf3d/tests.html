@@ -3537,7 +3537,7 @@
                                'skyline', 'cabinet', 'marquee', 'lamp', 'jukebox', 'claw', 'fruit',
                                'chalet', 'cairn', 'lift', 'waterfall', 'blocks', 'cart', 'torii', 'toro', 'pagoda', 'azalea', 'shrine',
                                'manor', 'pin', 'net', 'hedge', 'farmhouse', 'footbridge',
-                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost', 'turbine', 'dialface'];
+                               'pylon', 'bale', 'bellpost', 'sleeper', 'svegpost', 'turbine', 'dialface', 'planet'];
             ALL.forEach(function (entry) {
                 (entry.hole.decor || []).forEach(function (d) {
                     decorCount++;
@@ -3548,7 +3548,7 @@
                         badDecor = 'non-finite coords for ' + d.kind + ' in ' + entry.course.id + '/' + entry.hole.name;
                     }
                     var cupDist = Math.hypot(d.x - entry.hole.cup.x, d.z - entry.hole.cup.z);
-                    if (cupDist < 0.6) {
+                    if (cupDist < 0.6 && d.kind !== 'planet') {      // the rock under the green
                         badDecor = d.kind + ' too close to cup in ' + entry.course.id + '/' + entry.hole.name;
                     }
                     var teeDist = Math.hypot(d.x - entry.hole.tee.x, d.z - entry.hole.tee.z);
@@ -4904,6 +4904,22 @@
                     }
                 });
             });
+            // ── water a ball skips off (Ducks and Drakes) ──
+            var skipHole = G3.courseById('tidewater').holes[5];
+            var skipped = function (f) {
+                var sw = P.createWorld(skipHole, { x: skipHole.tee.x, z: skipHole.tee.z }, 0), sc = G3.bagFor(skipHole)[0], n = 0;
+                P.launch(sw, 0, sc.power * f, sc.loft, sc.bite);
+                while (!P.done(sw) && n++ < 3000) P.advance(sw, 1 / 60, {});
+                return sw;
+            };
+            var soft = skipped(0.5), firm = skipped(0.75), wild = skipped(1);
+            assert('a soft putt sinks on the way over', soft.splash && soft.ball.z < firm.ball.z);
+            assert('a firm one skips at least three times and stays on the green', firm.skims >= 3 && !firm.splash && firm.ball.z > 15, firm.skims + ' skips');
+            assert('…and too hard goes over it into the sea behind', wild.splash && wild.ball.z > 20, wild.ball.z.toFixed(1));
+            // ── The Whale is ground: a ball that stops on her back has stopped ──
+            var whaleHole = G3.courseById('seaside').holes[1], ww = P.createWorld(whaleHole, { x: whaleHole.tee.x, z: whaleHole.tee.z }, 0);
+            assert('The Whale never melts', whaleHole.crusts[0].open >= whaleHole.crusts[0].period && !ww.splash);
+
             // ── bats the player fires (The Flippers) ──
             var tapHole = G3.courseById('parlour').holes[4];
             var tapWorld = function () {
@@ -6660,16 +6676,16 @@
                 return w;
             }
             // The middle of each hole's window, and what goes off on the way.
-            [['First Domino', 9.7, 0, 'row,book'], ['Beat the Row', 14.5, 0.04, 'row,door'], ['Heads Up', 7.2, 0, 'row,throw,thrown'],
+            [['First Domino', 12, 0, 'row,book'], ['Beat the Row', 14.5, 0.04, 'row,door'], ['Heads Up', 7.2, 0, 'row,throw,thrown'],
                 ['Music Box', 5.6, 0, 'row,wind'], ['Short Fuse', 9, 0, 'row,fire,thrown'],
                 ['The Whole Works', 7, 0, 'row,throw,thrown,row,book']].forEach(function (q) {
                 var w = putt(by[q[0]], q[1], q[2]);
                 assert(q[0] + ': one good putt sets it all off and goes in', w.sunk && w.seen === q[3], w.seen + (w.sunk ? '' : ', not in'));
             });
-            var first = by['First Domino'], early = putt(first, 14), half = P.bellState(first, 1), down = P.bellState(first, 3);
+            var first = by['First Domino'], early = putt(first, 17), half = P.bellState(first, 1), down = P.bellState(first, 3);
             assert('First Domino: a ball that beats the row meets the book standing', !early.sunk && !early.out && early.seen === 'row,book');
             assert('…and the bridge is ground only once it has fallen',
-                !P.surfaceUnder(half, first.tee.x, 7.8, 1) && !!P.surfaceUnder(down, first.tee.x, 7.8, 1));
+                !P.surfaceUnder(half, first.tee.x, 9, 1) && !!P.surfaceUnder(down, first.tee.x, 9, 1));
             assert('Beat the Row: a soft putt finds the door shut', !putt(by['Beat the Row'], 9, 0.04).sunk);
             var box = by['Music Box'], disc = box.pads.filter(function (p) { return p.turn; })[0];
             assert('Music Box: the disc stands still until it is wound', !P.turning(box, disc) && P.turning(P.bellState(box, 3), disc));

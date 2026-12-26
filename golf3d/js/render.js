@@ -9749,10 +9749,11 @@
 
     /* Into the water: the crown, the column, the mist and the rings
        (groundfx.js), and a big entry flinches the camera. */
-    function splashAt(x, y, z) {
+    function splashAt(x, y, z, size) {
         if (!G3.groundfx || !R.holeGroup) { burst(x, y, z, 0x9fd8ff, 26, 2.6); return; }
         // A live world draws its own water, which knows nothing of our waves.
-        var h = G3.groundfx.splash(x, y, z, R.waterMats.length > 0 && !R.place ? R.hole : null);
+        var h = G3.groundfx.splash(x, y, z, R.waterMats.length > 0 && !R.place ? R.hole : null, size);
+        if (size) return;           // a ball skipping off it
         if (h > 0.5) R.cam.kick = Math.max(R.cam.kick, (h - 0.5) * 0.45);
     }
     // Lava's: a spit of embers, higher and hotter than a splash, and smoke.
