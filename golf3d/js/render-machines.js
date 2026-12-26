@@ -33,6 +33,10 @@
     DW.stepRafts = stepRafts;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
+    DW.addBricks = addBricks;
+    DW.stepBricks = stepBricks;
+    DW.addHours = addHours;
+    DW.stepHours = stepHours;
     DW.addMoonLine = addMoonLine;
     DW.addSpring = addSpring;
     DW.stepSprings = stepSprings;
@@ -883,6 +887,152 @@
             _looseTurn.setFromAxisAngle(_looseAxis.set(dz / d, 0, -dx / d), d * k / q.r);
             q.m.quaternion.premultiply(_looseTurn);
         }
+    }
+
+    /* Bricks (`hole.bricks`, courses.brickwork, physics.js "bricks"). What is
+       one wall to the ball is a stack of four courses here, whole bricks and
+       halves by turns, all of them instances of one box. A stack that goes
+       down is thrown the way the ball was going, bounces once or twice and is
+       swept up (BRICK_LIE). */
+    var BRICK_FALL = 14, BRICK_LIE = 1.6;
+    function addBricks(group, hole) {
+        var seed = 41, list = [], rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        hole.walls.forEach(function (w) {
+            if (w.kind !== 'brick') return;
+            var rows = 4, h = w.h / rows, k, i, n, bw;
+            for (k = 0; k < rows; k++) {
+                n = (k + w.brick) % 2 ? 2 : 1;
+                bw = w.w / n;
+                for (i = 0; i < n; i++) {
+                    list.push({ id: w.brick, sx: bw - 0.025, sy: h - 0.022, sz: w.d,
+                        x: w.x + bw * (i + 0.5), y: (w.base || 0) + h * (k + 0.5), z: w.z + w.d / 2, up: k / rows,
+                        tone: new THREE.Color(w.soft ? 0xe8b93c : 0xa8452f).multiplyScalar(0.88 + 0.24 * rnd()), at: null });
+                }
+            }
+        });
+        var m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), list.length);
+        list.forEach(function (p, i) { m.setColorAt(i, p.tone); });
+        m.castShadow = m.receiveShadow = true;
+        m.frustumCulled = false;
+        m.userData.moves = true;
+        group.add(m);
+        R.bricks = { m: m, list: list, still: false };
+        stepBricks(null, 0);
+    }
+    var _bm = null, _bq, _be, _bp, _bs;
+    function stepBricks(world, dt) {
+        var q, B = R.bricks, down = world && (world.down || world.hole.down) || [], b = world && world.ball, i, p, busy = false, s;
+        if (!B) return;
+        if (!_bm) { _bm = new THREE.Matrix4(); _bq = new THREE.Quaternion(); _be = new THREE.Euler(); _bp = new THREE.Vector3(); _bs = new THREE.Vector3(); }
+        for (i = 0; i < B.list.length; i++) {
+            p = B.list[i];
+            if (down.indexOf(p.id) < 0) {
+                if (p.at) busy = true;
+                p.at = null;
+            } else if (!p.at) {
+                // Thrown on from where it stood, the higher ones the further.
+                s = 0.35 + 0.35 * p.up;
+                p.at = { x: p.x, y: p.y, z: p.z, vx: b.vx * s + (Math.random() - 0.5) * 2.4, vy: 1.2 + 2.6 * Math.random() * (0.5 + p.up),
+                    vz: b.vz * s + (Math.random() - 0.5) * 1.6, a: 0, b: 0, wa: (Math.random() - 0.3) * 12, wb: (Math.random() - 0.5) * 9, t: 0 };
+            }
+            if (p.at && p.at.t < BRICK_LIE + 0.4) {
+                q = p.at;
+                busy = true;
+                q.t += dt;
+                q.vy -= BRICK_FALL * dt;
+                q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+                q.a += q.wa * dt; q.b += q.wb * dt;
+                if (q.y < p.sy / 2 && q.vy < 0) {
+                    q.y = p.sy / 2;
+                    q.vy = q.vy < -1.2 ? -q.vy * 0.35 : 0;
+                    q.vx *= 0.55; q.vz *= 0.55; q.wa *= 0.4; q.wb *= 0.4;
+                    if (!q.vy) q.a = Math.round(q.a / Math.PI) * Math.PI;
+                }
+            }
+        }
+        if (!busy && B.still) return;
+        B.still = !busy;
+        for (i = 0; i < B.list.length; i++) {
+            p = B.list[i];
+            q = p.at;
+            s = q ? Math.max(0.0001, Math.min(1, (BRICK_LIE + 0.4 - q.t) / 0.4)) : 1;
+            _bq.setFromEuler(_be.set(q ? q.a : 0, q ? q.b : 0, 0));
+            _bm.compose(_bp.set(q ? q.x : p.x, q ? q.y : p.y, q ? q.z : p.z), _bq, _bs.set(p.sx * s, p.sy * s, p.sz * s));
+            B.m.setMatrixAt(i, _bm);
+        }
+        B.m.instanceMatrix.needsUpdate = true;
+    }
+
+    /* The hour cup (`hole.hours`, physics.js "the hour cup"): a clock's face
+       laid in the green, a brass ring at every hour the cup comes to, and the
+       hand that points at the one it is at. The cup and its pin are built in
+       a group of their own (`cup`), which stepHours moves to the hour; the
+       opening in the turf is a uniform (R.cupHole) and goes with it. */
+    function addHours(group, hole, cup) {
+        var H = hole.hours, y = hole.cup.y + (DW.SHELL_HEIGHT.green || 0) + 0.022, R0 = Math.hypot(H.at[0].x - H.x, H.at[0].z - H.z), k, m, g;
+        var brass = markMat(0xd9a441, 1), ivory = markMat(0xf3ead2, 1), dark = markMat(0x2a2118, 1), ROMAN = { 2: 'II', 4: 'IIII', 6: 'VI', 8: 'VIII', 10: 'X', 12: 'XII' };
+        function flat(geo, mat, x, z, up, yaw) {
+            geo.rotateX(-Math.PI / 2);
+            m = new THREE.Mesh(geo, mat);
+            m.position.set(x, y + (up || 0), z);
+            m.rotation.y = yaw || 0;
+            m.renderOrder = 1;
+            m.receiveShadow = true;
+            return m;
+        }
+        group.add(flat(new THREE.RingGeometry(R0 + 1.36, R0 + 1.42, 96), ivory, H.x, H.z));
+        for (k = 0; k < 60; k++) {
+            var a = k / 60 * Math.PI * 2, five = k % 5 === 0;
+            group.add(flat(new THREE.PlaneGeometry(five ? 0.07 : 0.03, five ? 0.2 : 0.1), ivory,
+                H.x + Math.sin(a) * (R0 + 1.24), H.z + Math.cos(a) * (R0 + 1.24), 0, a));
+        }
+        H.at.forEach(function (at) {
+            group.add(flat(new THREE.RingGeometry(C.HOLE_R + 0.04, C.HOLE_R + 0.12, 48), brass, at.x, at.z));
+            var c = document.createElement('canvas'), x = c.getContext('2d');
+            c.width = 256; c.height = 128;
+            x.fillStyle = '#f3ead2'; x.font = 'bold 104px Georgia, serif';
+            x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.fillText(ROMAN[at.n] || String(at.n), 128, 68, 240);
+            var t = new THREE.CanvasTexture(c), d = Math.hypot(at.x - H.x, at.z - H.z), f = (R0 + 0.84) / d;
+            t.anisotropy = 4;
+            // Read from the tee, whichever hour it is.
+            group.add(flat(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }),
+                H.x + (at.x - H.x) * f, H.z + (at.z - H.z) * f, 0.002, Math.PI));
+        });
+        // The hand, flat on the face so a ball rolls over it: a stem, a spade's head and the boss.
+        var hand = new THREE.Group(), L = R0 - 0.62;
+        hand.position.set(H.x, 0, H.z);
+        g = new THREE.Shape();
+        g.moveTo(-0.07, -0.7); g.lineTo(0.07, -0.7); g.lineTo(0.05, L - 0.7);
+        g.quadraticCurveTo(0.34, L - 0.62, 0, L); g.quadraticCurveTo(-0.34, L - 0.62, -0.05, L - 0.7);
+        g.lineTo(-0.07, -0.7);
+        m = flat(new THREE.ShapeGeometry(g, 10), brass, 0, 0, 0.004, Math.PI);
+        hand.add(m);
+        hand.add(flat(new THREE.CircleGeometry(0.24, 32), dark, 0, 0, 0.006));
+        hand.add(flat(new THREE.CircleGeometry(0.13, 32), brass, 0, 0, 0.008));
+        hand.userData.moves = cup.userData.moves = true;
+        group.add(hand);
+        R.hours = { cup: cup, hand: hand, x: hole.cup.x, z: hole.cup.z, dx: 0, dz: 0, yaw: null, v: 0 };
+    }
+    function stepHours(world, dt) {
+        var q = R.hours, H = world && world.hole.hours, cup, k, to;
+        if (!q || !H) return;
+        P.poseCup(world);
+        cup = world.hole.cup;
+        k = Math.min(1, dt * 16);
+        q.dx += (cup.x - q.x - q.dx) * k;
+        q.dz += (cup.z - q.z - q.dz) * k;
+        q.cup.position.set(q.dx, 0, q.dz);
+        R.cupHole.value.x = q.x + q.dx; R.cupHole.value.z = q.z + q.dz;
+        // The hand goes round one way, a little past and back, as an escapement lets it.
+        to = Math.atan2(cup.x - H.x, cup.z - H.z);
+        if (q.yaw === null) q.yaw = to;
+        while (to - q.yaw > 0.6) to -= Math.PI * 2;
+        while (to - q.yaw < -Math.PI * 2 + 0.6) to += Math.PI * 2;
+        var h = Math.min(dt, 0.03);
+        q.v += ((to - q.yaw) * 420 - q.v * 22) * h;
+        q.yaw += q.v * h;
+        q.hand.rotation.y = q.yaw;
     }
 
     /* A record on its deck (Encore Hall, courses `record`): the turntable's

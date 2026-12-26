@@ -1166,10 +1166,10 @@
                     var it = PAL.it, v = new THREE.Vector3();
                     kMost = Math.max(kMost, it.mesh.geometry.attributes.position.count);
                     G3.bag.setVisible(true);
-                    ['joy', 'ace', 'bad', 'splash', 'meh', 'poke', 'idle'].concat(id === 'oracle' ? ['foresee', 'right', 'wrong'] : []).forEach(function (act) {
+                    ['joy', 'ace', 'bad', 'splash', 'meh', 'poke', 'idle', 'trick'].concat({ oracle: ['foresee', 'right', 'wrong'], hedgehog: ['sand'], shoe: ['sand'] }[id] || []).forEach(function (act) {
                         if (!G3.critter.ACTS[id][act]) { kBad.push(id + ' has no ' + act); return; }
                         G3.bag.caddie.react(act);
-                        for (var q = 0; q < 80; q++) {
+                        for (var q = 0; q < 150; q++) {
                             G3.bag.update(0.05, R.state.camera, R.state.camera.aspect, true);
                             it.mesh.skeleton.bones.forEach(function (b) {
                                 var e = b.matrix.elements;
@@ -1178,6 +1178,11 @@
                             });
                         }
                         if (it.act && it.act.name === act) kBad.push(id + ' never ends ' + act);
+                        // Whatever it had out is put away again.
+                        ['held', 'ball', 'gulp', 'pool', 'crown', 'castle', 'pour', 'sift', 'heap', 'fish', 'gum'].forEach(function (n) {
+                            var b = it.bones[n];
+                            if (b && b.scale.x > 0.001) kBad.push(id + ' leaves its ' + n + ' out after ' + act);
+                        });
                     });
                     if (!it.root.visible) kBad.push(id + ' is not shown');
                     renderer.render(kScene, R.state.camera);
