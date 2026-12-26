@@ -85,9 +85,16 @@
             round(t.x + t.w / 2, t.z + t.d / 2, 3.2, function (n, d) { var k = 1 - d * d / 10.24; near[n] += k * k; if (!t.pine && !t.fir && !t.spruce) leafy[n] += k * k; });
         });
         // The wood off play, whose trees nobody can hit are not in the list (render-trees.js, innerWoods).
-        if (W) for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
-            var wx = Math.floor((x0 + i * GRID) / W.d), wz = Math.floor((z0 + j * GRID) / W.d);
-            if (wx >= 0 && wz >= 0 && wx < W.nx && wz < W.nz && wood[wz * W.nx + wx]) near[j * nx + i] += 1.3;
+        // Its cells are bigger than this grid's, so it is read between them, with the corners rounded off.
+        if (W) {
+            var soft = DW.soften(wood, W.nx, W.nz);
+            for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
+                var wx = (x0 + i * GRID) / W.d - 0.5, wz = (z0 + j * GRID) / W.d - 0.5, wa = Math.floor(wx), wb = Math.floor(wz);
+                if (wa < -1 || wb < -1 || wa >= W.nx || wb >= W.nz) continue;
+                wx -= wa; wz -= wb;
+                var a0 = Math.max(0, wa), a1 = Math.min(W.nx - 1, wa + 1), b0 = Math.max(0, wb) * W.nx, b1 = Math.min(W.nz - 1, wb + 1) * W.nx;
+                near[j * nx + i] += 1.3 * ease(64, 191, (soft[b0 + a0] * (1 - wx) + soft[b0 + a1] * wx) * (1 - wz) + (soft[b1 + a0] * (1 - wx) + soft[b1 + a1] * wx) * wz);
+            }
         }
         // Greens, tees and bunkers, with their aprons.
         hole.pads.forEach(function (p) {
@@ -102,16 +109,31 @@
             var a = Math.floor((x - box[0]) * box[2] * E.width), b = Math.floor((z - box[1]) * box[3] * E.height);
             return a < 0 || b < 0 || a >= E.width || b >= E.height ? 0 : E.data[(b * E.width + a) * 4 + c];
         }
+        /* The mean of `f` over the ground a point stands for, `r` to each side.
+           The mower's cut is narrower than one step of this grid: asked at the
+           point alone it was all or nothing, and the edge of every wood along
+           a fairway came out as a staircase. */
+        function mean(x, z, r, f) {
+            var sum = 0, a, b;
+            for (b = -2; b <= 2; b++) for (a = -2; a <= 2; a++) sum += f(x + a * r / 2, z + b * r / 2);
+            return sum / 25;
+        }
+        var mask = new Float32Array(nx * nz), n, m, x, z;
         for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
-            var n = j * nx + i, x = x0 + i * GRID, z = z0 + j * GRID;
+            n = j * nx + i; x = x0 + i * GRID; z = z0 + j * GRID;
             if (near[n] < 0.3) continue;
-            var m = ease(0.6, 1.1, near[n] + (noise(x * 0.45, z * 0.45) - 0.5) * 0.7);
-            if (E) {
-                // Closer to the cut where the wood is thick: a lane between pines has no first cut.
-                var k = ease(1.1, 2.4, near[n]);
-                m *= 1 - ease(4 + k * 36, 24 + k * 76, edge(x, z, 0));
-                if (edge(x, z, 2) || edge(x - 0.35, z, 2) || edge(x + 0.35, z, 2) || edge(x, z - 0.35, 2) || edge(x, z + 0.35, 2)) m = 0;
-            }
+            m = ease(0.6, 1.1, near[n] + (noise(x * 0.45, z * 0.45) - 0.5) * 0.7);
+            // Closer to the cut where the wood is thick: a lane between pines has no first cut.
+            var k = ease(1.1, 2.4, near[n]);
+            if (E && m > 0) m *= mean(x, z, GRID * 0.8, function (a, b) { return 1 - ease(4 + k * 36, 24 + k * 76, edge(a, b, 0)); });
+            mask[n] = m;
+        }
+        // Over a couple of steps, not one, so the line between its points curves.
+        mask = DW.soften(mask, nx, nz);
+        for (j = 0; j < nz; j++) for (i = 0; i < nx; i++) {
+            n = j * nx + i; x = x0 + i * GRID; z = z0 + j * GRID;
+            m = Math.max(0, Math.min(1, (mask[n] - 0.2) / 0.65));
+            if (m > 0 && E) m *= 1 - ease(0.02, 0.3, mean(x, z, 0.5, function (a, b) { return edge(a, b, 2) ? 1 : 0; }));
             // `waterAt` answers for the whole box round a lake: the shore is where the ground meets its level.
             var wet = m > 0 && P.waterAt(hole, x, z), dry = wet && P.surfaceTop(hole, x, z);
             if (wet) m *= dry ? ease(0.04, 0.14, dry.y - wet.y) : 0;
@@ -430,6 +452,8 @@
     }
 
     var _w = [0, 0, 0, 0];
+    // A fairway's rim is let through: the mask has faded by it already, and cut at the mesh's points it was a saw blade.
+    function grows(top) { return top && (top.pad.kind === 'rough' || top.pad.fairwayPaint); }
     /* Row by row, so a cell is no hitch (`until`, the clock's). The straw
        round a trunk (render-roots.js) lies on the carpet, so the shrubs
        stand back from it. */
@@ -441,10 +465,10 @@
             if (performance.now() > until) return;
             for (i = 0; i < N; i++) {
                 var n = W.row * N + i, x = c.x0 + i * STEP, z = c.z0 + W.row * STEP, top = P.surfaceTop(hole, x, z), w = at(F.grid, x, z, _w), back = 1;
-                if (!top || top.pad.kind !== 'rough') w[0] = 0;
+                if (!grows(top)) w[0] = 0;
                 for (k = 0; k < c.trees.length; k++) back = Math.min(back, ease(0.3, 0.85, Math.hypot(c.trees[k][0] - x, c.trees[k][1] - z)));
                 var h = rise(w, x, z) * back, e = 0.06;
-                w = at(F.grid, x, z, _w); if (!top || top.pad.kind !== 'rough') w[0] = 0;
+                w = at(F.grid, x, z, _w); if (!grows(top)) w[0] = 0;
                 W.p[n * 3] = x; W.p[n * 3 + 1] = (top ? top.y : -50) + up + h; W.p[n * 3 + 2] = z;
                 W.r[n] = h;
                 for (k = 0; k < 4; k++) W.f[n * 4 + k] = w[k];

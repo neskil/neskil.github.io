@@ -10439,6 +10439,11 @@ compiling on the frame something happened. Five changes:
   Loftahammar) has heather and lichen, `wood` (Umeå, Åda, Mariestad, Tyresö,
   Vidbynäs) moss, and leaf litter with fern where broadleaves stand. A course
   of mostly broadleaf keeps its turf, and so does a grove under `GROVE`.
+  Its edge bends (the owner on Loftahammar 3: "Don't like the jagged edge"):
+  a club's wood is baked in 7 m cells and the mower's cut is narrower than a
+  step of the grid, so either one read point by point is a staircase. The wood
+  is read between its cells (`DW.soften`), the cut as a mean over each point's
+  ground, and the mask spread over two steps before anything draws it.
   The carpet is drawn before the grass and hides it, which about pays for it:
   within 5% of the triangles without it, either way. What cost most was the
   boulders: one mesh of a whole course's was 15% of the frame, so they go by
