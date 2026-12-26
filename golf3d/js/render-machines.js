@@ -31,6 +31,11 @@
     DW.addRaft = addRaft;
     DW.addFerry = addFerry;
     DW.stepRafts = stepRafts;
+    DW.addSurf = addSurf;
+    DW.addSeesaw = addSeesaw;
+    DW.addBurrow = addBurrow;
+    DW.stepMole = stepMole;
+    DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
     DW.addBricks = addBricks;
@@ -803,11 +808,115 @@
         g.add(m);
     }
 
+    /* A see-saw (`pad.saw`): the plank is the pad, in the group stepRafts
+       leans, with a brass band round each end and a line across the pivot.
+       What it turns on stands still: a brass wheel between two legs. */
+    function addSeesaw(group, pad) {
+        var g = raftGroup(group, pad), own = new THREE.Group(), s = pad.saw, x = pad.x + pad.w / 2, m, i;
+        var brass = new THREE.MeshLambertMaterial({ color: 0xc79a3e }), iron = new THREE.MeshLambertMaterial({ color: 0x4b4038 });
+        [pad.z + 0.09, pad.z + pad.d - 0.09].forEach(function (z) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(pad.w + 0.06, 0.13, 0.16), brass);
+            m.position.set(x, s.y - 0.055, z);
+            m.castShadow = true;
+            g.add(m);
+        });
+        m = new THREE.Mesh(new THREE.PlaneGeometry(pad.w - 0.1, 0.1), markMat(0xc79a3e, 1));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, s.y + 0.012, s.cz);
+        g.add(m);
+        [-1, 1].forEach(function (e) {
+            m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.075, 10, 40), brass);
+            m.rotation.y = Math.PI / 2;
+            m.position.set(x + e * (pad.w / 2 + 0.1), s.y - 0.12, s.cz);
+            own.add(m);
+            for (i = 0; i < 3; i++) {
+                m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.84, 0.05), brass);
+                m.rotation.x = i * Math.PI / 3;
+                m.position.set(x + e * (pad.w / 2 + 0.1), s.y - 0.12, s.cz);
+                own.add(m);
+            }
+            [-1, 1].forEach(function (k) {
+                m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.1, 12), iron);
+                m.position.set(x + e * (pad.w / 2 + 0.24), s.y - 1.1, s.cz + k * 0.36);
+                m.rotation.x = -k * 0.35;
+                own.add(m);
+            });
+        });
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, pad.w + 0.6, 16), iron);
+        m.rotation.z = Math.PI / 2;
+        m.position.set(x, s.y - 0.2, s.cz);
+        own.add(m);
+        DW.fuse(own);
+        group.add(own);
+    }
+
+    /* A wave on a beach (`pad.surf`, physics.js "a beach"): one sheet of
+       water as wide as the sand, bent every frame into the wave where physics
+       says the crest is. It is steep in front and long behind, white along
+       the top, with foam thinning out over the sand after it, and it goes down
+       as it reaches the top of the beach. */
+    var SEA = { nx: 28, nz: 22, front: 0.75, back: 4.2, h: 0.42 };
+    function addSurf(group, hole, pad) {
+        var n = (SEA.nx + 1) * (SEA.nz + 1), g = new THREE.BufferGeometry(), idx = [], i, k, a;
+        g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+        g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+        for (k = 0; k < SEA.nz; k++) for (i = 0; i < SEA.nx; i++) {
+            a = k * (SEA.nx + 1) + i;
+            idx.push(a, a + SEA.nx + 1, a + 1, a + 1, a + SEA.nx + 1, a + SEA.nx + 2);
+        }
+        g.setIndex(idx);
+        var m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+        m.frustumCulled = false;
+        m.renderOrder = 3;
+        m.userData.moves = true;
+        group.add(m);
+        R.surfs.push({ pad: pad, m: m, jetty: hole.pads.filter(function (d) { return d.kind === 'wood' && d.z < pad.z; }), sea: hole.water.length ? hole.water[0].y : pad.y });
+    }
+    function stepSurf(world) {
+        R.surfs.forEach(function (q) {
+            var p = q.pad, c = P.crestAt(p.surf, world.time), i, k, x, z, u, f, y, h, foam, al, sand, j = 0;
+            q.m.visible = c !== null;
+            if (c === null) return;
+            var pos = q.m.geometry.attributes.position, col = q.m.geometry.attributes.color;
+            var end = smooth01((p.surf.to - c) / 2.2), start = smooth01((c - p.surf.from) / 2.5), top = p.z + p.d;
+            for (k = 0; k <= SEA.nz; k++) {
+                u = k / SEA.nz;
+                u = -SEA.back + (SEA.back + SEA.front) * (1 - (1 - u) * (1 - u));   // closer together at the face
+                for (i = 0; i <= SEA.nx; i++, j++) {
+                    f = i / SEA.nx;
+                    x = p.x + 0.06 + (p.w - 0.12) * f;
+                    // The front is not ruled: it runs a little ahead here and there.
+                    var bend = 0.16 * Math.sin(x * 1.3 + c * 0.5) + 0.08 * Math.sin(x * 3.1 - c);
+                    z = Math.min(c + u + bend, top);
+                    sand = smooth01((z - p.z + 0.3) / 0.6);
+                    y = q.sea + 0.02;
+                    // Up on the sand, and level with its edge from a little way out.
+                    y += Math.max(0, P.padHeight(p, x, Math.max(z, p.z)) + 0.025 - y) * smooth01((z - p.z + 0.7) / 0.35);
+                    h = u > 0 ? 1 - smooth01(u / SEA.front) : Math.pow(1 - smooth01(-u / 1.9), 1.3);
+                    // Under a jetty, not through it.
+                    if (z < p.z + 0.05 && q.jetty.some(function (d) { return x > d.x - 0.35 && x < d.x + d.w + 0.35 && z > d.z - 0.35; })) h = 0;
+                    pos.setXYZ(j, x, y + SEA.h * h * end * start * (0.35 + 0.65 * smooth01((z - p.z) / 1.4)) * (sand + (1 - sand) * smooth01(Math.min(f, 1 - f) * 8)) * (0.85 + 0.15 * Math.sin(x * 2.3 + 1)), z);
+                    foam = Math.max(smooth01((h - 0.55) / 0.35), u > 0.25 ? 0.9 : 0, 0.45 * sand * (0.5 + 0.5 * Math.sin(x * 5.3 + z * 4.1) * Math.sin(z * 6.7 - x * 2.2)));
+                    al = (u > 0 ? 0.92 - 0.3 * (u / SEA.front) : 0.85 * (1 - smooth01((-u - 1) / (SEA.back - 1)))) * start * (0.35 + 0.65 * end);
+                    if (k === 0 || k === SEA.nz) al = 0;
+                    col.setXYZW(j, 0.05 + 1.1 * foam, 0.46 + 0.7 * foam, 0.6 + 0.6 * foam, al * (sand + (1 - sand) * smooth01(Math.min(f, 1 - f) * 8)));
+                }
+            }
+            pos.needsUpdate = col.needsUpdate = true;
+            q.m.geometry.computeVertexNormals();
+        });
+    }
+
     function stepRafts(world) {
         if (!R.rafts || !R.rafts.length || !world || !world.hole.rafts) return;
         P.poseRafts(world);
         for (var i = 0; i < R.rafts.length; i++) {
             var p = R.rafts[i].pad, r = p.raft, g = R.rafts[i].g;
+            if (p.saw) {
+                g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.saw.cz, 0, 0, 1, 0, 0, 0, 0, 1);
+                g.matrixWorldNeedsUpdate = true;
+                continue;
+            }
             if (!r) {
                 g.matrix.makeTranslation(0, 0, p.z - R.rafts[i].z);
                 g.matrixWorldNeedsUpdate = true;
@@ -1648,6 +1757,73 @@
         portal.visible = false;
         group.add(portal);
         R.mouths.push({ w: w, disc: disc, portal: portal, gulp: 0, open: 0, after: 9, at: null });
+    }
+
+    /* Molehills (`hole.mole`, physics.js "molehills"): a dark hole in a ring of
+       loose earth, low enough to roll over, at each end of the burrow, and the
+       one mole, who comes up at whichever hill physics says he is at. He goes
+       down for the ball as it comes out past him. */
+    function addBurrow(group, hole) {
+        var earth = new THREE.MeshLambertMaterial({ color: 0x5b3f29 }), dark = markMat(0x120c08, 1);
+        var own = new THREE.Group(), i, k, m, a, q;
+        hole.warps.forEach(function (w, n) {
+            var s = P.surfaceTop(hole, w.x, w.z), y = s ? s.y : 0;
+            m = new THREE.Mesh(new THREE.CircleGeometry(w.r * 0.98, 32), dark);
+            m.rotation.x = -Math.PI / 2;
+            m.position.set(w.x, s ? markY(s.pad, w.x, w.z) : MARK_LIFT, w.z);
+            m.renderOrder = 1;
+            group.add(m);
+            m = new THREE.Mesh(new THREE.TorusGeometry(w.r * 1.12, w.r * 0.32, 10, 40), earth);
+            m.rotation.x = -Math.PI / 2;
+            m.scale.z = 0.42;
+            m.position.set(w.x, y, w.z);
+            m.receiveShadow = true;
+            own.add(m);
+            // Crumbs of it, thrown about.
+            for (i = 0; i < 14; i++) {
+                a = i * 2.4 + n; q = w.r * (1.45 + 0.45 * ((i * 37 + n * 11) % 10) / 10);
+                k = 0.035 + 0.04 * ((i * 53 + n * 7) % 10) / 10;
+                m = new THREE.Mesh(new THREE.SphereGeometry(k, 8, 6), earth);
+                m.position.set(w.x + Math.cos(a) * q, y + k * 0.4, w.z + Math.sin(a) * q);
+                own.add(m);
+            }
+        });
+        DW.fuse(own);
+        group.add(own);
+
+        var mole = new THREE.Group(), r = hole.warps[0].r * 0.78;
+        function ball(rad, sx, sy, sz, x, y, z, colour) {
+            var b = new THREE.Mesh(new THREE.SphereGeometry(rad, 20, 14), new THREE.MeshLambertMaterial({ color: colour }));
+            b.scale.set(sx, sy, sz); b.position.set(x, y, z); b.castShadow = true;
+            mole.add(b);
+        }
+        ball(r, 1, 1.55, 0.95, 0, 0, 0, 0x4a4550);
+        ball(r * 0.52, 1, 0.8, 1.15, 0, r * 0.72, r * 0.78, 0x6b6472);
+        ball(r * 0.2, 1.1, 0.9, 1, 0, r * 0.86, r * 1.4, 0xe58a94);
+        [-1, 1].forEach(function (e) {
+            ball(r * 0.11, 1, 1, 1, e * r * 0.38, r * 1.12, r * 0.72, 0x0e0c10);
+            ball(r * 0.3, 1.25, 0.5, 1, e * r * 0.8, r * 0.28, r * 0.72, 0xe9a7a3);
+        });
+        // A yellow hard hat, so he shows against the grass from the tee.
+        ball(r * 0.86, 1, 0.72, 1, 0, r * 1.18, -r * 0.06, 0xf2c230);
+        ball(r * 0.98, 1, 0.1, 1.12, 0, r * 1.2, r * 0.06, 0xf2c230);
+        DW.fuse(mole);
+        mole.userData.moves = true;
+        group.add(mole);
+        R.mole = { g: mole, at: -1, up: 0, r: r };
+    }
+    function stepMole(world, dt) {
+        var q = R.mole, hole = world.hole, at = P.moleAt(hole, world.time), w, s, left, want;
+        left = hole.mole.every - (world.time % hole.mole.every);
+        if (at !== q.at) { q.at = at; q.up = 0; }
+        want = left < 0.16 || (world.warping && world.warping.w.up === hole.warps[at] && P.warpPhase(world.warping).phase === 'drop') ? 0 : 1;
+        q.up += (want - q.up) * (1 - Math.exp(-dt * 16));
+        w = hole.warps[at];
+        s = P.surfaceTop(hole, w.x, w.z);
+        q.g.visible = q.up > 0.03;
+        q.g.position.set(w.x, (s ? s.y : 0) + q.r * (2.5 * q.up - 2.3) + 0.06 * Math.sin(R.clock * 5) * q.up, w.z);
+        // He looks the way the ball will go.
+        q.g.rotation.y = w.yaw + 0.12 * Math.sin(R.clock * 2.3);
     }
 
     /* How the ball is shown on the ride: shrinking into the mouth over the

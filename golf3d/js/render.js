@@ -6401,12 +6401,14 @@
         R.estateEdges = G3.realHole(hole) ? DW.estateEdges(hole.pads) : null;
         R.sandIn = hole.open && !R.estateEdges ? DW.sandIn(hole.pads) : null;
         R.mownAt = hole.open && !R.estateEdges ? DW.mownSteps(hole.pads) : null;
+        // A see-saw is built level, and stepRafts leans it.
+        (hole.rafts || []).forEach(function (p) { if (p.saw) { p.sz = 0; p.y = p.saw.y; } });
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
         R.farTurf = batchLong && !R.place ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
             n0 = g.children.length;
-            DW.addPad(hole.pads[i].raft || hole.pads[i].ferry ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
+            DW.addPad(hole.pads[i].raft || hole.pads[i].ferry || hole.pads[i].saw ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
             if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
             else if (sculpted && hole.pads[i].inlay) {
                 while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
@@ -6619,6 +6621,8 @@
         R.belts = [];
         R.turntables = [];
         R.rafts = [];
+        R.surfs = [];
+        R.mole = null;
         R.loose = null;
         R.hours = null;
         R.bricks = null;
@@ -6756,10 +6760,13 @@
             if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme);
             if (hole.pads[i].raft) DW.addRaft(g, hole.pads[i]);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
+            if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);
+            if (hole.pads[i].surf) DW.addSurf(g, hole, hole.pads[i]);
             if (hole.pads[i].boost) DW.addRollover(g, hole.pads[i], theme);
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
         }
-        for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
+        if (hole.mole) DW.addBurrow(g, hole);
+        else for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) DW.addLoop(g, hole, hole.loops[i], theme);
         buildHoleWalls(g, hole, theme);
         if (hole.bells) DW.addGates(g, hole);
@@ -8961,9 +8968,11 @@
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
         DW.stepRafts(world);
+        if (R.surfs.length) DW.stepSurf(world);
         if (R.loose) DW.stepLoose(world, dt);
         if (R.hours) DW.stepHours(world, dt);
         if (R.bricks) DW.stepBricks(world, dt);
+        if (R.mole) DW.stepMole(world, dt);
 
         R.worldT = world.time;
         syncMovers(world.time);

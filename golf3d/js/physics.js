@@ -1733,14 +1733,30 @@
        the replay carry it as numbers (`cloneWarp`). The renderer draws the
        ball where this says and both black holes round it (render.js, "the
        black hole"). */
+    /* Molehills (`hole.mole`, courses.moleHole). Its warps are all ends of one
+       burrow: a ball that goes down any of them comes up at the hill the mole
+       is looking out of when it gets there, `hole.mole.every` seconds a hill
+       in the order of the list. The exit is worked out as the ball goes in,
+       from the time it will be let out. */
+    function moleAt(hole, t) {
+        var n = hole.warps.length, k = Math.floor(t / hole.mole.every) % n;
+        return k < 0 ? k + n : k;
+    }
+
     function takeWarp(world, events) {
         var b = world.ball, hole = world.hole;
         var w = warpUnder(hole, b);
         if (!w) return false;
+        var hop = !!hole.mole;
+        if (hop) {
+            var up = hole.warps[moleAt(hole, world.time + C.WARP_SWALLOW + C.WARP_DARK)];
+            w = { x: w.x, z: w.z, r: w.r, tx: up.tx, tz: up.tz, yaw: up.yaw, up: up };
+        }
         var sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
         var out = surfaceTop(hole, w.tx, w.tz);
         var dx = b.x - w.x, dz = b.z - w.z;
         var D = Math.max(C.WARP_BACK[0], Math.min(C.WARP_BACK[1], sp * C.WARP_DROP * 0.5));
+        if (hop) D = Math.hypot(w.tx - w.up.x, w.tz - w.up.z);
         var ey = (out ? out.y : 0) + G3.ballR(hole);
         world.warping = {
             w: w, sp: sp, t: 0,
@@ -1755,7 +1771,7 @@
                acceleration, wherever the back distance was not clamped. */
             ey: ey, back: D,
             k: Math.max(1, Math.min(6, sp * C.WARP_DROP / D)),
-            px: w.tx - Math.sin(w.yaw) * D, py: ey + C.WARP_UP, pz: w.tz - Math.cos(w.yaw) * D
+            px: w.tx - Math.sin(w.yaw) * D, py: hop ? ey - 0.3 : ey + C.WARP_UP, hop: hop, pz: w.tz - Math.cos(w.yaw) * D
         };
         world.grounded = false;
         world.fall = null;
@@ -1794,7 +1810,8 @@
             var run = wr.back * Math.pow(s, wr.k);
             out.x = wr.px + Math.sin(w.yaw) * run;
             out.z = wr.pz + Math.cos(w.yaw) * run;
-            out.y = wr.ey + (wr.py - wr.ey) * (1 - s * s);
+            // Out of the sky, or thrown up out of a molehill.
+            out.y = wr.ey + (wr.py - wr.ey) * (1 - s * s) + (wr.hop ? 3.6 * s * (1 - s) : 0);
         }
         return out;
     }
@@ -2340,6 +2357,25 @@
         return out;
     }
 
+    /* A beach (`pad.surf`, courses.beach): one wave after another runs up it
+       along +z at `v`, a new one every `every` seconds from `from`, and dies
+       at `to`. This is where the crest of the last one is, and null between
+       one wave's end and the next one's start. */
+    function crestAt(s, t) {
+        var u = t + (s.phase || 0);
+        u -= Math.floor(u / s.every) * s.every;
+        var z = s.from + s.v * u;
+        return z > s.to ? null : z;
+    }
+    /* What it does to a ball: anything on the face of the wave or just behind
+       the crest is brought up to the wave's own speed and carried along. A
+       ball going faster than that runs out ahead of it. */
+    var SURF = { face: 0.7, back: 1.3, grip: 9 };
+    function ridden(pad, b, t) {
+        var c = crestAt(pad.surf, t);
+        return c !== null && b.z < c + SURF.face && b.z > c - SURF.back;
+    }
+
     function wallBox(w, t, out) {
         var cx = w.x + w.w / 2, cz = w.z + w.d / 2;
         var yaw = w.yaw || 0;
@@ -2661,6 +2697,7 @@
             out: w.out,
             sprung: w.sprung || 0,
             rocks: w.rocks ? w.rocks.slice() : null,
+            saw: w.saw ? { k: w.saw.k, v: w.saw.v } : null,
             loose: w.loose ? w.loose.map(looseCopy) : null,
             cupAt: w.cupAt === undefined ? null : w.cupAt,
             smashAt: w.smashAt,
@@ -2964,6 +3001,7 @@
         world.boosted = 0;      // speed tiles fired this shot
         world.boostOn = null;
         world.rocks = null;
+        world.saw = null;
         world.warpFor = 0;
         world.warping = null;
         world.ride = null;
@@ -3859,6 +3897,11 @@
         for (i = 0; i < rafts.length; i++) {
             p = rafts[i];
             r = p.raft;
+            if (p.saw) {                      // a see-saw: see "a see-saw"
+                p.sz = -p.saw.amp * (world.saw ? world.saw.k : -1);
+                p.y = p.saw.y - p.sz * (p.saw.cz - p.z);
+                continue;
+            }
             if (!r) {                         // a ferry: see `pad.ferry` in substep
                 p.z = p.ferry.z + ferryAt(p.ferry, world.time, _ferry).o;
                 continue;
@@ -3875,6 +3918,35 @@
             p.y = r.y - p.sx * (r.cx - p.x) - p.sz * (r.cz - p.z);
             // A cup cut in the deck goes up and down with it.
             if (r.cup) world.hole.cup.y = padHeight(p, world.hole.cup.x, world.hole.cup.z);
+        }
+    }
+
+    /* ── a see-saw ──────────────────────────────────────────────────────
+
+       A plank on a pivot (`pad.saw`, courses.seesaw) that the ball itself
+       tips over. It stands with the tee's end down, held there by a small
+       counterweight, so the ball rolls up it, and once it is far enough past
+       the middle its own weight brings the far end down. How far past, and
+       how quickly, is the ball's distance out along the arm: a ball that
+       only just gets over tips it early and rolls down the other side, and a
+       fast one is off the high end before the plank has moved. `world.saw`
+       is where it is, k from -1 (as it stands) to 1, and how fast it goes. */
+    var SAW = { load: 34, back: 0.16, thud: 0.18 };
+    function tipSaw(world, dt) {
+        var rafts = world.hole.rafts, i, p, b = world.ball, q = world.saw, u = 0;
+        for (i = 0; i < rafts.length; i++) {
+            p = rafts[i];
+            if (!p.saw) continue;
+            if (!q) q = world.saw = { k: -1, v: 0 };
+            if (world.grounded && world.moving && padContains(p, b.x, b.z) && Math.abs(b.y - G3.ballR(world.hole) - padHeight(p, b.x, b.z)) < 0.1) {
+                u = (b.z - p.saw.cz) / (p.d / 2);
+            }
+            q.v += SAW.load * (u - SAW.back) * dt;
+            q.k += q.v * dt;
+            if (Math.abs(q.k) > 1) {
+                q.k = q.k > 0 ? 1 : -1;
+                q.v = -q.v * SAW.thud;
+            }
         }
     }
 
@@ -4048,7 +4120,10 @@
             world.hour = ho;
         }
         if (world.loose && !world.ride && !world.warping) stepLoose(world, dt, events);
-        if (world.hole.rafts) poseRafts(world);
+        if (world.hole.rafts) {
+            tipSaw(world, dt);
+            poseRafts(world);
+        }
         if (world.hole.rung) tickBells(world, events);
         var b = world.ball, hole = world.hole;
         var grav = gravityOf(hole);
@@ -4133,6 +4208,12 @@
                     var was = ferryAt(pad.ferry, world.time - dt, _ferry).v, now = ferryAt(pad.ferry, world.time, _ferry).v;
                     b.vz += now - was - lnFrictionOf(pad.kind) * now * dt;
                 }
+                // A wave under the ball (`crestAt`): it lifts the ball along with it.
+                if (pad.surf && b.vz < pad.surf.v && ridden(pad, b, world.time)) {
+                    if (world.surfed !== true) events.surf = true;
+                    world.surfed = true;
+                    b.vz += (SURF.grip * (pad.surf.v - b.vz) - lnFrictionOf(pad.kind) * pad.surf.v) * dt;
+                } else if (!pad.surf) world.surfed = false;
                 /* A speed tile (`pad.boost`): a pinball rollover. Once per
                    crossing it adds `boost` to the ball's speed along whatever
                    heading it already has — the direction is the player's and
@@ -4541,6 +4622,10 @@
             // Nor while a row of dominoes is still falling, or in a dish about to throw it.
             if (settled && hole.bells && chainBusy(world)) settled = false;
             if (settled && lie && ((lie.pad.raft && rocking(world, lie.pad)) || lie.pad.ferry)) settled = false;
+            // On a beach it is waiting for the next wave.
+            if (settled && lie && lie.pad.surf) settled = false;
+            // A see-saw is on its way one way or the other.
+            if (settled && lie && lie.pad.saw) settled = false;
             // …nor on a table where something is still rolling.
             if (settled && world.looseLive) settled = false;
             // On one of the clock's hours it is waiting for the cup to come round.
@@ -4889,6 +4974,8 @@
     G3.physics = {
         isPost: isPost,
         poseRafts: poseRafts,
+        crestAt: crestAt,
+        moleAt: moleAt,
         looseCopy: looseCopy,
         poseCup: poseCup,
         isTrunk: isTrunk,
