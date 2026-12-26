@@ -782,6 +782,21 @@
         }, []);
     }
 
+    /* A brick wall across the hole at z, from x0 to x1, that a ball can go
+       through (physics.js, "bricks"): `row` is a letter a brick, each of them
+       one stack to the ground, 'r' for red and 'y' for the yellow ones that
+       are only stood there. `first` numbers them, so two walls on a hole do
+       not share numbers. */
+    var BRICK = { r: 50, y: 14, t: 0.3, h: 0.72 };
+    function brickwork(z, x0, x1, row, first) {
+        var w = (x1 - x0) / row.length;
+        return row.split('').map(function (c, i) {
+            var b = wall(x0 + i * w, z - BRICK.t / 2, w, BRICK.t, BRICK.h, { base: 0, kind: 'brick' });
+            b.toll = BRICK[c]; b.brick = (first || 0) + i; b.soft = c === 'y';
+            return b;
+        });
+    }
+
     /* Loose balls (physics.js, "loose balls"), for a hole's `loose` list. A
        bowl is bigger than the cup, so it lies in the way and never drops in,
        and heavier than the player's ball; a pool ball is about the player's
@@ -5000,65 +5015,35 @@
     var DOCK = { d: 14.2, x: 4, z: 9.8, R: 2.55, r: 0.95, deep: 0.42, bx: 6.2, bz: 4.4, tx: 3.2 };
 
     var LN = { d: 4, a: 18, gx: 3, cx: 4.5, cz: 12.5 };
+    // Knock It Through (works 1): the yard, its two walls and what they are built of, the tee and the pin.
+    var YARD = { w: 5.4, d: 13.8, a: 4.4, b: 7.8, A: 'yyrrrrrryy', B: 'yyrrrrrrrr', tx: 3.4, cx: 2.4, cz: 11 };
     var works = function () { return [
         build({
-            /* The opener, and it says one thing: there is a gate, it has a
-               gap, and the gap does not wait for you. For a hundred and forty
-               releases it said it on a rectangle with the gate across it, and
-               the pin straight through the gap — so the putt at the flag was
-               the ace at the right moment, and the hole was one shot that
-               nobody had to read (README → "The hole lab").
+            /* Two brick walls across the yard and the pin behind both, with a
+               ditch at the back. A brick costs the ball pace (`brickwork`,
+               physics.js "bricks"), so the question is one weight: enough to
+               go through two walls and little enough to stop short of the
+               ditch. The yellow bricks are only stood there and cost next to
+               nothing, but they are not on the line to the pin. What is
+               knocked down stays down, so a first stroke that makes a hole is
+               never wasted.
 
-               Now it is a dogleg. The tee is down the east side, the green is
-               round the corner to the west, and the gate stands across the
-               green's mouth, sliding up and down it rather than across the
-               lane. Nothing on the tee points at the pin: the shot is up the
-               lane into the bank across the corner, which turns it west along
-               the mouth — and the gate is either out of the way by then or it
-               is not. A putt at the flag goes into the tee's own rail.
-
-               The way round is still sand, and still the slow way: the south
-               end of the mouth is a bunker the gate never reaches, always
-               open, and nothing gets through a bunker on the run. A ball that
-               goes in stops in it, and the pin is tucked to the north, the far
-               side from the sand, so what it costs is a putt out of sand —
-               the one pace nobody can judge.
-
-               Flat since v1.373.0, and the gate a gear (the owner: "Why is
-               there an incline? Redo and make the moving thing more
-               interesting decor style"). The green round the corner fell
-               away west, a slope nobody could see, and it was what carried
-               a ball through the mouth to the pin; on the flat the pin is a
-               unit nearer the gate (2.9 → 1.9 past it) to keep an ace in
-               the hole at all — at most of a swing, on time, off the bank
-               (0.14% of the sweep, was 0.38%; the bot with hands takes the
-               safe two every time, 2.0, was 1.98). The gate was a plank on
-               a slide; it is a cog wheel half sunk in a slot in the floor,
-               rolling up and down the rack in it. */
-            name: 'First Gear', par: 3,
-            blurb: 'Up the lane, round the big corner and through the gate before it shuts. Or round through the sand, and putt out of it.',
-            pads: [
-                pad(1.5, 0, 3.5, 6),
-                rounded(pad(0, 6, 5, 4), { ne: TURN.fg }),
-                pad(-2, 6, 2, 1.3, 0, 'sand'),
-                pad(-4.5, 6, 2.5, 1.3),
-                pad(-4.5, 7.3, 4.5, 2.7)
-            ],
-            extra: [
-                // the gate: a cog wheel rolling up and down a rack in the floor (render.addGear)
-                (function () {
-                    var g = slider(-0.2, 8.3, 0.4, 1.1, { axis: 'z', amp: 0.6, speed: 1.4 });
-                    g.kind = 'gear';
-                    return g;
-                })()
-            ],
-            tee: { x: 3.25, z: 1.9 }, cup: { x: -1.9, z: 8.9 },
+               First Gear was here until v1.558.0: a dogleg with a cog wheel
+               sliding across the mouth of the green. */
+            name: 'Knock It Through', par: 3, teeClub: 'mallet',
+            blurb: 'Smash through the brick walls. Every brick takes pace off the ball, and the yellow ones hardly any. Too hard and you are in the ditch behind the pin.',
+            pads: [rounded(pad(0, 0, YARD.w, YARD.d), { sw: 1, se: 1 })],
+            bricks: true,
+            extra: brickwork(YARD.a, 0.2, YARD.w - 0.2, YARD.A, 0).concat(brickwork(YARD.b, 0.2, YARD.w - 0.2, YARD.B, 20)),
+            water: [rect(-1.5, YARD.d, YARD.w + 3, 2.6, -0.5)],
+            gaps: [rect(0.3, YARD.d - 0.4, YARD.w - 0.6, 0.8)],
+            tee: { x: YARD.tx, z: 1.4 }, cup: { x: YARD.cx, z: YARD.cz },
             decor: [
-                sign(5.9, 1.2, { yaw: -0.4 }),
-                crate(0.8, 3.5, { yaw: 0.3 }),
-                barrel(0.8, 5.0),
-                crate(6.0, 6.0, { yaw: -0.4 }),
-                barrel(-2.5, 4.8)
+                sign(YARD.w + 1, 1.2, { yaw: -0.4 }),
+                crate(-1.2, 3.5, { yaw: 0.3 }),
+                barrel(-1.2, 5.0),
+                crate(YARD.w + 1.1, 6.0, { yaw: -0.4 }),
+                barrel(YARD.w + 1.1, 8.8)
             ]
         }),
         build({
@@ -6791,7 +6776,7 @@
             { clear: flat, r: spec.r, rMax: spec.rMax, grad: spec.grad }));
         // The strips start at z0, or at 0 — a hole lengthened from the tee end
         // starts them further back and every other coordinate stays put.
-        var pads = bands(spec.z0 || 0, spec.strips, 0, { mow: spec.seed || 1 }), i, d;
+        var pads = bands(spec.z0 || 0, spec.strips, 0, { mow: spec.seed || 1, multi: spec.multi }), i, d;
         // One field of humps, shared by every strip on the hole. The height of
         // the ground is a function of where you are and not of which strip you
         // happen to be standing on, so the seams between them are invisible to
@@ -6837,6 +6822,38 @@
         return pads.concat(out);
     }
 
+    /* Banks of whin (gorse): shrubs packed into ovals, [cx, cz, rx, rz, n]
+       each, on the rough only. Every other shrub is scenery out of bounds;
+       these stand in play, so each has a solid of its own inside it (an
+       'unseen' wall) and a ball that goes in stops. Returns the walls for the
+       hole's `extra` and the shrubs for `dressWhin` once it is built. */
+    function whin(pads, lobes, seed) {
+        var P = G3.physics, on = { pads: pads }, rnd = seeded(seed), shrubs = [];
+        function rough(x, z) { var s = P.surfaceTop(on, x, z); return s && s.pad.kind === 'rough'; }
+        lobes.forEach(function (L) {
+            for (var t = 0, k = 0; k < L[4] && t < L[4] * 12; t++) {
+                var a = rnd() * Math.PI * 2, f = Math.sqrt(rnd()), r = 0.65 + rnd() * 0.5;
+                var x = L[0] + Math.cos(a) * L[2] * f, z = L[1] + Math.sin(a) * L[3] * f, q = r + 0.3;
+                if (!rough(x, z) || !rough(x + q, z) || !rough(x - q, z) || !rough(x, z + q) || !rough(x, z - q)) continue;
+                if (shrubs.some(function (o) { return Math.hypot(o.x - x, o.z - z) < (o.r + r) * 0.62; })) continue;
+                shrubs.push({ kind: 'shrub', x: x, z: z, r: r, yaw: 0, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+                k++;
+            }
+        });
+        return { shrubs: shrubs, walls: shrubs.map(function (o) {
+            var s = o.r * 1.3, w = wall(o.x - s / 2, o.z - s / 2, s, s, o.r + 0.3, { base: -0.3, kind: 'unseen' });
+            w.seat = 0.3;
+            return w;
+        }) };
+    }
+    function dressWhin(h, bank) {
+        // What the hole grew there already gives way to it.
+        h.dressing = (h.dressing || []).filter(function (d) {
+            return !bank.shrubs.some(function (o) { return Math.hypot(o.x - d.x, o.z - d.z) < o.r + (d.r || 0.6); });
+        }).concat(bank.shrubs);
+        return h;
+    }
+
     /* A row of clearings along a line, for the dune field to stay out of. A
        burn's banks have to stand above its water: a hollow running down to
        the edge of one would sit below the surface and read as a hole in the
@@ -6853,7 +6870,51 @@
 
     var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 4.0, shore: 0.9, slope: 2.0, hole: 3.8, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.3, cz: 47.1 };
     var whinstone = function () { return [
-        build({
+        (function () {
+          var ground = moor({
+            tee: { x: 31, z: 5 }, seed: 4101, n: 60,
+            area: { x: 3, z: 3, w: 56, d: 80 },
+            r: 5, rMax: 11, grad: 0.21,
+            /* v1.397.0 (RATINGS: "too short"): the tee seven units
+               back (it was at z 12; drives finished at the shelf's
+               foot), and a crest across the landing, leaning, short of
+               the pots. A drive that comes
+               down on its face stops there, blind, with a long second
+               over it; one that carries it runs down the far side into
+               the pots' ground. */
+            bumps: [trough(18, 37, 46, 33, 4.6, 0.8), mesa(31, 5, 2.4, 7, 1.4)],
+            strips: [
+                [28, [21, rgh], [20, fwy], [21, rgh]],
+                [24, [16, rgh], [28, fwy], [18, rgh]],
+                [{ d: 3, sz: 0.45 }, [62, rgh]],
+                [{ d: 3, sz: 0.1 }, [20, rgh], [20, fwy], [22, rgh]],
+                [18, [21, rgh], [20, fwy], [21, rgh]],
+                [10, [62, rgh]]
+            ],
+            flat: [keep(34, 66, 7.5), keep(30.5, 41, 3.4), keep(35.5, 45.5, 3.2),
+                   keep(25.5, 46, 3), keep(28.5, 61, 3.2)],
+            /* A false front (PLAN.md §0): the back two thirds is a proud
+               plateau with the pin on it, and the front third falls back
+               towards the bank the ball has just climbed. A shoulder on
+               the left turns a putt from that side. */
+            green: { x: 34, z: 67.4, rx: 5.9, rz: 5.2, seed: 4111, bumps: [
+                terrace(33.4, 69.8, 2.2, 5.2, 0.42), knob(40.6, 66.4, 3.0, 0.15)
+            ] },
+            inlays: [
+                [30.5, 41, 1.9, snd],
+                [35.5, 45.5, 1.7, snd],
+                [25.5, 46, 1.5, snd],
+                [28.3, 60.2, 1.9, snd, 1.2]
+            ]
+          });
+          var bank = whin(ground, [
+              // Down both sides of the landing, and up the bank either side of
+              // the way in, so the approach is played through a gap in it.
+              [12.5, 36, 2.6, 8, 16], [47.5, 38, 2.6, 9, 18],
+              [22, 55, 5.5, 2.2, 15], [45, 55, 4.5, 2.2, 12],
+              [19, 68, 2.2, 6, 10], [46, 70, 2.4, 6, 10], [33, 78.5, 9, 1.8, 14]
+          ], 4127);
+          return dressWhin(build({
             /* The opener, and the one hole out here with no water on it — the
                ground and the sand are the whole of it. Three pots sit in the
                middle of the landing ground exactly where a full drive comes
@@ -6864,46 +6925,13 @@
                shelf up a bank of rough most of two units high (v1.13x.0), so the approach is an uphill shot
                to a flat table and anything short runs back down the bank. */
             name: 'The Whins', par: 4, open: true,
-            blurb: 'Over a crest to three pots that split the landing ground: wide to the left of them, or tight down the stakes for the open line. The green is up on a shelf.',
-            pads: moor({
-                tee: { x: 31, z: 5 }, seed: 4101, n: 60,
-                area: { x: 3, z: 3, w: 56, d: 80 },
-                r: 5, rMax: 11, grad: 0.21,
-                /* v1.397.0 (RATINGS: "too short"): the tee seven units
-                   back (it was at z 12; drives finished at the shelf's
-                   foot), and a crest across the landing, leaning, short of
-                   the pots. A drive that comes
-                   down on its face stops there, blind, with a long second
-                   over it; one that carries it runs down the far side into
-                   the pots' ground. */
-                bumps: [trough(18, 37, 46, 33, 4.6, 0.8)],
-                strips: [
-                    [28, [21, rgh], [20, fwy], [21, rgh]],
-                    [24, [16, rgh], [28, fwy], [18, rgh]],
-                    [{ d: 3, sz: 0.45 }, [62, rgh]],
-                    [{ d: 3, sz: 0.1 }, [20, rgh], [20, fwy], [22, rgh]],
-                    [18, [21, rgh], [20, fwy], [21, rgh]],
-                    [10, [62, rgh]]
-                ],
-                flat: [keep(34, 66, 7.5), keep(30.5, 41, 3.4), keep(35.5, 45.5, 3.2),
-                       keep(25.5, 46, 3), keep(28.5, 61, 3.2)],
-                /* A false front (PLAN.md §0): the back two thirds is a proud
-                   plateau with the pin on it, and the front third falls back
-                   towards the bank the ball has just climbed. A shoulder on
-                   the left turns a putt from that side. */
-                green: { x: 34, z: 67.4, rx: 5.9, rz: 5.2, seed: 4111, bumps: [
-                    terrace(33.4, 69.8, 2.2, 5.2, 0.42), knob(40.6, 66.4, 3.0, 0.15)
-                ] },
-                inlays: [
-                    [30.5, 41, 1.9, snd],
-                    [35.5, 45.5, 1.7, snd],
-                    [25.5, 46, 1.5, snd],
-                    [28.3, 60.2, 1.9, snd, 1.2]
-                ]
-            }),
+            blurb: 'Over a crest to three pots that split the landing ground: wide to the left of them, or tight down the stakes for the open line. The green is up on a shelf, through a gap in the gorse.',
+            pads: ground,
+            extra: bank.walls,
             fence: widen({ x: 12, z: 4, w: 34, d: 76 }, 6, 6),   // wider since v1.234.0
             tee: { x: 31, z: 5 }, cup: { x: 33, z: 69 }
-        }),
+          }), bank);
+        })(),
         (function () {
           /* The burn comes in from the left stakes early, slants up through
              the landing and turns away up the right of the bowl, so the
@@ -6974,51 +7002,51 @@
                sandhill is a thing you go round. What it does instead is throw
                anything that lands on its flank straight back down — into the
                fairway if you were lucky and over the line if you were not.
-               Away from it, two pots wait on the left exactly where the drive
-               comes down. And the green is the longest and thinnest on the
+               The green is the longest and thinnest on the
                course, threaded between a bunker either side: the approach
                is a question of line rather than of length. */
             name: 'The Sandhill', par: 4, open: true,
-            blurb: 'A whinstone dune down the right, two pots on the left, and a swale across the hole a full drive runs into. Then a long thin green between two bunkers.',
+            blurb: 'One great sandhill in the middle with a face of blown sand. Go round it on either side, short of the pot bunker, or fly it. Then a long thin green between two bunkers.',
             pads: moor({
-                tee: { x: 15, z: 8 }, seed: 7717, n: 46,
+                tee: { x: 15, z: 3 }, seed: 7717, n: 46, multi: true, z0: -8,
                 area: { x: 3, z: 3, w: 52, d: 78 },
                 r: 5, rMax: 10, grad: 0.21,
-                /* v1.395.0 (RATINGS: "driver is easy, just straight"): a
-                   swale a unit deep across the hole where the drives finish
-                   (human-check --landings: z 41–47). A full drive runs on
-                   down into it and leaves a pitch up a blind bank; a 3 wood
-                   stops on the near lip with the green in view. The decision off the tee is now
-                   the club, not just the line. */
-                // Diagonal, not ruled across: the further left (+x) the drive
-                // goes, the further it can run before the swale takes it.
-                bumps: massif(34, 36, 15, 3.8, 6).concat([trough(3, 42, 27, 52, 4.4, -0.95)]),
+                /* v1.557.0: the dune the hole is named for stood out of the
+                   picture, and what you saw was a flat lawn. Now a second one
+                   stands on the line, where the drives finish, its face to the
+                   tee blown out to sand. The fairway parts round it: narrow
+                   down the right, wider down the left, a pot at the end of
+                   each. The tee is up on a dune, so the flag shows over it. */
+                bumps: massif(41, 37, 13.5, 3.8, 6).concat([hill(15.6, 43.2, 8.6, 1.8), hill(20.4, 45.8, 5.6, 0.75), hill(11.6, 46.4, 5.2, 0.5), mesa(15, 3, 2.4, 7, 2.2)]),
                 strips: [
-                    [36, [7, rgh], [19, fwy], [32, rgh]],
-                    [20, [5, rgh], [19, fwy], [34, rgh]],
-                    [18, [7, rgh], [15, fwy], [36, rgh]],
+                    [16, [58, rgh]],
+                    [23, [7, rgh], [19, fwy], [32, rgh]],
+                    [21, [2, rgh], [6, fwy], [14, rgh], [9, fwy], [27, rgh]],
+                    [22, [7, rgh], [15, fwy], [36, rgh]],
                     [10, [58, rgh]]
                 ],
-                flat: [keep(34, 36, 16), keep(15, 64, 8), keep(9.5, 39, 3.4),
-                       keep(14, 44.5, 3), keep(20, 59, 3), keep(9.8, 63.5, 3)],
+                flat: [keep(41, 37, 14), keep(16, 43, 9), keep(5, 43, 5), keep(27, 43, 5), keep(15, 64, 8),
+                       keep(20, 59, 3), keep(9.8, 63.5, 3)],
                 /* Long and thin still, with a swale across the waist (the
                    Biarritz): on the wrong half, the putt goes down and up. */
                 green: { x: 15, z: 64.5, rx: 3.3, rz: 6.4, seed: 7741, wild: 0.05, bumps: [
                     spine(10.6, 61.6, 19.4, 63.4, 3.4, -0.27), knob(11.4, 70.2, 3.0, 0.2)
                 ] },
                 inlays: [
-                    [9.5, 39, 2.2, snd],
-                    [14, 44.5, 1.7, snd],
+                    [15, 3, 1.9, fwy],
+                    [15.4, 38.4, 4.2, snd, 2.2],
+                    [5.2, 45.6, 1.5, snd, 1.3],
+                    [25.6, 41.4, 1.5, snd, 1.2],
                     [20.4, 58.6, 1.6, snd, 1.3],
                     [9.3, 63.5, 1.4, snd, 1.9]
                 ]
             }),
             extra: [].concat(
-                crags(34, 36, 5, 7, 7717, { s: 1.6, h: 1.2 }),
+                crags(41, 37, 5, 7, 7717, { s: 1.6, h: 1.2 }),
                 crags(30, 22, 4, 4, 7727, { s: 1.2, h: 0.9 })
             ),
-            fence: widen({ x: 4, z: 4, w: 24, d: 74 }, 2, 2),    // wider since v1.234.0
-            tee: { x: 15, z: 8 }, cup: { x: 15.4, z: 68.2 }
+            fence: { x: -2, z: -4, w: 36, d: 84 },
+            tee: { x: 15, z: 3 }, cup: { x: 15.4, z: 68.2 }
         }),
         (function () {
           var ground;
@@ -7209,6 +7237,8 @@
                 { x: 46, z: 2, w: 28, d: 79 },
                 { x: 8, z: 54, w: 66, d: 27 }
             ],
+            // Up the fairway, not across the pool at the flag.
+            aim: { x: 58.5, z: 44 },
             tee: { x: 60, z: 8 }, cup: { x: 24.4, z: 68.4 }
           });
         })()
@@ -7532,9 +7562,8 @@
        - **Three Against Two** — two offset clock faces at opposing speeds.
          The weight decides how far each one carries the ball.
        - **Change Ringing** — a double gate, and a bell for each half of it.
-       - **The Weir** and **Full Flow** — the mill race under the machinery, so
-         a mistimed shot is a stroke rather than a bounce, and laying up short
-         of the machine is a real choice.
+       - **Round the Clock** — the cup is an hour on a clock face and moves on
+         at every tick, so the shot is at where it will be.
        - **Midnight** — two weights at two rates, or the long way round.
 
        Two rules carried over from The Belfry, and both are load-bearing:
@@ -7546,6 +7575,8 @@
     // Both discs need 1.05 × r of clearance for render-grass.js → bareInlays.
     // The first sits off centre so an aimed putt needs a correction for drift.
     var FACES = { k: -2, w: 7, l: 12.4, z: 2.8, r: 2.9, s: 2.2, ax: 3.15, az: 3.1, bx: 3.5, bz: 9.3, gx: 3.4, gw: 3.6, gd: 3.2, cx: 5.2, cz: 1.5 };
+    // Round the Clock's face (clockwork 4): its middle, the ring the hours stand on, and seconds to a tick.
+    var FACE = { x: 5.2, z: 9.2, R: 3.3, every: 1.5 };
     var clockwork = function () { return [
         build((function () { var PEN = { x: 3, x2: 1.8, z1: 6.6, z2: 14.6, r: 0.48, amp: 1.4, amp2: 1.9, s: 1.5, ph: 0, bx: 3.3, bz: 17.6, bl: 2.4, cx: -0.1, cz: 17.7 }; return {
             /* Two clock pendulums and a jump between them (v1.474.0; the
@@ -7630,47 +7661,26 @@
             return ringUp(build(h), h);
         })(),
         build({
-            /* Over the weir, which is the one place on a mill where the water
-               is doing the falling rather than the turning. */
-            /* Reworked v1.392.0 (the owner, v1.390.5, 1/10: "No fun"; it was
-               a par four played in two, a slide down the face into a bat
-               that decided the hole for you — the bot with hands 1.80).
-               Now a par three, and the mill race is the hazard: it runs
-               down the whole left of the tailrace and across the back, open,
-               with the pin on the left near the back.
+            /* A clock face laid flat, and the cup is an hour on it: every
+               tick it is at the next, and the hand points at it (`hours`,
+               physics.js "the hour cup"). A putt at the flag gets there after
+               the flag has gone, so the shot is at where it will be, and how
+               far ahead is how hard you hit it. Or stop on any of the six
+               hours, which are the brass rings, and it comes round to you.
 
-               - **The face** (the right half of the crest) is quick: a
-                 sluice gate slides across the top of it on a slow beat, and
-                 what gets past arrives at the bottom with the fall's pace,
-                 well right of the pin. Safe, and a putt across.
-               - **The steps** (the left half) point at the pin: three
-                 treads that take some of the pace off. Too firm and the ball runs
-                 on down the left into the race, so the step line is a
-                 weight.
-
-               The hole lab: 0.003% aces (a fluke: the step line is a
-               birdie, not an ace), no putt at the flag drops. The bot with
-               hands 1.80 on the par four → 1.90 on the par three: it lays
-               the first beside the pin and two-putts. Still easy for it;
-               with the treads a little lower (0.28 each) it was 2.30 and wet
-               a round in twenty, but the audit reads steps under 0.3 as bare.
-               If the owner still finds it easy, the next lever is the pin
-               nearer the race. */
-            name: 'The Weir', par: 3,
-            blurb: 'Down the steps at the pin with just enough on it — too firm runs on into the race. Or time the sluice and take the quick face, well wide, and putt across.',
+               This was The Weir until v1.558.0 (steps, a face with a sluice
+               and a race down the side; the owner, 1/10 on the one before
+               it: "No fun"). */
+            name: 'Round the Clock', par: 3, teeClub: 'mallet',
+            blurb: 'The cup moves on every tick. Aim where the hand will point when your ball gets there, or stop on a brass ring and wait for it.',
             pads: [
-                pad(0, 0, 7, 7.2, 1.1),
-                pad(0, 7.2, 3.6, 2.5, 1.1, 'wood', 0, -0.44),       // the face
-                pad(3.6, 7.2, 3.4, 0.85, 0.75, 'wood'),           // the steps
-                pad(3.6, 8.05, 3.4, 0.85, 0.4, 'wood'),
-                pad(3.6, 8.9, 3.4, 0.8, 0),
-                pad(0, 9.7, 7, 9.6)
+                pad(FACE.x - 1.6, 0, 3.2, 4),
+                rounded(pad(FACE.x - 5.2, 4, 10.4, 10.4), { sw: 3.4, se: 3.4, nw: 5.19, ne: 5.19 })
             ],
-            water: [rect(7, 9, 5, 13, -0.7), rect(-2, 19.3, 11, 4, -0.7)],
-            gaps: [{ x: -0.4, z: 19.0, w: 7.8, d: 0.8 }, { x: 6.6, z: 10.8, w: 0.8, d: 8.6 }],
-            extra: [slider(0.9, 6.55, 1.8, 0.3, { axis: 'x', amp: 0.9, speed: 1.2, h: 0.6, base: 1.0 }),
-                wall(3.45, 7.2, 0.3, 2.5, 1.5, { base: -0.4 })],   // the rail between the face and the steps
-            tee: { x: 1.8, z: 1.8 }, cup: { x: 5.2, z: 17.6 }
+            hours: { at: [0, 1, 2, 3, 4, 5].map(function (k) {
+                return { x: FACE.x - FACE.R * Math.sin(k * Math.PI / 3), z: FACE.z + FACE.R * Math.cos(k * Math.PI / 3), n: k * 2 || 12 };
+            }), every: FACE.every, x: FACE.x, z: FACE.z },
+            tee: { x: FACE.x, z: 1.4 }, cup: { x: FACE.x, z: FACE.z + FACE.R }
         }),
         build({
             /* Upside down: the course's gravity hole (README → "Gravity
@@ -7787,51 +7797,42 @@
     var SLUICE = { tx: 2.5, cx: 14.5, cz: 13.7, mx: 3.7, mz: 6.8, R: 0.3, r: 0.9, h: 0.24 };
     var CLIMB = { a: 0.87, len: 7, cx: 1, cz: 18.6, open: 19.5 };
 
+    /* The Bob Run (icehouse 1): the gutter's width, its bends' radius and turn, how far it falls, how high
+       the ice stands on the outside of a bend, and the finish: how long, how steep, and how far up the pin. */
+    var BOB = { x: 4, w: 2.6, R: 3.2, t: 2.2, h: 1.4, bank: 1.1, r: 2.6, s: 0.15, in: 2, kerb: 'in', out: 6, up: 0.03, gap: 1.6, cx: 0.4, cz: 2.8 };
     var icehouse = function () { return [
-        build({
-            /* The opener, and it teaches the one number the course is built
-               on — a putter runs thirty-odd units on ice — by pointing you
-               away from the flag. The pin is on a mat of grass beside the
-               tee, on the far side of the gap down the middle of the
-               store, and the only way to it is up the ice, round the banked
-               end and back down the other side: thirty units to cover a gap
-               of four.
+        build((function () {
+            /* A bobsleigh run: the start house up on a tower, a gutter of ice
+               that winds down from it, and the finish on grass that climbs,
+               which is the only thing that slows a sled. The outside of each
+               bend is a wall of ice (`road`, bank), so a ball rides up it and
+               comes down again into the next one, and what the push decides
+               is how high. Enough and it swings all the way down to the pin;
+               too much and it goes over the top of a bend.
 
-               It was a straight lane with a stack of ice blocks in the
-               middle, there only because the putt at the flag would otherwise
-               have been the ace (README → "The hole lab"), and nobody could
-               say what it was for. Here what is between you and the pin is
-               the store itself, and the question is the course's: where do
-               you want the ball to run out of speed? Not on the ice — short
-               of the pace and it stops halfway down the far aisle, and a ball
-               on ice is a ball nothing has stopped — and not past the mat,
-               which ends at an open door. On the mat.
-
-               The end is banked (a `channel` round the curve, laid on both
-               aisles where they meet it so the seam is one surface), which is
-               what lets a ball round it without the rail taking its pace:
-               the bank turns it and the ice keeps the rest. The mallet is the
-               ace, firm enough to come all the way home; the putter at full
-               gets round and leaves a putt from the far aisle or the mat. */
-            name: 'Cold Store', par: 3,
-            blurb: 'The pin is beside you, across the gap. Putt away from it — the ice brings the ball all the way round. Stop it on the grass.',
-            pads: (function () {
-                var W = 8, L = 15, R = W / 2, aisle = 3.2, mat = 2.8, cz = L - R;
-                var bend = channel(R, cz, R, 1.6, 0.35, 0, Math.PI);
-                function banked(p) { p.bumps = [bend]; return p; }
-                var end = banked(pad(0, cz, W, R, 0, ice));
-                end.round = { nw: R, ne: R };
-                return [
-                    pad(0, 0, aisle, 3),                                    // the tee
-                    banked(pad(0, 3, aisle, cz - 3, 0, ice)),               // up
-                    end,                                                    // round
-                    banked(pad(W - aisle, mat, aisle, cz - mat, 0, ice)),   // and back
-                    pad(W - aisle, 0, aisle, mat)                           // the mat
-                ];
-            })(),
-            gaps: [brink({ x: 4.8, z: 0, w: 3.2, d: 0 }, 0.4)],         // the door
-            tee: { x: 1.6, z: 1.5 }, cup: { x: 6.4, z: 1.5 }
-        }),
+               The course's one number is still what it teaches: ice hardly
+               slows a ball at all. Cold Store was here until v1.558.0, two
+               aisles of ice and a round end between them (the owner, 3/10,
+               "ok map design!"). */
+            var B = BOB, bank = { bank: { a: B.bank, r: B.r, span: [B.s, 1 - B.s] }, kerb: B.kerb };
+            var run = road({ x: B.x, z: 3, dir: 0, w: B.w, y: B.h, kind: ice }, [
+                ['line', B.in, B], ['arc', B.R, -B.t / 2, bank], ['arc', B.R, B.t, bank],
+                ['arc', B.R, -B.t, bank], ['arc', B.R, B.t / 2, bank], ['line', B.in, B]
+            ]);
+            run.sz = -B.h / run.d;
+            var z1 = 3 + run.d, x1 = run.lane.x1;
+            return {
+                name: 'The Bob Run', par: 3, teeClub: 'putter',
+                blurb: 'Give it a push and let it run. The ice walls bring the ball round every bend and down to the pin, if you do not send it over the top of one.',
+                pads: [
+                    pad(B.x - B.w / 2, 0, B.w, 3, B.h),
+                    run,
+                    rounded(pad(x1 - 2.2, z1, 4.4, B.out, 0, 'green', 0, B.up), { nw: 2, ne: 2 })
+                ],
+                gaps: [rect(x1 - 3, z1 + B.out - B.gap, 6, B.gap + 1)],
+                tee: { x: B.x, z: 1.2 }, cup: { x: x1 + B.cx, z: z1 + B.cz }
+            };
+        })()),
         build({
             /* The yard's turntable. The ice lane runs north into a square
                of floor with a timber deck set in it, turning, the way a
@@ -14417,6 +14418,8 @@
                     crags(34, 18, 1.2, 3, 9893, { s: 1.1, h: 0.8 }),
                     crags(21, 56, 1.1, 2, 9895, { s: 1.0, h: 0.7 })
                 ),
+                // The first look is up the near valley, not into the spur that hides the flag.
+                aim: { x: 13, z: 32 },
                 tee: { x: 12, z: -3.5 }, cup: { x: 45.2, z: 58.6 }
             });
         })(),
@@ -14860,7 +14863,7 @@
             id: 'clockwork',
             group: 'adventure',
             name: 'Clockwork Court',
-            blurb: 'Bars, bells and a mill race, each machine running at its own rate. Timing is the whole of it.',
+            blurb: 'Bars, bells and a cup that moves with the clock, each machine running at its own rate. Timing is the whole of it.',
             theme: 'clockwork',
             themes: ['clockwork', 'clockwork', 'clockwork', 'clockwork', 'clockwork', 'midnight'],
             par: 18
@@ -16203,7 +16206,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, bowl: bowl, poolBall: poolBall, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,

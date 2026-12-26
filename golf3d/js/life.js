@@ -59,7 +59,7 @@ window.G3 = window.G3 || {};
         },
         links: {
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
-            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c,
+            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, gorse: true, stone: 0x9a978c,
             fescue: [0xc9b46e, 0xb6a25c, 0xd8c682]
         },
         nordic: {
@@ -471,11 +471,13 @@ window.G3 = window.G3 || {};
         if (look.gorse) {
             var dst = b.flora || b;
             var sw = { x: it.x, z: it.z, y0: g.y, k: 0.22 };
-            for (i = 0; i < 10; i++) {
+            for (i = 0; i < 26; i++) {
                 a = rnd() * Math.PI * 2;
-                dst.add(T.head, 0xf3c623, it.x + Math.cos(a) * it.r * 0.7 * rnd(),
-                    g.y + it.r * (0.75 + 0.35 * rnd()), it.z + Math.sin(a) * it.r * 0.7 * rnd(),
-                    0.05, 0.04, 0.05, 0, 0, 0, sw);
+                k = Math.sqrt(rnd());
+                // Over the clump like a cap: high in the middle, down at the sides.
+                dst.add(T.head, i % 4 ? 0xf3c623 : 0xe0a818, it.x + Math.cos(a) * it.r * 0.95 * k,
+                    g.y + it.r * (1.12 - 0.6 * k * k + 0.1 * rnd()), it.z + Math.sin(a) * it.r * 0.95 * k,
+                    0.075, 0.06, 0.075, 0, 0, 0, sw);
             }
         }
     }
@@ -1469,6 +1471,7 @@ window.G3 = window.G3 || {};
         }
         var bulb = new THREE.SphereGeometry(0.2, 10, 8), lit = new THREE.MeshBasicMaterial({ color: 0xffdf9a, fog: false });
         for (i = -9; i <= 9; i++) put(H.g, bulb, lit, i * 1.9, 0.35, z - 5);
+        G3.draw.fuse(H.g);
     }
 
     // The hall of light: silver arches over the hole, and a fanlight of the spectrum.
@@ -1488,11 +1491,12 @@ window.G3 = window.G3 || {};
         }
         put(H.g, new THREE.TorusGeometry(3.4, 0.26, 8, 32, Math.PI), silver, 0, 0, z);
         put(H.g, new THREE.TorusGeometry(R0 + 1.5, 0.34, 8, 64, Math.PI), silver, 0, 0, z);
+        G3.draw.fuse(H.g);
     }
 
     // The water garden: a moon gate on the lake, a colonnade, lilies and lotus.
     function waterGarden(w) {
-        var H = hallOf(w), z = H.end + 16, stone = hallMat(0xfbeee2, 0x3a3038), i, k, x, p, s, a;
+        var H = hallOf(w), z = H.end + 16, stone = hallMat(0xfbeee2, 0x3a3038), lilies = new THREE.Group(), i, k, x, p, s, a;
         var gate = put(H.g, new THREE.TorusGeometry(6.4, 0.85, 14, 56), stone, 0, 6, z);
         gate.castShadow = true;
         put(H.g, new THREE.BoxGeometry(9, 0.9, 3), stone, 0, 0.2, z);
@@ -1511,18 +1515,21 @@ window.G3 = window.G3 || {};
             p = w.spot(1.5, 12, 1);
             if (!p) continue;
             s = 0.6 + w.rnd() * 0.9;
-            var l = put(w.group, pad, greens[i % 3], p.x, w.ground(p.x, p.z) + 0.07 + i * 0.002, p.z);
+            var l = put(lilies, pad, greens[i % 3], p.x, w.ground(p.x, p.z) + 0.07 + i * 0.002, p.z);
             l.rotation.set(-Math.PI / 2, 0, w.rnd() * 6.28);
             l.scale.set(s, s, 1);
             if (i % 3) continue;
             for (k = 0; k < 7; k++) {
                 a = k * 0.898;
-                var q = put(w.group, petal, pinks[k % 2], p.x + Math.cos(a) * 0.2, w.ground(p.x, p.z) + 0.3, p.z + Math.sin(a) * 0.2);
+                var q = put(lilies, petal, pinks[k % 2], p.x + Math.cos(a) * 0.2, w.ground(p.x, p.z) + 0.3, p.z + Math.sin(a) * 0.2);
                 q.scale.set(0.12, 0.3, 0.05);
                 q.rotation.set(0, -a + Math.PI / 2, 0);
                 q.rotateX(0.55);
             }
         }
+        w.group.add(lilies);
+        G3.draw.fuse(lilies);
+        G3.draw.fuse(H.g);
     }
 
 

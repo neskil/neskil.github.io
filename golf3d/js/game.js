@@ -22,7 +22,7 @@
     var canvas;
     var state = null;
     var raf = 0, last = 0;
-    var lastBounceAt = 0, lastLandAt = 0, lastRimAt = 0, lastClackAt = 0;
+    var lastBounceAt = 0, lastLandAt = 0, lastRimAt = 0, lastClackAt = 0, lastHour = -1;
 
     function $(id) { return document.getElementById(id); }
 
@@ -4248,6 +4248,8 @@
         // Loose balls (physics.js): the click of one on another, and one down a pocket.
         if (ev.clack && A.clack && now - lastClackAt > 40) { lastClackAt = now; A.clack(ev.clack, state.world.loose[0].r); }
         if (ev.potted) A.land(5);
+        // A brick wall gone through (physics.js, "bricks").
+        if (ev.smashed && A.smash) A.smash(P.groundSpeed(b));
         if (ev.bounce && !ev.clack && now - lastBounceAt > 60) {
             lastBounceAt = now;
             A.bounce(P.groundSpeed(b));
@@ -5603,6 +5605,8 @@
         // size of the ball; the tape carries it (replay.js `frame`).
         r.world.warping = r.t >= 0 ? s.warping : null;
         r.world.loose = s.loose;
+        r.world.cupAt = s.cupAt;
+        r.world.down = s.down;
         r.world.moving = r.t >= 0 && r.t < end;
         r.world.sunk = r.t >= end;
         R.frame(dt * rate, r.world, replayIntent);
@@ -12660,6 +12664,11 @@
                 P.tickBells(state.world, bellEv);
                 if (bellEv.lapsed !== undefined) bellLapsed();
             }
+        }
+        // The clock under an hour cup (physics.js): one tick as the cup moves on.
+        if (state.world.hole.hours && !demo && (state.phase === 'aim' || state.phase === 'rolling')) {
+            var hourNow = P.poseCup(state.world);
+            if (hourNow !== lastHour) { if (lastHour >= 0 && A.tick) A.tick(0.3); lastHour = hourNow; }
         }
         syncBellClock();
         syncLieChip();
