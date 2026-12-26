@@ -115,6 +115,7 @@
         }
         tape.frames.push(frame(now, world.ball, bits, world.warping));
         if (world.hole.bricks) tape.frames[tape.frames.length - 1].down = world.hole.down || null;
+        if (world.hole.taps) tape.frames[tape.frames.length - 1].flipAt = world.flipAt;
         if (world.saw) tape.frames[tape.frames.length - 1].saw = { k: world.saw.k, v: 0 };
         if (world.cupAt !== null) tape.frames[tape.frames.length - 1].cupAt = world.cupAt;
         if (world.loose) tape.frames[tape.frames.length - 1].loose = world.loose.map(P.looseCopy);
@@ -200,6 +201,7 @@
         out.vy = a.vy + (b.vy - a.vy) * u;
         out.vz = a.vz + (b.vz - a.vz) * u;
         out.saw = a.saw || null;
+        out.flipAt = a.flipAt === undefined ? null : a.flipAt;
         out.i = hi === lo ? lo : (u >= 1 ? hi : lo);
         out.down = a.down || null;
         out.cupAt = a.cupAt === undefined ? null : a.cupAt;

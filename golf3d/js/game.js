@@ -1228,11 +1228,33 @@
         strike(null);
     }
 
+    /* The Flippers (physics.js, `flip`): any press on the course while the ball
+       rolls, or the space bar, fires the bats. */
+    var flipTold = false;
+    function tapFlip(e) {
+        if (!state || state.phase !== 'rolling' || demo || sim || R.replay || !state.world.hole.taps) return;
+        if (e.type === 'keydown') {
+            if (e.key !== ' ' && e.key !== 'f' && e.key !== 'F') return;
+            e.preventDefault(); e.stopPropagation();
+            if (e.repeat) return;
+        } else if (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar')) return;
+        if (P.flip(state.world)) flipFelt();
+    }
+    function flipFelt() {
+        A.clack(6, 1);
+        if (navigator.vibrate && !demo) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
+    }
+
     /* The shot itself. `g` is the gate that was just played, or null for a
        swing that never needed one. */
     function strike(g) {
         if (!demo && !sim) { hintDid('swing'); hints.strokes++; tutorPlayedPast(); }
         if (g && g.junk && g.junk.kind === 'whiff') { whiff(g); return; }
+        // The flippers are the player's to fire; the caddie's and the lab's fire by themselves.
+        if (state.world.hole.taps) {
+            state.world.autoFlip = demo || sim ? 0.45 : 0;
+            if (!demo && !sim && !flipTold) { toast('Tap the screen to flip!', '', 2600); flipTold = true; }
+        }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
         var snap = { x: b.x, y: b.y, z: b.z, strokes: state.strokes, club: state.club.id,
@@ -5603,6 +5625,7 @@
         r.world.warping = r.t >= 0 ? s.warping : null;
         r.world.loose = s.loose;
         r.world.saw = s.saw;
+        r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
         r.world.down = s.down;
         r.world.moving = r.t >= 0 && r.t < end;
@@ -14536,6 +14559,8 @@
             nextHole();
         });
         $('banner-replay').addEventListener('click', playReplay);
+        window.addEventListener('pointerdown', tapFlip, true);
+        window.addEventListener('keydown', tapFlip, true);
         window.addEventListener('pointerdown', skipReplay, true);
         window.addEventListener('keydown', skipReplay, true);
         // The hold after the water or out of play (the penalty card): any
