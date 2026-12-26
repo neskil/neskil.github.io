@@ -1309,16 +1309,24 @@
                texture is repeated by each face's own size so a tall tower has
                more floors rather than taller windows. */
             var len = d.w || 8, x0 = -len / 2, roof = new THREE.MeshBasicMaterial({ color: 0x150c22 });
+            var win = new THREE.MeshBasicMaterial({ map: arcadeTex('windows') });
             var tallest = null, tH = 0;
             while (x0 < len / 2 - 0.4) {
                 var bw = 0.7 + rnd() * 0.7, bd = 0.8 + rnd() * 0.8, bh = 2.4 + rnd() * 4.6;
                 geo = new THREE.BoxGeometry(bw, bh, bd);
                 var uv = geo.attributes.uv;
                 for (i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * bw * 1.4, uv.getY(i) * bh * 0.9);
-                var win = new THREE.MeshBasicMaterial({ map: arcadeTex('windows') });
-                m = new THREE.Mesh(geo, [win, win, roof, roof, win, win]);
+                // Its walls and its roof apart (a box's faces are six to an index), so the row fuses into two meshes.
+                var faces = Array.prototype.slice.call(geo.index.array), top = geo.clone();
+                geo.clearGroups(); top.clearGroups();
+                top.setIndex(faces.splice(12, 12));
+                geo.setIndex(faces);
+                m = new THREE.Mesh(geo, win);
                 m.position.set(x0 + bw / 2, bh / 2, (rnd() - 0.5) * 0.8);
                 dg.add(m);
+                top = new THREE.Mesh(top, roof);
+                top.position.copy(m.position);
+                dg.add(top);
                 if (bh > tH) { tH = bh; tallest = m; }
                 x0 += bw + 0.08 + rnd() * 0.25;
             }
@@ -1330,6 +1338,7 @@
                 dg.add(beacon);
                 (R.lamps || (R.lamps = [])).push({ mesh: beacon, k: -1, blink: true });
             }
+            DW.fuse(dg);
         } else if (kind === 'cabinet') {
             /* An upright, by its side profile: the classic cabinet outline —
                kick plate, control panel jutting out, the screen set back

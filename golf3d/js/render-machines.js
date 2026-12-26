@@ -1089,14 +1089,15 @@
             m.receiveShadow = true;
             return m;
         }
-        group.add(flat(new THREE.RingGeometry(R0 + 1.36, R0 + 1.42, 96), ivory, H.x, H.z));
+        var face = new THREE.Group();
+        face.add(flat(new THREE.RingGeometry(R0 + 1.36, R0 + 1.42, 96), ivory, H.x, H.z));
         for (k = 0; k < 60; k++) {
             var a = k / 60 * Math.PI * 2, five = k % 5 === 0;
-            group.add(flat(new THREE.PlaneGeometry(five ? 0.07 : 0.03, five ? 0.2 : 0.1), ivory,
+            face.add(flat(new THREE.PlaneGeometry(five ? 0.07 : 0.03, five ? 0.2 : 0.1), ivory,
                 H.x + Math.sin(a) * (R0 + 1.24), H.z + Math.cos(a) * (R0 + 1.24), 0, a));
         }
         H.at.forEach(function (at) {
-            group.add(flat(new THREE.RingGeometry(C.HOLE_R + 0.04, C.HOLE_R + 0.12, 48), brass, at.x, at.z));
+            face.add(flat(new THREE.RingGeometry(C.HOLE_R + 0.04, C.HOLE_R + 0.12, 48), brass, at.x, at.z));
             var c = document.createElement('canvas'), x = c.getContext('2d');
             c.width = 256; c.height = 128;
             x.fillStyle = '#f3ead2'; x.font = 'bold 104px Georgia, serif';
@@ -1105,9 +1106,11 @@
             var t = new THREE.CanvasTexture(c), d = Math.hypot(at.x - H.x, at.z - H.z), f = (R0 + 0.84) / d;
             t.anisotropy = 4;
             // Read from the tee, whichever hour it is.
-            group.add(flat(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, depthWrite: false }),
+            face.add(flat(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, depthWrite: false }),
                 H.x + (at.x - H.x) * f, H.z + (at.z - H.z) * f, 0.002, Math.PI));
         });
+        DW.fuse(face);
+        group.add(face);
         // The hand, flat on the face so a ball rolls over it: a stem, a spade's head and the boss.
         var hand = new THREE.Group(), L = R0 - 0.62;
         hand.position.set(H.x, 0, H.z);
@@ -1435,6 +1438,7 @@
         }
         dot(ends[0], 0.1, markMat(0xff3344, 0.98), 0.006, 7);
         dot(ends[1], 0.1, markMat(0x3f8cff, 0.98), 0.006, 7);
+        DW.fuse(g);
         return g;
     }
     var MAG_ARCS = 5, MAG_PTS = 10;
@@ -1493,6 +1497,7 @@
                 side: THREE.DoubleSide, blending: THREE.AdditiveBlending
             });
             flat(new THREE.PlaneGeometry(0.16, L), coreMat, 0.007, 8);
+            DW.fuse(g);
             group.add(g);
 
             // The arcs: MAG_ARCS slots, each a glow ribbon and a core ribbon.
@@ -1570,6 +1575,9 @@
     function drawArcs(s) {
         var pos = s.mesh.geometry.attributes.position.array, col = s.mesh.geometry.attributes.color.array;
         var cam = R.camera.position, ci, i, k, o;
+        // Nothing crackling, nothing drawn: most of the time, on a strip in many parts.
+        s.mesh.layers.mask = s.arcs.some(function (c) { return c.life > 0; }) ? 1 : 0;
+        if (!s.mesh.layers.mask) return;
         var widths = [0.11, 0.032], tints = [[0.25, 0.55, 1.0], [0.85, 0.95, 1.0]];
         for (ci = 0; ci < s.arcs.length; ci++) {
             var c = s.arcs[ci];

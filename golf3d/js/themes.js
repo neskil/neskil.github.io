@@ -1180,6 +1180,9 @@
         ['appelgarden', 'skane', '#c9c2ac'],
         ['bastad', 'skane', '#c8beae']
     ].forEach(function (t) { G3.THEMES[t[0]] = from(t[1], { sand: t[2], kin: t[1] }); });
+    // The clay under both shows in their ponds: brown on every aerial, not blue.
+    G3.THEMES.drottningholm.water = 0x55564a;
+    G3.THEMES.knistad.water = 0x4a4438;
     // Sönnertorp: open farmland on the Bjäre peninsula, birch and thorn along
     // the stone walls, purple heather in the rough.
     G3.THEMES.bjare = from('nordic', {
