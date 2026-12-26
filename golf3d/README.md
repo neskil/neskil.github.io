@@ -63,7 +63,7 @@ them.
 | `js/courses.js` | The ninety holes, as data, plus the rail generator, the band layout the long-game courses are written in — rows that tilt and carry their level into the next one, and a cross-fall that puts a whole hole on the side of a hill — the dune fields the links is made of, the landforms the two parkland courses are shaped by, the bag each hole is played out of, and the [draw](#the-draw) behind the picker's die. |
 | `js/physics.js` | The simulation. No three.js, no DOM, pure. |
 | `js/forge.js`, `js/forge-maps.js` | [The forge](#the-forge-new-tour-holes-made-by-a-tool-and-rated-in-dev-mode): new tour holes made by `tools/forge.mjs` from Portals worlds' own ground (`forge-maps.js`, generated), built and kept here with the owner's verdicts on them (localStorage, dev mode). Loaded after `endless.js`. |
-| `js/quest.js` | The main quest: every course the picker shows, a leg of worlds and a Challenge in turn (classic, real course, adventure, long game, another real course, worlds, challenge, and round again: `LAP`) as one road, then Mastery (fewest stars first). Progress in `CONFIG.QUEST_KEY`. Loaded after `forge.js`, by `index.html` and `tests.html` only; `game.js → drawQuestMain` draws the road. Released holes rated in dev mode take a 1–10 score and a comment (`forge.js`), copied out lowest first. |
+| `js/quest.js` | The main quest: every course the picker shows, a leg of worlds and a Challenge in turn (classic, real course, adventure, long game, another real course, worlds, challenge, and round again: `LAP`) as one road: two mixes, the picked courses (`MAIN`), the rest as extras, then Mastery (fewest stars first). Progress in `CONFIG.QUEST_KEY`. Loaded after `forge.js`, by `index.html` and `tests.html` only; `game.js → drawQuestMain` draws the road. Released holes rated in dev mode take a 1–10 score and a comment (`forge.js`), copied out lowest first. |
 | `js/portals.js` | [The World Tour](#the-world-tour-every-hole-in-a-world): the twenty-six holes — hole, palette, shelf, caption and the Portals world each is played in — the tour's deal, and `courseById` taught to answer `portals`, `portal-library` and `world-<id>`. Written with `G3.authoring`; loaded straight after `courses.js` on every page that loads that. |
 | `js/worlds.js` | The tour holes' stand-in set pieces, for when the live world is not drawn. three.js primitives only. Loaded before `render.js`. |
 | `js/backdrop.mjs`, `vendor/portals/` | The live worlds: Portals' own engine, kit, twelve worlds and three.js r170 (vendored unmodified, CC BY-NC-SA 4.0), and the module that builds one behind a hole and fits the hole into it. |
@@ -885,12 +885,22 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   **The lane's scale** (v1.190.0, game.js `drawScale`; the owner, after
   playing another finger-golf game: "the slight colours for the swing meter
   is a good idea, and it's better at displaying distance for the long game").
-  Down the pull, a tick at a quarter, half, three quarters and all of a full
-  swing, each with what that pull runs on flat grass in still air — the
-  readout's own `runTable`, capped by the lie, rounded as every distance is,
-  and a dot rather than a number inside NEAR — then the overdraw in rust to
-  its end. A small brass flag stands where the pin's distance falls on that
-  scale. (A chip beside the thumb used to say what was loaded; the owner
+  Down the pull, a line at round distances (`scaleLines`: 10, 25, 50 m on
+  a pitch, with one too near the full swing left out; 5, 10, 20, 30, 40 on a lob wedge) and one at the full swing, on
+  flat ground in still air, capped by the lie; a dot rather than a number
+  inside NEAR, except on a real course; then the overdraw in rust to its end.
+  The pin is **the whole stretch between the two lines it falls between** (the
+  owner, 2026-12-26: "if the scale is 25 50 75 100 and range to flag is 82 then
+  mark between 75-100"), with a pole from line to line and no depth marked
+  inside it: the player reads the tag's distance against the lines. It was a
+  soft patch round the true depth, moved off it by up to a tenth of the pull
+  at random, which on a putt or a chip was long as often as short.
+  **The scale is read at the pin** (`pinTable`): a lofted shot that comes down
+  on the green is measured on green, with the check its lie leaves it. On
+  fairway, as the club's card is, every pitch and chip pulled to the mark
+  finished 3 to 5 m past ("you often overshoots your short game"); now the
+  median is within a metre from 40 m in, 2 m at 60 and up to 4 short at 80. So the full-swing
+  line of a wedge reads a metre or three over its card there. (A chip beside the thumb used to say what was loaded; the owner
   had it taken out in v1.375.1: "don't show the distance during the
   pullback".) Across the start, the line's
   band: moss for the clean lean, brass out to half the feel's SPAN, rust to a
@@ -2014,8 +2024,12 @@ to it is away from it — a firm putt up into a slingshot at the far end, which
 fires it back round the end of the wall and down to the pin. (v1.541.0 had four
 of them in a chain up the table; the owner: "I think this is worse", so the old
 table came back in v1.560.0.) **The Flippers**
-has two bats that fire, hung down the rails; roll past one as it comes up and it
-sends you up the table, off the far rail and in.
+is real pinball since v1.562.0: the putt is the plunger, up the lane and round
+the top, the table runs down towards you (`pad.tilt`, a pull on a pad that is
+drawn flat), and the bats fire when the player taps ("Tap to flip" in the
+mechanics table). The pin stands in a dish inside a rubber horseshoe that opens
+towards the bats. A ball that gets past them rolls back to the plunger, so a
+miss costs a stroke and nothing more.
 
 **Slingshots and firing bats** (v1.134.0) are the two pieces that made those
 holes. `slingshot(a, b, c)` is a triangle of rubber, `a`–`b` the face with a
@@ -2430,6 +2444,7 @@ next.
 | **Bricks** | A wall that a ball can go through: `brickwork()`, and `bricks: true` on the hole | `physics.smash`; `render-machines.addBricks`, `stepBricks`; `audio.smash` | Each brick takes `toll` off the square of the ball's speed; a ball without that much comes back as off a rail. Yellow ones cost little, red ones a lot. A brick that is down stays down for the hole: `world.hole` becomes one without it, and `hole.down` lists them. Knock It Through (`works` 1), v1.558.0. |
 | **Surf** | A beach that waves run up: `pad.surf`, `beach()` in courses.js | `physics.crestAt`, `ridden`; `render-machines.addSurf`, `stepSurf` | Sand (which stops any putt) with a crest going up it at `v`, a new one every `every` seconds, all off `world.time`. A ball from just ahead of the crest to a little behind it is brought up to `v` and set down past the top of the pad, so the wave is the weight and the player has the line. Nothing rests on it. Catch the Wave (`tidewater` 2), v1.561.0. |
 | **Molehills** | A burrow with many ends: `burrow()` for each in `hole.warps`, and `hole.mole = { every }` | `physics.moleAt`, `takeWarp`; `render-machines.addBurrow`, `stepMole` | A pipe whose way out is wherever the mole is when the ball gets there, one hill after another in the list's order. The ball hops out along that hill's yaw at the pace it went in. The camera glides (no pipe seat). The Mole Hole (`halfmoon` 4), v1.561.0. |
+| **Tap to flip** | Bats the player fires while the ball rolls: `flipper(…, { tap: {} })`, listed in `hole.taps` | `physics.flip`, `tapAt`, `poseBats`; `game.tapFlip`; `render.addFlipper` | Any press on the course, or space, stores `world.flipAt`, and the bats' angle is a function of the time since: up, held, back down. The bot, the lab and the demo do not tap, so there `world.autoFlip` fires them as the ball lies that far out along a bat; `game.js` sets it to 0 for a player's stroke. The replay keeps `flipAt` per frame. While the ball rolls the eye stands at `hole.stand`, so the bats are in the picture |
 | **See-saw** | A plank the ball tips: `pad.saw`, `seesaw()` in courses.js | `physics.tipSaw`, `poseRafts`; `render-machines.addSeesaw` | Its lean is `world.saw` (k from -1, the tee's end down, to 1), pushed by the ball's distance out along the arm against a small counterweight. A shared pad set by each world, as the rafts are, and on the replay's tape. Built level, leaned by `stepRafts`. Not the domino course's `throwers` see-saw, which throws. The Balance Beam (`clockwork` 2), v1.561.0. |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
 | **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn as a red-and-silver bar on a steel plate with red and blue poles and a glowing core, in a wash as wide as its reach that fades out from the strip; blue-white arcs crackle along it now and then, and quicken and jump to the ball while it is in the wash (v1.322.0). Along a curve: `magnetCurve(pts, pull)`, short segments drawn as one bent plate (v1.476.0). On Magna Save (`parlour` 4), v1.290.0 — [Magnet strips](#magnet-strips). |
@@ -8060,7 +8075,21 @@ owner: "the real courses should be part of the main quest as well"). Before
 that they were 26 long-game stages in a row at the very end, raw scans
 included. Progress is kept by stage key, so a road re-dealt round a new course
 keeps every finished stage, and only sends the player back for the ones not
-played yet. Shuffle,
+played yet.
+
+Since 2026-12-26 the road has two parts (the owner: "perhaps we have all the
+new / less refined maps in the end of the main quests. You can have the good
+real courses maps as part of the main quests though"). The **main quest** is
+the list `MAIN` in `quest.js`, picked by the owner's scores; everything else
+follows as the **extra stages**, dealt the same way. A new course or world
+lands in the extras by itself. When a copy of scores lifts a course, move its
+id into `MAIN`; the comment over it says what earns a place. It opens on two
+mixes, **First Nine** and **Second Nine** (`MIXES`), each nine of the best holes
+from nine courses. The first is the tutorial, by what each hole asks rather
+than by text: hit, aim, time it, swing over water, weigh it, bend it, a real
+hole, touch, then the showpiece. Keep that order of lessons when a hole in it
+is swapped, and swap one that is scored down. Mastery comes
+after both. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 
 ## Challenge mode: maths in a grid world

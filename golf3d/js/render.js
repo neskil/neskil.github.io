@@ -9204,6 +9204,8 @@
         if (R.mole) DW.stepMole(world, dt);
 
         R.worldT = world.time;
+        if (world.hole.taps) P.poseBats(world);
+        R.standOn = !!world.hole.stand && world.moving && !P.done(world);
         syncMovers(world.time);
         if (R.bells && R.bells.on) DW.stepBells(dt, world);
         rollBall(world.ball, dt);
