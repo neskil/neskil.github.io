@@ -1865,6 +1865,42 @@ A par 73 in the woods by Vänern, from OSM, the laser scan and the aerials of
 - **No flyover** was found, and the club's own site is blocked from the cloud.
 - **Picks, not measured:** stimp 9, the wind, the villas' walls, the flag.
 
+## Kungl. Drottningholms GK (quality 2)
+
+Par 72 on Lovön outside Stockholm (59.319, 17.861): the front nine open, the
+back nine wooded. All of it is `trace-kit/drottningholm/make-trace.py`, off the
+2025-05-31 photo; OSM's own greens, tees and fairways are skipped. Laser 21c031
+(2021-03-23).
+
+- Tee II of the card. Each hole is within 14 m of it (3 is the furthest off).
+- **Trees** by kind from the leafless photo of 2023-05-09 (`kinds.py`). That
+  flight is bluish, so its limits are wider than the other clubs'.
+- **Long grass** is `land-use.py … by=grain` on 2025 plus the stands
+  `april-hay.py` finds on 2023 and the first missed. `april-hay.py` alone saw a third.
+- **The crown ditch** crosses 1 to 4, with seven bridges read off the 2023 photo.
+- **The clubhouse** is `goldDark`: yellow with a grey roof, from a picture of 18
+  across the pond on GolfPass (looked at, not copied).
+- The club's own site answers with a bot check, so nothing was read there.
+- **Picks, not measured:** stimp 10, the wind, the flag, the crops, the club flags' places.
+
+## Knistad Golf & Country Club (quality 2)
+
+Par 72 round a manor outside Skövde (58.421, 13.944). OSM has the outline and
+43 bunkers, so all of it is `trace-kit/knistad/make-trace.py`, off the
+2024-05-17 photo, with Caddee's drawings for which hole is which. Laser 22b020
+(2022-03-11).
+
+- Tee 58 of the card. Each hole is within 12 m of it. 5's own tee is hidden
+  under trees, so where it stands is a guess from the length.
+- **It is 2024 here.** The 2026-04-30 photo has a large extension going up
+  behind the manor. That photo is used only for the trees' kinds and the long grass.
+- **The manor** is `herrgard`: yellow boards, white windows, orange tiles and a
+  clock tower, off the tourist board's picture (vastsverige.com, looked at, not
+  copied). That the wings are yellow too is a pick.
+- The white villas between 6 and 7 are `cube`; the marquee by 18 is in both OSM and the photo.
+- **The rating is an estimate** (71.6 / 133), from the white tee's 73.1 / 136.
+- **Picks, not measured:** stimp 9, the wind, the flag, the crops, the red barns.
+
 ## Vidbynäs Golf, South and North (quality 2)
 
 The golf club in Nykvarn: two eighteens, South (par 72) and North (par 70).

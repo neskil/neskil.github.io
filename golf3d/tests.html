@@ -63,6 +63,8 @@
     <script src="js/club-vidbynas.js"></script>
     <script src="js/club-vidbynas-north.js"></script>
     <script src="js/club-mariestad.js"></script>
+    <script src="js/club-drottningholm.js"></script>
+    <script src="js/club-knistad.js"></script>
     <script src="js/quest.js"></script>
     <script src="js/update.js"></script>
     <script src="js/custom.js"></script>
@@ -1440,8 +1442,8 @@
 
         section('Course data', 11) &&
         (function () {
-            assert('sixty-four courses', G3.COURSES.length === 64);
-            assert('495 holes in total', ALL.length === 495);
+            assert('sixty-eight courses', G3.COURSES.length === 68);
+            assert('531 holes in total', ALL.length === 531);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 

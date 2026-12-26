@@ -30,6 +30,7 @@ CLUBS = {
     'landeryd-classic': (2023, 40, 260, -20, 0.35), 'linkoping': (2023, 44, 290, -60, 0.3),
     # Its trees have their kind from two photos (mariestad/tree-kinds.py): only the wood is read here.
     'mariestad': (2026, 12, 230, -40, None),
+    'drottningholm': (2023, 30, 290, -100, 0.15), 'knistad': (2026, 47, 225, -30, 0.25),
     'loftahammar': (2023, 34, 185, -20, 0.35), 'omberg': (2023, 42, 275, -10, 0.25),
     'sonnertorp': (2022, 55, 240, -14, 0.45), 'vardsberg': (2023, 48, 250, -20, 0.5),
     'vesterby': (2023, 42, 255, -20, 0.3), 'vidbynas': (2021, 30, 255, -75, 0.4),

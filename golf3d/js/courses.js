@@ -13446,7 +13446,7 @@
         vardsberg: [0.25, 0.25], omberg: [0.15, 0.2], ada: [0.62, 0.14], umea: [0.48, 0.12, 0.35],
         loftahammar: [0.66, 0.12], atvidaberg: [0.14, 0.12],
         vidbynas: [0.5, 0.18], 'vidbynas-north': [0.68, 0.14],
-        mariestad: [0.42, 0.34]
+        mariestad: [0.42, 0.34], drottningholm: [0.4, 0.12], knistad: [0.15, 0.25]
     };
     // `kinds`: the bake has each tree's own, off a leafless photo (tools/trace-kit/kinds.py).
     // The shares above are for a club without.
@@ -14615,6 +14615,14 @@
         mariestad: {
             facts: 'Club formed 1975 \u00b7 All eighteen since 1984', site: 'https://www.mariestadsgk.se/',
             text: 'A park course in the woods on the shore of V\u00e4nern, the biggest lake in Sweden, four kilometres west of Mariestad. The club laid it out itself, on land it first rented from the prison service. It was fifteen holes for a year before the last three were ready.'
+        },
+        drottningholm: {
+            facts: 'Club formed 1959 \u00b7 Designed by Rafael Sundblom and Nils Sk\u00f6ld', site: 'https://kdrgk.se/',
+            text: 'The course on Lov\u00f6n, a short walk from the palace where the royal family lives. Jack Nicklaus came for the Volvo Open in 1970 and lost to Jean Gara\u00efalde of France. Johan Benestam rebuilt it between 2010 and 2012. The front nine is open country, and the back nine goes into the trees.'
+        },
+        knistad: {
+            facts: '18 holes \u00b7 Designed by Jeremy Turner', site: 'https://www.knistad.se/',
+            text: 'The holes go round a yellow wooden manor outside Sk\u00f6vde, with a clock in a little tower on its roof. The estate goes back to the 1300s. These days the manor is a hotel, and you check in for golf and for dinner at the same door.'
         },
         omberg: {
             facts: 'Opened 2002 \u00b7 Designed by Pierre Fulke and Bengt Lorichs', site: 'https://www.ombergsgolfresort.se/',
