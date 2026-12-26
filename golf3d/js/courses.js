@@ -13602,15 +13602,17 @@
             lobes.push(lb);
         });
         // To the green's own edge on that side: a creek can run close along the
-        // flank of a long one, and was filled in there (Vidbynäs North 12).
+        // flank of a long one, and was filled in there (Vidbynäs North 12). A pond
+        // keeps to the green's longest reach: its bank is steeper.
         function offGreen(dx, dz, g) {
             var d = Math.hypot(dx, dz) || 1e-6;
             return d - 1 / Math.hypot(dx / d / g[2], dz / d / g[3]);
         }
-        var water = layLaserWater(ground, lobes, function (l) {
+        var water = layLaserWater(ground, lobes, function (l, i, lb) {
             return H.every(function (h) {
                 return Math.hypot(l[0] - h.tee[0], l[1] - h.tee[1]) > l[2] + 1.45 &&
-                    offGreen(l[0] - h.green[0], l[1] - h.green[1], h.green) > l[2] + 0.4;
+                    (lb.line ? offGreen(l[0] - h.green[0], l[1] - h.green[1], h.green) > l[2] + 0.4 :
+                        Math.hypot(l[0] - h.green[0], l[1] - h.green[1]) > l[2] + Math.max(h.green[2], h.green[3]) + 0.6);
             });
         });
 
