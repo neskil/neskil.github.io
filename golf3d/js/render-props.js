@@ -1043,6 +1043,21 @@
         var surf = R.surf.decor;
         if (!surf) return;
 
+        if (kind === 'planet') {
+            // The rock under Little Planet's round lawn (cinder 3), a ball of it hanging over the lava.
+            var pg = new THREE.IcosahedronGeometry(1, 4), pp = pg.attributes.position, pv = new THREE.Vector3();
+            for (var pi = 0; pi < pp.count; pi++) {
+                pv.fromBufferAttribute(pp, pi);
+                var lump = 1 + 0.035 * Math.sin(pv.x * 7 + pv.z * 5) + 0.03 * Math.sin(pv.y * 9 + pv.x * 4);
+                // Flat on top, inside the lawn.
+                pp.setXYZ(pi, pv.x * lump * 0.985, Math.min(0, pv.y * lump), pv.z * lump * 0.985);
+            }
+            pg.computeVertexNormals();
+            var rock = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: TX.rock('#7a5a4e'), color: 0xffffff }));
+            rock.scale.set(d.r, d.r * 0.78, d.r);
+            rock.position.y = 0.05;
+            dg.add(rock);
+        }
         if (kind === 'buoy') {
             // A floating nautical can/marker buoy.
             var keelGeo = new THREE.CylinderGeometry(0.12, 0.05, 0.35, 7);
@@ -1445,23 +1460,31 @@
         }
     }
 
-    /* The whale whose back is a crust (courses.js, seaside 2). `o` is where
-       her back starts, the way it runs, its width and its length; built
-       along local +z with the flat of it a hair under the quay, so the quays
-       lie over her two ends. `step` takes the crust's phase: she is up
-       exactly while the crust is set, comes up over the RISE seconds before
-       and goes down over the RISE after, and blows while the crust warns. */
-    var WHALE_RISE = 0.7, WHALE_DEEP = 1.7, WHALE_JET = 24;
+    /* The Whale's whale (courses.js, seaside 2). `o` is where her back starts,
+       the way it runs, its width and length, and the pad the ball rolls on:
+       built along local +z, with the top of her at that pad's own height, so
+       what is drawn is the ground. She blows now and then. */
+    var WHALE_BLOW = 6, WHALE_JET = 24;
     function addWhale(group, o) {
         var g = new THREE.Group(), body = new THREE.Group(), i, k, a;
         g.position.set(o.x, 0, o.z);
         g.userData.moves = true;   // or render.js freezes her where she was built
         g.rotation.y = o.yaw;
         g.add(body);
-        var hl = o.len / 2, hw = o.w / 2, N = 56;
+        var hl = o.len / 2, hw = o.w / 2, N = 96;
+        // The height of her back at a point of hers: the ground the ball rolls on.
+        var sn = Math.sin(o.yaw), cs = Math.cos(o.yaw);
+        // Down under the quays, one of which has a hollow in it.
+        function under(wx, wz) { return 1.2 * Math.max(0, o.pad.x - wx - 0.12, wz - o.pad.z - o.pad.d - 0.12); }
+        function backY(x, z) {
+            var wx = o.x + x * cs + z * sn, wz = o.z - x * sn + z * cs, q = o.pad;
+            return Math.max(0, G3.physics.padHeight(q, wx, wz) - q.y) - under(wx, wz);
+        }
         // Rings from the middle of the back out over the shoulder and down.
-        var RINGS = [[0, -0.02, 0x46687f], [1, -0.02, 0x46687f], [1.05, -0.05, 0x3d5c73],
-            [1.12, -0.18, 0x36536a], [1.17, -0.42, 0x2f485d], [1.12, -0.7, 0x9fb4bb], [0.9, -1.0, 0xc4d2d4]];
+        var RINGS = [];
+        for (k = 0; k <= 14; k++) RINGS.push([k / 14, -0.02, 0x46687f]);
+        RINGS = RINGS.concat([[1.05, -0.05, 0x3d5c73],
+            [1.12, -0.18, 0x36536a], [1.17, -0.42, 0x2f485d], [1.12, -0.7, 0x9fb4bb], [0.9, -1.0, 0xc4d2d4]]);
         var pos = [], col = [], idx = [], c = new THREE.Color();
         RINGS.forEach(function (r) {
             c.setHex(r[2]).convertSRGBToLinear();
@@ -1471,7 +1494,9 @@
                 var x = Math.sign(ca) * Math.pow(Math.abs(ca), 0.4) * hw, z = Math.sign(sa) * Math.pow(Math.abs(sa), 0.4) * hl;
                 // The shoulder goes out by as much on every side.
                 var out = r[0] > 1 ? (r[0] - 1) * 1.6 : 0;
-                pos.push(x * Math.min(1, r[0]) + ca * out, r[1], hl + z * Math.min(1, r[0]) + sa * out);
+                var px = x * Math.min(1, r[0]), pz = hl + z * Math.min(1, r[0]);
+                pos.push(px + ca * out, r[1] + (r[0] <= 1 ? backY(px, pz) :
+                    -under(o.x + (px + ca * out) * cs + (pz + sa * out) * sn, o.z - (px + ca * out) * sn + (pz + sa * out) * cs)), pz + sa * out);
                 col.push(c.r, c.g, c.b);
             }
         });
@@ -1508,7 +1533,7 @@
         var hole = new THREE.Mesh(new THREE.CircleGeometry(0.13, 20), dark);
         hole.rotation.x = -Math.PI / 2;
         hole.scale.y = 1.4;
-        hole.position.set(0, -0.012, o.len * 0.62);
+        hole.position.set(0, backY(0, o.len * 0.62) - 0.008, o.len * 0.62);
         body.add(hole);
         // The tail, out of the water on the harbour side.
         var way = new THREE.CatmullRomCurve3([[0.4, -0.5, 1.5], [1.4, -0.62, 1.0], [2.2, -0.35, 0.7], [2.6, 0.35, 0.6], [2.55, 0.95, 0.6]]
@@ -1544,21 +1569,18 @@
             jet.push(sp);
         }
         group.add(g);
-        function ease(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+        var top = backY(0, o.len * 0.62);
         return {
             body: body,
+            // She stays up, and blows for a moment every WHALE_BLOW seconds.
             step: function (f, cr, clock) {
-                var up = f.set ? 1 : f.age < cr.open + WHALE_RISE ? 1 - ease((f.age - cr.open) / WHALE_RISE)
-                    : ease((f.age - cr.period + WHALE_RISE) / WHALE_RISE);
-                body.position.y = -WHALE_DEEP * (1 - up);
-                body.visible = up > 0.001;
-                var blow = f.set ? f.warn : 0;
+                var since = clock % WHALE_BLOW, blow = since < 1.6 ? Math.sin(Math.PI * since / 1.6) : 0;
                 for (var j = 0; j < WHALE_JET; j++) {
                     var s = jet[j], t = (clock * 1.5 + j / WHALE_JET) % 1, b = j * 2.4;
                     s.visible = blow > 0.02;
                     if (!s.visible) continue;
                     var h = 4 * t * (1.25 - t) * 1.1, w = 0.03 + t * t * 0.55;
-                    s.position.set(Math.cos(b) * w, h * (0.4 + 0.6 * blow), o.len * 0.62 + Math.sin(b) * w);
+                    s.position.set(Math.cos(b) * w, top + h * (0.4 + 0.6 * blow), o.len * 0.62 + Math.sin(b) * w);
                     s.scale.setScalar(0.1 + t * 0.2);
                 }
             }

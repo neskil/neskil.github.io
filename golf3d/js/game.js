@@ -4318,6 +4318,11 @@
             if (s && s.pad.kind === 'sand') R.sandAt(b.x, b.y - G3.ballR(state.world.hole), b.z);
             else if (s && R.groundAt && !ev.splash) R.groundAt(b.x, b.y - G3.ballR(state.world.hole), b.z, s.pad.kind);
         }
+        // Skipping off the water: rings, and a note that climbs with the count.
+        if (ev.skim) {
+            R.splashAt(b.x, b.y, b.z, 0.35);
+            if (A.skim) A.skim(ev.skim);
+        }
         if (ev.splash) {
             // Lava takes the ball with a spit of embers and a hiss, not a splash.
             if (ev.lava && R.emberAt) { R.emberAt(b.x, b.y, b.z); if (A.sizzle) A.sizzle(); }

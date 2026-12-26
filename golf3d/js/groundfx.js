@@ -1072,7 +1072,7 @@
 
     /* Into the water. `surf` is the water's surface — the ball is stopped on
        it, which is where game.js hands us the ball. */
-    function splash(x, surf, z, hole) {
+    function splash(x, surf, z, hole, size) {
         at(S.k || 1, x, surf, z);
         var A = arrival(), i;
         S.air = 0;
@@ -1089,7 +1089,7 @@
            camera distance. */
         var big0 = 1 + Math.max(0, 0.45 - h) * 3;
         var hv = h;
-        h = Math.max(h, 0.45);
+        h = size || Math.max(h, 0.45);
 
         // The crown: up and out in a ring, leant along the line it came in on.
         var n = Math.round(30 + h * 210);

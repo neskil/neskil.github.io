@@ -3831,6 +3831,21 @@
         return false;
     }
 
+    /* Ducks and drakes: a ball that comes on to such water (`water.skim`) low
+       and fast skips off it like a flat stone. It leaves `keep` of its run on
+       the water each time and goes up again at `up` of what is left, so the
+       hops get shorter, and under `v` it goes in. */
+    function skims(world, w, events) {
+        var b = world.ball, s = w.skim, run = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+        if (run < s.v || b.vy > 0 || -b.vy > run * 0.7) return false;
+        b.vx *= s.keep; b.vz *= s.keep;
+        b.vy = run * s.keep * s.up;
+        b.y = w.y + G3.ballR(world.hole) + 0.001;
+        world.skims = (world.skims || 0) + 1;
+        events.skim = world.skims;
+        return true;
+    }
+
     function drown(world, events) {
         var b = world.ball;
         var w = waterAt(world.hole, b.x, b.z);
@@ -3851,6 +3866,7 @@
             var cdx = b.x - cup.x, cdz = b.z - cup.z;
             if (cdx * cdx + cdz * cdz < G3.holeR(world.hole) * G3.holeR(world.hole)) return false;
         }
+        if (w.skim && skims(world, w, events)) return false;
         b.y = w.low === undefined ? w.y : w.low;
         b.vx = b.vy = b.vz = 0;
         world.splash = true;
@@ -4711,7 +4727,8 @@
                the shot is not over until the lava has had its say, so a
                ball that stops on the crust is a splash to the bot and the
                hole lab exactly as it is to the player watching it go. */
-            if (settled && hole.crusts && crustAt(hole, b.x, b.z)) {
+            var on = settled && hole.crusts && crustAt(hole, b.x, b.z);
+            if (on && on.open < on.period) {      // The Whale stays up: she is ground
                 var lw = waterAt(hole, b.x, b.z);
                 if (lw && (lw.lava || lw.tide) && b.y - G3.ballR(hole) <= lw.y) settled = false;
             }

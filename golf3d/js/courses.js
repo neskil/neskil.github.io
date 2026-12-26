@@ -1775,7 +1775,7 @@
             scale: o.scale || 1,
             variant: o.variant || 0,
             long: o.long, check: o.check, blue: o.blue,
-            h: o.h, to: o.to, arm: o.arm, span: o.span, tiers: o.tiers,
+            h: o.h, r: o.r, to: o.to, arm: o.arm, span: o.span, tiers: o.tiers,
             // The arcade's dressings carry a little more: a skyline's length
             // and a marquee's words (render.addDecor).
             w: o.w || 0, line: o.line,
@@ -4423,8 +4423,8 @@
     var JT = { y1: -Math.PI / 4 + 0.12, y2: -Math.PI / 4 - 0.12, dz: -2, cz: 17.4 };
     // Sea Legs' bend: the big round corner, and the pin round it (seaside 1).
     var LEGS = { z: 7.4, w: 4.4, r: 4.3, arm: 4.4, tx: 1.1, cx: 6.4, cz: 10.4 };
-    // The Whale's back: where she comes up, how long for, and the quay round her (seaside 2).
-    var WHALE = { x: 3.3, z: 3.0, yaw: 0.64, len: 7.2, w: 1.7, period: 7, open: 3.6, z0: 1.2, z1: 8.2, d: 3.6, x1: 12, cx: 10.6, cz: 10.2 };
+    // The Whale: where she lies, the ridge and groove of her back, the quay round her and the pin (seaside 2).
+    var WHALE = { x: 3.3, z: 3.0, yaw: 0.64, len: 8.2, w: 2.5, hump: 0.75, r: 1.5, groove: 0.2, dip: 0.3, s0: 3.4, s1: 5.6, tx: 2.1, z0: 1.2, z1: 9, d: 4.4, x1: 12.8, cx: 9.7, cz: 11.6 };
 
     var seaside = function () { return [
         build({
@@ -4457,19 +4457,19 @@
             ]
         }),
         build((function () {
-            /* The whale. An L of quay round a corner of the harbour: up one
-               leg, round, and along the other. The safe two is the walk
-               round. The bold line cuts the corner over the water, on the
-               back of a whale that comes up between the two legs, lies there
-               for WHALE.open seconds and goes down again — a gate in time laid
-               on the floor (physics → "lava, and the crust"; `tide`). She
-               blows before she dives, so nobody is drowned without warning.
+            /* The whale. An L of quay round a corner of the harbour, and a
+               whale asleep across it. She is ground: her back climbs from the
+               tail, runs level along a shallow groove and comes down to the
+               nose on the far quay, on the line from the tee to the pin. So
+               the putt is over the whale, straight, and at the weight that
+               gets up her and still stops in the hollow round the pin. Off
+               the groove it slides down her flank into the harbour. The safe
+               two is the walk round.
 
-               The line at the flag misses her: she lies a few degrees off
-               it, so a putt at the pin slides off her flank. Straight along
-               her back is the shot, at the weight that comes off the back
-               rail on to the pin and no more, because neither leg has a rail
-               on the harbour side.
+               Until v1.563.0 she was flat, dived every few seconds and lay
+               off the line (3/10: "I thought that you could roll the ball"
+               over "the whale?"). In code she is still a crust with a pad of
+               its own (physics, "lava, and the crust"), one that never melts.
 
                The Bend stood here to v1.530.2 (the owner, 5, no note): the
                same L with a 45° bank across the corner, holed 11 rounds in
@@ -4480,24 +4480,30 @@
             // Only between the quays: her ends run on under both.
             back.w += back.x - 3.8; back.x = 3.8;
             back.d = W.z1 - back.z;
+            // Her back: up from the tail, along the crown, and down to the nose. The groove keeps a true putt on it.
+            var sx = Math.sin(a), cz = Math.cos(a);
+            var ridge = function (r, h) { return trough(W.x + sx * W.s0, W.z + cz * W.s0, W.x + sx * W.s1, W.z + cz * W.s1, r, h); };
+            back.bumps = [ridge(W.r, W.hump + W.groove), ridge(0.7, -W.groove)];
+            back.res = 0.2;
             var sea = rect(3.8, W.z0, W.x1 - 3.8, W.z1 - W.z0, 0.003);
             sea.tide = true;
             sea.low = -0.55;
-            var up = crust(0, 0, 0, 0, W.period, W.open, 0);
+            var up = crust(0, 0, 0, 0, 8, 8, 0);     // always up
             up.pad = back;
-            up.whale = { x: W.x, z: W.z, yaw: a, w: W.w, len: W.len };
+            up.whale = { x: W.x, z: W.z, yaw: a, w: W.w, len: W.len, pad: back };
             return {
                 name: 'The Whale', par: 3,
-                blurb: 'Cut the corner on the whale\u2019s back while she is up. She blows before she dives. Or walk round.',
+                blurb: 'Putt up over the whale\u2019s back and down to the pin. Straight and steady, or she tips you into the harbour. Or walk round.',
                 pads: [
                     rounded(pad(0, 0, 3.8, W.z1 + W.d), { nw: 2.4 }),
-                    rounded(pad(3.8, W.z1, W.x1 - 3.8, W.d), { ne: 1.4 }),
+                    // A hollow round the pin, for the putt that comes off her nose at the right pace.
+                    (function () { var q = rounded(pad(3.8, W.z1, W.x1 - 3.8, W.d), { ne: 1.4 }); q.bumps = [mesa(W.cx, W.cz, 1.26, 0.7, -W.dip)]; return q; })(),
                     back
                 ],
                 water: [sea],
                 gaps: [rect(3.4, W.z0 + 0.2, W.x1 - 3.4, W.z1 - W.z0 + 0.3)],
                 crusts: [up],
-                tee: { x: 1.6, z: 1.4 }, cup: { x: W.cx, z: W.cz },
+                tee: { x: W.tx, z: 1.4 }, cup: { x: W.cx, z: W.cz },
                 decor: [
                     buoy(9.4, 3.2, -0.55, { variant: 1 }),
                     piling(-1.6, 4.5),
@@ -5393,10 +5399,10 @@
     // The Letterbox's round window (tidewater 3).
     var PORT = { y: 1.2, r: 0.95 };
     // Tabletop's table: middle, radius, height, the dip round the pin, and its ramp (tidewater 4).
-    var TABLE = { x: 4, z: 12, r: 2.6, h: 0.7, cx: 4.6, cz: 12.3, flank: 0.8, dip: 0.12, run: 3 };
+    var TABLE = { x: 4, z: 12, r: 2.6, h: 0.7, cx: 4, cz: 12, tr: 1.9, turn: 2.2, run: 3 };
 
-    // Ducks and Drakes' second stone and pin (tidewater 6).
-    var DUCK = { x: 2.2, z1: 7.8, z2: 12.3, r1: 1.9, lean: -0.14, cup: 3.9, cz: 19.6, r: 1.8, flank: 0.7, walk: 2.2 };
+    // Ducks and Drakes (tidewater 6): the slipway, how the water throws the ball back, the beach and the green.
+    var DUCK = { x: 1.8, w: 2.4, h: 0.9, run: 3.4, low: -0.12, v: 3.6, keep: 0.86, up: 0.2, g0: 14, beach: 1.6, gx: -0.6, gw: 7.2, gd: 5.6, gh: 0.2, cx: 3.9, cz: 19.4 };
 
     // Catch the Wave (Tidewater Reach 2).
     var SURFS = { x: 0, w: 9, z: 3.4, d: 8.5, g: 5.4, tx: 6.9, cx: 2.6, cz: 3.0, lean: 0.05, v: 5.2, every: 4.2, from: -6 };
@@ -5548,28 +5554,32 @@
             ]
         }),
         build({
-            /* A round table with the pin in a dip in the middle of
-               it: the dip gathers a pitch that lands anywhere near. Around it
+            /* A round table whose middle turns, with the pin at the axle: a
+               pitch that comes down by the pin stays, and one that lands wide
+               is carried round and out (v1.563.0; a dip that gathered every
+               pitch before, and the owner: "Nice but kinda easy?"). Around it
                is one big lawn, so a miss is a chip or a putt, never the
                water, and a ramp climbs to the table from the front for the
                ball that would rather roll. The owner gave the long table that
                stood here one out of ten, "Broken and too hard": its pin could
                only be reached off a backboard. */
             name: 'Tabletop', par: 3, needsLoft: true,
-            blurb: 'A round table with a dip in the middle. Drop it on top, or land short on the lawn and putt up the ramp.',
+            blurb: 'The middle of the table turns. Drop it close to the pin, or it carries you round and out. Or land short and putt up the ramp.',
             pads: (function () {
                 // Round, but for a straight edge as wide as the ramp for it to meet.
                 var T = TABLE, f = T.r - 1, ramp = T.z - T.r - T.run;
                 var top = rounded(pad(T.x - T.r, T.z - T.r, 2 * T.r, 2 * T.r, T.h), { nw: T.r, ne: T.r, sw: f, se: f });
                 top.stands = true;      // its rim is a cliff, on purpose
-                top.bumps = [mesa(T.cx, T.cz, 1.35, T.flank, -T.dip)];
+                // The tray in the middle of it turns, with the pin at its axle.
+                var tray = turntable(T.cx, T.cz, T.tr, T.turn);
+                tray.y = T.h;
                 return [
                     rounded(pad(0, 0, 6, 4.5), { sw: 2.2, se: 2.2 }),
                     // The lawn, in three round the foot of the ramp.
                     rounded(pad(-3, ramp, T.x + 2, T.run), { sw: 2.5 }),
                     rounded(pad(T.x + 1, ramp, 9 - T.x, T.run), { se: 2.5 }),
                     rounded(pad(-3, T.z - T.r, 13, 7.8), { nw: 4, ne: 4 }),
-                    top,
+                    top, tray,
                     pad(T.x - 1, ramp, 2, T.run, 0, 'wood', 0, T.h / T.run)
                 ];
             })(),
@@ -5626,74 +5636,43 @@
             ]
         }),
         build({
-            /* Ducks and drakes: skipping a stone across the water. Two
-               stones stand in the bay between the tee and the green, and
-               they are rubber (`kind: 'rubber'`, CONFIG.LANDING.rubber):
-               most of a ball's fall comes back off them and nearly all of its
-               run, so a pitch that comes down on one goes up again — and on
-               to the next, and on to the green, if it was struck on the line
-               and at the weight. Land on the grass and it stops as grass
-               stops a pitch; land in the bay and it is a stroke.
+            /* Ducks and drakes: skipping a stone across the water, and the
+               ball is the stone (`water.skim`, physics.js). The putt goes
+               down a slipway and comes off the end of it low and fast, skips
+               over the bay in shorter and shorter hops, and runs up a beach
+               on to the green. Under a firm putt it sinks on the way. Too
+               hard and it is still hopping when it gets there, and goes over
+               the green and into the sea behind, which has no rail.
 
-               No club in the bag carries the bay (the gap wedge comes down
-               about two thirds of the way), so the one-shot hole is the
-               skip. The safe way is the boardwalk down the left side, a plank
-               with no rail on its water side, putted along in two.
-
-               The stones are big enough to be a plan (DUCK, v1.532.0): from a
-               firm chip up, most weights that find the first one reach the
-               second and then the green, and leave a putt. To v1.531.0 they
-               were smaller, only one or two weights got over, and the bot
-               with hands took 4.2 strokes and drowned in two rounds of three.
-               The boardwalk was 1.4 wide and is DUCK.walk.
-
-               The second stone leans (`lean`, v1.288.0) and stands right of
-               the line to the pin: a rubber face throws a ball back off
-               itself (physics → the landing), so a skip that comes down on it
-               is turned left, towards the pin. The ace is aimed right of the
-               flag. Level stones in a row put the straight chip in 80% of the
-               time.
-
-               It replaced The Reach (a carry to a rock and a crater that
-               gathered everything), a par four with no ace on it at all. */
+               Two rubber stones and a boardwalk stood here, chipped over
+               with a wedge, until v1.563.0 (2/10: "The wedge can you over
+               shoot it. You should have putter only with s ramp"). */
             name: 'Ducks and Drakes', par: 3,
-            bag: ['putter', 'chipper', 'wedge'],
-            blurb: 'Skip it off the rubber stones and on to the green, or walk the boardwalk round.',
+            blurb: 'Skip the ball over the water like a flat stone. Putt it down the slipway: too soft and it sinks, too hard and it hops right over the green.',
             pads: (function () {
-                function stone(cx, cz, r, lean) {
-                    var p = pad(cx - r, cz - r, 2 * r, 2 * r, 0, 'rubber');
-                    p.r = r;
-                    p.rIn = r;
-                    if (lean) { p.sx = lean; p.y = -lean * r; }   // level at its middle; leans down to the east when lean < 0
-                    return p;
-                }
+                var D = DUCK, g = pad(D.gx, D.g0 + D.beach, D.gw, D.gd, D.gh);
+                g.round = { nw: 1.6, ne: 1.6 };
                 return [
-                    rounded(pad(0, 0, 6, 4), { sw: 2 }),
-                    pad(6, 0, DUCK.walk, 22, 0, 'wood'),
-                    stone(3, DUCK.z1, DUCK.r1),
-                    stone(DUCK.x, DUCK.z2, DUCK.r, DUCK.lean),
-                    /* The green gathers: a hollow with a flat floor round the
-                       cup (`mesa` turned upside down), so a skip that comes
-                       down near the pin is drawn in rather than run past. A
-                       hollow, not a dish of pads, because every edge of the
-                       green has to stay level with the boardwalk beside it. */
-                    (function () {
-                        var g = pad(0, 16, 6, 6);
-                        g.bumps = [mesa(DUCK.cup, DUCK.cz, 1.3, DUCK.flank, -0.18)];
-                        return g;
-                    })()
+                    rounded(pad(D.x - 1, 0, D.w + 2, 3, D.h), { sw: 2, se: 2 }),
+                    pad(D.x, 3, D.w, D.run, D.h, 'wood', 0, -D.h / D.run),
+                    pad(D.gx, D.g0, D.gw, D.beach, D.low, 'green', 0, (D.gh - D.low) / D.beach),
+                    g
                 ];
             })(),
-            water: [rect(-5, 4, 11, 12, -0.7)],
-            gaps: [shore(rect(-5, 4, 11, 12), 0.6)],
-            tee: { x: 3, z: 1.6 }, cup: { x: DUCK.cup, z: DUCK.cz },
+            water: [{ x: -9, z: 3, w: 24, d: DUCK.g0 + DUCK.beach + DUCK.gd + 5, y: DUCK.low + 0.03, skim: { v: DUCK.v, keep: DUCK.keep, up: DUCK.up } }],
+            gaps: [
+                rect(DUCK.x - 0.4, 3.2, DUCK.w + 0.8, DUCK.run),
+                rect(DUCK.gx - 0.4, DUCK.g0 - 0.4, DUCK.gw + 0.8, DUCK.beach + 0.8),
+                rect(DUCK.gx + 0.3, DUCK.g0 + DUCK.beach + DUCK.gd - 1.6, DUCK.gw - 0.6, 2)
+            ],
+            tee: { x: DUCK.x + DUCK.w / 2, z: 1.6 }, cup: { x: DUCK.cx, z: DUCK.cz },
             decor: [
-                buoy(-2.5, 9.5, -0.7),
-                buoy(-1.0, 14.0, -0.7, { variant: 1 }),
-                piling(5.6, 6.0, -0.7),
-                piling(5.6, 13.5, -0.7),
-                palm(-1.8, 20.5),
-                palm(9.2, 18.0, { yaw: 1.4 })
+                buoy(-2.5, 9.5, DUCK.low),
+                buoy(8.6, 13.0, DUCK.low, { variant: 1 }),
+                piling(DUCK.x - 0.4, 3 + DUCK.run, DUCK.low),
+                piling(DUCK.x + DUCK.w + 0.4, 3 + DUCK.run, DUCK.low),
+                palm(-3.8, 21.5),
+                palm(9.8, 20.0, { yaw: 1.4 })
             ]
         })
     ]; };
@@ -7600,7 +7579,7 @@
     // Both discs need 1.05 × r of clearance for render-grass.js → bareInlays.
     // The first sits off centre so an aimed putt needs a correction for drift.
     // The Balance Beam (Clockwork Court 2).
-    var BEAM = { x: 2.4, w: 2.2, l: 7.6, z: 3.4, amp: 0.15, gx: -0.6, gw: 8.2, gd: 6.6, tx: 3.5, cx: 4.6, cz: 3.9 };
+    var BEAM = { x: 2.4, w: 2.2, l: 7.6, z: 3.4, amp: 0.2, gx: 1.0, gw: 5.8, gd: 4.4, tx: 3.5, cx: 4.6, cz: 3 };
     // Round the Clock's face (clockwork 4): its middle, the ring the hours stand on, and seconds to a tick.
     var FACE = { x: 5.2, z: 9.2, R: 3.3, every: 1.5 };
     var clockwork = function () { return [
@@ -8095,8 +8074,8 @@
     // The Cone: the moat, the cone's middle, top, flank and height, the crater's rim and where it has broken open, and the pin (cinder 2).
     var VENT = { tx: 2.6, bx: 1.2, bw: 2, moat: 2.6, z: 14.6, R: 3.3, r: 3.6, h: 1.2, rim: 2.8, rw: 1, rh: 0.45, a0: -0.38, a1: 4.9, cx: 0.5, cz: 14.8 };
 
-    // Little Planet: its width, the two bends round it (radius, angle, middle), the far end, two beacons and the pin (cinder 3).
-    var ROCK = { w: 7, r: 7, a: 0.55, m: 4.3, r2: 4, a2: 1.2, m2: 14.4, end: 18.2, b1x: 3.7, b1z: 6.4, b2x: 2.2, b2z: 9.4, cx: 4.4, cz: 9.9, R: 1.3, flank: 1.3, dip: -0.16 };
+    // Little Planet: its middle, radius and height, how it falls away from the pole, and the plank up to it (cinder 3).
+    var ROCK = { x: 4, z: 11.4, R: 3.7, y: -0.1, h: 1.7, flank: 4.6, deck: 3.6, w: 1.5, tx: 0 };
 
     // Loop the Loop's two loops: the deck's height, the run under them, their radius and distance, and the pin (cinder 4).
     var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
@@ -8189,31 +8168,36 @@
             tee: { x: VENT.tx, z: 1.6 }, cup: { x: VENT.cx, z: VENT.cz }
         }),
         build({
-            /* Round the outside of a rock adrift over the volcano, and the
-               course's gravity hole (README → "Gravity tiles"). It was The
-               Tube, round the inside of one, and the owner asked for the
-               outside: "Like Mario Galaxy". One lawn is bent over two long
-               curves (`faces`): the first as wide as it can be while the
-               flag still stands up over the horizon from the tee, then a
-               flat face with the pin, then a tighter one on round the back.
-               The sides are open, so a crooked putt leaves the planet, and a
-               long one rolls on underneath and has to come back.
-               `faces.rock` draws the planet's body and `faces.over` drops
-               the country far enough to leave it hanging. A beacon stands on
-               the straight line. */
+            /* A planet the size of a room, adrift over the lava: a round lawn
+               that is level only at the pole, where the pin is, and falls
+               away faster and faster to an edge with no rail. A plank leads
+               up to it. So there is one place to stop: too soft and the ball
+               rolls back down the plank, too hard and it goes over the pole
+               and off the far side, and a crooked one leans off to the left
+               or right. Ordinary gravity: until v1.563.0 the lawn was bent
+               round the rock with gravity tiles, with two bumpers on it
+               (3/10: "Perhaps one could do it without the gravity so you
+               have to hit the hole otherwise it will always fall off"). */
             name: 'Little Planet', par: 3,
-            blurb: 'A rock adrift over the volcano, and down is always the rock. Putt over the horizon to the flag. The sides are open.',
-            pads: [(function () {
-                var p = rounded(pad(0, 0, ROCK.w, ROCK.end), allRound(1.6));
-                p.bumps = [mesa(ROCK.cx, ROCK.cz, ROCK.R, ROCK.flank, ROCK.dip)];
-                return p;
-            })()],
-            faces: { x0: -1, x1: ROCK.w + 1, field: true, rock: true, over: 15, hinges: [
-                { z: ROCK.m, angle: -ROCK.a, r: ROCK.r }, { z: ROCK.m2, angle: -ROCK.a2, r: ROCK.r2 }
-            ] },
-            gaps: [rect(-0.6, 4, 1.2, ROCK.end - 6), rect(ROCK.w - 0.6, 4, 1.2, ROCK.end - 6)],
-            extra: [bumper(ROCK.b1x, ROCK.b1z, 1.0), bumper(ROCK.b2x, ROCK.b2z, 1.0)],
-            tee: { x: ROCK.w / 2, z: 1.6 }, cup: { x: ROCK.cx, z: ROCK.cz }
+            blurb: 'A little round planet with the pin at the pole. Just enough to reach the top. Anything else rolls off into the lava.',
+            pads: (function () {
+                var R = ROCK, f = R.R - R.w / 2;
+                // Round, but for a straight edge as wide as the plank for it to meet.
+                var p = rounded(pad(R.x - R.R, R.z - R.R, 2 * R.R, 2 * R.R, R.y), { nw: R.R, ne: R.R, sw: f, se: f });
+                p.hover = true;         // with nothing under it but the planet's own rock
+                p.res = 0.25;
+                p.bumps = [mesa(R.x, R.z, 1.26, R.flank, R.h)];
+                var z0 = R.z - R.R, top = R.y + R.h * (1 + Math.cos(Math.PI * (R.z - z0 - 1.26) / R.flank)) / 2;
+                return [
+                    rounded(pad(R.x - 2.2, 0, 4.4, R.deck), { sw: 2, se: 2 }),
+                    pad(R.x - R.w / 2, R.deck, R.w, z0 - R.deck, 0, 'wood', 0, top / (z0 - R.deck)),
+                    p
+                ];
+            })(),
+            water: [lavaRect(ROCK.x - 11, ROCK.deck, 22, 18, -3.4)],
+            gaps: [rect(ROCK.x - ROCK.R - 0.6, ROCK.deck - 0.3, 2 * ROCK.R + 1.2, ROCK.z + ROCK.R - ROCK.deck + 1)],
+            tee: { x: ROCK.x + ROCK.tx, z: 1.5 }, cup: { x: ROCK.x, z: ROCK.z },
+            decor: [decor('planet', ROCK.x, ROCK.z, ROCK.y, { r: ROCK.R })]
         }),
         build({
             /* Two loops in a row, and the one ride on the course the ball goes
@@ -10160,7 +10144,7 @@
     }
     var PI = Math.PI, BOOK_T = 0.35, BOOK_D = 0.3;
 
-    var CH1 = { w: 4.4, z: 6.8, gap: 1.9, l: 6.2, cz: 12.2 };
+    var CH1 = { w: 4.4, z: 8, gap: 1.9, l: 6.2, cz: 13.4, s: 0.065, fall: 0.15 };
     var CH2 = { w: 5, z: 7.6 };
     var CH3 = { dish: 6.0, v: 6.4, up: 8, y: 1.0, half: 0.9, pivot: 2.4, s: -0.05, cx: 0.7, cz: 6.8 };
     var CH4 = { x: 3, z: 6.6, r: 2.3, w: -2.4 };
@@ -10171,11 +10155,14 @@
             /* The rule, and the soft one: the book stands across the lane until
                the row has got to it, and the ball that gets there first
                bounces off its cover. So the ace is a putt that takes its
-               time; the far side runs down to the pin and does the rest. */
+               time; the far side runs down to the pin and does the rest. The
+               book lands as the row runs out (`fall`), so a firm putt gets
+               across too (v1.563.0; the owner on the slower one: "impossible
+               to ace"). */
             var W = CH1.w, x = W / 2;
             var r = row([[x, 2.6], [x + 0.32, 2.72]].concat(bend(x + 0.62, 3.7, 1.0, -1.9, 0), [[x + 1.62, CH1.z - BOOK_D - 0.2]]), 0);
             var span = bridge(x, CH1.z, W - 0.5, CH1.gap, 0, 0.12, 1);
-            var far = pad(0, CH1.z + CH1.gap, W, CH1.l, -0.12, 'green', 0, -0.065);
+            var far = pad(0, CH1.z + CH1.gap, W, CH1.l, -0.12, 'green', 0, -CH1.s);
             far.round = { nw: W / 2, ne: W / 2 };
             var h = {
                 name: 'First Domino', par: 2, teeClub: 'putter',
@@ -10183,7 +10170,7 @@
                 pads: [rounded(pad(0, 0, W, CH1.z), { sw: 1.2, se: 1.2 }), far],
                 gaps: [rect(0.2, CH1.z - 0.3, W - 0.4, CH1.gap + 0.6)],
                 extra: r.walls.concat([span.wall]), later: [span.pad], looks: [span.look],
-                after: [{ of: 0, secs: r.secs + BOOK_T, does: 'book' }],
+                after: [{ of: 0, secs: r.secs + CH1.fall, does: 'book' }],
                 tee: { x: x, z: 1.2 }, cup: { x: x, z: CH1.cz },
                 says: []
             };

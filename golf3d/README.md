@@ -1873,7 +1873,7 @@ ball, which is what the classic shelf promises.
 | Hole | What to read | The safe way | The ace (hole lab, coarse) |
 | --- | --- | --- | --- |
 | Sea Legs | a deck that turns left round one big round corner (rebuilt v1.540.0: it was a straight lane with a plain block on the line) | up into the corner, then across | up the lane, riding the round rail to the pin (0.35%; the bot with hands 1.57, was 1.21) |
-| The Whale | an L of quay round a corner of the harbour, and a whale that comes up across the corner for 3.6 s in every 7 (a crust in a `tide`; she blows before she dives) | round the two legs | over her back while she is up and off the back rail to the pin (0.15%; a putt at the flag slides off her flank). Replaced The Bend, a dogleg with a 45° bank, v1.531.0 |
+| The Whale | an L of quay round a corner of the harbour, and a whale asleep across it, on the line to the pin: her back is a hump with a shallow groove along it (`WHALE`, rebuilt v1.563.0; she was flat and dived) | round the two legs | up over her back, straight, at the weight that stops in the hollow round the pin (13 of 104 round that line) |
 | The Hairpin | a divider up the middle and a semicircular end: one curved rail | up, round with a putt short of the curve, then down | the mallet up the left rail, riding the whole curve and back down to the pin (0.26%) |
 | The Lighthouse | a striped tower on its own base in the lane, low rails from the base to the edges, its one door left of the middle (1.02 wide), and a round corner behind it (reworked v1.372.0: the base was a white slab right across the lane) | through the door, then back across | through the door and round the curve, which turns it right along the top to the pin (0.04%; the bot with hands 1.79) |
 | Island Green | a railed footbridge to an island, open at the front, and a kicker where the bridge lands | along the bridge, then a putt | straight up the bridge into the curved kicker, which turns it east to the pin (the bot with hands 2.21, was 1.21; and every miss of the bridge is a stroke) |
@@ -1944,16 +1944,12 @@ in line with the flag, which is across the beach from the jetty, and wait; **The
 pin indoors, in a boathouse across the bay with two ways in — post it through
 the round window in the front (`porthole`, v1.536.0; a slot before) from the tee, where a miss is in the water, or land on the
 jetty and putt in by the front door, which costs a stroke; **Tabletop** is a
-round table with the pin in a dip on top, lawn all round it and a ramp up the
-front (`TABLE`, rebuilt v1.535.0: a chip that lands anywhere near is gathered,
-a miss is a chip or a putt and never the water); **Ducks and Drakes** (v1.280.0, replacing The Reach) puts two rubber stones in the bay
-between the tee and a gathering green: no club carries the bay, so the one-shot hole is a
-pitch skipped off the stones (`kind: 'rubber'`), and the safe way is an unrailed boardwalk.
-Since v1.532.0 the stones are bigger and the boardwalk wider (`DUCK`; the bot with hands 4.2 → 2.3).
-Since v1.288.0 the second stone leans and stands off the line, and a rubber
-face throws a ball back off itself (`physics` → the landing, reflected about
-the face's normal), so the skip is turned to a pin on the far side and the
-chip straight at the flag drowns. And then
+round table whose middle turns with the pin at its axle, lawn all round it and a ramp up the
+front (`TABLE`; it had a dip round the pin until v1.563.0); **Ducks and Drakes** is
+skipping a stone, with the ball as the stone: a putt down a slipway comes on to
+the bay low and fast and skips over it to a beach and the green (`DUCK`,
+"Skimming" in the mechanics table, v1.563.0). It was a wedge over two rubber
+stones before (2/10). And then
 **Under the Boardwalk**, the one hole on the loft course with nothing in the
 bag that flies. Since v1.531.0 three waves of ground lie across the lane with
 the pin in the dip between the second and the third: a ball just over the
@@ -2453,7 +2449,8 @@ next.
 | **Loop** | A track the ball rides round the inside of: `hole.loops = [{ x, z, yaw, R, shift }]`, `loop()` in courses.js | `physics.takeLoop` / `rideLoop` | About √(5gR) at the foot to make the top, and the boards take more — a 1.1 loop wants about 14, a firm mallet. Under that it comes off the top or rolls back out. See [The loop](#the-loop). |
 | **Gravity** | One number on the hole: `hole.gravity` | `physics.gravityOf` | Carry goes as 1/g and so does apex, so two fifths of a g is two and a half times both. The gradient a surface holds a ball on does not move at all. |
 | **Lava** | A water rectangle drawn hot: `lava: true` (`lavaRect()` in courses.js) | `physics.drown`, `render.addLava`, `SH.LAVA_FS` | Plays exactly as a pond does — a stroke and the shot again — so the bot, the drop and the hole lab need nothing new. See [Lava, and the crust](#lava-and-the-crust). |
-| **Crust** | A rectangle of a lava pool that sets on a cycle: `hole.crusts = [{ x, z, w, d, period, open, phase }]`, `crust()` | `physics.crustSet` / `crustPhase` | Solid for `open` seconds of every `period` off the world's own clock; the seams glow for `CONFIG.CRUST_WARN` (1.1 s) before it melts. A ball that stops on it is not at rest until the melt. With a `pad` of its own (`crusts[i].pad`) it is that pad's shape, and in a `tide` rectangle (sea drawn at `low`, played as flush with the quay) it is The Whale's back (`seaside` 2, `DW.addWhale`, v1.531.0). |
+| **Skimming** | Water a ball skips off: `skim: { v, keep, up }` on a water rectangle | `physics.skims` | A ball that meets it falling, flatter than about 35° and faster than `v`, goes up again at `up` of its run and keeps `keep` of it, so the hops shorten; slower, it is a pond. The slipway and the open green behind are Ducks and Drakes' (`tidewater` 6, v1.563.0) |
+| **Crust** | A rectangle of a lava pool that sets on a cycle: `hole.crusts = [{ x, z, w, d, period, open, phase }]`, `crust()` | `physics.crustSet` / `crustPhase` | Solid for `open` seconds of every `period` off the world's own clock; the seams glow for `CONFIG.CRUST_WARN` (1.1 s) before it melts. A ball that stops on it is not at rest until the melt. With a `pad` of its own (`crusts[i].pad`) it is that pad's shape, and in a `tide` rectangle (sea drawn at `low`, played as flush with the quay) it is The Whale's back (`seaside` 2, `DW.addWhale`), which never melts (`open` = `period`), so she is plain ground. |
 
 Three details in those are load-bearing.
 
@@ -4348,11 +4345,13 @@ the ball's face instead put a camera behind a ball on the wall under the floor.
 The bands themselves are chevrons across each hinge (`addHinges`), drawn on the
 net and folded with it, so they bend round the corner they mark.
 
-**Little Planet** (`cinder` 3, v1.535.0) goes round the *outside* of a rock
-(the owner on The Tube, the inside of one, which stood here: "rather go outside
-than inside something. Like Mario Galaxy"). One lawn bent over two long arcs
-(a hinge's own `r`: 7, then 4) with a flat face between them for the pin. Three
-flags on `faces` came with it:
+**Little Planet** (`cinder` 3) is not a gravity hole any more. Since v1.563.0 it
+is a round lawn on a ball of rock, level only at the pole, with ordinary
+gravity (`ROCK`; the owner: "Perhaps one could do it without the gravity so you
+have to hit the hole otherwise it will always fall off"). From v1.535.0 it was
+one lawn bent over two long arcs (a hinge's own `r`: 7, then 4) with a flat
+face between them for the pin. Three flags on `faces` came with that, and are
+still there for a hole that wants them:
 
 - `rock: true` fills the net's outline with broken rock (`addPlanet`).
 - `over: 15` drops the country that far for this hole, so the planet hangs.

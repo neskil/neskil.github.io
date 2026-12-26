@@ -388,6 +388,11 @@
             noise(0.4, 900, 0.6, 0.2);
             tone(420, 0.35, 'sine', 0.1, 90);
         },
+        // A ball skipping off the water, the n-th time: a short plip, higher each time.
+        skim: function (n) {
+            noise(0.08, 1500, 0.8, 0.12);
+            tone(480 * Math.pow(1.12, Math.min(n, 8)), 0.09, 'sine', 0.09, 240);
+        },
         /* Lava (physics → "lava, and the crust"): a hiss that falls away and
            a low glug, where water has its splash. */
         sizzle: function () {

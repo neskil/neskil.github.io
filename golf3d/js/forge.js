@@ -277,8 +277,13 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'chain:0': ['1.562.1', '2026-12-26T12:30Z', 'a longer run and a quicker book: a firm putt can cross the bridge and go in'],
+        'clockwork:1': ['1.562.1', '2026-12-26T12:30Z', 'a smaller landing past the beam, so the first putt has to be just hard enough'],
+        'tidewater:3': ['1.562.1', '2026-12-26T12:30Z', 'the middle of the table turns now, with the pin at its axle'],
+        'cinder:2': ['1.562.1', '2026-12-26T12:30Z', 'a round planet with the pin at the pole and normal gravity: miss and you roll off'],
+        'seaside:1': ['1.562.1', '2026-12-26T12:30Z', 'the whale stays up, and you roll the ball up over her back to the pin'],
+        'tidewater:5': ['1.562.1', '2026-12-26T12:30Z', 'putter only: down a slipway, and the ball skips over the water like a flat stone'],
         'parlour:4': ['1.561.3', '2026-12-26T12:05Z', 'real pinball: tap the screen to fire the flippers, on a table that runs down to them'],
-        'clockwork:1': ['1.561.0', '2026-12-26T06:12Z', 'Now The Balance Beam: a see-saw over the water that tips when your ball is past the middle. Too hard and you fly off the end.'],
         'halfmoon:3': ['1.561.0', '2026-12-26T06:12Z', 'Now The Mole Hole: drop your ball down a molehill and it comes up where the mole is looking out. Wait until he is by the flag.'],
         'tidewater:1': ['1.561.0', '2026-12-26T06:12Z', 'Now Catch the Wave: the sand stops any putt, and the next wave carries your ball up the beach. Get it in line with the flag and wait.'],
         'hoodoo:2': ['1.560.2', '2026-12-26T06:06Z', 'Now one shot from a high tee down to a thin shelf that tips away, with nothing behind it, so you see from the tee why the ball has to stop dead.'],
@@ -335,8 +340,6 @@
         'tidewater:0': ['1.536.0', '2026-12-25T02:20Z', 'Bigger stones and a deeper green, so it is easier.'],
         'icehouse:5': ['1.535.0', '2026-12-25T02:05Z', 'Same hole. The kerbs that poked through the ice ramp and hung in the air are put right.'],
         'cinder:4': ['1.535.0', '2026-12-25T01:53Z', 'Slabs of stone rise out of the lava one after the other. Time it and it is a straight putt, or walk round.'],
-        'cinder:2': ['1.535.0', '2026-12-25T01:53Z', 'Little Planet, was The Tube. Round the outside of a rock over the volcano. The sides are open.'],
-        'tidewater:3': ['1.535.0', '2026-12-25T01:53Z', 'A round table with the pin in a dip on top, lawn all round it and a ramp up.'],
         'icehouse:4': ['1.540.0', '2026-12-25T03:53Z', 'The two racks on the ice are gone. The pin is at the back of the shelf, with no rail behind it.'],
         'icehouse:3': ['1.535.0', '2026-12-25T01:53Z', 'The white block is gone. A mound of snow stands on the straight line.'],
         'icehouse:2': ['1.535.0', '2026-12-25T01:53Z', 'The white block is gone from the ice, and the pin has moved a little.'],
@@ -349,8 +352,6 @@
         'tyreso:6': ['1.534.0', '2026-12-25T02:11Z', 'The kiosk stands by the bridge behind the tee. The green has its real shape.'],
         'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
         'cinder:3': ['1.543.0', '2026-12-25T06:02Z', 'Same hole. The kerb follows the ramp instead of standing as a tall board, and the ball shows through what hides it.'],
-        'tidewater:5': ['1.532.0', '2026-12-24T23:57Z', 'Bigger rubber stones and a wider boardwalk. A firm chip skips over to the green now.'],
-        'seaside:1': ['1.531.0', '2026-12-24T23:26Z', 'A new hole, The Whale: cut the corner on her back while she is up, or walk round. She blows before she dives.'],
         'tidewater:4': ['1.540.0', '2026-12-25T03:53Z', 'Three slanting waves, and the pin is on the flat behind them. The two posts are gone. Too hard is in the sea.'],
         'hakone:0': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half. The green has a hollow on the right as well.'],
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
