@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Bakfylla | Niklas Billgren</title>
+    <meta name="description" content="The beer game where your worst customer is you. Run the pub, then the depot, the brewery and the farm, each time serving the orders you placed the shift before.">
+    <meta name="theme-color" content="#1b1420">
+    <meta name="color-scheme" content="dark">
+    <meta name="author" content="Niklas Billgren">
+    <link rel="canonical" href="https://neskil.github.io/bakfylla/">
+    <meta property="og:site_name" content="Niklas Billgren">
+    <meta property="og:title" content="Bakfylla">
+    <meta property="og:description" content="The beer game where your worst customer is you. Four shifts up the supply chain, serving your own orders.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://neskil.github.io/bakfylla/">
+    <meta property="og:image" content="https://neskil.github.io/assets/og/bakfylla.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="An empty warehouse under a night road with two lorries, and an angry bartender who is owed thirteen kegs.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Bowlby+One&family=Caveat+Brush&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-9GP823TGLB');
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Bakfylla",
+        "url": "https://neskil.github.io/bakfylla/",
+        "description": "The beer game where your worst customer is you. Run the pub, then the depot, the brewery and the farm, each time serving the orders you placed the shift before.",
+        "image": "https://neskil.github.io/assets/og/bakfylla.png",
+        "genre": "Simulation",
+        "gamePlatform": "Web browser",
+        "author": { "@type": "Person", "name": "Niklas Billgren", "url": "https://neskil.github.io/" }
+    }
+    </script>
+</head>
+<body>
+    <main id="game" inert>
+        <header class="hud">
+            <button type="button" id="quit" class="round" aria-label="Leave the shift"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <div class="where">
+                <h2 id="place">The pub</h2>
+                <div class="weeks"><span id="week">Week 1</span><span id="pips" aria-hidden="true"></span></div>
+            </div>
+            <div class="ache" title="Headache so far this shift">
+                <svg id="face" viewBox="0 0 40 40" aria-hidden="true"></svg>
+                <div><b id="ache">0</b><span>headache</span></div>
+            </div>
+            <button type="button" id="sound" class="round" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.500z"/><path class="on" d="M15.5 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+        </header>
+
+        <div class="stage">
+            <canvas id="scene" role="img" aria-label="Your store, the lorries on the way and your customer"></canvas>
+            <div id="slip" class="slip" aria-hidden="true">
+                <span class="from" id="slip-from"></span>
+                <span class="kegs"><b id="slip-n">4</b> <i id="slip-unit">kegs</i></span>
+                <span class="why" id="slip-why"></span>
+            </div>
+            <div class="plate"><b id="stock">0</b><span>in store</span></div>
+            <div class="plate owed" id="owed-plate" hidden><b id="owed">0</b><span>you owe</span></div>
+        </div>
+
+        <p id="recap" aria-live="polite"></p>
+
+        <section class="tap" aria-label="Your order">
+            <div id="glass" role="slider" tabindex="0" aria-label="Kegs to order" aria-valuemin="0" aria-valuemax="20" aria-valuenow="4">
+                <div class="beer" id="beer"><div class="foam"></div><i></i><i></i><i></i><i></i></div>
+                <div class="marks" id="marks" aria-hidden="true"></div>
+                <div class="shine"></div>
+            </div>
+            <div class="order">
+                <span class="label" id="order-label">Order from the depot</span>
+                <div class="step">
+                    <button type="button" id="less" aria-label="One keg fewer">−</button>
+                    <output id="amount">4</output>
+                    <button type="button" id="more" aria-label="One keg more">+</button>
+                </div>
+                <button type="button" id="send" class="go">Send order</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="sheet" role="region" aria-label="Bakfylla"></div>
+    <div id="toast" role="status"></div>
+
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

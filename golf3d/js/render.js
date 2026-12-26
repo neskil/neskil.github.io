@@ -3240,8 +3240,8 @@
         var prevRT = R.renderer.getRenderTarget();
         var prevXR = R.renderer.xr.enabled, mipmaps = rt.texture.generateMipmaps;
         rt.texture.encoding = R.renderer.outputEncoding;
-        var peekR = DW.PEEK_U.r.value, peekEye = peekR.y;
-        peekR.y = 0;     // the cone is the player's eye, not the pond's
+        var peekR = DW.PEEK_U.r.value, peekEye = peekR.z;
+        peekR.z = 0;     // the cone is the player's eye, not the pond's
         R.renderer.shadowMap.autoUpdate = false;
         try {
             cube.position.copy(at);
@@ -3260,7 +3260,7 @@
         } finally {
             rt.texture.generateMipmaps = mipmaps;
             R.renderer.xr.enabled = prevXR;
-            peekR.y = peekEye;
+            peekR.z = peekEye;
             R.renderer.setRenderTarget(prevRT);
             R.renderer.shadowMap.autoUpdate = prevShadowAuto;
             if (skyMesh && prevSkyPos) {
@@ -6876,6 +6876,7 @@
         freezeStaticHole(g, lifeGroup, worldsGroup, weatherGroup);
         DW.updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
         DW.makeGhost();
+        DW.makeRing();
         if (!deferWarm) warmPrograms();
         R.waterCapture = reuse ? { at: null, face: 0, mix: 0 } : null;
         R.waterEnvDirty = true;
@@ -8423,18 +8424,24 @@
         v.set(e.x, e.y, e.z, n.w / NEST * SIGHT_W);
     }
 
-    /* The trees in front of the camera, see-through on a real course
-       (render-trees.js → peek): all of one within PEEK.EYE of the eye, and
-       from there to the ball and the golfer in a cone PEEK.BALL wide. A ball
-       in the air can be far off, so the cone is never longer than PEEK.LONG,
-       and in the flyover and on the map there is only the part round the eye. */
-    var PEEK = { EYE: 1.3, BALL: 0.62, LONG: 4, UP: 0.15 };
+    /* The trees in front of the camera, faint on a real course while the next
+       shot is set up (render-trees.js → peek): in a cone from the eye to the
+       ball, PEEK.EYE wide at the eye and PEEK.BALL at the ball, no longer than
+       PEEK.LONG. While the ball is away they are solid (the owner: "when you
+       tee up for your next shot, not before") and the ball shows as a ring
+       behind them (render-camera.js → stepRing); only what is within PEEK.LENS
+       of the eye is left out (PEEK.CLEAR once they are faint), or one leaf
+       fills the picture. They come back
+       slowly after the strike (PEEK.OUT), as the camera leaves them. */
+    var PEEK = { EYE: 1.3, BALL: 0.62, LONG: 4, UP: 0.15, LENS: 0.4, CLEAR: 0.8, FAINT: 0.3, IN: 6, OUT: 2.2 };
     var _peek = new THREE.Vector3();
-    function peekTrees() {
-        var U = DW.PEEK_U, cam = R.camera, d;
-        if (!R.hole || !G3.realHole(R.hole) || !cam) { U.r.value.set(0, 0); return; }
-        U.r.value.set(PEEK.BALL, PEEK.EYE);
-        if (R.cam.mode !== 'follow' || R.fly || !R.ball) { U.ball.value.set(0, 0, -0.01); return; }
+    function peekTrees(dt, teed) {
+        var U = DW.PEEK_U, cam = R.camera, d, on = !!R.hole && G3.realHole(R.hole) && !!cam && !!R.ball;
+        teed = on && teed && R.cam.mode === 'follow';
+        var k = R.peek = (R.peek || 0) + ((teed ? 1 : 0) - (R.peek || 0)) * (1 - Math.exp(-dt * (teed ? PEEK.IN : PEEK.OUT)));
+        if (teed && k > 0.98) k = R.peek = 1;
+        if (!on) { U.r.value.set(0, 0, 0, 1); return; }
+        U.r.value.set(PEEK.BALL, PEEK.EYE, PEEK.LENS + (PEEK.CLEAR - PEEK.LENS) * k, 1 - (1 - PEEK.FAINT) * k);
         cam.updateMatrixWorld();
         _peek.copy(R.ball.position);
         _peek.y += PEEK.UP;
@@ -9059,7 +9066,8 @@
         }
         DW.nearPlane(world.hole);
         sightBall();
-        peekTrees();
+        peekTrees(dt, !!(aim && aim.show && !world.moving && !world.sunk) && !R.fly && !R.dive && !R.lap && !R.replay && !DW.holding());
+        DW.stepRing(dt, !!world.sunk);
         DW.motionBlur(dt, world, speed);
         if (R.fx && G3.postfx.lens) G3.postfx.lens(DW.lensList());
 

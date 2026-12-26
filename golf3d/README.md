@@ -593,7 +593,8 @@ the camera every few seconds (`GLANCE`, bag.js).
   to spin says so (`glide`).
 - **The feet find the ground** (`footing`), measured from the ground under the
   ball because a range mat lifts the picture of it. Where there is none they
-  stand on a board.
+  stand on a board. On a bank above the ball the knees bend (`UPHILL`), and past
+  that the whole figure is lifted, or they stood in the hill to the waist.
 - **They have moods** (`ACTS`, golfer.js; `react`, `cheer`, bag.js). The owner:
   "Does something funny sometimes. Throws the club when you duff or do a bad
   swing", and "celebrate if he does a good shot as well. Like a long putt or
@@ -9830,12 +9831,18 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   js/render-trees.js). The owner's 3 wood from the rough had the camera inside a
   crown, the ball and the golfer hidden by leaves ("Can you turn the tree see
   thru?"). On a real course the leaves, the bark and the root flare in a cone
-  from the eye to the ball are not drawn: `PEEK.EYE` wide at the eye, `PEEK.BALL`
-  at the ball, dithered at the edge. The seat does not move, so the director's
-  plans hold, and the tree keeps its shade, its soil and its place in physics.
-  The cone follows the camera through a shot, no longer than `PEEK.LONG`. A new
-  material for trees near the ball must go through `DW.peek`; a pond's
-  reflection turns the cone off.
+  from the eye to the ball are drawn faintly while a shot is set up, from when
+  the golfer steps up ("when you tee up for your next shot, not before"). Faint
+  is one of the pixel's four samples (`alphaToCoverage`), so it needs no sorting
+  and leaves do not add up; the first `PEEK.CLEAR` from the eye is left out.
+  The seat does not move, so the director's plans hold, and the tree keeps its
+  shade and its place in physics. A new material for trees near the ball must
+  go through `DW.peek`; a pond's reflection turns the cone off.
+- **A ball behind a tree is a ring** (`stepRing` in js/render-camera.js). While
+  it is away the trees are solid, all but the leaves on the lens, and a white
+  ring of a fixed size on the screen shows where it is through whatever hides
+  it. The ring stands a little nearer the eye than the ball, or the turf the
+  ball lies on would count as hiding it.
 - **Never under the turf** (`nearPlane`, `turfAt` in js/render-camera.js). The
   near plane was a fixed 0.1, which is 80 cm on a real course. Zoomed in on a
   putt with the view dragged flat, the eye is 15 to 30 cm up, so the green in

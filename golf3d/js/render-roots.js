@@ -176,7 +176,7 @@
             side: foot ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
         var u = m.userData.u = { uBand: { value: new THREE.Vector2(1, 2) }, uClear: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) } };
         m.onBeforeCompile = function (sh) {
-            if (foot) DW.peek(sh);     // the bark goes see-through with its trunk
+            if (foot) DW.peek(sh, true);     // the bark goes see-through with its trunk
             sh.uniforms.uBand = u.uBand;
             sh.uniforms.uClear = u.uClear;
             // A leaf is lit the same from both sides.
@@ -199,7 +199,7 @@
                     'diffuseColor.rgb *= bTex;',
                     'diffuseColor.a *= bA;'].join('\n'));
         };
-        m.customProgramCacheKey = function () { return 'tree-roots' + (foot ? '-foot' : ''); };
+        m.customProgramCacheKey = function () { return 'tree-roots' + (foot ? '-foot2' : ''); };
         return m;
     }
 

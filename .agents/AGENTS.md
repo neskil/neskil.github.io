@@ -33,7 +33,7 @@ Folder-based routing — each major page or app is fully isolated with its own
 - **Isolated applications**: `/cargo-lander/`, `/supply-chain/`,
   `/3d-engine-poc/` (Yard Master 3D), `/golf/` and `/golf3d/` (Pocket Links and
   Rift Golf, formerly Loft Links), `/viz-poc/` (3D Observatory), `/laser-forest/` (Laser Forest), `/car/`, `/elevator/` (Tiny Elevator
-  Tycoon), `/paper-plane/` (Paper Plane Glider), `/sand/` (Sand Clock),
+  Tycoon), `/bakfylla/` (Bakfylla), `/paper-plane/` (Paper Plane Glider), `/sand/` (Sand Clock),
   `/terrarium/` (Pocket Weather Terrarium), `/fika/` (Fika Generator),
   `/name-song/` (Sound of Your Name), `/bil/` (Leasa · Hyra · Köpa, the
   Swedish car calculator), `/orbit/` (Pocket Orbit), `/gait/` (Darwin's Walkers),
@@ -103,6 +103,10 @@ Folder-based routing — each major page or app is fully isolated with its own
     `Barlow Semi Condensed`). No frosted glass blur: do not bring the
     blurred glassmorphism back. The palette is the `:root` block in
     `supply-chain/style.css`.
+  - **`/bakfylla/`** is a flat pub poster: aubergine ink, cream paper, beer
+    amber, red only for what is owed (Bowlby One, Barlow, Caveat Brush for the
+    slips). No glass and no blur. The palette is the `:root` block in its
+    `style.css`.
 - **Analytics**: every page a visitor can land on must include the Google
   Analytics tag (`G-9GP823TGLB`) in its `<head>` — not just the ones in the
   sitemap. `tools/check-site.mjs` enforces this; the only exception is

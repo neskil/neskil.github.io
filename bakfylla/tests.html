@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bakfylla — Simulation Tests</title>
+    <meta name="robots" content="noindex">
+    <style>
+        body { background: #1b1420; color: #fff3d9; font-family: system-ui, monospace; padding: 1.5rem; line-height: 1.5; }
+        .pass { color: #34d399; } .fail { color: #f87171; font-weight: bold; }
+        #summary { font-size: 1.2rem; margin: 1rem 0; padding: 0.5rem; background: #2a2031; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <h1>Bakfylla — Test Suite</h1>
+    <div id="summary">Running tests…</div>
+    <div id="results"></div>
+    <script type="module">
+        import * as S from './js/sim.js';
+        let passed = 0, failed = 0;
+        function ok(cond, name, detail = '') {
+            const row = document.createElement('div');
+            row.className = cond ? 'pass' : 'fail';
+            row.textContent = (cond ? '✓ ' : '✗ ') + name + (detail !== '' ? ' — ' + detail : '');
+            document.getElementById('results').appendChild(row);
+            cond ? passed++ : failed++;
+        }
+        const sum = a => a.reduce((x, y) => x + y, 0);
+        const weeks = Array.from({ length: 53 }, (_, i) => S.termOf('w2027' + String(i + 1).padStart(2, '0')));
+        const all = [...S.TERMS, ...weeks];
+
+        // ── Terms ──
+        ok(all.every(t => t.demand.length === S.WEEKS && t.demand.every(d => Number.isInteger(d) && d > 0 && d <= 12)), 'every term has fourteen sane weeks');
+        ok(JSON.stringify(S.termOf('w202701')) === JSON.stringify(S.termOf('w202701')), 'a week’s term is the same for everyone');
+        ok(new Set(weeks.map(t => t.demand.join())).size > 45, 'and differs from week to week');
+        ok(S.weekId(new Date(2026, 11, 26)) === 'w202652' && S.weekId(new Date(2027, 0, 1)) === 'w202653' && S.weekId(new Date(2027, 0, 4)) === 'w202701', 'weeks are ISO weeks across New Year');
+        ok([null, '', 'nope', 'w202600', 'w202654', 'w19991'].every(x => S.termOf(x) === null), 'unknown terms are refused');
+
+        // ── One shift ──
+        {
+            const s = S.playShift(Array(S.WEEKS).fill(4), Array(S.WEEKS).fill(4));
+            ok(s.done && s.log.length === S.WEEKS + S.TAIL && s.log.every(l => l.stock === 4 && l.owed === 0), 'steady orders on steady demand hold steady');
+            const t = S.startShift(Array(S.WEEKS).fill(4));
+            S.order(t, 30);
+            ok(t.arrived === 4 && t.lorries[0] === 30, 'an order is on the road the week after');
+            S.order(t, 0);
+            ok(t.arrived === 30, 'and arrives two weeks after it was placed');
+            ok(S.playShift(Array(S.WEEKS).fill(4), [...Array(S.WEEKS - 1).fill(4), 99]).ache > s.ache, 'a last-minute order still has to be lived with');
+            const u = S.order(S.startShift([4, 4]), -5), v = S.order(S.startShift([4, 4]), 1e9), w = S.order(S.startShift([4, 4]), NaN);
+            ok(u.orders[0] === 0 && v.orders[0] === S.MAX_ORDER && w.orders[0] === 0, 'orders are clamped');
+            const before = s.orders.length; S.order(s, 9);
+            ok(s.orders.length === before, 'a finished shift takes no more orders');
+        }
+        {
+            let bad = 0, seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+            for (let n = 0; n < 200; n++) {
+                const demand = Array.from({ length: S.WEEKS }, () => Math.floor(rnd() * 40));
+                const s = S.playShift(demand, demand.map(() => Math.floor(rnd() * 60)));
+                const inn = s.base + sum(s.log.map(l => l.arrived)), out = sum(s.log.map(l => l.served));
+                const asked = sum(s.log.map(l => l.asked));
+                if (inn - out !== s.stock || asked - out !== s.owed || s.log.some(l => l.stock < 0 || l.owed < 0 || (l.stock && l.owed))) bad++;
+            }
+            ok(bad === 0, 'no keg is made or lost in 200 random shifts');
+        }
+
+        // ── The chain ──
+        for (const t of S.TERMS) {
+            const total = id => S.chainAche(S.playChain(t, S.runRule(t, S.RULES.find(r => r.id === id))));
+            const panic = S.runRule(t, S.RULES[0]).map(l => Math.max(...l));
+            ok(panic.every((p, i) => p === S.MAX_ORDER || p > (i ? panic[i - 1] : Math.max(...t.demand))), `${t.id}: panic makes a bigger wave at every link, up to the most an order can be`, panic.join(' → '));
+            ok(total('panic') > total('count') && total('count') > total('pass'), `${t.id}: counting beats panic, passing it on beats both`, `${total('panic')} > ${total('count')} > ${total('pass')}`);
+            ok(S.gradeOf(t, total('pass')) === 0 && S.gradeOf(t, total('panic')) === S.GRADES.length - 1, `${t.id}: grades run from sober to bakfylla`);
+        }
+        {
+            const lists = S.runRule(S.TERMS[0], S.RULES[0]), c = S.playChain(S.TERMS[0], lists);
+            ok(c.slice(1).every((s, i) => s.demand.join() === lists[i].join()), 'each link is asked for exactly what the last one ordered');
+            ok(c.every(s => s.orders.every((_, w) => S.excuse(s, w).length > 3 && !/undefined|NaN/.test(S.excuse(s, w)))), 'every slip has an excuse');
+        }
+
+        // ── Links ──
+        {
+            const links = S.runRule(S.TERMS[1], S.RULES[0]).map((orders, i) => ({ name: ['Åsa', 'J. ~ O', '100%', ''][i], orders }));
+            const got = S.decodeChain(S.encodeChain('exam', links));
+            ok(got && got.term.id === 'exam' && JSON.stringify(got.links) === JSON.stringify(links), 'a chain survives its link, odd names and all');
+            const code = S.encodeChain('exam', links.slice(0, 1));
+            ok([code.slice(0, -1), code.replace('exam', 'nope'), 'exam', '', code + '.', 'exam.A~' + 'zz'.repeat(S.WEEKS), 'exam.%E0~' + '04'.repeat(S.WEEKS)].every(x => S.decodeChain(x) === null), 'damaged links are refused');
+            ok(S.cleanName('<b>Someone with a very long name') === 'bSomeone with a ' || S.cleanName('<b>Someone with a very long name').length <= 16, 'names are cut and stripped');
+        }
+
+        document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+    </script>
+</body>
+</html>
