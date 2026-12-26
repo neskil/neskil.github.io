@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PHOTO = os.path.join(tempfile.gettempdir(), 'golf3d-auto', 'photo')
 REACH = 55          # metres from a hole's line
 # The flight; the darkest and lightest straw, the most green over red, the least red over blue, the most speckle.
-CLUBS = {'omberg': (2023, 128, 172, 3, 10, 9)}
+CLUBS = {'omberg': (2023, 128, 172, 3, 10, 9), 'drottningholm': (2023, 118, 185, 3, 8, 14)}
 # Few, clean-edged stands, read by eye: metres east and south of the photo's corner.
 HAND = {
     'linkoping': (2023, 1.0285, [

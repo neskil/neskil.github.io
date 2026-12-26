@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.559.0';
+G3.VERSION = '1.560.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -938,7 +938,7 @@ G3.CONFIG = {
        editor — keeps CLUBS. */
     MINI_BAG: ['putter'],
     MINI_LOFT_BAG: ['putter', 'chipper', 'wedge'],
-    /* One putter for all of mini golf (v1.559.0), with the mallet's reach. It
+    /* One putter for all of mini golf (v1.560.0), with the mallet's reach. It
        was two clubs, a putter for the short ones and a mallet for the lane,
        and the owner asked three times what the second was for: "Why do we even
        need both mallet and putter on most mini golf maps?" (The Springboard),
@@ -1988,10 +1988,10 @@ G3.CONFIG.LONG_CAM = { STEADY: false, RIDE: ['driver'], LEASH: 6, FOLLOW: 1.8, M
    landing it starts round to the next address, WALK how long the
    way round to the next address then takes for no turn and for a half turn,
    and IN the share of that spent coming in to the ball. */
-G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.42, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
-    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [0.8, 1.35], EARLY: 0.05, PUTT_TURN: [0.8, 1.3], WALK: 1.2, SETTLE: 0.1, PASS: 0.1, FRAME: 0.7,
+G3.CONFIG.LONG_CAM.DIRECTOR = { CALM: 1, MOVE: 0.3, VIEW: 0.32, PUTT_MOVE: 0.12, BACK: 0.5, PUTT_BACK: 0.25, FAR: 14, TILT: [0.14, 0.28], BEND: 0.7,
+    CHORD: 0.8, LEAD: 0.1, LOOK: 1.2, TURN: [0.45, 1.1], EARLY: 0.05, PUTT_TURN: [0.7, 1.15], WALK: 0.95, SETTLE: 0.1, PASS: 0.1, FRAME: 0.7,
     PASSES: 8, WIDE: 4, RISE: 0.6,
-    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.55, EARLY: 0.4, WALK: [1, 1.55], IN: 0.8 } };
+    WATCH: { FROM: 50, VIEW: 0.3, GO: 0.55, EARLY: 0.4, WALK: [0.9, 1.35], IN: 0.8 } };
 /* The Default flight camera (render.js → flightCam). Pairs are [driver, lob
    wedge], read off the launch angle between ANGLE[0] and ANGLE[1] radians.
    W the eye's spring; FF how much of the seat's speed it is told, from the
@@ -2397,6 +2397,7 @@ G3.CONFIG.REAL_WIND = {
         vardsberg: { MS: 4, FROM: 225 }, omberg: { MS: 5, FROM: 240 }, ada: { MS: 2.5, FROM: 220 }, umea: { MS: 3, FROM: 190 },
         loftahammar: { MS: 3.5, FROM: 220 }, atvidaberg: { MS: 3, FROM: 230 },
         vidbynas: { MS: 3, FROM: 225 }, 'vidbynas-north': { MS: 2.5, FROM: 225 }, mariestad: { MS: 4, FROM: 235 },
+        drottningholm: { MS: 3, FROM: 225 }, knistad: { MS: 4, FROM: 235 },
         tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
     },
     OTHER: { MS: 3.5, FROM: 230 }
@@ -2429,8 +2430,8 @@ G3.CONFIG.REAL_STIMP = {
     FROM: [7, 11], SIT: [0.9, 0.5],
     CLUBS: {
         sveg: 7.5, vreta: 8, vardsberg: 8, atvidaberg: 8, umea: 8.5, linkoping: 8.5, omberg: 8.5,
-        sonnertorp: 8.5, appelgarden: 8.5, tyreso: 8.5, vesterby: 9, loftahammar: 9, mariestad: 9, 'landeryd-classic': 9,
-        landeryd: 9.5, ada: 9.5, bastad: 9.5, vidbynas: 10, 'vidbynas-north': 10, halmstad: 10, falsterbo: 10.5
+        sonnertorp: 8.5, appelgarden: 8.5, tyreso: 8.5, vesterby: 9, loftahammar: 9, mariestad: 9, knistad: 9, 'landeryd-classic': 9,
+        landeryd: 9.5, ada: 9.5, bastad: 9.5, vidbynas: 10, 'vidbynas-north': 10, drottningholm: 10, halmstad: 10, falsterbo: 10.5
     },
     OTHER: 8.5
 };

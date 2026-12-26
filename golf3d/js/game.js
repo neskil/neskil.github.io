@@ -112,7 +112,7 @@
        its corner is among them where the straight one runs into a pillar
        (The Sluice's does), and a putt that climbs a loop and rolls back
        counts for nothing. Otherwise the mallet, which no mini golf bag has
-       since v1.559.0 (CONFIG.MINI_PUTTER): there it is the putter or null, and
+       since v1.560.0 (CONFIG.MINI_PUTTER): there it is the putter or null, and
        what is left of the question is when to put a chipper away. */
     var ROLL_MARGIN = 1.3, ROLL_NEAR = 1.5, ROLL_FAN = [0];
     for (var rf = 0.2; rf < 1.31; rf += 0.2) ROLL_FAN.push(-rf, rf);

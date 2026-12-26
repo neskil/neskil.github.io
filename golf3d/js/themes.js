@@ -1174,6 +1174,8 @@
         ['atvidaberg', 'ostgota', '#c0a07f'],
         ['landeryd-classic', 'ostgota', '#dccdb5'],
         ['loftahammar', 'sormland', '#d6c4ab'],
+        ['drottningholm', 'ostgota', '#dcc8b4'],
+        ['knistad', 'ostgota', '#dccfbe'],
         ['umea', 'norrland', '#c08c68'],
         ['appelgarden', 'skane', '#c9c2ac'],
         ['bastad', 'skane', '#c8beae']

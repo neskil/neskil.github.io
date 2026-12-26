@@ -470,6 +470,55 @@
         for (k = 0; k <= 6; k++) box(t, at, yaw, L * (-0.265 + 0.118 * k), W / 2 + 3.2, foot, 0.12, (floor - foot) / M + 2.5, 0.12, 0x2f3133);
         [-0.31, -0.2, 0.12, 0.28].forEach(function (u) { box(t, at, yaw, u * L, 0, top + r * 0.8, 1, 2.4, 1.2, 0xdedbd2); });
     };
+    // Yellow under a slate-grey roof, and under orange tiles.
+    S.goldDark = function (t, q, y) { S.tiled(t, q, y, 0xcbb06c, 0x4d5054); };
+    S.goldTile = function (t, q, y) { S.tiled(t, q, y, 0xc2923e, 0xa3522f); };
+    /* A Swedish country house in yellow boards: two storeys with a white frame
+       round every window, orange tiles, copper dormers, brick chimneys, and a
+       clock in a small copper tower on the ridge. */
+    S.herrgard = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k, f;
+        if (!g) return;
+        var foot = g.lo - 0.1, floor = g.hi + 0.3 * M, top = floor + 6.4 * M, r = 4.4, WALL = 0xc99a42, ROOF = 0xa3522f, COPPER = 0x6d8877, BRICK = 0x7d4433;
+        hall(t, at, L, W, foot, top, r, 0.5, WALL, ROOF);
+        for (i = -1; i <= 1; i += 2) {
+            var side = W / 2 + 0.06, n = 11;
+            // The white boards at the corners and under the eaves, and the grey foot.
+            t.quad(at(-L / 2, i * side, foot), at(L / 2, i * side, foot), at(L / 2, i * side, floor), at(-L / 2, i * side, floor), 0x8b8a84);
+            t.quad(at(-L / 2, i * side, top - 0.8 * M), at(L / 2, i * side, top - 0.8 * M), at(L / 2, i * side, top - 0.3 * M), at(-L / 2, i * side, top - 0.3 * M), WHITE);
+            for (k = -1; k <= 1; k += 2) t.quad(at(k * L / 2, i * side, floor), at(k * (L / 2 - 0.45), i * side, floor), at(k * (L / 2 - 0.45), i * side, top), at(k * L / 2, i * side, top), WHITE);
+            for (f = 0; f < 2; f++) for (k = 0; k < n; k++) {
+                if (!f && k === 5) continue;
+                var u = L * ((k + 0.5) / n - 0.5) * 0.96, lo = floor + (0.8 + f * 3) * M;
+                pane(t, at, false, i, side, u - 0.78, u + 0.78, lo, lo + 1.9 * M, WHITE);
+                pane(t, at, false, i, side + 0.03, u - 0.55, u + 0.55, lo + 0.2 * M, lo + 1.7 * M, GLASS);
+            }
+            for (f = 0; f < 2; f++) for (k = -1; k <= 1; k++) {
+                pane(t, at, true, i, L / 2, k * 3.4 - 0.78, k * 3.4 + 0.78, floor + (0.8 + f * 3) * M, floor + (2.7 + f * 3) * M, WHITE);
+                pane(t, at, true, i, L / 2 + 0.03, k * 3.4 - 0.55, k * 3.4 + 0.55, floor + (1 + f * 3) * M, floor + (2.5 + f * 3) * M, GLASS);
+            }
+            // The door in its white surround, under a small gable.
+            pane(t, at, false, i, side, -1.1, 1.1, floor, floor + 2.7 * M, WHITE);
+            pane(t, at, false, i, side + 0.03, -0.65, 0.65, floor, floor + 2.3 * M, 0x4a5a50);
+            t.tri(at(-1.5, i * (side + 0.12), floor + 2.7 * M), at(1.5, i * (side + 0.12), floor + 2.7 * M), at(0, i * (side + 0.12), floor + 3.5 * M), WHITE);
+            for (k = -1; k <= 1; k++) {
+                box(t, at, yaw, k * L * 0.29, i * W * 0.31, top + 0.7 * M, 2, 1.9, 1.9, COPPER);
+                pane(t, at, false, i, W * 0.31 + 1.05, k * L * 0.29 - 0.55, k * L * 0.29 + 0.55, top + 1.2 * M, top + 2.2 * M, GLASS);
+            }
+        }
+        [-0.27, 0.27].forEach(function (u) { box(t, at, yaw, u * L, 0, top + (r - 0.6) * M, 1.1, 2, 1.7, BRICK); });
+        // The tower: a white-faced clock each way, a cap and a spire.
+        var tip = top + r * M;
+        box(t, at, yaw, 0, 0, tip - 0.6 * M, 2.6, 2.4, 2.6, COPPER);
+        for (i = -1; i <= 1; i += 2) {
+            pane(t, at, false, i, 1.32, -0.62, 0.62, tip + 0.3 * M, tip + 1.54 * M, WHITE);
+            pane(t, at, true, i, 1.32, -0.62, 0.62, tip + 0.3 * M, tip + 1.54 * M, WHITE);
+        }
+        box(t, at, yaw, 0, 0, tip + 1.8 * M, 3, 0.25, 3, WHITE);
+        box(t, at, yaw, 0, 0, tip + 2.05 * M, 1.4, 1.3, 1.4, COPPER);
+        box(t, at, yaw, 0, 0, tip + 3.35 * M, 0.7, 0.8, 0.7, COPPER);
+        box(t, at, yaw, 0, 0, tip + 4.1 * M, 0.12, 2.6, 0.12, WHITE);
+    };
     /* The hotel wing beside it: pale grey boards, two storeys over a dark ground
        floor, a low black roof, and a rail across each room's tall window. */
     S.hotel = function (t, q, y) {

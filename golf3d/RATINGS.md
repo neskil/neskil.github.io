@@ -178,6 +178,9 @@ went, and long holes worth a rework that were never scored:
   eight reworked in v1.542.0, picked by the bot with hands and by what the
   hole lacked. Next weakest, 0.75 or more under par (The Terraces done in v1.545.0;
   Lyngvik and Caldera Crossing in v1.554.0): The Tarn.
+  2026-12-26, thirteen more looked at: Ember Hill and High Pasture were the
+  plainest and are done in v1.559.0. Long Meadow (6) and The Dell are still the
+  easiest by the bot, but look good; leave them for a new score.
 - From test play instead (the owner, 2026-12-24: "Nice nice. More!" and "Do you
   think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a
   hole, picks out the dull ones by how often it aces them. The commonest fault

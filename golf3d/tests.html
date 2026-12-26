@@ -63,6 +63,8 @@
     <script src="js/club-vidbynas.js"></script>
     <script src="js/club-vidbynas-north.js"></script>
     <script src="js/club-mariestad.js"></script>
+    <script src="js/club-drottningholm.js"></script>
+    <script src="js/club-knistad.js"></script>
     <script src="js/quest.js"></script>
     <script src="js/update.js"></script>
     <script src="js/custom.js"></script>
@@ -1440,8 +1442,8 @@
 
         section('Course data', 11) &&
         (function () {
-            assert('sixty-four courses', G3.COURSES.length === 64);
-            assert('495 holes in total', ALL.length === 495);
+            assert('sixty-eight courses', G3.COURSES.length === 68);
+            assert('531 holes in total', ALL.length === 531);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -9487,7 +9489,7 @@
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
                 }
                 // 260 for all of them until the owner had twice called the turn back after an overshoot too slow (2026-12-25).
-                var jolt = t[2] === 'lob' ? 650 : 360;
+                var jolt = t[2] === 'lob' ? 720 : 480;
                 assert(say + ': the view never jolts (its turn changes pace by under ' + jolt + ' degrees a second, a second)', acc * 180 / Math.PI < jolt, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
                 if (t[2] === 'lob') {
