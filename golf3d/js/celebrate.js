@@ -10,7 +10,11 @@
    whose positions are in units relative to the cup's lip (y up), and `step(fx,
    dt)` moves it on and fills each particle's drawn values: `ox oy oz` where it
    is, `or og ob` its colour, `oa` its opacity, `os` its size, and `add`
-   whether it is light (drawn additively) or matter (paper, drawn over).
+   whether it is light or matter (paper, dust, water), and what it is drawn
+   as: `kind` (render.js SPR), `turn` and `tip` for a thing that tumbles, and
+   `rx ry rz`, the way it came while the shutter was open, which makes a
+   spark a streak and not a dot. Whole objects (a saucer, a lantern, a cup)
+   are `fx.props`: where, which way up and how big, for a model render.js has.
    Rings lie flat on the green and a beam stands over the cup; both carry
    their drawn radius / height and opacity the same way.
 
@@ -46,7 +50,11 @@ window.G3 = window.G3 || {};
     }
 
     function part(fx, o) {
+        var add = o.add === undefined ? true : o.add;
         var p = {
+            kind: o.kind || (add ? (o.size >= 1 ? 'glow' : 'spark') : o.flut ? 'paper' : o.spin ? 'coin' : o.round ? 'drop' : 'puff'),
+            streak: o.streak === undefined ? (add && !(o.size >= 1) ? 0.05 : 0) : o.streak,   // seconds of shutter
+            turn: 0, tip: 1, rx: 0, ry: 0, rz: 0, a: o.a === undefined ? 1 : o.a,
             mode: o.mode || 0,            // 0 thrown, 1 a helix, 2 pulled in
             x: o.x || 0, y: o.y || 0, z: o.z || 0,
             vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0,
@@ -55,7 +63,7 @@ window.G3 = window.G3 || {};
             age: 0, life: o.life || 1,
             c0: o.c, c1: o.c1 || null,
             size: o.size || 0.16,
-            add: o.add === undefined ? true : o.add,
+            add: add,
             flut: o.flut || 0,            // paper: turns over as it falls
             flick: o.flick || 0,          // glitter: blinks as it fades
             grow: o.grow || 0,            // a flash: swells as it fades
@@ -76,7 +84,7 @@ window.G3 = window.G3 || {};
             ang: o.ang || 0, rad: o.rad || 0, angV: o.angV || 0, radV: o.radV || 0,
             cy: o.cy || 0, rad0: o.rad || 0, y0: o.y || 0,
             // a rocket bursts at `boom` into `shell`
-            boom: o.boom || 0, shell: o.shell || null, trail: o.trail || null,
+            boom: o.boom || 0, shell: o.shell || null, show: o.show || 'round', heart: o.heart || null, trail: o.trail || null,
             ox: 0, oy: 0, oz: 0, or: 0, og: 0, ob: 0, oa: 0, os: 0
         };
         fx.parts.push(p);
@@ -125,7 +133,8 @@ window.G3 = window.G3 || {};
                 grav: o.grav, drag: o.drag,
                 life: o.life * (0.7 + rnd() * 0.5),
                 c: typeof o.c === 'function' ? o.c(i) : o.c, c1: o.c1,
-                size: o.size * (0.7 + rnd() * 0.6), flick: o.flick, add: o.add, land: o.land
+                size: o.size * (0.7 + rnd() * 0.6), flick: o.flick, add: o.add, land: o.land,
+                kind: o.kind, streak: o.streak, grow: o.grow, a: o.a
             });
         }
     }
@@ -147,28 +156,25 @@ window.G3 = window.G3 || {};
         if (to) pts[pts.length - 1] = [0, 0.03, 0];
         return pts;
     }
-    // Each point twice: a white-hot core and a wider blue glow round it.
+    // Each length of it twice: a white-hot wire and a wider blue one behind it.
     function boltDraw(fx, pts, size, life) {
         for (var i = 1; i < pts.length; i++) {
             var a = pts[i - 1], b = pts[i];
-            var len = Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
-            var n = Math.max(1, Math.ceil(len / 0.09));
-            for (var j = 0; j < n; j++) {
-                var u = j / n, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u, z = a[2] + (b[2] - a[2]) * u;
-                part(fx, { x: x, y: y, z: z, grav: 0, life: life, c: hex(0xffffff), c1: hex(0xbfe0ff), size: size, flick: 1 });
-                if (j % 2 === 0) part(fx, { x: x, y: y, z: z, grav: 0, life: life * 0.8, c: hex(0x3f7fff), size: size * 3.2 });
-            }
+            [[size, life, hex(0xffffff), hex(0xbfe0ff), 1], [size * 4.5, life * 0.8, hex(0x3f7dff), null, 0.3]].forEach(function (w) {
+                var p = part(fx, { kind: 'wire', streak: 0, x: b[0], y: b[1], z: b[2], grav: 0, life: w[1], c: w[2], c1: w[3], size: w[0], a: w[4], flick: 1, ph: 0 });
+                p.rx = b[0] - a[0]; p.ry = b[1] - a[1]; p.rz = b[2] - a[2];
+            });
         }
     }
     function bolt(fx, k) {
         var rnd = fx.rnd, a = rnd() * TAU, r = 0.6 + rnd() * 1.2;
-        var main = boltPath(fx, Math.cos(a) * r, 6.0, Math.sin(a) * r, 13, true, 1.3);
-        boltDraw(fx, main, 0.34 * k + 0.1, 0.42);
+        var main = boltPath(fx, Math.cos(a) * r, 6.0, Math.sin(a) * r, 17, true, 1.15);
+        boltDraw(fx, main, 0.08 + 0.05 * k, 0.42);
         for (var f = 0; f < 2; f++) {
-            var at0 = main[3 + Math.floor(rnd() * 8)];
+            var at0 = main[4 + Math.floor(rnd() * 9)];
             var fork = boltPath(fx, at0[0], at0[1], at0[2], 5, false, 1.8);
             for (var q = 1; q < fork.length; q++) fork[q][1] = at0[1] - (at0[1] - fork[q][1]) * 0.35;
-            boltDraw(fx, fork, 0.18, 0.3);
+            boltDraw(fx, fork, 0.07, 0.3);
         }
     }
 
@@ -176,34 +182,35 @@ window.G3 = window.G3 || {};
        turn that window into "now" and "this many". */
     var SCRIPTS = {
         'cele-classic': {
-            peek: 0.32,
+            peek: 0.3,
             dur: 1.4,
             run: function (fx) {
                 if (at(fx, 0)) {
-                    burstOf(fx, 46, { upper: true, speed: 5, lift: 3, grav: 9, drag: 0.6, life: 1.1, c: GOLD, c1: hex(0xff9a3c), size: 0.2, flick: 1 });
-                    burstOf(fx, 14, { upper: true, speed: 3, lift: 1, grav: 9, drag: 0.6, life: 0.8, c: WHITE, size: 0.16 });
-                    ring(fx, { r0: 0.2, r1: 1.8, dur: 0.6, c: GOLD, a: 0.8 });
+                    burstOf(fx, 34, { upper: true, speed: 3.6, lift: 3.6, grav: 9, drag: 0.7, life: 1.0, c: hex(0xffe2a0), c1: hex(0xf08a2a), size: 0.085, streak: 0.075 });
+                    burstOf(fx, 12, { upper: true, speed: 1.4, lift: 2.4, grav: 5, drag: 1.6, life: 1.3, c: WHITE, c1: GOLD, size: 0.1, flick: 1, streak: 0 });
+                    ring(fx, { r0: 0.2, r1: 1.7, dur: 0.7, c: GOLD, a: 0.8 });
                 }
             }
         },
 
         'cele-confetti': {
-            peek: 0.9,
+            peek: 0.75,
             dur: 3.6,
             run: function (fx) {
                 var rnd = fx.rnd;
-                var pal = [0xff4d6d, 0xffd23f, 0x3ec1ff, 0x7be067, 0xb57bff, 0xff8a3d, 0xffffff].map(hex);
-                [0, 0.16, 0.32].forEach(function (t, k) {
-                    if (!at(fx, t)) return;
-                    for (var i = 0; i < 56; i++) {
-                        var a = rnd() * TAU, s = 1 + rnd() * 2.6;
+                var pal = [0xe5405e, 0xf5bd2e, 0x2f9fe0, 0x4fb45a, 0x8f5fd0, 0xf27a35, 0xfaf6ea].map(hex);
+                // Three cannons, one leaning left, one right, and one straight up.
+                [[0, -1.5], [0.18, 1.5], [0.38, 0]].forEach(function (k) {
+                    if (!at(fx, k[0])) return;
+                    for (var i = 0; i < 62; i++) {
+                        var a = rnd() * TAU, s = 0.4 + rnd() * 1.9;
                         part(fx, {
-                            vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 9 + rnd() * 5 - k,
-                            grav: 6, drag: 2, life: 2.6 + rnd() * 1, c: pick(rnd, pal),
-                            size: 0.2 + rnd() * 0.08, add: false, flut: 1, land: true
+                            vx: Math.cos(a) * s + k[1], vz: Math.sin(a) * s, vy: 8 + rnd() * 6.5,
+                            grav: 5.5, drag: 1.9, life: 2.6 + rnd() * 1.1, c: pick(rnd, pal),
+                            size: 0.17 + rnd() * 0.12, add: false, flut: 1, land: true
                         });
                     }
-                    if (k === 0) burstOf(fx, 18, { upper: true, speed: 3.5, grav: 6, drag: 1, life: 0.5, c: WHITE, size: 0.18 });
+                    burstOf(fx, 9, { upper: true, speed: 1.6, lift: 1.6, grav: -0.5, drag: 2.4, life: 0.7, c: hex(0xf2ede2), size: 0.7, grow: 1.2, a: 0.15, add: false });
                 });
             }
         },
@@ -212,122 +219,130 @@ window.G3 = window.G3 || {};
             peek: 0.85,
             dur: 2.6,
             run: function (fx) {
-                var rnd = fx.rnd, n = stream(fx, 0, 1.1, 240), i;
-                var drop = function () { return rnd() < 0.3 ? hex(0xffffff) : rnd() < 0.5 ? hex(0x9fe2ff) : hex(0x4fb6ff); };
+                var rnd = fx.rnd, n = stream(fx, 0, 1.2, 230), i, a, s;
+                // The column: drops drawn out by their own speed, falling back round it.
                 for (i = 0; i < n; i++) {
-                    var a = rnd() * TAU, r = rnd() * 0.12, s = 0.25 + rnd() * 0.5;
+                    a = rnd() * TAU; s = 0.15 + rnd() * rnd() * 1.1;
                     part(fx, {
-                        x: Math.cos(a) * r, z: Math.sin(a) * r,
-                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 9.5 + rnd() * 2.8,
-                        grav: 12, drag: 0.15, life: 1.6 + rnd() * 0.5, c: drop(), size: 0.15 + rnd() * 0.08, land: true
+                        x: Math.cos(a) * 0.1 * rnd(), z: Math.sin(a) * 0.1 * rnd(),
+                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 8.6 + rnd() * 3.6,
+                        grav: 12, drag: 0.15, life: 1.7 + rnd() * 0.4, c: rnd() < 0.45 ? hex(0xf2fbff) : rnd() < 0.6 ? hex(0xa8dcf5) : hex(0x5fb2e6),
+                        size: 0.06 + rnd() * 0.08, streak: 0.06, land: true
                     });
                 }
+                // The mist that hangs in it.
+                n = fx.t < 1.4 ? (fx.mist = (fx.mist || 0) + (fx.t - fx.t0) * 34) | 0 : 0;
+                fx.mist = (fx.mist || 0) - n;
+                for (i = 0; i < n; i++) {
+                    part(fx, { x: (rnd() - 0.5) * 0.4, y: 1 + rnd() * 3.6, z: (rnd() - 0.5) * 0.4, vx: (rnd() - 0.5) * 1.2, vy: 1.2, vz: (rnd() - 0.5) * 1.2,
+                        grav: 1.4, drag: 0.8, life: 1.0 + rnd() * 0.5, c: hex(0xe9f6fc), size: 0.8, grow: 1.3, a: 0.26, add: false });
+                }
                 if (at(fx, 0)) {
-                    burstOf(fx, 50, { upper: true, flat: 1.6, speed: 3.4, lift: 1.4, grav: 10, drag: 0.4, life: 0.9, c: hex(0xbfeaff), size: 0.16, land: true });
-                    ring(fx, { r0: 0.2, r1: 3.2, dur: 0.9, c: hex(0x7fd0ff), a: 0.9 });
-                    beam(fx, { h: 5, r: 0.28, dur: 1.4, c: hex(0x5fc4ff), a: 0.45 });
+                    burstOf(fx, 60, { upper: true, flat: 1.6, speed: 3.0, lift: 1.8, grav: 10, drag: 0.4, life: 0.9, c: hex(0xd8f1fb), size: 0.08, land: true });
+                    ring(fx, { r0: 0.2, r1: 3.2, dur: 0.9, c: hex(0xa8dcf5), a: 0.8 });
                 }
                 if (at(fx, 0.55)) ring(fx, { r0: 0.2, r1: 2.4, dur: 0.8, c: hex(0xbfeaff), a: 0.6 });
-                if (at(fx, 1.25)) burstOf(fx, 40, { upper: true, flat: 1.4, speed: 2.4, grav: 10, drag: 0.4, life: 0.7, c: hex(0xffffff), size: 0.14, land: true });
+                if (at(fx, 1.35)) {
+                    ring(fx, { r0: 0.2, r1: 2.8, dur: 0.9, c: hex(0xbfeaff), a: 0.6 });
+                    burstOf(fx, 50, { upper: true, flat: 1.4, speed: 2.4, lift: 1, grav: 10, drag: 0.4, life: 0.7, c: hex(0xf2fbff), size: 0.08, land: true });
+                }
             }
         },
 
         'cele-shockwave': {
-            peek: 0.32,
-            dur: 1.8,
+            peek: 0.3,
+            dur: 1.9,
             run: function (fx) {
-                if (at(fx, 0)) {
-                    part(fx, { y: 0.3, grav: 0, life: 0.3, c: hex(0xfff2c4), size: 2.6, grow: 1.6 });
-                    ring(fx, { r0: 0.2, r1: 6.5, dur: 0.9, c: hex(0xffcf6a), a: 1 });
-                    lens(fx, { y: 0.4, r0: 0.3, r1: 3.5, k: 0.4, dur: 0.6 });
-                    ring(fx, { r0: 0.2, r1: 4.2, dur: 0.8, c: BRASS, a: 0.8, delay: 0.16 });
-                    ring(fx, { r0: 0.2, r1: 2.4, dur: 0.7, c: WHITE, a: 0.6, delay: 0.3 });
-                    burstOf(fx, 80, { upper: true, flat: 1, speed: 7.5, lift: 0.2, grav: 4, drag: 2.2, life: 0.9, c: hex(0xffe08a), c1: hex(0xff7a2a), size: 0.17, even: true, land: true });
-                    burstOf(fx, 34, { upper: true, speed: 3, lift: 6, grav: 9, drag: 0.4, life: 1.2, c: GOLD, size: 0.2, flick: 1 });
-                    // Dust thrown off the green with it.
-                    burstOf(fx, 40, { upper: true, flat: 1, speed: 4, lift: 0.6, grav: 3, drag: 2.6, life: 1.1, c: hex(0xc9b48a), size: 0.3, add: false, land: true });
+                var rnd = fx.rnd, i;
+                if (!at(fx, 0)) return;
+                part(fx, { y: 0.3, grav: 0, life: 0.28, c: hex(0xfff0c8), size: 3.4, grow: 1.2 });
+                lens(fx, { y: 0.4, r0: 0.3, r1: 4.5, k: 0.6, dur: 0.75 });
+                ring(fx, { r0: 0.2, r1: 6.5, dur: 0.9, c: hex(0xffe0a0), a: 1 });
+                ring(fx, { r0: 0.2, r1: 4.4, dur: 0.85, c: BRASS, a: 0.7, delay: 0.14 });
+                // The front of it: a wall of dust running out across the green and lifting as it slows.
+                for (i = 0; i < 110; i++) {
+                    var a = i / 110 * TAU + rnd() * 0.05, s = 11 + rnd() * 3.5;
+                    part(fx, { x: Math.cos(a) * 0.3, z: Math.sin(a) * 0.3, y: 0.1, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 0.3 + rnd() * 1.2,
+                        grav: -0.6, drag: 3.4, life: 0.9 + rnd() * 0.8, c: rnd() < 0.5 ? hex(0xd8c6a0) : hex(0xb8a27a), size: 0.55, grow: 1.6, a: 0.42, add: false });
                 }
+                burstOf(fx, 70, { upper: true, flat: 1.3, speed: 8, lift: 0.6, grav: 7, drag: 1.8, life: 0.8, c: hex(0xffe9b0), c1: hex(0xe8742a), size: 0.07, even: true, streak: 0.09, land: true });
             }
         },
 
-        /* A saucer comes down over the flag, parks, and beams up a ring of
-           balls: hull, dome and running lights are points on circles round
-           the cup (mode 1), all carried by one height, `fx.ufo`, that the
-           script flies. It goes as it came, straight up, and faster. */
+        /* A saucer (render.js has it as a model, `fx.props`) drops out of
+           the sky in a turn, parks over the flag with its lights running round
+           it, and beams the balls up out of the cup. It tips, and is gone. */
         'cele-ufo': {
             peek: 1.9,
             dur: 3.6,
             run: function (fx) {
                 var rnd = fx.rnd, i, j, n, t = fx.t;
                 if (at(fx, 0)) {
-                    fx.ufo = [];
-                    var add = function (rad, dy, size, c, o) {
-                        o = o || {};
-                        fx.ufo.push({ dy: dy, p: part(fx, {
-                            mode: 1, rad: rad, ang: o.ang || 0, angV: o.v || 0.9, y: 9 + dy, grav: 0,
-                            life: 3.45, c: c, size: size, add: !!o.light, keep: true, flick: 0
-                        }), blink: o.blink, c: c });
-                    };
-                    // Hull: [radius, height, how many, how big, shade], the rim widest and brightest.
-                    [[0.3, -0.24, 6, 0.42, 0x59636f], [0.75, -0.2, 14, 0.4, 0x667180], [1.2, -0.1, 24, 0.36, 0x7b8796],
-                        [1.6, 0, 34, 0.32, 0xb4c0cd], [1.3, 0.12, 26, 0.32, 0x98a5b4], [0.95, 0.22, 18, 0.32, 0x818d9c]].forEach(function (h) {
-                        for (i = 0; i < h[2]; i++) add(h[0], h[1], h[3], hex(h[4]), { ang: i / h[2] * TAU });
-                    });
-                    // The dome, lit from inside.
-                    [[0.62, 0.36, 14, 0.3], [0.48, 0.56, 11, 0.3], [0.22, 0.7, 6, 0.32]].forEach(function (h) {
-                        for (i = 0; i < h[2]; i++) add(h[0], h[1], h[3], hex(0x7fe8ff), { ang: i / h[2] * TAU, light: true });
-                    });
-                    for (i = 0; i < 12; i++) add(1.62, -0.04, 0.36, hex([0xff5a5a, 0xffe14a, 0x8dffb0][i % 3]), { ang: i / 12 * TAU, light: true, blink: i % 3, v: 2.4 });
-                }
-                // Down with a bounce at the bottom, a hover, and away.
-                var y = t < 0.7 ? 4.6 + 4.6 * Math.pow(1 - t / 0.7, 2) : t < 2.75 ? 4.6 + 0.12 * Math.sin((t - 0.7) * 5) : 4.6 + 26 * Math.pow(t - 2.75, 2);
-                for (i = 0; i < fx.ufo.length; i++) {
-                    var q = fx.ufo[i], p = q.p;
-                    p.y = y + q.dy;
-                    if (q.blink !== undefined) p.size = Math.floor(t * 7) % 3 === q.blink ? 0.5 : 0.2;
-                    if (y > 9.6) p.life = Math.min(p.life, p.age);
-                }
-                // The beam, a cone of light with rings of it climbing to the hatch.
-                n = stream(fx, 0.75, 2.6, 300);
-                for (i = 0; i < n; i++) {
-                    var u = rnd(), a = rnd() * TAU, wide = 1.15 - 0.85 * u;
-                    part(fx, { mode: 1, ang: a, rad: wide * (0.75 + 0.25 * rnd()), angV: 0.6, y: 4.2 * u, vy: 1.6,
-                        life: 0.35, c: hex(0x4dff8e), size: 0.13 });
-                }
-                [0.75, 1.2, 1.65, 2.1].forEach(function (s) {
-                    if (at(fx, s)) { ring(fx, { r0: 1.7, r1: 0.4, dur: 0.6, c: hex(0x6dffa0), a: 0.7 }); beam(fx, { h: 4.4, r: 0.55, dur: 0.75, c: hex(0x59ff95), a: 0.4 }); }
-                });
-                // The balls, out of the cup and up it one after another.
-                for (j = 0; j < 9; j++) {
-                    if (at(fx, 0.95 + j * 0.15)) {
-                        part(fx, { mode: 1, ang: j * 2.4, rad: 0.75, radV: -0.36, angV: 4.5, y: 0.1, vy: 2.7, life: 1.5,
-                            c: hex(0xffffff), size: 0.34, add: false, keep: true, round: true });
+                    fx.props.push(fx.ufo = { kind: 'saucer', ox: 0, oy: 9, oz: 0, os: 1.75, oq: [0, 0, 0, 1] });
+                    fx.lamps = [];
+                    for (i = 0; i < 10; i++) {
+                        fx.lamps.push(part(fx, { grav: 0, life: 3.5, c: hex([0xff5a4a, 0xffd84a, 0x7dffb0][i % 3]), size: 0.4, streak: 0, keep: true, kind: 'glow' }));
                     }
                 }
-                if (at(fx, 2.75)) {
-                    ring(fx, { r0: 0.2, r1: 4.5, dur: 0.7, c: hex(0x8dffb0), a: 0.9 });
-                    part(fx, { y: 4.4, grav: 0, life: 0.25, c: hex(0xc8ffe0), size: 3, grow: 1 });
-                    burstOf(fx, 40, { y: 4.2, speed: 4, grav: 5, drag: 1, life: 0.9, c: hex(0x8dffb0), c1: hex(0x1f9a5a), size: 0.18, flick: 1, land: true });
+                // Down round a bend with a bounce at the bottom, a hover, and away.
+                var u = Math.min(1, t / 0.8), e = Math.pow(1 - u, 2), go = Math.max(0, t - 2.8);
+                var y = 4.5 + 4.6 * e + 0.12 * Math.sin(t * 4.2) + 24 * go * go, x = 3.2 * e + 9 * go * go, z = -2.0 * e;
+                var lean = -0.5 * e * 1.6 - Math.min(0.5, go * 2.2) + 0.05 * Math.sin(t * 3.1), S = fx.ufo;
+                S.ox = x; S.oy = y; S.oz = z;
+                S.oq = qmul(qaxis(0, 0, 1, lean), qaxis(0, 1, 0, t * 1.3));
+                S.os = y > 9.4 ? 0 : 1.75;
+                for (i = 0; i < fx.lamps.length; i++) {
+                    var L = fx.lamps[i], a0 = i / fx.lamps.length * TAU + t * 1.3;
+                    var r = qrot(qaxis(0, 0, 1, lean), [Math.cos(a0) * 1.62, -0.04, Math.sin(a0) * 1.62]);
+                    L.x = x + r[0]; L.y = y + r[1]; L.z = z + r[2];
+                    L.size = (Math.floor(t * 8) + i) % 3 === 0 ? 0.62 : 0.22;
+                    if (!S.os) L.life = Math.min(L.life, L.age);
+                }
+                if (!S.os) fx.props = [];
+                // The beam, and specks of the green climbing it.
+                n = stream(fx, 0.85, 2.6, 130);
+                for (i = 0; i < n; i++) {
+                    var a = rnd() * TAU, wide = 0.35 + 0.5 * rnd();
+                    part(fx, { mode: 1, ang: a, rad: wide, radV: -0.12, angV: 1.6, y: 0.05, vy: 2.2 + rnd() * 1.4,
+                        life: 1.1, c: hex(0xb8ffd0), c1: hex(0x3fdc86), size: 0.06, streak: 0.09 });
+                }
+                [0.85, 1.75].forEach(function (s) {
+                    if (at(fx, s)) beam(fx, { h: 4.6, r: 0.95, dur: 1.25, c: hex(0x7dffb0), a: 0.75 });
+                });
+                [0.85, 1.3, 1.75, 2.2].forEach(function (s) {
+                    if (at(fx, s)) ring(fx, { r0: 1.5, r1: 0.35, dur: 0.6, c: hex(0x7dffb0), a: 0.6 });
+                });
+                // The balls, out of the cup and up it one after another.
+                for (j = 0; j < 7; j++) {
+                    if (at(fx, 1.0 + j * 0.19)) {
+                        part(fx, { mode: 1, ang: j * 2.4, rad: 0.5, radV: -0.22, angV: 3.6, y: 0.1, vy: 2.75, life: 1.5,
+                            c: hex(0xffffff), size: 0.3, add: false, keep: true, round: true });
+                    }
+                }
+                if (at(fx, 2.8)) {
+                    ring(fx, { r0: 0.2, r1: 4.5, dur: 0.7, c: hex(0x9dffc0), a: 0.8 });
+                    burstOf(fx, 44, { y: 4.2, speed: 4.5, grav: 6, drag: 1, life: 0.9, c: hex(0xd8ffe6), c1: hex(0x2fae6a), size: 0.08, land: true });
                 }
             }
         },
 
         'cele-fireworks': {
-            peek: 1.3,
-            dur: 3.4,
+            peek: 1.15,
+            dur: 3.6,
             run: function (fx) {
                 var rnd = fx.rnd;
-                var shells = [0xff4d5e, 0xffd447, 0x45d0ff, 0x7dff8a, 0xff6ee7, 0xffffff].map(hex);
-                [[0, -0.9], [0.32, 0.9], [0.62, 0.1]].forEach(function (k) {
+                /* Four shells, no two alike (`show`, burst in stepPart): a
+                   round one, one with a heart of another colour, a ring lying
+                   on its side, and last a gold willow that hangs. */
+                [[0, -1.5, 'round', 0xe8374a, 0], [0.28, 1.5, 'heart', 0x2f8fe8, 0xffe9c0], [0.6, -0.7, 'ring', 0x3fbf6a, 0], [0.95, 0.3, 'willow', 0xffc65a, 0]].forEach(function (k) {
                     if (!at(fx, k[0])) return;
-                    var c = pick(rnd, shells);
                     part(fx, {
-                        y: 0.1, vx: k[1] + (rnd() - 0.5) * 0.4, vz: (rnd() - 0.5) * 1.2, vy: 7 + rnd() * 0.7,
-                        grav: 4, life: 0.72 + rnd() * 0.12, c: hex(0xffe2a8), size: 0.24,
-                        boom: 1, shell: c, trail: hex(0xffb056)
+                        y: 0.1, vx: k[1] + (rnd() - 0.5) * 0.4, vz: (rnd() - 0.5) * 1.2, vy: 7.6 + rnd() * 0.7 + (k[2] === 'willow' ? 0.8 : 0),
+                        grav: 4, life: 0.74 + rnd() * 0.1, c: hex(0xffe9c0), size: 0.1, streak: 0.09,
+                        boom: 1, show: k[2], shell: hex(k[3]), heart: hex(k[4]), trail: hex(0xffb056)
                     });
+                    burstOf(fx, 6, { upper: true, speed: 0.9, lift: 0.4, grav: -0.4, drag: 2, life: 0.9, c: hex(0xd8d2c6), size: 0.6, grow: 1.4, a: 0.14, add: false });
                 });
-                if (at(fx, 0)) burstOf(fx, 20, { upper: true, speed: 2.5, grav: 8, drag: 1, life: 0.5, c: hex(0xffe2a8), size: 0.16 });
             }
         },
 
@@ -343,32 +358,35 @@ window.G3 = window.G3 || {};
             run: function (fx) {
                 var rnd = fx.rnd, i;
                 if (at(fx, 0)) {
-                    for (i = 0; i < 30; i++) {
-                        var a = rnd() * TAU, r = rnd() * 2.2;
+                    // Rolled up out of puffs: dark underneath, paler where the light gets at the top.
+                    for (i = 0; i < 64; i++) {
+                        var a = rnd() * TAU, r = Math.sqrt(rnd()) * 2.5, up = rnd() * (1 - r / 3.4);
                         part(fx, {
-                            x: Math.cos(a) * r, y: 5.8 + rnd() * 0.9, z: Math.sin(a) * r,
+                            x: Math.cos(a) * r, y: 5.6 + up * 1.4, z: Math.sin(a) * r * 0.8,
                             vx: -Math.cos(a) * 0.4, vz: -Math.sin(a) * 0.4, grav: 0, drag: 0.6,
-                            life: 2.0 + rnd() * 0.4, c: rnd() < 0.5 ? hex(0x3b4150) : hex(0x515a6c),
-                            size: 1.1 + rnd() * 0.6, add: false, keep: true
+                            life: 1.9 + rnd() * 0.5, c: hex([0x4a5160, 0x5d6677, 0x7b8596, 0x9aa4b2][Math.min(3, Math.floor(up * 4.6))]),
+                            size: 1.0 + rnd() * 0.8, add: false, keep: true, a: 0.85, kind: 'cloud'
                         });
                     }
                 }
                 [[0.35, 1], [0.62, 0.7]].forEach(function (k) {
                     if (!at(fx, k[0])) return;
                     bolt(fx, k[1]);
-                    part(fx, { y: 3.2, grav: 0, life: 0.2, c: hex(0xeaf4ff), size: 6 * k[1], grow: 1 });
-                    beam(fx, { h: 6, r: 0.1, dur: 0.3, c: hex(0xa8d4ff), a: 0.3 * k[1] });
+                    // The cloud lit from inside, and the flash at the lip.
+                    part(fx, { y: 5.9, grav: 0, life: 0.22, c: hex(0xcfe2ff), size: 5 * k[1], a: 0.8 });
+                    part(fx, { y: 0.3, grav: 0, life: 0.25, c: hex(0xeaf4ff), size: 3 * k[1], grow: 0.6 });
                     ring(fx, { r0: 0.2, r1: 4.6 * k[1], dur: 0.6, c: hex(0x9fd0ff), a: 0.9 });
                     lens(fx, { y: 0.3, r0: 0.3, r1: 3 * k[1], k: 0.35 * k[1], dur: 0.45 });
                     burstOf(fx, Math.round(60 * k[1]), { upper: true, speed: 6, lift: 1.5, grav: 9, drag: 0.8, life: 0.8,
-                        c: hex(0xfff6c8), c1: hex(0x4fa8ff), size: 0.16, flick: 1, land: true });
+                        c: hex(0xffffff), c1: hex(0x3f8fff), size: 0.075, streak: 0.08, land: true });
                 });
                 // What is left crackling on the green.
                 var n = stream(fx, 0.4, 1.7, 46);
                 for (i = 0; i < n; i++) {
                     var b = rnd() * TAU, d = 0.2 + rnd() * 1.4;
                     part(fx, { x: Math.cos(b) * d, y: 0.04 + rnd() * 0.15, z: Math.sin(b) * d, grav: 0,
-                        life: 0.1 + rnd() * 0.1, c: rnd() < 0.5 ? hex(0x9fe2ff) : hex(0xffffff), size: 0.14, flick: 1 });
+                        life: 0.1 + rnd() * 0.1, c: rnd() < 0.5 ? hex(0x9fd4ff) : hex(0xffffff), size: 0.09,
+                        vx: (rnd() - 0.5) * 9, vz: (rnd() - 0.5) * 9, streak: 0.05 });
                 }
             }
         },
@@ -377,46 +395,64 @@ window.G3 = window.G3 || {};
             peek: 1.25,
             dur: 2.6,
             run: function (fx) {
-                var rnd = fx.rnd, n = stream(fx, 0, 1.6, 190), i;
+                var rnd = fx.rnd, n = stream(fx, 0, 1.6, 250), i;
+                // The twister: every spark a curl of the spiral it is on, tight at the foot and open at the top.
                 for (i = 0; i < n; i++) {
                     var hot = rnd();
                     part(fx, {
-                        mode: 1, ang: rnd() * TAU, rad: 0.15 + rnd() * 0.35, radV: 0.45 + rnd() * 0.5,
-                        angV: 6 + rnd() * 3, y: 0, vy: 2.4 + rnd() * 1.6,
-                        life: 1.3 + rnd() * 0.6,
-                        c: hot < 0.3 ? hex(0xfff0a0) : hex(0xffa53a), c1: hex(0xc4200a),
-                        size: 0.16 + rnd() * 0.12, flick: rnd() < 0.3 ? 1 : 0
+                        mode: 1, ang: rnd() * TAU, rad: 0.10 + rnd() * 0.22, radV: 0.45 + rnd() * 0.45,
+                        angV: 7 + rnd() * 3, y: 0, vy: 2.6 + rnd() * 1.6,
+                        life: 1.2 + rnd() * 0.6,
+                        c: hot < 0.3 ? hex(0xfff0b8) : hex(0xffab3a), c1: hex(0xb81c08),
+                        size: 0.07 + rnd() * 0.07, streak: 0.075
                     });
                 }
+                // Its smoke, coming off the top.
+                n = fx.t > 0.5 && fx.t < 1.9 ? (fx.smoke = (fx.smoke || 0) + (fx.t - fx.t0) * 26) | 0 : 0;
+                fx.smoke = (fx.smoke || 0) - n;
+                for (i = 0; i < n; i++) {
+                    part(fx, { mode: 1, ang: rnd() * TAU, rad: 0.7, radV: 0.3, angV: 3, y: 3.2 + rnd(), vy: 1.4, life: 1.1,
+                        c: hex(0x4a3a34), size: 1.0, grow: 1.1, a: 0.24, add: false });
+                }
                 if (at(fx, 0)) {
-                    ring(fx, { r0: 0.2, r1: 2.8, dur: 0.8, c: hex(0xff8a2a), a: 0.9 });
-                    beam(fx, { h: 6, r: 0.42, dur: 2, c: hex(0xff6a1a), a: 0.55 });
+                    ring(fx, { r0: 0.2, r1: 2.8, dur: 0.8, c: hex(0xffa04a), a: 0.8 });
+                    beam(fx, { h: 5, r: 0.5, dur: 2, c: hex(0xff7a2a), a: 0.5 });
                 }
                 if (at(fx, 1.55)) {
-                    burstOf(fx, 70, { y: 4.4, speed: 3.8, grav: 2.5, drag: 1.2, life: 1.1, c: hex(0xffd36a), c1: hex(0xd8300c), size: 0.2, flick: 1 });
-                    part(fx, { y: 4.4, grav: 0, life: 0.3, c: hex(0xffc070), size: 2, grow: 1.4 });
+                    part(fx, { y: 4.4, grav: 0, life: 0.3, c: hex(0xffd090), size: 3, grow: 0.8 });
+                    burstOf(fx, 110, { y: 4.4, speed: 4.6, grav: 2.2, drag: 1.3, life: 1.2, c: hex(0xfff0c0), c1: hex(0xd8300c), size: 0.11, streak: 0.13 });
                 }
             }
         },
 
         'cele-supernova': {
-            peek: 0.5,
-            dur: 2.8,
+            peek: 0.55,
+            dur: 2.9,
             run: function (fx) {
-                var rnd = fx.rnd, n, i;
-                if (at(fx, 0)) {
-                    part(fx, { y: 1.6, grav: 0, life: 0.4, c: hex(0xffffff), size: 4, grow: 1.8 });
-                    beam(fx, { h: 10, r: 0.32, dur: 2.1, c: hex(0xbfe8ff), a: 0.75 });
-                    burstOf(fx, 170, { y: 1.6, speed: 5.6, even: true, grav: 0.8, drag: 1.7, life: 1.8,
-                        c: function (k) { return k % 2 ? hex(0x9fe9ff) : hex(0xffd36a); }, size: 0.2 });
-                    ring(fx, { r0: 0.3, r1: 7.5, dur: 0.9, c: hex(0x9fe9ff), a: 1 });
-                    lens(fx, { y: 1.6, r0: 0.3, r1: 4.5, k: 0.55, dur: 0.8 });
-                    ring(fx, { r0: 0.3, r1: 5.5, dur: 0.9, c: hex(0xffd36a), a: 0.8, delay: 0.22 });
-                }
-                n = stream(fx, 0.25, 1.7, 70);
+                var rnd = fx.rnd, n, i, CY = 2.2, GO = 0.42;
+                // It falls in on itself first…
+                n = stream(fx, 0, GO - 0.12, 260);
                 for (i = 0; i < n; i++) {
-                    var d = dir(rnd), r = 1 + rnd() * 2.2;
-                    part(fx, { x: d[0] * r, y: Math.max(0.15, 1.6 + d[1] * r), z: d[2] * r, grav: 0, life: 0.35, c: hex(0xffffff), size: 0.22, flick: 1 });
+                    part(fx, { mode: 2, ang: rnd() * TAU, rad: 2.2 + rnd() * 1.6, angV: 1.2, cy: CY, y: CY + (rnd() - 0.5) * 3.4,
+                        life: Math.max(0.12, GO - fx.t), c: hex(0x9fd8ff), c1: hex(0xffffff), size: 0.08, streak: 0.02 });
+                }
+                if (at(fx, 0)) part(fx, { y: CY, grav: 0, life: GO + 0.05, c: hex(0xd8efff), size: 1.6, grow: -0.6, a: 0.9 });
+                // …and goes: a shell of light, two thin rings, and the cloud it leaves behind.
+                if (at(fx, GO)) {
+                    part(fx, { y: CY, grav: 0, life: 0.45, c: hex(0xffffff), size: 6, grow: 0.8 });
+                    beam(fx, { h: 9, r: 0.35, dur: 1.5, c: hex(0xbfe8ff), a: 0.8 });
+                    burstOf(fx, 210, { y: CY, speed: 7.4, even: true, grav: 0.5, drag: 2.1, life: 1.7,
+                        c: hex(0xffffff), c1: hex(0x3f9fe8), size: 0.10, streak: 0.15 });
+                    burstOf(fx, 90, { y: CY, speed: 4.6, even: true, grav: 0.5, drag: 1.9, life: 1.9,
+                        c: hex(0xfff0c8), c1: hex(0xe87a1e), size: 0.11, streak: 0.13 });
+                    for (i = 0; i < 46; i++) {
+                        var d = dir(rnd), v = 1.4 + rnd() * 2.6;
+                        part(fx, { kind: 'puff', y: CY, vx: d[0] * v, vy: d[1] * v, vz: d[2] * v, grav: 0, drag: 1.4, life: 1.6 + rnd() * 0.7,
+                            c: hex([0x5fb4f0, 0x8a6ae0, 0xf0a04a][i % 3]), c1: hex(0x3a2a7a), size: 1.2, grow: 1.2, a: 0.24, streak: 0 });
+                    }
+                    ring(fx, { r0: 0.3, r1: 7.5, dur: 0.9, c: hex(0xbfe8ff), a: 1 });
+                    ring(fx, { r0: 0.3, r1: 5.5, dur: 0.9, c: hex(0xffd36a), a: 0.8, delay: 0.2 });
+                    lens(fx, { y: CY, r0: 0.3, r1: 5, k: 0.75, dur: 0.85 });
                 }
             }
         },
@@ -428,25 +464,29 @@ window.G3 = window.G3 || {};
            colour sliding as a soap film's does, and each one pops in a few
            specks when its time is up. */
         'cele-bubbles': {
-            peek: 1.1,
-            dur: 3.2,
+            peek: 1.5,
+            dur: 3.4,
             run: function (fx) {
-                var rnd = fx.rnd, n = stream(fx, 0, 1.6, 55), i;
-                var tints = [0xbfe9ff, 0xffc4f0, 0xd8ffcf, 0xfff2b8, 0xe0d0ff].map(hex);
+                var rnd = fx.rnd, n = stream(fx, 0, 1.7, 21), i;
+                var tints = [0x8fd0f5, 0x9fe8e0, 0xa8ecb0, 0xb8b0fa].map(hex);
                 for (i = 0; i < n; i++) {
-                    var a = rnd() * TAU, s = 0.3 + rnd() * 0.9;
+                    var a = rnd() * TAU, s = 0.5 + rnd() * 1.7, big = rnd();
                     part(fx, {
-                        x: Math.cos(a) * 0.15, z: Math.sin(a) * 0.15, y: 0.05,
-                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 1.4 + rnd() * 1.4,
-                        grav: -0.35, drag: 0.9, life: 1.2 + rnd() * 1.4,
-                        c: pick(rnd, tints), c1: pick(rnd, tints), size: 0.22 + rnd() * 0.3,
-                        wob: 0.6, pop: true, keep: true
+                        x: Math.cos(a) * 0.15, z: Math.sin(a) * 0.15, y: 0.1,
+                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 1.6 + rnd() * 1.7,
+                        grav: -0.4, drag: 0.8, life: 1.3 + rnd() * 1.5, kind: 'bubble', add: false,
+                        c: pick(rnd, tints), c1: pick(rnd, tints), size: 0.26 + big * big * 0.75,
+                        wob: 0.55, pop: true, keep: true
                     });
                 }
                 if (at(fx, 0)) {
-                    // The froth at the lip.
-                    burstOf(fx, 30, { upper: true, flat: 1.5, speed: 1.6, lift: 0.4, grav: 2, drag: 1.5, life: 0.7, c: hex(0xffffff), size: 0.14, land: true });
-                    ring(fx, { r0: 0.2, r1: 1.6, dur: 0.8, c: hex(0xbfe9ff), a: 0.6 });
+                    // The froth at the lip: small ones, that go at once.
+                    for (i = 0; i < 34; i++) {
+                        var b = rnd() * TAU, r = rnd() * 0.5;
+                        part(fx, { x: Math.cos(b) * r, y: 0.05 + rnd() * 0.2, z: Math.sin(b) * r, vx: Math.cos(b) * 0.5, vz: Math.sin(b) * 0.5, vy: 0.4, grav: 0.3, drag: 1.5,
+                            life: 0.6 + rnd() * 0.9, kind: 'bubble', add: false, c: hex(0xd8f1fb), size: 0.12 + rnd() * 0.12, keep: true, land: true });
+                    }
+                    ring(fx, { r0: 0.2, r1: 1.6, dur: 0.8, c: hex(0xbfe9ff), a: 0.5 });
                 }
             }
         },
@@ -455,35 +495,30 @@ window.G3 = window.G3 || {};
            out, turning over as they fly (`spin`) and landing flat in a heap
            round the flag, with a glint or two coming off it. */
         'cele-jackpot': {
-            peek: 0.75,
+            peek: 0.8,
             dur: 3.0,
             run: function (fx) {
-                var rnd = fx.rnd, n = stream(fx, 0, 1.0, 150), i;
-                var golds = [0xffd23f, 0xf2b52a, 0xffe58a].map(hex);
+                var rnd = fx.rnd, n = stream(fx, 0, 1.1, 130), i;
+                var golds = [0xf0b429, 0xe2a01c, 0xf7c94e].map(hex);
                 for (i = 0; i < n; i++) {
-                    var a = rnd() * TAU, s = 0.8 + rnd() * 2.2;
+                    var a = rnd() * TAU, s = 0.6 + rnd() * 2.2;
                     part(fx, {
                         x: Math.cos(a) * 0.1, z: Math.sin(a) * 0.1, y: 0.05,
-                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 7 + rnd() * 3,
-                        grav: 13, drag: 0.3, life: 1.8 + rnd() * 0.7,
-                        c: pick(rnd, golds), size: 0.2 + rnd() * 0.06, add: false, spin: 1, land: true, keep: true
+                        vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 6.6 + rnd() * 3.6,
+                        grav: 13, drag: 0.25, life: 2.0 + rnd() * 0.8,
+                        c: pick(rnd, golds), size: 0.3, add: false, spin: 1, bounce: 0.32, keep: true
                     });
-                    if (rnd() < 0.25) {
-                        part(fx, { x: Math.cos(a) * 0.3, y: 0.2 + rnd() * 2.5, z: Math.sin(a) * 0.3, grav: 0, life: 0.25,
-                            c: hex(0xfff6d0), size: 0.16, flick: 1 });
-                    }
                 }
                 if (at(fx, 0)) {
-                    part(fx, { y: 0.4, grav: 0, life: 0.3, c: hex(0xffe9a0), size: 2.2, grow: 1.2 });
-                    ring(fx, { r0: 0.2, r1: 3, dur: 0.7, c: hex(0xffd23f), a: 0.9 });
-                    beam(fx, { h: 4.5, r: 0.3, dur: 1.2, c: hex(0xffd36a), a: 0.4 });
+                    part(fx, { y: 0.4, grav: 0, life: 0.3, c: hex(0xffe9a0), size: 2.6, grow: 0.8 });
+                    ring(fx, { r0: 0.2, r1: 2.6, dur: 0.8, c: hex(0xffd870), a: 0.8 });
                 }
-                if (at(fx, 1.4)) {
-                    for (i = 0; i < 36; i++) {
-                        var b = rnd() * TAU, d = 0.3 + rnd() * 2.6;
-                        part(fx, { x: Math.cos(b) * d, y: 0.1 + rnd() * 0.3, z: Math.sin(b) * d, grav: 0,
-                            life: 0.5 + rnd() * 0.6, c: hex(0xffffff), c1: hex(0xffd36a), size: 0.18, flick: 1 });
-                    }
+                // The heap catching the light.
+                n = fx.t > 1.0 && fx.t < 2.4 ? (fx.glint = (fx.glint || 0) + (fx.t - fx.t0) * 26) | 0 : 0;
+                fx.glint = (fx.glint || 0) - n;
+                for (i = 0; i < n; i++) {
+                    var b = rnd() * TAU, d = 0.3 + rnd() * 2.2;
+                    part(fx, { x: Math.cos(b) * d, y: 0.12, z: Math.sin(b) * d, grav: 0, life: 0.4, c: hex(0xffffff), c1: hex(0xffe08a), size: 0.55, kind: 'glint', streak: 0 });
                 }
             }
         },
@@ -514,24 +549,26 @@ window.G3 = window.G3 || {};
                         part(fx, {
                             x: sx, y: sy, z: sz, vx: (m.x - sx) / fly, vy: -sy / fly, vz: (m.z - sz) / fly,
                             grav: 0, life: fly + 0.05, c: hex(0xffffff), c1: m.big ? hex(0xffd08a) : hex(0xcfeaff),
-                            size: m.big ? 0.5 : 0.3,
+                            size: m.big ? 0.26 : 0.13, streak: m.big ? 0.17 : 0.13,
                             trail: m.big ? hex(0xffc070) : hex(0x9fd8ff), trail1: m.big ? hex(0xc4400a) : hex(0x2a4ab8)
                         });
                     }
                     if (!at(fx, m.t + fly)) return;
                     if (!m.big) {
-                        part(fx, { x: m.x, y: 0.2, z: m.z, grav: 0, life: 0.2, c: hex(0xe8f4ff), size: 1.3, grow: 1 });
+                        part(fx, { x: m.x, y: 0.2, z: m.z, grav: 0, life: 0.2, c: hex(0xe8f4ff), size: 1.5, grow: 0.6 });
                         burstOf(fx, 24, { x: m.x, z: m.z, upper: true, speed: 3, lift: 1, grav: 9, drag: 0.8, life: 0.6,
-                            c: hex(0xffffff), c1: hex(0x4f8fff), size: 0.15, flick: 1, land: true });
+                            c: hex(0xffffff), c1: hex(0x3f7fe8), size: 0.065, streak: 0.08, land: true });
+                        burstOf(fx, 3, { x: m.x, z: m.z, upper: true, speed: 0.8, grav: -0.3, drag: 2, life: 0.9, c: hex(0xb8b0a0), size: 0.55, grow: 1.3, a: 0.32, add: false });
                         return;
                     }
-                    part(fx, { y: 0.4, grav: 0, life: 0.35, c: hex(0xffffff), size: 3.2, grow: 1.6 });
-                    beam(fx, { h: 7, r: 0.3, dur: 1.2, c: hex(0xffc070), a: 0.6 });
+                    part(fx, { y: 0.4, grav: 0, life: 0.35, c: hex(0xffffff), size: 4, grow: 0.8 });
+                    beam(fx, { h: 6, r: 0.4, dur: 1.1, c: hex(0xffc070), a: 0.7 });
+                    burstOf(fx, 26, { upper: true, flat: 1.4, speed: 3.4, lift: 0.3, grav: -0.5, drag: 2.2, life: 1.2, c: hex(0xa89a84), size: 0.8, grow: 1.4, a: 0.34, add: false });
                     ring(fx, { r0: 0.2, r1: 5.5, dur: 0.9, c: hex(0xffb36a), a: 1 });
                     ring(fx, { r0: 0.2, r1: 3.6, dur: 0.8, c: hex(0x9fd8ff), a: 0.8, delay: 0.15 });
                     lens(fx, { y: 0.4, r0: 0.3, r1: 3.5, k: 0.4, dur: 0.6 });
                     burstOf(fx, 110, { upper: true, speed: 6.5, lift: 2, grav: 9, drag: 0.9, life: 1.0,
-                        c: hex(0xfff0c8), c1: hex(0xff5a1a), size: 0.18, flick: 1, land: true });
+                        c: hex(0xfff0c8), c1: hex(0xf0561a), size: 0.08, streak: 0.10, land: true });
                 });
             }
         },
@@ -610,6 +647,88 @@ window.G3 = window.G3 || {};
             }
         },
 
+        /* Paper lanterns let go round the flag, a ring at a time, turning
+           and swaying as they climb. Models (`fx.props`), each with the glow of
+           its flame and a spark or two shed from it. */
+        'cele-lanterns': {
+            peek: 2.4,
+            dur: 4.2,
+            run: function (fx) {
+                var rnd = fx.rnd, i, L, t = fx.t, dt = fx.t - Math.max(0, fx.t0), N = 13;
+                if (at(fx, 0)) {
+                    fx.lit = [];
+                    ring(fx, { r0: 0.2, r1: 3, dur: 1.2, c: hex(0xffc070), a: 0.6 });
+                    burstOf(fx, 26, { upper: true, speed: 1.6, lift: 1.4, grav: 1.5, drag: 1.4, life: 1.3, c: hex(0xffe0a0), c1: hex(0xf08030), size: 0.07 });
+                    for (i = 0; i < N; i++) {
+                        L = { kind: 'lantern', ox: 0, oy: 0, oz: 0, os: 0, oq: [0, 0, 0, 1], t0: i * 0.13 + rnd() * 0.05, a: i * 2.39996, r: 0.7 + 1.9 * Math.sqrt((i + 0.5) / N),
+                            v: 1.45 + rnd() * 0.55, s: 0.62 + rnd() * 0.22, ph: rnd() * TAU };
+                        L.glow = part(fx, { kind: 'glow', grav: 0, life: 4.25, c: hex(0xffb45a), size: 0.01, streak: 0, keep: true, a: 0.55 });
+                        fx.lit.push(L); fx.props.push(L);
+                    }
+                }
+                for (i = 0; i < fx.lit.length; i++) {
+                    L = fx.lit[i];
+                    var age = t - L.t0;
+                    if (age <= 0) continue;
+                    // Out of the cup and round to its place, then up; small at the start and small again far off.
+                    var out = smooth(age / 1.1), end = smooth((4.2 - t) / 0.7), a = L.a + age * 0.22;
+                    L.ox = Math.cos(a) * L.r * out + 0.10 * Math.sin(age * 1.7 + L.ph);
+                    L.oz = Math.sin(a) * L.r * out + 0.10 * Math.cos(age * 1.4 + L.ph);
+                    L.oy = 0.25 + L.v * (age - 0.35 * (1 - Math.exp(-age * 2.4)));
+                    L.os = L.s * smooth(age / 0.5) * end;
+                    L.oq = qmul(qaxis(0, 0, 1, 0.09 * Math.sin(age * 1.9 + L.ph)), qaxis(0, 1, 0, age * 0.5 + L.ph));
+                    L.glow.x = L.ox; L.glow.y = L.oy + 0.25 * L.os; L.glow.z = L.oz;
+                    L.glow.size = 2.5 * L.os * (0.93 + 0.07 * Math.sin(t * 17 + L.ph));
+                    if (rnd() < dt * 3.2 && end > 0.9) {
+                        part(fx, { x: L.ox, y: L.oy, z: L.oz, vx: (rnd() - 0.5) * 0.3, vy: -0.2, vz: (rnd() - 0.5) * 0.3, grav: 0.8, drag: 0.6, life: 0.9, c: hex(0xffd890), c1: hex(0xe0601a), size: 0.06, flick: 1 });
+                    }
+                }
+                if (t >= 4.2) fx.props = [];
+            }
+        },
+
+        /* The cup itself: a gold trophy up out of the hole with a hop, a
+           slow turn in the light while gold leaf comes down round it, and back
+           where it came from. */
+        'cele-trophy': {
+            peek: 1.5,
+            dur: 3.7,
+            run: function (fx) {
+                var rnd = fx.rnd, t = fx.t, i, n, P, DOWN = 3.1;
+                if (at(fx, 0)) {
+                    fx.props.push(fx.cup = { kind: 'trophy', ox: 0, oy: 0, oz: 0, os: 0.01, oq: [0, 0, 0, 1], shade: true });
+                    ring(fx, { r0: 0.2, r1: 2.6, dur: 0.8, c: GOLD, a: 0.9 });
+                    burstOf(fx, 40, { upper: true, speed: 3, lift: 3.6, grav: 9, drag: 0.7, life: 1.0, c: hex(0xfff0c8), c1: hex(0xe8a02a), size: 0.075, streak: 0.075 });
+                }
+                P = fx.cup;
+                if (P) {
+                    var up = Math.min(1, t / 0.55), e = 1 + 2.2 * Math.pow(up - 1, 3) + 1.2 * Math.pow(up - 1, 2);
+                    var down = smooth((t - DOWN) / 0.4);
+                    P.oy = 0.35 * e + 0.06 * Math.sin(t * 2.2) - 0.35 * down;
+                    P.os = Math.max(0.001, 2.0 * Math.min(1, up * 1.6) * (0.85 + 0.15 * e) * (1 - down));
+                    P.oq = qaxis(0, 1, 0, 0.9 + t * 1.5 + 5 * Math.pow(1 - up, 2));
+                    if (down >= 1) { fx.props = []; fx.cup = null; }
+                }
+                if (at(fx, 0.5)) {
+                    part(fx, { y: 1.5, grav: 0, life: 0.5, c: hex(0xfff0c8), size: 5, grow: 0.5, a: 0.7 });
+                    lens(fx, { y: 1.3, r0: 0.3, r1: 3.5, k: 0.4, dur: 0.6 });
+                    for (i = 0; i < 120; i++) {
+                        var a = rnd() * TAU, s = 0.8 + rnd() * 2.0;
+                        part(fx, { y: 1.8, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 5.5 + rnd() * 5, grav: 4, drag: 1.8, life: 2.2 + rnd() * 0.8,
+                            c: hex([0xf0b429, 0xf7d070, 0xfff0c0][i % 3]), size: 0.10 + rnd() * 0.08, add: false, flut: 1, land: true });
+                    }
+                }
+                // Glints off the gold.
+                n = t > 0.7 && t < DOWN ? (fx.glint = (fx.glint || 0) + (t - fx.t0) * 11) | 0 : 0;
+                fx.glint = (fx.glint || 0) - n;
+                for (i = 0; i < n; i++) {
+                    var g = rnd() * TAU;
+                    part(fx, { x: Math.cos(g) * 0.5, y: 1.0 + rnd() * 1.4, z: Math.sin(g) * 0.5, grav: 0, life: 0.4, c: hex(0xffffff), c1: hex(0xffe9a8), size: 0.55, kind: 'glint', streak: 0 });
+                }
+                if (at(fx, DOWN + 0.35)) ring(fx, { r0: 1.4, r1: 0.2, dur: 0.4, c: GOLD, a: 0.7 });
+            }
+        },
+
         /* A real black hole (render.js draws fx.hole with the game's own
            black-hole shader, the one the pipes open in the sky, and bends the
            picture round it through postfx's lens): it opens over the cup,
@@ -631,17 +750,17 @@ window.G3 = window.G3 || {};
                     part(fx, {
                         mode: 2, ang: rnd() * TAU, rad: 2.8 + rnd() * 1.6, angV: 2.5 + rnd() * 2, cy: CY,
                         y: CY + (rnd() - 0.5) * 1.6, life: Math.max(0.25, SHUT - t),
-                        c: rnd() < 0.5 ? hex(0xb27bff) : hex(0x5fa8ff), c1: hex(0xffe6b0), size: 0.19
+                        c: rnd() < 0.5 ? hex(0xa066ff) : hex(0x4f98ff), c1: hex(0xffe6b0), size: 0.075, streak: 0.09
                     });
                 }
                 if (at(fx, 0)) ring(fx, { r0: 4.5, r1: 0.4, dur: SHUT, c: hex(0x6a4dff), a: 0.6 });
                 if (at(fx, SHUT + 0.1)) {
-                    part(fx, { y: CY, grav: 0, life: 0.5, c: hex(0xffffff), size: 5, grow: 1.6 });
-                    burstOf(fx, 220, { y: CY, speed: 7.2, even: true, grav: 1, drag: 1.6, life: 1.8,
-                        c: function (k) { return k % 3 === 0 ? hex(0xffc44d) : hex(0xb27bff); }, c1: hex(0x3a1a8a), size: 0.22 });
+                    part(fx, { y: CY, grav: 0, life: 0.45, c: hex(0xffffff), size: 6, grow: 0.8 });
+                    burstOf(fx, 280, { y: CY, speed: 8.6, even: true, grav: 0.8, drag: 2.0, life: 1.8,
+                        c: function (k) { return k % 3 === 0 ? hex(0xffd88a) : hex(0xc9a0ff); }, c1: hex(0x5a2ad0), size: 0.11, streak: 0.16 });
                     ring(fx, { r0: 0.3, r1: 8.5, dur: 1, c: hex(0xb27bff), a: 1 });
                     ring(fx, { r0: 0.3, r1: 5.5, dur: 0.9, c: hex(0xffc44d), a: 0.8, delay: 0.15 });
-                    beam(fx, { h: 10, r: 0.32, dur: 1.6, c: hex(0x9a6bff), a: 0.75 });
+                    beam(fx, { h: 9, r: 0.4, dur: 1.5, c: hex(0xa87bff), a: 0.8 });
                     lens(fx, { y: CY, r0: 0.4, r1: 5, k: 0.7, dur: 0.9 });
                 }
             }
@@ -900,13 +1019,38 @@ window.G3 = window.G3 || {};
             id: SCRIPTS[id] ? id : 'cele-classic', script: s,
             t: -1e-6, t0: -1e-6, acc: 0, rnd: rnd || Math.random,
             parts: [], rings: [], beams: [], lenses: [], hole: null, events: [], done: false,
-            ducks: null, ring: null, mother: null
+            ducks: null, ring: null, mother: null, props: []
         };
+    }
+
+    // A rocket's shell opening: every star of it a line drawn out from the middle.
+    function shellBurst(fx, p) {
+        var c = p.shell, rnd = fx.rnd, i, o = { x: p.x, y: p.y, z: p.z };
+        function stars(n, more) { for (var k in more) o[k] = more[k]; burstOf(fx, n, o); }
+        part(fx, { x: p.x, y: p.y, z: p.z, grav: 0, life: 0.22, c: hex(0xfff4dc), size: 2.6, grow: 0.8, a: 0.8 });
+        if (p.show === 'ring') {
+            var tilt = 0.5 + rnd() * 0.5;
+            for (i = 0; i < 54; i++) {
+                var a = i / 54 * TAU, v = 4.4;
+                part(fx, { x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v, vy: Math.sin(a) * v * Math.sin(tilt), vz: Math.sin(a) * v * Math.cos(tilt),
+                    grav: 1.6, drag: 1.4, life: 1.3 + rnd() * 0.2, c: [0.3 + c[0] * 0.7, 0.3 + c[1] * 0.7, 0.3 + c[2] * 0.7], c1: c, size: 0.13, streak: 0.17 });
+            }
+            return;
+        }
+        if (p.show === 'willow') {
+            stars(110, { speed: 4.2, even: true, grav: 2.1, drag: 1.5, life: 2.0, c: hex(0xffdf98), c1: hex(0xd8741a), size: 0.11, streak: 0.34 });
+            stars(40, { speed: 3.4, grav: 1.6, drag: 1.3, life: 2.2, c: hex(0xffe2a0), c1: hex(0xc86a1a), size: 0.075, streak: 0, flick: 1 });
+            return;
+        }
+        stars(100, { speed: 4.6, even: true, grav: 1.8, drag: 1.7, life: 1.35, c: [0.25 + c[0] * 0.75, 0.25 + c[1] * 0.75, 0.25 + c[2] * 0.75], c1: c, size: 0.12, streak: 0.17 });
+        if (p.show === 'heart') stars(40, { speed: 2.0, even: true, grav: 1.2, drag: 1.7, life: 1.1, c: p.heart, c1: p.heart, size: 0.12, streak: 0.12 });
+        else stars(24, { speed: 3.6, grav: 2, drag: 1.3, life: 1.6, c: hex(0xffffff), size: 0.08, streak: 0, flick: 1 });
     }
 
     function stepPart(fx, p, dt) {
         p.age += dt;
         if (p.duck) { duckOut(p); return; }
+        var wx = p.x, wy = p.y, wz = p.z;
         if (p.mode === 1) {
             p.ang += p.angV * dt;
             p.rad += p.radV * dt;
@@ -947,21 +1091,18 @@ window.G3 = window.G3 || {};
             }
             if (p.trail && fx.parts.length < 1400) {
                 part(fx, { x: p.x, y: p.y, z: p.z, vx: (fx.rnd() - 0.5) * 0.4, vy: -0.5, vz: (fx.rnd() - 0.5) * 0.4,
-                    grav: 2, life: 0.45, c: p.trail, c1: p.trail1 || hex(0x802010), size: 0.14 });
+                    grav: 2, life: 0.4, c: p.trail, c1: p.trail1 || hex(0xa03010), size: 0.07, streak: 0.03 });
             }
             if (p.pop && p.age >= p.life) {
                 for (var q = 0; q < 5; q++) {
                     var pd = dir(fx.rnd);
                     part(fx, { x: p.x, y: p.y, z: p.z, vx: pd[0] * 1.4, vy: pd[1] * 1.4, vz: pd[2] * 1.4, grav: 1, drag: 2,
-                        life: 0.22, c: hex(0xffffff), size: 0.07 });
+                        life: 0.22, c: hex(0xe8f6fc), size: 0.05, streak: 0.05 });
                 }
                 p.pop = false;
             }
             if (p.shell && p.age >= p.life) {
-                var col = p.shell;
-                burstOf(fx, 80, { x: p.x, y: p.y, z: p.z, speed: 3.6, even: true, grav: 2.4, drag: 1.3, life: 1.4,
-                    c: col, c1: [col[0] * 0.5, col[1] * 0.3, col[2] * 0.3], size: 0.2, flick: 1 });
-                part(fx, { x: p.x, y: p.y, z: p.z, grav: 0, life: 0.25, c: hex(0xffffff), size: 2, grow: 1.2 });
+                shellBurst(fx, p);
                 p.shell = null;
             }
         }
@@ -973,24 +1114,26 @@ window.G3 = window.G3 || {};
             p.og = c[1] + (p.c1[1] - c[1]) * m;
             p.ob = c[2] + (p.c1[2] - c[2]) * m;
         } else { p.or = c[0]; p.og = c[1]; p.ob = c[2]; }
-        var a = p.flut || p.keep ? 1 - Math.pow(u2, 6) : 1 - u2 * u2;
+        var a = (p.flut || p.keep ? 1 - Math.pow(u2, 6) : 1 - u2 * u2) * p.a;
+        // A puff comes up from nothing, or a cloud of them starts with a hard edge.
+        if (p.kind === 'puff') a *= Math.min(1, u2 * 7);
+        if (p.kind === 'cloud') a *= smooth(p.age / 0.3);
         // Light falling into a black hole goes out at the horizon rather than piling up white on it.
-        if (p.mode === 2) a = Math.min(1, Math.max(0, (p.pull - 0.55) / 0.6));
+        if (p.mode === 2) a = Math.min(1, Math.max(0, (p.pull - 0.95) / 0.7));
         if (p.flick && u2 > 0.35 && Math.sin(p.ph * 7 + p.age * 38) < -0.2) a *= 0.25;
         var s = p.size;
-        if (p.flut) {
-            // Paper turning over: thin edge-on, full face-on, and duller on its back.
-            var turn = Math.abs(Math.cos(p.ph + p.age * 7));
-            s *= 0.35 + 0.65 * turn;
-            var shade = 0.55 + 0.45 * turn;
-            p.or *= shade; p.og *= shade; p.ob *= shade;
-        }
-        if (p.spin) {
-            // A coin turning over: thin edge-on, bright face-on.
-            var face = Math.abs(Math.cos(p.ph + p.age * 9));
-            s *= 0.4 + 0.6 * face;
-            var lit = 0.6 + 0.5 * face;
-            p.or = Math.min(1, p.or * lit); p.og = Math.min(1, p.og * lit); p.ob = Math.min(1, p.ob * lit);
+        // Paper and coins turning over: how far round, and how square-on (minus for the back).
+        if (p.kind === 'paper') {
+            p.tip = p.y <= 0 ? 0.55 + 0.4 * Math.abs(Math.cos(p.ph)) : Math.cos(p.ph + p.age * 7);
+            p.turn = p.y <= 0 ? p.ph : p.ph * 3 + p.age * 2.2 * (p.ph > Math.PI ? 1 : -1);
+        } else if (p.kind === 'coin') {
+            p.tip = p.y <= 0 ? 0.34 : Math.cos(p.ph + p.age * 11);
+            p.turn = p.y <= 0 ? 0 : p.ph;
+        } else if (p.kind === 'bubble') p.turn = p.ph + p.age * 1.5;
+        // How far it came while the shutter was open, and never further than it has flown.
+        if (p.streak) {
+            var sh = Math.min(p.streak, p.age) / dt;
+            p.rx = (p.x - wx) * sh; p.ry = (p.y - wy) * sh; p.rz = (p.z - wz) * sh;
         }
         if (p.grow) s *= Math.max(0.05, 1 + p.grow * u2);
         p.ox = p.x; p.oy = p.y; p.oz = p.z;
@@ -1052,7 +1195,7 @@ window.G3 = window.G3 || {};
             if (w < 1) lk.push(L);
         }
         fx.lenses = lk;
-        fx.done = fx.t > fx.script.dur && !fx.parts.length && !fx.rings.length && !fx.beams.length &&
+        fx.done = fx.t > fx.script.dur && !fx.props.length && !fx.parts.length && !fx.rings.length && !fx.beams.length &&
             !fx.lenses.length && !fx.hole;
         return !fx.done;
     }

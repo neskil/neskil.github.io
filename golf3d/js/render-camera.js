@@ -1810,6 +1810,7 @@
                 q = Math.sqrt(q.ox * q.ox + q.oz * q.oz);
                 if (q > side) side = q;
             }
+            for (i = 0; i < fx.props.length; i++) if (fx.props[i].oy + 1 > up) up = fx.props[i].oy + 1;
         }
         return (celeReach[id] = { up: Math.min(up, 7), side: Math.min(side, 5), dur: dur });
     }

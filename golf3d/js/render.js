@@ -286,7 +286,7 @@
         eightball: 20, football: 21, bowling: 22, disco: 23,
         plasma: 24,
         volley: 25, cricket: 26, circuit: 27, lavalamp: 28, chrome: 29,
-        moon: 30, melon: 31, eye: 33
+        moon: 30, melon: 31
     };
 
     function makeBallBundle() {
@@ -401,10 +401,6 @@
             // A mirror: its own reflection is the colour; this is the sun's pin of light on it.
             bundle.phong.shininess = 320;
             bundle.phong.specular.setHex(0xffffff);
-        } else if (modeName === 'eye') {
-            // Wet: a small hard highlight.
-            bundle.phong.shininess = 190;
-            bundle.phong.specular.setHex(0xc8c8c8);
         } else if (modeName === 'melon') {
             bundle.phong.shininess = 46;
             bundle.phong.specular.setHex(0x6a7466);
@@ -640,40 +636,36 @@
         }
     }
 
-    /* A tail of where the ball has just been: a speed streak, not a string
-       of beads (the owner, v1.218.0: "fix the dots be more like a speed
-       trail"). It was one soft sprite per frame, so a drive — several units
-       a frame — left them strung out a ball-length apart along the whole of
-       its flight. Now the samples are joined into one ribbon, turned to face
-       the camera at every sample, as wide as the ball at the head and
-       narrowing to nothing behind it, and fading with *time* rather than
-       sample count, so it is the same length of streak on a phone at 30 fps
-       as at 60 and a slow putt leaves a short smear where a drive leaves a
-       long one. Additive blending and a colour that darkens with age still do
-       the fading; across its width the soft dot texture gives it a soft edge.
+    /* The lines behind a moving ball (trails.js says what they are; drawTrail
+       lays them out): up to TRAIL_STRANDS of them, each a ribbon turned to face
+       the camera at every sample, fading with *time* rather than sample count,
+       so a trail is the same length on a phone at 30 fps as at 120 and a slow
+       putt leaves a short one where a drive leaves a long one.
 
        Built once with the course and always in the scene — collapsed off the
        world when idle — so its program is compiled up front rather than on
        the first strike (shader-tests → "Nothing is compiled while a hole is
        played"). */
+    var TRAIL_STRANDS = 5;                  // trails.js draws no trail with more
     function buildTrail() {
-        var n = C.TRAIL, i;
+        var n = C.TRAIL, i, j;
         var g = new THREE.BufferGeometry();
-        var uv = new Float32Array(n * 4), idx = [];
-        for (i = 0; i < n; i++) { uv[i * 4] = 0.5; uv[i * 4 + 1] = 0; uv[i * 4 + 2] = 0.5; uv[i * 4 + 3] = 1; }
-        for (i = 0; i < n - 1; i++) {
-            var v = i * 2;
-            idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+        var idx = [];
+        for (j = 0; j < TRAIL_STRANDS; j++) {
+            for (i = 0; i < n - 1; i++) {
+                var v = (j * n + i) * 2;
+                idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+            }
         }
-        g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 6).fill(-9999), 3));
-        g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 6), 3));
-        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * TRAIL_STRANDS * 6).fill(-9999), 3));
+        g.setAttribute('paint', new THREE.Float32BufferAttribute(new Float32Array(n * TRAIL_STRANDS * 8), 4));
+        g.setAttribute('edge', new THREE.Float32BufferAttribute(new Float32Array(n * TRAIL_STRANDS * 4), 2));
         g.setIndex(idx);
         g.setDrawRange(0, 6);   // one triangle pair, off the world: see clearTrail
-        R.trail = new THREE.Mesh(g, new THREE.MeshBasicMaterial({
-            map: TX.dot, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-            blending: THREE.AdditiveBlending, vertexColors: true
-        }));
+        R.trail = new THREE.Mesh(g, overSky(new THREE.ShaderMaterial({
+            uniforms: { uOcc: { value: 1 } },
+            vertexShader: TRAIL_VS, fragmentShader: TRAIL_FS, side: THREE.DoubleSide
+        })));
         R.trail.frustumCulled = false;
         R.trail.renderOrder = 2;
         // The samples, newest first once read round from trailAt: where, when
@@ -681,6 +673,9 @@
         R.trailPts = new Float32Array(n * 3);
         R.trailT = new Float64Array(n);
         R.trailV = new Float32Array(n);
+        // How far along the shot (trails.js `pace`), and the ground under it if it was rolling.
+        R.trailS = new Float32Array(n);
+        R.trailF = new Float32Array(n);
         R.trailN = 0;
         R.trailAt = 0;
         R.trailOn = false;
@@ -692,7 +687,7 @@
            everything else rather than on the first shot that wears one. */
         R.trailId = R.trailId || 'trail-classic';
         R.trailFx = G3.trails ? G3.trails.start(R.trailId) : null;
-        R.trailMatter = celeCloud(TRAIL_MATTER, false, TRAIL_FS_MATTER);
+        R.trailMatter = celeCloud(TRAIL_MATTER, false);
         R.trailLight = celeCloud(TRAIL_LIGHT, true);
         R.trailMatter.renderOrder = 3;
         R.trailLight.renderOrder = 4;
@@ -723,87 +718,114 @@
     function fillTrailFx() {
         if (!R.trailLight) return;
         var parts = R.trailFx ? R.trailFx.parts : [];
-        [[R.trailLight, true, TRAIL_LIGHT], [R.trailMatter, false, TRAIL_MATTER]].forEach(function (e) {
-            var g = e[0].geometry, pos = g.attributes.position.array, tint = g.attributes.tint.array;
-            var al = g.attributes.alpha.array, sz = g.attributes.size.array, n = 0;
-            for (var i = 0; i < parts.length && n < e[2]; i++) {
-                var p = parts[i];
-                if (p.add !== e[1] || p.oa <= 0.002) continue;
-                pos[n * 3] = p.ox; pos[n * 3 + 1] = p.oy; pos[n * 3 + 2] = p.oz;
-                tint[n * 3] = p.or; tint[n * 3 + 1] = p.og; tint[n * 3 + 2] = p.ob;
-                // A matter particle's sign says puff (soft) or drop: TRAIL_FS_MATTER.
-                // Twice its `shape` is added on top.
-                al[n] = p.soft ? -p.oa : Math.min(1, p.oa) + 2 * (p.shape || 0);
-                sz[n] = p.os;
-                n++;
-            }
-            if (!n && !g.drawRange.count) return;
-            g.setDrawRange(0, n);
-            g.attributes.position.needsUpdate = g.attributes.tint.needsUpdate = true;
-            g.attributes.alpha.needsUpdate = g.attributes.size.needsUpdate = true;
-        });
+        if (!parts.length && !R.trailLight.geometry.drawRange.count && !R.trailMatter.geometry.drawRange.count) return;
+        fillCloud(R.trailLight, parts, true, 1, TRAIL_LIGHT);
+        fillCloud(R.trailMatter, parts, false, 1, TRAIL_MATTER);
     }
 
-    var _tA = null, _tB = null, _tC = null;
-    function pushTrail(x, y, z, speed) {
-        var n = C.TRAIL, T = C.TRAIL_LOOK;
-        R.trailAt = (R.trailAt + 1) % n;
+    var _tA = null, _tB = null, _tC = null, _tD = null, _tE = null;
+    // `floor`: the ground under a rolling ball, or null in the air.
+    function pushTrail(x, y, z, speed, floor) {
+        var n = C.TRAIL, was = R.trailAt, prev = (was - 1 + n) % n, k = was * 3, way = 0;
+        /* A quick screen draws twice as often as the ring is long enough for:
+           the newest sample rides on the ball until it is TRAIL_LOOK.STEP old. */
+        if (!(R.trailN > 1 && R.clock - R.trailT[prev] < C.TRAIL_LOOK.STEP)) {
+            R.trailAt = (was + 1) % n;
+            if (R.trailN < n) R.trailN++;
+        } else { was = prev; k = was * 3; }
         var j = R.trailAt * 3;
+        if (R.trailN > 1 && G3.trails) {
+            var dx = x - R.trailPts[k], dy = y - R.trailPts[k + 1], dz = z - R.trailPts[k + 2];
+            var far = Math.sqrt(dx * dx + dy * dy + dz * dz) / (C.BALL_R * R.trailW);
+            if (far > 400) R.trailN = 1;        // put down somewhere else, not hit there
+            else way = R.trailS[was] + G3.trails.pace(far, R.clock - R.trailT[was]);
+        }
         R.trailPts[j] = x; R.trailPts[j + 1] = y; R.trailPts[j + 2] = z;
         R.trailT[R.trailAt] = R.clock;
         R.trailV[R.trailAt] = speed;
-        if (R.trailN < n) R.trailN++;
-        drawTrail(T);
+        R.trailS[R.trailAt] = way;
+        R.trailF[R.trailAt] = floor === null || floor === undefined ? -1e9 : floor;
+        drawTrail(C.TRAIL_LOOK);
     }
 
-    /* The ribbon, rebuilt from the samples for this frame's camera. */
+    /* The trail's lines, laid out from the samples for this frame's camera:
+       trails.js says where each strand runs beside the ball's way, how wide
+       it is and what colour (`strand`), and here it is turned to the camera.
+       A line never gets thinner than PX pixels; it gets fainter instead, or it
+       would break into dashes down the fairway. */
     function drawTrail(T) {
-        if (!_tA) { _tA = new THREE.Vector3(); _tB = new THREE.Vector3(); _tC = new THREE.Vector3(); }
-        var n = C.TRAIL, pts = R.trailPts, cam = R.camera.position;
-        var pos = R.trail.geometry.attributes.position.array;
-        var col = R.trail.geometry.attributes.color.array;
-        /* The White Line is white on a course and neon magenta in the grid
-           world; a bought trail (trails.js) is its own colour everywhere. */
-        var tr = G3.trails && !(R.glow && R.trailId === 'trail-classic') ? G3.trails.style(R.trailId) : null;
-        var life = tr ? tr.life : T.LIFE;
-        var unit = C.BALL_R * R.trailW;
-        var half = (tr ? tr.width : R.glow ? T.GLOW_WIDTH : T.WIDTH) * unit;
-        var m = 0, k, s, sp, sn, f, w, c, rb, jx = 0, jy = 0, jz = 0;
-        for (k = 0; k < R.trailN; k++) {
+        if (!G3.trails) return;
+        if (!_tA) { _tA = new THREE.Vector3(); _tB = new THREE.Vector3(); _tC = new THREE.Vector3(); _tD = new THREE.Vector3(); _tE = new THREE.Vector3(); }
+        var n = C.TRAIL, pts = R.trailPts, cam = R.camera, geo = R.trail.geometry;
+        var pos = geo.attributes.position.array, col = geo.attributes.paint.array, edge = geo.attributes.edge.array;
+        var st = G3.trails.style(R.trailId), life = st.life, unit = C.BALL_R * R.trailW;
+        // In the neon world the free White Line is magenta.
+        var neon = R.glow && R.trailId === 'trail-classic';
+        var look = cam.matrixWorld.elements, ey = cam.position;
+        // World units a pixel covers, a unit from the eye.
+        var perPx = 2 * Math.tan(cam.fov * Math.PI / 360) / (R.cssH || 800);
+        var m = 0, k, j, s, sp, sn, f, o, c, w, a, q, h, x, y, z, up;
+        while (m < R.trailN && R.clock - R.trailT[(R.trailAt - m + n) % n] < life) m++;
+        if (m < 2 || !st.strands) { parkTrail(); return; }
+        for (k = 0; k < m; k++) {
             s = (R.trailAt - k + n) % n;
             f = 1 - (R.clock - R.trailT[s]) / life;
-            if (f <= 0) break;
-            // Along the ribbon: from the next-older sample to the next-newer.
-            sp = (s - 1 + n) % n;                   // older
-            sn = k > 0 ? (s + 1) % n : s;           // newer (the head has none)
-            if (k + 1 >= R.trailN) sp = s;
+            // Along the way: from the next-older sample to the next-newer.
+            sp = k + 1 < R.trailN ? (s - 1 + n) % n : s;
+            sn = k > 0 ? (s + 1) % n : s;
             _tA.set(pts[sn * 3] - pts[sp * 3], pts[sn * 3 + 1] - pts[sp * 3 + 1], pts[sn * 3 + 2] - pts[sp * 3 + 2]);
-            _tB.set(cam.x - pts[s * 3], cam.y - pts[s * 3 + 1], cam.z - pts[s * 3 + 2]);
-            _tC.crossVectors(_tA, _tB);
-            var len = _tC.length();
-            if (len < 1e-6) _tC.set(0, 0, 0); else _tC.multiplyScalar(1 / len);
-            // A putt is a fainter smear than a drive.
+            if (_tA.lengthSq() < 1e-12) _tA.set(1, 0, 0); else _tA.normalize();
+            // Beside it on the level, and up square to it.
+            _tD.set(-_tA.z, 0, _tA.x);
+            if (_tD.lengthSq() < 1e-6) _tD.set(1, 0, 0); else _tD.normalize();
+            _tE.crossVectors(_tD, _tA);
+            var depth = Math.max(0.05, -((pts[s * 3] - ey.x) * look[8] + (pts[s * 3 + 1] - ey.y) * look[9] + (pts[s * 3 + 2] - ey.z) * look[10]));
+            var least = T.PX * 0.5 * perPx * depth;
+            // A putt's is a fainter line than a drive's.
             var strength = Math.min(1, Math.max(T.SLOW, R.trailV[s] / T.FULL_SPEED));
-            w = half * f;
-            c = f * f * strength;
-            if (tr) {
-                rb = G3.trails.ribbon(R.trailId, f, R.clock, R.trailT[s]);
-                w *= rb[3];
-                jx = _tC.x * rb[4] * unit; jy = _tC.y * rb[4] * unit; jz = _tC.z * rb[4] * unit;
+            for (j = 0; j < st.strands; j++) {
+                c = G3.trails.strand(R.trailId, j, f, R.clock, R.trailS[s], R.trailT[s]);
+                x = pts[s * 3] + (_tD.x * c[5] + _tE.x * c[6]) * unit;
+                y = pts[s * 3 + 1] + (_tD.y * c[5] + _tE.y * c[6]) * unit;
+                z = pts[s * 3 + 2] + (_tD.z * c[5] + _tE.z * c[6]) * unit;
+                w = c[3] * unit; a = c[4] * strength; h = c[7] * unit;
+                if (y < R.trailF[s] + w) y = R.trailF[s] + w;      // a line that sags lies on the ground
+                if (!h && w < least) { a *= Math.max(0.3, w / least); w = least; }
+                o = (j * n + k) * 2;
+                if (h) {
+                    // A curtain, hung up from the line.
+                    q = o * 3;
+                    pos[q] = pos[q + 3] = x; pos[q + 1] = y; pos[q + 4] = y + h; pos[q + 2] = pos[q + 5] = z;
+                    edge[o * 2] = 0; edge[o * 2 + 2] = 1; edge[o * 2 + 1] = edge[o * 2 + 3] = 1;
+                } else {
+                    _tB.set(ey.x - x, ey.y - y, ey.z - z);
+                    _tC.crossVectors(_tA, _tB);
+                    up = _tC.length();
+                    if (up < 1e-6) _tC.set(0, 0, 0); else _tC.multiplyScalar(w / up);
+                    q = o * 3;
+                    pos[q] = x + _tC.x; pos[q + 1] = y + _tC.y; pos[q + 2] = z + _tC.z;
+                    pos[q + 3] = x - _tC.x; pos[q + 4] = y - _tC.y; pos[q + 5] = z - _tC.z;
+                    edge[o * 2] = 1; edge[o * 2 + 2] = -1; edge[o * 2 + 1] = edge[o * 2 + 3] = 0;
+                }
+                q = o * 4;
+                if (neon) { col[q] = 1.2; col[q + 1] = 0.25; col[q + 2] = 1.1; }
+                else { col[q] = c[0]; col[q + 1] = c[1]; col[q + 2] = c[2]; }
+                col[q + 3] = a;
+                col[q + 4] = col[q]; col[q + 5] = col[q + 1]; col[q + 6] = col[q + 2]; col[q + 7] = a;
             }
-            var o = m * 6;
-            var bx = pts[s * 3] + jx, by = pts[s * 3 + 1] + jy, bz = pts[s * 3 + 2] + jz;
-            pos[o] = bx + _tC.x * w; pos[o + 1] = by + _tC.y * w; pos[o + 2] = bz + _tC.z * w;
-            pos[o + 3] = bx - _tC.x * w; pos[o + 4] = by - _tC.y * w; pos[o + 5] = bz - _tC.z * w;
-            if (tr) { col[o] = col[o + 3] = c * rb[0]; col[o + 1] = col[o + 4] = c * rb[1]; col[o + 2] = col[o + 5] = c * rb[2]; }
-            else if (R.glow) { col[o] = col[o + 3] = c * 1.2; col[o + 1] = col[o + 4] = c * 0.25; col[o + 2] = col[o + 5] = c * 1.1; }
-            else { col[o] = col[o + 3] = c * 0.9; col[o + 1] = col[o + 4] = c * 0.95; col[o + 2] = col[o + 5] = c * 0.85; }
-            m++;
         }
-        if (m < 2) { parkTrail(); return; }
-        R.trail.geometry.setDrawRange(0, (m - 1) * 6);
-        R.trail.geometry.attributes.position.needsUpdate = true;
-        R.trail.geometry.attributes.color.needsUpdate = true;
+        // What is left of each strand's room is folded up on its last point.
+        for (j = 0; j < st.strands; j++) {
+            q = ((j * n + m - 1) * 2) * 3;
+            for (k = (j * n + m) * 6; k < (j * n + n) * 6; k += 3) {
+                pos[k] = pos[q]; pos[k + 1] = pos[q + 1]; pos[k + 2] = pos[q + 2];
+            }
+        }
+        q = ((R.trailAt - m + 1 + n) % n) * 3; k = R.trailAt * 3;
+        R.trailLen = st.ground === false ? 0 : Math.hypot(pts[q] - pts[k], pts[q + 1] - pts[k + 1], pts[q + 2] - pts[k + 2]);
+        R.trail.material.uniforms.uOcc.value = st.occ;
+        geo.setDrawRange(0, ((st.strands - 1) * (n - 1) + m - 1) * 6);
+        geo.attributes.position.needsUpdate = geo.attributes.paint.needsUpdate = geo.attributes.edge.needsUpdate = true;
     }
 
     /* Idle, it is still one triangle pair, parked far off the world — never
@@ -814,6 +836,7 @@
         parkTrail();
     }
     function parkTrail() {
+        R.trailLen = 0;
         var pos = R.trail.geometry.attributes.position.array, i;
         for (i = 0; i < 12; i++) pos[i] = -9999;
         R.trail.geometry.attributes.position.needsUpdate = true;
@@ -1050,6 +1073,8 @@
                down to what a screen can draw; from there it goes fainter. */
             var px = T.WIDE * ballR / (perPx * Math.max(q.d, TR_DEEP)), fit = Math.max(T.PX_MIN, Math.min(T.PX_MAX, px));
             q.w = fit + 0.5;
+            // Behind a bought trail the line starts where the trail ends, not down the middle of it.
+            if (R.trailLen) q.a *= DW.smooth01((Math.hypot(q.x - R.ball.position.x, q.y - over - R.ball.position.y, q.z - R.ball.position.z) / R.trailLen - 0.6) / 0.5);
             q.a *= Math.max(T.FAR, Math.min(1, Math.sqrt(px / fit)));
             if (m && !q.cut && !_trS[m - 1].cut && Math.hypot(q.sx - _trS[m - 1].sx, q.sy - _trS[m - 1].sy) < TR_MIN_PX) {
                 if (i < n - 1 || m < 2) continue;
@@ -1169,8 +1194,8 @@
        Everything is built once here and sits in the scene hidden, which is
        enough for warmPrograms to compile it with every hole (r128's compile
        walks hidden objects too), so a celebration costs no program and no
-       light mid-hole: two point clouds — light, drawn additively, and matter
-       (paper, dust), drawn over — four flat rings and two beams. */
+       light mid-hole: two point clouds — light, and matter (paper, dust) —
+       the models in PROPS, four flat rings and two beams. */
     var CELE_LIGHT = 1500, CELE_MATTER = 420, CELE_DUCKS = 32;
     // The ball trail's particles (trails.js MAX_PARTS between the two).
     var TRAIL_LIGHT = 700, TRAIL_MATTER = 400;
@@ -1210,6 +1235,11 @@
             blob([H.c[0] + 0.13, H.c[1] + 0.07, k * 0.125], [0.038, 0.042, 0.03], null, INK, 10, 8);
             blob([H.c[0] + 0.155, H.c[1] + 0.088, k * 0.142], [0.012, 0.012, 0.01], null, WHITE, 6, 4);
         });
+        _duckGeo = joinTinted(parts);
+        return _duckGeo;
+    }
+    // Shapes with a colour each, as one geometry with the colours in it: [{ g, c }], used up.
+    function joinTinted(parts) {
         var n = 0;
         parts.forEach(function (p) { n += p.g.attributes.position.count; });
         var pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), o = 0;
@@ -1218,7 +1248,11 @@
             pos.set(pa, o * 3);
             nor.set(na, o * 3);
             for (var i = 0; i < p.g.attributes.position.count; i++) {
-                col[(o + i) * 3] = p.c.r; col[(o + i) * 3 + 1] = p.c.g; col[(o + i) * 3 + 2] = p.c.b;
+                // `up`: a second colour it runs to by the top of the shape.
+                var t = p.up ? Math.max(0, Math.min(1, (pa[i * 3 + 1] - p.y0) / (p.y1 - p.y0))) : 0;
+                col[(o + i) * 3] = p.c.r + (p.up ? (p.up.r - p.c.r) * t : 0);
+                col[(o + i) * 3 + 1] = p.c.g + (p.up ? (p.up.g - p.c.g) * t : 0);
+                col[(o + i) * 3 + 2] = p.c.b + (p.up ? (p.up.b - p.c.b) * t : 0);
             }
             o += p.g.attributes.position.count;
             p.g.dispose();
@@ -1228,8 +1262,94 @@
         geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         geo.computeBoundingSphere();
-        _duckGeo = geo;
         return geo;
+    }
+
+    /* The other things a celebration is made of (celebrate.js `fx.props`),
+       modelled: a saucer, a paper lantern and a gold cup. Drawn as the ducks
+       are, instanced and in the ducks' own material, so they add no program;
+       a hidden one costs nothing. Colours over 1 are lit from inside. */
+    var PROPS = { saucer: 1, lantern: 13, trophy: 1 };
+    var _propGeo = {};
+    function propGeometry(kind) {
+        if (_propGeo[kind]) return _propGeo[kind];
+        var parts = [];
+        function tone(hex, k) { var c = new THREE.Color(hex); return k ? c.multiplyScalar(k) : c; }
+        function add(g, c, up, y0, y1) { parts.push({ g: g.index ? g.toNonIndexed() : g, c: c, up: up, y0: y0, y1: y1 }); }
+        // Turned on a lathe: [radius, height] from the bottom up.
+        function turned(pts, seg, c, up) {
+            var g = new THREE.LatheGeometry(pts.map(function (q) { return new THREE.Vector2(Math.max(0.0001, q[0]), q[1]); }), seg);
+            g.computeVertexNormals();
+            add(g, c, up, pts[0][1], pts[pts.length - 1][1]);
+        }
+        if (kind === 'saucer') {
+            turned([[0, -0.20], [0.22, -0.20], [0.26, -0.15], [0.52, -0.12], [0.80, -0.05], [0.96, -0.01], [1.0, 0.02]], 40, tone(0x8c98a6, 1.3), tone(0xb4c0cc, 1.3));
+            turned([[1.0, 0.02], [0.94, 0.05], [0.70, 0.11], [0.46, 0.17], [0.40, 0.20]], 40, tone(0xd3dce6, 1.1), tone(0xf2f6fa, 1.2));
+            turned([[0.41, 0.19], [0.42, 0.22], [0.38, 0.24]], 32, tone(0xb98d3c));
+            turned([[0.37, 0.21], [0.35, 0.33], [0.27, 0.43], [0.15, 0.49], [0, 0.51]], 28, tone(0x58d8e8, 1.1), tone(0xc8fbff, 1.3));
+            // The hatch the beam comes out of.
+            turned([[0, -0.205], [0.17, -0.205]], 24, tone(0x9dffc0, 2.2));
+        } else if (kind === 'lantern') {
+            // Rice paper over a hoop, brightest low down by the flame.
+            turned([[0.27, 0], [0.33, 0.12], [0.40, 0.36], [0.42, 0.58], [0.37, 0.76], [0.24, 0.88], [0, 0.93]], 14, tone(0xffd890, 1.9), tone(0xf0703a, 0.95));
+            turned([[0.25, 0.02], [0.28, -0.03], [0.29, 0.02]], 14, tone(0x7a4a22));
+            turned([[0, -0.02], [0.07, 0.03], [0.05, 0.12], [0, 0.18]], 8, tone(0xfff0b0, 3));
+        } else {
+            var G = tone(0xffc53a, 1.2), D = tone(0xd8961c, 1.1), L = tone(0xffe28a, 1.35);
+            // Plinth, foot, stem and bowl, and the inside of the bowl.
+            turned([[0, 0], [0.24, 0], [0.24, 0.13], [0.20, 0.15], [0, 0.15]], 28, tone(0x23180f), tone(0x4a3018));
+            turned([[0.17, 0.15], [0.17, 0.17], [0.09, 0.21], [0.045, 0.28], [0.045, 0.34], [0.075, 0.37], [0.045, 0.40]], 24, D, L);
+            turned([[0.04, 0.40], [0.13, 0.44], [0.22, 0.54], [0.26, 0.68], [0.275, 0.86], [0.30, 0.90], [0.30, 0.92]], 32, D, L);
+            turned([[0.30, 0.92], [0.265, 0.90], [0.24, 0.68], [0.15, 0.54], [0, 0.50]].reverse(), 28, tone(0x7a4c0c), G);
+            [0, Math.PI].forEach(function (a) {
+                var h = new THREE.TorusGeometry(0.13, 0.022, 8, 20, Math.PI * 1.25);
+                h.rotateZ(-Math.PI * 0.62);
+                h.translate(0.29, 0.71, 0);
+                h.rotateY(a);
+                add(h, G, L, 0.55, 0.85);
+            });
+            // A star on the front and the back of it.
+            [1, -1].forEach(function (k) {
+                var sh = new THREE.Shape();
+                for (var i = 0; i < 10; i++) {
+                    var r = i % 2 ? 0.035 : 0.085, b = Math.PI / 2 + i * Math.PI / 5;
+                    sh[i ? 'lineTo' : 'moveTo'](Math.cos(b) * r, Math.sin(b) * r);
+                }
+                var star = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: false });
+                star.translate(0, 0.70, 0.25);
+                if (k < 0) star.rotateY(Math.PI);
+                add(star, tone(0xfff4cc, 1.15));
+            });
+        }
+        return (_propGeo[kind] = joinTinted(parts));
+    }
+    function propFlocks() {
+        return Object.keys(PROPS).map(function (kind) {
+            var m = new THREE.InstancedMesh(propGeometry(kind), duckMaterial(), PROPS[kind]);
+            m.material.side = THREE.DoubleSide;
+            m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            m.frustumCulled = false;
+            m.count = 0;
+            m.visible = false;
+            return { kind: kind, mesh: m };
+        });
+    }
+    function poseProps(flocks, props) {
+        if (!_dm) { _dm = new THREE.Matrix4(); _dq = new THREE.Quaternion(); _dv = new THREE.Vector3(); _ds = new THREE.Vector3(); }
+        flocks.forEach(function (F) {
+            var n = 0;
+            for (var i = 0; i < props.length; i++) {
+                var p = props[i];
+                if (p.kind !== F.kind || !(p.os > 0.002) || n >= PROPS[F.kind]) continue;
+                _dq.set(p.oq[0], p.oq[1], p.oq[2], p.oq[3]);
+                _dv.set(p.ox, p.oy, p.oz);
+                _ds.set(p.os, p.os, p.os);
+                F.mesh.setMatrixAt(n++, _dm.compose(_dv, _dq, _ds));
+            }
+            F.mesh.count = n;
+            F.mesh.visible = n > 0;
+            if (n) F.mesh.instanceMatrix.needsUpdate = true;
+        });
     }
     // Gloss rubber: lit, a soft highlight, nothing of metal.
     function duckMaterial() {
@@ -1292,117 +1412,214 @@
         F.mesh.instanceMatrix.needsUpdate = F.shade.instanceMatrix.needsUpdate = true;
         F.mesh.visible = F.shade.visible = n > 0;
     }
-    var CELE_VS = [
+    /* ── what a celebration and a trail are drawn with ─────────────────────
+
+       Everything here is mixed over the course rather than added to it.
+       Added light was right on a night hole and white dots on a pale sky,
+       which is most of the game's skies; laid over, gold is gold anywhere.
+       `uOcc` is how much of what is behind is covered: all of it for paper and
+       paint, part of it for sparks, which still glow. Colours arrive as sRGB
+       and are drawn in the target's own space. */
+    function overSky(m) {
+        m.transparent = true;
+        m.depthWrite = false;
+        m.blending = THREE.CustomBlending;
+        m.blendSrc = THREE.OneFactor;
+        m.blendDst = THREE.OneMinusSrcAlphaFactor;
+        return m;
+    }
+    var PAINT_OUT = [
+        '    gl_FragColor = vec4(c, 1.0);',
+        '    #include <encodings_fragment>',
+        '    gl_FragColor = vec4(gl_FragColor.rgb * a, a * uOcc);'
+    ];
+    var TRAIL_VS = [
+        'attribute vec4 paint;',
+        'attribute vec2 edge;',
+        'varying vec4 vPaint;',
+        'varying vec2 vEdge;',
+        'void main() {',
+        '    vPaint = vec4(pow(paint.rgb, vec3(2.2)), paint.a);',
+        '    vEdge = edge;',
+        '    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+        '}'
+    ].join('\n');
+    var TRAIL_FS = [
+        'uniform float uOcc;',
+        'varying vec4 vPaint;',
+        'varying vec2 vEdge;',
+        'void main() {',
+        '    float v = vEdge.x, a = vPaint.a;',
+        '    vec3 c = vPaint.rgb;',
+        // A curtain is brightest at its hem; a line is round, with soft edges.
+        '    if (vEdge.y > 0.5) a *= smoothstep(0.0, 0.06, v) * pow(1.0 - v, 1.7);',
+        '    else {',
+        '        a *= 1.0 - smoothstep(0.5, 1.0, abs(v));',
+        '        c *= mix(0.72, 1.12, sqrt(max(0.0, 1.0 - v * v)));',
+        '    }'
+    ].concat(PAINT_OUT, ['}']).join('\n');
+
+    /* The sprites: one shader for every particle, told what to draw by
+       `look.x` (SPR; celebrate.js `kind` and trails.js `shape` are put into
+       these numbers by fillCloud). `run` is how far a spark came while the
+       shutter was open: it is drawn as a streak that long, thin at the tail,
+       which is what a spark looks like and a round dot is not. */
+    var SPR = { spark: 0, puff: 1, paper: 2, coin: 3, bubble: 4, drop: 5, pixel: 6, wire: 7, glow: 8, cloud: 9, glint: 10 };
+    var SPRITE_VS = [
         'attribute float size;',
         'attribute float alpha;',
         'attribute vec3 tint;',
+        'attribute vec3 run;',
+        'attribute vec3 look;',               // what it is, how far it is turned, how square-on it is
         'uniform float uHalfH;',
+        'uniform float uAspect;',
         'varying vec3 vTint;',
+        'varying vec3 vLook;',
         'varying float vAlpha;',
+        'varying vec4 vSeg;',                 // which way it streaks, half the streak, half its width
         'void main() {',
         '    vec4 mv = modelViewMatrix * vec4(position, 1.0);',
-        '    gl_Position = projectionMatrix * mv;',
-        // World-true size: the projection's own focal length, over the depth.
-        '    gl_PointSize = clamp(abs(size) * projectionMatrix[1][1] * uHalfH / max(0.05, -mv.z), 0.0, 256.0);',
-        '    vTint = tint;',
-        '    vAlpha = alpha;',
+        '    vec4 p = projectionMatrix * mv;',
+        // World-true size: the projection's own focal length, over the depth. Never under a pixel and a half.
+        '    float w = size * projectionMatrix[1][1] * uHalfH / max(0.05, -mv.z);',
+        '    vAlpha = alpha * clamp(w / 1.5, 0.0, 1.0);',
+        '    w = clamp(w, 1.5, 460.0);',
+        '    vec2 px = vec2(uAspect, 1.0) * uHalfH, d = vec2(0.0);',
+        '    if (dot(run, run) > 0.0 && p.w > 0.05) {',
+        '        vec4 q = projectionMatrix * modelViewMatrix * vec4(position - run, 1.0);',
+        '        if (q.w > 0.05) d = (p.xy / p.w - q.xy / q.w) * px;',
+        '    }',
+        '    float l = length(d), len = min(l, 480.0 - w);',
+        '    vec2 dir = l > 0.01 ? d / l : vec2(1.0, 0.0);',
+        '    p.xy -= dir * len * 0.5 / px * p.w;',
+        '    gl_Position = p;',
+        '    gl_PointSize = w + len;',
+        '    vSeg = vec4(dir, vec2(len, w) * 0.5 / (w + len));',
+        '    vTint = pow(tint, vec3(2.2));',
+        '    vLook = look;',
         '}'
     ].join('\n');
-    var CELE_FS_LIGHT = [
+    var SPRITE_FS = [
+        'uniform float uOcc;',
         'varying vec3 vTint;',
+        'varying vec3 vLook;',
         'varying float vAlpha;',
+        'varying vec4 vSeg;',
         'void main() {',
-        '    float d = length(gl_PointCoord - 0.5) * 2.0;',
-        '    if (d > 1.0) discard;',
-        // A hot white core inside a soft coloured halo.
-        '    float halo = pow(1.0 - d, 1.2);',
-        '    float core = smoothstep(0.3, 0.0, d);',
-        '    gl_FragColor = vec4(mix(vTint * 1.25, vec3(1.0), core * 0.35), min(1.0, halo * 1.3) * vAlpha);',
-        '}'
-    ].join('\n');
-    var CELE_FS_MATTER = [
-        'varying vec3 vTint;',
-        'varying float vAlpha;',
-        'void main() {',
-        // A strip of paper (or a fleck of dust), not a disc.
-        '    vec2 q = abs(gl_PointCoord - 0.5);',
-        '    if (q.y > 0.22 || q.x > 0.48) discard;',
-        '    gl_FragColor = vec4(vTint, vAlpha);',
-        '}'
-    ].join('\n');
+        '    vec2 q = (gl_PointCoord - 0.5) * vec2(1.0, -1.0), k;',
+        '    float kind = vLook.x, a = vAlpha, d;',
+        '    vec3 c = vTint;',
+        '    if (kind < 0.5 || (kind > 6.5 && kind < 7.5)) {',
+        // A spark, or a length of lightning (which does not thin towards its tail).
+        '        float t = clamp(dot(q, vSeg.xy), -vSeg.z, vSeg.z), wire = step(1.0, kind);',
+        '        float al = vSeg.z > 0.001 ? (t + vSeg.z) / (2.0 * vSeg.z) : 1.0;',
+        '        al = mix(al, 1.0, wire);',
+        '        d = length(q - vSeg.xy * t) / (vSeg.w * mix(0.35, 1.0, al));',
+        '        if (d > 1.0) discard;',
+        '        a *= (1.0 - smoothstep(0.35, 1.0, d)) * al;',
+        '        c = mix(c * 1.1, vec3(1.4), (1.0 - smoothstep(0.0, 0.45, d)) * mix(0.22, 0.95, wire) * al * al);',
+        '    } else {',
+        '        float ct = cos(vLook.y), sn = sin(vLook.y);',
+        '        k = mat2(ct, -sn, sn, ct) * q * 2.0;',
+        '        d = length(q) * 2.0;',
+        '        if (kind < 1.5) { a *= pow(max(0.0, 1.0 - d), 1.5); c *= 1.0 + 0.35 * q.y; }',
+        '        else if (kind < 2.5) {',
+        // Paper, tumbling: `look.z` is how square-on it is, minus for its back.
+        '            float tip = max(0.12, abs(vLook.z));',
+        '            vec2 r = abs(vec2(k.x, k.y / tip)) - vec2(0.72, 0.46);',
+        '            float e = max(r.x, r.y * tip);',
+        '            a *= 1.0 - smoothstep(-0.06, 0.03, e);',
+        '            c *= vLook.z > 0.0 ? 0.62 + 0.46 * tip : 0.42 + 0.3 * tip;',
+        '        } else if (kind < 3.5) {',
+        // A coin: a rim, a face and the light sliding over it as it turns.
+        '            float tip = max(0.16, abs(vLook.z));',
+        '            vec2 r = vec2(k.x, k.y / tip);',
+        '            d = length(r);',
+        '            a *= 1.0 - smoothstep(0.9, 1.0, d);',
+        '            float rim = smoothstep(0.66, 0.74, d);',
+        '            float shine = pow(max(0.0, 1.0 - abs(r.x + r.y * 0.6 - vLook.z * 1.5) * 1.6), 2.0);',
+        '            c = c * mix(0.80, 1.15, rim) * (0.55 + 0.55 * tip) + vec3(1.0, 0.9, 0.62) * shine * 0.9;',
+        '        } else if (kind < 4.5) {',
+        // A bubble: a thin wall that shades from its own colour to pink and gold, and two glints.
+        '            float wall = smoothstep(0.60, 0.93, d) * (1.0 - smoothstep(0.95, 1.0, d));',
+        '            float gl = 1.0 - smoothstep(0.07, 0.17, length(q * 2.0 - vec2(-0.38, 0.42)));',
+        '            gl = max(gl, 0.5 * (1.0 - smoothstep(0.04, 0.10, length(q * 2.0 - vec2(0.42, -0.45)))));',
+        '            c = mix(mix(c, vec3(0.95, 0.45, 0.85), 0.4 - 0.4 * sin(q.y * 5.0 + vLook.y)), vec3(1.0, 0.85, 0.45), 0.35 * max(0.0, q.x * 2.0));',
+        '            c = mix(c, vec3(1.3), gl);',
+        '            a *= max(0.10 * step(d, 0.95), max(wall * 0.9, gl));',
+        '        } else if (kind < 5.5) {',
+        // A drop, or a ball: round, darker below, one highlight.
+        '            a *= 1.0 - smoothstep(0.88, 1.0, d);',
+        '            c *= mix(1.0, 0.55, smoothstep(0.3, 1.0, d - q.y * 0.7));',
+        '            c = mix(c, vec3(1.0), 0.75 * (1.0 - smoothstep(0.0, 0.3, length(q * 2.0 - vec2(-0.32, 0.34)))));',
+        '        } else if (kind < 6.5) {',
+        '            if (max(abs(q.x), abs(q.y)) > 0.44) discard;',
+        '        } else if (kind > 9.5) {',
+        // A glint: four fine points and nothing between them.
+        '            vec2 s = sqrt(abs(q) * 2.0);',
+        '            a *= 1.0 - smoothstep(0.55, 1.0, s.x + s.y);',
+        '            c = mix(c, vec3(1.6), 1.0 - smoothstep(0.0, 0.7, s.x + s.y));',
+        '        } else if (kind > 8.5) {',
+        // A billow of cloud: a puff with an edge to it, lit from above.
+        '            a *= 1.0 - smoothstep(0.55, 1.0, d);',
+        '            c *= 0.72 + 0.75 * smoothstep(-0.35, 0.45, q.y);',
+        '        } else {',
+        // A flash: nothing but falloff.
+        '            a *= pow(max(0.0, 1.0 - d), 2.2);',
+        '            c *= 1.4;',
+        '        }',
+        '    }'
+    ].concat(PAINT_OUT, ['}']).join('\n');
 
-    /* A bought trail's matter (trails.js): round, where a celebration's is a
-       strip of paper. The alpha's sign picks the look — negative a soft puff
-       of smoke or mist, positive a glossy drop of slime with a highlight. */
-    var TRAIL_FS_MATTER = [
-        'varying vec3 vTint;',
-        'varying float vAlpha;',
-        'void main() {',
-        '    vec2 q = gl_PointCoord - 0.5;',
-        '    float d = length(q) * 2.0;',
-        '    float kind = floor(max(vAlpha, 0.0) * 0.5 + 0.001), al = vAlpha - kind * 2.0;',
-        '    vec2 k = q * 2.0;',
-        // A bubble: a thin wall that shades from its own colour to pink, and a glint.
-        '    if (kind > 0.5 && kind < 1.5) {',
-        '        float wall = smoothstep(0.62, 0.9, d) * (1.0 - smoothstep(0.93, 1.0, d));',
-        '        float gl = 1.0 - smoothstep(0.08, 0.2, length(k - vec2(-0.38, -0.42)));',
-        '        gl_FragColor = vec4(mix(mix(vTint, vec3(1.0, 0.62, 0.95), 0.5 + 0.5 * k.y), vec3(1.0), gl), al * max(0.1 * step(d, 0.95), max(wall, gl)));',
-        '        return;',
-        '    }',
-        // A ghost: a round head, a wavy hem, two eyes and a mouth.
-        '    if (kind > 1.5 && kind < 2.5) {',
-        '        float w = 0.68, hem = 0.80 + 0.13 * cos(k.x * 13.8);',
-        '        float body = k.y < -0.22 ? 1.0 - smoothstep(w - 0.06, w, length(k - vec2(0.0, -0.22)))',
-        '            : (1.0 - smoothstep(w - 0.06, w, abs(k.x))) * (1.0 - smoothstep(hem - 0.05, hem, k.y));',
-        '        float eye = 1.0 - smoothstep(0.8, 1.0, length((vec2(abs(k.x), k.y) - vec2(0.25, -0.26)) / vec2(0.12, 0.19)));',
-        '        eye = max(eye, 1.0 - smoothstep(0.8, 1.0, length((k - vec2(0.0, 0.14)) / vec2(0.11, 0.14))));',
-        '        gl_FragColor = vec4(mix(vTint * (1.0 - 0.22 * smoothstep(0.0, 0.9, k.y)), vec3(0.08, 0.06, 0.16), eye), al * body);',
-        '        return;',
-        '    }',
-        // A pixel, square to its edges.
-        '    if (kind > 2.5 && kind < 3.5) {',
-        '        gl_FragColor = vec4(vTint * (max(abs(k.x), abs(k.y)) > 0.8 ? 0.72 : 1.0), al);',
-        '        return;',
-        '    }',
-        // A slip of paper, caught three ways round as it tumbles.
-        '    if (kind > 3.5) {',
-        '        vec2 r = kind < 4.5 ? vec2(k.x + k.y, k.y - k.x) * 0.7071 : kind < 5.5 ? vec2(k.x * 2.6, k.y) : vec2(k.y - k.x, (k.x + k.y) * 2.0) * 0.7071;',
-        '        if (abs(r.x) > 0.62 || abs(r.y) > 0.86) discard;',
-        '        gl_FragColor = vec4(vTint * (kind < 4.5 ? 1.0 : kind < 5.5 ? 0.7 : 0.86), al);',
-        '        return;',
-        '    }',
-        '    if (d > 1.0) discard;',
-        '    float soft = step(vAlpha, 0.0);',
-        '    float a = mix(1.0 - smoothstep(0.78, 1.0, d), pow(1.0 - d, 1.6), soft);',
-        '    float hi = (1.0 - soft) * (1.0 - smoothstep(0.0, 0.3, length(q - vec2(-0.16, -0.17)) * 2.0));',
-        '    vec3 c = vTint * mix(mix(1.0, 0.62, smoothstep(0.4, 1.0, d)), 1.0, soft);',
-        '    gl_FragColor = vec4(mix(c, vec3(1.0), hi * 0.7), a * abs(vAlpha));',
-        '}'
-    ].join('\n');
-
-    function celeCloud(n, light, fs) {
+    function celeCloud(n, light) {
         var g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
         g.setAttribute('tint', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+        g.setAttribute('run', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+        g.setAttribute('look', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
         g.setAttribute('alpha', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
         g.setAttribute('size', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
         g.setDrawRange(0, 0);
-        var m = new THREE.ShaderMaterial({
-            uniforms: { uHalfH: { value: 400 } },
-            vertexShader: CELE_VS,
-            fragmentShader: fs || (light ? CELE_FS_LIGHT : CELE_FS_MATTER),
-            transparent: true, depthWrite: false,
-            blending: light ? THREE.AdditiveBlending : THREE.NormalBlending
-        });
+        var m = overSky(new THREE.ShaderMaterial({
+            uniforms: { uHalfH: { value: 400 }, uAspect: { value: 1 }, uOcc: { value: light ? 0.85 : 1 } },
+            vertexShader: SPRITE_VS, fragmentShader: SPRITE_FS
+        }));
         var pts = new THREE.Points(g, m);
         pts.frustumCulled = false;
         pts.renderOrder = light ? 6 : 5;
         // Sized to whatever it is being drawn into: the screen or the post chain's target.
-        pts.onBeforeRender = function (renderer) {
-            var rt = renderer.getRenderTarget();
+        pts.onBeforeRender = function (renderer, scene, camera) {
+            var rt = renderer.getRenderTarget(), pe = camera.projectionMatrix.elements;
             m.uniforms.uHalfH.value = 0.5 * (rt ? rt.height : renderer.getContext().drawingBufferHeight);
+            m.uniforms.uAspect.value = pe[5] / pe[0];
         };
         return pts;
+    }
+
+    /* The particles of one kind (light or matter) copied into their cloud.
+       `k` is the scale the cloud's group is drawn at. */
+    function fillCloud(cloud, parts, light, k, max) {
+        var g = cloud.geometry, at = g.attributes, n = 0, i, p, j, kind;
+        var pos = at.position.array, tint = at.tint.array, run = at.run.array, look = at.look.array;
+        for (i = 0; i < parts.length && n < max; i++) {
+            p = parts[i];
+            if (p.duck || p.add !== light || p.oa <= 0.002) continue;
+            j = n * 3;
+            pos[j] = p.ox; pos[j + 1] = p.oy; pos[j + 2] = p.oz;
+            tint[j] = p.or; tint[j + 1] = p.og; tint[j + 2] = p.ob;
+            run[j] = p.rx || 0; run[j + 1] = p.ry || 0; run[j + 2] = p.rz || 0;
+            kind = p.kind;
+            // A trail's own numbers (trails.js SHAPES): a bubble, a pixel, else a puff or a drop.
+            if (typeof kind !== 'string') kind = light ? 'spark' : kind === 1 ? 'bubble' : kind === 3 ? 'pixel' : p.soft ? 'puff' : 'drop';
+            look[j] = SPR[kind] || 0; look[j + 1] = p.turn || 0; look[j + 2] = p.tip === undefined ? 1 : p.tip;
+            at.alpha.array[n] = Math.min(1, p.oa);
+            at.size.array[n] = p.os * k;
+            n++;
+        }
+        if (!n && !g.drawRange.count) return;
+        g.setDrawRange(0, n);
+        at.position.needsUpdate = at.tint.needsUpdate = at.run.needsUpdate = at.look.needsUpdate = true;
+        at.alpha.needsUpdate = at.size.needsUpdate = true;
     }
 
     function celeCanvas(draw) {
@@ -1419,17 +1636,20 @@
         /* The Easter egg's ducks, in 3D: one instanced mesh, built and warmed
            with the hole like everything else here, so the first duck costs no
            compile. Lit by the course's own lights, which it adds none to. */
-        var ducks = duckFlock(CELE_DUCKS);
+        var ducks = duckFlock(CELE_DUCKS), props = propFlocks();
         grp.add(ducks.shade);
         grp.add(ducks.mesh);
+        props.forEach(function (F) { grp.add(F.mesh); });
         grp.add(matter);
         grp.add(light);
-        // A soft ring: bright at its rim, nothing inside or out.
+        // A fine ring with a wake inside it.
         var ringTex = celeCanvas(function (x) {
             var gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
             gr.addColorStop(0, 'rgba(255,255,255,0)');
-            gr.addColorStop(0.72, 'rgba(255,255,255,0)');
-            gr.addColorStop(0.9, 'rgba(255,255,255,1)');
+            gr.addColorStop(0.62, 'rgba(255,255,255,0)');
+            gr.addColorStop(0.90, 'rgba(255,255,255,0.28)');
+            gr.addColorStop(0.955, 'rgba(255,255,255,1)');
+            gr.addColorStop(0.985, 'rgba(255,255,255,1)');
             gr.addColorStop(1, 'rgba(255,255,255,0)');
             x.fillStyle = gr;
             x.fillRect(0, 0, 128, 128);
@@ -1439,7 +1659,7 @@
         var rings = [];
         for (var i = 0; i < 4; i++) {
             var rm = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
-                map: ringTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+                map: ringTex, transparent: true, depthWrite: false,
                 side: THREE.DoubleSide, fog: false
             }));
             rm.renderOrder = 4;
@@ -1447,21 +1667,25 @@
             grp.add(rm);
             rings.push(rm);
         }
-        // A beam: brightest at its foot, gone by its top.
+        /* A beam: brightest at its foot, gone by its top, and soft across. One
+           card, turned about its own foot to face the camera (stepCelebration):
+           a tube of light showed its two hard edges. */
         var beamTex = celeCanvas(function (x) {
-            var gr = x.createLinearGradient(0, 128, 0, 0);
-            gr.addColorStop(0, 'rgba(255,255,255,1)');
-            gr.addColorStop(0.35, 'rgba(255,255,255,0.55)');
-            gr.addColorStop(1, 'rgba(255,255,255,0)');
-            x.fillStyle = gr;
-            x.fillRect(0, 0, 128, 128);
+            var im = x.createImageData(128, 128), i, j;
+            for (j = 0; j < 128; j++) {
+                for (i = 0; i < 128; i++) {
+                    var u = (i - 63.5) / 63.5, v = 1 - j / 127, e = Math.max(0, 1 - u * u);
+                    im.data.set([255, 255, 255, 255 * Math.pow(e, 3) * Math.pow(1 - v, 1.4) * Math.min(1, v * 14)], (j * 128 + i) * 4);
+                }
+            }
+            x.putImageData(im, 0, 0);
         });
-        var beamGeo = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true);
+        var beamGeo = new THREE.PlaneGeometry(2, 1);
         beamGeo.translate(0, 0.5, 0);
         var beams = [];
         for (i = 0; i < 2; i++) {
             var bm = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({
-                map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+                map: beamTex, transparent: true, depthWrite: false,
                 side: THREE.DoubleSide, fog: false
             }));
             bm.renderOrder = 4;
@@ -1493,7 +1717,7 @@
         hole.visible = false;
         grp.add(hole);
         R.scene.add(grp);
-        R.cele = { group: grp, light: light, matter: matter, ducks: ducks, rings: rings, beams: beams, hole: hole,
+        R.cele = { group: grp, light: light, matter: matter, ducks: ducks, props: props, rings: rings, beams: beams, hole: hole,
             fx: null, at: new THREE.Vector3(), scale: 1 };
         R.celeId = R.celeId || 'cele-classic';
     }
@@ -1527,36 +1751,25 @@
         var live = G3.celebrate.step(c.fx, Math.min(dt, 0.05));
         var fx = c.fx;
         poseFlock(c.ducks, fx.parts);
-        [[c.light, true, CELE_LIGHT], [c.matter, false, CELE_MATTER]].forEach(function (e) {
-            var g = e[0].geometry, pos = g.attributes.position.array, tint = g.attributes.tint.array;
-            var al = g.attributes.alpha.array, sz = g.attributes.size.array, n = 0;
-            for (var i = 0; i < fx.parts.length && n < e[2]; i++) {
-                var p = fx.parts[i];
-                if (p.duck || p.add !== e[1] || p.oa <= 0.002) continue;
-                pos[n * 3] = p.ox; pos[n * 3 + 1] = p.oy; pos[n * 3 + 2] = p.oz;
-                tint[n * 3] = p.or; tint[n * 3 + 1] = p.og; tint[n * 3 + 2] = p.ob;
-                al[n] = p.oa; sz[n] = p.os * c.scale;
-                n++;
-            }
-            g.setDrawRange(0, n);
-            g.attributes.position.needsUpdate = g.attributes.tint.needsUpdate = true;
-            g.attributes.alpha.needsUpdate = g.attributes.size.needsUpdate = true;
-        });
+        poseProps(c.props, fx.props);
+        fillCloud(c.light, fx.parts, true, c.scale, CELE_LIGHT);
+        fillCloud(c.matter, fx.parts, false, c.scale, CELE_MATTER);
         c.rings.forEach(function (m, i) {
             var r = fx.rings[i];
             m.visible = !!(r && r.oa > 0.002);
             if (!m.visible) return;
             m.position.y = r.y;
             m.scale.set(r.or, 1, r.or);
-            m.material.color.setRGB(r.c[0], r.c[1], r.c[2]);
+            m.material.color.setRGB(r.c[0], r.c[1], r.c[2]).convertSRGBToLinear();
             m.material.opacity = r.oa;
         });
         c.beams.forEach(function (m, i) {
             var b = fx.beams[i];
             m.visible = !!(b && b.oa > 0.002);
             if (!m.visible) return;
-            m.scale.set(b.or, Math.max(0.01, b.oh), b.or);
-            m.material.color.setRGB(b.c[0], b.c[1], b.c[2]);
+            m.rotation.y = Math.atan2(R.camera.position.x - c.at.x, R.camera.position.z - c.at.z);
+            m.scale.set(b.or * 2.2, Math.max(0.01, b.oh), 1);
+            m.material.color.setRGB(b.c[0], b.c[1], b.c[2]).convertSRGBToLinear().multiplyScalar(1.3);
             m.material.opacity = b.oa;
         });
         // What the effect says out loud (the duck's squeaks), once each.
@@ -4788,7 +5001,8 @@
 
     function addFlagCloth(swivel, hole, themeName) {
         var F = G3.flag;
-        var design = F ? F.designFor(hole, themeName) : null;
+        var design = F ? F.bought(R.flagId) || F.designFor(hole, themeName) : null;
+        R.flagOf = { hole: hole, theme: themeName };
         var mat = new THREE.MeshPhongMaterial({
             color: design ? 0xffffff : 0xe23b3b, side: THREE.DoubleSide, shininess: 6,
             specular: design ? 0x1c1c1c : 0x2a1010, map: design ? flagTexture(design) : null
@@ -4817,6 +5031,16 @@
         } else {
             R.flagRest = cloth.geometry.attributes.position.array.slice();
         }
+    }
+
+    /* The flag from the Pro Shop, or the course's own. The cloth keeps its
+       mesh and its material and is only printed again, so nothing compiles. */
+    function setFlag(id) {
+        if ((R.flagId || null) === (id || null)) return;
+        R.flagId = id || null;
+        if (!R.flagCloth || !R.flagCloth.material.map || !G3.flag) return;
+        R.flagDesign = G3.flag.bought(R.flagId) || G3.flag.designFor(R.flagOf.hole, R.flagOf.theme);
+        R.flagCloth.material.map = flagTexture(R.flagDesign);
     }
 
     /* Three lights, and the weather sets all three.
@@ -9065,23 +9289,26 @@
         // so the drop leaves a streak.
         var tailed = !world.warping || P.warpPhase(world.warping).phase === 'drop';
         stepTracer(dt, world);
-        // Only while the ball is up: a ball rolling on the ground drew it as
-        // a white line along the green behind every putt (the owner,
-        // v1.302.0: "don't like this white line on the green"). Once it
-        // touches down the streak runs out; a later hop starts a fresh one
-        // rather than joining across the ground it rolled over.
+        // The White Line only while the ball is up: a ball rolling on the
+        // ground drew it as a white line along the green behind every putt
+        // (the owner, v1.302.0: "don't like this white line on the green").
+        // Once it touches down it runs out; a later hop starts a fresh one
+        // rather than joining across the ground it rolled over. A bought
+        // trail follows the ball along the ground as well (trails.js `ground`).
         var flying = !world.grounded || (world.warping && tailed);
-        if (world.moving && !flying) R.trailBreak = true;
+        var lined = flying || (!world.warping && G3.trails && G3.trails.style(R.trailId).ground !== false);
+        if (world.moving && !lined) R.trailBreak = true;
         /* In the bay the streak and a bought trail's particles are the
            picture's, from the screen on, never the room's (stepBayBall). */
         var inBay = R.bay && !R.bay.userData.drop.on;
         if (inBay) tailed = false;
-        if (world.moving && speed > 1.2 && tailed && flying) {
+        if (world.moving && speed > 1.2 && tailed && lined) {
             if (R.trailBreak) { R.trailBreak = false; clearTrail(); }
             R.trailOn = true;
             // As wide as the ball is drawn (`lookFor`), and through its middle.
             R.trailW = R.look;
-            pushTrail(world.ball.x, R.bayFly ? world.ball.y : R.ball.position.y, world.ball.z, speed);
+            var ty = R.bayFly ? world.ball.y : R.ball.position.y;
+            pushTrail(world.ball.x, ty, world.ball.z, speed, flying ? null : ty - C.BALL_R * R.look);
         } else if (R.trailOn) {
             // The streak does not vanish when the ball stops: it runs out
             // behind it, the same fade it had while moving.
@@ -10069,17 +10296,19 @@
                 var ctx = out && out.getContext('2d');
                 if (!ctx || !duckFlock) return false;
                 if (!duckStage) {
-                    duckStage = { scene: new THREE.Scene(), flock: duckFlock(CELE_DUCKS), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1) };
+                    duckStage = { scene: new THREE.Scene(), flock: duckFlock(CELE_DUCKS), props: propFlocks(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1) };
                     var ds = duckStage.scene;
                     ds.add(duckStage.flock.shade);
                     ds.add(duckStage.flock.mesh);
+                    duckStage.props.forEach(function (F) { ds.add(F.mesh); });
                     var key = new THREE.DirectionalLight(0xfff4de, 1.05);
                     key.position.set(0.6, 1.4, 1.2);
                     ds.add(key);
                     ds.add(new THREE.HemisphereLight(0xdfeaf6, 0x3a4a2a, 0.75));
                 }
                 poseFlock(duckStage.flock, fx.parts);
-                if (!duckStage.flock.mesh.count) return true;
+                poseProps(duckStage.props, fx.props);
+                if (!duckStage.flock.mesh.count && !fx.props.length) return true;
                 var W = out.width, H = out.height, k = view.k;
                 /* The flat picture's own mapping, as a projection: x across and
                    z leaning right, y up and z coming down the frame — so the 3D
@@ -10205,6 +10434,7 @@
         celebrate: celebrate,
         setCelebration: setCelebration,
         setTrail: setTrail,
+        setFlag: setFlag,
         stopCelebration: stopCelebration,
         celebrating: celebrating,
         divot: divot,

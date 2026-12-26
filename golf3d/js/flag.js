@@ -180,6 +180,15 @@
         return out;
     }
 
+    /* A flag from the Pro Shop (flag-art.js), which flies on every pin
+       whatever the course; null for the free one, which is each course's own. */
+    function bought(id) {
+        var a = id && G3.FLAG_ART && G3.FLAG_ART[id];
+        if (!a) return null;
+        return { id: id, key: id, cloth: a.cloth, ink: a.ink || '#ffffff', accent: a.ink || '#ffffff',
+            motif: null, art: a.draw, lines: a.lines || [], sub: null };
+    }
+
     /* ── painting ───────────────────────────────────────────────────────── */
 
     var FONT = '"Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
@@ -465,7 +474,8 @@
         g.beginPath(); g.rect(0, 0, W, H); g.clip();
         g.fillStyle = d.cloth;
         g.fillRect(0, 0, W, H);
-        motif(g, d, W, H, sleeve);
+        if (d.art) { g.save(); d.art(g, sleeve, W, H); g.restore(); }
+        else motif(g, d, W, H, sleeve);
 
         // The sleeve the pole goes through, with its stitching.
         g.fillStyle = 'rgba(0,0,0,0.18)';
@@ -753,6 +763,7 @@
         HOUSE: HOUSE,
         DESIGNS: DESIGNS,
         designFor: designFor,
+        bought: bought,
         paint: paint,
         card: card,
         whenFont: whenFont,

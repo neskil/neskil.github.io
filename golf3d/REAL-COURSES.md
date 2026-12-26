@@ -951,6 +951,10 @@ level tiles, `rivers`), centres areas on their middle, and spends the tree
 budget outwards from the holes instead of on the tallest wood.
 `G3.reliefGrid` brings the ground down to true height, so any absolute height
 in a club file has to be scaled with it: the river first came out buried.
+A new club also moves two totals in `tests.html`: the course and hole counts
+("Course data"), and the shop, whose prices have to stay at 60 to 80% of all the
+stars (README → "The economy"). Two eighteens at once put it under.
+
 caddee.se/klubb/<name>-golfklubb (the names are on /karta; the lengths of
 every tee are in the page's `__NEXT_DATA__`) has a card and a drawing of every hole for every Swedish club, and
 the cloud environment reaches it. The drawings are Caddee's: look, never copy.
