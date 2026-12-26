@@ -182,8 +182,8 @@
         return out;
     }
 
-    var ROLL = ['putter', 'mallet'];
-    var LOFT = ['putter', 'mallet', 'chipper', 'wedge'];
+    var ROLL = ['putter'];
+    var LOFT = ['putter', 'chipper', 'wedge'];
 
     /* ── the worlds ─────────────────────────────────────────────────────── */
 
@@ -304,7 +304,7 @@
         caption: 'Light gravity, three balloons and nothing under them for a thousand miles.',
         theme: 'gasgiant',
         hole: world({
-            name: 'Balloon Hop', par: 3, bag: ['putter', 'mallet', 'chipper'], gravity: 0.7,
+            name: 'Balloon Hop', par: 3, bag: ['putter', 'chipper'], gravity: 0.7,
             blurb: 'The mats throw the ball as far as you hit it, and at this weight it stays thrown. Balloon to balloon — or both hops in one — and the cup is up on a little plateau.',
             pads: [
                 disc(4, 3.2, 3.2), sprung(4, 5.2, BH.m1, 10.7),
@@ -784,7 +784,7 @@
         theme: 'forge',
         hole: world({
             name: 'The Forge', grounded: true, par: 3, bag: ROLL,
-            blurb: 'Time the hammer and the belt sets you down on the deck. Then the jump: off the ramp with the mallet, and the weight is everything. Soft is the iron, firm flies the anvil.',
+            blurb: 'Time the hammer and the belt sets you down on the deck. Then the jump: off the ramp with a hard putt, and the weight is everything. Soft is the iron, firm flies the anvil.',
             pads: [
                 pad(0, 0, 6, 5, 0, 'green'),
                 belt(1.5, 5, 3, 9, 0, FG.belt),
@@ -1250,7 +1250,7 @@
         theme: 'maelstrom',
         hole: world({
             name: 'The Maelstrom', plinth: 16, par: 3, bag: ROLL,
-            blurb: 'The current goes round and in. Send the mallet wide of the eye and let the water bend it to the flag. Slow is drawn down; firm goes out through the gap in the rail behind the flag.',
+            blurb: 'The current goes round and in. Send the ball wide of the eye and let the water bend it to the flag. Slow is drawn down; firm goes out through the gap in the rail behind the flag.',
             pads: [disc(0, 0, 7.5, 0, 'green')],
             wells: [{ x: 0, z: 0, pull: 4, core: 0.8, swirl: 14, reach: 4.8 }],
             extra: A.arc(0, 0, 7.3, 0.05 * Math.PI, (0.5 - MS.gap) * Math.PI, { drawn: 'rail', h: 0.6 })

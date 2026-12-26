@@ -351,6 +351,25 @@ Prism kept on the adventure shelf.
 
 ## The ledger
 
+### Copy of 2026-12-26 (build v1.556.2), 16 released holes
+
+- `quarry:1` The Drop · 4 · 5 (3) · "Mini golf still feels weak. I don't know if we need mallet and putter? Perhaps if we make the range a bit more exponential in strength? I don't know." · cards 4,2,3,1,5 · on v1.556.2
+- `parlour:1` The Slingshots · 6 · 4 (3) · "I think this is worse ." · cards 2,2,4 · on v1.556.2
+- `halfmoon:5` Over the Top · 7 · 3 (3) · "Should start with malelt" · cards x,4,3,3 · gave up 1 · on v1.556.2
+- `parlour:0` Eight Ball · 7 · 3 (3) · no note · cards 4,3,2,4,3 · on v1.556.2
+- `vardsberg:0` Vårdsberg 1 · 7 · 3 (4) · no note · played 1 · on v1.554.1
+- `vardsberg:2` Vårdsberg 3 · 7 · 4 (5) · no note · played 1 · on v1.554.1
+- `vardsberg:6` Vårdsberg 7 · 7 · 4 (3) · no note · played 1 · on v1.554.1
+- `world-pyramid:0` The Stepped Side · 7 · 2 (3) · no note · cards 3,2 · on v1.556.0
+- `quarry:0` The Backboard · 8 · 2 (3) · no note · cards 2,2,2,2 · on v1.556.2
+- `vardsberg:1` Vårdsberg 2 · 8 · 3 (4) · no note · played 1 · on v1.554.1
+- `vardsberg:3` Vårdsberg 4 · 8 · 2 (3) · "Greens are heighten?" · played 1 · on v1.554.1
+- `vardsberg:4` Vårdsberg 5 · 8 · 4 (4) · no note · played 1 · on v1.554.1
+- `vardsberg:5` Vårdsberg 6 · 8 · 4 (3) · no note · played 1 · on v1.554.1
+- `vardsberg:7` Vårdsberg 8 · 8 · 4 (5) · no note · played 1 · on v1.554.1
+- `vardsberg:8` Vårdsberg 9 · 8 · 3 (3) · no note · played 1 · on v1.554.1
+- `halfmoon:4` The Bowling Green · 9 · 3 (3) · "Fun and innovative!" · cards 4,3 · on v1.556.2
+
 ### Copy of 2026-12-25 (build v1.548.3), 3 released holes
 
 - `world-pins:0` The Knuckles · 1 · 8 (3) · "Broken map with boring design" · cards 1,1,4,x · gave up 1 · on v1.548.3

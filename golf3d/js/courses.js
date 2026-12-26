@@ -4851,7 +4851,7 @@
                aboard. Further on and it gets off past the cup, with a putt
                left; too hard and it comes back off the bow; no boat, and it
                is in the lake. The bot with hands 1.6. */
-            name: 'The Ferry', par: 3, teeClub: 'mallet',
+            name: 'The Ferry', par: 3,
             blurb: 'Roll on to the ferry while it lies at the quay. Stop the ball on the white line, just aboard, and the boat takes it over and lets it off at the flag.',
             pads: [
                 rounded(pad(0, 0, FERRY.w, FERRY.lane, FERRY.y), { sw: 0.7, se: 0.7 }),
@@ -4883,7 +4883,7 @@
                float, for a ball sent at it flat out. A still raft here was a
                worse hole for the bot than a rocking one: the rocking is help
                as well as trouble. The bot with hands 1.9. */
-            name: 'The Raft', par: 3, teeClub: 'mallet',
+            name: 'The Raft', par: 3,
             blurb: 'The cup is out on a raft, and it rocks when your ball rolls on. Off to one side it throws the ball about; near the middle it rolls it home.',
             pads: [
                 rounded(pad(RAFT.lx, 0, RAFT.lw, RAFT.lawn), { sw: 1.3, se: 1.3, nw: 0.8, ne: 0.8 }),
@@ -4909,7 +4909,7 @@
                cross wall. No back board past the cup, only the pond, so the
                weight that brings the ball round has to be the weight that
                stops it. Sweep about 0.20%; the bot with hands 2.67 → 2.29. */
-            name: 'The Gateway', par: 3, teeClub: 'mallet',
+            name: 'The Gateway', par: 3,
             blurb: 'The cup is right beside you, behind the wall. Send the ball away: up the left side, round the half moon, and home through the gate.',
             pads: [
                 rounded(pad(0, 0, GATES.w, GATES.flat), { se: 1.0 }),
@@ -4941,7 +4941,7 @@
                knocked clean out past the cup it takes the ball in after it.
                The head is open behind, for a ball that comes back off the
                round end of the green. */
-            name: 'The Bowling Green', par: 3, teeClub: 'mallet',
+            name: 'The Bowling Green', par: 3,
             blurb: 'Somebody left their bowls round the pin. The white one is the light one: hit it hard and follow it through. Or knock the rest aside first.',
             pads: [
                 rounded(pad(0, 0, RINK.w, RINK.d), { sw: 1.2, se: 1.2, nw: RINK.w / 2 - 0.01, ne: RINK.w / 2 - 0.01 })
@@ -5030,7 +5030,7 @@
 
                First Gear was here until v1.558.0: a dogleg with a cog wheel
                sliding across the mouth of the green. */
-            name: 'Knock It Through', par: 3, teeClub: 'mallet',
+            name: 'Knock It Through', par: 3,
             blurb: 'Smash through the brick walls. Every brick takes pace off the ball, and the yellow ones hardly any. Too hard and you are in the ditch behind the pin.',
             pads: [rounded(pad(0, 0, YARD.w, YARD.d), { sw: 1, se: 1 })],
             bricks: true,
@@ -5345,7 +5345,7 @@
        obstacles"): the radius of the corner that turns the ball. */
     var TURN = { lh: 3, gap: 1.02, fg: 2.8, pen: 2.6, mid: 2.2, gfx: 0.6, gfz: 18.6, gfr: 1.5, ix: 4.0, iz: 9.6, ir: 1.5, i0: 1.75, i1: 3.0 };
     var ISLE = { ky: 0.665, kz: 11.0, cx: 5.4, cz: 10.9 };
-    var SLING = { W: 5.4, L: 16.5, tx: 3.5, z1: 5.1, z2: 7.36, z3: 9.63, z4: 11.9, len: 3.03, d: 0.35, lean: 0.59, kick: 9.1, dx: 4.2, dz: 14.9, dr: 0.6, ex: 1.4, ez: 12.6, er: 0.6, cx: 1.3, cz: 14.5 };
+    var SLING = { cx: 6.4, cz: 5.2, dx: 6.1, dz: 3.4, dr: 0.9, ex: 4.9, ez: 8.8, er: 1.0 };
     var BATS = { s: 2.4, ph: 0, dx: 3.5, dz: 10.2, dr: 0.9 };
 
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
@@ -5786,7 +5786,7 @@
                half, a weight for every line, with the lip over the top of
                each. No putt at the flag drops. It was 0.075% in three thin
                windows, the widest of them off the east rail. */
-            name: 'The Backboard', par: 3, teeClub: 'mallet',   // the owner, v1.390.5: "Great, but start with mallet"
+            name: 'The Backboard', par: 3,   // the owner, v1.390.5: "Great, but start with mallet"
             blurb: 'The front door is bricked up. Send it round the end of the wall and let the curved bank hand it back.',
             pads: [(function () {
                 var p = pad(0, 0, 9, 13);
@@ -7320,7 +7320,7 @@
 
                To v1.555 this was Rollover Lane, two ramps with a lamp before
                each (the owner, 6: "A bit uninspiring"). */
-            name: 'Eight Ball', par: 3, teeClub: 'mallet',
+            name: 'Eight Ball', par: 3,
             blurb: 'The pin is in the corner pocket, behind the rack. Break it up, or go off the side rail past it: the eight ball first, and yours after it. Stay out of the other pockets.',
             pads: [POOL.cloth()],
             loose: POOL.rack(),
@@ -7328,43 +7328,53 @@
             tee: { x: POOL.tx, z: POOL.tz }, cup: { x: POOL.cx, z: POOL.cz }
         }),
         (function () {
-            /* The table the slingshots are named for. A slingshot is a triangle
-               of rubber with a kicker behind the face (courses.slingshot,
-               physics.collideWalls): it fires a ball off at the pace it came
-               with or better.
+            /* The table the slingshots are named for, and the first on the
+               course with something on it that gives the ball pace instead
+               of only taking it away.
 
-               Three of them climb the table on alternate walls, each leaning
-               up it, so a putt that meets the first on the right line is
-               fired across to the second, across to the third, and out at
-               the pin: one stroke and three kicks. That is the ace, and the
-               fun of it is watching. The safe way is soft: one kick, stop,
-               and putt from there. A drain waits in the middle, on the line
-               from the tee to the flag.
+               It was two banks set across the table as a V with a post in the
+               throat (v1.70.0 to v1.132.0), and nothing on it was ever an
+               ace: a bank only hands back a rail's share, so every line off
+               one died short of anything. Now the two are slingshots — a
+               triangle of rubber with a kicker behind the face
+               (courses.slingshot, physics.collideWalls) — up at the far end in
+               the corners, and the pin is back down beside the tee, behind a
+               wall that runs up the middle of the table from the near rail.
 
-               To v1.540 the pin was beside the tee, behind a plain wall up the
-               middle, and one kick sent the ball back round it (the owner,
-               6/10: "ok but so easy"). */
-            var S = SLING, W = S.W, L = S.L, p = pad(0, 0, W, L);
-            p.round = { nw: 2.2, ne: 2.2, sw: 1.8, se: 1.8 };
-            p.voids = [{ x: S.dx, z: S.dz, r: S.dr }, { x: S.ex, z: S.ez, r: S.er }];
-            // The chase from the tee to the first kicker.
-            var lamps = [], k, tx = 1.0 - S.tx, tz = S.z1 - 1.4;
-            for (k = 0; k < 3; k++) {
-                lamps.push(lamp(S.tx + tx * (0.28 + k * 0.17), 1.4 + tz * (0.28 + k * 0.17), 0.006, { yaw: Math.atan2(tx, tz), variant: 1 }));
-            }
-            // One on the low-x wall (side 1) or the far one (-1), its face leaning up the table.
-            function kicker(z, side) {
-                var x0 = side > 0 ? 0.25 : W - 0.25;
-                var lo = { x: x0 + side * (S.d + S.lean), z: z - S.len / 2 }, hi = { x: x0 + side * S.d, z: z + S.len / 2 };
-                return side > 0 ? slingshot(hi, lo, { x: x0, z: z }, { kick: S.kick }) : slingshot(lo, hi, { x: x0, z: z }, { kick: S.kick });
+               So the way to the pin is away from it. A firm putt up the left
+               lane into the left slingshot's face is fired back across the
+               table, round the end of the wall and down the right side; the
+               kick is the pace, and how firmly it was met is how far down the
+               lane it comes. The safe way is two putts round the end of the
+               wall, short of the kickers — and a putt round it struck too hard
+               reaches the right one, which fires it back across the top. A
+               putt at the flag hits the wall.
+
+               v1.476.0 (the owner, 6: "Ok but so easy"): two drains, one
+               between the kickers for a putt round the wall that is too
+               firm, one past the pin for a kick that is. That is the table he
+               gave an eight. v1.541.0 put a chain of four kickers up the
+               table in its place ("I think this is worse", 6), and v1.559.0
+               put this one back. */
+            var W = 8, L = 12, p = pad(0, 0, W, L);
+            p.round = { nw: 3, ne: 3, sw: 1.8, se: 1.8 };
+            p.voids = [{ x: SLING.dx, z: SLING.dz, r: SLING.dr }, { x: SLING.ex, z: SLING.ez, r: SLING.er }];
+            var lamps = [], k, yaw = Math.atan2(4.3, -2.5);
+            // The chase from the left kicker's face to the pin.
+            for (k = 0; k < 4; k++) {
+                lamps.push(lamp(1.9 + k * 0.95, 8.3 - k * 0.55, 0.006, { yaw: yaw, variant: 1 }));
             }
             return build({
                 name: 'The Slingshots', par: 3,
-                blurb: 'Three slingshots up the table. Hit the first one right and it fires the ball to the second, the second to the third, and the third at the pin.',
+                blurb: 'The pin is beside the tee and a wall is in the way. Putt up into the slingshot and it fires you back round the end of it, between two drains.',
                 pads: [p],
-                extra: [].concat(kicker(S.z1, 1), kicker(S.z2, -1), kicker(S.z3, 1), kicker(S.z4, -1)),
+                extra: [].concat(
+                    [wall(3.8, 0, 0.4, 6, 0.62), post(4.0, 6.0, 0.4)],
+                    slingshot({ x: 2.6, z: 9.4 }, { x: 0.25, z: 8.0 }, { x: 0.25, z: 9.4 }),
+                    slingshot({ x: W - 0.25, z: 8.0 }, { x: W - 2.6, z: 9.4 }, { x: W - 0.25, z: 9.4 })
+                ),
                 decor: lamps.concat(arcadeRoom(W, L, 'SLINGSHOTS', 3, [claw, jukebox])),
-                tee: { x: S.tx, z: 1.4 }, cup: { x: S.cx, z: S.cz }
+                tee: { x: 2, z: 1.4 }, cup: { x: SLING.cx, z: SLING.cz }
             });
         })(),
         (function () {
@@ -7619,7 +7629,7 @@
                could drop almost straight at the pin. The offset and faster
                pair keep the three-to-two rhythm and ask for aim as well.
                Coarse sweep 0.15% (27 aces in 18,000 shots). */
-            name: 'Three Against Two', par: 3, teeClub: 'mallet',
+            name: 'Three Against Two', par: 3,
             blurb: 'Two clock faces in the floor, turning opposite ways: three turns of the first to two of the second. The first carries your ball right, the second brings it back, and a slow ball goes further with both. No back board.',
             pads: [
                 rounded(pad(FACES.w / 2 - 1.8, 0, 3.6, FACES.z), { sw: 1.0, se: 1.0 }),
@@ -7671,7 +7681,7 @@
                This was The Weir until v1.558.0 (steps, a face with a sluice
                and a race down the side; the owner, 1/10 on the one before
                it: "No fun"). */
-            name: 'Round the Clock', par: 3, teeClub: 'mallet',
+            name: 'Round the Clock', par: 3,
             blurb: 'The cup moves on every tick. Aim where the hand will point when your ball gets there, or stop on a brass ring and wait for it.',
             pads: [
                 pad(FACE.x - 1.6, 0, 3.2, 4),
@@ -7994,7 +8004,7 @@
                the ramp and the pin on its own, which is the bold line played
                by accident. */
             name: 'The Cold Room', par: 3,
-            bag: ['putter', 'mallet', 'checker'],
+            bag: ['putter', 'checker'],
             blurb: 'The green is up on a dais. Putt up the ice ramp and stop it at the top, or fly the face with the Checker and let it sit.',
             pads: [
                 pad(0, 0, 8, 3),                                 // the tee
@@ -10176,7 +10186,7 @@
             var slot = wall(x - 1.12, z - 0.22, 0.5, 0.44, 1.74, { base: 0, kind: 'book' });
             slot.gate = { bells: 2 };
             var h = {
-                name: 'Beat the Row', par: 2, teeClub: 'mallet',
+                name: 'Beat the Row', par: 2,
                 blurb: 'This time the last book falls across the door. Be through before it lands. The round end brings a firm ball back.',
                 pads: [rounded(pad(0, 0, W, z), { sw: 1.2, se: 1.2 }), end],
                 extra: r.walls.concat([door, slot,

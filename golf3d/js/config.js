@@ -929,20 +929,26 @@ G3.CONFIG = {
        its own `bag`; a hole that is about distance or a club says so there,
        the way the mallet holes always have.
 
-       The putter and the mallet, and no loft, because mini golf is played
+       The putter, and no loft, because mini golf is played
        along the floor: given a pitch and a wedge, the bot used them to fly
        over the baffle, the beach and the water on hole after hole, which is
        every hole's design skipped rather than played. A hole that is *about*
        loft says `needsLoft` and gets MINI_LOFT_BAG. The groups the rule covers are
        MINI_GROUPS; anything else — the long game, the range, a hole from the
        editor — keeps CLUBS. */
-    MINI_BAG: ['putter', 'mallet'],
-    MINI_LOFT_BAG: ['putter', 'mallet', 'chipper', 'wedge'],
-    /* On mini golf the putter has a longer swing than on the real greens (the
-       owner on The Crater: "Can you make the putter have some mor etange
-       please. Feels so weak."; on Zeno's Bridge: "putter too weak"): 10.1 on
-       the flat where the bag's own runs 8.0. G3.bagFor hands it out. */
-    MINI_PUTTER: { power: 13, total: 10.1 },
+    MINI_BAG: ['putter'],
+    MINI_LOFT_BAG: ['putter', 'chipper', 'wedge'],
+    /* One putter for all of mini golf (v1.559.0), with the mallet's reach. It
+       was two clubs, a putter for the short ones and a mallet for the lane,
+       and the owner asked three times what the second was for: "Why do we even
+       need both mallet and putter on most mini golf maps?" (The Springboard),
+       "Feels so weak" (The Crater), "Mini golf still feels weak. I don't know
+       if we need mallet and putter? Perhaps if we make the range a bit more
+       exponential in strength?" (The Drop). So it is one, and its pull is a
+       curve (swing.js puttPower, game.js curvedPull): half a pull is under a
+       third of the swing, for a tap-in, and the last quarter is over half of
+       it. G3.bagFor hands it out, and a hole's own `bag` has no mallet. */
+    MINI_PUTTER: { power: 20, total: 15.8 },
     MINI_GROUPS: ['mini', 'adventure'],
 
     RESTITUTION: 0.62,    // horizontal speed kept after a rail bounce

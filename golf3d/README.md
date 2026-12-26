@@ -142,7 +142,7 @@ loads `render.js` loads them all, `render-state.js` first and `render.js` last.
 
 Seven clubs by default, in `config.js`, and two more a hole may ask for — and
 **mini golf has a bag of its own**: every hole on a mini, crazy or adventure
-course is played with the putter and the mallet (`CONFIG.MINI_BAG`), a hole
+course is played with one putter (`CONFIG.MINI_BAG`, "One putter" below), a hole
 marked `needsLoft` adds the pitch and the wedge, and a hole may still name its
 own `bag`. With the long game's bag the bot's first club on two dozen mini
 lanes was the driver, and the wedges flew over the baffles, beaches and water
@@ -242,7 +242,7 @@ which club supplies which.
 
 ### What is in the bag today
 
-A hole may name its own bag — `bag: ['putter', 'mallet']` — out of
+A hole may name its own bag — `bag: ['putter', 'checker']` — out of
 `CONFIG.ALL_CLUBS`, and `G3.bagFor(hole)` is the one place that resolves it.
 Everything downstream reads that rather than `CONFIG.CLUBS`: the number keys,
 the cycle, the modelled bag in the corner (`bag.setBag`), the green lock, and
@@ -257,19 +257,22 @@ with a wedge in the bag that could be chipped straight over the thing it was
 about. The Backboard loses the lob for the same reason and keeps the driver,
 because that is a hole about a line rather than about pace.
 
-The mallet exists because of the other half of that. A lane you may only putt
-down is a good hole and the putter is the wrong club for it: 10.5 of power runs
-about nine units, which is most of a mini golf lane and nowhere near a hole in
-one, so the hole becomes two safe taps and no decision in either. Eighteen
-runs the length of one, and the same hole is a single committed shot that is
-either in or fifteen units past. It stays out of the default bag because a flat
-club with that much reach would quietly become the answer to half the course.
+**One putter** (v1.559.0). Mini golf had two flat clubs, a putter for the short
+ones and a mallet (power 20) for the length of a lane, and the owner asked what
+the second was for on The Springboard, The Crater and The Drop: "I don't know if
+we need mallet and putter? Perhaps if we make the range a bit more exponential in
+strength?" So there is one, `CONFIG.MINI_PUTTER`, with the mallet's reach, and its
+pull is the curve the real greens' putter has (`swing.puttPower`,
+`game.curvedPull`): a quarter of a pull is 3.4 units a second, a half 5.8, three
+quarters 10.2 and a full one 20. Where a note below or in `courses.js` says "the
+mallet at 84%", read the putter at 84% of its power; a soft putt is now a small
+share of the same club. The mallet is still in `EXTRA_CLUBS` for the range and
+the editor.
 
-Which club is in hand on a mini tee follows from the same split: the mallet,
-because the lane is the hole, except on a hole flagged `needsLoft`, which
-starts with the Gap Wedge (or, where the hole's own bag has none, the club in
-it that flies the shortest: the Checker on The Cold Room) — the mallet is the one club sure to be wrong on a hole
-that cannot be played along the floor (`loftClub` in `game.js`).
+The club in hand on a mini tee is the putter, except on a hole flagged
+`needsLoft`, which starts with the Gap Wedge (or, where the hole's own bag has
+none, the club in it that flies the shortest: the Checker on The Cold Room;
+`loftClub` in `game.js`), and on one that names its own `teeClub`.
 
 The bag is modelled once, for every club the game knows about, and `setBag`
 decides which of them are in the mouth of it, in the open row and pickable —
@@ -2007,12 +2010,11 @@ Clockwork Court asks you to find the moment. Pinball Parlour asks for neither �
 the obstacles there are not between you and the cup, they *are* the route, which
 is why it is the one course built out of things that give the ball pace rather
 than only taking it away. **The Slingshots** is the clearest case since v1.134.0:
-four of them climb a narrow table on alternate walls (v1.541.0), each leaning up
-it and kicking at `SLING.kick` (9.1, twice the usual), so a putt into the first
-is handed from one to the next and out at the pin: four kicks on one stroke. The
-strong kick is what makes it forgiving: a ball leaves a face mostly along the
-face's own normal, whatever it brought. The positions came from a random search
-for the table where most putts made three kicks and stopped in the same place. **The Flippers**
+the pin is beside the tee behind a wall up the middle of the table, and the way
+to it is away from it — a firm putt up into a slingshot at the far end, which
+fires it back round the end of the wall and down to the pin. (v1.541.0 had four
+of them in a chain up the table; the owner: "I think this is worse", so the old
+table came back in v1.559.0.) **The Flippers**
 has two bats that fire, hung down the rails; roll past one as it comes up and it
 sends you up the table, off the far rail and in.
 
@@ -2782,25 +2784,12 @@ sand, or somewhere it never arrives.
 | 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees (a sheer wall until v1.535.0), and a shelf at the top with the pin at the back of it and no rail behind ([Gravity tiles](#gravity-tiles)). |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
-**The putter or the mallet** (v1.277.0, the owner on The Sluice: "Auto
-selector should pick putter (and show that you change it with some viz and or
-animation) and the ice is perhaps too icey?"; and on The Springboard: "Why do
-we even need both mallet and putter on most mini golf maps?"). Every mini tee
-started with the mallet and nothing picked again after a stroke, so on ice —
-where a full putt already coasts thirty-two units — you were handed the club
-that sails past everything, and a tap-in was struck with a hammer unless you
-went to the bag. Now the game picks between the two rolling clubs at the tee
-and after every stroke (`game.js → rollClub`): the putter when three quarters
-of its stroke brings the ball within a unit and a half of the cup on one of
-thirteen lines within 75° of it, simulated, so ice, slopes, belts and a rail
-to bank off all count and a putt that climbs a loop and rolls back counts for
-nothing; otherwise the mallet. A loft taken on purpose is left alone. The swap
-is shown the way the long game's is (`cueSwap`: the pill rings and the name
-rolls in, the bag lifts the club), and at a mini tee too when it is the
-putter. Four tees start with it — The Sluice, The Crater, The
-Flippers, The Backboard — and every hole hands it to you for the short one.
-The ice itself is unchanged: the putter is half the mallet's pace on it, and
-FRICTION.ice is the whole course's design.
+**When the chipper goes away** (`game.js → rollClub`, v1.277.0). On a hole that
+starts with a loft the game hands over the putter as soon as three quarters of
+its stroke brings the ball within a unit and a half of the cup on one of
+thirteen lines within 75° of it, simulated, so ice, slopes and belts count. The
+swap is shown the way the long game's is (`cueSwap`). It used to pick between
+the putter and the mallet too, until mini golf had one putter.
 
 **The glide** (render.js → `rollBall`, `onIce`). On ice the drawn ball's spin
 eases to about a third of a roll — it skates rather than rolls — and it

@@ -2314,13 +2314,24 @@
                 G3.bagFor({}) === C.CLUBS && G3.bagFor(null) === C.CLUBS);
 
             /* Mini golf is played along the floor (CONFIG.MINI_BAG): the
-               putter and the mallet, and loft only on a hole that is about
+               putter, and loft only on a hole that is about
                it. Every hole of every mini, crazy and adventure course is
                marked as mini golf, and nothing in the long game is. */
             var ids = function (bag) { return bag.map(function (c) { return c.id; }).join(); };
             assert('the mini bag has no loft in it',
                 G3.bagFor({ mini: true }).every(function (c) { return c.loft < LOFTED; }) &&
                 ids(G3.bagFor({ mini: true })) === C.MINI_BAG.join());
+            /* One putter, as strong as the mallet it took over from, with
+               a pull that is gentle first and steep at the end. */
+            (function () {
+                var pt = G3.bagFor({ mini: true })[0], ml = C.ALL_CLUBS.filter(function (c) { return c.id === 'mallet'; })[0];
+                assert('mini golf has one putter, with the mallet\'s reach', pt.id === 'putter' && pt.power === ml.power && pt.total === ml.total);
+                assert('no mini hole hands out a mallet beside it', ALL.every(function (e) {
+                    return !e.hole.mini || G3.bagFor(e.hole).every(function (c) { return c.id !== 'mallet'; });
+                }));
+                assert('…half a pull is under a third of it and the last quarter over half',
+                    G3.swing.puttPower(0.5) < 0.33 && G3.swing.puttPower(0.75) < 0.55);
+            })();
             assert('…and a mini hole that needs loft is handed some',
                 G3.bagFor({ mini: true, needsLoft: true }).some(function (c) { return c.loft >= LOFTED; }));
             assert('every mini, crazy and adventure hole is marked as mini golf, and no long hole is',
@@ -8471,7 +8482,7 @@
                 var firs = globe.walls.filter(function (t) { return t.kind === 'tree'; }).map(function (t) {
                     return { x: t.x + t.w / 2, z: t.z + t.d / 2, r: t.w };
                 });
-                var club = G3.bagFor(globe).filter(function (c) { return c.id === 'mallet'; })[0], under = 0, a, k, i, wd;
+                var club = G3.bagFor(globe).filter(function (c) { return c.id === 'putter'; })[0], under = 0, a, k, i, wd;
                 function inFir(f) { return Math.hypot(wd.ball.x - f.x, wd.ball.z - f.z) < f.r; }
                 for (a = -24; a <= 24; a += 4) {
                     for (k = 3; k <= 10; k += 1) {

@@ -85,7 +85,7 @@
     }
 
     /* The club for a mini tee that has to be chipped from. A hole flagged
-       `needsLoft` cannot be played along the floor, so the mallet the other
+       `needsLoft` cannot be played along the floor, so the putter the other
        mini tees start with is the one club sure to be wrong here: the Gap Wedge
        if the bag has it, which is the chip, or else the club in it that flies
        the shortest — Glass Table hands out an iron and a checker, and the
@@ -111,8 +111,9 @@
        slope, a belt and a rail to bank off all count, a dogleg's line round
        its corner is among them where the straight one runs into a pillar
        (The Sluice's does), and a putt that climbs a loop and rolls back
-       counts for nothing. Otherwise the mallet. Null when the bag lacks
-       either. */
+       counts for nothing. Otherwise the mallet, which no mini golf bag has
+       since v1.559.0 (CONFIG.MINI_PUTTER): there it is the putter or null, and
+       what is left of the question is when to put a chipper away. */
     var ROLL_MARGIN = 1.3, ROLL_NEAR = 1.5, ROLL_FAN = [0];
     for (var rf = 0.2; rf < 1.31; rf += 0.2) ROLL_FAN.push(-rf, rf);
     function rollClub(hole, from) {
@@ -121,7 +122,7 @@
             if (b[i].id === 'putter') putter = b[i];
             else if (b[i].id === 'mallet') mallet = b[i];
         }
-        if (!putter || !mallet) return null;
+        if (!putter || (!mallet && !hole.mini)) return null;
         var cx = hole.cup.x, cz = hole.cup.z, yaw = Math.atan2(cx - from.x, cz - from.z);
         var n = Math.ceil(C.MAX_SHOT_SECONDS / C.SIM_DT), t = state.world ? state.world.time : 0;
         for (j = 0; j < ROLL_FAN.length; j++) {
@@ -834,17 +835,12 @@
            of those holes started with a putter on the tee. A tee there is a
            fresh choice, so it is made for the distance (teeClub). */
         if (hole.longGame && !state.course.isRange) state.club = teeClub(hole);
-        /* And a mini tee is the mallet's — unless the hole has to be chipped
-           from, when it is the chip's (loftClub). Left to the rule above, a driver
-           carried in from the last round fell through to the bag's first club,
-           which is the putter — nine units of roll on a lane the mallet runs
-           the length of. A hole whose own bag has no mallet keeps that rule. */
-        /* A hole may name its tee club (`teeClub`), first for The Bowl, gone
-           since (the owner, v1.356.0): "Should start with mallet" — the putter reaches the
-           cup there, so rollClub below would hand it over. */
+        /* A mini tee is the putter's, unless the hole names another club
+           (`teeClub`) or has to be chipped from, when it is the chip's
+           (loftClub). */
         else if (hole.mini && hole.teeClub && clubById(hole.teeClub).id === hole.teeClub) state.club = clubById(hole.teeClub);
         else if (hole.mini && hole.needsLoft && loftClub()) state.club = loftClub();
-        else if (hole.mini && clubById('mallet').id === 'mallet') state.club = rollClub(hole, hole.tee) || clubById('mallet');
+        else if (hole.mini) state.club = clubById('putter');
         // A mini tee handed the putter says so, the way a swap after a stroke does.
         if (hole.mini && clubBefore && clubBefore !== state.club.id && state.club.id === 'putter') setTimeout(cueSwap, 900);
         if (G3.bag && G3.bag.setBag) {
@@ -7592,15 +7588,22 @@
         return realPutt() ? C.REAL_PUTT.MIN_POWER : C.MIN_POWER;
     }
 
+    /* The putter's pull grows steeper towards the end (swing.js, puttPower):
+       on the real greens, and on mini golf, where one putter does the tap-in
+       and the length of the lane (CONFIG.MINI_PUTTER). */
+    function curvedPull() {
+        return realPutt() || !!(state && state.club && state.club.id === 'putter' && state.world && state.world.hole.mini);
+    }
+
     // Keep simulation, preview and shot percentages in actual club power.
     // The longer pull only belongs to the controls.
     function meterPower(pos) {
-        if (!realPutt()) return pos * maxPower();
+        if (!curvedPull()) return pos * maxPower();
         return SW.puttPower(pos / SW.markAt()) * state.club.power;
     }
 
     function meterPosition(power) {
-        if (!realPutt()) return power / maxPower();
+        if (!curvedPull()) return power / maxPower();
         return SW.puttPull(power / state.club.power) * SW.markAt();
     }
 

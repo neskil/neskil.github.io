@@ -277,6 +277,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'halfmoon:5': ['1.558.0', '2026-12-26T02:50Z', 'Starts with the strong putter, like every mini golf hole now.'],
+        'parlour:1': ['1.558.0', '2026-12-26T02:50Z', 'The table you gave an 8 is back: up into the slingshot, and it fires you round the wall to the pin.'],
+        'quarry:1': ['1.558.0', '2026-12-26T02:50Z', 'Mini golf has one putter now, as strong as the mallet. Gentle at the start of the pull, steep at the end.'],
         'whinstone:2': ['1.557.0', '2026-12-26T02:33Z', 'One great sandhill stands in the middle with a face of blown sand. The fairway goes round it on both sides, with a pot bunker on each, and the tee is further back, up on a dune.'],
         'whinstone:0': ['1.557.0', '2026-12-26T02:33Z', 'Thickets of yellow gorse on both sides of the landing and up the bank to the green. They stop a ball. The tee is raised, so you see over the crest.'],
         'hakone:4': ['1.557.0', '2026-12-26T02:33Z', 'From the tee you look up the valley through the gate now, not into the rock.'],
@@ -289,7 +292,6 @@
         'halfmoon:2': ['1.552.0', '2026-12-25T23:22Z', 'Now The Raft: a floating raft that rocks when your ball rolls on, with the cup on it.'],
         'halfmoon:1': ['1.552.0', '2026-12-25T23:22Z', 'Now The Ferry: roll on to a boat, and it carries your ball over the lake to the green.'],
         'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],
-        'halfmoon:5': ['1.550.0', '2026-12-25T20:10Z', 'A much wider way in to the cup.'],
         'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
         'parlour:2': ['1.547.0', '2026-12-25T14:45Z', 'Three targets slide across the pin. Go as a gap comes round: straight at the flag is an ace.'],
         'parlour:3': ['1.547.0', '2026-12-25T14:45Z', 'The magnet lets go nearer the pin, so an ace is twice as easy to find.'],
@@ -385,10 +387,8 @@
         'whinstone:5': ['1.507.0', '2026-12-23T18:44Z', 'A two-tier green: the pin is up on the far tier with the water behind.'],
         'quarry:5': ['1.476.0', '2026-12-22T19:41Z', 'Arrows show the way to a hole-in-one: up the ramp at a slant and round the curved rail.'],
         'works:2': ['1.540.0', '2026-12-25T03:53Z', 'The two stubs by the door are gone, so the way into the clock is open.'],
-        'quarry:1': ['1.540.0', '2026-12-25T03:53Z', 'The post on the heap is gone.'],
         'parlour:5': ['1.541.0', '2026-12-25T04:45Z', 'A new table: over the lamp, right round the snail shell and in to the pin. Or through the hole in the table.'],
         'parlour:4': ['1.476.0', '2026-12-22T19:41Z', 'Both bats fire together now, on one beat, and there is a drain in the middle of the table.'],
-        'parlour:1': ['1.541.0', '2026-12-25T04:45Z', 'A new table: four slingshots fire the ball from side to side, all the way up to the pin.'],
         'seaside:4': ['1.540.0', '2026-12-25T03:53Z', 'The angled board is a smooth curve now.'],
         'world-custard:0': ['1.475.0', '2026-12-22T19:06Z', 'You start with the chipper. The islands are dished so they hold a chip, with a bigger one round the flag.'],
         'clockwork:5': ['1.540.0', '2026-12-25T03:53Z', 'The post by the pin is gone, and the angled board is a round corner.'],
