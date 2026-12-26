@@ -160,7 +160,9 @@ went, and long holes worth a rework that were never scored:
 - 2026-12-26, the owner: "Gogo more fixes and improvements". No new scores.
   The two plainest mini holes left became the first with loose balls on them
   (v1.556.0): The Terrace is The Bowling Green, Rollover Lane is Eight Ball.
-  Plainest after those: The Gateway, First Gear, The Weir, Cold Store.
+  Then the next three plainest (v1.558.0): First Gear is Knock It Through
+  (brick walls), The Weir is Round the Clock (a cup that moves), Cold Store is
+  The Bob Run. Plainest after those: The Gateway.
 - The copy of 2026-12-25 (24 new scores, ledger below). First batch done in
   v1.546.0: all of Every Way Up, Liftoff, Apogee, The Level Crossing, and a
   longer putter on mini golf (`CONFIG.MINI_PUTTER`). The rest in v1.547.0:
@@ -175,7 +177,10 @@ went, and long holes worth a rework that were never scored:
   hazards where shots stop, trees, no flat mesa tops, a flag you can see):
   eight reworked in v1.542.0, picked by the bot with hands and by what the
   hole lacked. Next weakest, 0.75 or more under par (The Terraces done in v1.545.0;
-  Lyngvik and Caldera Crossing in v1.554.0): The Tarn, Two Valleys.
+  Lyngvik and Caldera Crossing in v1.554.0): The Tarn.
+  2026-12-26, thirteen more looked at: Ember Hill and High Pasture were the
+  plainest and are done in v1.559.0. Long Meadow (6) and The Dell are still the
+  easiest by the bot, but look good; leave them for a new score.
 - From test play instead (the owner, 2026-12-24: "Nice nice. More!" and "Do you
   think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a
   hole, picks out the dull ones by how often it aces them. The commonest fault
@@ -261,7 +266,7 @@ later copy, and its new score moves it in the queue.
 | 51 | The Tarn (`alpine:3`) | 4 | too easy, straight, short; visual bugs | — | **reworked v1.394.0**: the green up on a table of ground a unit and a quarter over the landing (a false face that sends a short iron back down), ridges either side of the landing, the pool moved to the plateau's west foot. Bot with hands 3.04 → 3.21 (24 rounds). Length unchanged; visual bugs not reproduced. **v1.511.0**: A bigger green with a hump in the middle and the pin behind it, and the tee is further back. Bot with hands 3.33 → 3.33. Not yet re-rated |
 | 52 | Upside Down (`clockwork:4`) | 4 | fun if the camera is fixed | the hole | **camera fixed v1.472.0**: the cup shows from the tee, and the seat stays by the ball on the wall and the ceiling. The hole itself unchanged. Not yet re-rated |
 | 53 | Long Ling (`dunmore:4`) | 4 | the green swallowed the ball (only half visible) | otherwise fine | **fixed v1.472.0**: the green's grass stood a third of the way up the ball on every long green; it is cut under half as high. **v1.508.0**: The burn slants across where a big second shot comes down, so you lay up or go for it. The green is a turtle shell. Bot with hands 4.08 → 4.58, one splash in four rounds. Not yet re-rated |
-| 54 | The Whins (`whinstone:0`) | 4 | too short | — | **reworked v1.397.0**: the tee seven units back (drives now finish among the pots, z 40–44, not at the shelf's foot) and a leaning crest across the landing. Bot with hands 2.88 → 3.1. **v1.507.0**: A false front on a bigger green: short of the plateau runs back down. Bot with hands 3.17 → 3.42. Not yet re-rated |
+| 54 | The Whins (`whinstone:0`) | 4 | too short | — | **reworked v1.397.0**: the tee seven units back (drives now finish among the pots, z 40–44, not at the shelf's foot) and a leaning crest across the landing. Bot with hands 2.88 → 3.1. **v1.507.0**: A false front on a bigger green: short of the plateau runs back down. Bot with hands 3.17 → 3.42. **v1.557.0**: gorse in play on both sides and up the bank, the tee raised. Bot with hands 3.63 → 3.38. Not yet re-rated |
 | 55 | Loop and Rink (`world-carnival:0`) | 4 | doesn't make sense | — | **reworked v1.474.0**: boards funnel to the loop, an angled board turns the ball to a flag on a round mound; the hidden rise in the ice is gone. The bot with hands 1.38. Not yet re-rated |
 | 56 | Wool on the Thorn (`world-moor:0`) | 4 | invisible hill outlines on the fairways | — | **fixed v1.474.0**: they were the world's own soft halo shells round its cushions (`cushion-halo`), seen through the plate; hidden by name (`place.hide`, a leading `*` takes every object of that name). Not yet re-rated |
 | 57 | The Cone (`cinder:1`) | 4 | remove the stone; more fun ground than a simple hill; larger | — | **reworked v1.540.0**: the volcano is smooth now, without the flat facets. |
@@ -274,7 +279,7 @@ later copy, and its new score moves it in the queue.
 | 64 | Midnight (`clockwork:5`) | 5 | fun; visuals could be better | the hole | **reworked v1.540.0**: the post by the pin is gone, and the angled board is a round corner. |
 | 65 | Rollover Lane (`parlour:0`) | 5 | ok | — | **reworked v1.531.0**: two ramps with a lamp before each, one stroke a lamp or both on one slant. Bot with hands 1.10 → 1.95. Not yet re-rated |
 | 66 | Bumper City (`parlour:2`) | 5 | easy and ok | — | **reworked v1.475.0**: a turning ring with two doors (`dial`) stands round the pin instead of the block of bumpers. The drains were never cut in the picture (terrain cells wider than the drain); they are now, and no rain indoors. The bot with hands 1.57, aces 0.39% → 0.10%. Not yet re-rated **Then** **replaced v1.537.1** by Drop Targets: three targets across the pin that go down when hit. Bot with hands 1.56 → 2.63. Not yet re-rated |
-| 67 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | **reworked v1.395.0**: a swale a unit deep across the hole where the drives finish; a full drive runs into it and leaves a blind pitch, a 3 wood stays up. Bot with hands 2.75 → 2.92. **v1.507.0**: A bigger long green with a dip across its waist and the pin on the far half. Bot with hands 2.92 → 3.08. Not yet re-rated |
+| 67 | The Sandhill (`whinstone:2`) | 5 | driver is easy, just straight | — | **reworked v1.395.0**: a swale a unit deep across the hole where the drives finish; a full drive runs into it and leaves a blind pitch, a 3 wood stays up. Bot with hands 2.75 → 2.92. **v1.507.0**: A bigger long green with a dip across its waist and the pin on the far half. Bot with hands 2.92 → 3.08. **v1.557.0**: a sandhill with a sand face on the line, a lane either side, the tee five units back. Bot with hands 3.06 → 3.13. Not yet re-rated |
 | 68 | Île Flottante (`world-custard:0`) | 5 | a bit hard, bad start; a chip is more fun; a miss goes down in the sand | — | **eased v1.475.0**: starts with the chipper (`teeClub`), islands dished to hold a chip, a bigger one round the flag. The bot with hands 2.10 → 1.77. Not yet re-rated |
 | 69 | Bell Heather (`dunmore:0`) | 5 | a more varied green, trees (scored before v1.508.0) | — | **v1.537.0**: seven more trees; the green has been two tiers since v1.508.0. Not yet re-rated |
 | 70 | The Ravine (`dunmore:5`) | 5 | a more undulating green, more obstacles (scored before v1.517.0) | — | **v1.537.0**: a third bunker and four trees; the green was shaped in v1.508.0. Bot with hands 3.58. Not yet re-rated |

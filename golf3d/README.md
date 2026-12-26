@@ -1795,9 +1795,9 @@ being the three machine courses now first on the adventure shelf.
 | Half Moon Park | mini | `park` | One classic hole six ways, on the owner's word (v1.324.0): a half moon of felt rising at the top of the lane and a cup at its foot behind a crescent of brick, so the putt at the flag never drops and the shot is the weight — up beside the brick, round the curve, and let it fall back down. A plain lane with the cup on a landing up the moon, a bay with a way in and a way out and the pond past the cup, a bowl round the cup, a garden wall with one gate, a bowling green with somebody's bowls round the pin, and one with no kerb round its top and the park's boating lake behind it. [Half Moon Park](#half-moon-park-the-half-moon-v13240). |
 | Quarry Ridge | mini | `quarry` | Height, both ways: ground that is missing and ground that is in the way. A curved backboard behind a bricked-up door, a drop off a pillar with a stair down its side, a quarter-pipe that turns what climbs it, a slanted wall only the chipper goes over, a road banked round a bend over the pool, and a cannon with a plank beside it. The best six of the old Quarry Ridge and Highland Steps (v1.122.0). |
 | Tidewater Reach | mini | `lagoon` | The loft course. Almost nothing here can be reached along the floor, and every carry has a safe target and a short one. |
-| Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: sand beside the gate round First Gear's dogleg (flat since v1.373.0, and its gate a cog wheel half sunk in a slot, rolling up and down the rack in it: `kind: 'gear'` on a slider, render.js → addGear), The Dry Dock's green in a ring of water that a bell lets out ([Bells on mini golf](#bells-on-mini-golf)). The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0) — one path since v1.376.1: short is the race, long is sand round the back, and a 45° bank on the green turns the right weight in to the cup; the chute is a railless plank. |
+| Windmill Works | adventure | `works` | Gates, blades and a windmill, after dark. Timing — and a slower way round on the holes that would otherwise be one shot: the first is Knock It Through (v1.558.0, First Gear before it): two brick walls that a hard ball goes through and a soft one does not ("Bricks" in the mechanics table); The Dry Dock's green in a ring of water that a bell lets out ([Bells on mini golf](#bells-on-mini-golf)). The third is The Carousel: four blades in a round room that carry a ball round and set it down by the pin. The fourth is The Line, a belt across the way that is crossed like a river, and the last is a chute, a lip and a carry over the mill race (v1.149.0) — one path since v1.376.1: short is the race, long is sand round the back, and a 45° bank on the green turns the right weight in to the cup; the chute is a railless plank. |
 | Pinball Parlour | adventure | `arcade` | A table, not a course, and a room round every table. Round pop bumpers that fire and rubber posts that do not, a plunger chute, slingshots that kick, ramps, flippers that fire and a hole in the table — one more piece on each hole than the last. Drop Targets is a bank of three that go down when they are hit; Jackpot is a vault you get into through the floor. |
-| Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two counter-rotating turntables, a double gate with a bell for each half, a weir and a two-road mill race where a mistimed shot is a stroke, and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
+| Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two counter-rotating turntables, a double gate with a bell for each half, a clock face whose cup moves on with every tick (Round the Clock, v1.558.0, The Weir before it), and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
@@ -1835,7 +1835,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | Course now | Kept | Gone |
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
-| Clockwork Court | Pendulum, Three Against Two, Change Ringing, The Weir, Upside Down, Midnight | Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
+| Clockwork Court | Pendulum, Three Against Two, Change Ringing, Round the Clock, Upside Down, Midnight | The Weir, Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
 | Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
@@ -2000,8 +2000,8 @@ clubs taken away (see [Tests](#tests)).
 
 The crazy courses each own one mechanism and the difference between them
 is what the mechanism is *for*. (There were five until v1.122.0. The Millrace
-and The Belfry below are holes on Clockwork Court now — Three Against Two,
-Change Ringing, The Weir and Full Flow — and the rest of their holes, Two
+and The Belfry below are holes on Clockwork Court now — Three Against Two
+and Change Ringing — and the rest of their holes, The Weir, Full Flow, Two
 Planks, The Undershot and Rounds among them, are gone.) Windmill Works asks you to find the gap;
 Clockwork Court asks you to find the moment. Pinball Parlour asks for neither —
 the obstacles there are not between you and the cup, they *are* the route, which
@@ -2296,7 +2296,7 @@ What the first sweep found (v1.105.0), over the seventy-eight drawn holes:
 
 - **Twenty-two were aced by a putt at the flag**, seventeen of them with no
   timing in it at all. Twelve were rebuilt to the rule, each swept again so the
-  bold line is still there: Cold Store, The Draught and The Sluice; The Ash
+  bold line is still there: The Draught and The Sluice; The Ash
   Slide and Caldera; The Springboard; The Jetty; The Drop and The Cannon; The
   Mill; Plunger Lane; Pendulum. The rest were rebuilt or retired since (First Gear the
   last, v1.278.0).
@@ -2351,7 +2351,6 @@ weights) so both columns are the same measure:
 
 | Hole | Ace before | Putt at the flag | Ace after | Putt at the flag | Caddie |
 | --- | --- | --- | --- | --- | --- |
-| Cold Store | 0.811% tutorial | drops | 0.622% tutorial | never | 1 → 1 |
 | The Draught | 0.678% tutorial | drops | 0.522% tutorial | never | 1 → 1 |
 | The Sluice | 1.978% giveaway | drops | 0.356% tutorial | never | 1 → 1 |
 | The Ash Slide | 0.522% tutorial | drops | 0.289% skill | never | 1 → 1 |
@@ -2426,6 +2425,8 @@ next.
 | **Ferry** | A deck that carries the ball up the hole and back: `pad.ferry`, `ferry()` and `ferryBow()` in courses.js | `physics.ferryAt`, `substep`, `wallBox` (`move.dwell`); `render-machines.addFerry` | The turntable's push (the drag the deck's speed would cost) and the deck's own acceleration, so a ball lies on it as it lay on the quay. The bow is a wall of kind `bow`, met at the speed of the one *relative to* the other. Keep the ball in with a fixed rail down the low side, open where it should get off. Never a lie that holds. First on The Ferry (`halfmoon` 2, v1.552.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0 to v1.555), now on Jackpot. |
 | **Loose balls** | Balls that are not the player's: `hole.loose`, `bowl()` and `poolBall()` in courses.js | `physics.stepLoose`, `strikeLoose`, `layLoose`; `render-machines.addLoose`, `stepLoose`; `audio.clack` | Discs on flat ground that the ball knocks, that knock each other and come off the rails; a small one falls into a pocket, a big one rolls off the cup rather than cover it. `m` is the weight in player's balls: under about 0.8 the ball follows it, over that it is sent back. The stroke is not over until they lie still, and then `world.hole` becomes a hole with them where they lie (`looseState`, the way a bell changes the hole), so a hole's own `loose` is never moved. Flat ground only. First on The Bowling Green (`halfmoon` 5) and Eight Ball (`parlour` 1), v1.556.0. |
+| **The hour cup** | A cup that moves round a clock face: `hole.hours: { at, every, x, z }` | `physics.poseCup`, `onHour`; `render-machines.addHours`, `stepHours` | The cup is at one of `at`, and every `every` seconds of the world's clock at the next. A ball that has started to drop keeps its cup (`world.cupAt`); one that stops on an hour is not at rest, and falls in when the cup comes round. `hole.cup` is shared, so each world sets it before reading it, as the rafts do. Round the Clock (`clockwork` 4), v1.558.0. |
+| **Bricks** | A wall that a ball can go through: `brickwork()`, and `bricks: true` on the hole | `physics.smash`; `render-machines.addBricks`, `stepBricks`; `audio.smash` | Each brick takes `toll` off the square of the ball's speed; a ball without that much comes back as off a rail. Yellow ones cost little, red ones a lot. A brick that is down stays down for the hole: `world.hole` becomes one without it, and `hole.down` lists them. Knock It Through (`works` 1), v1.558.0. |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
 | **Magnet strip** | A hole's `magnets: [{ x0, z0, x1, z1, pull, reach }]` | `physics.magnetPull`, `magnetise` | A steel strip along a segment. A rolling ball within `reach` (0.7) is pulled to its line at pull·sin(π·s/reach) and the speed across it is damped, so nothing a putter strikes square gets over it and a firm mallet does; a ball caught on the slant runs along it and off the end. Ground only. Drawn as a red-and-silver bar on a steel plate with red and blue poles and a glowing core, in a wash as wide as its reach that fades out from the strip; blue-white arcs crackle along it now and then, and quicken and jump to the ball while it is in the wash (v1.322.0). Along a curve: `magnetCurve(pts, pull)`, short segments drawn as one bent plate (v1.476.0). On Magna Save (`parlour` 4), v1.290.0 — [Magnet strips](#magnet-strips). |
 | **Launch pad** | An upward speed given to anything that touches it: `pad.spring` | landing and rolling, both | `sqrt(2·GRAVITY·h)` reaches height h — 8.5 clears two units, 10.4 clears three. |
@@ -2774,7 +2775,7 @@ sand, or somewhere it never arrives.
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Cold Store | 3 | The pin is on a mat beside the tee, behind the racking down the middle of the store. Putt away from it: up the ice, round the banked end and back down the other aisle — thirty units for a gap of four, which only ice can do. Short stops on the ice; the mat is where it has to die, and past it is the open door. |
+| 1 | The Bob Run | 3 | (v1.558.0; Cold Store before it, two aisles of ice and a banked end.) A gutter of ice winds down from a start tower, the outside of each bend a wall of ice (`road`, `bank`) with no rail on top and the inside a kerb. The harder the push, the higher the ball rides, and the more it has left for the pin; past about four fifths of the putter it goes over the top of a bend. The numbers are `BOB`. The bot with hands 1.4. |
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.535.0; the pin moved so the putt at the flag still misses. |
 | 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.535.0. |
@@ -3465,10 +3466,16 @@ green behind a pool, an island and a point between sand and water.
 | --- | --- | --- | --- |
 | 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. | Since v1.397.0 the tee is seven units further back and a leaning crest crosses the landing short of the pots: a drive that comes down on its face stops there, blind (bot with hands 2.88 → 3.1).
 | 2 | The Punchbowl | 4 | A burn slants across the landing, off a low dune of a tee: a short carry down the left, ten units more down the right where the pin is, or a 5 iron short of it. The green is in a ring of humps, split by a ridge. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
-| 3 | The Sandhill | 4 | A whinstone dune four units high down the right with the boundary along its foot, two pots on the left where the drive lands, and the longest, thinnest green on the course between two bunkers. A question of line more than length. | Since v1.395.0 a swale a unit deep lies diagonally across the hole where the drive finishes (further to run down the left): a full drive runs into it and leaves a blind pitch, a 3 wood stays on the lip (bot with hands 2.75 → 2.92).
+| 3 | The Sandhill | 4 | One great sandhill on the line, its face to the tee blown out to sand (v1.557.0). The fairway parts round it, narrow on the right and wider on the left, a pot at the end of each; the tee stands on a dune so the flag shows over it. Then the longest, thinnest green on the course between two bunkers. |
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | Two islands in one burn, the pin on the little one, off a dune thirty-four units back (v1.472.0): fly it all the way, or land on the big one and pitch across the neck. Bot with hands 1.88 → 2.38. Since v1.523.0 each island is a `mound`: its rim is drawn down under the ground by a `channel` with a negative height, so grass runs to the water where there was a bare step. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
+
+**Gorse in play (v1.557.0).** Shrubs are scenery and stand out of bounds, because
+a ball rolls through them. The Whins' gorse is in play, so `whin(pads, lobes,
+seed)` gives every bush an `unseen` wall for the hole's `extra`, and `dressWhin`
+adds the bushes once it is built. A dogleg whose flag is behind a rock or a pool
+sets `aim: { x, z }`, the point the tee looks at (Two Valleys, Elbow Point).
 
 **Sculpted greens (v1.507.0, PLAN.md §0).** The Whins has a false front under a plateau, The Punchbowl two hollows with a slanted ridge between them, The Sandhill a swale across its waist, Burnside a turtleback, The Ait a saddle between two knobs, and Elbow Point two tiers with the pin on the far one. The human bot went from 18.9 to 20.9 against par 23.
 
@@ -3889,7 +3896,7 @@ What is new to draw:
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | The Perch | 3 | Off a granite crag seven and a half units up, down on to a meadow green twenty-eight away, with the glacier stream across its front and sand behind it. The fall adds a third to every club; short is wet. |
-| 2 | High Pasture | 4 | Up a climbing meadow: a brook across the flat where a full drive finishes, so the drive is the club that stops short, then over the brook and up a bank to a shelf under a snow-capped cliff band. |
+| 2 | High Pasture | 4 | Up a rolling meadow with three glacier boulders where the drive stops (v1.559.0), the biggest over two units high: pick a side, or stop short and fly them. Then over the brook and up a bank to a shelf under a snow-capped cliff band. Bot with hands 3.38 → 3.56. |
 | 3 | Two Fords | 5 | Down a valley from six units up, with the stream across it twice: carry the first ford off the tee and the second is in reach; lay up and it is three shots with a ford in front of two of them. A stand of firs splits the fairway between the fords and a chute of firs lines the second (v1.232.0). |
 | 4 | The Tarn | 4 | Off a granite knoll over a glacier tarn under a waterfall to the landing beyond, or round it on the fairway out east, into a valley between two ridges. The green stands on a table of ground a unit and a quarter up (v1.394.0, `mesa`): a short iron that lands on the face comes back down it, and a pool lies at its west foot. Bot with hands 3.04 → 3.21. |
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
@@ -3929,7 +3936,7 @@ theme keeps the summer greens.
 | 3 | The Hollow | 3 | Tee and green on either side of a dell with a brook in the bottom; short rolls back down the bank into the water. |
 | 4 | Switchback | 5 | A double dogleg — up the east, across, up the west, back across — with a thick wood in each corner and a pond in the second. Either corner can be cut over the trees. |
 | 5 | Mill Pond | 4 | A pond across the whole left of the hole from the tee: bite off as much as you dare, or go round by the dry rough on the right. A windmill on the far shore. | Since v1.397.0 the green lies in a dell, a flat floor most of a unit down with banks round it (the bot's card did not move: the banks feed approaches in — a look and a feel, not a difficulty). Since v1.542.0 three staggered bunkers cross the landing (3.06 → 3.38).
-| 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then two pitches back up — a shelf between two bunkers and a bank — to a green on the hilltop. |
+| 6 | Ember Hill | 5 | Off the top of the course five units up, over a lake in the valley, then a climb with church pews up its middle (v1.559.0, after Oakmont's): six strips of sand with rough banks between, a narrow lane on the left, a wider one on the right past a great oak, or carry the lot. The green is on the hilltop. Bot with hands 4.31 → 4.38. |
 
 **Sculpted greens (v1.512.0, PLAN.md §0).** Kindling has a swale on the slant with the pin over it, The Avenue a hump in front of the pin, The Hollow a plateau at the left end, Switchback a ridge with the pin behind the sand, Mill Pond a dome in the bottom of its dell and Ember Hill a false front under a back shelf. The burn on The Avenue winds and the brook on The Hollow bends in under the pin; Switchback's pond is bigger and a knoll stands at each of its crossings. The human bot went from 21.3 to 22.0 against par 26.
 
@@ -9917,6 +9924,14 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   1.6), 0.5 after a lob (1.3). The jolt limits in the tests went up for it,
   from 260°/s² to 360 and 650 for a lob. Not earlier for a full shot: with
   `EARLY` at 0.3 the flag was out of the picture before the ball landed by it.
+  "Still think camera rotation is a bit too slow on real course when you miss
+  green" (the owner, 2026-12-26): those numbers were of balls that stop at once.
+  The turn was spread over all of the roll, so a miss that ran on for three
+  seconds was turned after at a third of the speed. Now the turn takes its own
+  time (`TURN`, 1.1 s for a half turn, 0.8 for 60 degrees) and the rest of the
+  roll is ridden along with, facing the flag; a ball that lands short and runs
+  past waits to be turned after until it is about to pass (`turnFrom`). The
+  limits went to 480 and 720.
   `tests.html` → CAMERA DIRECTOR plans real shots and holds them to a jolt
   limit and to the ball staying in a phone's picture.
 - **The close-up at the cup** (`CONFIG.CLOSE_UP`; real courses; the owner: "If
@@ -10445,6 +10460,9 @@ compiling on the frame something happened. Five changes:
   foot, under one granite texture. The underside is left out, which pays for
   the finer shape near play. `S.boulders` lays a
   list of them for the forest floor.
+  Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
+  too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
+  three faceted lumps each. Same number of draws, no more triangles.
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
   trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
   `gridOf` works out one grid from the scanned trees: forest where they stand
@@ -10865,7 +10883,22 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   at nothing, so it can never help anybody; keep it that way. It speaks off the
   tee and before half the other shots, is gone when a swing starts, and is
   silent for the coach, the range, autoplay and the demo. A new one needs a `MAKE`, all
-  seven acts and a `CADDIES` entry; quality over quantity.
+  eight acts and a `CADDIES` entry; quality over quantity.
+  **Each has a party piece** (`trick`) with props of its own: the frog blows
+  itself up like a balloon and lets go, the shoe has trodden in gum, the
+  hedgehog walks on a ball, the goose swallows a ball out of the bag and lays
+  it, and the Oracle juggles its worlds. It comes every other time a player is
+  slow, after three in ten of the shots that were neither good nor bad
+  (`TRICK_ODDS`), and for three pokes in a row. In the water the frog dives in
+  after the ball and the shoe pours out a fish; in a bunker (`sand`, which only
+  some know) the hedgehog builds a castle and the shoe empties itself. The
+  props are bones of the same mesh with no size until they are wanted, so they
+  cost no draw. The long acts give way in a quarter of a second when a swing
+  goes back (`SHOWS`), and less movement (`calm`) leaves them out. The balls in
+  them are striped range balls, so that none is taken for the one in play:
+  nothing here may touch the ball, the score or the save.
+  Between acts it shifts its weight and glances about (`glance` in `tick`). An
+  eye has two highlights: with one, it stares.
   `game.js → caddieFeels` and `caddieHoled` say what a shot was, `bag.js →
   placeCaddie` stands it by the bag (it is not in `screenBox`, so the swing pad
   does not move for it) and, on a phone, on top of the stroke card, which covers

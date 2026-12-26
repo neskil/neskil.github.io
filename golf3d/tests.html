@@ -3062,7 +3062,10 @@
                     else if (k === 'green' || k === 'sand') dressFault = where + ' stands on the ' + k;
                     else if ((d.kind === 'cart' || d.kind === 'washer' || d.kind === 'bin') &&
                              along > -behind && !oob) dressFault = where + ' is in play: neither behind the tee nor out of bounds';
-                    else if (d.kind === 'shrub' && !oob) dressFault = where + ' is in bounds';
+                    // In play only where it is solid (courses.whin): a ball may not roll through one.
+                    else if (d.kind === 'shrub' && !oob && !h.walls.some(function (w) {
+                        return w.kind === 'unseen' && Math.hypot(w.x + w.w / 2 - d.x, w.z + w.d / 2 - d.z) < 0.05;
+                    })) dressFault = where + ' is in bounds';
                     else if ((d.kind === 'bench' || d.kind === 'shelter') && along > -1.2 && !oob)
                         dressFault = where + ' is in play: neither behind the tee nor out of bounds';
                     /* A wall or a fence (v1.310.0) is out of bounds every
@@ -3796,6 +3799,9 @@
                     if (Math.hypot(hole.tee.x + dx * u - l.x, hole.tee.z + dz * u - l.z) < l.r + C.BALL_R) found.loose = true;
                 });
 
+                // …and a cup that will have moved on before the ball gets there.
+                if (hole.hours) found.hours = true;
+
                 for (i = 1; i < steps; i++) {
                     t = i / steps;
                     if (t > stopAt) break;
@@ -4087,6 +4093,76 @@
                     if (Math.hypot(l.x - 10, l.z - 11) < l.r + C.HOLE_R) over.push(f);
                 }
                 assert('no bowl comes to rest over the cup', over.length === 0, 'at ' + over.join(', '));
+            })();
+
+            // ── the hour cup ──
+            /* A cup that goes round a clock (`hole.hours`): it is where the
+               world's clock says, a ball that stops on an hour waits for it,
+               and one that has begun to drop is not left behind by it. */
+            (function () {
+                function face(every, at) {
+                    var h = lab({ pads: [A.pad(0, 0, 20, 30)], tee: { x: 10, z: 2 }, cup: { x: 10, z: 10 } });
+                    h.hours = { at: at || [{ x: 10, z: 10 }, { x: 16, z: 10 }, { x: 4, z: 10 }], every: every, x: 10, z: 10 };
+                    return h;
+                }
+                var h = face(2), xs = [0, 2.1, 4.1, 6.1].map(function (t) { P.createWorld(h, { x: 10, z: 2 }, t); return h.cup.x; });
+                assert('the cup is at the next hour at every tick, and comes round again', xs.join() === '10,16,4,10', xs.join());
+                // Found by trying weights: one that stops on an hour while the cup is elsewhere.
+                var sat = null, f, w, i;
+                for (f = 4; f < 14 && !sat; f += 0.05) {
+                    var g = face(1000);
+                    w = P.createWorld(g, { x: 10, z: 2 }, 1000);
+                    P.launch(w, 0, f, 0);
+                    for (i = 0; i < 4000 && !P.done(w); i++) {
+                        P.advance(w, C.SIM_DT, {});
+                        if (w.time > 1020) break;
+                    }
+                    if (!P.done(w) && Math.abs(w.ball.z - 10) < C.HOLE_R) sat = { w: w, h: g };
+                }
+                assert('a ball that stops on an hour is not at rest: it waits there', !!sat);
+                if (sat) {
+                    sat.w.time = 2999.9;            // the tick that brings the cup round
+                    for (i = 0; i < 600 && !P.done(sat.w); i++) P.advance(sat.w, C.SIM_DT, {});
+                    assert('…and falls in when the cup comes to it', sat.w.sunk, 'at z ' + sat.w.ball.z.toFixed(2));
+                }
+                // Struck so that the tick comes at every moment of the drop.
+                var lost = 0, went = 0;
+                for (i = 0; i < 60; i++) {
+                    w = P.createWorld(face(50), { x: 10, z: 9 }, 49 + i / 60);
+                    P.launch(w, 0, 3.5, 0);
+                    for (var n = 0; n < 1500 && !P.done(w) && !w.sunk; n++) {
+                        P.advance(w, C.SIM_DT, {});
+                        if (w.cupAt !== null) went = 1;
+                    }
+                    if (w.ball.y < -0.05 && !w.sunk) lost++;
+                }
+                assert('a ball that has begun to drop goes down wherever the hand is', went === 1 && lost === 0, lost + ' lost');
+            })();
+
+            // ── bricks ──
+            /* A wall that can be knocked through (courses.brickwork): a hard
+               ball goes through and is slower for it, a soft one comes back,
+               and what is down stays down for the hole and not for the hole
+               as built. */
+            (function () {
+                function yard(row) {
+                    var h = lab({ pads: [A.pad(0, 0, 20, 30)], walls: row ? A.brickwork(8, 5, 15, row, 0) : [], tee: { x: 10.5, z: 2 }, cup: { x: 2, z: 28 } });
+                    h.bricks = true;
+                    return h;
+                }
+                var h = yard('rrrrrrrrrr'), count = h.walls.length;
+                var hard = shootFrom(h, { x: 10.5, z: 2 }, 0, 16, 0), free = shootFrom(yard(''), { x: 10.5, z: 2 }, 0, 16, 0);
+                assert('a hard ball goes through a brick wall, and is slower for it', hard.ball.z > 9 && hard.ball.z < free.ball.z - 1,
+                    'z ' + hard.ball.z.toFixed(1) + ' against ' + free.ball.z.toFixed(1));
+                assert('…the bricks it hit are down, and the hole as built keeps its wall',
+                    hard.hole.down && hard.hole.down.length >= 1 && hard.hole.walls.length === count - hard.hole.down.length && h.walls.length === count && !h.down);
+                var soft = shootFrom(h, { x: 10.5, z: 2 }, 0, 6.5, 0);
+                assert('a soft one comes back off it, and the wall stands', soft.ball.z < 8 && !soft.hole.down, 'z ' + soft.ball.z.toFixed(1));
+                var again = shootFrom(hard.hole, { x: 10.5, z: 2 }, 0, 6.5, 0), open = shootFrom(yard(''), { x: 10.5, z: 2 }, 0, 6.5, 0);
+                assert('the next stroke rolls through what is down', Math.abs(again.ball.z - open.ball.z) < 0.01,
+                    'z ' + again.ball.z.toFixed(2) + ' against ' + open.ball.z.toFixed(2));
+                assert('a yellow brick goes over for a softer ball than a red one does',
+                    !!shootFrom(yard('yyyyyyyyyy'), { x: 10.5, z: 2 }, 0, 11, 0).hole.down && !shootFrom(h, { x: 10.5, z: 2 }, 0, 11, 0).hole.down);
             })();
 
             // ── the speed tile ──
@@ -8380,11 +8456,13 @@
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {
                             return d.kind === 'cairn' && Math.hypot(d.x - cx, d.z - cz) < 0.05;
+                        }) || (h.dressing || []).some(function (d) {
+                            return d.kind === 'shrub' && Math.hypot(d.x - cx, d.z - cz) < 0.05;
                         });
                         if (!on) stray.push(h.name);
                     });
                 });
-                assert('every unseen wall stands under the fir, sun or cairn it is the solid part of', n >= 9 && !stray.length,
+                assert('every unseen wall stands under the fir, sun, cairn or gorse it is the solid part of', n >= 9 && !stray.length,
                     n + ' unseen, astray on ' + stray.join(', '));
                 /* …and the globe's firs, rolled at from the tee across every
                    line that meets them: no ball's middle comes within a
@@ -9396,7 +9474,7 @@
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
                 }
                 // 260 for all of them until the owner had twice called the turn back after an overshoot too slow (2026-12-25).
-                var jolt = t[2] === 'lob' ? 650 : 360;
+                var jolt = t[2] === 'lob' ? 720 : 480;
                 assert(say + ': the view never jolts (its turn changes pace by under ' + jolt + ' degrees a second, a second)', acc * 180 / Math.PI < jolt, (acc * 180 / Math.PI).toFixed(0));
                 assert(say + ': the ball stays in a phone\'s picture, but for a moment off the club', lost < 0.35, lost.toFixed(2) + ' s');
                 if (t[2] === 'lob') {

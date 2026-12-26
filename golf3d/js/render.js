@@ -6474,7 +6474,7 @@
     // Static estate trees, rocks and rails share the lawn's lifetime. Their
     // LOD pools repack on the first frame from the new tee, and quality changes
     // drop the estate so low/high tree shapes never mix.
-    function buildHoleWalls(g, hole) {
+    function buildHoleWalls(g, hole, theme) {
         var saved = estateGround && estateGround.walls;
         if (saved) {
             saved.group.children.forEach(function (o) { o.visible = true; });
@@ -6502,6 +6502,8 @@
         R.crownsTogether = drawnLong(hole) && !R.fold.on;
         // …and casts from a light model of its own, as its stem does (castTrees).
         R.castTrees = R.crownsTogether || G3.realHole(hole) ? {} : null;
+        // Its stones too, worn round (scenery.outcrops).
+        R.outcrops = drawnLong(hole) && G3.scenery ? [] : null;
         R.pinePool = [];
         R.stems = [];            // the trunks drawn as plain columns, for their feet (render-roots.js)
         R.trunkFeet = [];
@@ -6526,6 +6528,7 @@
             }
         }
         R.joins = null;
+        if (R.outcrops && R.outcrops.length) G3.scenery.outcrops(g, R.outcrops, theme);
         standAll(g);
         DW.castTrees(g);
         DW.innerWoods(hole, g);
@@ -6617,6 +6620,8 @@
         R.turntables = [];
         R.rafts = [];
         R.loose = null;
+        R.hours = null;
+        R.bricks = null;
         R.posts = [];
         R.seaPlane = null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
@@ -6756,7 +6761,7 @@
         }
         for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) DW.addLoop(g, hole, hole.loops[i], theme);
-        buildHoleWalls(g, hole);
+        buildHoleWalls(g, hole, theme);
         if (hole.bells) DW.addGates(g, hole);
         DW.addRailShade(g, hole);
         DW.addMoverShade(hole);
@@ -6775,9 +6780,13 @@
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         if (hole.loose) DW.addLoose(g, hole.loose);
+        if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
         var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
-        addCup(afloat ? DW.raftGroup(g, afloat) : g, hole, themeName);
+        // …and one that goes round a clock has a group to go round in.
+        var hour = hole.hours ? new THREE.Group() : null;
+        if (hour) { g.add(hour); DW.addHours(g, hole, hour); }
+        addCup(hour || (afloat ? DW.raftGroup(g, afloat) : g), hole, themeName);
         // No ring on the tee any more: it sat round the ball at every
         // address and said where the ball was while the ball said so itself
         // (the owner, v1.74.0).
@@ -8953,6 +8962,8 @@
         if (aim && aim.club) R.aimClub = aim.club;
         DW.stepRafts(world);
         if (R.loose) DW.stepLoose(world, dt);
+        if (R.hours) DW.stepHours(world, dt);
+        if (R.bricks) DW.stepBricks(world, dt);
 
         R.worldT = world.time;
         syncMovers(world.time);
