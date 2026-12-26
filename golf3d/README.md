@@ -10348,6 +10348,13 @@ for. `tools/perf-budget.mjs` counts them per device and hole. These cuts took
   the oak's is a ball, which put its own stem in the shade, and the spruce's
   has gaps that let the sun through. Compare pictures of the tees on Båstad 7
   (oaks) and Åda 7 (spruces) after any change here.
+- **The pieces of a rigid thing are one draw a material** (`render.js →
+  DW.fuse`): a loop's ties and struts, a turntable's marks, a raft's float,
+  Curio Hall's rooms, the gravity bands. Build it piece by piece in a group
+  of its own and fuse the group last; the group can still move. Nothing may
+  keep hold of a piece to move or hide it later. **Things that move one by one
+  but look alike** are an instanced mesh: a belt's marks (`placeBelt`), the
+  falling motes of a gravity field (`stepField`).
 - **Phones and tablets rest at 60** (`game.js → resting`). A 90 or 120 Hz
   screen gets every frame while a finger is down, a ball moves or the camera
   flies, and 60 a second while the player stands and looks. The cap in

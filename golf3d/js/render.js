@@ -40,6 +40,7 @@
     DW.inSunBox = inSunBox;
     DW.updateCullChunks = updateCullChunks;
     DW.buildInstancedChunks = buildInstancedChunks;
+    DW.fuse = fuse;
     DW.castInstanced = castInstanced;
     DW.registerCull = registerCull;
     DW.updateInstCull = updateInstCull;
@@ -2186,6 +2187,52 @@
             if (left) continue;
             g.remove(was);
             R.cullChunks = R.cullChunks.filter(function (c) { return c.mesh !== was; });
+        }
+    }
+
+    /* The pieces of one rigid thing (a loop's track, a turntable's marks, a
+       raft's float) as one mesh a material. Only the group's own plain
+       children: nothing may hold on to one to move or hide it later. The
+       group itself can still move, and the vertices stay where they were. */
+    function fuse(g) {
+        var lots = {}, key;
+        g.children.slice().forEach(function (o) {
+            if (!o.isMesh || o.isInstancedMesh || o.children.length || !o.visible || Array.isArray(o.material)) return;
+            var geo = o.geometry;
+            if (o.material.map || o.material.vertexColors || o.customDepthMaterial || !geo.attributes.normal || o.userData.moves) return;
+            key = [o.material.uuid, o.renderOrder, o.castShadow ? 1 : 0, o.receiveShadow ? 1 : 0].join();
+            (lots[key] || (lots[key] = [])).push(o);
+        });
+        for (key in lots) {
+            var list = lots[key], pos = [], nor = [], idx = [];
+            if (list.length < 2) continue;
+            list.forEach(function (o) {
+                var geo = o.geometry, p = geo.attributes.position, n = geo.attributes.normal, base = pos.length / 3, k;
+                o.updateMatrix();
+                var cnt = (geo.index || p).count, flip = o.matrix.determinant() < 0;
+                _sn.getNormalMatrix(o.matrix);
+                for (k = 0; k < p.count; k++) {
+                    _sv.fromBufferAttribute(p, k).applyMatrix4(o.matrix);
+                    pos.push(_sv.x, _sv.y, _sv.z);
+                    _sv.fromBufferAttribute(n, k).applyMatrix3(_sn).normalize();
+                    nor.push(_sv.x, _sv.y, _sv.z);
+                }
+                for (k = 0; k < cnt; k++) {
+                    var j = flip ? k - k % 3 + 2 - k % 3 : k;
+                    idx.push((geo.index ? geo.index.getX(j) : j) + base);
+                }
+                g.remove(o);
+            });
+            var out = new THREE.BufferGeometry();
+            out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+            out.setIndex(idx);
+            var m = new THREE.Mesh(out, list[0].material);
+            m.name = 'fused';
+            m.renderOrder = list[0].renderOrder;
+            m.castShadow = list[0].castShadow;
+            m.receiveShadow = list[0].receiveShadow;
+            g.add(m);
         }
     }
 
@@ -5690,7 +5737,7 @@
        field"): on every face past the first band, motes of the machine's
        light falling straight on to that face's floor, whichever way it is
        turned, with a ring where each one lands. Down is where they fall. */
-    var FIELD_TOP = 1.5, FIELD_PACE = 0.42;
+    var FIELD_TOP = 1.5, FIELD_PACE = 0.42, _fieldM = new THREE.Matrix4();
     function addField(group, hole, col) {
         var f = hole.faces, z0 = f.hinges[0].z + 0.9, z1 = -Infinity, list = [];
         hole.pads.forEach(function (p) { z1 = Math.max(z1, p.z + p.d); });
@@ -5701,23 +5748,30 @@
         for (var z = z0, k = 0; z < z1 - 0.5; z += 1.25, k++) for (var x = f.x0 + 1.5 + (k % 2) * 0.9; x < f.x1 - 1.2; x += 1.8) {
             var surf = P.surfaceUnder(hole, x, z, 50);
             if (!surf || Math.hypot(x - hole.cup.x, z - hole.cup.z) < 1) continue;
-            var a = new THREE.Mesh(mote, moteMat), b = new THREE.Mesh(ring, ringMat);
-            a.position.set(x, surf.y + FIELD_TOP, z);
-            b.position.set(x, surf.y + 0.03, z);
-            a.userData.moves = b.userData.moves = true;
-            group.add(a); group.add(b);
-            list.push({ a: a, b: b, y: surf.y, ph: (list.length * 0.61) % 1 });
+            list.push({ x: x, y: surf.y, z: z, ph: (list.length * 0.61) % 1 });
         }
-        R.field = list;
+        if (!list.length) return;
+        function many(geo, mat) {
+            var m = new THREE.InstancedMesh(geo, mat, list.length);
+            m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            m.frustumCulled = false;
+            group.add(m);
+            return m;
+        }
+        R.field = { list: list, motes: many(mote, moteMat), rings: many(ring, ringMat) };
+        stepField();
     }
     function stepField() {
-        (R.field || []).forEach(function (m) {
-            var u = (R.clock * FIELD_PACE + m.ph) % 1, v = Math.min(1, u / 0.7), land = Math.max(0, (u - 0.7) / 0.3);
-            m.a.position.y = m.y + 0.1 + FIELD_TOP * (1 - v * v);
-            m.a.visible = u < 0.7;
-            m.b.scale.setScalar(0.4 + 1.3 * land);
-            m.b.visible = u >= 0.7 && land < 0.9;
+        var F = R.field, a = 0, b = 0;
+        if (!F) return;
+        F.list.forEach(function (m) {
+            var u = (R.clock * FIELD_PACE + m.ph) % 1, v = u / 0.7, land = (u - 0.7) / 0.3, s = 0.4 + 1.3 * land;
+            if (u < 0.7) F.motes.setMatrixAt(a++, _fieldM.makeTranslation(m.x, m.y + 0.1 + FIELD_TOP * (1 - v * v), m.z));
+            else if (land < 0.9) F.rings.setMatrixAt(b++, _fieldM.makeScale(s, s, s).setPosition(m.x, m.y + 0.03, m.z));
         });
+        F.motes.count = a;
+        F.rings.count = b;
+        F.motes.instanceMatrix.needsUpdate = F.rings.instanceMatrix.needsUpdate = true;
     }
 
     /* The body of a little planet (`faces.rock`): the net's own outline a
@@ -5776,6 +5830,7 @@
         var f = hole.faces, col = theme.machine || 0xffd34d;
         var mat = DW.markMat(col, 0.9), i, k;
         var geo = new THREE.ShapeGeometry(DW.chevronShape(0.32, 0.28, 0.13));
+        var marks = new THREE.Group();
         geo.rotateX(-Math.PI / 2);
         if (f.field) addField(group, hole, col);
         if (f.rock) addPlanet(group, hole, theme);
@@ -5791,10 +5846,12 @@
                     var m = new THREE.Mesh(geo, mat);
                     m.position.set(x, surf.y + 0.03, hz + dz);
                     m.renderOrder = 2;
-                    group.add(m);
+                    marks.add(m);
                 });
             }
         }
+        fuse(marks);
+        group.add(marks);
     }
 
     /* The camera, folded for the draw and put back after it. Everything that
@@ -6914,13 +6971,6 @@
         }
         for (i = 0; i < (R.rollovers || []).length; i++) if (R.rollovers[i].g) dyn.add(R.rollovers[i].g);
         for (i = 0; i < (R.mouths || []).length; i++) if (R.mouths[i].portal) dyn.add(R.mouths[i].portal);
-        for (i = 0; i < (R.belts || []).length; i++) {
-            var lanes = R.belts[i].lanes || [];
-            for (j = 0; j < lanes.length; j++) {
-                var ms = lanes[j].meshes || [];
-                for (k = 0; k < ms.length; k++) dyn.add(ms[k]);
-            }
-        }
         function walk(node) {
             if (!node || dyn.has(node) || node.userData.moves) return;   // moves: scenery.js's railcar
             node.matrixAutoUpdate = false;
