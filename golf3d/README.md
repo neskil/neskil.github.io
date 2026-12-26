@@ -10895,10 +10895,10 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   takes it from its owners and gives the stars back. `extra: true` marks an item added to a shelf people are
   already climbing: it helps to open the tiers above and is never asked for,
   so nobody's open tier shuts. Retired so far, each for being plain: Crimson
-  Flare, Half & Half and the Argyle bag. In came Watermelon and Googly Eye
-  (modes 31 and 33), the Dala Horse and Arcade Carpet bags, and Close Encounter, a saucer
-  that beams the balls up out of the cup (`celebrate.js → cele-ufo`: points on
-  circles round the cup, all carried by one height).
+  Flare, Half & Half and the Argyle bag. In came Watermelon
+  (mode 31), the Dala Horse and Arcade Carpet bags, and Close Encounter. The
+  Googly Eye ball went on 2026-12-26 (the owner: "the eye ball is very creepy"),
+  deleted, so its stars went back.
 - **Tiers** (v1.329.0, the owner: "make the later stuff not unlock until you
   unlocked the previous tier"). Every item has a `tier`, 1–5 — Range,
   Clubhouse, Pro, Major, Legend — and a tier is shut until all but
@@ -10920,34 +10920,42 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   tier, and a toast when a purchase opens one.
 - **Trails** (v1.329.0, the owner: "add new category, ball trail? Could be
   fire, smoke, etc. … Standard is the white line"). The fifth shelf, worn on
-  `save.trail`; the White Line is free and is the streak the game always
-  drew. `js/trails.js` is how each one looks, DOM-free like celebrate.js: the
-  ribbon's width, life and colour at each age (`ribbon`, which render.js's
-  `drawTrail` asks per sample, and lightning's zigzag), and a particle
-  emitter laid along the way the ball came each frame, in ball radii so it
-  keeps its shape behind the long game's ball. `render.js` draws the
-  particles as two point clouds (`trailLight` additive, `trailMatter` in
-  normal blend with `TRAIL_FS_MATTER`, whose alpha's sign picks a soft puff
-  or a glossy drop), built once with the ribbon and always in the scene, so
-  nothing compiles mid-hole — `shader-tests.html` runs every trail on a
-  moving ball and counts programs and lights. **The ribbon stays air-only for
-  every trail** (the owner, v1.302.0: "don't like this white line on the
-  green"); a bought trail's particles pour off a rolling ball too, which is
-  what makes one worth buying on a mini golf course. The shop draws the same
-  simulation flat (`game.js → drawTrailFrame` over `trails.demo`: a chip,
-  a landing and a roll-out to the flag, on a loop), in the celebration's
-  canvas.
-  **No two trails may be alike, and the shelf climbs from plain to odd** (the
-  owner: "quality over quantity. I feel some trails is very similar. More
-  variety and sense of progression in how unusual they are"). So each has its
-  own shape, not only its own colour: a line, glitter, smoke, five stripes
-  (`lanes`), soap bubbles, slime, paper, pixels on a grid, a double helix,
-  fire, ghosts, lightning. A matter particle's `shape` (`SHAPES`) is drawn by
-  `TRAIL_FS_MATTER` and, flat, by `game.js → drawTrailShape`: change both.
-  Frost, Cherry Blossom and Fireflies went, being streaks of coloured dots like
-  Stardust, and so did the Fried Egg ball ("weird please remove"). These four
-  were taken out of the catalog, not retired: an id it does not know costs
-  nothing, so whoever bought one has the stars back and wears the default.
+  `save.trail`; the White Line is free.
+  **They are lines** (the owner, 2026-12-26: "The trails should have some more
+  refined and subtle. More like …" a line). They had grown into clouds of
+  particles, each louder than the last. Now each is one to five fine strands
+  along the way the ball came, and is told from the others by how its line is
+  drawn: sewn, inked, curled, twisted, sagging, a curtain. At most a few
+  particles, small beside the ball. A new trail has to pass the same test: what
+  does its *line* do that no other one does?
+  `js/trails.js` is how each looks, DOM-free like celebrate.js: `strand` gives a
+  strand's colour, width, alpha and place beside the ball's path at each age,
+  and `render.js → drawTrail` turns it to the camera, one mesh for them all. A
+  pattern runs on `way`, distance with a speed limit, so a helix is as fine
+  behind a drive as behind a putt. A line is never thinner than
+  `TRAIL_LOOK.PX`; it goes fainter instead. The few particles are two point
+  clouds (`trailLight`, `trailMatter`). All of it is built once with the
+  course and always in the scene, so nothing compiles mid-hole:
+  `shader-tests.html` runs every trail and counts programs and lights.
+  **The White Line stays off the ground** (the owner, v1.302.0: "don't like
+  this white line on the green"); a bought trail follows a rolling ball too,
+  which is what makes one worth buying on a mini golf course. On a long shot
+  the tracer starts where a bought trail ends (`R.trailLen`), not down the
+  middle of it. The shop draws the same strands flat (`game.js →
+  drawTrailFrame` over `trails.demo`: a chip, a landing and a roll-out).
+  Gone, with the stars back, because an id the catalog does not know costs
+  nothing and its owner wears the default: Frost, Cherry Blossom, Fireflies
+  (streaks of coloured dots), the Fried Egg ball ("weird please remove"), and
+  Haunted ("I don't like the haunted one").
+- **Sprites are laid over the course, not added to it** (`overSky`, `SPRITE_FS`).
+  Celebrations and trails used to be additive round dots, which on the game's
+  pale skies all came out white ("some of the celebrations are too cheap and
+  lame"). One shader now draws every particle premultiplied, in linear colour,
+  by its `kind` (`SPR`): a spark is a streak as long as it flew while the
+  shutter was open (`run`), and paper, coins, bubbles, smoke, cloud, glints and
+  lightning have their own shapes. A new effect picks a kind; a round glowing
+  dot is not one of them. `game.js → drawSpriteFlat` is the shop's version:
+  change both.
 - **Star Collector** (the `collector` lock): 200 stars earned. Quicksilver.
 - **Hole-in celebrations** (v1.200.0, the owner: "similar to how they work for
   Rocket League"). The equipped one goes off over the cup on an ace
@@ -10955,8 +10963,8 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   (`game.js → celebrates`). Replays also play it at the drop, including
   birdies on Home Turf. `balls.js → CELEBRATIONS` is the catalog and `save.cele`
   the slot; `js/celebrate.js` is how each one moves, a DOM-free particle
-  script that both `render.js` (two point clouds — light added, paper drawn
-  over — four flat rings and two beams, all built once in `buildCelebration`)
+  script that both `render.js` (two point clouds, light and matter, four
+  flat rings, two beams and the models in `PROPS`, all built once in `buildCelebration`)
   and the shop (`game.js → drawCeleFrame`, a flat picture of the same
   simulation: the looping preview, and the achievements' icons from a fixed
   seed at each effect's `peek`) draw from. The victory lap uses 1.5 times the
@@ -10987,6 +10995,11 @@ slot per shelf (`save.ball`, `club`, `bag`, `cele`, `trail`, `outfit`, `caddie`;
   cup, then comes in; a cup boxed in on every side keeps its seat.
   `clearTo` skips particles (`Points`): the raycaster gives each point a
   unit's pick radius, so a burst in the air used to read as a wall.
+- **Whole things are models** (`fx.props`, `render.js → PROPS`): Close
+  Encounter's saucer, Lantern Festival's paper lanterns and Silverware's gold
+  cup, instanced in the ducks' own material so they cost no program. The script
+  says where, which way up and how big; the shop draws them through the same
+  stage as the ducks.
 - **Singularity is a real black hole** (v1.201.0): `fx.hole` is drawn with the
   game's own black-hole shader (the facing one a pipe opens in the sky, its own
   material so it outlives the hole), and the celebration hands postfx's lens

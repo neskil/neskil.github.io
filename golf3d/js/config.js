@@ -1163,12 +1163,12 @@ G3.CONFIG = {
        was the sharpest move the camera made on a mini hole. The long game's
        presets had already taken it out (LONG_CAM.PUNCH 0). */
     KICK: 0,
-    TRAIL: 56,            // ball trail samples (a ring; enough for LIFE at 30+ fps)
-    /* The speed streak behind a moving ball (render.js → buildTrail). Half
-       its width at the head, in ball radii, narrowing to nothing over LIFE
-       seconds; brightness rises with the ball's speed to full at FULL_SPEED,
-       never below SLOW. */
-    TRAIL_LOOK: { LIFE: 0.4, WIDTH: 0.7, GLOW_WIDTH: 1.0, FULL_SPEED: 9, SLOW: 0.3 },
+    TRAIL: 96,            // ball trail samples (a ring; the longest `life` in trails.js at TRAIL_LOOK.STEP)
+    /* The lines behind a moving ball (render.js → drawTrail; what each trail
+       draws is trails.js). A sample every STEP seconds at the most; never
+       thinner than PX screen pixels; fainter behind a slow ball, from full at
+       FULL_SPEED down to SLOW. */
+    TRAIL_LOOK: { STEP: 0.0135, PX: 1.3, FULL_SPEED: 5, SLOW: 0.5 },
 
     /* The launch, as the camera tells it (render.js `launchLag`, v1.185.0).
        A camera that is glued to the ball cannot say how fast it left: the

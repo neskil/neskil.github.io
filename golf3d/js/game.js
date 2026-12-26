@@ -12930,13 +12930,16 @@
             gr.addColorStop(0.35, col + (b.oa * 0.55) + ')');
             gr.addColorStop(1, col + '0)');
             ctx.fillStyle = gr;
-            ctx.fillRect(cx - bw, top, bw * 2, gy - top);
+            // Soft across: a dozen widths, one over the other.
+            ctx.globalAlpha = 0.11;
+            for (var m = 1; m <= 12; m++) ctx.fillRect(cx - bw * m / 6, top, bw * m / 3, gy - top);
+            ctx.globalAlpha = 1;
         });
         fx.rings.forEach(function (r) {
             if (r.oa <= 0) return;
             ctx.strokeStyle = 'rgb(' + Math.round(r.c[0] * 255) + ',' + Math.round(r.c[1] * 255) + ',' + Math.round(r.c[2] * 255) + ')';
             ctx.globalAlpha = Math.min(1, r.oa);
-            ctx.lineWidth = Math.max(1.5, r.or * k * 0.09);
+            ctx.lineWidth = Math.max(1.2, r.or * k * 0.035);
             ctx.beginPath();
             ctx.ellipse(cx, gy, r.or * k, r.or * k * 0.28, 0, 0, Math.PI * 2);
             ctx.stroke();
@@ -12960,9 +12963,9 @@
         /* The Easter egg's ducks are the course's 3D ducks, drawn by the shop's
            preview context through this picture's own mapping; a flat duck
            tipped the way the real one is stands in where there is no WebGL. */
-        if (fx.ducks && fx.ducks.length) {
+        if ((fx.ducks && fx.ducks.length) || fx.props.length) {
             var drawn = shopPreview && shopPreview.ducks && shopPreview.ducks(fx, canvas, { cx: cx, gy: gy, k: k });
-            if (!drawn && G3.celebrate.drawDuck) {
+            if (!drawn && fx.ducks && G3.celebrate.drawDuck) {
                 fx.ducks.slice().sort(function (a, b) { return a.oz - b.oz; }).forEach(function (d) {
                     if (d.oa <= 0 || d.os <= 0) return;
                     var dx = sx(d.ox, d.oz), dy = sy(d.oy, d.oz);
@@ -12978,37 +12981,72 @@
         for (i = 0; i < fx.parts.length; i++) {
             p = fx.parts[i];
             if (p.add || p.oa <= 0 || p.duck) continue;
-            ctx.globalAlpha = Math.min(1, p.oa);
-            ctx.fillStyle = 'rgb(' + Math.round(p.or * 255) + ',' + Math.round(p.og * 255) + ',' + Math.round(p.ob * 255) + ')';
-            r = p.os * k;
-            if (p.round) { ctx.beginPath(); ctx.arc(sx(p.ox, p.oz), sy(p.oy, p.oz), r * 0.5, 0, Math.PI * 2); ctx.fill(); continue; }
-            ctx.fillRect(sx(p.ox, p.oz) - r * 0.5, sy(p.oy, p.oz) - r * 0.22, r, r * 0.44);
+            drawSpriteFlat(ctx, p, sx(p.ox, p.oz), sy(p.oy, p.oz), k);
         }
         ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
         for (i = 0; i < fx.parts.length; i++) {
             p = fx.parts[i];
             if (!p.add || p.oa <= 0) continue;
-            px = sx(p.ox, p.oz); py = sy(p.oy, p.oz); r = Math.max(0.8, p.os * k * 0.5);
-            var rgb = Math.round(p.or * 255) + ',' + Math.round(p.og * 255) + ',' + Math.round(p.ob * 255);
-            if (p.os > 0.8) {
-                // A flash is a glow, not a ball.
-                var fl = ctx.createRadialGradient(px, py, 0, px, py, r);
-                fl.addColorStop(0, 'rgba(' + rgb + ',' + (Math.min(1, p.oa) * 0.8) + ')');
-                fl.addColorStop(1, 'rgba(' + rgb + ',0)');
-                ctx.globalAlpha = 1;
-                ctx.fillStyle = fl;
-                ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-                continue;
-            }
-            ctx.globalAlpha = Math.min(1, p.oa) * 0.45;
-            ctx.fillStyle = 'rgb(' + rgb + ')';
-            ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+            px = sx(p.ox, p.oz); py = sy(p.oy, p.oz);
+            if (p.kind === 'glow' || p.kind === 'puff' || p.kind === 'glint') { drawSpriteFlat(ctx, p, px, py, k); continue; }
+            // A spark is a streak back the way it came.
+            var qx = sx(p.ox - p.rx, p.oz - p.rz), qy = sy(p.oy - p.ry, p.oz - p.rz);
+            if (Math.abs(qx - px) + Math.abs(qy - py) < 0.5) qx += 0.5;
+            r = Math.max(1, p.os * k);
+            ctx.globalAlpha = Math.min(1, p.oa) * 0.5;
+            ctx.strokeStyle = 'rgb(' + Math.round(Math.min(1, p.or) * 255) + ',' + Math.round(Math.min(1, p.og) * 255) + ',' + Math.round(Math.min(1, p.ob) * 255) + ')';
+            ctx.lineWidth = r;
+            ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(px, py); ctx.stroke();
             ctx.globalAlpha = Math.min(1, p.oa);
-            ctx.fillStyle = 'rgb(' + Math.round(128 + p.or * 127) + ',' + Math.round(128 + p.og * 127) + ',' + Math.round(128 + p.ob * 127) + ')';
-            ctx.beginPath(); ctx.arc(px, py, r * 0.45, 0, Math.PI * 2); ctx.fill();
+            ctx.lineWidth = r * 0.45;
+            ctx.beginPath(); ctx.moveTo((qx + px) / 2, (qy + py) / 2); ctx.lineTo(px, py); ctx.stroke();
         }
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // One particle that is not a spark, as render.js SPRITE_FS draws it: a puff, paper, a coin, a bubble, a ball, a flash.
+    function drawSpriteFlat(ctx, p, x, y, k) {
+        var r = Math.max(0.6, p.os * k * 0.5), tip = Math.abs(p.tip), dim = 1, g;
+        if (p.kind === 'paper') dim = p.tip > 0 ? 0.66 + 0.34 * tip : 0.5 + 0.2 * tip;
+        else if (p.kind === 'coin') dim = 0.68 + 0.32 * tip;
+        var rgb = [p.or, p.og, p.ob].map(function (c) { return Math.round(Math.min(1, c * dim) * 255); }).join(',');
+        ctx.globalAlpha = Math.min(1, p.oa);
+        if (p.kind === 'glint') {
+            ctx.fillStyle = 'rgb(' + rgb + ')';
+            ctx.beginPath();
+            for (g = 0; g < 8; g++) ctx.lineTo(x + Math.cos(g * Math.PI / 4) * r * (g % 2 ? 0.14 : 1), y + Math.sin(g * Math.PI / 4) * r * (g % 2 ? 0.14 : 1));
+            ctx.fill();
+            return;
+        }
+        if (p.kind === 'puff' || p.kind === 'cloud' || p.kind === 'glow') {
+            g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, 'rgba(' + rgb + ',1)');
+            g.addColorStop(p.kind === 'cloud' ? 0.6 : 0.45, 'rgba(' + rgb + ',' + (p.kind === 'cloud' ? 0.9 : 0.35) + ')');
+            g.addColorStop(1, 'rgba(' + rgb + ',0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            return;
+        }
+        ctx.fillStyle = 'rgb(' + rgb + ')';
+        if (p.kind === 'bubble') { drawTrailShape(ctx, 1, x, y, r, rgb); return; }
+        if (p.kind === 'paper' || p.kind === 'coin') {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(p.turn);
+            ctx.scale(1, Math.max(0.14, tip));
+            if (p.kind === 'paper') ctx.fillRect(-r * 0.72, -r * 0.46, r * 1.44, r * 0.92);
+            else {
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,236,170,0.8)';
+                ctx.lineWidth = r * 0.22;
+                ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.restore();
+            return;
+        }
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
 
     /* The Easter egg turns up by itself: once the save has finished enough
@@ -13082,9 +13120,8 @@
         me.raf = requestAnimationFrame(tick);
     }
 
-    // trails.js → SHAPES, as render.js → TRAIL_FS_MATTER draws them. The colour is already on `ctx`.
+    // trails.js → SHAPES, as render.js → SPRITE_FS draws them. The colour is already on `ctx`.
     function drawTrailShape(ctx, shape, x, y, r, rgb) {
-        var i;
         if (shape === 1) {
             var film = ctx.createLinearGradient(x, y - r, x, y + r);
             film.addColorStop(0, 'rgb(' + rgb + ')');
@@ -13095,34 +13132,12 @@
             ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill();
             ctx.fillStyle = '#fff';
             ctx.beginPath(); ctx.arc(x - r * 0.38, y - r * 0.42, r * 0.15, 0, Math.PI * 2); ctx.fill();
-        } else if (shape === 2) {
-            var w = r * 0.68;
-            ctx.beginPath(); ctx.arc(x, y - r * 0.22, w, Math.PI, 0);
-            for (i = 0; i <= 12; i++) ctx.lineTo(x + w - w * i / 6, y + r * (0.8 + 0.13 * Math.cos((1 - i / 6) * 9.4)));
-            ctx.closePath(); ctx.fill();
-            ctx.fillStyle = '#140f29';
-            [[-0.25, -0.26, 0.11, 0.18], [0.25, -0.26, 0.11, 0.18], [0, 0.14, 0.1, 0.13]].forEach(function (e) {
-                ctx.beginPath(); ctx.ellipse(x + e[0] * r, y + e[1] * r, e[2] * r, e[3] * r, 0, 0, Math.PI * 2); ctx.fill();
-            });
-        } else if (shape === 3) {
-            ctx.fillRect(x - r, y - r, r * 2, r * 2);
-            ctx.strokeStyle = 'rgba(0,0,0,0.28)';
-            ctx.lineWidth = r * 0.2;
-            ctx.strokeRect(x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8);
-        } else {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate([0.785, 0, -0.785][shape - 4]);
-            ctx.scale([1, 0.4, 0.6][shape - 4], 1);
-            ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72);
-            if (shape > 4) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(-r * 0.62, -r * 0.86, r * 1.24, r * 1.72); }
-            ctx.restore();
-        }
+        } else ctx.fillRect(x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76);
     }
 
     /* A trail, drawn flat (trails.js moves it): a ball chipped across a
-       strip of green at dusk, landing and rolling out to the flag, with the
-       ribbon behind it in the air and the particles it pours off. The
+       strip of green at dusk, landing and rolling out to the flag, with its
+       lines behind it and the particles it pours off. The
        shop's live preview and every card on the Trails shelf. */
     function drawTrailFrame(canvas, d) {
         var ctx = canvas.getContext('2d');
@@ -13132,8 +13147,9 @@
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
         var sky = ctx.createLinearGradient(0, 0, 0, gy);
-        sky.addColorStop(0, '#10140d');
-        sky.addColorStop(1, '#2a3122');
+        // Lighter than the celebrations' dusk: one of the trails is black ink.
+        sky.addColorStop(0, '#2b352f');
+        sky.addColorStop(1, '#8a917c');
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, w, h);
         var turf = ctx.createLinearGradient(0, gy - h * 0.05, 0, h);
@@ -13178,33 +13194,37 @@
             }
         }
         ctx.globalAlpha = 1;
-        // The ribbon, newest sample first, in light.
-        ctx.globalCompositeOperation = 'lighter';
+        // The lines, strand by strand, laid out as render.js drawTrail does it.
+        var hist = d.hist, j, live = 0, W = u * k;
+        while (live < hist.length && d.clock - hist[live].t < st.life) live++;
         ctx.lineCap = 'butt';
-        var hist = d.hist, pts = [];
-        for (i = 0; i < hist.length; i++) {
-            var f = 1 - (d.clock - hist[i].t) / st.life;
-            if (f <= 0) break;
-            var rb = T.ribbon(d.id, f, d.clock, hist[i].t);
-            pts.push({ x: sx(hist[i].x, hist[i].z), y: sy(hist[i].y, hist[i].z), f: f,
-                c: [rb[0], rb[1], rb[2]], w: st.width * u * f * rb[3] * k, j: rb[4] * u * k });
-        }
-        for (i = 0; i < pts.length; i++) {
-            // Sideways is across the line from the next-older sample to the next-newer.
-            var a = pts[Math.min(pts.length - 1, i + 1)], b = pts[Math.max(0, i - 1)];
-            var tx = b.x - a.x, ty = b.y - a.y, tl = Math.sqrt(tx * tx + ty * ty) || 1;
-            pts[i].x += -ty / tl * pts[i].j; pts[i].y += tx / tl * pts[i].j;
-        }
-        for (i = 0; i + 1 < pts.length; i++) {
-            var q = pts[i], q2 = pts[i + 1], c = q.f * q.f;
-            var rgbR = Math.round(Math.min(1, q.c[0] * c) * 255) + ',' + Math.round(Math.min(1, q.c[1] * c) * 255) + ',' +
-                Math.round(Math.min(1, q.c[2] * c) * 255);
-            ctx.strokeStyle = 'rgba(' + rgbR + ',0.45)';
-            ctx.lineWidth = Math.max(1, q.w * 2);
-            ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
-            ctx.strokeStyle = 'rgb(' + rgbR + ')';
-            ctx.lineWidth = Math.max(0.8, q.w * 0.9);
-            ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
+        for (j = 0; j < st.strands; j++) {
+            var last = null;
+            for (i = 0; i < live; i++) {
+                var hi = hist[i], f = 1 - (d.clock - hi.t) / st.life, c = T.strand(d.id, j, f, d.clock, hi.w, hi.t);
+                // Up square to the way it came; sideways is mostly into the picture.
+                var a = hist[Math.min(live - 1, i + 1)], b = hist[Math.max(0, i - 1)];
+                var tx = b.x - a.x, ty = b.y - a.y, tl = Math.sqrt(tx * tx + ty * ty) || 1;
+                var q = { x: sx(hi.x, hi.z) + (-ty / tl * c[6] + 0.3 * c[5]) * W, y: sy(hi.y, hi.z) - (tx / tl * c[6] - 0.35 * c[5]) * W, w: c[3] * W * 2, h: c[7] * W, a: c[4],
+                    c: [c[0], c[1], c[2]].map(function (v) { return Math.round(Math.min(1, v) * 255); }).join(',') };
+                q.y = Math.min(q.y, sy(0, hi.z) - q.w * 0.5);
+                if (last && q.a > 0.01) {
+                    if (q.h > 0) {
+                        var veil = ctx.createLinearGradient(0, q.y, 0, q.y - q.h);
+                        veil.addColorStop(0, 'rgba(' + q.c + ',' + Math.min(1, q.a * 0.75) + ')');
+                        veil.addColorStop(0.5, 'rgba(' + q.c + ',' + Math.min(1, q.a * 0.25) + ')');
+                        veil.addColorStop(1, 'rgba(' + q.c + ',0)');
+                        ctx.fillStyle = veil;
+                        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(q.x, q.y); ctx.lineTo(q.x, q.y - q.h); ctx.lineTo(last.x, last.y - last.h); ctx.fill();
+                    } else {
+                        ctx.strokeStyle = 'rgba(' + q.c + ',' + Math.min(1, q.a) + ')';
+                        ctx.lineWidth = Math.max(0.9, q.w * 0.85);
+                        // A hair past the join, or every one shows as a tick across the line.
+                        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(q.x + (q.x - last.x) * 0.06, q.y + (q.y - last.y) * 0.06); ctx.stroke();
+                    }
+                }
+                last = q;
+            }
         }
         // The ball.
         ctx.globalCompositeOperation = 'source-over';
