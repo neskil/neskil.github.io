@@ -102,11 +102,26 @@ export async function samplePatches(browser, world, recipe) {
                     r.readRenderTargetPixels(out, 0, 0, w, h, buf);
                     return buf;
                 };
-                let buf, fbuf;
+                let buf, fbuf, rgb = null;
                 const hidden = [];
                 try {
                     sc.background = null; sc.fog = null; r.autoClear = true;
                     buf = read();
+                    /* …and its colours, on request (tools/world-hole.mjs): water
+                       that is a painted floor, a road, a bed of flowers. */
+                    if (R.colour) {
+                        const cb = new Uint8Array(w * h * 4);
+                        r.readRenderTargetPixels(rt, 0, 0, w, h, cb);
+                        rgb = new Array(q.nx * q.nz);
+                        for (let k = 0; k < q.nz; k++) for (let i = 0; i < q.nx; i++) {
+                            const t = [0, 0, 0];
+                            for (let a = 0; a < PX; a++) for (let e = 0; e < PX; e++) {
+                                const j = ((k * PX + a) * w + (q.nx - 1 - i) * PX + e) * 4;
+                                for (let m = 0; m < 3; m++) t[m] += 255 * Math.pow(cb[j + m] / 255, 1 / 2.2) / (PX * PX);
+                            }
+                            rgb[k * q.nx + i] = t.map(Math.round);
+                        }
+                    }
                     sc.traverse((o) => { if (o.isInstancedMesh && o.visible) { o.visible = false; hidden.push(o); } });
                     fbuf = read();
                 } finally {
@@ -184,7 +199,7 @@ export async function samplePatches(browser, world, recipe) {
                         if (hit) low[cI] = lh;
                     }
                 }
-                return { all: cells(buf), fixed: cells(fbuf), low };
+                return { all: cells(buf), fixed: cells(fbuf), low, rgb };
             }
             /* The ground of a patch, from one render rather than a raycast
                per cell (backdrop.mjs → groundUnder, one ray at a time, is
@@ -316,12 +331,16 @@ export async function samplePatches(browser, world, recipe) {
             if (below.length >= 4) s = Math.min(s * 1.6, below[below.length >> 1] / (4.2 * 0.8));
             s = Math.max(0.5, Math.min(3, s)) * (R.scaleK || 1);
             const patches = [];
-            for (const u of R.us) for (const turn of R.turns) {
-                const a = B.pathAt(u), b = B.pathAt(Math.min(1, u + 0.01));
+            /* `at` ({ x, z, yaw, scale, y }) is one patch put exactly there
+               instead (tools/world-hole.mjs): `y` is the height the ground is
+               looked for from, the flight's where the forge does it. */
+            if (R.at) s = R.at.scale;
+            for (const u of R.at ? [0] : R.us) for (const turn of R.at ? [0] : R.turns) {
+                const a = R.at ? [R.at.x, R.at.y, R.at.z] : B.pathAt(u), b = B.pathAt(Math.min(1, u + 0.01));
                 let hx = b[0] - a[0], hz = b[2] - a[2];
                 const hl = Math.hypot(hx, hz) || 1; hx /= hl; hz /= hl;
-                const yaw = Math.atan2(hx, hz) + turn, c = Math.cos(yaw), sn = Math.sin(yaw);
-                const ox = a[0] + Math.sin(yaw) * R.ahead * s, oz = a[2] + Math.cos(yaw) * R.ahead * s;
+                const yaw = R.at ? R.at.yaw : Math.atan2(hx, hz) + turn, c = Math.cos(yaw), sn = Math.sin(yaw);
+                const ox = a[0] + Math.sin(yaw) * (R.at ? 0 : R.ahead) * s, oz = a[2] + Math.cos(yaw) * (R.at ? 0 : R.ahead) * s;
                 const nx = Math.round(R.W / R.d) + 1, nz = Math.round((R.L + R.back) / R.d) + 1;
                 const tg = performance.now();
                 const ray = () => {
@@ -420,6 +439,7 @@ export async function samplePatches(browser, world, recipe) {
                 q.stood = q.stoodBy[R.L] !== undefined ? q.stoodBy[R.L] : null;
                 q.fixed = q.fixedBy[R.L] !== undefined ? q.fixedBy[R.L] : null;
                 q.low = q.lowBy[R.L] !== undefined ? q.lowBy[R.L] : null;
+                if (R.colour && drawn[0].res) q.rgb = drawn[0].res.rgb;
                 tStood += performance.now() - ts;
                 patches.push(q);
             }

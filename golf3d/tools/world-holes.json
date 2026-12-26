@@ -1,0 +1,30 @@
+{
+  "castle": {
+    "world": "plain-with-two-sides", "tee": [55, -598], "cup": [23, -825], "scale": 2, "W": 56, "past": 14,
+    "things": { "open": 9, "over": 0.9 }, "trunks": "low", "smooth": 3,
+    "flat": [[0, 0, 2, 4]], "level": [[-6.6, 103.2, 4.2, 121.2]],
+    "wetWorld": [
+      { "line": [-60, -616, 4, -616, 40, -618, 140, -622], "r": 4.5 },
+      { "ring": [4, -848, 47, -798], "but": [8.5, -844, 43, -802] }
+    ]
+  },
+  "cake": {
+    "world": "muffins-that-look-back", "tee": [0, 1500], "cup": [0, 3130], "scale": 15, "W": 116, "past": 14,
+    "things": { "floor": -60, "over": 0.9 }, "trunks": "none", "smooth": 0
+  },
+  "spires": {
+    "world": "three-shadows-each", "tee": [140, -700], "cup": [115, -1010], "scale": 3, "W": 56, "past": 14,
+    "things": { "floor": 0, "over": 1.5, "overhead": true }, "trunks": "stood", "smooth": 0,
+    "solidBox": [[14, 40, 30, 70, 12]],
+    "wetColour": { "r": 80, "b": 75, "br": 1.7 }
+  },
+  "zip": {
+    "world": "the-valley-unzips", "tee": [0, 20], "cup": [0, 650], "scale": 5, "W": 60, "past": 17,
+    "things": { "open": 9, "over": 1.5 }, "trunks": "low", "smooth": 1,
+    "solidColour": [[120, 90, 0, 255, 190, 95, 0.8]]
+  },
+  "road": {
+    "world": "green-gate-past-the-poppies", "tee": [-345, -480], "cup": [0, -45], "scale": 4, "W": 80, "past": 14,
+    "things": { "open": 9, "over": 1.2 }, "trunks": "low", "smooth": 3, "flat": [[0, 0, 2, 5], [0, 138.8, 4, 8]]
+  }
+}

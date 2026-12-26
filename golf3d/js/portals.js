@@ -1734,6 +1734,124 @@
         })
     });
 
+    /* ── inside the worlds (2026-12-26) ───────────────────────────────────
+
+       The owner: "Can you use assets from the worlds to create some more long
+       game maps? More Incorporated?" The forge's maps lie *in* a world; these
+       are laid by hand *round* one thing in it, and that thing is the hole: a
+       cake to go round, a castle with the flag in its yard, a zip that closes
+       on the fairway, a stone that leans over it. What stands is hard, at the
+       height it stands (tools/world-hole.mjs bakes it; tour-ground.js →
+       `things`), and the world's water is water. README → "Inside the worlds".
+
+       `green` is [x0, z0, x1, z1]; `fair` a list of [x, z] with `fairW`, the
+       fairway where the rest is `rough` (only where the world itself shows the
+       difference: red cloth and denim). `deep` is the other way about: all
+       fairway but for these [x0, z0, x1, z1, width] of rough, the poppies. */
+    function unpack(G) {
+        if (!G || G.h) return G;
+        var last = 0;
+        G.h = G.q.map(function (e) { last += e; return last / 100; });
+        last = 0; G.top = {};
+        G.things.forEach(function (e) { last += e; G.top[last] = 1; });
+        return G;
+    }
+    function inside(id, o) {
+        var G = unpack((G3.TOUR_GROUND || {})[id]), field = G ? [{ grid: G }] : [], g = o.green;
+        function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
+        var b = G || { x0: -20, z0: -12, nx: 41, nz: 140, d: 1 };
+        var ground = on(pad(b.x0, b.z0, (b.nx - 1) * b.d, (b.nz - 1) * b.d, 0, o.fair && !o.deep ? 'rough' : 'fairway'));
+        ground.ghost = true;
+        var pads = [ground, on(pad(o.tee.x - 1.5, o.tee.z - 1.5, 3, 3, 0, 'fairway'), true)], i;
+        function lane(p, q, w, kind) {
+            pads.push(on(A.road({ x: p[0], z: p[1], dir: Math.atan2(q[0] - p[0], q[1] - p[1]), w: w, y: 0, kind: kind, caps: true },
+                [['line', Math.hypot(q[0] - p[0], q[1] - p[1])]]), true));
+            pads[pads.length - 1].grown = true;   // a lie, not a clearing: what grows there stays
+        }
+        (o.deep || []).forEach(function (r) { lane([r[0], r[1]], [r[2], r[3]], r[4], 'rough'); });
+        for (i = 0; o.fair && i + 1 < o.fair.length; i++) lane(o.fair[i], o.fair[i + 1], o.fair[i][2] || o.fairW, 'fairway');
+        pads.push(on(pad(g[0], g[1], g[2] - g[0], g[3] - g[1], 0, 'green'), true));
+        var h = world({ name: o.name, par: o.par, long: true, blurb: o.blurb, pads: pads, tee: o.tee, cup: o.cup, flight: o.flight });
+        if (G) {
+            marks(h, { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, wet: G.wet,
+                // Nothing stands on the tee or the green: the world is cleared there (render.js → place.clear).
+                solid: G.solid.filter(function (c) {
+                    var x = G.x0 + c[0] % G.nx * G.d, z = G.z0 + Math.floor(c[0] / G.nx) * G.d;
+                    return !(x > g[0] - 1 && x < g[2] + 1 && z > g[1] - 1 && z < g[3] + 1) && Math.hypot(x - o.tee.x, z - o.tee.z) > 2.5;
+                }) });
+            /* A thing is in the ground at its own height, and a post a hair
+               under its top: struck from the side, landed on from above. */
+            var sg = h.solidGrid || (h.solidGrid = { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, on: {}, n: 0 });
+            for (i in G.top) { sg.on[i] = -0.1; sg.n++; }
+        }
+        h.paint = h.turf = true;
+        if (o.aim) h.aim = o.aim;
+        return h;
+    }
+    function insideAt(id) {
+        var G = (G3.TOUR_GROUND || {})[id];
+        PLACES[id][1].at = G && G.at;
+        return id;
+    }
+    PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
+    PLACES.castle = ['plain-with-two-sides', { u: 0.6 }];
+    PLACES.zip = ['the-valley-unzips', { u: 0.3 }];
+    PLACES.spires = ['three-shadows-each', { u: 0.5 }];
+    PLACES.road = ['green-gate-past-the-poppies', { u: 0.5 }];
+
+    add({
+        id: insideAt('cake'), title: 'Round the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
+        caption: 'A dogleg on a picnic cloth, with a three-storey cake standing in the corner.',
+        theme: 'cake',
+        hole: inside('cake', {
+            name: 'Round the Cake', par: 4, tee: { x: 26, z: 31 }, cup: { x: 0, z: 109 }, green: [-5, 104.5, 5, 113.5],
+            aim: { x: 28, z: 74 },
+            blurb: 'The flag is behind the cake. Go round it; the closer you dare to pass the icing, the shorter the way home.'
+        })
+    });
+    add({
+        id: insideAt('spires'), title: 'Under the Leaning Stone', world: 'Three Shadows Each', kind: 'alien', tier: 2,
+        caption: 'A par four on a salt flat under three suns. The stone has been about to fall for a million years.',
+        theme: 'spires',
+        hole: inside('spires', {
+            name: 'Under the Leaning Stone', par: 4, tee: { x: 0, z: 0 }, cup: { x: 0, z: 104 }, green: [-5, 99, 5, 109],
+            aim: { x: 7, z: 46 },
+            blurb: 'The straight drive is in the lake. Stop short of it, or squeeze left between the water and the foot of the stone; the flag is on the other side, under its shadow.'
+        })
+    });
+    add({
+        id: insideAt('zip'), title: 'Zip It', world: 'The Valley Unzips', kind: 'bizarre', tier: 2,
+        caption: 'A par five up a pair of jeans, on the red lining where the zip is still open.',
+        theme: 'zip',
+        hole: inside('zip', {
+            name: 'Zip It', par: 5, tee: { x: 0, z: 0 }, cup: { x: 0, z: 127 }, green: [-4.5, 122, 4.5, 132],
+            fair: [[0, 2, 34], [0, 30, 26], [0, 52, 20], [0, 72, 14], [0, 86, 12]], fairW: 12,
+            blurb: 'The lining is fairway and the denim is rough, and the zip closes on you all the way up. The flag is behind the slider: over it, or round it through the denim.'
+        })
+    });
+
+    add({
+        id: insideAt('castle'), title: 'Storm the Castle', world: 'Not Giants but Windmills', kind: 'after', tier: 2,
+        caption: 'A par five over the stream and past the windmill, to a flag in the castle yard.',
+        theme: 'castle',
+        hole: inside('castle', {
+            name: 'Storm the Castle', par: 5, tee: { x: 0, z: 0 }, cup: { x: -1, z: 113.5 }, green: [-5.5, 106.5, 3, 119.5],
+            blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in.'
+        })
+    });
+
+    add({
+        id: insideAt('road'), title: 'Follow the Yellow Road', world: 'The Road Through the Poppies', kind: 'after', tier: 2,
+        caption: 'A par five on yellow brick: through the wood, out over the poppies, to the gate of the green city.',
+        theme: 'road',
+        hole: inside('road', {
+            name: 'Follow the Yellow Road', par: 5, tee: { x: 0, z: 0 }, cup: { x: 0, z: 138.8 }, green: [-5, 134, 5, 143],
+            deep: [[-5, 10, -5, 11, 12], [2, 73, -14, 80, 16], [-14, 80, -8, 98, 20], [-8, 98, 7, 117, 13]],
+            fair: [[4, 65], [-5, 71], [-8, 80], [-7, 95], [0, 106], [7, 116], [8, 125]], fairW: 3,
+            blurb: 'The poppies are deep rough, and only the brick runs through them. Over the wood, then carry the red to the gate, or go round by the meadow on the left.'
+        })
+    });
+
     /* ── the shelves ────────────────────────────────────────────────────── */
 
     var KINDS = {
@@ -1867,6 +1985,44 @@
             stars: 0.5, cloudLum: 0.9, birds: false,
             surroundY: -60, surround: 'floor', floor: '#c9794a',
             water: 0xd9864a, side: '#4a2f6e'
+        },
+        // Inside the worlds (2026-12-26): what each looks like with its world switched off.
+        cake: {
+            sky: [0x9fd0f0, 0xfff1dc], fog: 0xfff1dc,
+            sun: 0xfff2d8, sunPos: [10, 13, -6], ambient: 0xe6dcd6, ambientI: 0.75,
+            grass: ['#7fa6cf', '#f1e6cf'], rail: 0xfaf6ea,
+            surroundY: -7, surround: 'floor', floor: '#4f7fb8',
+            water: 0xf4ead0, side: '#e8dcc0', birds: false
+        },
+        spires: {
+            sky: [0x6f9fc0, 0xf0d2c0], fog: 0xe6c4b4,
+            sun: 0xfff0dc, sunPos: [-9, 12, 7], ambient: 0xd0a898, ambientI: 0.7,
+            grass: ['#b98570', '#ad7a66'], rail: 0x8a5a48,
+            cloudLum: 0.4, birds: false,
+            surroundY: -7, surround: 'floor', floor: '#a8745f',
+            water: 0x24506f, side: '#7a5242'
+        },
+        zip: {
+            sky: [0x5f86b8, 0xdfe8f2], fog: 0xcddbea,
+            sun: 0xffffff, sunPos: [8, 14, -5], ambient: 0xaebcd2, ambientI: 0.75,
+            grass: ['#c0392f', '#b03028'], rail: 0xc9a048,
+            birds: false,
+            surroundY: -7, surround: 'floor', floor: '#24416f',
+            water: 0x24416f, side: '#24416f'
+        },
+        castle: {
+            sky: [0xb9a67c, 0xf6dcae], fog: 0xf0d8ac,
+            sun: 0xffe6b4, sunPos: [9, 10, -8], ambient: 0xc8b48c, ambientI: 0.7,
+            grass: ['#6f9a48', '#658f40'], rail: 0x8d8c98,
+            surroundY: -7, surround: 'floor', floor: '#7f9a4a',
+            water: 0x4a6a80, side: '#6d6a50'
+        },
+        road: {
+            sky: [0x7fb0dc, 0xf6ecc8], fog: 0xeae4c4,
+            sun: 0xfff0c8, sunPos: [-8, 12, -7], ambient: 0xb8b890, ambientI: 0.7,
+            grass: ['#7a8f3e', '#708538'], rail: 0x3f9a6a,
+            surroundY: -7, surround: 'floor', floor: '#8a7f3a',
+            water: 0x3f7f8a, side: '#6f6530'
         },
         abyss: {
             sky: [0x021420, 0x0b4f66], fog: 0x0a4358,
@@ -2169,6 +2325,11 @@
         }
     };
 
+    /* The holes laid inside one thing in their world, as a course of its own
+       from the menu ("Inside the Worlds"), always these and in this order. A
+       tour in everything but the deal: `set` says the holes are not drawn. */
+    var INSIDE = ['castle', 'turtle', 'spires', 'zip', 'cake', 'road'], insideCourse = null;
+
     // The journey in play, the way G3.SHOWCASE is.
     G3.JOURNEY = null;
 
@@ -2177,6 +2338,12 @@
         id = String(id);
         if (id === 'portals') return G3.JOURNEY || (G3.JOURNEY = dealJourney());
         if (id === 'portal-library') return G3.portals.library();
+        if (id === 'inside') {
+            return insideCourse || (insideCourse = course('inside', 'inside', INSIDE.map(byId), {
+                name: 'Inside the Worlds', set: true,
+                blurb: 'Six long holes played round the big thing in their world: a castle, a turtle, a leaning stone, a zip, a cake and a yellow road.'
+            }));
+        }
         if (id.indexOf('world-') === 0 && byId(id.slice(6))) {
             if (!G3.WORLD_ONE || G3.WORLD_ONE.id !== id) G3.WORLD_ONE = G3.portals.single(id.slice(6));
             return G3.WORLD_ONE;

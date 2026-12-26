@@ -68,6 +68,7 @@ them.
 | `js/worlds.js` | The tour holes' stand-in set pieces, for when the live world is not drawn. three.js primitives only. Loaded before `render.js`. |
 | `js/backdrop.mjs`, `vendor/portals/` | The live worlds: Portals' own engine, kit, twelve worlds and three.js r170 (vendored unmodified, CC BY-NC-SA 4.0), and the module that builds one behind a hole and fits the hole into it. |
 | `js/tour-ground.js`, `tools/world-ground.mjs`, `tools/bake-ground.mjs` | Ground baked from a Portals world for a hole sculpted to it (generated), the tool that reads a world's terrain, and the one that bakes a piece of it. |
+| `tools/world-plan.mjs`, `tools/world-hole.mjs`, `tools/world-holes.json` | [Inside the worlds](#inside-the-worlds): a world photographed from above, and a long hole laid in it with the world's own things solid. |
 | `tools/portal-check.mjs`, `tools/portal-shot.mjs` | Every world played by the caddie with its ace share and widest windows; and one shot on one world, traced. Plain Node. |
 | `js/audit.js` | The [geometry audit](#the-pictures-which-neither-suite-can-see): the faults that are invisible to the ball and obvious in a screenshot. Pure — read by `tests.html`, by the inspector and by the turntable. |
 | `js/handicap.js` | The two handicaps: the World Handicap System's arithmetic and the clubs' ratings (README → "Handicap"). |
@@ -6178,6 +6179,11 @@ is the place.
 | The Forge | Black Glass and Lava | A belt through a hammer sets the ball down on a deck; then a jump off a kicker ramp the width of the lane, over a river of iron into the dish of an anvil — soft is the iron, firm flies it (v1.378.0). |
 | The Iron River | Black Glass and Lava | Sculpted. A par four off the bridge over the lava canyon to a green far below on the east bank. |
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
+| Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds). A par five over a stream and past a windmill to a flag in the castle yard. |
+| Under the Leaning Stone | Three Shadows Each | Inside the worlds. A par four between a lake and the foot of a leaning stone. |
+| Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
+| Round the Cake | Which One Is the Dog | Inside the worlds. A par four dogleg round a three-storey cake. |
+| Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
@@ -6380,6 +6386,54 @@ resamples the grid into golf units, smooths the mesh's facets out, levels a
 tee and a green (`--flat`), writes `js/tour-ground.js` and prints the
 `place.at` for portals.js — an exact placing, which `backdrop.anchorFor`
 uses as given instead of searching.
+
+#### Inside the worlds
+
+The owner, 2026-12-26: "Can you use assets from the worlds to create some more
+long game maps? More Incorporated?" Five long holes laid by hand round one big
+thing in a world, so the thing is the hole and not the view. With Across the
+Shell they are a course of their own, `inside` (portals.js → `INSIDE`, the menu
+tile **Inside the Worlds**): a set course that is a tour in everything but the
+deal (`course.set`). Each is in the tour's deal as well.
+
+| Hole | The thing | The question |
+| --- | --- | --- |
+| Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. |
+| Under the Leaning Stone, par 4 | a stone that leans over the way in | The straight drive is in the lake: stop short, or squeeze between water and stone. |
+| Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
+| Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
+| Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Over the trees, then carry the poppies (deep rough) or go round by the meadow. |
+
+**How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
+from above with its coordinates. The hole goes into `tools/world-holes.json`:
+`tee` and `cup` in world units, `scale` (world units to one of golf's), `W`
+the width sampled. `tools/world-hole.mjs <id>` samples the ground, bakes it to
+`js/tour-ground.js` and draws the plan (`--map`); samples are cached, so only
+the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
+
+- `things`: what stands, as ground at the height it stands, so a ball lands on
+  a wall or bounces off it. `open` finds them by an opening that wide in cells,
+  `floor` by a level floor, `over` is how high counts. `overhead` leaves out
+  what is only above you (the leaning stone), which a ray from the sky takes
+  for ground. In the entry they are `things`; `backdrop.mjs → sculpt` leaves
+  the world's own edges alone there.
+- `trunks`: posts and trees, `low`, `stood` or `none`. `solidColour` finds
+  things by colour where rays miss them (the zip's teeth).
+- `wetWorld` and `wetColour`: water, drawn as a line or ring, or by colour,
+  because most worlds paint theirs.
+- `smooth`, `flat`, `level`: the ground between.
+- In portals.js, `fair` is a fairway through rough and `deep` rough on a
+  fairway; use them only where the world shows the difference. They are lies,
+  not clearings (`pad.grown`): what grows there stays.
+- `hole.turf` paints the green as real turf, at a lightness it keeps in a
+  shadow. The forge's paint leans on the world's own colour, and in a castle's
+  shade, on a tablecloth or on yellow grass that green could not be found.
+
+**What to look out for.** The tee needs nine clear units behind it, or the
+camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
+stood among the houses. Aim the tee shot past the thing, not at it, but keep
+it in the picture. A world whose ground is moved in a shader (Heavy Things on
+a Sheet) cannot be sampled this way.
 
 A placed hole whose world's ground moves is given an `at` too, with no
 baked ground: The Maelstrom (v1.221.2). The search casts a ray down at the
