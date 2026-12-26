@@ -6182,7 +6182,7 @@
        island green) or a drop too deep to reach is a board at the ball's own
        level instead. `ground(x, z)` is the course's (render.js). */
     var _foot = new THREE.Vector3();
-    function footing(made, ground) {
+    function footing(made, ground, atBall) {
         var S = LIFE, y0 = AD.root.position.y, k = Math.abs(AD.root.scale.x) * S, dy = [null, null];
         /* Rise and fall from the course's own ground under the ball, not from
            where the ball is drawn: a range mat lifts the picture of it. */
@@ -6194,8 +6194,17 @@
             _foot.set(made.pivot.x + (i ? -1 : 1) * G3.golfer.STANCE * S, 0, made.pivot.z + G3.golfer.FEET * S);
             AD.root.localToWorld(_foot);
             var y = ground(_foot.x, _foot.z, y0);
-            if (y !== null && Math.abs(y - under) < 0.24 * k) dy[i] = (y - under) / k;
+            if (y !== null && y - under > -0.24 * k) dy[i] = (y - under) / k;
         }
+        /* A bank too steep for the knees lifts the whole figure, club and all:
+           better a club head over the ball than a golfer sunk to the knees. */
+        var top = Math.max(dy[0] || 0, dy[1] || 0), over = Math.max(0, top - G3.golfer.UPHILL);
+        if (over && over < 1.2) {
+            if (dy[0] !== null) dy[0] -= over;
+            if (dy[1] !== null) dy[1] -= over;
+            if (atBall) { AD.root.position.y += over * k; AD.root.updateMatrixWorld(true); }
+            _level.under += over * k;
+        } else if (over) dy = [null, null];       // a wall, not a bank
         // One foot against a rail stands as high as the other.
         _stance.lead = dy[0] !== null ? dy[0] : dy[1] || 0;
         _stance.trail = dy[1] !== null ? dy[1] : dy[0] || 0;
@@ -6267,7 +6276,7 @@
             AD.root.scale.set(k, k, lefty ? k : -k);
             AD.root.position.set(ball.x, ball.y - radius, ball.z);
             AD.root.rotation.y = yaw - Math.PI / 2;
-            if (AD.manned) footing(made, ground);
+            if (AD.manned) footing(made, ground, true);
             else AD.back = backMax(camera);
         }
         if (!AD.seen && AD.manned) arriving(ball, hole);

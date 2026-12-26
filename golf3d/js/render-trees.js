@@ -704,6 +704,7 @@
     function barkify(m, kind) {
         var B = BARKS[kind], prev = m.onBeforeCompile;
         m.extensions = { derivatives: true };
+        m.alphaToCoverage = true;     // for peek
         m.onBeforeCompile = function (sh) {
             if (prev) prev(sh);
             peek(sh);
@@ -732,7 +733,7 @@
                     '}'].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|bark2-' + kind; };
+        m.customProgramCacheKey = function () { return key + '|bark3-' + kind; };
         return m;
     }
     /* A broadleaf's stem, one unit tall and one unit thick at the foot, which
@@ -783,32 +784,45 @@
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
         sunCol: { value: new THREE.Color(0xfff2d6) }
     };
-    /* A tree in front of the camera is see-through on a real course (the
-       owner: "Camera being stuck in a tree"): bark and leaves inside a cone
-       from the eye to the ball are not drawn. `ball` is where the cone ends,
-       in the camera's own space, and `r` how wide it is there and at the eye
-       (0: no cut). render.js → peekTrees sets them each frame. The edge is
-       dithered. The shade the tree casts is not cut: that is another material. */
-    var PEEK_U = DW.PEEK_U = { ball: { value: new THREE.Vector3(0, 0, -1) }, r: { value: new THREE.Vector2(0, 0) } };
+    /* A tree in front of the camera is see-through on a real course while a
+       shot is set up (the owner: "Camera being stuck in a tree", then "show
+       some transparent variant of the tree"): bark and leaves inside a cone
+       from the eye to the ball are drawn faintly. `ball` is where the cone
+       ends, in the camera's own space. `r` is how wide it is there, how wide
+       at the eye, how far from the eye nothing is drawn at all (0: no cut),
+       and how solid the cone's trees are. render.js → peekTrees sets them.
+       Faint is a share of the pixel's four samples (alpha to coverage), so a
+       crown forty leaves deep is as faint as one leaf and nothing is sorted;
+       without WebGL2 there are no samples, and it is a dither. A `blended`
+       material takes it as opacity. The tree's shade is another material. */
+    var PEEK_U = DW.PEEK_U = { ball: { value: new THREE.Vector3(0, 0, -1) }, r: { value: new THREE.Vector4(0, 0, 0, 1) } };
     DW.peek = peek;
-    function peek(sh) {
+    function peek(sh, blended) {
         sh.uniforms.uPeek = PEEK_U.ball;
         sh.uniforms.uPeekR = PEEK_U.r;
         sh.vertexShader = sh.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vPeek;')
             .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPeek = mvPosition.xyz;');
         sh.fragmentShader = sh.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform vec3 uPeek;\nuniform vec2 uPeekR;\nvarying vec3 vPeek;')
+            .replace('#include <common>', '#include <common>\nuniform vec3 uPeek;\nuniform vec4 uPeekR;\nvarying vec3 vPeek;')
             .replace('#include <clipping_planes_fragment>', ['#include <clipping_planes_fragment>',
-                'if (uPeekR.y > 0.0 && vPeek.z > uPeek.z * 0.96 - uPeekR.y * 0.3) {',
+                'float pkA = 1.0;',
+                'if (uPeekR.z > 0.0 && vPeek.z > uPeek.z * 0.96 - uPeekR.y * 0.3) {',
+                '  float pkI = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;',
                 '  float pkT = clamp(dot(vPeek, uPeek) / dot(uPeek, uPeek), 0.0, 1.0);',
                 '  float pkD = length(vPeek - uPeek * pkT) / mix(uPeekR.y, uPeekR.x, pkT);',
-                '  if (pkD < 0.8 + 0.2 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;',
-                '}'].join('\n'));
+                '  pkA = mix(uPeekR.w, 1.0, smoothstep(0.7, 1.0, pkD)) * smoothstep(uPeekR.z * 0.92, uPeekR.z, length(vPeek));',
+                // Between two of the four steps, the grain of both.
+                '  if (pkA < 0.99 && abs(pkA - uPeekR.w) > 0.01) pkA += pkI * 0.22;',
+                '  if (pkA < 0.1) discard;',
+                blended ? '' : '#if __VERSION__ < 300\n  if (pkA < pkI + 0.5) discard;\n#endif',
+                '}'].join('\n'))
+            .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a ' + (blended ? '*= pkA;' : '= pkA;'));
     }
     function leafify(m) {
         m.map = leafAtlas();
         m.alphaTest = 0.42;
+        m.alphaToCoverage = true;     // for peek
         m.side = THREE.DoubleSide;
         m.vertexColors = true;
         var prev = m.onBeforeCompile;
@@ -836,7 +850,7 @@
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard3'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard4'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's

@@ -534,6 +534,39 @@
         g.quaternion.copy(R.ball.quaternion);
         g.scale.copy(R.ball.scale);
     }
+    /* On a real course a ball in the air or on the run goes behind trees that
+       stay solid till the next shot (render.js → peekTrees). A ring round
+       where it is shows through whatever hides it: a few pixels wide however
+       far off the ball is, drawn where something stands in front, and that
+       something has to be well in front, or it is the turf the ball lies on. */
+    var RING = { R: 9, WIDE: 2, OFF: 0.25, LEAN: 5, SOLID: 0.95 };
+    function makeRing() {
+        if (R.ballRing) return R.ballRing;
+        var g = R.ballRing = new THREE.Mesh(new THREE.RingGeometry(1 - RING.WIDE / RING.R, 1, 36), new THREE.MeshBasicMaterial({
+            color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false }));
+        g.renderOrder = 9;
+        g.frustumCulled = false;
+        g.visible = false;
+        R.scene.add(g);
+        return g;
+    }
+    function stepRing(dt, sunk) {
+        var g = makeRing(), cam = R.camera, on = !!R.hole && G3.realHole(R.hole) && R.ball.visible && !sunk &&
+            R.cam.mode === 'follow' && !R.fly && !R.dive && !R.lap && !R.replay;
+        // As the trees go faint the ball itself is seen.
+        var want = on ? RING.SOLID * (1 - (R.peek || 0)) : 0, m = g.material;
+        m.opacity = on ? m.opacity + (want - m.opacity) * (1 - Math.exp(-dt * 10)) : 0;
+        g.visible = m.opacity > 0.02;
+        if (!g.visible) return;
+        var d = g.position.copy(R.ball.position).sub(cam.position).length();
+        var px = 2 * Math.tan(cam.fov * Math.PI / 360) * d / (R.cssH || 700);
+        var r = Math.max(R.ball.scale.x * C.BALL_R * 1.6, RING.R * px), near = Math.max(0.3, 1 - (RING.OFF + RING.LEAN * r) / d);
+        g.position.multiplyScalar(near).add(cam.position);
+        g.scale.setScalar(r * near);
+        g.quaternion.copy(cam.quaternion);
+    }
+    DW.stepRing = stepRing;
+    DW.makeRing = makeRing;
     function stepScreens(ball, dt) {
         var L = R.screens, e = R.camera.position, i, k, S, X, y0, y1, want;
         if (!L || !L.length) return;
@@ -2433,8 +2466,10 @@
     function footGround(hole) {
         if (hole !== _footHole) {
             _footHole = hole;
+            // On a real course a bank by the ball rises a metre and more in a stride.
+            var reach = Math.max(1.2 * R.look, hole && G3.realHole(hole) ? 0.3 : 0);
             _footGround = hole ? function (x, z, y) {
-                var t = P.surfaceUnder(hole, x, z, y + 1.2 * R.look);
+                var t = P.surfaceUnder(hole, x, z, y + reach);
                 var w = t && P.waterAt(hole, x, z);
                 return t && !(w && w.y > t.y) ? t.y : null;
             } : null;
