@@ -895,6 +895,15 @@ through) and sends at most four cars along at the road's own limit.
 - Bake clubs that share a laser sheet (the Landeryds and Vesterby, both Vidbynäs)
   one after the other: two downloads of the same tile break each other.
 
+**Outlines are rounded when drawn, not in the trace** (`rounded` and `grow` in
+`scenery.js`, 2026-12-26). The traces step in cells of a metre or more, and the
+ground's texture was filled all or nothing by the texel, so every patch of long
+grass, heather and dune grass had a saw's edge from the high camera. `grow` lays
+a distance ramp instead. Two marks in the map's A channel that meet at a path
+must do so where B is nought: the ramp between them passes through other
+materials' marks. When a new cover is added, look at it from five units up
+behind the ball, not only from the tee.
+
 ### Lining OSM up with the photo (`photo` in a recipe)
 
 First done on Landeryd Masters, and the cheap way from 1 to 2 for any club OSM

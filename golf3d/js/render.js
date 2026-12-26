@@ -6616,6 +6616,7 @@
         R.belts = [];
         R.turntables = [];
         R.rafts = [];
+        R.loose = null;
         R.posts = [];
         R.seaPlane = null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
@@ -6773,6 +6774,7 @@
             while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
+        if (hole.loose) DW.addLoose(g, hole.loose);
         // A cup cut in a raft goes up and down with it.
         var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
         addCup(afloat ? DW.raftGroup(g, afloat) : g, hole, themeName);
@@ -8950,6 +8952,7 @@
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
         DW.stepRafts(world);
+        if (R.loose) DW.stepLoose(world, dt);
 
         R.worldT = world.time;
         syncMovers(world.time);

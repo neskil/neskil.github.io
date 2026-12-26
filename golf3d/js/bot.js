@@ -994,6 +994,11 @@
                 hole = P.bellState(hole, shot.world.hole.rung);
                 if (planner) planner = new Planner(hole, bag, opts);
             }
+            // …and so have loose balls knocked about (physics → "loose balls").
+            if (hole.loose && shot.world.hole !== hole) {
+                hole = shot.world.hole;
+                if (planner) planner = new Planner(hole, bag, opts);
+            }
             if (shot.world.rang) shot.world.sunk = false;
             if (shot.world.sunk) {
                 return { sunk: true, strokes: strokes + penalties, shots: shots };
