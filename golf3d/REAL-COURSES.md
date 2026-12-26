@@ -895,6 +895,16 @@ through) and sends at most four cars along at the road's own limit.
 - Bake clubs that share a laser sheet (the Landeryds and Vesterby, both Vidbynäs)
   one after the other: two downloads of the same tile break each other.
 
+**A ditch from OSM can lie ten metres off** (Vårdsberg 4, 2026-12-26: "Greens
+are heighten?"). The green had its real height; the ditch ran along the top of
+its own bank, 8 m too near, and the green ended in a drop. When a green looks
+raised, compare the ground 4 to 12 m out as well as the green itself.
+`python3 golf3d/tools/bake-ditches.py <club>` moves each line to the lowest
+ground beside it, and `bake-banks.py` goes after it. `--all --dry` lists how
+far off every club's are. Only Vårdsberg has been moved: check the others
+against the photo first, as some were traced from it, and an answer of 14 m is
+the end of its reach, not a find.
+
 **Outlines are rounded when drawn, not in the trace** (`rounded` and `grow` in
 `scenery.js`, 2026-12-26). The traces step in cells of a metre or more, and the
 ground's texture was filled all or nothing by the texel, so every patch of long
