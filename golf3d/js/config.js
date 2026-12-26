@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.558.5';
+G3.VERSION = '1.560.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -929,20 +929,26 @@ G3.CONFIG = {
        its own `bag`; a hole that is about distance or a club says so there,
        the way the mallet holes always have.
 
-       The putter and the mallet, and no loft, because mini golf is played
+       The putter, and no loft, because mini golf is played
        along the floor: given a pitch and a wedge, the bot used them to fly
        over the baffle, the beach and the water on hole after hole, which is
        every hole's design skipped rather than played. A hole that is *about*
        loft says `needsLoft` and gets MINI_LOFT_BAG. The groups the rule covers are
        MINI_GROUPS; anything else — the long game, the range, a hole from the
        editor — keeps CLUBS. */
-    MINI_BAG: ['putter', 'mallet'],
-    MINI_LOFT_BAG: ['putter', 'mallet', 'chipper', 'wedge'],
-    /* On mini golf the putter has a longer swing than on the real greens (the
-       owner on The Crater: "Can you make the putter have some mor etange
-       please. Feels so weak."; on Zeno's Bridge: "putter too weak"): 10.1 on
-       the flat where the bag's own runs 8.0. G3.bagFor hands it out. */
-    MINI_PUTTER: { power: 13, total: 10.1 },
+    MINI_BAG: ['putter'],
+    MINI_LOFT_BAG: ['putter', 'chipper', 'wedge'],
+    /* One putter for all of mini golf (v1.560.0), with the mallet's reach. It
+       was two clubs, a putter for the short ones and a mallet for the lane,
+       and the owner asked three times what the second was for: "Why do we even
+       need both mallet and putter on most mini golf maps?" (The Springboard),
+       "Feels so weak" (The Crater), "Mini golf still feels weak. I don't know
+       if we need mallet and putter? Perhaps if we make the range a bit more
+       exponential in strength?" (The Drop). So it is one, and its pull is a
+       curve (swing.js puttPower, game.js curvedPull): half a pull is under a
+       third of the swing, for a tap-in, and the last quarter is over half of
+       it. G3.bagFor hands it out, and a hole's own `bag` has no mallet. */
+    MINI_PUTTER: { power: 20, total: 15.8 },
     MINI_GROUPS: ['mini', 'adventure'],
 
     RESTITUTION: 0.62,    // horizontal speed kept after a rail bounce
@@ -2391,6 +2397,7 @@ G3.CONFIG.REAL_WIND = {
         vardsberg: { MS: 4, FROM: 225 }, omberg: { MS: 5, FROM: 240 }, ada: { MS: 2.5, FROM: 220 }, umea: { MS: 3, FROM: 190 },
         loftahammar: { MS: 3.5, FROM: 220 }, atvidaberg: { MS: 3, FROM: 230 },
         vidbynas: { MS: 3, FROM: 225 }, 'vidbynas-north': { MS: 2.5, FROM: 225 }, mariestad: { MS: 4, FROM: 235 },
+        drottningholm: { MS: 3, FROM: 225 }, knistad: { MS: 4, FROM: 235 },
         tyreso: { MS: 2.5, FROM: 215 }, sveg: { MS: 2.5, FROM: 200 }
     },
     OTHER: { MS: 3.5, FROM: 230 }
@@ -2423,8 +2430,8 @@ G3.CONFIG.REAL_STIMP = {
     FROM: [7, 11], SIT: [0.9, 0.5],
     CLUBS: {
         sveg: 7.5, vreta: 8, vardsberg: 8, atvidaberg: 8, umea: 8.5, linkoping: 8.5, omberg: 8.5,
-        sonnertorp: 8.5, appelgarden: 8.5, tyreso: 8.5, vesterby: 9, loftahammar: 9, mariestad: 9, 'landeryd-classic': 9,
-        landeryd: 9.5, ada: 9.5, bastad: 9.5, vidbynas: 10, 'vidbynas-north': 10, halmstad: 10, falsterbo: 10.5
+        sonnertorp: 8.5, appelgarden: 8.5, tyreso: 8.5, vesterby: 9, loftahammar: 9, mariestad: 9, knistad: 9, 'landeryd-classic': 9,
+        landeryd: 9.5, ada: 9.5, bastad: 9.5, vidbynas: 10, 'vidbynas-north': 10, drottningholm: 10, halmstad: 10, falsterbo: 10.5
     },
     OTHER: 8.5
 };

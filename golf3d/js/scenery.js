@@ -745,12 +745,12 @@
     }
     var ROCKS = [0x57554e, 0x4f4e4b, 0x5d574c, 0x4a4b4a], MOSS = 0x3b4a1e;
     function shapes(fine) {
-        if (!stoneShapes) stoneShapes = [0, 1].map(function (d) {
+        if (!stoneShapes) stoneShapes = [0, 1, 3].map(function (d) {
             var all = [];
             for (var i = 0; i < STONES; i++) all.push(stoneShape(d, i + 1));
             return all;
         });
-        return stoneShapes[fine ? 1 : 0];
+        return stoneShapes[+fine || 0];        // 2: a boulder taller than the ball's lob
     }
     function stone(t, x, y, z, r, tall, rnd, moss, big, tint) {
         if (!stone.base) { stone.base = new THREE.Color(); stone.moss = new THREE.Color(MOSS); }
@@ -760,7 +760,7 @@
         for (var i = 0; i < shape.length; i++) {
             var q = shape[i], px = q[0] * ax, pz = q[2] * az, nx = q[3] / ax, ny = q[4] / ay, nz = q[5] / az, L = Math.hypot(nx, ny, nz) || 1;
             var foot = Math.max(0, Math.min(1, (q[1] + 0.15) / 0.55)), k = tone * (0.5 + 0.5 * foot);
-            var m = moss ? Math.max(0, Math.min(1, (q[4] - 0.45) * 2.6 + hash(i >> 1, Math.round(yaw * 50)) * 0.5 - 0.25)) : 0;
+            var m = moss ? Math.max(0, Math.min(1, (q[4] - 0.45) * 2.6 + hash(Math.round(q[0] * 8) * 7 + Math.round(q[2] * 8), Math.round(yaw * 50) + Math.round(q[1] * 8)) * 0.5 - 0.25)) : 0;
             t.p.push(x + px * c + pz * s, y + q[1] * ay, z - px * s + pz * c);
             t.c.push((B.r * (1 - m) + M.r * m) * k, (B.g * (1 - m) + M.g * m) * k, (B.b * (1 - m) + M.b * m) * k);
             t.round.push(t.p.length / 3 - 1, (nx * c + nz * s) / L, ny / L, (nz * c - nx * s) / L);
@@ -1606,6 +1606,26 @@
             stone(t, x, q.y + r * 0.1, z, r, 0.62, rnd, rnd() < 0.3, r > most * 0.6, tint);
         }
         t.mesh(group, 'shore-stones', true, false, stoneSkin());
+    };
+
+    /* The rocks in play on a made-up long hole (courses.crag), given as their
+       bodies (physics.wallBox): one worn stone as wide and as high as what the
+       ball meets, a couple of small ones fallen at its foot, all of a hole's
+       in one mesh. They were three faceted lumps each until v1.559.0. */
+    S.outcrops = function (group, list, theme) {
+        _c = _c || new THREE.Color();
+        var t = new Tris(), tint = new THREE.Color(theme.rock || (theme.ridge && theme.ridge.cap) || 0x8b8578)
+            .lerp(new THREE.Color(0x77736a), 0.35).multiplyScalar(0.78).getHex();
+        list.forEach(function (B) {
+            var s = Math.max(B.hw, B.hd), rnd = seeded(Math.round(B.cx * 41 + B.cz * 7)), foot = B.base + 0.3, h = B.top - foot, r = s * 1.12, i, a, q;
+            stone(t, B.cx, foot + h * 0.1, B.cz, r, h * 0.95 / r, rnd, rnd() < 0.5, s > 0.9 ? 2 : 1, tint);
+            for (i = 0; i < 2; i++) {
+                a = rnd() * 6.283;
+                q = s * (0.2 + rnd() * 0.16);
+                stone(t, B.cx + Math.cos(a) * s * 0.98, foot + q * 0.2, B.cz + Math.sin(a) * s * 0.98, q, 0.8, rnd, rnd() < 0.5, 0, tint);
+            }
+        });
+        t.mesh(group, 'outcrops', true, false, stoneSkin());
     };
 
     // Boulders of [{ x, y, z, r, tall, moss }] in one mesh, coarse or `fine` (render-forest.js).

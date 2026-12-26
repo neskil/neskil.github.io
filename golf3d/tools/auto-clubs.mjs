@@ -624,5 +624,67 @@ export const CLUBS = {
             { id: 'mariestad-back', name: 'Mariestad Back 9', holes: [10, 18],
               blurb: 'Holes 10–18 at Mariestads GK: over the pond at the eleventh, out to the corner nearest the lake, and three par 5s with the last one up to the clubhouse.' }
         ]
+    },
+    drottningholm: {
+        scenery: true,
+        horizon: true,
+        ditch: 0.5,
+        name: 'Kungl. Drottningholms GK',
+        short: 'Drottningholm',
+        place: 'Lovön, Drottningholm',
+        region: 'Stockholm',
+        flag: { cloth: '#1d3f72', ink: '#f2c84b', accent: '#f2c84b', motif: 'pennant' },
+        theme: 'drottningholm',
+        crops: { 23766699: 'wheat', 34620310: 'oats', 23749572: 'wheat' },
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [17.843, 59.307, 17.880, 59.332],
+        // OSM has the eighteen as lines and some of the greens. All of it is read
+        // off the 2025 photo instead (tools/trace-kit/drottningholm), tee II.
+        trace: 'drottningholm',
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true,
+            lane: { 3: 110, 5: 110, 6: 90, 7: 60, 11: 110, 12: 110, 13: 130, 14: 130, 15: 100, 16: 120, 17: 160 },    // tees cut into the wood
+            skip: [236525097, 236525101, 236525104, 334925928, 418252709, 418252711, 418252718, 418253415, 418253419, 418253420,
+                418253421, 418253425, 418253426, 418253427, 418253428, 418253430, 418253433, 418253435, 418254847,
+                23523382, 418254850] },      // OSM's own greens, tees, fairways and two ponds
+        courses: [
+            { id: 'drottningholm', name: 'Drottningholm Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 of Kungl. Drottningholms GK on Lovön: down to the crown ditch and back over the open park, with pines round the pond at the fifth and the long seventh towards Lovö church.' },
+            { id: 'drottningholm-back', name: 'Drottningholm Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 of Kungl. Drottningholms GK on Lovön: over the lime avenue and out through the oak wood, then home across the big pond to the clubhouse.' }
+        ]
+    },
+    knistad: {
+        scenery: true,
+        horizon: true,
+        ditch: 0.5,
+        name: 'Knistad Golf & Country Club',
+        short: 'Knistad',
+        place: 'Knistad herrgård, Skövde',
+        region: 'Västergötland',
+        flag: { cloth: '#f4f2ea', ink: '#7a2f2a', accent: '#7a2f2a', motif: 'pennant' },
+        theme: 'knistad',
+        crops: { 1024371867: 'wheat', 1024633810: 'wheat', 1025625648: 'wheat', 1025625646: 'wheat', 1024371845: 'stubble', 1025358703: 'oats' },
+        quality: 2,
+        south: true,
+        exag: 1.5,
+        bbox: [13.930, 58.410, 13.974, 58.433],
+        // OSM has the outline and most of the sand. All of it is read off the 2024
+        // photo instead (tools/trace-kit/knistad), tee 58.
+        trace: 'knistad',
+        photo: { shift: {}, tee: {}, level: true, cutBanks: true,
+            lane: { 2: 100, 4: 70, 5: 90, 13: 70, 14: 60, 15: 60, 17: 100, 18: 130 },    // tees cut into the wood
+            skip: [1041499457, 1041499459, 1041499460, 1041499461, 1041499462, 1041499463, 1041499464, 1041499465, 1041499466, 1041499467, 1041499468,
+                1041499469, 1041499470, 1041499471, 1041499472, 1041499473, 1041499474, 1041499475, 1041499476, 1041499477, 1041499478, 1041499479,
+                1041499480, 1041499481, 1041499482, 1041499483, 1041499484, 1041499485, 1041499486, 1041499487, 1041499488, 1041499489, 1041499490,
+                1041499491, 1041499492, 1041499493, 1041499494, 1041499495, 1041499496, 1041499497, 1041499498, 1041499499, 1041499500, 333974279,
+                333974283, 1041499538, 1041499539, 1041499540] },      // OSM's own sand and ponds
+        courses: [
+            { id: 'knistad', name: 'Knistad Front 9', holes: [1, 9],
+              blurb: 'Holes 1–9 at Knistad outside Skövde: out along the manor road, back past the pond at the third, then over the lane and round the new villas to the open corner in the west.' },
+            { id: 'knistad-back', name: 'Knistad Back 9', holes: [10, 18],
+              blurb: 'Holes 10–18 at Knistad outside Skövde: a long par 5 under the wood at the twelfth, a pond off the sixteenth tee, and home beside the avenue to the manor.' }
+        ]
     }
 };

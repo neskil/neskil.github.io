@@ -64,7 +64,11 @@ const CAMERAS = {
     'vidbynas-north': [1, '30,9,0'],
     'vidbynas-north-back': [2, '14,4,0'],
     mariestad: [9, '7,2,30', 'mariestad-back'],   // 18's green, for the clubhouse and Vänern
-    'mariestad-back': [8, '14,4,0']
+    'mariestad-back': [8, '14,4,0'],
+    drottningholm: [9, '14,4,0', 'drottningholm-back'],   // 18's green over the pond, and the yellow clubhouse
+    'drottningholm-back': [9, '30,9,0'],
+    knistad: [9, '4.2,1.2,46', 'knistad-back'],   // 18's green, for the manor
+    'knistad-back': [7, '14,4,0']
 };
 // The game's own card (assets/og/golf3d.jpg), which every ?course= link shows: --shoot game.
 const GAME = { id: 'ada', camera: [3, '14,4,0'], name: 'Rift Golf', line: 'Real Swedish courses and strange worlds' };

@@ -25,6 +25,10 @@
     var C = G3.CONFIG;
     var P = G3.physics;
 
+    /* The shares of a club's swing the fan tries. Mini golf's one putter has
+       the reach of the two clubs it took over from (CONFIG.MINI_PUTTER), so
+       it is tried at the weights the two had between them. */
+    var THREE = [0.35, 0.7, 1], ONE_PUTTER = [0.23, 0.35, 0.5, 0.7, 1];
     var SECONDS = 12;     // long enough for any shot on any hole to come to rest
     var DT = 1 / 60;
 
@@ -242,7 +246,7 @@
                     var delta = (i / fan) * Math.PI * 2;
                     if (delta > Math.PI) delta -= Math.PI * 2;
                     if (openLong && !blocked && Math.abs(delta) > (onGreen ? 1.1 : 1.75)) continue;
-                    [0.35, 0.7, 1].forEach(function (f) {
+                    (hole.mini && club.loft === 0 ? ONE_PUTTER : THREE).forEach(function (f) {
                         self.queue.push({ yaw: base + delta, club: club,
                                           power: self.top(club) * f, wait: 0 });
                     });
@@ -508,7 +512,7 @@
         this.opts = opts;
         this.fan = opts.fan || 16;
         /* The ball's own lie is fanned out densely: 72 lines shared between
-           the clubs (36 each for a putter and a mallet), never fewer than the
+           the clubs (72 for mini golf's one putter), never fewer than the
            fan. An ace off a bank is a window a few degrees wide (Bumper City's
            mallet off the side rail was three), and the root is the one node
            whose shot is actually played. Everywhere else a long bag gets a
@@ -574,7 +578,6 @@
         var hole = pl.hole, from = { x: node.x, y: node.y, z: node.z };
         var base = Math.atan2(hole.cup.x - from.x, hole.cup.z - from.z);
         var fan = root ? pl.rootFan : pl.innerFan;
-        var powers = root ? [0.35, 0.7, 1] : [0.25, 0.5, 0.75, 1];
         // The lie's rules, as the search has them: no club the lie will not
         // take, and every swing spread over what the lie allows.
         var lie = this.lie = lieAt(hole, from);
@@ -584,7 +587,7 @@
         this.bag = bag.length ? bag : pl.bag;
         this.bag.forEach(function (club) {
             for (i = 0; i < fan; i++) {
-                powers.forEach(function (f) {
+                (root ? (hole.mini && club.loft === 0 ? ONE_PUTTER : THREE) : [0.25, 0.5, 0.75, 1]).forEach(function (f) {
                     q.push({ yaw: base + (i / fan) * Math.PI * 2, club: club, power: this.top(club) * f });
                 }, this);
             }

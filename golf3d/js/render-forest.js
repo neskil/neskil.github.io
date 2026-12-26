@@ -34,7 +34,7 @@
        or rock with heather and lichen. `wood` is richer ground under spruce
        and pine, with moss for the lichen, and leaf litter and fern for the
        heather, where broadleaves stand. A course of mostly broadleaf keeps its turf. */
-    var COURSES = { sveg: 'heath', loftahammar: 'heath', umea: 'wood', ada: 'wood', mariestad: 'wood',
+    var COURSES = { sveg: 'heath', loftahammar: 'heath', umea: 'wood', ada: 'wood', mariestad: 'wood', drottningholm: 'wood',
         vidbynas: 'wood', 'vidbynas-north': 'wood', tyreso: 'wood', 'tyreso-back': 'wood' };
     // What the two sheets of each average to, for the turf past the carpet.
     var LOOKS = {

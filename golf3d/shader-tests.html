@@ -66,6 +66,8 @@
     <script src="js/club-vidbynas.js"></script>
     <script src="js/club-vidbynas-north.js"></script>
     <script src="js/club-mariestad.js"></script>
+    <script src="js/club-drottningholm.js"></script>
+    <script src="js/club-knistad.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/textures.js"></script>
     <script src="js/shaders.js"></script>
@@ -653,6 +655,24 @@
                     assert('…that lie at the water, not on the bank in play', inWater > 0 && dry < inWater * 0.03, dry + ' of ' + (dry + inWater) + ' corners up the bank');
                     assert('a pad beside a pond stops its grass at the water', burnHole.pads.some(function (p) { return p.banks && p.banks.length; }));
                 })();
+                /* What is drawn of a boulder is what the ball meets: as wide and
+                   as high as its body, in one mesh a hole (scenery.outcrops). */
+                var stony = G3.courseById('alpine').holes[1];
+                if (attempt('a hole with boulders in play builds', function () { R.buildHole(stony, G3.courseById('alpine').theme, null); })) {
+                    var meshes = [], off = [];
+                    R.state.scene.traverse(function (o) { if (o.name === 'outcrops') meshes.push(o); });
+                    assert('a hole\'s boulders are one mesh', meshes.length === 1, meshes.length);
+                    stony.walls.filter(function (w) { return w.kind === 'rock' && w.w > 1.5; }).forEach(function (w) {
+                        var B = G3.physics.wallBox(w, 0), a = meshes[0] && meshes[0].geometry.attributes.position, high = -Infinity, wide = 0;
+                        for (var i = 0; a && i < a.count; i++) {
+                            var d = Math.hypot(a.getX(i) - B.cx, a.getZ(i) - B.cz);
+                            if (d < B.hw * 0.7) high = Math.max(high, a.getY(i));
+                            if (d < B.hw * 1.7) wide = Math.max(wide, d);
+                        }
+                        if (Math.abs(high - B.top) > w.h * 0.25 || wide < B.hw * 0.85) off.push('at ' + B.cx.toFixed(1) + ', ' + B.cz.toFixed(1) + ' drawn to ' + high.toFixed(2) + ' for ' + B.top.toFixed(2) + ', ' + wide.toFixed(2) + ' for ' + B.hw);
+                    });
+                    assert('…each about as big as the body the ball meets', !off.length, off.join('; '));
+                }
                 var mini = G3.courseById('seaside');
                 var wetMini = mini && mini.holes.filter(function (h) { return h.water && h.water.length; })[0];
                 if (wetMini && attempt('a mini golf water hole builds', function () {
@@ -2954,7 +2974,7 @@
                 var fj = G3.portals.byId('fjord');
                 window.__fins = {
                     island: finsOn(fj.hole, fj.theme),
-                    railed: finsOn(G3.courseById('works').holes[0], G3.courseById('works').theme),
+                    railed: finsOn(G3.courseById('works').holes[1], G3.courseById('works').theme),
                     parkland: finsOn(G3.courseById('parkland').holes[0], G3.courseById('parkland').theme,
                         G3.courseById('parkland').holes[0].tee, 8),
                     // The Avenue: 1880 before the rule, 71 where the rough does reach the edge.
