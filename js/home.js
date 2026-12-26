@@ -101,6 +101,7 @@ function activateCardTheme(cardId) {
         'card-paper-plane': 52,
         'card-orbit': 8,
         'card-elevator': 38,
+        'card-bakfylla': 42,
         'card-terrarium': 170,
         'card-supply-chain': 45,
         'card-cargo-lander': 245,
@@ -457,6 +458,15 @@ function loadHighScores() {
         const elevStars = Object.values(elevBest).reduce((n, b) => n + ((b && b.stars) || 0), 0);
         if (elevBadge && elevStars > 0) {
             elevBadge.innerHTML = `<span class="stat-icon">★</span> Stars: <span class="stat-val">${elevStars} / 18</span>`;
+        }
+    } catch (e) {}
+
+    // Bakfylla: the lowest headache over a whole chain, any term.
+    try {
+        const beerBadge = document.getElementById('stat-bakfylla');
+        const aches = Object.values(JSON.parse(localStorage.getItem('bakfylla.best') || '{}')).map(b => b && b.ache).filter(Number.isFinite);
+        if (beerBadge && aches.length) {
+            beerBadge.innerHTML = `<span class="stat-icon">🍺</span> Lowest headache: <span class="stat-val">${Math.min(...aches)}</span>`;
         }
     } catch (e) {}
 
@@ -2097,6 +2107,7 @@ function showToast(msg) {
         'golf/': 'miniGolf.save.v1',
         'golf3d/': 'loftLinks.save.v1',
         'elevator/': 'elevator.best',
+        'bakfylla/': 'bakfylla.save',
         'paper-plane/': 'paperplane.best',
         'orbit/': 'orbit.best',
         'math/#game': 'mentalMathHighScore'

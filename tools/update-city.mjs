@@ -26,6 +26,7 @@ const PROJECTS = [
     { id: 'terrarium',    label: 'Terrarium',      href: '../terrarium/index.html',           paths: ['terrarium'] },
     { id: 'viz-poc',      label: '3D Observatory', href: 'index.html',                        paths: ['viz-poc'] },
     { id: 'elevator',     label: 'Elevator Tycoon',href: '../elevator/index.html',            paths: ['elevator'] },
+    { id: 'bakfylla',     label: 'Bakfylla',       href: '../bakfylla/index.html',            paths: ['bakfylla'] },
     { id: 'wow',          label: 'WoW Countdown',  href: '../wow/index.html',                 paths: ['wow'] },
     { id: 'fika',         label: 'Fika Generator', href: '../fika/index.html',                paths: ['fika'] },
     { id: 'name-song',    label: 'Sound of Name',  href: '../name-song/index.html',           paths: ['name-song'] },
