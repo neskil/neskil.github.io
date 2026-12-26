@@ -6791,7 +6791,7 @@
             { clear: flat, r: spec.r, rMax: spec.rMax, grad: spec.grad }));
         // The strips start at z0, or at 0 — a hole lengthened from the tee end
         // starts them further back and every other coordinate stays put.
-        var pads = bands(spec.z0 || 0, spec.strips, 0, { mow: spec.seed || 1 }), i, d;
+        var pads = bands(spec.z0 || 0, spec.strips, 0, { mow: spec.seed || 1, multi: spec.multi }), i, d;
         // One field of humps, shared by every strip on the hole. The height of
         // the ground is a function of where you are and not of which strip you
         // happen to be standing on, so the seams between them are invisible to
@@ -6837,6 +6837,38 @@
         return pads.concat(out);
     }
 
+    /* Banks of whin (gorse): shrubs packed into ovals, [cx, cz, rx, rz, n]
+       each, on the rough only. Every other shrub is scenery out of bounds;
+       these stand in play, so each has a solid of its own inside it (an
+       'unseen' wall) and a ball that goes in stops. Returns the walls for the
+       hole's `extra` and the shrubs for `dressWhin` once it is built. */
+    function whin(pads, lobes, seed) {
+        var P = G3.physics, on = { pads: pads }, rnd = seeded(seed), shrubs = [];
+        function rough(x, z) { var s = P.surfaceTop(on, x, z); return s && s.pad.kind === 'rough'; }
+        lobes.forEach(function (L) {
+            for (var t = 0, k = 0; k < L[4] && t < L[4] * 12; t++) {
+                var a = rnd() * Math.PI * 2, f = Math.sqrt(rnd()), r = 0.65 + rnd() * 0.5;
+                var x = L[0] + Math.cos(a) * L[2] * f, z = L[1] + Math.sin(a) * L[3] * f, q = r + 0.3;
+                if (!rough(x, z) || !rough(x + q, z) || !rough(x - q, z) || !rough(x, z + q) || !rough(x, z - q)) continue;
+                if (shrubs.some(function (o) { return Math.hypot(o.x - x, o.z - z) < (o.r + r) * 0.62; })) continue;
+                shrubs.push({ kind: 'shrub', x: x, z: z, r: r, yaw: 0, variant: Math.floor(rnd() * 3), seed: Math.floor(rnd() * 1e6) });
+                k++;
+            }
+        });
+        return { shrubs: shrubs, walls: shrubs.map(function (o) {
+            var s = o.r * 1.3, w = wall(o.x - s / 2, o.z - s / 2, s, s, o.r + 0.3, { base: -0.3, kind: 'unseen' });
+            w.seat = 0.3;
+            return w;
+        }) };
+    }
+    function dressWhin(h, bank) {
+        // What the hole grew there already gives way to it.
+        h.dressing = (h.dressing || []).filter(function (d) {
+            return !bank.shrubs.some(function (o) { return Math.hypot(o.x - d.x, o.z - d.z) < o.r + (d.r || 0.6); });
+        }).concat(bank.shrubs);
+        return h;
+    }
+
     /* A row of clearings along a line, for the dune field to stay out of. A
        burn's banks have to stand above its water: a hollow running down to
        the edge of one would sit below the surface and read as a hole in the
@@ -6853,7 +6885,51 @@
 
     var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 4.0, shore: 0.9, slope: 2.0, hole: 3.8, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.3, cz: 47.1 };
     var whinstone = function () { return [
-        build({
+        (function () {
+          var ground = moor({
+            tee: { x: 31, z: 5 }, seed: 4101, n: 60,
+            area: { x: 3, z: 3, w: 56, d: 80 },
+            r: 5, rMax: 11, grad: 0.21,
+            /* v1.397.0 (RATINGS: "too short"): the tee seven units
+               back (it was at z 12; drives finished at the shelf's
+               foot), and a crest across the landing, leaning, short of
+               the pots. A drive that comes
+               down on its face stops there, blind, with a long second
+               over it; one that carries it runs down the far side into
+               the pots' ground. */
+            bumps: [trough(18, 37, 46, 33, 4.6, 0.8), mesa(31, 5, 2.4, 7, 1.4)],
+            strips: [
+                [28, [21, rgh], [20, fwy], [21, rgh]],
+                [24, [16, rgh], [28, fwy], [18, rgh]],
+                [{ d: 3, sz: 0.45 }, [62, rgh]],
+                [{ d: 3, sz: 0.1 }, [20, rgh], [20, fwy], [22, rgh]],
+                [18, [21, rgh], [20, fwy], [21, rgh]],
+                [10, [62, rgh]]
+            ],
+            flat: [keep(34, 66, 7.5), keep(30.5, 41, 3.4), keep(35.5, 45.5, 3.2),
+                   keep(25.5, 46, 3), keep(28.5, 61, 3.2)],
+            /* A false front (PLAN.md §0): the back two thirds is a proud
+               plateau with the pin on it, and the front third falls back
+               towards the bank the ball has just climbed. A shoulder on
+               the left turns a putt from that side. */
+            green: { x: 34, z: 67.4, rx: 5.9, rz: 5.2, seed: 4111, bumps: [
+                terrace(33.4, 69.8, 2.2, 5.2, 0.42), knob(40.6, 66.4, 3.0, 0.15)
+            ] },
+            inlays: [
+                [30.5, 41, 1.9, snd],
+                [35.5, 45.5, 1.7, snd],
+                [25.5, 46, 1.5, snd],
+                [28.3, 60.2, 1.9, snd, 1.2]
+            ]
+          });
+          var bank = whin(ground, [
+              // Down both sides of the landing, and up the bank either side of
+              // the way in, so the approach is played through a gap in it.
+              [12.5, 36, 2.6, 8, 16], [47.5, 38, 2.6, 9, 18],
+              [22, 55, 5.5, 2.2, 15], [45, 55, 4.5, 2.2, 12],
+              [19, 68, 2.2, 6, 10], [46, 70, 2.4, 6, 10], [33, 78.5, 9, 1.8, 14]
+          ], 4127);
+          return dressWhin(build({
             /* The opener, and the one hole out here with no water on it — the
                ground and the sand are the whole of it. Three pots sit in the
                middle of the landing ground exactly where a full drive comes
@@ -6864,46 +6940,13 @@
                shelf up a bank of rough most of two units high (v1.13x.0), so the approach is an uphill shot
                to a flat table and anything short runs back down the bank. */
             name: 'The Whins', par: 4, open: true,
-            blurb: 'Over a crest to three pots that split the landing ground: wide to the left of them, or tight down the stakes for the open line. The green is up on a shelf.',
-            pads: moor({
-                tee: { x: 31, z: 5 }, seed: 4101, n: 60,
-                area: { x: 3, z: 3, w: 56, d: 80 },
-                r: 5, rMax: 11, grad: 0.21,
-                /* v1.397.0 (RATINGS: "too short"): the tee seven units
-                   back (it was at z 12; drives finished at the shelf's
-                   foot), and a crest across the landing, leaning, short of
-                   the pots. A drive that comes
-                   down on its face stops there, blind, with a long second
-                   over it; one that carries it runs down the far side into
-                   the pots' ground. */
-                bumps: [trough(18, 37, 46, 33, 4.6, 0.8)],
-                strips: [
-                    [28, [21, rgh], [20, fwy], [21, rgh]],
-                    [24, [16, rgh], [28, fwy], [18, rgh]],
-                    [{ d: 3, sz: 0.45 }, [62, rgh]],
-                    [{ d: 3, sz: 0.1 }, [20, rgh], [20, fwy], [22, rgh]],
-                    [18, [21, rgh], [20, fwy], [21, rgh]],
-                    [10, [62, rgh]]
-                ],
-                flat: [keep(34, 66, 7.5), keep(30.5, 41, 3.4), keep(35.5, 45.5, 3.2),
-                       keep(25.5, 46, 3), keep(28.5, 61, 3.2)],
-                /* A false front (PLAN.md §0): the back two thirds is a proud
-                   plateau with the pin on it, and the front third falls back
-                   towards the bank the ball has just climbed. A shoulder on
-                   the left turns a putt from that side. */
-                green: { x: 34, z: 67.4, rx: 5.9, rz: 5.2, seed: 4111, bumps: [
-                    terrace(33.4, 69.8, 2.2, 5.2, 0.42), knob(40.6, 66.4, 3.0, 0.15)
-                ] },
-                inlays: [
-                    [30.5, 41, 1.9, snd],
-                    [35.5, 45.5, 1.7, snd],
-                    [25.5, 46, 1.5, snd],
-                    [28.3, 60.2, 1.9, snd, 1.2]
-                ]
-            }),
+            blurb: 'Over a crest to three pots that split the landing ground: wide to the left of them, or tight down the stakes for the open line. The green is up on a shelf, through a gap in the gorse.',
+            pads: ground,
+            extra: bank.walls,
             fence: widen({ x: 12, z: 4, w: 34, d: 76 }, 6, 6),   // wider since v1.234.0
             tee: { x: 31, z: 5 }, cup: { x: 33, z: 69 }
-        }),
+          }), bank);
+        })(),
         (function () {
           /* The burn comes in from the left stakes early, slants up through
              the landing and turns away up the right of the bowl, so the
@@ -6974,51 +7017,51 @@
                sandhill is a thing you go round. What it does instead is throw
                anything that lands on its flank straight back down — into the
                fairway if you were lucky and over the line if you were not.
-               Away from it, two pots wait on the left exactly where the drive
-               comes down. And the green is the longest and thinnest on the
+               The green is the longest and thinnest on the
                course, threaded between a bunker either side: the approach
                is a question of line rather than of length. */
             name: 'The Sandhill', par: 4, open: true,
-            blurb: 'A whinstone dune down the right, two pots on the left, and a swale across the hole a full drive runs into. Then a long thin green between two bunkers.',
+            blurb: 'One great sandhill in the middle with a face of blown sand. Go round it on either side, short of the pot bunker, or fly it. Then a long thin green between two bunkers.',
             pads: moor({
-                tee: { x: 15, z: 8 }, seed: 7717, n: 46,
+                tee: { x: 15, z: 3 }, seed: 7717, n: 46, multi: true, z0: -8,
                 area: { x: 3, z: 3, w: 52, d: 78 },
                 r: 5, rMax: 10, grad: 0.21,
-                /* v1.395.0 (RATINGS: "driver is easy, just straight"): a
-                   swale a unit deep across the hole where the drives finish
-                   (human-check --landings: z 41–47). A full drive runs on
-                   down into it and leaves a pitch up a blind bank; a 3 wood
-                   stops on the near lip with the green in view. The decision off the tee is now
-                   the club, not just the line. */
-                // Diagonal, not ruled across: the further left (+x) the drive
-                // goes, the further it can run before the swale takes it.
-                bumps: massif(34, 36, 15, 3.8, 6).concat([trough(3, 42, 27, 52, 4.4, -0.95)]),
+                /* v1.557.0: the dune the hole is named for stood out of the
+                   picture, and what you saw was a flat lawn. Now a second one
+                   stands on the line, where the drives finish, its face to the
+                   tee blown out to sand. The fairway parts round it: narrow
+                   down the right, wider down the left, a pot at the end of
+                   each. The tee is up on a dune, so the flag shows over it. */
+                bumps: massif(41, 37, 13.5, 3.8, 6).concat([hill(15.6, 43.2, 8.6, 1.8), hill(20.4, 45.8, 5.6, 0.75), hill(11.6, 46.4, 5.2, 0.5), mesa(15, 3, 2.4, 7, 2.2)]),
                 strips: [
-                    [36, [7, rgh], [19, fwy], [32, rgh]],
-                    [20, [5, rgh], [19, fwy], [34, rgh]],
-                    [18, [7, rgh], [15, fwy], [36, rgh]],
+                    [16, [58, rgh]],
+                    [23, [7, rgh], [19, fwy], [32, rgh]],
+                    [21, [2, rgh], [6, fwy], [14, rgh], [9, fwy], [27, rgh]],
+                    [22, [7, rgh], [15, fwy], [36, rgh]],
                     [10, [58, rgh]]
                 ],
-                flat: [keep(34, 36, 16), keep(15, 64, 8), keep(9.5, 39, 3.4),
-                       keep(14, 44.5, 3), keep(20, 59, 3), keep(9.8, 63.5, 3)],
+                flat: [keep(41, 37, 14), keep(16, 43, 9), keep(5, 43, 5), keep(27, 43, 5), keep(15, 64, 8),
+                       keep(20, 59, 3), keep(9.8, 63.5, 3)],
                 /* Long and thin still, with a swale across the waist (the
                    Biarritz): on the wrong half, the putt goes down and up. */
                 green: { x: 15, z: 64.5, rx: 3.3, rz: 6.4, seed: 7741, wild: 0.05, bumps: [
                     spine(10.6, 61.6, 19.4, 63.4, 3.4, -0.27), knob(11.4, 70.2, 3.0, 0.2)
                 ] },
                 inlays: [
-                    [9.5, 39, 2.2, snd],
-                    [14, 44.5, 1.7, snd],
+                    [15, 3, 1.9, fwy],
+                    [15.4, 38.4, 4.2, snd, 2.2],
+                    [5.2, 45.6, 1.5, snd, 1.3],
+                    [25.6, 41.4, 1.5, snd, 1.2],
                     [20.4, 58.6, 1.6, snd, 1.3],
                     [9.3, 63.5, 1.4, snd, 1.9]
                 ]
             }),
             extra: [].concat(
-                crags(34, 36, 5, 7, 7717, { s: 1.6, h: 1.2 }),
+                crags(41, 37, 5, 7, 7717, { s: 1.6, h: 1.2 }),
                 crags(30, 22, 4, 4, 7727, { s: 1.2, h: 0.9 })
             ),
-            fence: widen({ x: 4, z: 4, w: 24, d: 74 }, 2, 2),    // wider since v1.234.0
-            tee: { x: 15, z: 8 }, cup: { x: 15.4, z: 68.2 }
+            fence: { x: -2, z: -4, w: 36, d: 84 },
+            tee: { x: 15, z: 3 }, cup: { x: 15.4, z: 68.2 }
         }),
         (function () {
           var ground;
@@ -7209,6 +7252,8 @@
                 { x: 46, z: 2, w: 28, d: 79 },
                 { x: 8, z: 54, w: 66, d: 27 }
             ],
+            // Up the fairway, not across the pool at the flag.
+            aim: { x: 58.5, z: 44 },
             tee: { x: 60, z: 8 }, cup: { x: 24.4, z: 68.4 }
           });
         })()
@@ -14416,6 +14461,8 @@
                     crags(34, 18, 1.2, 3, 9893, { s: 1.1, h: 0.8 }),
                     crags(21, 56, 1.1, 2, 9895, { s: 1.0, h: 0.7 })
                 ),
+                // The first look is up the near valley, not into the spur that hides the flag.
+                aim: { x: 13, z: 32 },
                 tee: { x: 12, z: -3.5 }, cup: { x: 45.2, z: 58.6 }
             });
         })(),

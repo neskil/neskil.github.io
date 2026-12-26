@@ -277,6 +277,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'whinstone:2': ['1.557.0', '2026-12-26T02:33Z', 'One great sandhill stands in the middle with a face of blown sand. The fairway goes round it on both sides, with a pot bunker on each, and the tee is further back, up on a dune.'],
+        'whinstone:0': ['1.557.0', '2026-12-26T02:33Z', 'Thickets of yellow gorse on both sides of the landing and up the bank to the green. They stop a ball. The tee is raised, so you see over the crest.'],
+        'hakone:4': ['1.557.0', '2026-12-26T02:33Z', 'From the tee you look up the valley through the gate now, not into the rock.'],
         'lyngvik:0': ['1.554.0', '2026-12-25T23:53Z', 'Three pot bunkers in the middle of the fairway where the drive finishes, a longer hole, and a tee up on a dune.'],
         'lyngvik:2': ['1.554.0', '2026-12-25T23:53Z', 'A winding stream across the fairway where a full drive finishes, a tee up on a dune, and dunes between the holes.'],
         'lyngvik:4': ['1.554.0', '2026-12-25T23:53Z', 'The same stream crosses at the end of the drive, one huge bunker lies across the second landing, and the tee is up on a dune.'],
@@ -339,7 +342,6 @@
         'hakone:0': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half. The green has a hollow on the right as well.'],
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
         'hakone:3': ['1.517.0', '2026-12-23T22:29Z', 'The last step of the climb is on the green: a front half, and a top one with the pin. The green has a hollow at the front left as well.'],
-        'hakone:4': ['1.515.0', '2026-12-23T19:34Z', 'The same green with gentler slopes, so a putt from above holds.'],
         'hakone:5': ['1.515.0', '2026-12-23T19:34Z', 'A wider ring of mounds and a bigger, domed green with the pin on top.'],
         'lyngvik:1': ['1.517.0', '2026-12-23T22:29Z', 'A ridge across a bigger green, with the pin just over it. The green has a hollow at the front left as well.'],
         'lyngvik:3': ['1.514.0', '2026-12-23T19:26Z', 'The green is a plateau now: what misses the top runs off it.'],
@@ -377,9 +379,7 @@
         'dunmore:2': ['1.537.0', '2026-12-25T02:33Z', 'The green is about twice as big.'],
         'dunmore:4': ['1.508.0', '2026-12-23T18:51Z', 'The burn slants across where a big second shot comes down, so you lay up or go for it. The green is a turtle shell.'],
         'dunmore:5': ['1.537.0', '2026-12-25T02:33Z', 'A third bunker and more trees round the green and the landing.'],
-        'whinstone:0': ['1.507.0', '2026-12-23T18:44Z', 'A false front on a bigger green: short of the plateau runs back down.'],
         'whinstone:1': ['1.517.0', '2026-12-23T22:29Z', 'The stream now slants across the landing, short to carry on the left and long on the right, and a ridge splits the green in two. The green has a hollow at the back left as well.'],
-        'whinstone:2': ['1.507.0', '2026-12-23T18:44Z', 'A bigger long green with a dip across its waist and the pin on the far half.'],
         'whinstone:3': ['1.507.0', '2026-12-23T18:44Z', 'A bigger green shaped like a turtle shell: a miss runs off it, towards the stream too.'],
         'whinstone:4': ['1.523.0', '2026-12-24T03:19Z', 'Both islands slope down to the water in grass, where they had a bare step round them. Two knobs on the island green, with the pin in the gap between them. The green has a third knob at the front right as well.'],
         'whinstone:5': ['1.507.0', '2026-12-23T18:44Z', 'A two-tier green: the pin is up on the far tier with the water behind.'],

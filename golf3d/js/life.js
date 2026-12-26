@@ -59,7 +59,7 @@ window.G3 = window.G3 || {};
         },
         links: {
             flowers: [[0xf2a7c6, 0xfbf3f7], [0xf6d743, 0xfffbe6], [0xb9a4e2, 0xf2a7c6]],
-            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, stone: 0x9a978c,
+            scrub: [0x687d3a, 0x7a8d46, 0x5a6e34], bird: 0xf1f1ee, gull: true, gorse: true, stone: 0x9a978c,
             fescue: [0xc9b46e, 0xb6a25c, 0xd8c682]
         },
         nordic: {
@@ -471,11 +471,13 @@ window.G3 = window.G3 || {};
         if (look.gorse) {
             var dst = b.flora || b;
             var sw = { x: it.x, z: it.z, y0: g.y, k: 0.22 };
-            for (i = 0; i < 10; i++) {
+            for (i = 0; i < 26; i++) {
                 a = rnd() * Math.PI * 2;
-                dst.add(T.head, 0xf3c623, it.x + Math.cos(a) * it.r * 0.7 * rnd(),
-                    g.y + it.r * (0.75 + 0.35 * rnd()), it.z + Math.sin(a) * it.r * 0.7 * rnd(),
-                    0.05, 0.04, 0.05, 0, 0, 0, sw);
+                k = Math.sqrt(rnd());
+                // Over the clump like a cap: high in the middle, down at the sides.
+                dst.add(T.head, i % 4 ? 0xf3c623 : 0xe0a818, it.x + Math.cos(a) * it.r * 0.95 * k,
+                    g.y + it.r * (1.12 - 0.6 * k * k + 0.1 * rnd()), it.z + Math.sin(a) * it.r * 0.95 * k,
+                    0.075, 0.06, 0.075, 0, 0, 0, sw);
             }
         }
     }
