@@ -2969,6 +2969,36 @@
                     });
                 });
             });
+            /* A ramp's natural bank (courses.naturalBanks, physics.bankAt): the
+               levels past it are the ones the rows say, its slope is the one
+               its heights have, and no long hole has a ruled ramp left that
+               did not ask for one. */
+            (function () {
+                var banks = 0, off = '', slope = '', seen = new Set();
+                ALL.forEach(function (e) {
+                    e.hole.pads.forEach(function (p) {
+                        if (p.inlay || seen.has(p)) return;
+                        seen.add(p);
+                        (p.bumps || []).forEach(function (m) {
+                            if (!m.bank) return;
+                            var B = m.bank, only = { x: p.x, z: p.z, w: p.w, d: p.d, y: 0, bumps: [m] }, k, x, z, g, gx, gz, h = 1e-4;
+                            banks++;
+                            for (k = 0; k <= 40; k++) {
+                                x = B.x0 + (B.x1 - B.x0) * k / 40;
+                                if (P.padHeight(only, x, B.z0 - B.m0) || P.padHeight(only, x, B.z1 + B.m1)) off = e.hole.name;
+                                z = B.z0 - B.m0 + (B.z1 - B.z0 + B.m0 + B.m1) * ((k * 0.377 + 0.013) % 1);
+                                g = P.padGrad(only, x, z, {});
+                                gx = (P.padHeight(only, x + h, z) - P.padHeight(only, x - h, z)) / (2 * h);
+                                gz = (P.padHeight(only, x, z + h) - P.padHeight(only, x, z - h)) / (2 * h);
+                                if (Math.abs(g.x - gx) + Math.abs(g.z - gz) > 0.02) slope = e.hole.name + ' at ' + x.toFixed(1) + ', ' + z.toFixed(1);
+                            }
+                        });
+                    });
+                });
+                assert('ruled ramps are natural banks', banks > 20, banks);
+                assert('…that end at the levels their rows say', !off, off);
+                assert('…and roll the ball the way they look', !slope, slope);
+            })();
             assert('the long game\'s rough is rolled into hummocks', humped >= 300, humped + ' hummocks');
             assert('and every one of them is in the rough', !humpOff, humpOff);
             assert('and the rough under them still holds a ball',

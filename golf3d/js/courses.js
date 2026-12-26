@@ -1504,11 +1504,59 @@
            says otherwise. Its wander is seeded off the rows themselves, so a
            hole is the same hole on every load and two holes written alike
            still do not share an edge. */
+        var made = bands(z0 - s, out, -w,
+            { mow: o.mow === false ? 0 : (o.mow || rowSeed(rows)), multi: o.multi });
         return {
-            pads: bands(z0 - s, out, -w,
-                { mow: o.mow === false ? 0 : (o.mow || rowSeed(rows)), multi: o.multi }),
+            pads: o.ruled ? made : naturalBanks(made, z0 - s, out, rowSeed(rows)),
             fence: { x: 0, z: z0, w: span, d: depth }
         };
+    }
+
+    /* A row that climbs (or falls) more than BANK_SZ is written as a plane, and
+       was drawn as one: a ramp the whole width of the hole with a ruled line
+       along its foot and another along its top, on two dozen holes (the owner
+       of High Pasture, v1.561.3: "the incline near the green is still
+       unrefined and symmetrical and straight lines"). So each gets a bump
+       that turns it into a bank (physics.bankAt): both lines weave, each its
+       own way, and the ground eases over them. The levels either side are the
+       ones the rows say. It reaches out over the rows next to it, `BANK_OUT`
+       at most and never over half of one, and hardly at all on to a fairway,
+       which has to hold a ball: there the line weaves back into the bank
+       instead. A row says `reach: [before, after]`
+       where a green, a tee or water wants it nearer, and `ruled: true` (on the
+       row or the hole) keeps the plane. */
+    var BANK_SZ = 0.2, BANK_OUT = 2.4;
+    function naturalBanks(pads, z0, rows, seed) {
+        var z = z0, x0 = Infinity, x1 = -Infinity;
+        function deep(i) { var s = rows[i] && rows[i][0]; return s === undefined ? 0 : typeof s === 'number' ? s : s.d; }
+        function mown(k) { return !!rows[k] && rows[k].slice(1).some(function (c) { return c[1] === fwy; }); }
+        pads.forEach(function (p) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w); });
+        rows.forEach(function (row, i) {
+            var s = row[0], d = deep(i), at = z;
+            z += d;
+            if (typeof s === 'number' || s.ruled || Math.abs(s.sz || 0) < BANK_SZ) return;
+            // A fairway on the ramp itself is as steep as it may be already.
+            if (mown(i)) return;
+            var rnd = seeded(seed + i * 131), reach = s.reach || [];
+            // How far a side goes out: by the slope a fairway has left to give at the edge of its row.
+            function out(k, own) {
+                if (own !== undefined) return own;
+                var lip = d * d / Math.abs(s.sz * d) * Math.max(0, 0.17 - Math.abs((rows[k] && rows[k][0].sz) || 0)) * 0.19;
+                return Math.min(BANK_OUT, deep(k) * 0.35, mown(k) ? lip : Infinity);
+            }
+            var m0 = out(i - 1, reach[0]), m1 = out(i + 1, reach[1]), inner = d * 0.22 * Math.min(1, 0.35 / Math.abs(s.sz));
+            function wave(len) { return Math.PI * 2 / (len * (0.8 + 0.4 * rnd())); }
+            var bump = {
+                bank: { x0: x0, x1: x1, z0: at, z1: at + d, h: s.sz * d, m0: m0, m1: m1,
+                    n0: m0 < 1 ? inner : 0, n1: m1 < 1 ? inner : 0,
+                    w: [wave(21), rnd() * 6.283, wave(9), rnd() * 6.283, wave(17), rnd() * 6.283, wave(8), rnd() * 6.283] },
+                a: 0, cx: (x0 + x1) / 2, cz: at + d / 2, r: d / 2 + Math.max(m0, m1), size: 2.4
+            };
+            pads.forEach(function (p) {
+                if (p.z < at + d + m1 && p.z + p.d > at - m0) p.bumps = (p.bumps || []).concat([bump]);
+            });
+        });
+        return pads;
     }
 
     function rowSeed(rows) {
@@ -6281,7 +6329,7 @@
                 [{ d: 6, sz: 0.3 },     [6, rgh], [10, fwy], [5, rgh]],
                 [12,                    [6, rgh], [10, fwy], [5, rgh]],
                 [4,                     [21, rgh]]
-            ]);
+            ], { ruled: true });   // scored 7 or more as it was
             var ground = shape(scoop(park.pads, { seed: 21 }), field);
             /* The burn runs the width of the park in a hollow of its own,
                wandering a unit either way, where it used to be a slot cut out
@@ -6461,7 +6509,7 @@
                 [{ d: 3, sz: 0.25 },    [3, rgh], [12, fwy], [19, rgh]],
                 [9,                     [2, rgh], [14, fwy], [18, rgh]],
                 [4,                     [34, rgh]]
-            ]);
+            ], { ruled: true });   // scored 7 or more as it was
             var ground = shape(scoop(park.pads, { seed: 27 }), field);
             /* An amphitheatre (PLAN.md §0): a curved bank wraps the back and
                the left of the green, so the approach played in from the
@@ -6532,7 +6580,7 @@
                 [1.4,                   [7, rgh], [4.5, fwy], [8.5, rgh], [6, fwy]],
                 [9.5,                   [20, rgh], [6, fwy]],
                 [6,                     [26, rgh]]
-            ], { w: 22 });
+            ], { w: 22, ruled: true });   // scored 7 or more as it was
             var ground = shape(park.pads, field);
             var gx = 9.2, gz = 21.8, gr = 4.6;
             /* The lake: a ring of hollows standing far enough out that not
@@ -6798,6 +6846,7 @@
             });
         }
         for (i = 0; i < pads.length; i++) pads[i].bumps = bumps.slice();
+        naturalBanks(pads, spec.z0 || 0, spec.strips, spec.seed || 1);
         /* No scoop out here: every hazard on this course is an inlay, and an
            inlay is laid into ground that is drawn underneath it (see the note
            in `scoop`). But a bunker does take the dunes, the same rule
@@ -6892,9 +6941,10 @@
             bumps: [trough(18, 37, 46, 33, 4.6, 0.8), mesa(31, 5, 2.4, 7, 1.4)],
             strips: [
                 [28, [21, rgh], [20, fwy], [21, rgh]],
-                [24, [16, rgh], [28, fwy], [18, rgh]],
-                [{ d: 3, sz: 0.45 }, [62, rgh]],
-                [{ d: 3, sz: 0.1 }, [20, rgh], [20, fwy], [22, rgh]],
+                [21, [16, rgh], [28, fwy], [18, rgh]],
+                [3, [62, rgh]],
+                [{ d: 3, sz: 0.45, reach: [2.8, 1.8] }, [62, rgh]],
+                [{ d: 3, sz: 0.1 }, [62, rgh]],
                 [18, [21, rgh], [20, fwy], [21, rgh]],
                 [10, [62, rgh]]
             ],
@@ -10758,6 +10808,15 @@
         p.facets = true;
         return p;
     }
+    /* …and a peak: nearly all of it slope. A stub of wall up to `wall`, and
+       from its rim a broken face climbing to `summit`, the way Hakone's crags
+       are made (hakRock). The drum of `granite` reads as a block with a lid
+       when it is the whole view behind a green. */
+    function peak(cx, cz, rx, rz, wall, summit, seed) {
+        return hakRock(cx, cz, rx, rz, wall, seed, Object.assign({}, HAK_SHOULDER, {
+            n: 13, h: (summit - wall) / Math.min(rx, rz), peak: [0.24 * Math.sin(seed), 0.1]
+        }), 0.2);
+    }
     /* The stakes stand seven units out past the property on both sides
        (v1.234.0, the owner: "lessen the out of bounds, it's fun if you try
        to recover"), where they had stood on it: a slice is in the firs and
@@ -10844,7 +10903,9 @@
             ], { m: 12 });
             var field = massif(-6, 30, 6, 1.8, 5).concat([hill(22.8, 52, 3, 0.45), hill(-6, 6, 4, 0.8), hill(30, 10, 5, 1.2),
                 // The meadow rolls on its way up.
-                hill(7, 14, 4.2, 0.42), hill(14.5, 19.5, 4.4, 0.5), hill(6.5, 23.5, 3.6, -0.3)]);
+                hill(7, 14, 4.2, 0.42), hill(14.5, 19.5, 4.4, 0.5), hill(6.5, 23.5, 3.6, -0.3),
+                // The bank under the green: a shoulder on the left, a hollow right of the middle.
+                hill(19.5, 46.4, 4.6, 0.75), hill(5.8, 44.6, 4.0, -0.6), hill(12.5, 43.2, 2.8, 0.3)]);
             var g = shape(land.pads, field);
             var brook = pond(g, burn([[-10, 40.0], [0, 39.6], [6, 36.8], [11, 35.9], [16, 37.4], [21, 40], [34, 40.2]], 1.3, 0.5, 9717));
             // A false front over the bank: the pin is up on the plateau behind it.
@@ -10855,7 +10916,13 @@
                 name: 'High Pasture', par: 4,
                 blurb: 'Up a rolling meadow, round the boulders the glacier left, to a green on a shelf under the cliffs. The brook bends out to meet the drive. Then carry the bank and the false front above it.',
                 pads: g.concat([
-                    granite(12, 67, 16, 6, 13.5, { wild: 0.1 }),
+                    // Peaks at five heights, the tallest off to one side (one even block until v1.562.0).
+                    // Inside the property's own ground (z 74.5), or the country climbs up the back of them.
+                    peak(17.0, 68.2, 9.5, 5.6, 7.2, 17.0, 31),
+                    peak(5.0, 68.6, 7.4, 5.0, 6.8, 12.6, 47),
+                    peak(10.4, 64.6, 3.8, 2.4, 6.0, 8.6, 53),
+                    peak(25.8, 66.0, 5.6, 3.8, 6.2, 11.2, 61),
+                    peak(-3.6, 67.4, 4.6, 4.0, 6.0, 9.4, 73),
                     inlay(g, 6.4, 30, 1.4, snd, 1.2),
                     green
                 ]),
@@ -11036,7 +11103,8 @@
                 name: 'Knife Edge', par: 4, tight: true,
                 blurb: 'Down the crest of a ridge with the mountain falling away on one side, to a wide green out on the edge with sand on the safe side.',
                 pads: g.concat([
-                    granite(28, 35, 5, 16, 13.5, { wild: 0.1 }),
+                    peak(28.2, 42, 5.0, 9.0, 9.5, 16.5, 83),
+                    peak(28.4, 27.5, 4.8, 8.0, 9.5, 13.6, 89),
                     green,
                     // Sand on the side everybody bails to (v1.542.0).
                     inlay(g, 13.6, 53.6, 1.7, snd, 1.3),
@@ -11257,11 +11325,14 @@
                 [{ d: 5, y: 3.0 },     [6, rgh], [9, fwy], [7, rgh]],
                 [{ d: 5, sz: -0.5 },   [22, rgh]],
                 [9,                    [22, rgh]],
-                [{ d: 5, sz: 0.48 },    [22, rgh]],
-                [12,                   [4, rgh], [14, fwy], [4, rgh]],
+                [{ d: 5, sz: 0.48, reach: [2.4, 0.9] }, [22, rgh]],
+                [1.2,                  [22, rgh]],
+                [10.8,                 [4, rgh], [14, fwy], [4, rgh]],
                 [4,                    [22, rgh]]
             ]);
-            var field = [].concat(massif(-10, 18, 10, 2.0, 5), massif(32, 18, 10, 2.0, 5));
+            var field = [].concat(massif(-10, 18, 10, 2.0, 5), massif(32, 18, 10, 2.0, 5),
+                // The far bank: a nose under the left end of the green, a gully right of it.
+                [hill(1.5, 22.5, 4.2, 0.6), hill(9.5, 20.4, 3.0, 0.3), hill(19.6, 21.4, 3.8, -0.55)]);
             var ground = shape(park.pads, field);
             var lobes = burn([[-11, 12.4], [1, 12.2], [7, 13.4], [12, 16.2], [17, 16.6], [22, 13.6], [33, 12.6]], 1.5, 0.7, 8301);
             var brook = pond(ground, lobes);
@@ -11353,7 +11424,7 @@
                 [{ d: 4, sz: 0.2 },    [10, rgh], [13, fwy], [5, rgh]],
                 [12,                   [11, rgh], [12, fwy], [5, rgh]],
                 [4,                    [28, rgh]]
-            ], { w: 14 });
+            ], { w: 14, ruled: true });   // scored 7 or more as it was
             /* v1.397.0 (landform pass): the green lies in a dell, a flat
                floor most of a unit below the fairway with banks round it —
                the Tarn's table turned inside out. An approach that lands on
@@ -11428,8 +11499,9 @@
                 [{ d: 10, sz: 0.12 },  [2, rgh], [5, fwy], [10, rgh], [6, fwy], [3, rgh]],
                 [{ d: 10, sz: 0.12 },  [3, rgh], [5, fwy], [10, rgh], [6, fwy], [2, rgh]],
                 [{ d: 2, sz: 0.1 },    [3, rgh], [5, fwy], [10, rgh], [6, fwy], [2, rgh]],
-                [6,                    [7, rgh], [16, fwy], [3, rgh]],
-                [{ d: 3, sz: 0.4 },    [26, rgh]],
+                [3.5,                  [7, rgh], [16, fwy], [3, rgh]],
+                [2.5,                  [26, rgh]],
+                [{ d: 3, sz: 0.4, reach: [2.3, 0.4] }, [26, rgh]],
                 [13,                   [9, rgh], [13, fwy], [4, rgh]],
                 [4,                    [26, rgh]]
             ], { multi: true });
@@ -14489,7 +14561,7 @@
                 [11,                  [8, rgh], [48, fwy], [8, rgh]],
                 [42,                  [5, rgh], [11, fwy], [31, rgh], [12, fwy], [5, rgh]],
                 [10,                  [8, rgh], [48, fwy], [8, rgh]],
-                [{ d: 8, sz: 0.25 },  [64, rgh]],
+                [{ d: 8, sz: 0.25, reach: [1.4, 1] },  [64, rgh]],
                 [18,                  [64, rgh]],
                 [4,                   [64, rgh]]
             ], { m: 14, multi: true });

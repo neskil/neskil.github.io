@@ -233,6 +233,41 @@
         return dx * dx + dz * dz;
     }
 
+    /* A ruled ramp made a natural bank (courses `naturalBanks`): what to add
+       to a row of ground that climbs `h` between z0 and z1 so that its foot
+       and its brow are lines that weave, each its own way, with the ground
+       easing over them instead of folding. The foot wanders up to m0 out in
+       front of z0 and up to n0 behind it, the brow up to m1 past z1 and n1
+       short of it. Nothing at
+       x0 and x1, where the hole meets the country round it. The slope goes
+       into `out` when it is asked for. */
+    var BANK_EASE = 0.25, BANK_FADE = 3;
+    function bankAt(m, x, z, out) {
+        var B = m.bank;
+        if (out) { out.x = 0; out.z = 0; }
+        if (z <= B.z0 - B.m0 || z >= B.z1 + B.m1 || x <= B.x0 || x >= B.x1) return 0;
+        var w = B.w, f = Math.min(1, (x - B.x0) / BANK_FADE, (B.x1 - x) / BANK_FADE);
+        var A = B.m0 + B.n0, N = B.m1 + B.n1;
+        var a = B.z0 + B.n0 - A * (0.5 + 0.3 * Math.sin(w[0] * x + w[1]) + 0.2 * Math.sin(w[2] * x + w[3]));
+        var b = B.z1 - B.n1 + N * (0.5 + 0.3 * Math.sin(w[4] * x + w[5]) + 0.2 * Math.sin(w[6] * x + w[7]));
+        var L = b - a, t = (z - a) / L, e = BANK_EASE, v = 1 / (1 - e), s, ds, D = B.z1 - B.z0;
+        if (t <= 0) { s = 0; ds = 0; }
+        else if (t >= 1) { s = 1; ds = 0; }
+        else if (t < e) { s = v * t * t / (2 * e); ds = v * t / e; }
+        else if (t > 1 - e) { s = 1 - v * (1 - t) * (1 - t) / (2 * e); ds = v * (1 - t) / e; }
+        else { s = v * (t - e / 2); ds = v; }
+        var c = z <= B.z0 ? 0 : z >= B.z1 ? 1 : (z - B.z0) / D, F = f * f * (3 - 2 * f), up = B.h * (s - c);
+        if (out) {
+            var da = -A * (0.3 * w[0] * Math.cos(w[0] * x + w[1]) + 0.2 * w[2] * Math.cos(w[2] * x + w[3]));
+            var db = N * (0.3 * w[4] * Math.cos(w[4] * x + w[5]) + 0.2 * w[6] * Math.cos(w[6] * x + w[7]));
+            var dF = f >= 1 ? 0 : 6 * f * (1 - f) / BANK_FADE * (x - B.x0 < B.x1 - x ? 1 : -1);
+            out.x = F * B.h * ds * (-da - t * (db - da)) / L + dF * up;
+            out.z = F * B.h * (ds / L - (z > B.z0 && z < B.z1 ? 1 / D : 0));
+        }
+        return F * up;
+    }
+    var _bk = { x: 0, z: 0 };
+
     /* ── surfaces that are a function ───────────────────────────────
 
        Challenge mode's ground, and the one kind of pad whose height is not
@@ -582,6 +617,9 @@
                 var rr = m.ring.R + m.r;
                 x0 = m.ring.cx - rr; x1 = m.ring.cx + rr;
                 z0 = m.ring.cz - rr; z1 = m.ring.cz + rr;
+            } else if (m.bank) {
+                x0 = m.bank.x0; x1 = m.bank.x1;
+                z0 = m.bank.z0 - m.bank.m0; z1 = m.bank.z1 + m.bank.m1;
             } else if (m.brow) {
                 // From the lowest the line comes to the far edge of the pad.
                 x0 = pad.x; x1 = pad.x + pad.w;
@@ -650,6 +688,7 @@
             }
             for (i = 0; i < b.length; i++) {
                 m = b[i];
+                if (m.bank) { h += bankAt(m, x, z); continue; }
                 if (m.line || m.ring || m.brow) {
                     q = spine(m, x, z);
                 } else {
@@ -693,6 +732,11 @@
             }
             for (i = 0; i < b.length; i++) {
                 m = b[i];
+                if (m.bank) {
+                    bankAt(m, x, z, _bk);
+                    out.x += _bk.x; out.z += _bk.z;
+                    continue;
+                }
                 if (m.line || m.ring || m.brow) {
                     q = spine(m, x, z);
                     dx = _sp.x; dz = _sp.z;
@@ -1282,7 +1326,7 @@
                 py += Math.min(p.rx || p.r, p.rz || p.r) * (co.h || CROWN_PLAIN.h) * 1.5;
             }
             if (p.bumps) {
-                for (k = 0; k < p.bumps.length; k++) if (p.bumps[k].a > 0) py += p.bumps[k].a;
+                for (k = 0; k < p.bumps.length; k++) py += p.bumps[k].bank ? Math.abs(p.bumps[k].bank.h) : Math.max(0, p.bumps[k].a);
             }
             if (p.field) {
                 var fMax = 0;

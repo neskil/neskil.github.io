@@ -3462,6 +3462,19 @@ green behind a pool, an island and a point between sand and water.
 | 5 | The Ait | 3 | Two islands in one burn, the pin on the little one, off a dune thirty-four units back (v1.472.0): fly it all the way, or land on the big one and pitch across the neck. Bot with hands 1.88 → 2.38. Since v1.523.0 each island is a `mound`: its rim is drawn down under the ground by a `channel` with a negative height, so grass runs to the water where there was a bare step. |
 | 6 | Elbow Point | 5 | Two pots in the landing ground and the stakes close on the right, then hard left round a pool lying in country that is not the golf course. The second is the wager: round the corner, or across the end of the pool. The green is out on the point, a long bunker across its front and water close behind. |
 
+**Banks, not ramps (v1.562.0).** A row with `sz` of 0.2 or more was drawn as it
+is written: a plane the width of the hole with a ruled line along its foot and
+its brow (the owner on High Pasture: "still unrefined and symmetrical and
+straight lines"). `naturalBanks` in `courses.js` lays a `bank` bump over each
+(`physics.bankAt`): both lines weave, the ground eases over them, the levels
+either side stay as the rows say. 22 long holes have one; the bot's scores did
+not move. A fairway may not be steeper than it holds a ball, so next to one the
+line hardly moves: put a rough row two or three deep between them and say
+`reach: [before, after]`. A fairway on the ramp itself, or `ruled: true`, keeps
+the plane; so do the holes scored 7 or more. For rock behind a green use
+`peak`, not `granite`, and keep it inside the property's ground (12 past the
+last row), or the country climbs up through its back.
+
 **Gorse in play (v1.557.0).** Shrubs are scenery and stand out of bounds, because
 a ball rolls through them. The Whins' gorse is in play, so `whin(pads, lobes,
 seed)` gives every bush an `unseen` wall for the hole's `extra`, and `dressWhin`
