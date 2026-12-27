@@ -31,6 +31,9 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Near misses** — The director keeps the slow-motion timing separate from
+  the optional cup view. See README, “The close-up at the cup”.
+
 - **Worlds tee shots** — Default now plans the flight on long World Tour holes,
   including Inside the Worlds. See README, “The camera director”.
 

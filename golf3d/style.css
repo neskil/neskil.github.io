@@ -344,6 +344,14 @@ body.compact-ui button.chip:hover, body.compact-ui a.chip:hover { background: va
     background: #16180f;
 }
 
+#cup-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse closest-side, transparent 42%, rgba(0, 0, 0, 0.14) 78%, rgba(0, 0, 0, 0.58) 140%);
+}
+
 canvas {
     display: block;
     width: 100%;

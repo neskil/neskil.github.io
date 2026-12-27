@@ -270,9 +270,15 @@
        (`paceAt`), `done` when the cup has nothing more to show. */
     function closeCall(path, hole) {
         var K = C.CLOSE_UP, cup = hole && hole.cup, M = C.LONG_M, i, k;
-        if (!K.ON || !cup || !G3.realHole(hole) || !path || path.n < 4) return null;
+        if (!K.ON || !cup || !path || path.n < 4) return null;
+        var miss = K.MISS_M;
+        if (!G3.realHole(hole)) {
+            // Allow for the larger cup and ball in Worlds, keeping the same gap at the lip.
+            if (!hole.place || !G3.longHole(hole) || path.end !== 'rest') return null;
+            miss += (G3.holeR(hole) + G3.ballR(hole)) * M - C.REAL_M.CUP - C.REAL_M.BALL;
+        }
         function off(j) { return flat(path.x[j] - cup.x, path.z[j] - cup.z) * M; }
-        var touch = path.touch || [], key = -1, last, sunk = path.end === 'sunk', best = K.MISS_M;
+        var touch = path.touch || [], key = -1, last, sunk = path.end === 'sunk', best = miss;
         if (off(0) < K.TAP_M || (!sunk && off(path.n - 1) > K.PAST_M)) return null;
         if (touch.length) { key = touch[0]; last = touch[touch.length - 1]; }
         else {
@@ -285,16 +291,20 @@
         if (sunk && key < 0) key = path.n - 1;
         if (key < 0) return null;
         if (sunk) last = path.holed >= 0 ? path.holed : path.n - 1;
-        for (i = key; i > 0 && off(i - 1) < K.SLOW_M; i--);
-        var dt = path.dt, slow = Math.max(0, i * dt, key * dt - K.LEAD_T);
-        var done = last * dt + K.TAIL_T;
+        for (i = key; sunk && i > 0 && off(i - 1) < K.SLOW_M; i--);
+        var dt = path.dt, slow = Math.max(0, key * dt - K.LEAD_T);
+        // Even a fast pass needs the whole ramp before the closest sample.
+        if (sunk) slow = Math.max(slow, i * dt);
+        var done = last * dt + (sunk ? K.TAIL_T : K.MISS.HOLD_T);
         return { sunk: sunk, key: key, slow: slow, end: Math.min(done, slow + K.MOST_T), done: Math.min(done, slow + K.MOST_T * 1.5) };
     }
     // The share of the hole's pace it is shown at, `t` seconds into the shot.
     function paceAt(call, t) {
         var K = C.CLOSE_UP;
         function up(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-        return 1 - (1 - K.SLOW) * up((t - call.slow) / K.RAMP_T) * up((call.end + K.RAMP_T - t) / K.RAMP_T);
+        var pace = call.sunk ? K.SLOW : K.MISS.PACE;
+        var enter = call.sunk ? K.RAMP_T : K.MISS.IN_T, exit = call.sunk ? K.RAMP_T : K.MISS.OUT_T;
+        return 1 - (1 - pace) * up((t - call.slow) / enter) * up((call.end + exit - t) / exit);
     }
 
     G3.replay = {
