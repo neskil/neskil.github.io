@@ -103,7 +103,6 @@ export class Scene {
         this.packs = [];
         this.loading = 0; this.next = 0;      // the lorry being loaded, the one due next week
         this.owed = 0; this.asked = 1; this.panic = 0;
-        this.drive = 0;                    // 0 parked, 1 one place further on
         this.leaving = null;
         this.now = 0; this.speed = 1; this.last = 0;
         this.jobs = [];
@@ -140,7 +139,7 @@ export class Scene {
 
     /** Jump straight to a state, no animation. */
     show(s) {
-        this.jobs.length = 0; this.speed = 1; this.drive = 0; this.leaving = null;
+        this.jobs.length = 0; this.speed = 1; this.leaving = null;
         this.packs = Array.from({ length: Math.min(MAX_DRAWN, s.stock) }, () => ({}));
         this.next = s.lorries[0] || 0;
         this.owed = s.owed; this.asked = s.asked; this.panic = s.weekPanic;
@@ -357,7 +356,7 @@ export class Scene {
         this.fuss = lerp(this.fuss || 0, this.calm ? 0 : clamp((this.panic - 8) / 70, 0, 1), 0.03);
         c.drawImage(this.back, -this.pad, -this.pad, W + this.pad * 2, H + this.pad * 2);
 
-        const d = this.size(), key = Math.round(d);
+        const d = this.size(), key = Math.max(1, Math.round(d));
         if (!this.sprites.has(key)) this.sprites.set(key, rollSprite(key, dpr, this.tier === 'forest'));
         const sp = this.sprites.get(key);
         this.people();
