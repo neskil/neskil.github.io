@@ -192,7 +192,7 @@
        `u` is how far along that world's own flight path the tee stands,
        `scale` its units to one of ours, `lift` and `turn` a nudge up and
        round (backdrop.mjs → anchorFor). */
-    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2, "lift": 2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [12.9, 10.3, 3.4], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "open": [[0, -10, 0, 46, "cap", 13], [0, 46, -17, 66, "cap", 9]], "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}, "hide": ["@aOrb"]}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "popup": ["paper-kingdom", {"reach": 2.5, "u": 0.35, "at": {"x": 299.3, "z": 190.32, "y": 1.23, "yaw": -1.1232, "scale": 3}}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}], "moor": ["carded-moor", {"hide": ["*cushion-halo"], "reach": 2.5, "u": 0.2, "at": {"x": 33.31, "z": -161.52, "y": -0.28, "yaw": 2.4306, "scale": 0.659}}], "bamboo": ["bamboo-surf", {"reach": 2.5, "u": 0.2, "at": {"x": 168.21, "z": 261.31, "y": -8.11, "yaw": -2.007, "scale": 1.648}}], "stampede": ["running-wall", {"reach": 2.5, "u": 0.2, "at": {"x": 0, "z": -150.13, "y": -8.32, "yaw": 3.1416, "scale": 0.685}}], "birches": ["ice-arcade", {"reach": 2.5, "u": 0.2, "at": {"x": 40.06, "z": -81.33, "y": -0.08, "yaw": 2.7454, "scale": 0.799}}], "sheerice": ["seven-hundred-feet-of-ice", {"reach": 2.5, "u": 0.8, "at": {"x": 1481.58, "z": -144.69, "y": -3.35, "yaw": 1.9167, "scale": 3}}]};
+    var PLACES = {"turtle": ["world-turtle", {"reach": 4, "u": 0.02, "at": {"x": -95.58, "z": 148.41, "y": 150, "yaw": 0.6981, "scale": 2.5}}], "gasgiant": ["storm-bands", {"u": 0.44, "scale": 2.2, "ground": false}], "abyss": ["kelp-cathedral", {"u": 0.55, "scale": 2.2, "lift": 2}], "carnival": ["carnival-on-the-frozen-river", {"u": 0.72, "scale": 1.8, "lift": 1}], "fjord": ["aurora-fjord", {"u": 0.52, "at": {"x": 0, "z": 310, "y": 0.2, "yaw": 3.1416, "scale": 2.2}}], "orrery": ["long-library", {"u": 0.12, "scale": 1.8}], "stairs": ["stairway-everywhere", {"u": 0.55, "scale": 2.0, "flyLine": false}], "attic": ["the-toppling", {"u": 0.16, "scale": 0.85, "event": {"from": -0.035, "to": 0.09, "secs": 6, "gate": [12.9, 10.3, 3.4], "say": "The dominoes are going over."}}], "threebody": ["airbrush-black-hole", {"u": 0.2, "scale": 1.8, "turn": -0.5, "hide": ["ship"]}], "clouds": ["cloud-armada", {"u": 0.35, "scale": 2.0, "ground": false}], "forge": ["obsidian-forge", {"u": 0.52, "scale": 3.2, "turn": -0.48, "dx": 7}], "table": ["breakfast-table", {"press": false, "u": 0.3, "at": {"x": -90, "z": -47, "y": 45, "yaw": 3.1416, "scale": 3.5}}], "nave": ["kelp-cathedral", {"u": 0.3, "open": [[0, -10, 0, 46, "cap", 13], [0, 46, -17, 66, "cap", 9]], "at": {"x": 0, "z": 50, "y": -41, "yaw": 3.1416, "scale": 3}}], "rapids": ["paper-boat-rapids", {"u": 0.8, "scale": 1.4, "lift": 0.3}], "railway": ["attic-railway", {"u": 0.6, "at": {"x": -278, "z": 156.8, "y": 6.1, "yaw": 3.1416, "scale": 2.8}, "hide": ["clockwork-cars"]}], "custard": ["islands-in-custard", {"u": 0.5, "scale": 1.3, "lift": 0.9}], "pyramid": ["pyramid-of-khufu", {"u": 0.5, "scale": 2.2, "turn": -0.5}], "drydock": ["moon-in-dry-dock", {"u": 0.18, "scale": 1.8, "lift": 0.8, "event": {"from": 0.42, "to": 0.64, "secs": 10, "sink": true, "look": [0, 98, 0], "say": "The moorings are slipping. The Moon is going back up."}}], "ironriver": ["obsidian-forge", {"u": 0.5, "at": {"x": -45, "z": 2.5, "y": 0, "yaw": 0, "scale": 2.5}}], "maelstrom": ["maelstrom-descent", {"u": 0.5, "at": {"x": 139.7, "z": -52.06, "y": -25.63, "yaw": 0.3713, "scale": 1.8}}], "globe": ["shaken-globe", {"u": 0.5, "at": {"x": 0, "z": 24, "y": 0, "yaw": 3.1416, "scale": 1.5}, "hide": ["@aOrb"]}], "pins": ["country-of-pins", {"u": 0.5, "scale": 1.8}], "savanna": ["storm-savanna", {"reach": 2.5, "u": 0.35, "at": {"x": -35.17, "z": 408.21, "y": -3.29, "yaw": 2.142, "scale": 3}}], "fire": ["the-fire-comes-round", {"reach": 2.5, "u": 0.65, "at": {"x": -980.51, "z": 552.84, "y": 1.47, "yaw": -1.8326, "scale": 3}}], "comet": ["comet-perihelion", {"u": 0.3, "scale": 1.8, "ground": false}], "treecity": ["lamps-among-golden-leaves", {"reach": 2.5, "u": 0.2, "at": {"x": -14.17, "z": -159.94, "y": 0.51, "yaw": -2.6074, "scale": 3}}], "glowwood": ["glowwood", {"u": 0.8, "at": {"x": 26.9, "z": 247, "y": 12.3, "yaw": 3.1416, "scale": 2.241}}], "moor": ["carded-moor", {"hide": ["*cushion-halo"], "reach": 2.5, "u": 0.2, "at": {"x": 33.31, "z": -161.52, "y": -0.28, "yaw": 2.4306, "scale": 0.659}}], "bamboo": ["bamboo-surf", {"reach": 2.5, "u": 0.2, "at": {"x": 168.21, "z": 261.31, "y": -8.11, "yaw": -2.007, "scale": 1.648}}], "stampede": ["running-wall", {"reach": 2.5, "u": 0.2, "at": {"x": 0, "z": -150.13, "y": -8.32, "yaw": 3.1416, "scale": 0.685}}], "birches": ["ice-arcade", {"reach": 2.5, "u": 0.2, "at": {"x": 40.06, "z": -81.33, "y": -0.08, "yaw": 2.7454, "scale": 0.799}}], "sheerice": ["seven-hundred-feet-of-ice", {"reach": 2.5, "u": 0.8, "at": {"x": 1481.58, "z": -144.69, "y": -3.35, "yaw": 1.9167, "scale": 3}}]};
     function add(w) {
         w.hole.scene = w.scene || w.id; w.hole.worldId = w.id; w.hole.theme = w.theme;
         var q = PLACES[w.id];
@@ -1177,47 +1177,29 @@
         })
     });
 
-    /* The moon, in dry dock, over a canal in the harbour town below it, at
-       the game's own weight. A pitch across the water from the tee box: land
-       it on the deck short of the green and it runs on to the cup, land it
-       in the water and it is gone, and the low wall at the back stops only
-       the gentle ones.
-
-       Until v1.168.5 it was played at a sixth of a g, and the owner: "no
-       fun", because "you don't know what to expect as a user if the rules
-       for the swing you learn suddenly change". Gravity that is not the
-       game's belongs on the few holes built round it (the gravity course),
-       not on a tour hole you meet once.
-
-       v1.226.2 (the owner: "Can't see [the hole] due to overlapping texture
-       and too easy and short", fun 1, eight strokes on the par three). The
-       green's dish went 0.12 under the dock's stone floor, so the world was
-       drawn over the cup, and the felt was the floor's own grey: the hole
-       stood on the floor rather than over it (`lift` now), and the felt is
-       green. And it is two canals now, not one: from the tee box over the
-       first on to a deck, and from the deck over the second to a flat
-       green with the low wall behind (the dish went: it gathered a chip
-       from the deck into the cup one time in two). Neither carry is long, but
-       each is on to something four units across with water short, long
-       and both sides, and the tee box is too far out for the flag in one. */
+    /* The moon lifts off after the putt. Keep the slabs above the stone
+       floor (PLACES.lift). The wharf catches a short pitch but leaves a
+       second carry. The pier takes a full wedge and runs into the green. */
     add({
         id: 'drydock', title: 'Dry Dock', world: 'The Moon in Dry Dock', kind: 'alien', tier: 3,
-        caption: 'The moon in dry dock overhead, and two canals to pitch across below it.',
+        caption: 'Two ways across the harbour before the Moon lifts off.',
         theme: 'drydock',
         hole: world({
-            name: 'Dry Dock', plinth: 0.85, par: 3, bag: LOFT,
-            blurb: 'Two canals. Pitch on to the deck between them, then on to the green \u2014 short, long or wide is wet.',
+            name: 'Dry Dock', plinth: 0.85, par: 3, bag: LOFT, teeClub: 'wedge',
+            blurb: 'Pitch left to the wide wharf, then over the canal. Or land on the narrow wooden pier on the right and roll onto the green.',
             pads: [
-                pad(0, 0, 5, 5, 0, 'wood'),
-                rounded(2.5, 11.75, 4.5, 8.5, 0, 'green'),
-                rounded(2.5, 22.5, 5, 5, 0, 'green')
+                pad(-2.5, 0, 5, 5, 0, 'wood'),
+                Object.assign(pad(0.6, 6.5, 6, 8, 0), { round: { sw: 1.5, se: 1.5, nw: 1 } }),
+                pad(-3.4, 10, 2.4, 6, 0, 'wood'),
+                Object.assign(pad(-5, 16, 8, 7, 0), { round: { sw: 1.5, se: 2, nw: 2, ne: 2 } })
             ],
-            water: [A.rect(-5, 5, 15, 20, -0.35)],
+            water: [A.rect(-8, 5, 18, 21, -0.35)],
             extra: [
-                kerb(0, 0, 5, 0), kerb(0, 0, 0, 5), kerb(5, 0, 5, 5),
-                kerb(0, 25, 5, 25, 0, 0.6)
+                kerb(-2.5, 0, 2.5, 0), kerb(-2.5, 0, -2.5, 5), kerb(2.5, 0, 2.5, 5),
+                kerb(6.6, 8, 6.6, 14.5), kerb(6.6, 14.5, 3, 14.5),
+                kerb(-3, 23, 1, 23)
             ],
-            tee: { x: 2.5, z: 2 }, cup: { x: 2.5, z: 22.5 }
+            tee: { x: 0, z: 2 }, cup: { x: 0, z: 20 }
         })
     });
 
@@ -1432,70 +1414,27 @@
         })()
     });
 
-    /* The Pop-Up Book — the forge's b4-07, kept as the owner played it
-       (v1.229.0: "keep · fun 4/5 · difficulty 2 · look 4/5", an ace on
-       their one play). The ground is The Pop-Up Book Opens' own, read and
-       baked by tools/forge.mjs: a paper river down the right, flooded, and
-       the kingdom's folded card standing on the left. It is the first keep
-       forged with the world's things hard and out (forge.mjs → solidOf,
-       outsOf), so they come with the ground (tour-ground.js → `outs`,
-       `solid`; `marks` below), and the first with its fairway and green
-       painted on the world (`paint`), as it was rated. Nothing moved: a
-       keep with no note.
-
-       v1.247.0 (the owner: fun 1, difficulty 1, look 1, `bumpy, hard, clip,
-       fell, mini, nice-spot`; eight strokes and a give-up). It was a par
-       three of 32 units handed the whole long bag, so the driver a tee
-       shot is handed carried it off the end of the page, out at the edge
-       (`hole.edge`), which reads as falling through the world. It is the
-       mini golf hole the owner's `mini` asked for now: the mini bag, the tee
-       past the first fold, 21.5 units. The bot with a person's hands plays
-       it in 2.9 (it played the long version in 2.7 and the owner took
-       eight).
-
-       v1.384.0 (the owner: "Cool.but a bit dull placement", a six). The
-       hole ran down the plain half of the page, beside the world's things
-       and never among them: the bot with hands 2.40, never wet. It is
-       turned round now. The tee is the old green's flat (the one level
-       spot the forge left on that side), and the green is the clearing
-       among the paper scrolls on the river's bank, where the forge's
-       ground was already near level (a 4% fall to the river). The scrolls
-       stand six and seven units tall all round it, so the only way in is
-       the chute between them off the top of the fold. A full wedge
-       carries the crest and runs down the chute (two); stopping on the
-       crest and putting down is the safe three; too firm into the
-       clearing and the ball is off the page into the river. The cup sits
-       off the chute's line, between two paper flowers that are hard
-       (`solid`), so the last putt is a read across the fall. The bot with
-       hands: 3.1, 0.05 wet a round. `PU` holds the numbers. */
-    var PU = { tx: -7, tz: 31, lx: -5, lz: 22, lw: 8.5, ld: 7.5, gx: 8.4, gz: 19, gd: 6.4, cx: 10.4, cz: 20.6 };
+    /* The outside rail turns a putt through a quarter orbit. Leave the
+       inside open so cutting straight across the chord costs the ball. */
     add({
-        id: 'popup', title: 'The Pop-Up Book', world: 'The Pop-Up Book Opens', kind: 'bizarre', tier: 2,
-        caption: 'Mini golf across one sheet of paper folded into a kingdom: over the fold and down a chute between paper scrolls to a green on the river\'s bank. The folds and scrolls are the world\'s own.',
-        theme: 'popup',
-        hole: (function () {
-            var G = (G3.TOUR_GROUND || {}).popup, field = G ? [{ grid: G }] : [];
-            function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
-            var ground = on(pad(-12, -3, 24, 56, 0, 'fairway'));
-            ground.ghost = true;
-            var h = world({
-                name: 'The Pop-Up Book', par: 3, bag: LOFT,
-                blurb: 'Over the fold and into the paper kingdom. The green is a clearing among the scrolls with the river behind it, and the one way in is the chute off the crest. Carry the crest with the wedge and run down the chute, or stop on top and putt down. Too firm and it is in the river.',
-                pads: [
-                    ground,
-                    on(pad(-10, 29.46, 6, 6, 0, 'fairway'), true),
-                    on(pad(PU.lx, PU.lz, PU.lw, PU.ld, 0, 'fairway'), true),
-                    on(pad(0, 21.6, 8.4, 3.4, 0, 'fairway'), true),
-                    on(pad(PU.gx, PU.gz, 11.9 - PU.gx, PU.gd, 0, 'green'), true)
-                ],
-                // Drawn to its waterline on the grid (render.js → addPondOnGrid).
-                water: G ? [Object.assign(A.rect(4.5, -3.5, 8, 52, 0.586), { grid: G })] : [],
-                tee: { x: PU.tx, z: PU.tz }, cup: { x: PU.cx, z: PU.cz }
-            });
-            marks(h, G);
-            h.paint = true;
-            return h;
-        })()
+        id: 'comet', title: 'Comet Tail', world: 'Perihelion', kind: 'alien', tier: 2,
+        caption: 'Ride a ribbon of ice around a comet as it swings past the Sun.',
+        theme: 'comet',
+        hole: world({
+            name: 'Comet Tail', par: 3, bag: ROLL,
+            blurb: 'Putt along the gold rail to sweep around the bend. The ice holds your speed until you reach the green.',
+            pads: [
+                pad(2, -8, 4, 3, 0),
+                A.road({ x: 4, z: -5, w: 4, kind: 'ice' }, [
+                    ['line', 5], ['arc', 4, -Math.PI / 2], ['line', 2]
+                ]),
+                Object.assign(pad(-8, 1, 6, 6, 0), { round: { sw: 2, nw: 2, se: 1, ne: 1 } })
+            ],
+            extra: A.arc(0, 0, 5.9, 0, Math.PI / 2, { drawn: 'rail' }).concat([
+                kerb(5.9, -8, 5.9, 0), kerb(0, 5.9, -2, 5.9)
+            ]),
+            tee: { x: 4, z: -6.5 }, aim: { x: 4, z: 2 }, cup: { x: -5, z: 4 }
+        })
     });
 
     /* The Tree City — the forge's b6-02, the first keep since the Pop-Up
@@ -1930,16 +1869,11 @@
             surroundY: -6, surround: 'floor', floor: '#4a3a1e',
             water: 0x4a6a78, side: '#6b5530'
         },
-        /* The forge's palette for this world as the owner rated it (forge.js →
-           themeFor: the attic's stand-in, its grass turned to the paper's
-           violet ink), kept as it was: look 4/5. */
-        popup: {
-            sky: [0x3a2a1e, 0xc98f58], fog: 0xb07d4c,
-            sun: 0xffd9a0, sunPos: [-10, 9, 4], ambient: 0xa87c50, ambientI: 0.72,
-            grass: ['#6f4c8a', '#62437a'], rail: 0x7a542e,
-            cloudLum: 0.3, birds: false, motes: true,
-            surroundY: -0.42, surround: 'floor', floor: '#3d2817',
-            water: 0x2b6f8f, side: '#4a3019'
+        comet: {
+            sky: [0x030720, 0x24335c], fog: 0x182440,
+            sun: 0xffebbc, sunPos: [-7, 11, 3], ambient: 0xc4dcff, ambientI: 0.8,
+            grass: ['#167568', '#12695e'], rail: 0xffb637, machine: 0xffb637,
+            stars: 1, cloudLum: 0, birds: false, side: '#255080'
         },
         /* The forge's palette for this world (forge.js → themeFor: the
            paper-river stand-in), with the grass turned from its teal to the
@@ -2235,6 +2169,7 @@
     var LENGTH = 6;
 
     function byId(id) {
+        if (id === 'popup') id = 'comet'; // Old journey links. Keep the new scorecard separate.
         for (var i = 0; i < WORLDS.length; i++) if (WORLDS[i].id === id) return WORLDS[i];
         return null;
     }
@@ -2265,6 +2200,7 @@
     /* `avoid` (world ids) is left out of the pool when enough is left without
        it — "six new holes" after a tour means six that tour did not have. */
     function dealJourney(rng, save, first, avoid) {
+        if (first && byId(first)) first = byId(first).id;
         rng = rng || Math.random;
         var pool = WORLDS.slice(), out = [], last = null, i, w;
         if (avoid && avoid.length) {

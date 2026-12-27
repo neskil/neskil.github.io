@@ -277,6 +277,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-comet:0': ['1.568.0', '2026-12-27T14:51Z', 'Comet Tail replaces The Pop-Up Book. Ride the ice around a quarter turn.'],
+        'world-drydock:0': ['1.568.0', '2026-12-27T14:51Z', 'Pitch left to the wide wharf or carry the water to the narrow pier on the right.'],
         'seaside:4': ['1.565.0', '2026-12-26T13:27Z', 'A new hole, The Quay Lift. Stop the ball on the hanging deck: it takes the ball down and tips it out towards the flag.'],
         'alpine:1': ['1.564.0', '2026-12-26T12:51Z', 'The bank up to the green is natural ground now, higher on one side and hollow on the other, and a mountain with five peaks stands behind it.'],
         'emberwood:2': ['1.564.0', '2026-12-26T12:51Z', 'The bank in front of the green has a nose and a gully in it instead of a straight ramp.'],
@@ -429,7 +431,6 @@
         'world-forge:0': ['1.378.0', '2026-12-08T19:18Z', 'A full-width ramp for the jump, after the hammer.'],
         'world-gasgiant:0': ['1.379.0', '2026-12-08T19:34Z', 'Longer hops, bigger mats, and the cup on a little rise.'],
         'world-pyramid:0': ['1.383.0', '2026-12-08T20:33Z', 'The flag is at the back of the cap with nothing behind it.'],
-        'world-popup:0': ['1.384.0', '2026-12-08T21:03Z', 'Turned round, with the green among the paper scrolls.'],
         'world-ironriver:0': ['1.385.1', '2026-12-08T21:46Z', 'The glass by the cup is solid now.'],
         'world-maelstrom:0': ['1.473.0', '2026-12-22T18:17Z', 'The deck stands in the whirlpool now, so it no longer slides as the camera moves. The rail behind the flag is open.'],
         'world-attic:0': ['1.386.1', '2026-12-08T22:00Z', 'The dominoes fall when you land on the green.'],

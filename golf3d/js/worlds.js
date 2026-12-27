@@ -608,7 +608,7 @@
     SCENES.savanna = SCENES.clouds;
     // …and the second (v1.221.0): Echronedal's night, so Great A'Tuin's stars, as its forged map had.
     SCENES.fire = SCENES.turtle;
-    SCENES.popup = SCENES.attic;
+    SCENES.comet = SCENES.threebody;
     // …and the Tree City (v1.295.0): a wood of giants, so the mushroom wood's.
     SCENES.treecity = SCENES.mushroom;
     SCENES.fjord = SCENES.abyss;

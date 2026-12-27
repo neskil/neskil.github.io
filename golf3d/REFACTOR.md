@@ -31,6 +31,10 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **World Tour** — Dry Dock has a split landing. Comet Tail replaces the
+  book under a fresh scorecard. Old `popup` links resolve through `byId`.
+  Keep the two wedge routes and the ice turn covered in the PORTALS tests.
+
 - **Home Turf flagstick** — `render.js` seats the pin at the rendered cup
   floor and follows the lift from `physics.js` and `replay.js`. Keep the
   cup marker at the lip when moving the pin. No changes to terrain reuse.

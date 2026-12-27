@@ -8463,9 +8463,6 @@
             (G3.FORGE && G3.FORGE.maps || []).forEach(function (fm) { sweepPlayed(fm.id, F.holeOf(fm)); });
             G3.portals.WORLDS.forEach(function (w) { sweepPlayed(w.id, w.hole); });
             assert('…no forged map or tour hole has an out cell on its green, tee or fairway', onPlay.length === 0, onPlay.slice(0, 6).join('; '));
-            var pop = G3.portals.byId('popup').hole, pw = P.createWorld(pop, { x: -5, z: 34, y: P.surfaceTop(pop, -5, 34).y + C.BALL_R }, 0);
-            P.settle(pw);
-            assert('…and a ball at rest by the cup on The Pop-Up Book is not out', !pw.out && pop.outGrid.n > 200, 'out ' + pw.out + ', cells ' + pop.outGrid.n);
             /* Batch 4: a trunk (`solid`, forge.mjs → solidOf) is struck, and
                one flown over is not; `paint` reaches the hole for render.js. */
             var ms = JSON.parse(JSON.stringify(m));
@@ -8668,6 +8665,19 @@
                 });
                 assert(w.id + ': no wall stands in the cup', clear);
             });
+
+            (function () {
+                var dock = PW.byId('drydock').hole, wedge = G3.lab.clubById('wedge');
+                var left = G3.lab.shoot(dock, wedge, Math.PI / 10, wedge.power * 0.84);
+                var right = G3.lab.shoot(dock, wedge, -Math.PI / 18, wedge.power);
+                assert('Dry Dock: a short wedge holds the wharf and a full wedge runs off the pier onto the green',
+                    dock.teeClub === wedge.id && !left.splash && !left.out && left.ball.x > 0 && left.ball.z < 14.5 &&
+                    !right.splash && !right.out && right.ball.z > 16);
+                var comet = PW.byId('comet'), putter = G3.lab.clubById('putter');
+                assert('Old book links lead to Comet Tail on a fresh card', !ids.popup && PW.byId('popup') === comet);
+                var ride = G3.lab.shoot(comet.hole, putter, 0, putter.power * 0.8);
+                assert('Comet Tail: the rail turns a putt onto the green', !ride.out && ride.ball.x < -2 && ride.ball.z > 1);
+            })();
 
             /* The Marble Run's dominoes go over when the ball lands on the
                tray (the owner: "Domino's should fall when you land on the
