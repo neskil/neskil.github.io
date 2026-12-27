@@ -1437,6 +1437,40 @@
             var over = atPin(long, long.cup.y + C.PIN.TOP + 0.5, 12);
             assert('…and a ball flown over the top of it carries on',
                 !over.hit && over.w.ball.vz > 11);
+            var green = lab({ pads: [A.pad(0, 0, 10, 20, 0, 'green')] });
+            green.longGame = true;
+            green.estate = { real: true };
+            var metres = C.LONG_M, c = green.cup, sizes = G3.sizes(green);
+            function strikePin(height, offset) {
+                var w = P.createWorld(green, { x: c.x, z: c.z - offset / metres }, 0);
+                P.launch(w, 0, 2, 0.4);
+                w.ball.y = c.y + height / metres;
+                w.overCup = true;
+                w.ball.vz = 1;
+                var ev = {};
+                P.pinContact(w, ev);
+                return ev.pinHit && w.ball.vz < 0;
+            }
+            assert('Home Turf: a pitch can rebound off the thin shaft high up or at the lip',
+                strikePin(1.5, 0.027) && strikePin(0, 0.027));
+            assert('the wider ferrule only catches the ball deep inside the cup',
+                !strikePin(0, 0.032) && strikePin(-0.078, 0.032) &&
+                sizes.pinFootH + 2 * sizes.ballR < sizes.cupDepth);
+            [0.18, 1.4, 5].forEach(function (back) {
+                var w = P.createWorld(green, { x: c.x, z: c.z - back / metres }, 0);
+                P.launch(w, 0, back > 2 ? 2.3 : back > 1 ? 1.4 : 0.6, 0);
+                var tape = G3.replay.begin(w, {}), sliding = false, hit = false;
+                assert('pin seated on striking a ' + back + ' m putt', w.pinLift === 0);
+                for (var i = 0; i < 600 && !P.done(w); i++) {
+                    var ev = P.advance(w, 1 / 120, { path: [] });
+                    G3.replay.record(tape, w, ev);
+                    if (w.pinLift > 0 && w.pinLift < 1) sliding = true;
+                    if (ev.pinHit) hit = true;
+                }
+                assert('pin slides clear of a ' + back + ' m putt and stays up in replay',
+                    sliding && w.sunk && !hit && w.pinLift === 1 &&
+                    G3.replay.sample(tape, 0).pinLift === 0 && G3.replay.sample(tape, w.time).pinLift === 1);
+            });
             var minPin = lab({ pads: [A.pad(0, 0, 20, 40, 0, 'green')], tee: { x: 10, z: 2 }, cup: { x: 10, z: 8 } });
             var mp = atPin(minPin, minPin.cup.y + 1.2, 12);
             assert('a mini golf flag is scenery above the rim: the same ball goes straight through',

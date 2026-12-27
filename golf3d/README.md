@@ -5454,7 +5454,12 @@ bounce along the normal, friction across it, which trades pace for spin):
   lip-out cannot bank it.
 - **The floor** gives a little back (`CUP_FLOOR`) and drags (`CUP_DRAG`).
 - **The flagstick** is solid on a long hole from the floor of the cup to its
-  top, so a firm putt at the middle meets it and drops. On a mini hole it is
+  top. On Home Turf a putt slides it up over the last 2.4 m, or less on
+  a tap-in. The highest lift holds through a lip-out, and replay follows
+  the recorded lift. A chip or pitch can still strike the half-inch shaft
+  or glance off the wider ferrule seated on the cup floor. For the slim
+  profile at turf level see this [course photo](https://github.com/Tony8egan/RulesOfGolf/blob/master/images/Flag.jpg).
+  On a mini hole the pin is
   solid only below the rim: those holes are built on a full putt at the flag
   crossing the cup, and a pole in the way would stop it dead.
 

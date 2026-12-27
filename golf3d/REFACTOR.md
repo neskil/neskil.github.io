@@ -31,6 +31,12 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Home Turf flagstick** — `render.js` seats the pin at the rendered cup
+  floor and follows the lift from `physics.js` and `replay.js`. Keep the
+  cup marker at the lip when moving the pin. No changes to terrain reuse.
+  Checked pitch and ferrule contacts, tap-ins, replay, Sveg and Tyresö
+  putting and a 390 px isolated cup view. Full-course capture timed out.
+
 - **Near misses** — The director keeps the slow-motion timing separate from
   the optional cup view. See README, “The close-up at the cup”.
 

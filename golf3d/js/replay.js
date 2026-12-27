@@ -101,6 +101,7 @@
             if (ev.warpOpen) bits |= OPEN;
             if (ev.warpOut) bits |= OUT;
         }
+        var first = tape.frames.length;
         var now = world.time - tape.t0, path = ev && ev.path, n = path ? path.length / 4 : 0;
         if (n > 1) {
             // At the cup the step's own path goes on the tape, eight points of
@@ -114,6 +115,13 @@
             }
         }
         tape.frames.push(frame(now, world.ball, bits, world.warping));
+        if (world.pinLift) {
+            var prev = tape.frames[first - 1], from = prev.pinLift || 0;
+            for (var k = first; k < tape.frames.length; k++) {
+                var f = tape.frames[k];
+                f.pinLift = from + (world.pinLift - from) * (now > prev.t ? (f.t - prev.t) / (now - prev.t) : 1);
+            }
+        }
         if (world.hole.bricks) tape.frames[tape.frames.length - 1].down = world.hole.down || null;
         if (world.hole.taps) tape.frames[tape.frames.length - 1].flipAt = world.flipAt;
         if (world.saw) tape.frames[tape.frames.length - 1].saw = { k: world.saw.k, v: 0 };
@@ -201,6 +209,7 @@
         out.vx = a.vx + (b.vx - a.vx) * u;
         out.vy = a.vy + (b.vy - a.vy) * u;
         out.vz = a.vz + (b.vz - a.vz) * u;
+        out.pinLift = (a.pinLift || 0) * (1 - u) + (b.pinLift || 0) * u;
         out.saw = a.saw || null;
         out.rocks = a.rocks || null;
         out.flipAt = a.flipAt === undefined ? null : a.flipAt;

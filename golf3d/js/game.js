@@ -5672,6 +5672,7 @@
         r.world.rocks = s.rocks;
         r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
+        r.world.pinLift = s.pinLift;
         r.world.down = s.down;
         r.world.moving = r.t >= 0 && r.t < end;
         r.world.sunk = r.t >= end;
