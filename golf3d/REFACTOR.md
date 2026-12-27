@@ -31,6 +31,11 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Inside the Worlds** — Holes 7–9 use the existing long-game physics.
+  Mill Meadow and Mara Crossing use baked terrain. The Mara samples the
+  riverbed, so keep its water level in the bake. Flamingo Point uses the
+  lake surface directly. The PORTALS tests exercise all three carries.
+
 - **World Tour** — Dry Dock has a split landing. Comet Tail replaces the
   book under a fresh scorecard. Old `popup` links resolve through `byId`.
   Keep the two wedge routes and the ice turn covered in the PORTALS tests.

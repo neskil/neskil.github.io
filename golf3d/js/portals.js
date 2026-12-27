@@ -1792,6 +1792,61 @@
         })
     });
 
+    PLACES.millpond = ['hill-of-round-doors', { u: 0.35 }];
+    PLACES.mara = ['mara-crossing', { u: 0.5 }];
+
+    add({
+        id: insideAt('millpond'), title: 'Mill Meadow', world: 'The Hill of Round Doors', kind: 'wild', tier: 2,
+        caption: 'A stone bridge crosses the mill stream below a village of turf roofs.',
+        theme: 'millpond',
+        hole: inside('millpond', {
+            name: 'Mill Meadow', par: 4, tee: { x: 6, z: 17 }, cup: { x: 1, z: 76 },
+            green: [-5, 69, 6, 80],
+            blurb: 'Drive across the stream beside the bridge, then play uphill to the village.'
+        })
+    });
+
+    add({
+        id: insideAt('mara'), title: 'Mara Crossing', world: 'Crossing the Mara', kind: 'wild', tier: 3,
+        caption: 'Follow the wildebeest across the Mara from the high bank to the open grassland beyond.',
+        theme: 'mara',
+        hole: inside('mara', {
+            name: 'Mara Crossing', par: 5, tee: { x: -7, z: 5 }, cup: { x: -8, z: 116 },
+            green: [-11, 109, 0, 120],
+            blurb: 'Drive to the lip of the high bank. The closer you get, the easier the carry across the Mara.'
+        })
+    });
+
+    /* Lake Natron is level at world y = 0. The lake draws the water,
+       including the white salt rafts. Only the two grassy banks are dry.
+       The left shoulder is wide but leaves a chip over the ridge. */
+    PLACES.natron = ['natron-liftoff', { u: 0.3, at: { x: 0, y: 0, z: -190, yaw: Math.PI, scale: 2.4 } }];
+    add({
+        id: 'natron', title: 'Flamingo Point', world: 'The Lake Takes Flight', kind: 'wild', tier: 2,
+        caption: 'An island green in the pink salt water of Lake Natron, with flamingos on the flats.',
+        theme: 'natron',
+        hole: (function () {
+            var bank = circle(2.5, 34, 12, 'fairway', 0.55, 9);
+            bank.inlay = false;
+            bank.bumps = [hill(8, 32, 4, 0.35), hill(-2, 39, 3.5, 0.24), hill(0, 34, 3.2, 0.13)];
+            var green = A.inlay([bank], -1, 35, 5.6, 'green', 4.3);
+            green.bumps = bank.bumps;
+            green.y = bank.y;
+            var lake = A.rect(-24, -12, 50, 70, 0);
+            lake.ghost = true;
+            return world({
+                name: 'Flamingo Point', par: 3, long: true, grounded: true, plinth: 1,
+                blurb: 'Carry the bunker to the right pin, or use the wide left bank and chip across the ridge.',
+                pads: [
+                    rounded(0, 0, 7, 9, 0.8, 'fairway'), bank, green,
+                    A.inlay([bank], -3.6, 29.8, 2.7, 'sand', 1.25),
+                    A.inlay([bank], 5.5, 37.8, 1.5, 'sand', 1.9)
+                ],
+                water: [lake], tee: { x: 0, z: 0 }, cup: { x: -4, z: 34.8 }
+            });
+        })()
+    });
+
     /* ── the shelves ────────────────────────────────────────────────────── */
 
     var KINDS = {
@@ -1922,6 +1977,27 @@
             water: 0xd9864a, side: '#4a2f6e'
         },
         // Inside the worlds (2026-12-26): what each looks like with its world switched off.
+        millpond: {
+            sky: [0x8ec6df, 0xffeaca], fog: 0xffeaca,
+            sun: 0xffe1a0, sunPos: [-8, 8, -5], ambient: 0xc0d4c2, ambientI: 0.8,
+            grass: ['#7fa844', '#749f40'], rail: 0xb49c76, birds: false,
+            surroundY: -7, surround: 'floor', floor: '#699447',
+            water: 0x44787b, side: '#766344'
+        },
+        mara: {
+            sky: [0x799bc0, 0xffd398], fog: 0xefc796,
+            sun: 0xffdc9a, sunPos: [10, 8, -4], ambient: 0xd3beb4, ambientI: 0.75,
+            grass: ['#cca557', '#bf994c'], rail: 0x865134, birds: false,
+            surroundY: -7, surround: 'floor', floor: '#b18946',
+            water: 0x916b47, side: '#874827'
+        },
+        natron: {
+            sky: [0x6faccf, 0xffe3d1], fog: 0xffd2c2,
+            sun: 0xffe6bc, sunPos: [6, 11, -4], ambient: 0xd8c5c9, ambientI: 0.8,
+            grass: ['#51975c', '#498c55'], rail: 0xf98a78, birds: false,
+            surroundY: -0.5, surround: 'floor', floor: '#ab4752',
+            water: 0xb34354, side: '#cf987b'
+        },
         cake: {
             sky: [0x9fd0f0, 0xfff1dc], fog: 0xfff1dc,
             sun: 0xfff2d8, sunPos: [10, 13, -6], ambient: 0xe6dcd6, ambientI: 0.75,
@@ -2265,7 +2341,7 @@
     /* The holes laid inside one thing in their world, as a course of its own
        from the menu ("Inside the Worlds"), always these and in this order. A
        tour in everything but the deal: `set` says the holes are not drawn. */
-    var INSIDE = ['castle', 'turtle', 'spires', 'zip', 'cake', 'road'], insideCourse = null;
+    var INSIDE = ['castle', 'turtle', 'spires', 'zip', 'cake', 'road', 'millpond', 'natron', 'mara'], insideCourse = null;
 
     // The journey in play, the way G3.SHOWCASE is.
     G3.JOURNEY = null;
@@ -2277,8 +2353,7 @@
         if (id === 'portal-library') return G3.portals.library();
         if (id === 'inside') {
             return insideCourse || (insideCourse = course('inside', 'inside', INSIDE.map(byId), {
-                name: 'Inside the Worlds', set: true,
-                blurb: 'Six long holes played round the big thing in their world: a castle, a turtle, a leaning stone, a zip, a cake and a yellow road.'
+                name: 'Inside the Worlds', set: true, blurb: 'Nine long holes in nine worlds.'
             }));
         }
         if (id.indexOf('world-') === 0 && byId(id.slice(6))) {

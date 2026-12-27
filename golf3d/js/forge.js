@@ -277,6 +277,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-millpond:0': ['1.569.0', '2026-12-27T15:26Z', 'Mill Meadow, a par four across the stream below the village.'],
+        'world-mara:0': ['1.569.0', '2026-12-27T15:26Z', 'Mara Crossing, a par five down the cut bank and over the river.'],
+        'world-natron:0': ['1.569.0', '2026-12-27T15:26Z', 'Flamingo Point, a par three over Lake Natron with a bunker guarding the pin.'],
         'world-comet:0': ['1.568.0', '2026-12-27T14:51Z', 'Comet Tail replaces The Pop-Up Book. Ride the ice around a quarter turn.'],
         'world-drydock:0': ['1.568.0', '2026-12-27T14:51Z', 'Pitch left to the wide wharf or carry the water to the narrow pier on the right.'],
         'seaside:4': ['1.565.0', '2026-12-26T13:27Z', 'A new hole, The Quay Lift. Stop the ball on the hanging deck: it takes the ball down and tips it out towards the flag.'],

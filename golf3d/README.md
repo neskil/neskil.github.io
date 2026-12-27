@@ -6217,6 +6217,9 @@ is the place.
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
 | Round the Cake | Which One Is the Dog | Inside the worlds. A par four dogleg round a three-storey cake. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
+| Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
+| Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
+| Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
@@ -6424,8 +6427,8 @@ uses as given instead of searching.
 
 The owner, 2026-12-26: "Can you use assets from the worlds to create some more
 long game maps? More Incorporated?" Five long holes laid by hand round one big
-thing in a world, so the thing is the hole and not the view. With Across the
-Shell they are a course of their own, `inside` (portals.js → `INSIDE`, the menu
+thing in a world. With Across the Shell and three river and lake holes,
+they form a nine-hole course, `inside` (portals.js → `INSIDE`, the menu
 tile **Inside the Worlds**): a set course that is a tour in everything but the
 deal (`course.set`). Each is in the tour's deal as well.
 
@@ -6436,6 +6439,9 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
+| Mill Meadow, par 4 | a stream and stone bridge | Carry the water with a wood and leave a longer approach, or drive up the slope. |
+| Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
+| Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
 
 **How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
 from above with its coordinates. The hole goes into `tools/world-holes.json`:
@@ -6453,7 +6459,10 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - `trunks`: posts and trees, `low`, `stood` or `none`. `solidColour` finds
   things by colour where rays miss them (the zip's teeth).
 - `wetWorld` and `wetColour`: water, drawn as a line or ring, or by colour,
-  because most worlds paint theirs.
+  because most worlds paint theirs. For a transparent sheet like the Mara,
+  `waterLevel` sets the surface in world coordinates. Submerged samples
+  count as wet at that height. Flamingo Point uses two grass banks and
+  a hidden water rectangle over the world's level lake.
 - `smooth`, `flat`, `level`: the ground between.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
   fairway; use them only where the world shows the difference. They are lies,

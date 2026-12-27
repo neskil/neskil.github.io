@@ -8820,7 +8820,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['castle', 'spires', 'zip', 'cake', 'road'];
+                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'mara'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -8838,9 +8838,22 @@
                 P.launch(bw, Math.atan2(c.cup.x - c.tee.x, c.cup.z - c.tee.z), d.power, d.loft, d.bite);
                 for (i = 0; i < 40 * 120 && !P.done(bw); i++) P.advance(bw, 1 / 120);
                 assert('the cake is hard: a drive straight at the flag stops in front of it', bw.ball.z < 60, bw.ball.z.toFixed(1));
+                var mill = PW.byId('millpond').hole, mara = PW.byId('mara').hole, lake = PW.byId('natron').hole;
+                var wood = G3.lab.clubById('wood3'), iron = G3.lab.clubById('iron5');
+                assert('Mill Meadow: the stream catches a short iron, while a drive clears it',
+                    G3.lab.shoot(mill, iron, 0, iron.power).splash && G3.lab.shoot(mill, d, 0, d.power).ball.z > 48);
+                var drive = G3.lab.shoot(mara, d, 0, d.power);
+                var across = P.createWorld(mara, drive.ball, 0);
+                P.launch(across, 0, wood.power, wood.loft, wood.bite);
+                P.settle(across, 24, 1 / 60);
+                assert('Mara Crossing: a drive holds the high bank and a wood clears the water from there',
+                    drive.ball.z > 40 && drive.ball.z < 49 && P.waterAt(mara, -7, 62) && !across.splash && across.ball.z > 78);
+                assert('Flamingo Point: a wood carries the lake, a five iron falls short',
+                    G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
-                assert('the six are a course of their own, the same one every time', set.holes.length === 6 && set.set && set.isPortals &&
-                    set === G3.courseById('inside') && set.holes.every(function (q) { return q.long; }));
+                assert('Inside the Worlds has a fixed back three', set.holes.length === 9 &&
+                    set.worlds.slice(6).join() === 'millpond,natron,mara' && set.set && set.isPortals &&
+                    set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));
             })();
 
             /* Stuck (game.js → the stuck check): a lie no shot in the bag
