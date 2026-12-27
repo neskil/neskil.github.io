@@ -10013,7 +10013,9 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   a visible jolt). The aim goes round with the camera (`R.trackYaw`). A drag,
   a pinch or the club going back lets go of it (`trackCamera`), and what is
   left of the turn is the older one. Chase, Follow and the other presets, the
-  range, tour and endless holes, and the bot's rounds use the older cameras.
+  range, mini golf and the bot’s rounds use the older cameras. World Tour
+  fairways use the real courses’ speed-dependent follow distance, including
+  Inside the Worlds. Loops and warps keep their own cameras.
   **A shot from inside 50 m of the flag is watched, not followed**
   (`director.js → watch`, `DIRECTOR.WATCH`; the owner, 2026-12-22, on a lob
   from beside the green: "It goes a bit forward and then backward again and
@@ -10073,8 +10075,11 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   the seat by the cup, and the ball left the picture for half a second.
   A hand on the camera or the next windup lets go of it, and the next stroke
   never waits for it. The slow motion is the ball's clock only
-  (`R.closePace`), never the camera's: it costs 0.6 to 0.9 s a putt, and
-  `MOST_T` caps it for a ball dying on the lip.
+  (`R.closePace`). Near misses ease down to 32% over 0.18 simulation seconds,
+  hold for 0.045 after the last contact or closest pass, then recover in 0.06.
+  A black vignette follows the slowdown. Worlds fairways use the same timing
+  for misses with their usual view, allowing for the larger ball and cup.
+  `MOST_T` caps the wait for a ball dying on the lip.
   At this distance the ball's drawn shade has to know the green has a hole in
   it (render-figure.js `turf`): it folded down into the cup as a black wedge
   and stayed on the grass once the ball was in.

@@ -80,7 +80,7 @@ class Green:
     def leave(s, o, shut, x, z):
         """How far the bank may reach, in each of 80 directions: water on one side
         is no reason to plane the other three."""
-        a = (np.arctan2(z - s.z, x - s.x)[shut] / (2 * math.pi) * 80 % 80).astype(int)
+        a = np.floor(np.arctan2(z - s.z, x - s.x)[shut] / (2 * math.pi) * 80).astype(int) % 80
         s.rooms = np.full(80, 9.0)
         np.minimum.at(s.rooms, a, o[shut])
         s.rooms = ndimage.uniform_filter1d(ndimage.minimum_filter1d(s.rooms, 13, mode='wrap'), 9, mode='wrap')

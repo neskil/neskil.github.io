@@ -31,6 +31,12 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Near misses** — The director keeps the slow-motion timing separate from
+  the optional cup view. See README, “The close-up at the cup”.
+
+- **Worlds tee shots** — Default now plans the flight on long World Tour holes,
+  including Inside the Worlds. See README, “The camera director”.
+
 - **Draws and device limits, 2026-12-23** — See README, "Fewer draws, and
   each device its own limits". Draws a frame, before and after, from
   `tools/perf-budget.mjs` (main pass, without shadows): Sveg 1 364 to 232 on

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.566.0';
+G3.VERSION = '1.566.3';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1486,9 +1486,10 @@ G3.CONFIG = {
         MISS_M: 0.17,       // the ball's middle this near the cup's is a close one (it touches the lip at 0.096)
         HIGH_M: 0.4,        // …unless it is flying over it, higher than this
         PAST_M: 3,          // nor is one that ran on further than this: it was never going to stay in
-        SLOW: 0.45,         // the pace there, as a share of the hole's
-        SLOW_M: 0.6,        // slow from this far out…
-        LEAD_T: 0.25,       // …or this long before it gets there, whichever is the later
+        SLOW: 0.45,         // a holed shot, as a share of the hole's pace
+        MISS: { PACE: 0.32, IN_T: 0.18, HOLD_T: 0.045, OUT_T: 0.06 },
+        SLOW_M: 0.6,        // holed shots slow from this far out…
+        LEAD_T: 0.25,       // lead for misses, maximum lead for holed shots
         TAIL_T: 0.1,        // and this long after the last of it
         MOST_T: 0.45,       // never slow for longer than this: a ball dying on the lip is not waited for
         RAMP_T: 0.1,        // in and out of slow
