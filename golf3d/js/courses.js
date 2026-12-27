@@ -635,39 +635,11 @@
         return p;
     }
 
-    /* A funnel green: a flat floor, four ramps up to a rim, and four corners
-       that are the two ramps beside them added together. That last part is the
-       whole trick — a corner built as the sum of its neighbours meets both of
-       them exactly, so the nine pads tile without a single step for the ball to
-       stub its toe on, and the seams are invisible to the physics as well as
-       the eye. Land anywhere inside and the ground does the rest.
-
-       `outer` is the width of the whole dish, `flat` the floor in the middle
-       (which is where the cup goes — the tests want the mouth of the cup a
-       clear radius inside one pad, and a cup on a seam would not be), and
-       `rise` how far the rim stands above the floor. */
-    function bowl(cx, cz, outer, flat, rise) {
-        var a = outer / 2, b = flat / 2, run = a - b, k = rise / run;
-        function q(x, z, w, d, y, sx, sz) { return pad(x, z, w, d, y, 'green', sx, sz); }
-        return [
-            q(cx - b, cz - b, flat, flat, 0, 0, 0),               // the floor
-            q(cx - a, cz - b, run, flat, rise, -k, 0),            // west ramp
-            q(cx + b, cz - b, run, flat, 0, k, 0),                // east ramp
-            q(cx - b, cz - a, flat, run, rise, 0, -k),            // south ramp
-            q(cx - b, cz + b, flat, run, 0, 0, k),                // north ramp
-            q(cx - a, cz - a, run, run, 2 * rise, -k, -k),        // and the corners
-            q(cx + b, cz - a, run, run, rise, k, -k),
-            q(cx - a, cz + b, run, run, rise, -k, k),
-            q(cx + b, cz + b, run, run, 0, k, k)
-        ];
-    }
-
     /* A gathering green in nine pads: the outer rim sits flush at the height of
        the ground it meets, four ramps slope down to a sunken flat floor, and four
-       banked corner pads complete the gather without any step. Unlike bowl(),
-       which stands proud as an island crater, a dish can be laid directly into a
-       lane or fairway at height `y` (default 0) while keeping the center flat for
-       the cup and the slopes within green repose limits. */
+       banked corner pads complete the gather without any step. A dish can be laid
+       directly into a lane or fairway at height `y` (default 0) while keeping the
+       center flat for the cup and the slopes within green repose limits. */
     function dish(cx, cz, outer, flat, depth, y) {
         var base = y || 0;
         var d = depth === undefined ? 0.08 : depth;
@@ -14910,6 +14882,9 @@
     // Names and pars without materializing the course. Tools that already
     // have the ground can use the holes directly without loading clubs.js.
     G3.courseCard = function (course) {
+        if (course && course.isMix) {
+            return course.from.map(function (r, i) { return G3.courseCard(course.homes[i])[r.index]; });
+        }
         return G3.COURSE_CARDS && G3.COURSE_CARDS[course.id] || course.holes;
     };
     // A course's par, without forcing lazy courses or real grounds to build.
@@ -16421,12 +16396,12 @@
     G3.authoring = {
         pad: pad, wall: wall, spinner: spinner, slider: slider,
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
-        trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
+        trough: trough, channel: channel, mesa: mesa, road: road, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
         sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
-        decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,
+        decor: decor,
         chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart, torii: torii, toro: toro, pagoda: pagoda, azalea: azalea, shrine: shrine,
         hill: hill, ring: ring, pond: pond, burn: burn, mere: mere, carve: carve, gully: gully, clearOf: clearOf, widen: widen, ridge: ridge, whorl: whorl, ravine: ravine,
         shape: shape, dunes: dunes, ground: ground, circle: circle, inlay: inlay, dress: dress,

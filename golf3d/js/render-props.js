@@ -1335,6 +1335,7 @@
                 var beacon = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6),
                     new THREE.MeshBasicMaterial({ color: 0xff3344 }));
                 beacon.position.set(tallest.position.x, tH + 0.12, tallest.position.z);
+                beacon.userData.moves = true;
                 dg.add(beacon);
                 (R.lamps || (R.lamps = [])).push({ mesh: beacon, k: -1, blink: true });
             }
