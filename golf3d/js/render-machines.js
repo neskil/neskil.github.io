@@ -887,6 +887,11 @@
         var g = raftGroup(group, pad), r = pad.raft, own = new THREE.Group(), box = new THREE.Group(), m, i;
         var strip = new THREE.MeshLambertMaterial({ color: 0x8a5a34 }), dark = new THREE.MeshLambertMaterial({ color: 0x5b3820 });
         var brass = new THREE.MeshLambertMaterial({ color: 0xc79a3e }), ink = markMat(0x2a2a33, 0.8);
+        // The deck's own sides are the theme's kerb white: wood here.
+        g.children.forEach(function (o) {
+            if (o.material === R.surf.side) o.material = dark;
+            else if (Array.isArray(o.material)) o.material = o.material.map(function (q) { return q === R.surf.side ? dark : q; });
+        });
         hole.walls.forEach(function (w) {
             if (w.kind !== 'maze') return;
             m = new THREE.Mesh(new THREE.BoxGeometry(w.w, 0.5, w.d), strip);
