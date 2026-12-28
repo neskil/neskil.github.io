@@ -24,7 +24,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@900&text=RIFT&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=12">
+    <link rel="stylesheet" href="style.css?v=13">
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
     <script>
@@ -1000,6 +1000,52 @@
             <div class="shelf-body" id="shelf-lab-body">
                 <div class="shelf-clip">
                     <div class="grid">
+                    <div class="card flip-card" id="card-through-earth">
+                        <div class="card-flip-inner">
+                            <button type="button" class="card-face card-face-front flip-open" aria-expanded="false"
+                                aria-controls="card-through-earth-panel">
+                                <div>
+                                    <div class="card-icon">
+                                        <svg viewBox="0 0 24 24">
+                                            <circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.12"/>
+                                            <circle cx="12" cy="12" r="3.6" fill="currentColor" fill-opacity="0.45"/>
+                                            <path d="M6 1.8 18 22.2M18 22.2l.3-3.6M18 22.2l-3.2-1.7"/>
+                                        </svg>
+                                    </div>
+                                    <h3 class="card-title">Hole Through the Earth</h3>
+                                    <p class="card-desc">Point your phone at the floor and look straight through the planet at what is really there, by day or night.</p>
+                                    <div class="card-stat-chip" id="stat-through-earth">
+                                        <span class="stat-icon">🕳️</span> 12,742 km, if you aim straight down
+                                    </div>
+                                </div>
+                            </button>
+                            <div class="card-face card-face-back peek-back" id="card-through-earth-panel" role="dialog" aria-modal="true"
+                                aria-label="Hole Through the Earth">
+                                <button type="button" class="card-close" data-flip-close aria-label="Close">
+                                    <svg viewBox="0 0 24 24">
+                                        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" />
+                                    </svg>
+                                </button>
+                                <div class="peek-shot">
+                                <img data-src="assets/preview/through-earth.webp" alt="A ragged hole in a wooden floor in Stockholm, with North America by day on the far side, seen from underneath." width="800" height="420"
+                                    decoding="async">
+                                <img data-src="assets/preview/through-earth-2.webp" alt="Halfway down the fall: the Earth's inner core glowing inside the outer one." width="800" height="420"
+                                    decoding="async">
+                                </div>
+                                <div class="peek-body">
+                                    <div class="peek-title">Hole Through the Earth</div>
+                                    <p class="peek-text">Hold the phone like a tray and move it about. Whatever it points at is really in that direction, with its own clock and weather. Fall through the core and come out the other side, or play: can you point straight at Tokyo?</p>
+                                    <div class="peek-stat"><span class="stat-icon">🕳️</span> aim with the phone &bull; five places a day &bull; use your real floor</div>
+                                </div>
+                                <a class="peek-launch" href="through-earth/index.html">Open the hole <svg viewBox="0 0 24 24">
+                                        <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2"
+                                            stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                                    </svg></a>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="card flip-card" id="card-viz">
                         <div class="card-flip-inner">
                             <button type="button" class="card-face card-face-front flip-open" aria-expanded="false"
@@ -1665,7 +1711,7 @@
             <span style="white-space:nowrap">&ldquo;neskil&rdquo;</span> comes from. All rights reserved.</p>
     </footer>
 
-    <script src="js/home.js?v=9"></script>
+    <script src="js/home.js?v=10"></script>
 </body>
 
 </html>

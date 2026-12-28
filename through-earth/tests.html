@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hole Through the Earth — Tests</title>
+    <meta name="robots" content="noindex">
+    <style>
+        body { background: #1d1a16; color: #f1ede4; font-family: system-ui, monospace; padding: 1.5rem; line-height: 1.5; }
+        .pass { color: #34d399; } .fail { color: #f87171; font-weight: bold; }
+        #summary { font-size: 1.2rem; margin: 1rem 0; padding: 0.5rem; background: #332d26; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <h1>Hole Through the Earth — Test Suite</h1>
+    <div id="summary">Running tests…</div>
+    <div id="results"></div>
+    <script type="module">
+        import * as G from './js/geo.js';
+        import * as A from './js/aim.js';
+        let passed = 0, failed = 0;
+        function ok(cond, name, detail = '') {
+            const row = document.createElement('div');
+            row.className = cond ? 'pass' : 'fail';
+            row.textContent = (cond ? '✓ ' : '✗ ') + name + (detail !== '' ? ' — ' + detail : '');
+            document.getElementById('results').appendChild(row);
+            cond ? passed++ : failed++;
+        }
+        const close = (a, b, e) => Math.abs(a - b) <= e;
+        const city = n => G.CITIES.find(c => c.name === n);
+        const sthlm = { lat: 59.33, lon: 18.07 };
+
+        // ── Lines through the planet ──
+        const anti = G.through(sthlm, 0, 90);
+        ok(close(anti.lat, -59.33, .01) && close(anti.lon, -161.93, .01) && close(anti.km, 12742, 1), 'straight down is the antipode', `${anti.lat.toFixed(2)}, ${anti.lon.toFixed(2)}`);
+        ok(G.through(sthlm, 0, 0) === null && G.through(sthlm, 90, -10) === null, 'the horizon and above are sky');
+        const pole = G.through({ lat: 0, lon: 0 }, 0, 45);
+        ok(close(pole.lat, 90, .01), 'from the equator, 45° down due north is the North Pole');
+        ok(close(G.through({ lat: 0, lon: 0 }, 90, 45).lon, 90, .01), 'and due east is 90° east');
+        ok(G.TARGETS.every(c => { const a = G.aimAt(sthlm, c), p = G.through(sthlm, a.az, a.dip); return G.groundKm(p, c) < 1 && close(p.km, a.km, 1); }), 'aiming at a city comes out in that city');
+        ok(G.TARGETS.every(c => close(G.aimAt(sthlm, c).dip, G.groundKm(sthlm, c) / 6371 / G.RAD / 2, .01)), 'the dip is half the angle round the globe');
+        ok(G.compass(G.aimAt(sthlm, city('Tokyo')).az) === 'north-east', 'Tokyo is north-east of Stockholm');
+        const back = G.aimAt(anti, sthlm);
+        ok(close(back.dip, 90, .01), 'having fallen through, home is straight down');
+
+        // ── Layers ──
+        const kms = d => G.layersAlong(d);
+        ok([5, 20, 40, 57, 60, 79, 90].every(d => close(kms(d).reduce((s, x) => s + x.km, 0), 12742 * Math.sin(d * G.RAD), 2)), 'the layers add up to the whole line');
+        ok(kms(90).map(x => x.id).join() === 'crust,mantle,outer,inner,outer,mantle,crust', 'straight down meets every layer, twice bar the inner core');
+        ok(kms(40).map(x => x.id).join() === 'crust,mantle,crust' && kms(2).map(x => x.id).join() === 'crust', 'a shallow line misses the core');
+
+        // ── The phone ──
+        const aim = (a, b, g, s) => G.aimOf(A.viewFromDevice(a, b, g, s).fwd);
+        ok(close(aim(0, 0, 0).dip, 90, 1e-6), 'flat on a tray looks straight down');
+        ok(close(aim(0, 90, 0).dip, 0, 1e-6) && close(G.wrap180(aim(0, 90, 0).az), 0, 1e-6), 'upright with its top to the sky looks level and north');
+        ok(close(aim(270, 45, 0).az, 90, 1e-6) && close(aim(270, 45, 0).dip, 45, 1e-6), 'alpha 270 faces east, tipped halfway is 45° down');
+        const flat = A.viewFromDevice(0, 0, 0);
+        ok(close(flat.up[1], 1, 1e-9) && close(flat.right[0], 1, 1e-9), 'flat and facing north, the top of the screen is north');
+        const side = A.viewFromDevice(90, 0, 0, 90);
+        ok(close(side.up[1], 1, 1e-9) && close(side.right[0], 1, 1e-9), 'a phone turned on its side still has north up');
+        const hand = v => G.dot(G.cross(v.right, v.fwd), v.up);
+        ok([[10, 20, 30, 0], [200, -40, 60, 90], [311, 80, -20, 270]].every(q => close(hand(A.viewFromDevice(...q)), 1, 1e-9)), 'views are never mirrored');
+        ok(close(hand(A.viewFromAim(123, 45)), 1, 1e-9), 'nor are dragged ones');
+        ok(close(G.aimOf(A.turn(A.viewFromAim(80, 30), 15).fwd).az, 95, 1e-6), 'a correction turns the view clockwise');
+        const e = A.ease(A.viewFromAim(10, 40), A.viewFromAim(30, 50), .5);
+        ok(close(hand(e), 1, 1e-9) && close(G.dot(e.right, e.fwd), 0, 1e-9), 'easing keeps the view square');
+
+        // ── Compass ──
+        ok(close(G.declination(59.33, 18.07), 7.5, 2), 'the needle points about 7° east in Stockholm', G.declination(59.33, 18.07).toFixed(1));
+        ok(G.declination(47.6, -122.3) > 12 && G.declination(-33.9, 18.4) < -20, 'and is off the right way in Seattle and Cape Town');
+        ok(close(G.declination(10, 180), G.declination(10, -180), .01), 'the grid joins up at the date line');
+
+        // ── Sun ──
+        const noon = new Date('2026-06-21T12:00:00Z'), xmas = new Date('2026-12-21T12:00:00Z');
+        ok(close(G.toLatLon(G.sunVec(noon)).lat, 23.4, .2) && close(G.toLatLon(G.sunVec(xmas)).lat, -23.4, .2), 'the sun is over the tropics at the solstices');
+        ok(close(G.toLatLon(G.sunVec(noon)).lon, 0, 1.5), 'and over Greenwich at noon');
+        ok(G.lightAt(sthlm, new Date('2026-12-26T00:00:00Z')) === 'night' && G.lightAt(city('Sydney'), new Date('2026-12-26T02:00:00Z')) === 'daylight', 'Swedish midnight is Sydney’s day');
+
+        // ── Places ──
+        const at = (n, c) => { const k = city(n); return G.describe(k, noon).title === c; };
+        const pairs = [['Tokyo', 'Japan'], ['Paris', 'France'], ['Nairobi', 'Kenya'], ['Ulaanbaatar', 'Mongolia'], ['Chicago', 'United States'], ['Lima', 'Peru'], ['Perth', 'Australia'], ['Stockholm', 'Sweden']];
+        ok(pairs.every(p => at(...p)), 'cities are in their countries', pairs.filter(p => !at(...p)).join('; '));
+        const seas = [[0, -30, 'Atlantic Ocean'], [30, -50, 'Atlantic Ocean'], [0, -150, 'Pacific Ocean'], [10, -95, 'Pacific Ocean'], [-30, -80, 'Pacific Ocean'], [-59.3, -162, 'Pacific Ocean'], [35, 170, 'Pacific Ocean'],
+            [-20, 80, 'Indian Ocean'], [-35, 100, 'Indian Ocean'], [-65, 0, 'Southern Ocean'], [85, 0, 'Arctic Ocean'], [35, 18, 'Mediterranean Sea'], [58, 20, 'Baltic Sea'], [-35, 160, 'Tasman Sea'], [55, -30, 'Atlantic Ocean'], [5, -120, 'Pacific Ocean'], [-45, -60, 'Atlantic Ocean']];
+        ok(seas.every(([a, o, n]) => G.seaAt(a, o) === n), 'seas have their names', seas.filter(([a, o, n]) => G.seaAt(a, o) !== n).map(s => s + ' got ' + G.seaAt(s[0], s[1])).join('; '));
+        ok(G.countryAt(-59.3, -162) === null && G.countryAt(-85, 40) === 'Antarctica', 'open sea is nobody’s, the South Pole is Antarctica');
+        ok(G.clockAt(city('Tokyo'), noon).text === '21:00', 'Tokyo’s clock');
+        const mid = G.clockAt({ lat: -40, lon: -120 }, noon);
+        ok(mid.solar && mid.text === '04:00', 'mid-ocean goes by the sun', mid.text);
+        ok(G.searchCities('goteb')[0].name === 'Göteborg' && G.searchCities('zzz').length === 0 && G.searchCities('').length === 0, 'search ignores accents');
+        ok(G.guessHome('Europe/Stockholm').name === 'Stockholm' && G.guessHome('Mars/Base').name === 'Stockholm' && G.guessHome('Asia/Tokyo').name === 'Tokyo', 'home is guessed from the clock');
+
+        // ── The game ──
+        const days = Array.from({ length: 60 }, (_, i) => G.deal(sthlm, G.daySeed(new Date(2027, 0, i + 1))));
+        ok(days.every(d => d.length === 5 && new Set(d).size === 5), 'every day deals five places');
+        ok(days.every(d => d.every(c => G.groundKm(sthlm, c) > 1200)), 'none of them next door');
+        ok(G.CITIES.filter((c, i) => i % 40 === 0).every(c => G.deal(c, 7).length === 5), 'from anywhere in the world');
+        ok(JSON.stringify(days[0]) === JSON.stringify(G.deal(sthlm, 20270101)) && new Set(days.map(d => d.map(c => c.name).join())).size > 55, 'the same for everyone, new each day');
+        ok(G.TARGETS.length >= 36, 'the famous places exist in the data', G.TARGETS.length);
+
+        const s = document.getElementById('summary');
+        s.textContent = `${failed} failed, ${passed} passed`;
+        s.style.color = failed ? '#f87171' : '#34d399';
+    </script>
+</body>
+</html>

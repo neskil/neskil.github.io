@@ -33,7 +33,7 @@ Folder-based routing — each major page or app is fully isolated with its own
 - **Isolated applications**: `/cargo-lander/`, `/supply-chain/`,
   `/3d-engine-poc/` (Yard Master 3D), `/golf/` and `/golf3d/` (Pocket Links and
   Rift Golf, formerly Loft Links), `/viz-poc/` (3D Observatory), `/laser-forest/` (Laser Forest), `/car/`, `/elevator/` (Tiny Elevator
-  Tycoon), `/hamstra/` (Hamstra), `/paper-plane/` (Paper Plane Glider), `/sand/` (Sand Clock),
+  Tycoon), `/hamstra/` (Hamstra), `/through-earth/` (Hole Through the Earth), `/paper-plane/` (Paper Plane Glider), `/sand/` (Sand Clock),
   `/terrarium/` (Pocket Weather Terrarium), `/fika/` (Fika Generator),
   `/name-song/` (Sound of Your Name), `/bil/` (Leasa · Hyra · Köpa, the
   Swedish car calculator), `/orbit/` (Pocket Orbit), `/gait/` (Darwin's Walkers),
@@ -103,6 +103,10 @@ Folder-based routing — each major page or app is fully isolated with its own
     `Barlow Semi Condensed`). No frosted glass blur: do not bring the
     blurred glassmorphism back. The palette is the `:root` block in
     `supply-chain/style.css`.
+  - **`/through-earth/`** is a pale ash floor with flat chalk-coloured panels and
+    one magma-orange accent (Familjen Grotesk); everything dark or glowing is
+    inside the hole. No glass and no blur. The palette is the `:root` block in
+    its `style.css`.
   - **`/hamstra/`** is a flat Swedish supermarket flyer: yellow paper, black
     ink, red for shouting and for what is owed (Titan One, Barlow, Caveat
     Brush for the slips). Light only, no glass and no blur. The palette is the
