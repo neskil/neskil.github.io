@@ -8939,7 +8939,7 @@
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
-                ['galleon', 'sundial', 'chess', 'tower'].forEach(function (id) {
+                ['castle', 'galleon', 'sundial', 'chess', 'tower'].forEach(function (id) {
                     var h = PW.byId(id).hole, t = h.aim || h.cup;
                     var w = G3.lab.shoot(h, d, Math.atan2(t.x - h.tee.x, t.z - h.tee.z), d.power);
                     assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 34,
