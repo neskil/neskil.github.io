@@ -756,6 +756,27 @@
         p.deck = 0.24;
         return p;
     }
+    /* A labyrinth's board, w across and d long from (x, z): it leans up to
+       `amp` about its middle the way the player's thumb is slid (physics.js,
+       "a tilting board"). `holes` are the traps, [x, z] each, and `path` the
+       way round them, which is drawn on the board and is what the bot
+       follows. mazeWalls makes the strips that stand on it. */
+    function labyrinth(x, z, w, d, y, o) {
+        var p = pad(x, z, w, d, y, 'wood');
+        p.raft = { cx: x + w / 2, cz: z + d / 2, R: Math.max(w, d) / 2, y: y, amp: 0, period: 1, last: 1, rim: [],
+                   tilt: { amp: o.amp, path: o.path } };
+        p.voids = o.holes.map(function (q) { return { x: q[0], z: q[1], r: o.r }; });
+        p.hover = true;
+        p.deck = 0.24;
+        return p;
+    }
+    // Strips of wood on a labyrinth's board, [x0, z0, x1, z1] each, square to it. addMaze draws them on it.
+    function mazeWalls(lines) {
+        var t = 0.24;
+        return lines.map(function (l) {
+            return wall(Math.min(l[0], l[2]) - t / 2, Math.min(l[1], l[3]) - t / 2, Math.abs(l[2] - l[0]) + t, Math.abs(l[3] - l[1]) + t, 2.4, { base: -1.2, kind: 'maze' });
+        });
+    }
     /* A see-saw (physics.js, "a see-saw"): a plank w across and d long from
        (x, z), its pivot under the middle, leaning by `amp` either way. Both
        ends come down to the height y, so lay the ground at each end there. */
@@ -4234,6 +4255,9 @@
         // The decks that float (raft): physics tilts them, render.js draws them tilted.
         var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
         if (rafts.length) h.rafts = rafts;
+        h.board = rafts.filter(function (p) { return p.raft && p.raft.tilt; })[0];
+        // …and the player stands over a labyrinth, near end first, for as long as the ball rolls.
+        if (h.board && !h.stand) h.stand = { px: h.board.raft.cx, py: 14.5, pz: h.board.z - 6.5, tx: h.board.raft.cx, ty: 0, tz: h.board.raft.cz - 0.6 };
         rafts.forEach(function (p) { if (p.raft) p.raft.cup = P.padContains(p, h.cup.x, h.cup.z); });
 
         /* Bunkers, and — on a hole that asks for it — relief, before anything
@@ -6338,7 +6362,7 @@
             var field = [].concat(
                 ridge(5, 16, 14, 16, 4.5, 0.28, 4),
                 massif(28, 26, 13, 2.4, 5),
-                [hill(9, 21, 2.5, -0.36), hill(19.5, 60, 3, 0.45)]
+                [hill(9, 21, 2.5, -0.36), hill(21.5, 66, 3, 0.45)]
             );
             var park = commons(0, [
                 [{ d: 5, y: 3.2 },      [4, rgh], [9, fwy], [9, rgh]],
@@ -6346,33 +6370,33 @@
                 [14,                    [4, rgh], [9, fwy], [9, rgh]],
                 [4,                     [4, rgh], [10, fwy], [8, rgh]],
                 [14,                    [3, rgh], [16, fwy], [3, rgh]],
-                // The burn's row, rough bank to bank, as every burn's is:
+                // The brook's rows, rough bank to bank, as every burn's are:
                 // mown grass down a hollow's side would not hold a ball.
                 [6,                     [22, rgh]],
-                [{ d: 8, sz: 0.2 },     [6, rgh], [11, fwy], [5, rgh]],
+                [11,                    [1.5, rgh], [5.5, fwy], [6.5, rgh], [6.5, fwy], [2, rgh]],
+                [5,                     [1, rgh], [6, fwy], [8.5, rgh], [4.5, fwy], [2, rgh]],
+                [6,                     [1, rgh], [7, fwy], [14, rgh]],
+                [8,                     [1.5, rgh], [10.5, fwy], [10, rgh]],
+                [{ d: 8, sz: 0.36, reach: [0.8, 1.6] }, [22, rgh]],
                 [12,                    [6, rgh], [11, fwy], [5, rgh]],
-                [{ d: 5, sz: 0.3 },     [22, rgh]],
-                [10,                    [6, rgh], [11, fwy], [5, rgh]],
                 [3,                     [22, rgh]]
-            ], { e: 18 });
-            /* The burn (v1.360.0, PLAN.md §0a; the owner had the hole "a
-               little boring / easy"). Off the bluff a full driver carried the
-               belt and the hole was two drivers and a putt — the lay-up the
-               belt was built to force never happened. The burn lies across
-               the narrow flat row just past the belt (z 41–47), where that
-               carried driver comes down: so the drive is sand, water or a
-               four-unit strip between them, and the question the hole was
-               always meant to ask — lay up short of the belt, or take on
-               both — is asked at last. Measured (human-check, 12 rounds):
-               3.42 → 3.92, wet 0.17 a round, and 3s, 4s and 6s on the card
-               where it was 3s and 4s. The burn's row is rough bank to bank. Two earlier lines, across the landing
-               of the second and at the foot of the green, changed nothing:
-               both were flown. */
-            var LM_BURN = [[-6, 43.0], [2, 44.3], [8, 43.4], [13.5, 44.7], [19, 43.8], [27.5, 44.9]];
+            ], { e: 18, multi: true });
+            /* The brook (v1.571.0; the owner had the hole "a little boring /
+               easy"). Off the bluff a full driver carries the belt, and a
+               burn straight across behind it (v1.360.0) still left two
+               drivers and a putt. So the hole is fourteen units longer, out
+               of reach in two, and the brook comes in from the east over the
+               landing, winds *up* the middle of the meadow and turns out east
+               again: two fairways with water between them. The right one is
+               the straight line to the pin and has the brook to carry again
+               at its end; the left one is the long way and runs dry to the
+               foot of the green's bank. */
+            var LM_BURN = [[37.5, 41.4], [33, 41.8], [27, 43.4], [20, 43.6], [15, 44.8], [11.4, 47.6], [10.0, 52.5], [10.3, 58], [12, 63.2],
+                [15.4, 68.2], [20, 72], [27, 73.4], [32.5, 72.8]];
             var ground = shape(scoop(park.pads, { seed: 25 }), field);
             // The pond off the green's left shoulder, reaching out into the
             // park rather than stopping at the property line in a straight edge.
-            var lobes = mere(-0.6, 76.6, 4.4, 3.6, 2.0, 5215);
+            var lobes = mere(-0.6, 91.6, 4.4, 3.6, 2.0, 5215);
             var lake = pond(ground, lobes);
             var brook = burn(LM_BURN, 1.35, 0.8, 5219);
             var stream = pond(ground, brook);
@@ -6383,25 +6407,25 @@
                on the wrong side of it is putting over the ridge — and the
                pin, in the right-hand hollow, is guarded by it from anything
                pulled left towards the pond. */
-            var green = coast(inlay(ground, 12.5, 78, 6.2, grn, 5.0), 0.09, 5233, [
-                [6.4, 77.0, 0.12, 0.60]
+            var green = coast(inlay(ground, 12.5, 92, 6.2, grn, 5.0), 0.09, 5233, [
+                [6.4, 91.0, 0.12, 0.60]
             ]);
             sculptGreen(ground, green, [
-                spine(14.6, 72.0, 6.6, 81.2, 3.6, 0.22),  // the spine
-                terrace(15.8, 80.0, 1.5, 3.2, -0.10),     // right-hand hollow, the pin's pocket
-                knob(7.4, 74.6, 3.2, -0.08)               // front-left run-off
+                spine(14.6, 86.0, 6.6, 95.2, 3.6, 0.22),  // the spine
+                terrace(15.8, 94.0, 1.5, 3.2, -0.10),     // right-hand hollow, the pin's pocket
+                knob(7.4, 88.6, 3.2, -0.08)               // front-left run-off
             ]);
             return build({
                 name: 'Long Meadow', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A belt of sand and a burn just past it, where the drive comes down. Lay up short of the sand, or take on both.',
+                blurb: 'A belt of sand where the drive comes down, then a brook that winds up the middle of the meadow. Pick a side of it.',
                 /* The belt is one oval twenty units wide rather than a
                    rectangle, and wider than the fairway on purpose: an ellipse
                    gives back its ends, so a belt that only just spanned the
                    mown grass would leave a way through at each edge and the
                    hole's whole argument with it. */
                 pads: ground.concat([
-                    inlay(ground, 11, 34, 10, snd, 6),
-                    inlay(ground, 15.5, 60, 1.8, snd, 2.2),
+                    coast(inlay(ground, 11, 34, 10, snd, 6), 0.05, 5237, [[5.5, 28.4, 0.10, 0.45], [15, 39.8, 0.10, 0.45]]),
+                    coast(inlay(ground, 3.6, 73.5, 1.5, snd, 1.9), 0.09, 5239),
                     green
                 ]),
                 fence: widen(park.fence, 6, 6),
@@ -6411,12 +6435,12 @@
                     forest(20.3, 19, 0.8, 7, 4, 5203, { gap: 2.2 }),
                     forest(20.3, 47.5, 0.8, 4.5, 3, 5207, { gap: 2.2 }),
                     crags(1.5, 5, 2.4, 4, 7107, { s: 1.2, h: 0.9 }),
-                    forest(1.6, 59, 0.9, 7, 4, 5209, { gap: 2.2, clear: wet }),
-                    forest(-3, 42, 2.4, 30, 12, 5211, { gap: 2.4, clear: wet.concat([keep(1.5, 5, 4)]) }),
-                    forest(25, 45, 2.4, 30, 12, 5213, { gap: 2.4 }),
-                    [tree(2.6, 86.4), tree(20.6, 86.4)]
+                    forest(0, 58, 1.2, 9, 5, 5209, { gap: 2.2, clear: wet }),
+                    forest(-3, 49, 2.4, 37, 15, 5211, { gap: 2.4, clear: wet.concat([keep(1.5, 5, 4)]) }),
+                    forest(25, 52, 2.4, 37, 15, 5213, { gap: 2.4, clear: wet }),
+                    [tree(2.6, 100.4), tree(20.6, 100.4)]
                 ),
-                tee: { x: 8.5, z: 2.5 }, cup: { x: 15.8, z: 80.0 }
+                tee: { x: 8.5, z: 2.5 }, cup: { x: 15.8, z: 94.0 }
             });
         })(),
         (function () {
@@ -11510,12 +11534,12 @@
     /* Curio Hall's measured numbers, one row a hole, set with the hole lab
        (tools/hole-lab.mjs curio): where the mallet's head and the cup sit on
        Xylophone, the Lighthouse room and its beam, Möbius's mouth, exit,
-       cup and open edge, and Zeno's Bridge's spans, island, cup and stone.
+       cup and open edge, and The Labyrinth's board, strips and cup.
        README → "Curio Hall" has the shares they give. */
     var XYLO = { x: 4, z: 3, d: 1.2, w0: 6.4, w1: 3, kick: 5, r: 2.6, cx: 0.9, cz: 2.2 };
     var LIGHT = { R: 3.8, lamp: 0.9, al: 1.0, T: 12, neck: 1.9, neckL: 0.3 };
     var MOBIUS = { r: 3.2, w: 1.8, gap: 0.9, side: 1.5, cx: 0, cz: 0.4 };
-    var ZENO = { l: 4.8, w: 1.4, ir: 2.2, cx: 0.65, cz: 0.3, sz: 1.35, sl: 0.9 };
+    var MAZE = { x: 0, z: 3, w: 7, d: 9.6, amp: 0.1, r: 0.38, cx: 5.5, cz: 10.9, a: 5.7, b: 8.3, ga: 4.8, gb: 2.2 };
     /* ── adventure golf in three halls: Curio Hall ───────────────────────
 
        What is left of the three Freeform courses (the owner, 2026-12-07).
@@ -11531,14 +11555,14 @@
 
          the music room (stage)   1 Record Player, 2 Xylophone
          the hall of light (prism) 3 Prism, 4 Lighthouse
-         the water garden (dream)  5 Möbius, 6 Zeno's Bridge
+         the water garden (dream)  5 Möbius, 6 The Labyrinth
 
        Record Player and Prism are the holes the owner kept, as they were.
        Xylophone was a par two the bars funnelled into the cup (0.88% aces,
        a tutorial); it is a par three now with a choice in it. Lighthouse
        ("can be tighter") is a smaller room round a bigger lamp. The water
-       garden is new: a pipe to thread beside an open edge, and a bridge that
-       halves its width twice on the way to an island green. Each has a bold
+       garden is new: a pipe to thread beside an open edge, and a board to
+       lean the ball round. Each has a bold
        line and a safe way that costs a stroke. README → "Curio Hall". */
     var curio = function () {
         var TAU = Math.PI * 2, BR = G3.CONFIG.BALL_R;
@@ -11713,45 +11737,34 @@
                 };
                         })()),
             build((function () {
-                /* Zeno's Bridge, the closer: an island green out in the lake
-                   and two ways to it. Straight out from the tee is a bridge
-                   with no rail that halves its width twice on the way —
-                   ZENO.w, then half that for half the length, then half again
-                   for half again — and lands you on the middle of the island
-                   with a putt left. Round to the right is a railed causeway,
-                   wide and safe and long enough to need two to get round.
+                /* The Labyrinth, the closer: the wooden box with two knobs
+                   that every curiosity shop has. The putt only gets the ball
+                   on to it. From there the player leans the board with a
+                   thumb and rolls the ball round two strips and past six
+                   holes to the cup, and it all counts as one stroke, so the
+                   ace is the whole maze in one go. Through a hole and it is
+                   in the pond. The line painted on the board is the way.
 
-                   The cup is off to the side of the island, so a putt at the
-                   flag leaves the bridge where it is narrowest: there is no
-                   line along it that drops. */
-                var X = 4.6, Z0 = 2.6, L = ZENO.l, w0 = ZENO.w, IZ = Z0 + L * 1.75 + ZENO.ir - 0.3, IR = ZENO.ir;
-                var bridge = SD.union(
-                    SD.box(X, Z0 + L / 2, w0 / 2, L / 2 + 0.05),
-                    SD.box(X, Z0 + L + L / 4, w0 / 4, L / 4 + 0.05),
-                    SD.box(X, Z0 + L * 1.5 + L / 8, w0 / 8, L / 8 + 0.35)
-                );
-                var cause = SD.stroke([[X + 1.2, 1.4], [X + 4.6, 2.6], [X + 5.6, Z0 + L], [X + 4.4, IZ - 1.2], [X + IR - 0.4, IZ - 0.2]], 0.7);
-                var shape = SD.union(SD.disc(X, 1.2, 1.4), bridge, cause, SD.disc(X, IZ, IR));
-                var zTop = Z0 + L * 1.75;
-                /* A stone at the back of the island, slanted to kick a ball
-                   that comes off the bridge firm across to the cup: the
-                   bold line's reward, and nothing a putt from the causeway
-                   meets on its way to the pin. */
-                var CX = X + ZENO.cx, CZ = IZ + ZENO.cz, SZ = IZ + ZENO.sz;
-                var ox = CX - X, oz = CZ - SZ, ol = Math.sqrt(ox * ox + oz * oz);
-                var nx = ox / ol, nz = oz / ol - 1, nl = Math.sqrt(nx * nx + nz * nz);
-                // Dished towards the cup, so a ball a little off its middle still goes there.
-                var SR = 1.3, sa = Math.atan2(-nz, -nx), half = ZENO.sl / 2 / SR;
-                var stone = arc(X + nx / nl * SR, SZ + nz / nl * SR, SR, sa - half, sa + half, { t: 0.3, h: 0.45, drawn: 'rail' });
+                   Zeno's Bridge was here until v1.572.0 (the owner, 4: "Kinda
+                   ok.. putter too weak"). */
+                var M = MAZE, x1 = M.x + M.w, z1 = M.z + M.d, X = M.x + M.w / 2;
+                var ra = (M.z + M.a) / 2, rb = (M.a + M.b) / 2, rc = (M.b + z1) / 2;
+                var board = labyrinth(M.x, M.z, M.w, M.d, 0, {
+                    amp: M.amp, r: M.r,
+                    holes: [[1.5, ra], [x1 - 0.75, M.b - 0.7], [4.1, M.b - 0.65], [2.5, M.a + 0.65], [0.7, z1 - 0.7], [3.4, rc - 0.75]],
+                    path: [[X, M.z + 0.8], [M.ga + 0.7, ra], [x1 - 0.95, M.a - 0.3], [x1 - 1.0, M.a + 0.7], [M.ga - 0.2, M.a + 0.75], [3.1, rb + 0.5], [1.3, rb + 0.2], [1.05, M.b + 0.3], [1.3, rc - 0.1], [3.0, rc + 0.65], [M.cx, M.cz]]
+                });
                 return {
-                    name: 'Zeno’s Bridge', par: 3,
-                    blurb: 'Straight out to the island is a bridge with no rail that halves its width, and halves it again. Round to the right is the long way, railed and safe.',
-                    pads: [form(shape, { box: [X - IR - 0.4, -0.5, X + 6.6, IZ + IR + 0.4], res: 0.06, tol: 0.01 })],
-                    // The bridge has no rail anywhere along it.
-                    gaps: [{ x: X - w0 / 2 - 0.4, z: 2.45, w: w0 + 0.8, d: zTop - 2.45 + 0.3 }],
-                    extra: stone,
-                    water: [rect(-3, -3, X + 12, IZ + IR + 7, -0.6)],
-                    tee: { x: X, z: 1.0 }, cup: { x: CX, z: CZ }
+                    name: 'The Labyrinth', par: 3,
+                    blurb: 'Putt on to the board, then slide your thumb to tilt it. Roll the ball round the maze to the cup, past the holes, all in one stroke.',
+                    pads: [rounded(pad(X - 1.6, 0, 3.2, M.z), { sw: 1.4, se: 1.4 }), board],
+                    extra: mazeWalls([
+                        [M.x, M.z, X - 1.5, M.z], [X + 1.5, M.z, x1, M.z], [M.x, M.z, M.x, z1], [x1, M.z, x1, z1], [M.x, z1, x1, z1],
+                        [M.x, M.a, M.ga, M.a], [M.gb, M.b, x1, M.b]
+                    ]),
+                    gaps: [rect(M.x - 0.5, M.z - 0.2, M.w + 1, M.d + 0.8)],
+                    water: [rect(-5, M.z + 0.05, M.w + 10, M.d + 5, -1.1)],
+                    tee: { x: X, z: 1.2 }, cup: { x: M.cx, z: M.cz }
                 };
             })())
         ];
@@ -16400,7 +16413,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor,

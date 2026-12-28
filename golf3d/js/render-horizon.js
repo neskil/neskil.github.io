@@ -23,6 +23,7 @@
     // One number for every course: how tall the land is drawn, 1 being true.
     var LAND_HEIGHT = 1;
     var SECT = 720;         // half a degree, the bake's own spacing
+    var CROP_LIT = 0.94;      // a crop's stalks as the land's own shader draws them
     var WEDGES = 16;        // drawn in slices, so the ones behind the camera are not
     var TRUE_OUT = 50;      // this far past the property it lies where it really does
     var TRUE_MAX = 225;     // …or this far from the hole, at most
@@ -247,12 +248,20 @@
         C[FIELD] = new THREE.Color('#8a7a3c'); C[GRASS] = new THREE.Color(theme.floor).multiply(DW.LAND_TINT);
         C[TOWN] = new THREE.Color('#5c5444'); C[HEATH] = new THREE.Color('#5a5a34');
         var green = C[GRASS].clone().multiplyScalar(1.2);
+        var crops = hole.scenery && hole.scenery.crops || [], tones = {};
+        function cropAt(x, z) {
+            var f = crops.filter(function (f) { return G3.physics.inField([f], x, z); })[0];
+            if (!f || f.kind === 'pasture') return null;
+            return tones[f.kind] || (tones[f.kind] = new THREE.Color(G3.cropTone(f.kind)).multiplyScalar(CROP_LIT));
+        }
         var S1 = SECT + 1, N = rows * S1;
         var pos = new Float32Array(N * 3), tru = new Float32Array(N * 3), col = new Float32Array(N * 3), land = new Float32Array(N * 3);
         var v0 = sight(weather), sunk = new Uint8Array(N);
         for (j = 0; j <= SECT; j++) {
             a = (j % SECT) / SECT * Math.PI * 2;
             var ux = Math.cos(a), uz = Math.sin(a), ex = L.exit(ux, uz), rT = L.trueTo(ex);
+            // A field that runs off the property goes on past it: cut along the edge, it lay there like a carpet.
+            var crop = cropAt(L.x + ux * (ex - 0.8), L.z + uz * (ex - 0.8));
             for (i = 0; i < rows; i++) {
                 r = i < n ? ex + NEAR_AT[i] * (rT - ex) / TRUE_OUT : rT + (RIM - rT) * (i - n + 1) / FAR_RINGS;
                 q = L.put(ux, uz, r, ex, floor);
@@ -269,6 +278,7 @@
                 c.copy(C[q.kind]);
                 if (q.kind === FIELD && DW.surNoise((L.x + ux * q.dist) * 0.021, (L.z + uz * q.dist) * 0.021) > 0.45) c.copy(green);
                 if (q.kind !== WOOD && q.kind !== WATER) c.lerp(C[GRASS], 1 - smooth(q.gap / 30));
+                if (crop && q.kind !== WATER) c.lerp(crop, 1 - smooth((q.gap - (q.kind === FIELD ? 40 : 14)) / 16));
                 c.lerp(C[WOOD], q.kind === WATER ? 0 : q.wood * 0.95);
                 col[v] = c.r; col[v + 1] = c.g; col[v + 2] = c.b;
                 land[v] = q.kind === WATER ? 0 : q.wood;
