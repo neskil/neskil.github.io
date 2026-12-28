@@ -5753,6 +5753,7 @@
         r.world.rocks = s.rocks;
         r.world.lean = s.lean;
         r.world.broom = s.broom || null;
+        r.world.afloat = !!s.afloat;
         r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
         r.world.pinLift = s.pinLift;

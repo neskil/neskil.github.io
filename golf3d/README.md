@@ -1935,9 +1935,10 @@ as pace, and a putt along the plank goes under it (`load`, drawn by
 Tidewater and Highland are why the bag has more than two clubs. Every hole on
 Tidewater is built round the one thing a chip can do that a putt cannot —
 leave the ground — and each asks for it differently, with a safe target and a
-short one: **Stepping Stones** is two carries, by a big stone out east or a
-little one on the line — or, since v1.122.0, one full carry to the near end of a
-green lying across the bay, with its back rail bringing the ball to the pin;
+short one: **The Lazy River**
+(v1.576.0, in place of Stepping Stones; the numbers are `LAZY`) carries a putt round two
+bends and past an island to the green, on whichever side of the stream it went in, and
+the pin is by the left bank;
 **Catch the Wave** (v1.561.0, in place of Short Side) is a beach that no putt
 gets up and a wave every four seconds that takes the ball to the top: stop it
 in line with the flag, which is across the beach from the jetty, and wait; **The Letterbox** puts the
@@ -2442,6 +2443,7 @@ next.
 | **Bricks** | A wall that a ball can go through: `brickwork()`, and `bricks: true` on the hole | `physics.smash`; `render-machines.addBricks`, `stepBricks`; `audio.smash` | Each brick takes `toll` off the square of the ball's speed; a ball without that much comes back as off a rail. Yellow ones cost little, red ones a lot. A brick that is down stays down for the hole: `world.hole` becomes one without it, and `hole.down` lists them. Knock It Through (`works` 1), v1.558.0. |
 | **Surf** | A beach that waves run up: `pad.surf`, `beach()` in courses.js | `physics.crestAt`, `ridden`; `render-machines.addSurf`, `stepSurf` | Sand (which stops any putt) with a crest going up it at `v`, a new one every `every` seconds, all off `world.time`. A ball from just ahead of the crest to a little behind it is brought up to `v` and set down past the top of the pad, so the wave is the weight and the player has the line. Nothing rests on it. Catch the Wave (`tidewater` 2), v1.561.0. |
 | **Molehills** | A burrow with many ends: `burrow()` for each in `hole.warps`, and `hole.mole = { every }` | `physics.moleAt`, `takeWarp`; `render-machines.addBurrow`, `stepMole` | A pipe whose way out is wherever the mole is when the ball gets there, one hill after another in the list's order. The ball hops out along that hill's yaw at the pace it went in. The camera glides (no pipe seat). The Mole Hole (`halfmoon` 4), v1.561.0. |
+| **River** | Water that carries the ball: `river({ x, z, w, v }, pieces)`, a `road` with a kerb on both sides, listed as `hole.river`; `isle()` and `duck()` for what is in it | `physics.flowAt`; `render.addRiver`, `stepRiver`, `addDuck` | The ball is brought to the current's speed (`RIVER.grip`), and the current runs along the road and round each island as water goes round a post, so a ball keeps its place across the stream: the line into it is the line out of it. Round a bend the current presses inwards by as much as the ball would run wide. Nothing settles in it. The replay keeps `afloat` per frame, for the rubber ring. |
 | **Sweeping** | Ice the player sweeps while the ball rolls: `sheet(x, z, w, d)`, listed as `hole.sheet`; `stone()` for the loose curling stones | `physics.brush`, `swept`; `game.sweepRub`; `render.addHouse`, `stepBroom` | Rubbing the course fills `world.broom` (k, side), which dies away by itself. The ice's friction goes from the power `SWEEP.drag` unswept to `SWEEP.ease` swept, and `side` turns the ball. The bot, the lab and the demo do not rub: `world.autoSweep` sweeps a ball that would stop short of the cup. The replay keeps `broom` per frame. |
 | **Tap to flip** | Bats the player fires while the ball rolls: `flipper(…, { tap: {} })`, listed in `hole.taps` | `physics.flip`, `tapAt`, `poseBats`; `game.tapFlip`; `render.addFlipper` | Any press on the course, or space, stores `world.flipAt`, and the bats' angle is a function of the time since: up, held, back down. The bot, the lab and the demo do not tap, so there `world.autoFlip` fires them as the ball lies that far out along a bat; `game.js` sets it to 0 for a player's stroke. The replay keeps `flipAt` per frame. While the ball rolls the eye stands at `hole.stand`, so the bats are in the picture |
 | **See-saw** | A plank the ball tips: `pad.saw`, `seesaw()` in courses.js | `physics.tipSaw`, `poseRafts`; `render-machines.addSeesaw` | Its lean is `world.saw` (k from -1, the tee's end down, to 1), pushed by the ball's distance out along the arm against a small counterweight. A shared pad set by each world, as the rafts are, and on the replay's tape. Built level, leaned by `stepRafts`. Not the domino course's `throwers` see-saw, which throws. The Balance Beam (`clockwork` 2), v1.561.0. |
@@ -3271,18 +3273,18 @@ no longer drives any green on the course: `tools/par-check.mjs` measures it.
 | # | Hole | Par | What it asks | Borrowed from |
 | --- | --- | --- | --- | --- |
 | 1 | Opening Drive | 4 | Four units down off a bluff and over a crest, with a seven-unit burn lying across the hole exactly where a full drive comes down. Throttle the drive to stop short of it, then carry the water to a green two units up on a shelf. | |
-| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the right one is the straight line and crosses the water again at its end, the left one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 |
+| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the left one is the straight line and crosses the water again at its end, the right one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 |
 | 3 | The Elbow | 4 | A real dogleg: north off the east bluff, then hard left along the top to a green on a shelf. The inside of the corner is a thick wood on a knoll and a hollow (v1.232.0) — go round, or carry the whole of it; a ball that comes down short is among a hundred trunks. | Heathland pine courses |
 | 4 | Over the Water | 3 | An island green (v1.232.0): off the bluff, over a lake that fills the floor of the park, to a round green with water all round it and a walkway out at the back. The dry way is the drop zone on the east shore (left from the tee) and a pitch over the channel. | TPC Sawgrass 17 |
 | 5 | The Dell | 3 | Off a bluff and down a long dell between two hills to a huge green in three tiers (reworked v1.366.0, the owner: "a huge green with different plateaus so that is the hard part … iron 5 or 7"): the pin on the small top tier back right past a bunker, a broad middle tier back left to bail out to, a false front, and a hollow behind for the one struck too far. Thirty units — a full 7 iron or a soft 5; it was nineteen, a 9 iron, with eight even mounds round the green. | The name, from Lahinch 5 |
-| 6 | Homeward | 4 | A chain of five pools steps down one side of the hole, the whole park tilts into them, and the last wraps round the side and the back of the green, which stands on a peninsula (v1.232.0). Bite off as much as you dare. Sixteen units longer since v1.371.0 (73, the owner: "make it longer"), so the second is a 5 iron or a 3 wood along the water; the green bigger (6.6×4.8) with broader, taller knobs either side of the saddle pin, and a pot bunker short-right between it and the water. The bot with hands 3.35 → 3.47. | Cape, TPC Sawgrass 18 |
+| 6 | Homeward | 4 | From a tee up on its shelf, down on to one lake with an island of fairway in the middle of it (v1.578.0; it was a straight lane beside five pools). A full drive on to the island leaves a middle iron; the dry strip down the right stops at an arm of the lake and leaves a wood over it. The green stands on a peninsula, with the lake round its side and its back, a knob either side of the saddle pin and a pot bunker each side of its front. Bot with hands 3.38 → 3.83, a splash every five rounds. | Cape, TPC Sawgrass 18 |
 
 The card climbs (see [The order the holes are in](#the-order-the-holes-are-in)):
 an opener whose only carry is the second shot, then a par 5 that is a grind
 rather than a terror, then the dogleg, and only then the two short holes that
 will actually take a ball off you — the pond, and the one you cannot see the
 bottom of the flag on. Homeward is last because it is the only hole here where
-every shot is played off a slope running towards water.
+both full shots are over water.
 
 ### No fence on the long game
 
@@ -3324,10 +3326,8 @@ runs off across the country now, because the rows that climb are the rows that
 were widened.
 
 One hole in twelve wants less country on one side, which is why the four margins
-are settable separately. **Homeward** falls a twenty-fifth of a unit for every
-one across and its lake lies at the bottom of that fall, so a full twelve-unit
-apron out east would finish half a unit *under* the surface of the water. It
-takes five, and the lake gets a far bank rather than a drowned one.
+are settable separately: ground that falls across the hole to a lake would go
+on falling past it, and a full apron there would finish under the water.
 
 What this changed about playing them is not subtle, and it was free: a ball that
 used to bounce off a rail and stay on the hole now runs on into country, and out
@@ -3358,8 +3358,8 @@ than compete:
   within every row and a cell that tilted west to east would end at a different
   height from the cell beside it. Lifting every pad by the plane's own height at
   its corner is what fixes that: the surfaces still meet where they used to, and
-  the only thing that changed is that **Homeward** now drains into its lake and
-  every approach on it is played off a sidehill lie.
+  a hole on it drains to one side, with a sidehill lie for every approach.
+  (**Homeward** had it until v1.578.0; its lake is one level sheet now.)
 
 Two of the greens are round — discs laid into the ground the way the links
 greens are — and the reason is not decoration. A rectangle has a near edge and a
@@ -6446,7 +6446,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
-| Mill Meadow, par 4 | a stream and stone bridge | Carry the water with a wood and leave a longer approach, or drive up the slope. |
+| Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
 | Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
 | Round the Galleon, par 4 | a ship 25 units long and its rocks | Right is wide and leaves the ship in the way. Left is a lane four units each side, and opens the green. |
@@ -6480,8 +6480,11 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   hard, where a big fern would stand in the camera. `teePitch` (radians,
   0.46 is usual) looks flatter from the tee, so a tall thing is in the frame.
 - The camera does not take a baked thing for a hill to look up at
-  (render-camera.js → `bakedThing`). Check the view from the landing spot
-  with a real drive all the same.
+  (render-camera.js → `bakedThing`), and on a long hole it never looks up
+  higher than its own eye. Check the view from the landing spot with a real
+  drive all the same: at the foot of Mara's far bank it was all sky.
+- From the tee, the big thing has to be in the frame of a phone, 390 wide:
+  Storm the Castle was played from a tee that showed no castle.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
   fairway; use them only where the world shows the difference. They are lies,
   not clearings (`pad.grown`): what grows there stays.

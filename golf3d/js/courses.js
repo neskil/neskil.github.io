@@ -797,7 +797,27 @@
         p.surf = { v: o.v, every: o.every, from: o.from, to: z + d + 0.2, phase: o.phase || 0 };
         return p;
     }
-    // …and its bow, the wall that keeps the ball from rolling off the front.
+    /* A river: a road of water (`road`, the same pieces) that carries the ball
+       along at `v`. `isles` are the round islands in it, { x, z, r } each,
+       which are the hole's to stand up (`isle`); the water parts round them
+       (physics.js, `flowAt`). */
+    function river(o, pieces) {
+        var p = road({ x: o.x, z: o.z, w: o.w, dir: o.dir, y: o.y, kind: 'wood' }, pieces.map(function (q) {
+            return q[0] === 'line' ? ['line', q[1], { kerb: 'both' }] : ['arc', q[1], q[2], { kerb: 'both' }];
+        }));
+        p.river = { v: o.v, isles: o.isles || [] };
+        return p;
+    }
+    // …an island's bank, which render-machines (addRiver) plants, and a duck paddling across it.
+    function isle(c) {
+        return arc(c.x, c.z, c.r - 0.12, 0, 2 * Math.PI, { t: 0.24, h: 0.8, base: -0.3, kind: 'unseen', n: 20 });
+    }
+    function duck(x, z, size, o) {
+        var w = slider(x - size / 2, z - size / 2, size, size, { axis: o.axis, amp: o.amp, speed: o.speed, phase: o.phase, h: size });
+        w.kind = 'duck';
+        return w;
+    }
+    // …and a ferry's bow, the wall that keeps the ball from rolling off the front.
     function ferryBow(p) {
         var f = p.ferry, w = wall(p.x, p.z + p.d - 0.24 + f.amp, p.w, 0.24, 1.0, { base: p.y - 0.6, move: f });
         w.kind = 'bow';
@@ -4270,6 +4290,7 @@
         // The decks that float (raft): physics tilts them, render.js draws them tilted.
         var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
         if (rafts.length) h.rafts = rafts;
+        h.river = h.pads.filter(function (p) { return p.river; })[0];
         h.sheet = h.pads.filter(function (p) { return p.sheet; })[0];
         h.board = rafts.filter(function (p) { return p.raft && p.raft.tilt; })[0];
         // …and the player stands over a labyrinth, near end first, for as long as the ball rolls.
@@ -5446,8 +5467,35 @@
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
     var SWELL = { z1: 5, z2: 8.2, z3: 11.4, r: 1.6, a: 0.36, end: 16.6, tx: 1.4, cx: 3.4, cz: 15, k: 0.2 };
 
-    // Stepping Stones' stones and the depth of its green (tidewater 1).
-    var STONES = { bx: 4.8, b: 2, s: 1.25, g: 3.6 };
+    /* The Lazy River (tidewater 1): the water's width and pace, its bends (radius and turn), the last
+       straight, the island in it, the ducks, and the pin from where the river comes out (ex, ez). */
+    var LAZY = {
+        w: 2.8, v: 3.4, z: 2.6, R: 2.9, t: 1.35, a: 1, b: 1.2, last: 7.5, isle: 2.2, r: 0.55, gw: 7.6, gd: 5.4, cx: 1.35, cz: 2.0, duck: 5.3,
+        water: function () {
+            var L = LAZY, o = { x: 0, z: L.z, w: L.w, v: L.v, y: 0 }, bend = [
+                ['line', L.a], ['arc', L.R, L.t], ['line', L.b], ['arc', L.R, -2 * L.t], ['line', L.b], ['arc', L.R, L.t], ['line', L.last]
+            ], p = river(o, bend);
+            L.ex = p.lane.x1; L.ez = p.lane.z1;
+            p.river.isles.push({ x: L.ex, z: L.ez - L.last + L.isle, r: L.r });
+            return p;
+        },
+        pads: function () {
+            var L = LAZY, p = L.water();
+            return [
+                rounded(pad(-1.4, 0, 2.8, L.z), { sw: 1.3, se: 1.3 }),
+                p,
+                rounded(pad(L.ex - L.gw / 2, L.ez, L.gw, L.gd), { nw: 2.4, ne: 2.4, sw: 1.2, se: 1.2 })
+            ];
+        },
+        extra: function () {
+            var L = LAZY, z = L.ez - L.last + L.duck;
+            return isle({ x: L.ex, z: L.ez - L.last + L.isle, r: L.r }).concat([
+                duck(L.ex + 0.45, z, 0.56, { axis: 'x', amp: 0.6, speed: 1.1 }),
+                duck(L.ex + 0.45, z + 0.62, 0.36, { axis: 'x', amp: 0.7, speed: 1.1, phase: -0.6 })
+            ]);
+        }
+    };
+    LAZY.water();
     // The Letterbox's round window (tidewater 3).
     var PORT = { y: 1.2, r: 0.95 };
     // Tabletop's table: middle, radius, height, the dip round the pin, and its ramp (tidewater 4).
@@ -5460,58 +5508,28 @@
     var SURFS = { x: 0, w: 9, z: 3.4, d: 8.5, g: 5.4, tx: 6.9, cx: 2.6, cz: 3.0, lean: 0.05, v: 5.2, every: 4.2, from: -6 };
     var tidewater = function () { return [
         build({
-            /* Two stones and a green across a bay, and the green is the one
-               thing on the hole you can carry to from the tee — just. It lies
-               across the far side, off to the right and end on to you, with
-               its near end at the very limit of a full pitch; the pin is
-               tucked at that end, a stride behind the front rail with the
-               water in front of it. So the hole is read sideways rather than
-               down a lane, and every shot on it is a different length.
+            /* The one water on the game that is on your side. The ball rolls
+               off the dock into a river, a rubber ring goes round it, and
+               the river takes it: out round one bend, back round the next
+               and past an island to the beach. The putt only says which side
+               of the stream it goes down, and it keeps to that side all the
+               way, so the line on the dock is the line at the island: left of
+               it lands by the flag, right of it on the far side of the green.
+               The ducks paddle across the last straight, and a ball that
+               meets one is sent over to the other side.
 
-               The safe way is the big stone, half left and a soft pitch away:
-               a fat target with a rail round it to stop against, and from it
-               the second comes in along the length of the green, so a pitch
-               anywhere near the line stays on and leaves a putt. The little
-               stone, half right, sits on the line at the flag: a smaller
-               target for the same carry, and from it the pitch is a tap over
-               a stride of water. Either way it is two carries and a putt,
-               which is par, and nothing on the floor gets off the tee.
-
-               The bold way carries the lot, and the ace is a bank, not a
-               pitch at the flag. Nothing stops beside a pin that close to the
-               front: a full pitch at the flag either drops in the water or
-               lands past the cup and runs on into the back rail, which it
-               meets at an angle and leaves for the far end of the green. Aim
-               at the near end instead, a few degrees left of the flag, with
-               nine tenths of a full swing or more, and the back rail sends it
-               back down across the green to the cup. The lab's window is four
-               and a half degrees wide across the top tenth of the dial — about
-               one shot in five hundred of the sweep, a skill hole's share and
-               among the most giving on this course, which is right for the
-               hole that opens it. Short of the green is the bay; on the green
-               but off the line is a putt for two.
-
-               It used to be the stones and a green out of reach of everything
-               from the tee: two carries and a putt, and no ace at all (the lab
-               said 0.000%), which was a gap on the first hole of a course
-               that is about what a pitch can do. */
-            name: 'Stepping Stones', par: 3, needsLoft: true,
-            blurb: 'Two stones on the way across: the big one is safe, the little one short. Or carry it all to the near end and let the back rail bring it to the pin.',
-            pads: [
-                rounded(pad(0, 0, 5.5, 4.5), { sw: 2.2, se: 2.2, nw: 1.1, ne: 1.1 }),   // the tee
-                rounded(pad(STONES.bx - STONES.b, 7 - STONES.b, 2 * STONES.b, 2 * STONES.b), allRound(STONES.b)),   // the big stone, half left from the tee
-                rounded(pad(-1.5 - STONES.s, 5.9 - STONES.s, 2 * STONES.s, 2 * STONES.s), allRound(STONES.s)),   // the little one, half right, on the flag's line
-                rounded(pad(-7, 7.6, 7.8, STONES.g), allRound(1.3))   // the green, end on, off to the right
-            ],
-            water: [rect(-9, 4.5, 20, 5.7 + STONES.g - 2.6, -0.7)],
-            tee: { x: 2.75, z: 1.8 }, cup: { x: -2.3, z: 8.8 },
+               Stepping Stones stood here until v1.576.0: two pitches over a
+               bay, and nothing on it moved (3/10, "A bit too hard"). */
+            name: 'The Lazy River', par: 3,
+            blurb: 'Putt into the river and let it carry your ball. Left of the island for the flag, and mind the ducks.',
+            pads: LAZY.pads(),
+            extra: LAZY.extra(),
+            tee: { x: 0, z: 1.2 }, cup: { x: LAZY.ex + LAZY.cx, z: LAZY.ez + LAZY.cz },
             decor: [
-                palm(-5.8, 11.6),
-                palm(3.4, 12.0, { yaw: 2 }),
-                buoy(-4.6, 5.6, -0.7),
-                sailboat(9.4, 9.4, { yaw: 0.8 }),
-                piling(-5.6, 7.0, -0.7),
-                piling(8.0, 4.9, -0.7)
+                palm(LAZY.ex - 5.2, LAZY.ez + 2),
+                palm(LAZY.ex + 5.4, LAZY.ez + 4, { yaw: 2 }),
+                palm(-2.6, 5.5, { yaw: 1 }),
+                palm(9.0, 9.0, { yaw: 3 })
             ]
         }),
         build({
@@ -6403,9 +6421,9 @@
                drivers and a putt. So the hole is fourteen units longer, out
                of reach in two, and the brook comes in from the east over the
                landing, winds *up* the middle of the meadow and turns out east
-               again: two fairways with water between them. The right one is
+               again: two fairways with water between them. The left one is
                the straight line to the pin and has the brook to carry again
-               at its end; the left one is the long way and runs dry to the
+               at its end; the right one is the long way and runs dry to the
                foot of the green's bank. */
             var LM_BURN = [[37.5, 41.4], [33, 41.8], [27, 43.4], [20, 43.6], [15, 44.8], [11.4, 47.6], [10.0, 52.5], [10.3, 58], [12, 63.2],
                 [15.4, 68.2], [20, 72], [27, 73.4], [32.5, 72.8]];
@@ -6669,86 +6687,53 @@
             });
         })(),
         (function () {
-            /* The Cape: a lake eating diagonally into the fairway from the
-               right, and a tee shot that is a wager rather than a target. Every
-               unit of water you take on is a unit off the approach, and the
-               shoreline moves further across the hole the further down it you
-               go, so there is no line that is safe all the way — only a line
-               you are prepared to defend.
+            /* The home hole, over a lake with an island in it. Until v1.578.0
+               it was a straight lane with five pools in a row down one side,
+               and a drive along the lane never met them (the owner: "Great
+               looking, and nice with the water hazard around the home").
+               Now the tee looks down off its shelf on to one lake, and the
+               middle of the lake is fairway: a full drive that finds it
+               leaves a middle iron to the green. The dry way is the strip
+               along the west side, which stops at an arm of the lake; from
+               there the second is a wood, over the arm, at a green with
+               water round its side and its back.
 
-               The whole park tilts into the lake as well (`tilt`), a
-               twenty-fifth of a unit of fall for every one across, which is
-               the thing that makes the wager honest: a drive that finishes on
-               the fairway is still on ground running towards the water, and
-               the approach is played off a sidehill lie every time.
-
-               The cross-fall is the reason this is the one hole on the course
-               that does not take a full margin of country on both sides. The
-               lake lies at the bottom of the fall and the ground beyond it
-               keeps falling, so a twelve-unit apron out there would finish
-               half a unit under the surface of the water. It gets five, and
-               the lake gets a far bank the width of a fairway instead of a
-               drowned one. */
+               All of the valley's floor is level, because one sheet of
+               water has to be. */
             var field = [].concat(
-                ridge(3, 12, 8, 15, 3.0, 0.25, 3),
-                massif(-10, 20, 13, 2.6, 5),
-                [hill(6, 27, 1.9, -0.22), hill(6.5, 34, 2.2, 0.35)]
+                massif(-11, 20, 11, 2.4, 5),
+                [hill(16.2, 13.6, 2.8, 0.16), hill(13.6, 21.0, 2.6, 0.14), hill(31, -2, 5, 0.9)]
             );
-            /* Sixteen units longer since v1.371.0 (the owner: "Great
-               looking, and nice with the water hazard around the home. But
-               make it longer"): the tee is back on a long shelf of fairway
-               at the tee box's height, so the drive finishes beside the
-               third pool rather than the fourth and the second is a 5 iron
-               or a 3 wood along the water, not a wedge (the perfect bot DR
-               PW → DR 5i). Before that the tee box was four and a half units
-               deeper than it was built, and the tee the same distance
-               further back: a livelier
-               landing (CONFIG.LAND_FIRM) ran the drive on up the climb to the
-               green instead of stopping at the foot of it, which is where the
-               second shot lives. `mow` pins the seed the original rows gave,
-               so the fairway's edge is the same edge; the rough's hummocks
-               are dealt again, because they keep clear of the tee. */
             var park = commons(-26.5, [
-                [{ d: 10.5, y: 1.6 },   [4, rgh], [9, fwy], [9, rgh]],
-                [16,                    [4, rgh], [9, fwy], [9, rgh]],
-                [5,                     [4, rgh], [9, fwy], [9, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [9, fwy], [9, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [8, fwy], [10, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [7, fwy], [11, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [6, fwy], [12, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [7, fwy], [11, rgh]],
-                [4,  [5, rgh], [10, fwy], [7, rgh]],
-                [10, [5, rgh], [11, fwy], [6, rgh]],
-                [{ d: 4, sz: 0.15 }, [6, rgh], [11, fwy], [5, rgh]],
-                [9,  [5, rgh], [12, fwy], [5, rgh]],
-                [5,  [22, rgh]]
-            ], { e: 5, w: 24, mow: 13344 });
-            /* The lake is three pools stepping down the fall, each in its own
-               hollow and at its own level — one sheet of water cannot lie on
-               ground that drops two units along it, which is why it used to
-               be five boxes in a staircase. Every pool stays a unit or more
-               off the mown line, so the shoreline is in the rough. */
-            var ground = shape(tilt(scoop(park.pads, { seed: 29 }), -0.055, 0, 22, 0), field);
-            /* …and two more since v1.232.0, so the water runs the whole
-               length of the hole the way it does down the last at Ponte
-               Vedra: a fourth pool where a long drive finishes, and the last
-               wrapped round the side and the back of the green, which now
-               stands on a peninsula. The approach is played with water on
-               the side the ground falls to, and long is wet as well. */
-            var wrap = [], k, ang;
+                [{ d: 7.5, y: 1.9 },    [4, rgh], [9, fwy], [17, rgh]],
+                [{ d: 6, sz: -0.5, reach: [0.8, 2.2] }, [30, rgh]],
+                [13,                    [30, rgh]],
+                [8.5,                   [0.5, rgh], [4.8, fwy], [24.7, rgh]],
+                [26.5,                    [30, rgh]],
+                [4,                     [30, rgh]],
+                [13,                    [4.5, rgh], [12, fwy], [13.5, rgh]],
+                [6,  [30, rgh]]
+            ], { e: 8, w: 18, mow: 13344 });
+            var ground = shape(scoop(park.pads, { seed: 29 }), field);
+            var ring = [], wrap = [], k, ang;
+            for (k = 0; k <= 16; k++) {
+                ang = k / 16 * Math.PI * 2;
+                ring.push([15 + Math.cos(ang) * (8.7 + 1.0 * Math.sin(ang * 2 + 1) + 0.6 * Math.sin(ang * 3 + 4)), 17 + Math.sin(ang) * (10.4 + 1.1 * Math.sin(ang * 3 + 0.6))]);
+            }
+            ring = burn(ring, 3.1, 0.6, 5611);
+            delete ring.line;       // a lake, not a stream with dressed banks
+            // The arm that stops the dry way.
+            var lake = ring.concat(mere(3.4, 20.5, 4.6, 4.2, 1.5, 5613), mere(25.5, 11, 4.6, 7, 1.5, 5615),
+                mere(22.5, 31, 4.6, 4.6, 1.5, 5619), mere(22.6, 38.5, 3.2, 5, 1.3, 5623));
+            /* …and the green stands on a peninsula in it: the same water goes
+               on round its side and its back. */
             for (k = 0; k <= 11; k++) {
                 ang = -0.5 + k / 11 * 2.15;
                 wrap.push([12.5 + Math.cos(ang) * 8.6, 48 + Math.sin(ang) * 7.2, 2.3, 1.1]);
             }
-            var pools = [
-                mere(19.0, 8.0, 4.4, 3.3, 4.4, 5611),
-                mere(17.8, 15.6, 4.6, 3.3, 4.6, 5613),
-                mere(18.4, 23.0, 4.4, 3.3, 4.6, 5617),
-                mere(19.4, 31.4, 3.6, 3.3, 4.2, 5619),
-                mere(20.2, 38.0, 3.0, 2.1, 3.6, 5623),
-                wrap
-            ];
-            var lakes = pools.map(function (L) { return pond(ground, L); });
+            lake = lake.concat(wrap);
+            var lakes = [pond(ground, lake)];
+            var isle = coast(inlay(ground, 15, 17, 4.3, fwy, 6.0), 0.06, 5617);
             /* A twin-knob saddle (PLAN.md §0), for the closer: a knob on the
                front-left and another on the back-right, and a saddle between
                them the pin sits in — so a putt from either corner breaks off
@@ -6761,28 +6746,31 @@
                the front-right lands. */
             var green = coast(inlay(ground, 12.5, 47.6, 6.6, grn, 4.8), 0.07, 5633);
             sculptGreen(ground, green, [
-                knob(6.9, 44.5, 4.25, 0.22),   // front-left knob
-                knob(17.6, 51.7, 4.0, 0.22)    // back-right knob (the saddle between them is the pin's)
+                knob(6.9, 44.5, 4.25, 0.35),   // front-left knob
+                knob(17.6, 51.7, 4.0, 0.35)    // back-right knob (the saddle between them is the pin's)
             ]);
             return build({
                 name: 'Homeward', par: 4, long: true, shaped: true, open: true,
-                blurb: 'Water the whole way down one side, the ground falling into it, and a green out on a peninsula. Bite off what you dare.',
+                blurb: 'A lake with an island of fairway in it. Drive on to the island for a short second, or stay dry down the side and be left with a long one.',
                 pads: ground.concat([
+                    isle,
                     green,
                     inlay(ground, 5.6, 41.4, 1.3, snd, 1.2),
                     inlay(ground, 16.8, 41.5, 1.1, snd, 0.9)
                 ]),
-                fence: widen(park.fence, 6, 3),
+                fence: widen(park.fence, 6, 0),
                 water: lakes,
                 extra: [].concat(
-                    forest(2, 24, 0.9, 16, 9, 5601, { gap: 2.2 }),
-                    forest(-3, 26, 2.4, 24, 11, 5603, { gap: 2.4, clear: [keep(1.4, 46, 4)] }),
+                    forest(-2.5, 12, 1.6, 16, 9, 5601, { gap: 2.2, clear: clearOf(lake) }),
+                    forest(1.5, 40, 3, 10, 7, 5603, { gap: 2.4, clear: clearOf(lake).concat([keep(1.4, 46, 4), keep(12.5, 47.6, 9), keep(12, 38, 7)]) }),
+                    forest(30.5, 24, 2.2, 22, 11, 5607, { gap: 2.4, clear: clearOf(lake) }),
                     crags(1.4, 46, 3, 5, 7137, { s: 1.3, h: 1.0 }),
-                    [tree(24.6, 38.5), tree(25.2, 30.5)],
-                    // the shelf the tee went back along, wooded either side
+                                        // the shelf the tee went back along, wooded either side
                     forest(-1.5, -15, 2.2, 9, 7, 5641, { gap: 2.4 }),
                     forest(19.5, -16, 2.2, 8, 6, 5643, { gap: 2.4 })
                 ),
+                // The first look is at the island, not at the flag past its side.
+                aim: { x: 14.5, z: 16 },
                 tee: { x: 8.5, z: -24 }, cup: { x: 12.6, z: 48.0 }
             });
         })()
@@ -16434,7 +16422,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, sheet: sheet, stone: stone, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, sheet: sheet, stone: stone, river: river, isle: isle, duck: duck, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor,

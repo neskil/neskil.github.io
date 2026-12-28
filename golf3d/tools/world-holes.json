@@ -28,9 +28,9 @@
     "things": { "open": 9, "over": 1.2 }, "trunks": "low", "smooth": 3, "flat": [[0, 0, 2, 5], [0, 138.8, 4, 8]]
   },
   "millpond": {
-    "world": "hill-of-round-doors", "tee": [22, 254], "cup": [22, 63], "scale": 2.3, "W": 72, "past": 14,
+    "world": "hill-of-round-doors", "tee": [22, 254], "cup": [22, 63], "scale": 2.3, "W": 72, "past": 24,
     "things": { "open": 7, "over": 1.2 }, "trunks": "stood", "smooth": 3,
-    "flat": [[6, 17, 2, 4], [1, 76, 2, 6]]
+    "flat": [[6, 17, 2, 4], [4, 91, 3, 8]]
   },
   "mara": {
     "world": "mara-crossing", "tee": [-214, 103], "cup": [88, 115], "scale": 2.6, "W": 58, "past": 14,
