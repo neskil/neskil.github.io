@@ -1788,7 +1788,7 @@
         caption: 'A dogleg on a picnic cloth, with a three-storey cake standing in the corner.',
         theme: 'cake',
         hole: inside('cake', {
-            name: 'Round the Cake', par: 4, tee: { x: 26, z: 31 }, cup: { x: 0, z: 109 }, green: [-5, 104.5, 5, 113.5],
+            name: 'Round the Cake', par: 4, tee: { x: 26, z: 31 }, cup: { x: 0, z: 109 }, teePitch: 0.24, green: [-5, 104.5, 5, 113.5],
             aim: { x: 28, z: 74 },
             blurb: 'The flag is behind the cake. Go round it; the closer you dare to pass the icing, the shorter the way home.'
         })
@@ -1798,7 +1798,7 @@
         caption: 'A par four on a salt flat under three suns. The stone has been about to fall for a million years.',
         theme: 'spires',
         hole: inside('spires', {
-            name: 'Under the Leaning Stone', par: 4, tee: { x: 10, z: 36 }, cup: { x: -17, z: 100 }, green: [-22, 95, -12, 105],
+            name: 'Under the Leaning Stone', par: 4, tee: { x: 10, z: 36 }, cup: { x: -17, z: 100 }, teePitch: 0.2, green: [-22, 95, -12, 105],
             aim: { x: 6, z: 74 },
             blurb: 'Drive between the lake and the foot of the stone, then turn right for the flag. Or cut the corner, over the water.'
         })
@@ -1819,8 +1819,8 @@
         caption: 'A par five over the stream and past the windmill, to a flag in the castle yard.',
         theme: 'castle',
         hole: inside('castle', {
-            name: 'Storm the Castle', par: 5, tee: { x: 0, z: 0 }, cup: { x: -1, z: 113.5 }, green: [-5.5, 106.5, 3, 119.5],
-            aim: { x: 7, z: 40 },
+            name: 'Storm the Castle', par: 5, tee: { x: 5, z: 0 }, cup: { x: -1, z: 113.5 }, teePitch: 0.22, green: [-5.5, 106.5, 3, 119.5],
+            aim: { x: -1, z: 40 },
             blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in.'
         })
     });
@@ -1856,7 +1856,7 @@
         caption: 'Follow the wildebeest across the Mara from the high bank to the open grassland beyond.',
         theme: 'mara',
         hole: inside('mara', {
-            name: 'Mara Crossing', par: 5, tee: { x: -7, z: 5 }, cup: { x: -8, z: 116 },
+            name: 'Mara Crossing', par: 5, tee: { x: -7, z: 5 }, cup: { x: -8, z: 116 }, teePitch: 0.3,
             green: [-11, 109, 0, 120],
             blurb: 'Drive to the lip of the high bank. The closer you get, the easier the carry across the Mara.'
         })

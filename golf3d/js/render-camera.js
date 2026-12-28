@@ -1060,6 +1060,11 @@
             pz = ball.z - Math.cos(yaw) * back;
             // The ball has to be seen over a bank behind it: the line to it, not to the lead.
             py += easedLift(Math.max(sightLift(hole, ball, ball.x, by, ball.z, px, py, pz), wallLift(hole, ball, px, py, pz)));
+            /* A long hole's look is never higher than the eye. At the foot of a
+               climb the rise ahead (AIM_RISE) tipped the seat back until the
+               picture was sky and the ball was under it: the far bank of Mara
+               Crossing, where every second shot comes to rest. */
+            if (hole.longGame && !real) ty = Math.min(ty, py);
             // …and never inside the world drawn round a sculpted hole, nor looking at the ball through it, where its own ground has run out (worldFloor).
             var ws = worldSeat(hole, px, py, pz, ball.x, by, ball.z);
             px = ws.x; py = ws.y; pz = ws.z;

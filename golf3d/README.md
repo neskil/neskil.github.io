@@ -6480,8 +6480,11 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   hard, where a big fern would stand in the camera. `teePitch` (radians,
   0.46 is usual) looks flatter from the tee, so a tall thing is in the frame.
 - The camera does not take a baked thing for a hill to look up at
-  (render-camera.js → `bakedThing`). Check the view from the landing spot
-  with a real drive all the same.
+  (render-camera.js → `bakedThing`), and on a long hole it never looks up
+  higher than its own eye. Check the view from the landing spot with a real
+  drive all the same: at the foot of Mara's far bank it was all sky.
+- From the tee, the big thing has to be in the frame of a phone, 390 wide:
+  Storm the Castle was played from a tee that showed no castle.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
   fairway; use them only where the world shows the difference. They are lies,
   not clearings (`pad.grown`): what grows there stays.
