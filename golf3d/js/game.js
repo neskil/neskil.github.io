@@ -6864,6 +6864,7 @@
            measured on green, the range's driver read sixty units. */
         var onTee = Math.abs(b.x - hole.tee.x) + Math.abs(b.z - hole.tee.z) < 0.5;
         if (hole.longGame) return kind === 'green' && !onTee ? 'green' : 'fairway';
+        if (kind === 'ice' && hole.sheet) return 'sheet';       // curling ice, as it runs with nobody sweeping
         return kind && kind !== 'sand' && C.FRICTION[kind] !== undefined ? kind : 'green';
     }
 
@@ -6884,10 +6885,11 @@
         var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real + '|' + stimp + '|' + sits + '|' + spin;
         if (runTables[key]) return runTables[key];
         var field = {
-            pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
+            pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind === 'sheet' ? 'ice' : kind)],
             water: [], walls: [], gravity: gravity, longGame: !!air, long: sits, estate: real ? { real: true, stimp: stimp } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
+        if (kind === 'sheet') field.pads[0].sheet = true;
         var top = maxPower(club), out = [], carry = [], i, p, s, w;
         out.carry = carry;
         for (i = 0; i <= steps; i++) {
@@ -6900,6 +6902,7 @@
             w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0);
             if (!P.launch(w, s.yaw, s.power, s.loft, s.bite, s.topped)) continue;
             w.spin = s.spin || 0;
+            w.autoSweep = false;
             P.settle(w);
             out[i] = Math.sqrt(w.ball.x * w.ball.x + w.ball.z * w.ball.z);
             if (w.firstLand) carry[i] = Math.sqrt(w.firstLand.x * w.firstLand.x + w.firstLand.z * w.firstLand.z);
