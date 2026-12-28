@@ -6446,7 +6446,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
-| Mill Meadow, par 4 | a stream and stone bridge | Carry the water with a wood and leave a longer approach, or drive up the slope. |
+| Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
 | Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
 | Round the Galleon, par 4 | a ship 25 units long and its rocks | Right is wide and leaves the ship in the way. Left is a lane four units each side, and opens the green. |

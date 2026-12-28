@@ -286,7 +286,7 @@
         'curio:5': ['1.572.0', '2026-12-28T03:03Z', 'A new hole, The Labyrinth. Putt on to the wooden board, then slide your thumb to tilt it and roll the ball round the maze to the cup.'],
         'parkland:1': ['1.571.0', '2026-12-28T03:06Z', 'Longer, and a brook winds up the middle between two fairways: the straight one crosses the water again, the long way round stays dry.'],
         'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
-        'world-millpond:0': ['1.569.0', '2026-12-27T15:26Z', 'Mill Meadow, a par four across the stream below the village.'],
+        'world-millpond:0': ['1.577.0', '2026-12-28T04:08Z', 'About 80 m longer. The green is now a shelf in front of the round doors, and it falls away on the right.'],
         'world-mara:0': ['1.576.0', '2026-12-28T04:05Z', 'The view from the far bank showed only sky. Now it shows the ball, the hill and the flag.'],
         'world-natron:0': ['1.569.0', '2026-12-27T15:26Z', 'Flamingo Point, a par three over Lake Natron with a bunker guarding the pin.'],
         'world-comet:0': ['1.568.0', '2026-12-27T14:51Z', 'Comet Tail replaces The Pop-Up Book. Ride the ice around a quarter turn.'],

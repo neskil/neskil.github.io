@@ -1845,9 +1845,9 @@
         caption: 'A stone bridge crosses the mill stream below a village of turf roofs.',
         theme: 'millpond',
         hole: inside('millpond', {
-            name: 'Mill Meadow', par: 4, tee: { x: 6, z: 17 }, cup: { x: 1, z: 76 },
-            green: [-5, 69, 6, 80],
-            blurb: 'Drive across the stream beside the bridge, then play uphill to the village.'
+            name: 'Mill Meadow', par: 4, tee: { x: 6, z: 17 }, cup: { x: 5, z: 91 }, teePitch: 0.34,
+            green: [0, 86, 10, 96],
+            blurb: 'Drive across the stream beside the bridge, then climb. The green is a shelf in front of the round doors, and it falls away on the right.'
         })
     });
 
