@@ -10638,17 +10638,27 @@
 
     var coral = function () { return [
         (function () {
-            var land = island(13, 18, 15, 17, { bays: [[32, 13.5, 0.85, 0.55]] });
-            var head = cliff(9, 1, 4.4, 3.6, 2.6, { sheer: true });
-            return keys('Landfall', 3, 'Over the cove at the flag, or round it on dry land and a pitch. The island is all yours either way.', [
+            /* The tee is a stack out in the sea off the end of the island
+               (v1.580.0; it stood on the beach, with sand all the way to the
+               flag). So the straight shot is over the mouth of the cove, all
+               of it water, to a green out on the hook; and the way round is
+               the beach inside the cove, past the palms, and a pitch along
+               the hook with the sea on both sides of it. */
+            var land = island(13, 18.5, 16, 18, { bays: [[36, 14.5, 0.82, 0.8]] });
+            shape([land], [trough(7.5, 29.5, 11.5, 31.5, 2.6, 0.4)]);
+            var head = cliff(25.6, -1.2, 4.4, 3.6, 2.6, { sheer: true });
+            var h = keys('Landfall', 3, 'From a rock out in the sea. Straight at the flag is all water, over the mouth of the cove. The beach on the right is the dry way, and a pitch.', [
                 land, head,
-                lay(head, 9, 1, 2.4, 2, 'fairway'),
-                lay(land, 5, 19, 4.5, 7.5, 'fairway'),
+                lay(head, 25.6, -1.2, 2.4, 2, 'fairway'),
+                lay(land, 4.6, 18, 4.2, 7.0, 'fairway'),
                 // A turtleback: it sheds a long one off to the beach.
-                tourGreen([land], 18, 27.6, 4.7, 4.1, { seed: 9651, wild: 0.05, host: land, bumps: [terrace(18.1, 27.7, 1.6, 3.7, 0.3)] }),
-                lay(land, 14, 9, 3.5, 2.5, 'rough', { wild: 0.14 }),
-                lay(land, 10, 30, 3, 2, 'rough', { wild: 0.14 })
-            ], [[9.5, 30], [11, 30.6], [2.5, 22]], { x: 9, z: 0.8 }, { x: 18.1, z: 27.8 });
+                tourGreen([land], 18.2, 28.6, 5.0, 4.2, { seed: 9651, wild: 0.05, host: land, bumps: [terrace(18.6, 28.0, 1.6, 3.8, 0.3)] }),
+                lay(land, 10.5, 6.6, 3.6, 2.4, 'rough', { wild: 0.14 }),
+                lay(land, 7.2, 32.4, 3, 2, 'rough', { wild: 0.14 })
+            ], [[6.6, 32.2], [8.4, 33], [9.6, 6.6], [11.6, 7.2]], { x: 25.6, z: -1.4 }, { x: 18.6, z: 28.0 });
+            // A sail out past the cove, clear of the shot.
+            h.decor = (h.decor || []).concat([sailboat(38, 26, KEY_SEA, { yaw: 0.7 })]);
+            return h;
         })(),
 
         (function () {
@@ -12149,18 +12159,18 @@
               green: [11.2, 58.6, 5.3, 4.6],
               bumps: [terrace(12.6, 60.4, 1.6, 3.7, 0.28), knob(8.5, 57.2, 3.3, 0.22)],
               blurb: 'Up the first strip with the third coming back down beside you. Three pot bunkers sit in the middle where a drive finishes: go short, or pick a side.' },
-            { name: 'Over the Top', par: 3, tee: { x: 15, z: 68 }, cup: { x: 39.9, z: 75.6 },
+            { name: 'Over the Top', par: 3, tee: { x: 9.5, z: 72.5 }, cup: { x: 39.9, z: 75.6 },
               green: [37.6, 75.4, 4.7, 4.3],
               bumps: [spine(36.2, 70.6, 35.4, 80.4, 2.5, 0.2), knob(41.6, 71.1, 3.5, -0.23)],
-              blurb: 'Across the top of the course from one strip to the next, over the fescue. Two bunkers, and the third tee behind the green.' },
+              blurb: 'Up on to the top of the biggest dune on the course. Every side of the green runs off, and a bunker waits at the foot of each.' },
             { name: 'Back Down', par: 4, tee: { x: 30, z: 86 }, cup: { x: 32.7, z: 19.5 },
               green: [34, 21.9, 5.3, 4.6],
               bumps: [terrace(34.4, 24.0, 0.5, 2.9, 0.23), spine(37.6, 25.1, 36.4, 20.3, 2.4, 0.16)],
               blurb: 'Down the second strip, the first on your right and the fifth on your left. The burn winds across where a full drive finishes.' },
-            { name: 'The Mere', par: 3, tee: { x: 38, z: 11 }, cup: { x: 61.2, z: 9.7 },
+            { name: 'The Mere', par: 3, tee: { x: 35.5, z: 8.5 }, cup: { x: 60.6, z: 7.6 },
               green: [60.8, 9.4, 4.3, 4.0],
-              bumps: [terrace(61.2, 9.7, 1.4, 3.1, 0.24)],
-              blurb: 'Over the pond at the foot of the course, with the clubhouse lawn out of bounds just past the green.' },
+              bumps: [terrace(60.6, 7.6, 1.3, 3.0, 0.24)],
+              blurb: 'All of it over the mere, which goes on round the front and the left of the green. The way out is to the right, over a bunker.' },
             { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 56.7, z: 107.0 },
               green: [57.5, 104.6, 5.6, 4.7],
               bumps: [knob(54.9, 103.4, 2.5, 0.18), spine(61.7, 99.9, 53.6, 103.7, 2.9, -0.19), knob(60.6, 106.4, 2.5, 0.18)],
@@ -12172,13 +12182,12 @@
         ],
         // [x0, x1, z0, z1] — a hole's fairway may be written in pieces where
         // it steps sideways; the mower makes one ribbon of them. Every fairway
-        // runs all the way up to and round its green as a foregreen, and the
-        // two par threes get a foregreen collar of their own.
+        // runs all the way up to and round its green as a foregreen. The two
+        // par threes have none: one green stands up on a dune and the other is
+        // half round with water, and a fairway on a bank would not hold a ball.
         fairways: [
             [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
-            [32, 43, 70, 80.5],                                                    // 2 foregreen
-            [28, 39.5, 16.5, 32], [28, 40, 32, 41], [26, 38, 54, 68],             // 3, either side of the burn
-            [56.5, 66, 4.5, 14],                                                   // 4 foregreen
+            [28, 39.5, 16.5, 32], [28, 40, 32, 41], [26, 38, 54, 65],             // 3, either side of the burn
             [50, 62, 28, 48], [48, 59, 60, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5, the same burn
             [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
         ],
@@ -12186,15 +12195,15 @@
         bunkers: [
             [18.2, 36, 1.5, 1.3, 0], [4.6, 53.8, 1.4, 1.1, 0],
             [11.6, 37.6, 1.2, 1.0, 0], [9.2, 40.8, 1.2, 1.0, 0], [13.0, 41.4, 1.2, 1.0, 0],
-            [31.6, 72.0, 1.2, 1.0, 1], [43.0, 80.2, 1.3, 1.1, 1],
+            [30.4, 72.6, 1.4, 1.2, 1], [33.6, 82.6, 1.5, 1.1, 1], [36.4, 67.4, 1.7, 1.0, 1], [44.4, 80.2, 1.3, 1.3, 1],
             [42.0, 39.0, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
-            [56.8, 3.6, 1.3, 1.0, 3],
+            [58.4, 15.6, 1.5, 1.1, 3],
             [54, 74, 1.6, 1.0, 4], [56.6, 91.0, 3.6, 2.3, 4], [61.0, 98.2, 1.3, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
             [86.5, 82, 1.4, 1.2, 5], [75.4, 67.0, 1.5, 1.2, 5], [80.4, 64.0, 1.5, 1.2, 5], [80.0, 48.9, 1.6, 1.3, 5]
         ],
         // [cx, cz, rx, rz, depth, seed]: one between the first and third,
         // one under the fourth's carry, one between the fifth and sixth.
-        ponds: [[22.5, 41, 2.2, 5, 4.2, 9101], [50, 10, 4.5, 3.8, 4.4, 9103], [66.5, 61, 2.3, 6, 4.4, 9105]],
+        ponds: [[22.5, 41, 2.2, 5, 4.2, 9101], [49.4, 9.6, 5.6, 5.0, 4.4, 9103], [66.5, 61, 2.3, 6, 4.4, 9105]],
         // The burn: out of the first pond, across the third and the fifth
         // where a full drive finishes, and into the last pond.
         burn: [[23.6, 42.6], [27.5, 43.4], [30.8, 46.4], [34.4, 48.2], [38, 46.6], [41, 44.8], [44, 46], [46.2, 49.4], [48.2, 53], [51.6, 55.4],
@@ -12244,11 +12253,13 @@
             // with gaps the next hole shows through.
             hill(-2, 30, 5, 1.5), hill(-1.5, 40, 4.4, 1.3), hill(-2.5, 57, 5, 1.7),
             hill(21.5, 29.5, 3.6, 1.1), hill(22.2, 68, 4.2, 1.3), hill(21.5, 79, 3.4, 0.9),
-            hill(43.6, 68, 4.0, 1.3), hill(44.2, 32, 3.6, 0.8), hill(45.5, 92, 4.6, 1.4),
+            hill(43.6, 68, 4.0, 1.3), hill(44.2, 32, 3.6, 0.8), mesa(35.5, 8.5, 2.4, 4.4, 1.0), hill(45.5, 92, 4.6, 1.4),
             hill(67.4, 92, 3.8, 1.1), hill(67, 74, 3.4, 0.9), hill(90, 62, 4.6, 1.5), hill(90.5, 90, 5, 1.6),
             // The four long tees stand up on dunes of their own, so the burn
             // and the bunkers show from them.
-            mesa(11, -1.5, 2.8, 5, 1.6), mesa(30, 86, 2.8, 5, 1.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6)
+            mesa(11, -1.5, 2.8, 5, 1.6), mesa(30, 86, 2.8, 5, 1.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6),
+            // …and the second green stands on the biggest of them.
+            mesa(37.6, 75.8, 5.6, 8.2, 1.7)
         ].concat(massif(14, 104, 11, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
         var ground = shape(pads, field);
         var lobes = L.ponds.map(function (p) { return mere(p[0], p[1], p[2], p[3], p[4], p[5]); });
@@ -12256,7 +12267,9 @@
         // levels would spill into each other where they meet.
         var stream = burn(L.burn, 1.5, 2.1, 9127), joined = lobes[0].concat(stream, lobes[2]);
         joined.line = stream.line; joined.r = stream.r;
-        lobes = [joined, lobes[1]];
+        // The mere goes on round the front and the left of the fourth's green.
+        lobes = [joined, lobes[1].concat(burn([[53.2, 9.4], [54.0, 6.2], [56.6, 3.9], [59.8, 3.0], [62.6, 2.8]], 2.2, 0.9, 9129))];
+        delete lobes[1].line;
         var water = lobes.map(function (lb) { return pond(ground, lb); });
         var keeps = [], inlays = [], g;
         L.holes.forEach(function (h) {

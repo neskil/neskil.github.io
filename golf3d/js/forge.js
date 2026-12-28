@@ -277,6 +277,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'lyngvik:1': ['1.580.0', '2026-12-28T04:42Z', 'The green stands up on the biggest dune now, with a bunker at the foot of each side, and the tee is further back.'],
+        'lyngvik:3': ['1.580.0', '2026-12-28T04:42Z', 'Longer, and the water goes on round the front and the left of the green.'],
+        'keys:0': ['1.580.0', '2026-12-28T04:42Z', 'The tee is a rock out in the sea: straight at the flag is all water, the beach on the right is the dry way.'],
         'tidewater:0': ['1.576.0', '2026-12-28T03:55Z', 'A new hole, The Lazy River. Putt off the dock and the river carries your ball in a rubber ring, round the bends to the green. Keep left of the island for the flag, and mind the ducks.'],
         'world-tower:0': ['1.575.0', '2026-12-28T03:42Z', 'Under the Iron Tower, a par five down the gaslit gardens to a flag between the feet of the Eiffel Tower.'],
         'world-galleon:0': ['1.575.0', '2026-12-28T03:42Z', 'Round the Galleon, a par four round a ship in the jungle: wide on the right, better on the left.'],
@@ -371,8 +374,6 @@
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
         'hakone:3': ['1.517.0', '2026-12-23T22:29Z', 'The last step of the climb is on the green: a front half, and a top one with the pin. The green has a hollow at the front left as well.'],
         'hakone:5': ['1.515.0', '2026-12-23T19:34Z', 'A wider ring of mounds and a bigger, domed green with the pin on top.'],
-        'lyngvik:1': ['1.517.0', '2026-12-23T22:29Z', 'A ridge across a bigger green, with the pin just over it. The green has a hollow at the front left as well.'],
-        'lyngvik:3': ['1.514.0', '2026-12-23T19:26Z', 'The green is a plateau now: what misses the top runs off it.'],
         'blossom:0': ['1.517.0', '2026-12-23T22:29Z', 'Both brooks bend. The first slants to where the drive lands, so the carry is short on one side and long on the other, and the pin sits between two knobs. The green has a dip at the front right as well.'],
         'blossom:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross. The green has a mound at the front left as well.'],
         'blossom:3': ['1.542.0', '2026-12-25T06:16Z', 'The pond is closer, so a full drive finds it. A pot bunker on the slope, and cherries on both sides.'],
@@ -386,7 +387,6 @@
         'alpine:2': ['1.517.0', '2026-12-23T22:29Z', 'Both streams bend. The far one loops up under the pin, and a ridge splits the green. The green has a hollow on the right as well.'],
         'alpine:4': ['1.542.0', '2026-12-25T06:16Z', 'A much bigger green with more shape, sand on the safe side and firs up the right.'],
         'alpine:5': ['1.517.0', '2026-12-23T22:29Z', 'The stream slants across the landing, and the green bends round a bunker with the pin behind the sand. The green has a dip at the front right as well.'],
-        'keys:0': ['1.510.0', '2026-12-23T19:03Z', 'A bigger green shaped like a turtle shell.'],
         'keys:1': ['1.517.0', '2026-12-23T22:29Z', 'A dip across the middle of a longer green, and a dune across the low road. The green has a hollow at the front as well.'],
         'keys:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green with a hump in the middle and the pin behind it. The green has a mound on the left as well.'],
         'keys:3': ['1.517.0', '2026-12-23T22:29Z', 'A bank round the back of a bigger green, and a dune where the drive finishes. The green has a mound at the front as well.'],
