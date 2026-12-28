@@ -8006,7 +8006,7 @@
                end.
 
                It replaced Up the Wall, a gravity hole the owner gave 2, in
-               v1.573.0. */
+               v1.574.0. */
             name: 'The Bonspiel', par: 3,
             blurb: 'Curling. Putt it soft, then rub the screen to sweep the ice and keep the ball running. Rub on one side to turn it round the stones.',
             pads: [
@@ -8584,7 +8584,10 @@
                     rounded(pad(0, z1, 7, 7), { nw: 2.5, ne: 2.5 })
                 ],
                 gaps: [{ x: -1, z: 5.6, w: 9, d: chute.d + 0.8 }],
-                tee: { x: S.tx, z: 2 }, cup: { x: S.cx, z: z1 + S.cz }
+                tee: { x: S.tx, z: 2 }, cup: { x: S.cx, z: z1 + S.cz },
+                /* The first look is down the slide at its first rail. Straight at
+                   the flag is over the open side of the bend, at every weight. */
+                aim: { x: S.tx + 3.9, z: 9 }
             };
         })()),
         build({

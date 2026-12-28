@@ -235,7 +235,7 @@ It is not in the default bag, and the reason is the same one that keeps the
 mallet out of it: a club that lands and stops would be the answer to half the
 older courses, most of which are built on the assumption that arriving and
 staying are two separate problems. It was written for Icehouse Yard's Glass
-Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0, itself gone in v1.573.0), and
+Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0, itself gone in v1.574.0), and
 it is in the bag on **The Cold Room**, whose green stands on a dais.
 
 The simulation still does not hear the word "club": `launch()` takes an angle,
@@ -2798,7 +2798,7 @@ sand, or somewhere it never arrives.
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.535.0; the pin moved so the putt at the flag still misses. |
 | 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.535.0. |
-| 5 | The Bonspiel | 3 | (v1.573.0; Up the Wall before it, a gravity hole.) A curling sheet. The ice slows the ball early, and the player rubs the screen to sweep it on, at one side to turn it round the four loose stones (Sweeping, in the machines table). No rail behind the house. The numbers are `HOUSE` and `SWEEP`. |
+| 5 | The Bonspiel | 3 | (v1.574.0; Up the Wall before it, a gravity hole.) A curling sheet. The ice slows the ball early, and the player rubs the screen to sweep it on, at one side to turn it round the four loose stones (Sweeping, in the machines table). No rail behind the house. The numbers are `HOUSE` and `SWEEP`. |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **When the chipper goes away** (`game.js → rollClub`, v1.277.0). On a hole that
@@ -4378,7 +4378,7 @@ Over a convex bend the pin goes below the horizon, so the first bend is wide
 and shallow (0.55 rad at 7): that is what keeps the flag standing up over it
 from the tee. A sharper one hid it.
 
-A hinge need not be a right angle. Up the Wall's (icehouse 5 until v1.573.0) was 0.87, and at
+A hinge need not be a right angle. Up the Wall's (icehouse 5 until v1.574.0) was 0.87, and at
 that slope the shelf and its flag are in view from the tee.
 
 In a room three units high the camera's height
@@ -6222,7 +6222,7 @@ is the place.
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
 | Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
-| The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
+| The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
 | The Handprint | The Country of Pins | A hand pressed up through a pin art board (`HAND`): three fingers (`trough`s) with a groove on either side of the middle one, a palm (`mesa` below ground, level where the cup is), a thumb and the heel (`channel`) behind. The near groove at the right weight goes in; a firm ball round the other side rides the heel back; too firm goes off the end (v1.550.0; it was The Knuckles, four ridges and a row of posts, with the cup cut in a slope too steep for one). |
@@ -8114,9 +8114,17 @@ lands in the extras by itself. When a copy of scores lifts a course, move its
 id into `MAIN`; the comment over it says what earns a place. It opens on two
 mixes, **First Nine** and **Second Nine** (`MIXES`), each nine of the best holes
 from nine courses. The first is the tutorial, by what each hole asks rather
-than by text: hit, aim, time it, swing over water, weigh it, bend it, a real
-hole, touch, then the showpiece. Keep that order of lessons when a hole in it
-is swapped, and swap one that is scored down. Mastery comes
+than by text: roll it, aim, hit it hard, time it, swing over water, weigh it,
+bend it, a real hole, then the showpiece. The first hole is a plain one with
+its flag in sight (the owner, of The Bowling Green in that place: "The absolute
+first one could be Abit simpler"). Keep that order of lessons when a hole in it
+is swapped, and swap one that is scored down. Each hole is named beside its
+number and the suite holds them to it, so a hole replaced at home has to be
+chosen again; a Challenge hole is taken from `challenge-library`, because a
+deal's seed gives other holes when the library grows. A stage that is done can be
+played again (the owner: "I should be able to play old courses by selecting
+them"): its dot turns the card's button into "Play again", and its row under
+All stages is a button. Only a better round replaces what is kept. Mastery comes
 after both. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 

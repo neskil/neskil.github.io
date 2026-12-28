@@ -295,8 +295,8 @@
                     } else if (sp.ghost || (sp.inlay && sp.kind !== 'green' && sculpted)) {
                         // Sculpted world ground (turtle, ironriver, nave, table).
                         // On The Sugar Gate (`table`), baked objects standing up
-                        // off the cloth (sugar cubes, plate, teapot) read as cream.
-                        col = (isTable && surf.y > 0.36) ? tableCream : pal.ghost;
+                        // off the cloth (toast rack, plate, teapot) read as cream.
+                        col = (isTable && P.thingTop(hole, x, z) !== null) ? tableCream : pal.ghost;
                     } else {
                         col = pal[sp.kind] || pal.green;
                     }
