@@ -3658,6 +3658,9 @@
             keep(h.tee.x, h.tee.z, TEE_FLAT), keep(h.cup.x, h.cup.z, CUP_FLAT)] : null);
         if (!bunkers.length || !flat) return;
         pits(h, ground, inlays, bunkers, flat);
+        // A real course's ground is measured, its bunkers' own banks with it:
+        // the ring stood up to 1.2 m over the real turf (Sönnertorp, v1.572.0).
+        if (h.estate && h.estate.real) return;
         var made = [];
 
         function ok(x, z, grad) {
@@ -13714,6 +13717,8 @@
             return [box ? Math.min(box[0], room) : room * 0.7, box ? Math.min(box[1], room * 1.12) : room * 1.12,
                 yaw === null || yaw === undefined ? Math.atan2(h.green[1] - h.tee[1], h.green[0] - h.tee[0]) : yaw];
         });
+        // From here on the ground is asked for its slopes, so it has its banks (bake-banks.py).
+        if (TG.fine) ground.forEach(function (p) { if (p.field) p.field = autoField(TG, DG, p); });
         // The mown strip round a tee, which softens its edge as a green's collar does.
         H.forEach(function (h, i) {
             if (stoneTees.indexOf(h.n) >= 0) return;
@@ -13782,8 +13787,9 @@
             // Each tee's bank is drawn finer than the ground round it. The outer
             // metres of a patch only ease into the course's grid, and one that
             // lifts nothing by more than a foot shows no edge to draw.
+            // Nor does the layer that lies over all of play, at the detail grid's own spacing.
             var m = 1.1, drawn = finePatches(TG, p).map(function (t) { return t.grid; }).filter(function (g) {
-                return g.h.some(function (y) { return Math.abs(y) * C.LONG_M > 0.3; });
+                return (!DG || g.d < DG.d * 0.9) && g.h.some(function (y) { return Math.abs(y) * C.LONG_M > 0.3; });
             }).map(function (g) {
                 return { x0: g.x0 + m, x1: g.x0 + (g.nx - 1) * g.d - m, z0: g.z0 + m, z1: g.z0 + (g.nz - 1) * g.d - m, res: 0.36 };
             });
@@ -13799,6 +13805,8 @@
         var trnd = seeded(7243);
         // The landmark ones, which the photos show (bake-scenery.mjs → `oaks`).
         var oaks = (TG.scenery && TG.scenery.oaks) || [];
+        // An old spruce with room round it is half as wide as it is tall (`conifers` in the recipe).
+        var broad = TG.scenery && TG.scenery.spruceBelt;
         var trees = (TG.trees || []).map(function (t) {
             var kind = clubTree(id, t, TG.kinds);
             var oak = oaks.filter(function (o) { return Math.hypot(o[0] - t[0], o[1] - t[1]) < 0.9; })[0];
@@ -13806,7 +13814,7 @@
             if (oak) return tree(t[0], t[1], { oak: true, still: true, crown: oak[2], h: Math.max(t[2] * 1.05, (oak[2] || 0) * 0.95), t: 0.42 });
             return tree(t[0], t[1], kind === 1 ? { birch: true, still: true, h: t[2], t: 0.28 + trnd() * 0.12 }
                 : kind === 0 ? { pine: true, still: true, h: t[2], t: 0.30 + trnd() * 0.14 }
-                : kind === 3 ? { spruce: true, still: true, h: t[2], t: 0.30 + trnd() * 0.12 }
+                : kind === 3 ? { spruce: true, still: true, crown: broad && t[2] * (0.5 + trnd() * 0.12), h: t[2], t: 0.30 + trnd() * 0.12 }
                 : { oak: !!TG.kinds, still: true, h: t[2], t: 0.32 + trnd() * 0.12 });
         });
         trees = clearLaserGreens(trees, inlays);

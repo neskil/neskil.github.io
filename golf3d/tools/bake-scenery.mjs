@@ -147,7 +147,11 @@ const DRYSTONE = {
         [[362609.5, 6256251.8], [362595.4, 6256168.6], [362578.8, 6256095.6], [362567.9, 6255979.8], [362558.3, 6255931.8], [362540.4, 6255865.2]],
         [[362567.9, 6255979.8], [362647.9, 6255972.1], [362702.3, 6255960.6]],
         [[362126.3, 6255640.6], [362187.1, 6255610.5], [362263.9, 6255563.8], [362337.5, 6255514.5]],
-        [[361982.3, 6255842.2], [362039.9, 6255834.5], [362158.3, 6255813.4]]
+        [[361982.3, 6255842.2], [362039.9, 6255834.5], [362158.3, 6255813.4]],
+        // Across the first: along the wood, a gap, and on beside the drive.
+        [[362446, 6255526], [362432, 6255549], [362419, 6255568]],
+        [[362424, 6255580], [362431, 6255587], [362440, 6255595]],
+        [[362453, 6255606], [362466, 6255618], [362480, 6255632], [362492, 6255644]]
     ]
 };
 
@@ -339,12 +343,23 @@ const EXTRAS = {
     },
     /* Sönnertorp off the 2026-04-23 aerial; the clubhouse as it stands in the
        club's own film (looked at, not copied). */
+    /* Off the April 2022 aerial, with the owner's photos beside it. */
     sonnertorp: {
-        looks: [[362520, 6255671, 'none']],     // OSM's own box for the clubhouse
-        buildings: [[362522.7, 6255666.1, 13.4, 11.5, 103, 'gardenclub'], [362529.3, 6255676.8, 33, 5, 113, 'canopy']],
-        props: [['mats', 362556.3, 6255668, 14, 24], ['flagClub', 362541, 6255655, 0], ['flagSwe', 362544, 6255651, 0]],
-        boulders: [[362532.5, 6255664.5, 0.7], [362531.8, 6255661.2, 0.9], [362530.5, 6255658, 1.1], [362528.3, 6255654.2, 1.4]],
-        cars: [[362490.8, 6255659.4, 25], [362556.6, 6255631.5, 40], [362558.7, 6255628.8, 40], [362564.5, 6255622.1, 40], [362566.6, 6255619.5, 40]]
+        // OSM's own box for the clubhouse, and the farm by 10.
+        looks: [[362520, 6255671, 'none'], [362628.8, 6255491.5, 'redTile'], [362607.6, 6255449, 'redDark']],
+        buildings: [[362522.7, 6255666.1, 13.8, 11.5, 103, 'gardenclub'], [362521.3, 6255682, 15.4, 5, 113, 'vault'], [362519.4, 6255675.3, 3.4, 2.8, 103, 'shed'],
+            [362617.5, 6255465, 7.5, 6.5, 30, 'redDark'], [362627, 6255463.5, 6.5, 6, 30, 'shed'],
+            [362320.5, 6255548, 3, 2.4, 120, 'substation'], [362160.2, 6255639.6, 3, 2.6, 20, 'substation']],
+        props: [['mats', 362548.5, 6255671.3, 107, 38], ['flagClub', 362541, 6255655, 0], ['flagSwe', 362544, 6255651, 0]],
+        boulders: [[362532.5, 6255664.5, 0.7], [362531.8, 6255661.2, 0.9], [362530.5, 6255658, 1.1], [362528.3, 6255654.2, 1.4],
+            [362131, 6255655.5, 1.3], [362133.5, 6255655, 1.6], [362135.5, 6255652, 1.2], [362138, 6255649.5, 1.1], [362125.5, 6255654, 0.9]],
+        teeStones: true,
+        // The new wall under the sixth tee: a place on the tee, then along its foot.
+        faces: [[[362300.3, 6256024.8], [362296.5, 6256020.9], [362295.2, 6256022.6], [362294.8, 6256024.7], [362295.3, 6256027], [362297.1, 6256029], [362299.9, 6256029.8], [362302.6, 6256029.1], [362304.3, 6256027.5]]],
+        // The edge of the wood by the first, spruce outside and birch within, and what stands behind the tenth green.
+        conifers: [[[[362418, 6255571], [362383, 6255553], [362357, 6255531], [362338, 6255508], [362312, 6255484]], 9, 4.5, 4.3],
+            [[[362592, 6255487], [362588, 6255482]], 6, 5, 2.2], [[[362594, 6255462], [362580, 6255452], [362560, 6255440]], 10, 6, 3.4]],
+        cars: [[362490.8, 6255659.4, 25], [362556.6, 6255631.5, 40], [362558.7, 6255628.8, 40], [362564.5, 6255622.1, 40], [362566.6, 6255619.5, 40], [362627.5, 6255476.5, 120], [362626, 6255474, 120]]
     },
     /* Drottningholm off the 2025 aerial. The clubhouse is yellow under a
        grey roof in a picture of 18 across the pond (looked at, not copied). */
@@ -1069,6 +1084,28 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
             return [kind, (e + e0) / 2, (n + n0) / 2, Math.atan2(e - e0, n - n0) * 180 / Math.PI, r2(Math.hypot(e - e0, n - n0))];
         })), (X.cars || []).map((c) => ['car', ...c])).map(([k, e, n, d, len]) => [k, ...game(e, n).map(r2), turn(d), ...(len ? [len] : [])]).filter((q) => on(q.slice(1)));
     }
+    // Each hole's boulder beside its tee on the left, facing whoever stands there.
+    if (X.teeStones) raw.scenery.teeStones = raw.holes.map((h) => {
+        const dx = h.green[0] - h.tee[0], dz = h.green[1] - h.tee[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, side = h.teeR + 0.35;
+        return [h.tee[0] + uz * side + ux * 0.9, h.tee[1] - ux * side + uz * 0.9, Math.atan2(-ux, -uz), h.n].map(r2);
+    });
+    if (X.conifers) raw.scenery.spruceBelt = 1;
+    if (X.faces) raw.scenery.faces = X.faces.map((l) => flat(l.map((p) => game(...p)), r2));
+    // A belt of spruce: [line, how near it a scanned tree is one, metres between those put where the scan has none, height].
+    (X.conifers || []).forEach(([line, wide, gap, tall]) => {
+        const l = line.map((p) => game(...p)), off = (x, z) => Math.min(...l.slice(1).map((b, i) => {
+            const a = l[i], ex = b[0] - a[0], ez = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez)));
+            return Math.hypot(a[0] + ex * k - x, a[1] + ez * k - z);
+        }));
+        raw.trees.forEach((t) => { if (off(t[0], t[1]) < wide / F.m) t[3] = 3; });
+        l.slice(1).forEach((b, i) => {
+            const a = l[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * F.m / gap));
+            for (let k = 0; k < n; k++) {
+                const j = (q) => ((Math.sin((i * 31 + k) * 12.9 + q) * 43758.5) % 1) * 0.35, x = r2(a[0] + (b[0] - a[0]) * k / n + j(1)), z = r2(a[1] + (b[1] - a[1]) * k / n + j(5));
+                if (raw.trees.every((t) => Math.hypot(t[0] - x, t[1] - z) > gap * 0.62 / F.m)) raw.trees.push([x, z, r2(tall * (0.9 + j(9) * 0.5)), 3]);
+            }
+        });
+    });
     if (X.oaks) raw.scenery.oaks = X.oaks.map(([e, n, across]) => game(e, n).map(r2).concat(across ? [r2(across / 5.5)] : []));
     if (crops.length) raw.scenery.crops = crops;
     if (blocks.length) raw.scenery.blocks = blocks;

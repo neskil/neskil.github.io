@@ -25,18 +25,29 @@ spec = importlib.util.spec_from_file_location('falls', os.path.join(HERE, 'bake-
 falls = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(falls)
 STEP = 0.22          # units between a patch's points, 1.2 m
-BANK = 0.6           # units from the top's edge to the real ground
+BANK = 0.4           # units from the top's edge to the real ground
+DROP = 0.45          # the steepest bank off a tee (rough holds a ball at 0.55): what makes a tee feel high
 OUT = 1.8            # units from the top's edge to the course grid again
 LEAST = 0.12         # metres: a patch that changes less than this is left out
 MOST = 3             # metres: a tee further than this from the grid is a mistake somewhere
 
 STEEP = 0.045        # the most a green may slope anywhere: a tier is eased to this
 MEAN = 0.024         # the most a green slopes on average: "slightly easier" putting
-HOLD = 0.26          # the steepest bank along x or z (REAL_HOLD.fairway is 0.42)
+HOLD = 0.3           # the steepest bank along x or z (REAL_HOLD.fairway is 0.42, on the diagonal too)
 GREEN_OUT = 2.2      # units from a green's edge to the course grid again
+
+# The course grid was levelled round each green and tee and its mown ground
+# planed to a gentle grade, which left a ring up to 1.8 m wrong 13 to 20 m from
+# the flag: a hillside behind a green cut down, the ground below it filled.
+# `land` gives play its real ground back, one layer at the detail grid's spacing.
+NEAR, FADE = 5, 3    # units from play at full strength, and to nothing beyond
+LAND_Q = 0.004       # a step of its signed byte, as the detail grid's
+ROUGH = 0.38         # the steepest it leaves the rough along x or z; mown ground HOLD
 
 # Ground between a tee and its green that the course grid planes off, and that
 # hides the hole in reality: [E0, N0, E1, N1], laid as the height model has it.
+# Tees held up by a wall (bake-scenery.mjs → `faces`): the ground drops there as it does in reality.
+WALLED = {'sonnertorp': [6]}
 KNOLLS = {'tyreso': [[684046, 6572540, 684106, 6572592]]}   # the rock in front of the sixth tee
 
 
@@ -140,6 +151,14 @@ def calm(y, inside, d, steep):
     return y
 
 
+def fw_discs(raw):
+    """Where play is, as discs: the fairway paint, the greens, the tees and the sand."""
+    out = [q[:3] for q in raw['fairways']]
+    for q in raw['holes']:
+        out += [(*q['green'][:2], max(q['green'][2:4])), (*q['tee'], q.get('teeR') or 1.1)]
+    return out + [(b[1], b[2], max(b[3:5])) for b in raw['bunkers']]
+
+
 def tees_of(raw):
     """Every tee as large as the game mows it (courses.js → autoGround)."""
     hs, sh = raw['holes'], raw.get('shapes') or {}
@@ -157,7 +176,10 @@ def tees_of(raw):
         yaw = (sh.get('teeYaw') or [None] * len(hs))[i]
         if yaw is None:
             yaw = math.atan2(h['green'][1] - z, h['green'][0] - x)
-        out.append(Tee(h['n'], x, z, r * 0.7, r * 1.12, yaw))
+        w, l = r * 0.7, r * 1.12
+        if sh.get('teeBox') and sh['teeBox'][i][1] < 1:      # a round or a short one, said in the recipe
+            w, l = sh['teeBox'][i]
+        out.append(Tee(h['n'], x, z, w, l, yaw))
     return out + [Tee(0, *t) for t in sh.get('tees') or []]
 
 
@@ -179,8 +201,8 @@ def bake(club):
     def at(x, z):
         return (f['e'] - z * M, f['n'] - x * M) if f.get('turned') else (f['e'] - x * M, f['n'] + z * M)
 
+    knolls, walled = [], WALLED.get(club, [])
     tees = tees_of(raw)
-    knolls = []
     for e0, n0, e1, n1 in KNOLLS.get(club, []):
         knolls.append(Knoll((f['n'] - n1) / M, (f['e'] - e1) / M, (f['n'] - n0) / M, (f['e'] - e0) / M))
     spots = [(t.x, t.z) for t in tees] + [q['green'][:2] for q in raw['holes']]
@@ -223,6 +245,64 @@ def bake(club):
     tiles = [(t[0], t[1], q['d'], q['d']) for q in raw.get('rivers') or [] for t in q['tiles']]
     tiles += [tuple(t[:4]) for t in (raw.get('sea') or {}).get('tiles') or []]
     notes = []
+
+    # Every bunker is filled level with its lips: the game digs its own.
+    cuts = (raw.get('shapes') or {}).get('bunkers', [])
+    sand = [Green(0, b[1:5], cuts[i] if i < len(cuts) else 0) for i, b in enumerate(raw['bunkers'])]
+
+    def real_at(x, z):
+        real, base = scan(x, z) - zero, grid(x, z)
+        real = np.where(np.isfinite(real), real, base)
+        pit = np.zeros(x.shape, bool)
+        for b in sand:
+            if x.min() - 3 < b.x < x.max() + 3 and z.min() - 3 < b.z < z.max() + 3:
+                pit |= b.off(x, z) < 0.12
+        if pit.any() and not pit.all():
+            i = ndimage.distance_transform_edt(pit, return_distances=False, return_indices=True)
+            fill = real[tuple(i)]
+            for _ in range(300):
+                fill = np.where(pit, ndimage.uniform_filter(fill, 3, mode='nearest'), real)
+            real = fill
+        return real
+
+    ground = None
+    if dg:
+        d = dg['d']
+        x, z = np.meshgrid(dg['x0'] + np.arange(dg['nx']) * d, dg['z0'] + np.arange(dg['nz']) * d)
+        off = np.full(x.shape, 99.0)
+        for q in fw_discs(raw):
+            off = np.minimum(off, np.hypot(x - q[0], z - q[1]) - q[2])
+        mown = off < 0.5
+        k = 1 - ease((off - NEAR) / FADE)
+        k *= ease((np.minimum(np.minimum(x - X0, z - Z0), np.minimum(W + X0 - x, H + Z0 - z)) - border) / FADE)
+        # Water lies in banks laid for it, and a pond in a box of ground raised to hold it.
+        for l in wet:
+            k *= ease((np.hypot(x - l[0], z - l[1]) - l[2] - 0.6) / 1.5)
+        holds = [(min(l[0] - l[2] for l in p), min(l[1] - l[2] for l in p), max(l[0] + l[2] for l in p), max(l[1] + l[2] for l in p))
+                 for p in raw.get('ponds') or []] + [(q[0], q[1], q[0] + q[2], q[1] + q[3]) for q in tiles]
+        base = grid(x, z)
+        # A mean over the cell, as the detail grid has it.
+        real = sum(real_at(x + a * d / 3, z + b * d / 3) for a in (-1, 0, 1) for b in (-1, 0, 1)) / 9
+        for b in holds:
+            box = np.hypot(np.maximum(0, np.maximum(b[0] - x, x - b[2])), np.maximum(0, np.maximum(b[1] - z, z - b[3])))
+            # Ground may rise there, never sink towards the water.
+            real = np.where(box < 2.5, np.maximum(real, base + (real - base) * ease((box - 1) / 1.5)), real)
+        v = k * (real - base)
+        v = calm(base + v, mown & (k > 0), d, HOLD * ex) - base
+        v = calm(base + v, k > 0.02, d, ROUGH * ex) - base
+        v = np.where(k > 0, v, 0)
+        b = np.clip(np.round(v / LAND_Q), -127, 127).astype(np.int8)
+        rows, cols = np.nonzero(b.any(1))[0], np.nonzero(b.any(0))[0]
+        r0, r1, c0, c1 = max(0, rows[0] - 1), rows[-1] + 2, max(0, cols[0] - 1), cols[-1] + 2
+        b = b[r0:r1, c0:c1]
+        ground = {'x0': round(dg['x0'] + c0 * d, 3), 'z0': round(dg['z0'] + r0 * d, 3), 'd': d, 'nx': b.shape[1], 'nz': b.shape[0], 'exag': ex, 'q': LAND_Q,
+                  'b64': base64.b64encode(b.tobytes()).decode()}
+        lie, lx, lz, flat = b * LAND_Q, ground['x0'], ground['z0'], grid
+
+        def grid(x, z):
+            on = (x >= lx) & (z >= lz) & (x <= lx + (lie.shape[1] - 1) * d) & (z <= lz + (lie.shape[0] - 1) * d)
+            return flat(x, z) + np.where(on, bilinear(lie, x, z, lx, lz, d), 0)
+
     for t in tees:
         t.room = OUT
         a = np.arange(-6, 6.01, 0.2)
@@ -279,24 +359,10 @@ def bake(club):
         else:
             g.shift = -float((real - base)[on].mean()) * (1 - float(ease((tight - 0.4) / 0.8)))
         greens.append(g)
-    sand = [Green(0, [b[1], b[2], b[3], b[4]], (raw.get('shapes') or {}).get('bunkers', [])[i] if i < len((raw.get('shapes') or {}).get('bunkers', [])) else 0)
-            for i, b in enumerate(raw['bunkers'])]
 
     def lay(x, z):
         """What a patch adds to the grid."""
-        real, base = scan(x, z) - zero, grid(x, z)
-        real = np.where(np.isfinite(real), real, base)
-        # The game digs its own bunkers: fill the real ones level with their lips.
-        pit = np.zeros(x.shape, bool)
-        for b in sand:
-            if x.min() - 3 < b.x < x.max() + 3 and z.min() - 3 < b.z < z.max() + 3:
-                pit |= b.off(x, z) < 0.12
-        if pit.any() and not pit.all():
-            i = ndimage.distance_transform_edt(pit, return_distances=False, return_indices=True)
-            fill = real[tuple(i)]
-            for _ in range(300):
-                fill = np.where(pit, ndimage.uniform_filter(fill, 3, mode='nearest'), real)
-            real = fill
+        real, base = real_at(x, z), grid(x, z)
         green = np.zeros(x.shape)
         for g in greens:
             o = g.off(x, z)
@@ -325,7 +391,7 @@ def bake(club):
         top = np.zeros(x.shape); share = np.zeros(x.shape); hold = np.zeros(x.shape); keep = green
         for t in tees:
             o = t.off(x, z)
-            w = 1 - ease(o / BANK)
+            w = 1 - ease(o / (0.24 if t.n in walled else BANK))
             # Between two tees the nearer one counts for more, and on a tee only its own.
             s = w / (o + 1e-4)
             top += s * t.y; share += s
@@ -349,7 +415,7 @@ def bake(club):
                     break
             if met:
                 break
-    fine = []
+    fine = [ground] if ground else []
     for b in boxes:
         x0, z0 = round(b[0], 2), round(b[1], 2)
         cx, cz = math.ceil((b[2] - x0) / STEP) + 1, math.ceil((b[3] - z0) / STEP) + 1
@@ -357,7 +423,19 @@ def bake(club):
         v = lay(x, z)
         # No bank steeper than a ball can rest on; what the grid has is its own.
         base = grid(x, z)
-        v = calm(base + v, np.abs(v) > 1e-4, STEP, HOLD * ex) - base
+        soft = np.abs(v) > 1e-4
+        for t in tees:
+            if t.n in walled:
+                soft &= t.off(x, z) > 0.9
+        by = np.zeros(x.shape, bool)
+        for t in tees:
+            by |= t.off(x, z) < 1.4
+        for t in tees:           # the turf at its very edge is mown, and holds less
+            by &= t.off(x, z) > 0.25
+        for g in greens:
+            by &= g.off(x, z) > 0.8
+        v = calm(base + v, soft & by, STEP, DROP * ex) - base
+        v = calm(base + v, soft & ~by, STEP, HOLD * ex) - base
         # Off a patch the game carries its edge on, so the edge is nothing.
         v[0, :] = v[-1, :] = v[:, 0] = v[:, -1] = 0
         most = float(np.abs(v).max())

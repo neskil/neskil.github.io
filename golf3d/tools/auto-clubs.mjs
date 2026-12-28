@@ -21,7 +21,7 @@
 //   par      { hole: par } where OSM and the card differ
 //   photo    what the aerial photo settled (metres east, metres north; shift.all for the holes not named):
 //            shift { hole: [e, n] } its green, bunkers and fairway,
-//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, teeYaw { hole: bearing } a tee mapped as an L, skip [OSM way or relation ids] not there
+//            water [e, n] every pond and stream, tee { hole: [e, n] } its tee, teeYaw { hole: bearing } a tee mapped as an L, teeBox { hole: [half width, half length] } a round one, skip [OSM way or relation ids] not there
 //   sea                   open sea on more than one side, past the coasts (or a great lake's `lake` and `level`) in tools/traces/<club>-land.json
 //   openWest, openSouth   a lake that runs off the ground on that side, out to the horizon
 //   quality  1 unless it has earned more (REAL-COURSES.md §7)
@@ -166,7 +166,7 @@ export const CLUBS = {
         // Twelve holes, not in OSM at all: read off the 2026 aerial photo
         // (tools/trace-kit/sonnertorp).
         // The skipped bunkers guard a green of the course next door.
-        photo: { level: true, cutBanks: true, skip: [1570148036, 1570148037, 1570148038] },
+        photo: { level: true, cutBanks: true, skip: [1570148036, 1570148037, 1570148038], teeBox: { 1: [0.62, 0.7], 6: [0.6, 0.6] } },
         bbox: [12.758, 56.421, 12.780, 56.432],
         trace: 'sonnertorp',
         courses: [
