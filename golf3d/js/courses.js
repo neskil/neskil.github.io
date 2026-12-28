@@ -797,7 +797,27 @@
         p.surf = { v: o.v, every: o.every, from: o.from, to: z + d + 0.2, phase: o.phase || 0 };
         return p;
     }
-    // …and its bow, the wall that keeps the ball from rolling off the front.
+    /* A river: a road of water (`road`, the same pieces) that carries the ball
+       along at `v`. `isles` are the round islands in it, { x, z, r } each,
+       which are the hole's to stand up (`isle`); the water parts round them
+       (physics.js, `flowAt`). */
+    function river(o, pieces) {
+        var p = road({ x: o.x, z: o.z, w: o.w, dir: o.dir, y: o.y, kind: 'wood' }, pieces.map(function (q) {
+            return q[0] === 'line' ? ['line', q[1], { kerb: 'both' }] : ['arc', q[1], q[2], { kerb: 'both' }];
+        }));
+        p.river = { v: o.v, isles: o.isles || [] };
+        return p;
+    }
+    // …an island's bank, which render-machines (addRiver) plants, and a duck paddling across it.
+    function isle(c) {
+        return arc(c.x, c.z, c.r - 0.12, 0, 2 * Math.PI, { t: 0.24, h: 0.8, base: -0.3, kind: 'unseen', n: 20 });
+    }
+    function duck(x, z, size, o) {
+        var w = slider(x - size / 2, z - size / 2, size, size, { axis: o.axis, amp: o.amp, speed: o.speed, phase: o.phase, h: size });
+        w.kind = 'duck';
+        return w;
+    }
+    // …and a ferry's bow, the wall that keeps the ball from rolling off the front.
     function ferryBow(p) {
         var f = p.ferry, w = wall(p.x, p.z + p.d - 0.24 + f.amp, p.w, 0.24, 1.0, { base: p.y - 0.6, move: f });
         w.kind = 'bow';
@@ -4270,6 +4290,7 @@
         // The decks that float (raft): physics tilts them, render.js draws them tilted.
         var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
         if (rafts.length) h.rafts = rafts;
+        h.river = h.pads.filter(function (p) { return p.river; })[0];
         h.sheet = h.pads.filter(function (p) { return p.sheet; })[0];
         h.board = rafts.filter(function (p) { return p.raft && p.raft.tilt; })[0];
         // …and the player stands over a labyrinth, near end first, for as long as the ball rolls.
@@ -5446,8 +5467,35 @@
     // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
     var SWELL = { z1: 5, z2: 8.2, z3: 11.4, r: 1.6, a: 0.36, end: 16.6, tx: 1.4, cx: 3.4, cz: 15, k: 0.2 };
 
-    // Stepping Stones' stones and the depth of its green (tidewater 1).
-    var STONES = { bx: 4.8, b: 2, s: 1.25, g: 3.6 };
+    /* The Lazy River (tidewater 1): the water's width and pace, its bends (radius and turn), the last
+       straight, the island in it, the ducks, and the pin from where the river comes out (ex, ez). */
+    var LAZY = {
+        w: 2.8, v: 3.4, z: 2.6, R: 2.9, t: 1.35, a: 1, b: 1.2, last: 7.5, isle: 2.2, r: 0.55, gw: 7.6, gd: 5.4, cx: 1.35, cz: 2.0, duck: 5.3,
+        water: function () {
+            var L = LAZY, o = { x: 0, z: L.z, w: L.w, v: L.v, y: 0 }, bend = [
+                ['line', L.a], ['arc', L.R, L.t], ['line', L.b], ['arc', L.R, -2 * L.t], ['line', L.b], ['arc', L.R, L.t], ['line', L.last]
+            ], p = river(o, bend);
+            L.ex = p.lane.x1; L.ez = p.lane.z1;
+            p.river.isles.push({ x: L.ex, z: L.ez - L.last + L.isle, r: L.r });
+            return p;
+        },
+        pads: function () {
+            var L = LAZY, p = L.water();
+            return [
+                rounded(pad(-1.4, 0, 2.8, L.z), { sw: 1.3, se: 1.3 }),
+                p,
+                rounded(pad(L.ex - L.gw / 2, L.ez, L.gw, L.gd), { nw: 2.4, ne: 2.4, sw: 1.2, se: 1.2 })
+            ];
+        },
+        extra: function () {
+            var L = LAZY, z = L.ez - L.last + L.duck;
+            return isle({ x: L.ex, z: L.ez - L.last + L.isle, r: L.r }).concat([
+                duck(L.ex + 0.45, z, 0.56, { axis: 'x', amp: 0.6, speed: 1.1 }),
+                duck(L.ex + 0.45, z + 0.62, 0.36, { axis: 'x', amp: 0.7, speed: 1.1, phase: -0.6 })
+            ]);
+        }
+    };
+    LAZY.water();
     // The Letterbox's round window (tidewater 3).
     var PORT = { y: 1.2, r: 0.95 };
     // Tabletop's table: middle, radius, height, the dip round the pin, and its ramp (tidewater 4).
@@ -5460,58 +5508,28 @@
     var SURFS = { x: 0, w: 9, z: 3.4, d: 8.5, g: 5.4, tx: 6.9, cx: 2.6, cz: 3.0, lean: 0.05, v: 5.2, every: 4.2, from: -6 };
     var tidewater = function () { return [
         build({
-            /* Two stones and a green across a bay, and the green is the one
-               thing on the hole you can carry to from the tee — just. It lies
-               across the far side, off to the right and end on to you, with
-               its near end at the very limit of a full pitch; the pin is
-               tucked at that end, a stride behind the front rail with the
-               water in front of it. So the hole is read sideways rather than
-               down a lane, and every shot on it is a different length.
+            /* The one water on the game that is on your side. The ball rolls
+               off the dock into a river, a rubber ring goes round it, and
+               the river takes it: out round one bend, back round the next
+               and past an island to the beach. The putt only says which side
+               of the stream it goes down, and it keeps to that side all the
+               way, so the line on the dock is the line at the island: left of
+               it lands by the flag, right of it on the far side of the green.
+               The ducks paddle across the last straight, and a ball that
+               meets one is sent over to the other side.
 
-               The safe way is the big stone, half left and a soft pitch away:
-               a fat target with a rail round it to stop against, and from it
-               the second comes in along the length of the green, so a pitch
-               anywhere near the line stays on and leaves a putt. The little
-               stone, half right, sits on the line at the flag: a smaller
-               target for the same carry, and from it the pitch is a tap over
-               a stride of water. Either way it is two carries and a putt,
-               which is par, and nothing on the floor gets off the tee.
-
-               The bold way carries the lot, and the ace is a bank, not a
-               pitch at the flag. Nothing stops beside a pin that close to the
-               front: a full pitch at the flag either drops in the water or
-               lands past the cup and runs on into the back rail, which it
-               meets at an angle and leaves for the far end of the green. Aim
-               at the near end instead, a few degrees left of the flag, with
-               nine tenths of a full swing or more, and the back rail sends it
-               back down across the green to the cup. The lab's window is four
-               and a half degrees wide across the top tenth of the dial — about
-               one shot in five hundred of the sweep, a skill hole's share and
-               among the most giving on this course, which is right for the
-               hole that opens it. Short of the green is the bay; on the green
-               but off the line is a putt for two.
-
-               It used to be the stones and a green out of reach of everything
-               from the tee: two carries and a putt, and no ace at all (the lab
-               said 0.000%), which was a gap on the first hole of a course
-               that is about what a pitch can do. */
-            name: 'Stepping Stones', par: 3, needsLoft: true,
-            blurb: 'Two stones on the way across: the big one is safe, the little one short. Or carry it all to the near end and let the back rail bring it to the pin.',
-            pads: [
-                rounded(pad(0, 0, 5.5, 4.5), { sw: 2.2, se: 2.2, nw: 1.1, ne: 1.1 }),   // the tee
-                rounded(pad(STONES.bx - STONES.b, 7 - STONES.b, 2 * STONES.b, 2 * STONES.b), allRound(STONES.b)),   // the big stone, half left from the tee
-                rounded(pad(-1.5 - STONES.s, 5.9 - STONES.s, 2 * STONES.s, 2 * STONES.s), allRound(STONES.s)),   // the little one, half right, on the flag's line
-                rounded(pad(-7, 7.6, 7.8, STONES.g), allRound(1.3))   // the green, end on, off to the right
-            ],
-            water: [rect(-9, 4.5, 20, 5.7 + STONES.g - 2.6, -0.7)],
-            tee: { x: 2.75, z: 1.8 }, cup: { x: -2.3, z: 8.8 },
+               Stepping Stones stood here until v1.576.0: two pitches over a
+               bay, and nothing on it moved (3/10, "A bit too hard"). */
+            name: 'The Lazy River', par: 3,
+            blurb: 'Putt into the river and let it carry your ball. Left of the island for the flag, and mind the ducks.',
+            pads: LAZY.pads(),
+            extra: LAZY.extra(),
+            tee: { x: 0, z: 1.2 }, cup: { x: LAZY.ex + LAZY.cx, z: LAZY.ez + LAZY.cz },
             decor: [
-                palm(-5.8, 11.6),
-                palm(3.4, 12.0, { yaw: 2 }),
-                buoy(-4.6, 5.6, -0.7),
-                sailboat(9.4, 9.4, { yaw: 0.8 }),
-                piling(-5.6, 7.0, -0.7),
-                piling(8.0, 4.9, -0.7)
+                palm(LAZY.ex - 5.2, LAZY.ez + 2),
+                palm(LAZY.ex + 5.4, LAZY.ez + 4, { yaw: 2 }),
+                palm(-2.6, 5.5, { yaw: 1 }),
+                palm(9.0, 9.0, { yaw: 3 })
             ]
         }),
         build({
@@ -16434,7 +16452,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, sheet: sheet, stone: stone, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, sheet: sheet, stone: stone, river: river, isle: isle, duck: duck, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor,

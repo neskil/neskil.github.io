@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'tidewater:0': ['1.576.0', '2026-12-28T03:55Z', 'A new hole, The Lazy River. Putt off the dock and the river carries your ball in a rubber ring, round the bends to the green. Keep left of the island for the flag, and mind the ducks.'],
         'world-tower:0': ['1.575.0', '2026-12-28T03:42Z', 'Under the Iron Tower, a par five down the gaslit gardens to a flag between the feet of the Eiffel Tower.'],
         'world-galleon:0': ['1.575.0', '2026-12-28T03:42Z', 'Round the Galleon, a par four round a ship in the jungle: wide on the right, better on the left.'],
         'world-sundial:0': ['1.575.0', '2026-12-28T03:42Z', 'The Shadow Stair, a par four through the gap between a giant stair and a hollow dial.'],
@@ -352,7 +353,6 @@
         'cinder:5': ['1.536.0', '2026-12-25T02:20Z', 'The floor falls away into the black hole, so a ball that gets near is pulled in.'],
         'cinder:1': ['1.543.0', '2026-12-25T06:02Z', 'Same hole. The light comes from behind you now, so the volcano is green instead of black.'],
         'tidewater:2': ['1.536.0', '2026-12-25T02:20Z', 'The slot is a round window now.'],
-        'tidewater:0': ['1.536.0', '2026-12-25T02:20Z', 'Bigger stones and a deeper green, so it is easier.'],
         'icehouse:5': ['1.535.0', '2026-12-25T02:05Z', 'Same hole. The kerbs that poked through the ice ramp and hung in the air are put right.'],
         'cinder:4': ['1.535.0', '2026-12-25T01:53Z', 'Slabs of stone rise out of the lava one after the other. Time it and it is a straight putt, or walk round.'],
         'icehouse:3': ['1.535.0', '2026-12-25T01:53Z', 'The white block is gone. A mound of snow stands on the straight line.'],

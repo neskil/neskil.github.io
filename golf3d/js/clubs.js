@@ -7,7 +7,7 @@
         "seaside": [{"name":"Sea Legs","par":3},{"name":"The Whale","par":3},{"name":"The Hairpin","par":3},{"name":"The Lighthouse","par":3},{"name":"The Quay Lift","par":3},{"name":"The Jetty","par":4}],
         "halfmoon": [{"name":"Half Moon","par":3},{"name":"The Ferry","par":3},{"name":"The Raft","par":3},{"name":"The Mole Hole","par":3},{"name":"The Bowling Green","par":3},{"name":"Over the Top","par":3}],
         "quarry": [{"name":"The Backboard","par":3},{"name":"The Drop","par":3},{"name":"Switchback","par":3},{"name":"The Spoil Tip","par":3},{"name":"The Ledge","par":3},{"name":"The Cannon","par":3}],
-        "tidewater": [{"name":"Stepping Stones","par":3},{"name":"Catch the Wave","par":3},{"name":"The Letterbox","par":3},{"name":"Tabletop","par":3},{"name":"Under the Boardwalk","par":3},{"name":"Ducks and Drakes","par":3}],
+        "tidewater": [{"name":"The Lazy River","par":3},{"name":"Catch the Wave","par":3},{"name":"The Letterbox","par":3},{"name":"Tabletop","par":3},{"name":"Under the Boardwalk","par":3},{"name":"Ducks and Drakes","par":3}],
         "works": [{"name":"Knock It Through","par":3},{"name":"The Mill","par":3},{"name":"The Carousel","par":3},{"name":"The Line","par":3},{"name":"The Dry Dock","par":3},{"name":"Grand Finale","par":3}],
         "parlour": [{"name":"Eight Ball","par":3},{"name":"The Slingshots","par":3},{"name":"Drop Targets","par":3},{"name":"Magna Save","par":3},{"name":"The Flippers","par":3},{"name":"Jackpot","par":3}],
         "clockwork": [{"name":"Pendulum","par":3},{"name":"The Balance Beam","par":3},{"name":"Change Ringing","par":3},{"name":"Round the Clock","par":3},{"name":"Upside Down","par":3},{"name":"Midnight","par":3}],

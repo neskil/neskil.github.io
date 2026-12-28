@@ -42,6 +42,9 @@
     DW.stepLoose = stepLoose;
     DW.addHouse = addHouse;
     DW.stepBroom = stepBroom;
+    DW.addRiver = addRiver;
+    DW.stepRiver = stepRiver;
+    DW.addDuck = addDuck;
     DW.addBricks = addBricks;
     DW.stepBricks = stepBricks;
     DW.addHours = addHours;
@@ -1163,6 +1166,126 @@
             _looseTurn.setFromAxisAngle(_looseAxis.set(dz / d, 0, -dx / d), d * k / q.r);
             q.m.quaternion.premultiply(_looseTurn);
         }
+    }
+
+    /* A river (`pad.river`, courses.river): the water, drawn as one ribbon
+       along the road with the current running in it, the islands planted on
+       the walls that stand for them, and the rubber ring round a ball that is
+       afloat (stepRiver). The water lies a little up the ball, and runs out
+       to nothing at either end, where the ball rolls in and out. */
+    var RIVER_DEEP = 0.1;
+    function addRiver(group, pad) {
+        var L = pad.lane, cuts = P.laneCuts(L, 0.25), n = cuts.length, across = 8, pos = [], uv = [], idx = [], i, k, p = [0, 0, 0, 0], u, a, y, long = [];
+        // Straights too are cut fine, so that the ends can dip.
+        for (i = 0; i < n; i++) {
+            long.push(cuts[i]);
+            if (i < n - 1) for (k = 1, a = Math.ceil((cuts[i + 1] - cuts[i]) / 0.25); k < a; k++) long.push(cuts[i] + (cuts[i + 1] - cuts[i]) * k / a);
+        }
+        long.forEach(function (s, j) {
+            P.lanePoint(L, s, p);
+            y = pad.y + 0.012 + RIVER_DEEP * smooth01(s / 0.9) * smooth01((L.length - s) / 0.9);
+            for (k = 0; k <= across; k++) {
+                u = 2 * k / across - 1;
+                pos.push(p[0] + p[2] * L.hw * u, y, p[1] + p[3] * L.hw * u);
+                uv.push(s, u * L.hw);
+                if (j && k) { a = j * (across + 1) + k; idx.push(a, a - 1, a - across - 2, a, a - across - 2, a - across - 1); }
+            }
+        });
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        var mat = new THREE.ShaderMaterial({
+            uniforms: { time: { value: 0 }, v: { value: pad.river.v }, hw: { value: L.hw }, len: { value: L.length } },
+            transparent: true, depthWrite: false, side: THREE.DoubleSide,
+            vertexShader: 'varying vec2 q; void main() { q = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: [
+                'uniform float time, v, hw, len; varying vec2 q;',
+                'float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+                'float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+                '  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }',
+                'void main() {',
+                '  float s = q.x - time * v, bank = hw - abs(q.y), end = min(q.x, len - q.x);',
+                '  float w = n(vec2(s * 0.8, q.y * 3.2)) * 0.6 + n(vec2(s * 1.7 + 9.0, q.y * 7.0)) * 0.4;',
+                '  float streak = smoothstep(0.62, 0.8, w);',
+                '  float foam = smoothstep(0.34, 0.05, bank + 0.22 * (n(vec2(s * 2.4, 3.0)) - 0.5)) * 0.8;',
+                '  foam = max(foam, smoothstep(0.5, 0.0, end + 0.3 * (n(vec2(q.y * 4.0, time * 1.3)) - 0.5)) * 0.7);',
+                '  vec3 c = mix(vec3(0.05, 0.50, 0.66), vec3(0.16, 0.70, 0.80), w);',
+                '  c = mix(c, vec3(0.93, 0.99, 1.0), max(streak * 0.55, foam));',
+                '  gl_FragColor = vec4(c, mix(0.9, 0.0, smoothstep(0.25, 0.0, end)));',
+                '}'
+            ].join('\n')
+        });
+        var m = new THREE.Mesh(g, mat);
+        m.renderOrder = 2;
+        m.userData.moves = true;
+        group.add(m);
+
+        pad.river.isles.forEach(function (c) {
+            function part(geo, colour, x, y0, z) {
+                var o = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: colour }));
+                o.position.set(c.x + x, y0, c.z + z);
+                o.castShadow = o.receiveShadow = true;
+                group.add(o);
+                return o;
+            }
+            part(new THREE.CylinderGeometry(c.r, c.r * 1.04, 0.5, 40), 0xe9d3a0, 0, 0.12, 0);
+            var top = part(new THREE.SphereGeometry(c.r * 0.86, 28, 12, 0, 2 * Math.PI, 0, Math.PI / 2), 0x59a85a, 0, 0.36, 0);
+            top.scale.y = 0.35;
+            var stem = part(new THREE.CylinderGeometry(0.035, 0.06, 1.3, 8), 0x9a7348, 0, 1.0, 0), a, leaf;
+            stem.rotation.z = 0.08;
+            for (a = 0; a < 7; a++) {
+                leaf = part(new THREE.SphereGeometry(0.42, 10, 6), 0x3f9152, -0.05 + Math.cos(a * 0.9) * 0.34, 1.6, Math.sin(a * 0.9) * 0.34);
+                leaf.scale.set(1, 0.09, 0.3);
+                leaf.rotation.set(0, -a * 0.9, -0.42, 'YXZ');
+            }
+        });
+
+        var ball = R.ballR || 0.2, tube = new THREE.Group();
+        for (i = 0; i < 8; i++) {
+            var arcPart = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.52, 12, 8, Math.PI / 4), new THREE.MeshPhongMaterial({ color: i % 2 ? 0xfaf6ec : 0xe2503c, shininess: 45, specular: 0x444444 }));
+            arcPart.rotation.set(-Math.PI / 2, 0, i * Math.PI / 4);
+            arcPart.castShadow = arcPart.userData.moves = true;
+            tube.add(arcPart);
+        }
+        tube.visible = false;
+        tube.userData.moves = true;
+        group.add(tube);
+        R.river = { mat: mat, tube: tube, size: 0, x: 0, z: 0, y: pad.y };
+    }
+    function stepRiver(world, dt) {
+        var q = R.river, b = world.ball, r = G3.ballR(world.hole);
+        q.mat.uniforms.time.value = world.time;
+        q.size += ((world.afloat && world.moving ? 1 : 0) - q.size) * Math.min(1, dt * 12);
+        q.tube.visible = q.size > 0.03;
+        if (!q.tube.visible) return;
+        q.tube.scale.setScalar(r * q.size);
+        q.tube.position.set(b.x, b.y - r * 0.25 + 0.012 * Math.sin(world.time * 5), b.z);
+        q.tube.rotation.set(0.07 * Math.sin(world.time * 3.1), world.time * 0.9, 0.07 * Math.cos(world.time * 2.3));
+    }
+
+    // A duck paddling to and fro (`duck` in courses.js): it looks where it is going.
+    function addDuck(group, wall) {
+        var g = new THREE.Group(), s = wall.w, body = new THREE.Group();
+        function part(geo, colour, x, y, z) {
+            var m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: colour, shininess: 40, specular: 0x333333 }));
+            m.position.set(x * s, y * s, z * s);
+            m.castShadow = m.receiveShadow = m.userData.moves = true;
+            body.add(m);
+            return m;
+        }
+        part(new THREE.SphereGeometry(0.5 * s, 24, 16), 0xf7c531, 0, -0.12, 0).scale.set(0.86, 0.68, 1.08);
+        part(new THREE.SphereGeometry(0.3 * s, 20, 14), 0xf7c531, 0, 0.42, 0.24);
+        part(new THREE.SphereGeometry(0.15 * s, 12, 8), 0xe8772e, 0, 0.38, 0.56).scale.set(1, 0.42, 1);
+        part(new THREE.ConeGeometry(0.17 * s, 0.34 * s, 10), 0xf7c531, 0, 0.12, -0.52).rotation.x = -0.9;
+        [-1, 1].forEach(function (k) {
+            part(new THREE.SphereGeometry(0.045 * s, 8, 6), 0x1d1a18, k * 0.17, 0.5, 0.46);
+            part(new THREE.SphereGeometry(0.26 * s, 14, 10), 0xeab21f, k * 0.38, -0.06, -0.08).scale.set(0.4, 0.62, 1.1);
+        });
+        g.add(body);
+        g.userData.moves = body.userData.moves = true;
+        group.add(g);
+        R.movers.push({ mesh: g, wall: wall, h: wall.h, duck: body });
     }
 
     /* A curling sheet (`hole.sheet`, courses.sheet): the house painted round
