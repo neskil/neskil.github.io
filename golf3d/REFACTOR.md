@@ -31,6 +31,15 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **The Tarn** — Only Alpenglow Pass 4 changed in `courses.js`. It uses
+  the existing multi-fairway mowing and one lake level for both landings.
+  No changes to shared terrain, rendering or physics. The hole and green
+  checks passed, as did the geometry audit at a 390 px tee view on Low.
+  Varying the driver by ±3° and 92–108% power put 22 of 35 shots on the
+  narrow strip and all 35 on the wide fairway (−8° and +20° from +z).
+  The longer bot runs with simulated misses and the full contact sheet
+  timed out.
+
 - **Inside the Worlds** — Holes 7–9 use the existing long-game physics.
   Mill Meadow and Mara Crossing use baked terrain. The Mara samples the
   riverbed, so keep its water level in the bake. Flamingo Point uses the
