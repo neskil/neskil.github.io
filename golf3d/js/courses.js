@@ -635,39 +635,11 @@
         return p;
     }
 
-    /* A funnel green: a flat floor, four ramps up to a rim, and four corners
-       that are the two ramps beside them added together. That last part is the
-       whole trick — a corner built as the sum of its neighbours meets both of
-       them exactly, so the nine pads tile without a single step for the ball to
-       stub its toe on, and the seams are invisible to the physics as well as
-       the eye. Land anywhere inside and the ground does the rest.
-
-       `outer` is the width of the whole dish, `flat` the floor in the middle
-       (which is where the cup goes — the tests want the mouth of the cup a
-       clear radius inside one pad, and a cup on a seam would not be), and
-       `rise` how far the rim stands above the floor. */
-    function bowl(cx, cz, outer, flat, rise) {
-        var a = outer / 2, b = flat / 2, run = a - b, k = rise / run;
-        function q(x, z, w, d, y, sx, sz) { return pad(x, z, w, d, y, 'green', sx, sz); }
-        return [
-            q(cx - b, cz - b, flat, flat, 0, 0, 0),               // the floor
-            q(cx - a, cz - b, run, flat, rise, -k, 0),            // west ramp
-            q(cx + b, cz - b, run, flat, 0, k, 0),                // east ramp
-            q(cx - b, cz - a, flat, run, rise, 0, -k),            // south ramp
-            q(cx - b, cz + b, flat, run, 0, 0, k),                // north ramp
-            q(cx - a, cz - a, run, run, 2 * rise, -k, -k),        // and the corners
-            q(cx + b, cz - a, run, run, rise, k, -k),
-            q(cx - a, cz + b, run, run, rise, -k, k),
-            q(cx + b, cz + b, run, run, 0, k, k)
-        ];
-    }
-
     /* A gathering green in nine pads: the outer rim sits flush at the height of
        the ground it meets, four ramps slope down to a sunken flat floor, and four
-       banked corner pads complete the gather without any step. Unlike bowl(),
-       which stands proud as an island crater, a dish can be laid directly into a
-       lane or fairway at height `y` (default 0) while keeping the center flat for
-       the cup and the slopes within green repose limits. */
+       banked corner pads complete the gather without any step. A dish can be laid
+       directly into a lane or fairway at height `y` (default 0) while keeping the
+       center flat for the cup and the slopes within green repose limits. */
     function dish(cx, cz, outer, flat, depth, y) {
         var base = y || 0;
         var d = depth === undefined ? 0.08 : depth;
@@ -10985,49 +10957,48 @@
             });
         })(),
         (function () {
-            /* The tarn. A glacier lake lies across the line from the tee,
-               under a granite cliff band on its west shore with a waterfall
-               coming off it into the water, and the tee is up on a knoll of
-               granite looking across it. Straight over is a drive that has
-               to carry thirty units of lake to the landing beyond it, and it
-               leaves a short iron. Round is the fairway out east of the water,
-               a drive and a longer second that never sees the lake at all —
-               though it does see the pool off the west side of the green, which
-               the short iron from over the lake has behind it. */
+            /* The Tarn. The lake used to end before a stock drive came
+               down (z 38). Its inlet now runs between two fairways. From
+               the tee, right by the falls is a narrow carry and a clear
+               run up the bank. Left is twice as wide, but the second has
+               to clear the bunker and cross the ridge on the green. */
             var land = commons(0, [
                 [8,   [4, rgh], [8, fwy], [18, rgh]],
-                [30,  [18, rgh], [9, fwy], [3, rgh]],
-                [15,  [3, rgh], [24, fwy], [3, rgh]],
-                [{ d: 12, sz: 0.02 }, [3, rgh], [13, fwy], [14, rgh]],
+                [17,  [19, rgh], [9, fwy], [2, rgh]],
+                [10,  [18, rgh], [11, fwy], [1, rgh]],
+                [10,  [0.5, rgh], [4.5, fwy], [12, rgh], [11, fwy], [2, rgh]],
+                [8,   [0.5, rgh], [3, fwy], [11.5, rgh], [10, fwy], [5, rgh]],
+                [6,   [10, rgh], [10, fwy], [10, rgh]],
+                [{ d: 4, sz: 0.02 }, [5, rgh], [10, fwy], [15, rgh]],
+                [{ d: 10, sz: 0.02 }, [1, rgh], [11, fwy], [18, rgh]],
                 [4,   [30, rgh]]
-            ], { m: 12 });
-            /* v1.394.0 (the owner: "a green that is on a height … hills on
-               the side"; RATINGS: "too easy, straight, short"): the green
-               stands on a table of ground a unit and a quarter over the
-               landing (`mesa`, flat on top so the cup is level), its face
-               falling to the fairway, and a ridge stands either side of the
-               landing so the drive over the tarn comes down in a valley. A
-               short iron that lands on the face comes back down it. */
-            var field = massif(27, 63, 6, 1.4, 5).concat([hill(-6, 55, 4, 0.8), hill(34, 20, 5, 1.2), hill(16, 4, 2.6, 0.35),
-                hill(22.5, 24, 4, 0.35), hill(15, 42, 4.5, -0.3),
-                mesa(8, 59, 6.1, 7.0, 1.25)],
+            ], { m: 12, multi: true });
+            var field = massif(27, 66, 6, 1.4, 5).concat([hill(-6, 55, 4, 0.8), hill(34, 20, 5, 1.2), hill(16, 4, 2.6, 0.35),
+                hill(22.5, 24, 4, 0.35), trough(25, 37, 21, 44, 4.4, 0.54),
+                mesa(6, 66, 6.9, 8.0, 1.35)],
                 ridge(31, 36, 33, 52, 4.2, 0.55, 4), ridge(-3.5, 37, -4, 47, 4, 0.5, 3));
             var g = shape(land.pads, field);
-            var tarn = pond(g, mere(7, 24, 9, 7.5, 1.6, 9731));
-            var pool = pond(g, mere(-4.6, 59, 2.6, 3.6, 0.9, 9739));
-            // Four units further back since the greens were sculpted: a longer iron in.
+            // One water level all the way from the falls to the foot of the green.
+            var tarn = pond(g, mere(7, 24, 9, 7.5, 1.6, 9731).concat([
+                [3, 28, 5.8, 0.85], [9, 29, 6.4, 1.0], [10, 34, 6.2, 1.0],
+                [10.6, 39, 6.1, 0.95], [9.2, 44, 5.6, 0.85],
+                [7.2, 48, 5.0, 0.75], [6.4, 51.5, 3.9, 0.6]
+            ]));
+            var pool = pond(g, mere(-5.2, 66, 3.6, 5.0, 2.4, 9739));
             land.fence = { x: land.fence.x, z: land.fence.z - 5, w: land.fence.w, d: land.fence.d + 5 };
             var knoll = butte(8, -2, 3.6, 3.2, 2.4, { wild: 0.08, facets: true });
-            // A hump in the middle of the table's top, and the pin behind it.
-            var green = tourGreen(g, 8, 59, 5.3, 4.8, { seed: 9743, wild: 0.05, bumps: [spine(5.4, 57.2, 11.1, 58.5, 2.4, -0.17),
-                knob(7.8, 57.4, 3.0, 0.22)
-            ] });
+            // A diagonal shoulder separates the apron by the sand from the back pin.
+            var green = tourGreen(g, 6, 66, 6.4, 5.5, { seed: 9743, wild: 0.05,
+                bays: [[9.1, 60.7, 0.22, 0.63]], bumps: [
+                    spine(4.1, 62.7, 9.6, 68.4, 3.0, 0.22),
+                    knob(1.0, 66.4, 2.3, -0.14)
+                ] });
             return alp({
                 name: 'The Tarn', par: 4,
-                blurb: 'Over a glacier tarn under a waterfall, or round it on the fairway out east.',
+                blurb: 'Carry the lake to the narrow strip by the waterfall, or play wide left for a longer shot over sand. The pin is beyond the ridge.',
                 pads: g.concat([knoll, lay(knoll, 8, -1.2, 1.8, 1.6, 'fairway'),
                     granite(-6.5, 23, 6, 9, 11, { wild: 0.1 }),
-                    inlay(g, 15.0, 55.0, 1.4, snd, 1.2),
+                    inlay(g, 9.1, 60.7, 1.85, snd, 1.2),
                     green
                 ]),
                 fence: land.fence,
@@ -11036,9 +11007,9 @@
                 extra: [].concat(
                     forest(36, 34, 4, 9, 9, 9733, { fir: true }),
                     forest(-6, 49, 4, 6, 6, 9735, { fir: true }),
-                    crags(24, 49, 1.4, 3, 9737, { s: 1.1, h: 0.8 })
+                    crags(27, 53, 1.4, 3, 9737, { s: 1.1, h: 0.8 })
                 ),
-                tee: { x: 8, z: -1 }, cup: { x: 7.6, z: 61.8 }
+                tee: { x: 8, z: -1 }, cup: { x: 4, z: 69 }
             });
         })(),
         (function () {
@@ -14913,6 +14884,9 @@
     // Names and pars without materializing the course. Tools that already
     // have the ground can use the holes directly without loading clubs.js.
     G3.courseCard = function (course) {
+        if (course && course.isMix) {
+            return course.from.map(function (r, i) { return G3.courseCard(course.homes[i])[r.index]; });
+        }
         return G3.COURSE_CARDS && G3.COURSE_CARDS[course.id] || course.holes;
     };
     // A course's par, without forcing lazy courses or real grounds to build.
@@ -16424,12 +16398,12 @@
     G3.authoring = {
         pad: pad, wall: wall, spinner: spinner, slider: slider,
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
-        trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
+        trough: trough, channel: channel, mesa: mesa, road: road, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
         sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
-        decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,
+        decor: decor,
         chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart, torii: torii, toro: toro, pagoda: pagoda, azalea: azalea, shrine: shrine,
         hill: hill, ring: ring, pond: pond, burn: burn, mere: mere, carve: carve, gully: gully, clearOf: clearOf, widen: widen, ridge: ridge, whorl: whorl, ravine: ravine,
         shape: shape, dunes: dunes, ground: ground, circle: circle, inlay: inlay, dress: dress,

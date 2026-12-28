@@ -2808,6 +2808,7 @@
             ball: { x: from.x, y: y, z: from.z, vx: 0, vy: 0, vz: 0 },
             origin: { x: from.x, y: y, z: from.z },  // where this shot was played from
             time: time || 0,
+            pinStart: 0, pinLift: 0,
             grounded: true,
             moving: false,
             spin: 0,            // sidespin, signed; bends the ball in flight only
@@ -2846,6 +2847,7 @@
             ball: { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, bite: b.bite || 0 },
             origin: { x: w.origin.x, y: w.origin.y, z: w.origin.z },
             time: w.time,
+            pinStart: w.pinStart, pinLift: w.pinLift,
             grounded: w.grounded,
             spin: w.spin || 0,
             lift: w.lift || 0,
@@ -3148,6 +3150,11 @@
         // Metres a second into the air's own units, on its faster clock.
         world.windX = blow ? blow.x * blow.ms * C.REAL_WIND.FELT / C.LONG_M * airPace() : 0;
         world.windZ = blow ? blow.z * blow.ms * C.REAL_WIND.FELT / C.LONG_M * airPace() : 0;
+        // Only a putter starts with zero loft. A chip rolling out keeps the pin.
+        var cup = world.hole.cup;
+        world.pinLift = 0;
+        world.pinStart = !l && cup && G3.realHole(world.hole) ?
+            Math.min(C.REAL_PIN.START / C.LONG_M, Math.hypot(b.x - cup.x, b.z - cup.z)) : 0;
         world.origin.x = b.x; world.origin.y = b.y; world.origin.z = b.z;
         b.vx = Math.sin(yaw) * flat;
         b.vz = Math.cos(yaw) * flat;
@@ -3670,10 +3677,20 @@
         var dx = b.x - cup.x, dz = b.z - cup.z;
         // Cheap reject before reading size getters: ball + pin radius is well under 1 unit.
         if (dx > 1 || dx < -1 || dz > 1 || dz < -1) return false;
-        var P = C.PIN, S = G3.sizes(hole), R = S.ballR, reach = R + S.pinReach;
+        // Distance, not elapsed time, keeps a tap-in and a long putt in sync
+        // with the ball. Hold the highest point through a lip-out or rollback.
+        var start = world.pinStart;
+        if (start && world.pinLift < 1) {
+            var clear = Math.min(start * 0.45, C.REAL_PIN.CLEAR / C.LONG_M);
+            var u = Math.min(1, (start - Math.sqrt(dx * dx + dz * dz)) / (start - clear));
+            if (u > 0) world.pinLift = Math.max(world.pinLift, u * u * (3 - 2 * u));
+        }
+        var P = C.PIN, S = G3.sizes(hole), R = S.ballR, reach = R + (S.pinFootR || S.pinReach);
         if (dx > reach || dx < -reach || dz > reach || dz < -reach) return false;
         var top = G3.longHole(hole) ? S.pinTop : -R;
-        if (b.y < cup.y - G3.cupDepth(hole) || b.y > cup.y + top + R) return false;
+        var lift = (world.pinLift || 0) * C.REAL_PIN.LIFT / C.LONG_M;
+        var floor = cup.y - S.cupDepth + lift;
+        if (b.y < floor || b.y > cup.y + top + lift + R) return false;
         if (b.y < cup.y && !world.overCup) return false;     // under a raised green
         var d2 = dx * dx + dz * dz;
         if (d2 >= reach * reach) return false;
@@ -3684,10 +3701,22 @@
             var h = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
             nx = h > 1e-9 ? -b.vx / h : 1; nz = h > 1e-9 ? -b.vz / h : 0;
         }
-        b.x = cup.x + nx * reach;
-        b.z = cup.z + nz * reach;
+        // Below the lip a falling ball can glance off the top edge of the
+        // wider ferrule. Resolve against the closest point on that cylinder
+        // as well as the shaft, so a hit from above has an upward normal.
+        var ny = 0, depth = R + S.pinReach - d;
+        if (S.pinFootR && b.y < floor + S.pinFootH + R) {
+            var side = Math.max(0, d - S.pinFootR), above = Math.max(0, b.y - floor - S.pinFootH);
+            var gap = Math.sqrt(side * side + above * above);
+            if (R - gap > depth && gap > 0) {
+                nx *= side / gap; nz *= side / gap; ny = above / gap;
+                depth = R - gap;
+            }
+        }
+        if (depth <= 0) return false;
+        b.x += nx * depth; b.y += ny * depth; b.z += nz * depth;
         var soft = cupSoft(hole, R);
-        var hit = touch(b, whirlOf(world, R), nx, 0, nz, R, P.RESTITUTION, P.FRICTION, soft);
+        var hit = touch(b, whirlOf(world, R), nx, ny, nz, R, P.RESTITUTION, P.FRICTION, soft);
         if (hit <= soft) return false;      // leaning on it, not striking it
         events.pinHit = Math.max(events.pinHit || 0, hit);
         return true;

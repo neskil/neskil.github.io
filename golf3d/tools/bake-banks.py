@@ -80,7 +80,7 @@ class Green:
     def leave(s, o, shut, x, z):
         """How far the bank may reach, in each of 80 directions: water on one side
         is no reason to plane the other three."""
-        a = (np.arctan2(z - s.z, x - s.x)[shut] / (2 * math.pi) * 80 % 80).astype(int)
+        a = np.floor(np.arctan2(z - s.z, x - s.x)[shut] / (2 * math.pi) * 80).astype(int) % 80
         s.rooms = np.full(80, 9.0)
         np.minimum.at(s.rooms, a, o[shut])
         s.rooms = ndimage.uniform_filter1d(ndimage.minimum_filter1d(s.rooms, 13, mode='wrap'), 9, mode='wrap')
@@ -270,13 +270,13 @@ def bake(club):
         if abs(g.up) > MOST:
             notes.append(f'green {g.n}:{g.up:+.1f} m?')
             continue
-        # With no room for a bank it keeps its shape and the grid's level, but for one
-        # that stands up on a side: one that lies lower would end in a pit among the grid's banks.
+        # With no room for a bank on some side it keeps its shape and the grid's level, but for
+        # one that stands up: one that lies lower would end in a pit among the grid's banks.
+        # The sides with room have their own ground either way: a hill behind it is still there.
         tight = float(g.rooms.min())
         if 0 <= g.up < 0.6:
             g.shift = 0
         else:
-            g.rooms[:] = g.room = tight
             g.shift = -float((real - base)[on].mean()) * (1 - float(ease((tight - 0.4) / 0.8)))
         greens.append(g)
     sand = [Green(0, [b[1], b[2], b[3], b[4]], (raw.get('shapes') or {}).get('bunkers', [])[i] if i < len((raw.get('shapes') or {}).get('bunkers', [])) else 0)

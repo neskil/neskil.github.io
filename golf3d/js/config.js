@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.565.0';
+G3.VERSION = '1.570.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1486,9 +1486,10 @@ G3.CONFIG = {
         MISS_M: 0.17,       // the ball's middle this near the cup's is a close one (it touches the lip at 0.096)
         HIGH_M: 0.4,        // …unless it is flying over it, higher than this
         PAST_M: 3,          // nor is one that ran on further than this: it was never going to stay in
-        SLOW: 0.45,         // the pace there, as a share of the hole's
-        SLOW_M: 0.6,        // slow from this far out…
-        LEAD_T: 0.25,       // …or this long before it gets there, whichever is the later
+        SLOW: 0.45,         // a holed shot, as a share of the hole's pace
+        MISS: { PACE: 0.32, IN_T: 0.18, HOLD_T: 0.045, OUT_T: 0.06 },
+        SLOW_M: 0.6,        // holed shots slow from this far out…
+        LEAD_T: 0.25,       // lead for misses, maximum lead for holed shots
         TAIL_T: 0.1,        // and this long after the last of it
         MOST_T: 0.45,       // never slow for longer than this: a ball dying on the lip is not waited for
         RAMP_T: 0.1,        // in and out of slow
@@ -2244,7 +2245,10 @@ G3.CONFIG.REAL_PIN_M = 2.15;
    and make it a bit bigger"). SEAT pulls the address camera in by the ball's
    shrink (it was drawn about 3x), so the ball keeps its share of the screen
    (render.js, the real seat's `close`). REAL_BALL is no longer read. */
-G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.0095, FLAG: 0.7, SEAT: 0.34 };
+G3.CONFIG.REAL_M = { BALL: 0.02135, CUP: 0.075, DEPTH: 0.1016, POLE: 0.00635, FLAG: 0.7, SEAT: 0.34 };
+// Home Turf, metres. A half-inch shaft and a one-inch ferrule down in
+// the socket. The last stretch of a putt lifts the whole stick vertically.
+G3.CONFIG.REAL_PIN = { FOOT_R: 0.0127, FOOT_H: 0.032, START: 2.4, CLEAR: 0.35, LIFT: 0.8 };
 /* How much closer the camera sits once the ball is on a real green (the
    owner, 2026-12-23, over a 1.4 m putt with the golfer filling the side of a
    phone: "while on green. Perhaps we zoom in a bit right?"). A share of the
@@ -2302,6 +2306,7 @@ G3.SIZES = (function (C) {
             tracerNear: function () { return C.TRACER.NEAR; },
             pinTop: function () { return C.PIN.TOP - this.cupDepth; },   // flagstick over the lip
             pinReach: function () { return C.PIN.R; },                   // its radius to a ball
+            pinFootR: 0, pinFootH: 0, // decorative only outside Home Turf
             greenRead: 1,                             // slope lattice sampling and edge fade
             camClear: function () { return C.LONG_CAM.CLEAR; },          // the chase over the ground
             shoreStone: 0,                            // the biggest stone at a waterline (scenery.shoreStones); 0 lays none
@@ -2348,6 +2353,8 @@ G3.SIZES = (function (C) {
             tracerNear: function () { return C.TRACER.REAL_NEAR; },
             pinTop: function () { return C.REAL_PIN_M / C.LONG_M; },
             pinReach: function () { return C.REAL_M.POLE / C.LONG_M; },
+            pinFootR: function () { return C.REAL_PIN.FOOT_R / C.LONG_M; },
+            pinFootH: function () { return C.REAL_PIN.FOOT_H / C.LONG_M; },
             greenRead: function () { return C.GREEN_READ_REAL; },
             camClear: 0.18,
             shoreStone: 0,                            // its stones are the bake's (scenery.js, `edging`)

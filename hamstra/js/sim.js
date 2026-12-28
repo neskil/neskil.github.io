@@ -1,35 +1,36 @@
-// Bakfylla — the rules, with no DOM. tests.html imports this directly.
+// Hamstra — the rules, with no DOM. tests.html imports this directly.
 //
-// One link of the chain is played at a time, from the pub upstream. Whatever a
+// One link of the chain is played at a time, from the corner shop upstream. Whatever a
 // link orders becomes the demand the next link has to serve, so by the third
 // shift the customer shouting at you is you. A link's own supplier always
 // delivers in full, LEAD weeks later: every shortage is of your own making.
 //
 // A week: the lorry due today is unloaded, the customer asks, you hand over
-// what you can (what you cannot is owed), the week's headache is counted, and
-// then you order. After the last order the term runs TAIL more weeks on its
+// what you can (what you cannot is owed), the week's panic is counted, and
+// then you order. After the last order the season runs TAIL more weeks on its
 // own, so that an order placed at the end still has to be lived with.
 
 export const WEEKS = 14;
 export const LEAD = 2;
 export const TAIL = LEAD;
 export const MAX_ORDER = 99;
-export const STOCK_ACHE = 1;   // per keg left in store, per week
-export const OWED_ACHE = 2;    // per keg owed, per week
+export const STOCK_PANIC = 1;   // per pack left in store, per week
+export const OWED_PANIC = 2;    // per pack owed, per week
 
 export const TIERS = [
-    { id: 'pub', name: 'The pub', the: 'the pub', clock: '23:00', supplier: 'the depot' },
-    { id: 'depot', name: 'The depot', the: 'the depot', clock: '02:30', supplier: 'the brewery' },
-    { id: 'brewery', name: 'The brewery', the: 'the brewery', clock: '05:00', supplier: 'the farm' },
-    { id: 'farm', name: 'The farm', the: 'the farm', clock: '07:30', supplier: 'the field' },
+    { id: 'shop', name: 'The corner shop', the: 'the shop', clock: '08:00', supplier: 'the warehouse' },
+    { id: 'warehouse', name: 'The warehouse', the: 'the warehouse', clock: '11:30', supplier: 'the paper mill' },
+    { id: 'mill', name: 'The paper mill', the: 'the paper mill', clock: '15:00', supplier: 'the forest' },
+    { id: 'forest', name: 'The forest', the: 'the forest', clock: '18:30', supplier: 'the tree nursery' },
 ];
 
 const steps = (...runs) => runs.flatMap(([n, v]) => Array(n).fill(v));
 
+// The ids are from when this was a pub; links already sent carry them.
 export const TERMS = [
-    { id: 'plain', name: 'An ordinary term', blurb: 'Sales go up once, a little, and stay there.', demand: steps([3, 4], [11, 7]) },
-    { id: 'exam', name: 'The exam party', blurb: 'One wild week, then back to normal.', demand: steps([4, 4], [1, 12], [9, 4]) },
-    { id: 'kickoff', name: 'After kick-off', blurb: 'New students drink like new students, until they stop.', demand: steps([3, 5], [4, 9], [7, 5]) },
+    { id: 'plain', name: 'An ordinary spring', blurb: 'Demand goes up once, a little, and stays there.', demand: steps([3, 4], [11, 7]) },
+    { id: 'exam', name: 'The rumour', blurb: 'One wild week in the shop, then back to normal.', demand: steps([4, 4], [1, 12], [9, 4]) },
+    { id: 'kickoff', name: 'Flu season', blurb: 'Everyone needs more paper for a month, until they don’t.', demand: steps([3, 5], [4, 9], [7, 5]) },
 ];
 
 function mulberry(seed) {
@@ -65,7 +66,7 @@ export function termOf(id) {
         if (rnd() < 0.3) level = Math.max(2, Math.min(9, level + (rnd() < 0.5 ? -1 : 1) * (2 + Math.floor(rnd() * 2))));
         demand.push(level);
     }
-    return { id, name: `Week ${+m[2]} special`, blurb: 'A new term every Monday, the same for everyone.', demand };
+    return { id, name: `Week ${+m[2]} special`, blurb: 'A new season every Monday, the same for everyone.', demand };
 }
 
 export const cleanOrder = n => Math.max(0, Math.min(MAX_ORDER, Math.round(Number(n) || 0)));
@@ -76,7 +77,7 @@ export function startShift(demand) {
     const s = {
         demand: demand.slice(), base, week: 0, done: false,
         stock: base, owed: 0, lorries: Array(LEAD).fill(base),
-        arrived: 0, asked: 0, served: 0, ache: 0, weekAche: 0,
+        arrived: 0, asked: 0, served: 0, panic: 0, weekPanic: 0,
         orders: [], log: [],
     };
     openWeek(s);
@@ -91,9 +92,9 @@ function openWeek(s) {
     s.served = Math.min(s.stock, want);
     s.stock -= s.served;
     s.owed = want - s.served;
-    s.weekAche = s.stock * STOCK_ACHE + s.owed * OWED_ACHE;
-    s.ache += s.weekAche;
-    s.log.push({ week: s.week, arrived: s.arrived, asked: s.asked, served: s.served, stock: s.stock, owed: s.owed, onRoad: s.lorries.reduce((a, b) => a + b, 0), ache: s.weekAche });
+    s.weekPanic = s.stock * STOCK_PANIC + s.owed * OWED_PANIC;
+    s.panic += s.weekPanic;
+    s.log.push({ week: s.week, arrived: s.arrived, asked: s.asked, served: s.served, stock: s.stock, owed: s.owed, onRoad: s.lorries.reduce((a, b) => a + b, 0), panic: s.weekPanic });
 }
 
 /** Place this week's order and open the next week. */
@@ -135,7 +136,7 @@ export const RULES = [
         pick: s => s.asked + (s.base - (s.stock - s.owed)),
     },
     {
-        id: 'count', name: 'Count lorries', text: 'Top up too, but count every keg already on its way.',
+        id: 'count', name: 'Count lorries', text: 'Top up too, but count every pack already on its way.',
         pick: (s, c) => {
             c.f = c.f === undefined ? s.asked : c.f + 0.5 * (s.asked - c.f);
             const have = s.stock - s.owed + s.lorries.reduce((a, b) => a + b, 0);
@@ -161,20 +162,20 @@ export function runRule(term, rule) {
     return lists;
 }
 
-export const chainAche = shifts => shifts.reduce((n, s) => n + s.ache, 0);
+export const chainPanic = shifts => shifts.reduce((n, s) => n + s.panic, 0);
 
-/** How bad the morning is: 0 sober … 4 bakfylla, against the best of the three rules. */
+/** How bad it got: 0 calm … 4 hamstring, against the best of the three rules. */
 export const GRADES = [
-    { name: 'Stone cold sober', line: 'You passed the wave along and it died out.', upTo: 1.5 },
-    { name: 'A bit tipsy', line: 'A wobble, but nobody fell over.', upTo: 2.5 },
-    { name: 'Merry', line: 'It was fun while it lasted.', upTo: 4 },
-    { name: 'Hungover', line: 'Water. Darkness. No loud lorries.', upTo: 8 },
-    { name: 'Bakfylla', line: 'The full Swedish hangover, brewed entirely by you.', upTo: Infinity },
+    { name: 'Calm paws', line: 'You passed the wave along and it died out.', upTo: 1.5 },
+    { name: 'A bit twitchy', line: 'One extra pack. For guests.', upTo: 2.5 },
+    { name: 'Stocking up', line: 'The hall cupboard no longer closes.', upTo: 4 },
+    { name: 'Full cheeks', line: 'You sleep on it now. It is quite soft.', upTo: 8 },
+    { name: 'Total hamster', line: 'A forest fell because somebody sneezed.', upTo: Infinity },
 ];
-export const parOf = term => Math.min(...RULES.map(r => chainAche(playChain(term, runRule(term, r)))));
-export const gradeOf = (term, ache) => {
+export const parOf = term => Math.min(...RULES.map(r => chainPanic(playChain(term, runRule(term, r)))));
+export const gradeOf = (term, panic) => {
     const par = parOf(term);
-    return GRADES.findIndex(g => ache <= par * g.upTo);
+    return GRADES.findIndex(g => panic <= par * g.upTo);
 };
 
 /** Why the last you ordered that: the state they were in when they did. */
@@ -182,7 +183,7 @@ export function excuse(shift, week) {
     const l = shift.log[Math.min(week, WEEKS - 1)], q = shift.orders[Math.min(week, WEEKS - 1)];
     const prev = week > 0 ? shift.orders[week - 1] : shift.base;
     const pick = (...a) => a[week % a.length];
-    if (l.owed > 0 && q > l.asked) return pick(`I owe ${l.owed}. Send everything!`, `${l.owed} short and they're shouting!`, `Where are my kegs? I owe ${l.owed}!`);
+    if (l.owed > 0 && q > l.asked) return pick(`I owe ${l.owed}. Send everything!`, `${l.owed} short and they're shouting!`, `Where are my packs? I owe ${l.owed}!`);
     if (l.owed > 0) return pick(`I owe ${l.owed}, but it's coming. Right?`, `Short by ${l.owed}. Staying calm.`);
     if (q === 0) return pick(`Nothing. I have ${l.stock} in here already.`, `Please, no more. ${l.stock} is plenty.`);
     if (q > l.asked * 1.5 && q > l.asked + 2) return pick('Better safe than sorry!', 'Just in case. You never know.');
