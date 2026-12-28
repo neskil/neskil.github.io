@@ -8237,6 +8237,12 @@ body.flight-mode .controls { display: none; }
 .qb-st { display: grid; grid-template-columns: 1.6rem 0.8rem 1fr; align-items: start; gap: 0.4rem; padding: 0.3rem 0.2rem; border-radius: 4px; color: var(--ink-dim); }
 .qb-st.done, .qb-st.here { color: var(--ink); }
 .qb-st.here { background: var(--accent-soft); }
+/* A stage that can be played (done, or next) is one button the width of its row. */
+.qb-play { grid-column: 1 / -1; display: grid; grid-template-columns: 1.6rem 0.8rem 1fr auto; align-items: center; gap: 0.4rem; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.qb-play .qb-n { padding-top: 0; }
+.qb-play .qb-dot { margin-top: 0; }
+.qb-play:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.qb-go { padding: 0.3rem 0.6rem; border: 1px solid var(--gold); border-radius: 4px; font-size: 0.76rem; font-weight: 600; color: var(--gold); white-space: nowrap; }
 .qb-n { font-size: 0.74rem; text-align: right; font-variant-numeric: tabular-nums; padding-top: 0.12rem; }
 .qb-dot { width: 0.7rem; height: 0.7rem; margin-top: 0.22rem; border-radius: 50%; border: 1.5px solid var(--k); box-sizing: border-box; }
 .qb-st.done .qb-dot { background: var(--k); }

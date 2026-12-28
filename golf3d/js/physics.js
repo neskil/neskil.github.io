@@ -1514,7 +1514,10 @@
     // Highest pad at a point, ignoring any ceiling. Used to place the ball and
     // the cup from course data that only carries x/z.
     function surfaceTop(hole, x, z) {
-        return surfaceUnder(hole, x, z, Infinity);
+        var s = surfaceUnder(hole, x, z, Infinity);
+        // …and the top of what stands there: a camera or a line on the ground goes over a teapot too.
+        var top = s && hole.things ? thingTop(hole, x, z) : null;
+        return top === null ? s : { pad: s.pad, y: Math.max(s.y, top) };
     }
 
     /* Is the ball's centre inside the ground at this point? Pads are surfaces
@@ -1687,6 +1690,68 @@
                 events.bounce = true;
             }
         }
+    }
+
+    /* Things standing on the ground, struck where they are drawn (The Sugar
+       Gate's crockery, portals.js). `hole.things` is a list of slices, each a
+       rounded box lying flat: middle `x`, `z`, half sizes `w`, `d`, corner
+       radius `c` (all three the same is a round one), turned `a` from the x
+       axis, solid from `y0` to `y1`. A teapot is a stack of them, so a ball
+       goes under its belly as far as the foot and over its lid only when it
+       clears it. `thingEdge` is the way out of one: how far the point is
+       outside the edge (less than nothing inside), and the way the edge
+       faces there, in `n`. */
+    var _tn = { x: 0, z: 0 };
+    function thingEdge(t, x, z, n) {
+        var ca = Math.cos(t.a || 0), sa = Math.sin(t.a || 0), dx = x - t.x, dz = z - t.z;
+        var u = dx * ca + dz * sa, v = dz * ca - dx * sa;
+        var su = u < 0 ? -1 : 1, sv = v < 0 ? -1 : 1;
+        var qu = Math.abs(u) - t.w + t.c, qv = Math.abs(v) - t.d + t.c, d, nu, nv;
+        if (qu > 0 && qv > 0) {
+            d = Math.sqrt(qu * qu + qv * qv);
+            nu = qu / d; nv = qv / d;
+        } else if (qu > qv) { d = qu; nu = 1; nv = 0; } else { d = qv; nu = 0; nv = 1; }
+        nu *= su; nv *= sv;
+        n.x = nu * ca - nv * sa; n.z = nu * sa + nv * ca;
+        return d - t.c;
+    }
+
+    /* The side of a thing gives a rail's bounce. Its top is no lie to play
+       from: a ball that comes down on one hops on, off the nearest edge. */
+    var THING_HOP = 1.4, THING_OFF = 1.6;
+    function collideThings(world, was, events) {
+        var ts = world.hole.things, b = world.ball, br = G3.ballR(world.hole), i, t, d, vn, n = _tn;
+        for (i = 0; i < ts.length; i++) {
+            t = ts[i];
+            if (b.y - br >= t.y1 || b.y + br <= t.y0) continue;
+            d = thingEdge(t, b.x, b.z, n);
+            if (d >= br) continue;
+            vn = b.vx * n.x + b.vz * n.z;
+            if (d < 0 && was - br >= t.y1 - 1e-6) {
+                b.y = t.y1 + br;
+                b.vy = Math.max(-b.vy * C.RESTITUTION * 0.5, THING_HOP);
+                if (vn < THING_OFF) { b.vx += (THING_OFF - vn) * n.x; b.vz += (THING_OFF - vn) * n.z; }
+                world.lift = world.air = world.spin = 0;
+                b.bite = 0;
+                events.bounce = true;
+                continue;
+            }
+            b.x += (br - d) * n.x; b.z += (br - d) * n.z;
+            if (vn < 0) {
+                b.vx -= (1 + C.RESTITUTION) * vn * n.x;
+                b.vz -= (1 + C.RESTITUTION) * vn * n.z;
+                events.bounce = true;
+            }
+        }
+    }
+
+    // How high the things stand here, or null where there is none: for the camera and the map.
+    function thingTop(hole, x, z) {
+        var ts = hole.things, top = null, i;
+        if (ts) for (i = 0; i < ts.length; i++) {
+            if ((top === null || ts[i].y1 > top) && thingEdge(ts[i], x, z, _tn) < 0) top = ts[i].y1;
+        }
+        return top;
     }
 
     // The boundary as a list, whatever it was authored as. The renderer walks
@@ -2757,6 +2822,12 @@
             boostOn: null,      // the speed tile the ball is on, if any
             flipAt: null,       // when the flippers were last tapped
             autoFlip: 0.45,     // …and where they fire by themselves: see `autoFlip`
+            lean: null,         // how a labyrinth's board leans, and who leans it: see "a tilting board"
+            want: null,
+            autoLean: true,
+            steer: null,
+            broom: null,        // how hard the ice is being swept, and who sweeps it: see "sweeping"
+            autoSweep: true,
             rocks: null,        // the rafts the ball has set rocking: see "a raft"
             loose: hole.loose ? hole.loose.map(looseCopy) : null,   // see "loose balls"
             cupAt: null,        // where a cup that moves was as the ball went in: see "the hour cup"
@@ -2800,6 +2871,12 @@
             sprung: w.sprung || 0,
             flipAt: w.flipAt === undefined ? null : w.flipAt,
             autoFlip: w.autoFlip,
+            lean: w.lean ? { x: w.lean.x, z: w.lean.z } : null,
+            want: w.want ? { x: w.want.x, z: w.want.z } : null,
+            autoLean: w.autoLean,
+            steer: w.steer ? { leg: w.steer.leg, at: w.steer.at, x: w.steer.x, z: w.steer.z } : null,
+            broom: w.broom ? { k: w.broom.k, side: w.broom.side } : null,
+            autoSweep: w.autoSweep,
             rocks: w.rocks ? w.rocks.slice() : null,
             saw: w.saw ? { k: w.saw.k, v: w.saw.v } : null,
             loose: w.loose ? w.loose.map(looseCopy) : null,
@@ -3096,6 +3173,7 @@
         b.vy = Math.sin(la) * p;
         b.bite = Math.max(0, Math.min(0.95, bite || 0));
         world.moving = true;
+        world.steer = null;
         world.dish = undefined;
         world.spin = 0;
         world.splash = false;
@@ -4071,10 +4149,93 @@
                 s = Math.max(0, Math.min(1, (u - r.sink.time) / LIFT_LEAN));
                 p.sz = -r.sink.lean * s * s * (3 - 2 * s);
             }
+            if (r.tilt && world.lean) {       // a labyrinth's board: see "a tilting board"
+                p.sx = -r.tilt.amp * world.lean.x;
+                p.sz = -r.tilt.amp * world.lean.z;
+            }
             p.y = r.y + r.dy - p.sx * (r.cx - p.x) - p.sz * (r.cz - p.z);
             // A cup cut in the deck goes up and down with it.
             if (r.cup) world.hole.cup.y = padHeight(p, world.hole.cup.x, world.hole.cup.z);
         }
+    }
+
+    /* ── a tilting board ────────────────────────────────────────────────
+
+       A labyrinth (`raft.tilt`, courses.labyrinth): a board the player leans
+       while the ball rolls on it. `world.want` is where the player's thumb
+       asks for, each axis -1 to 1, +x and +z the way the ball should go, and
+       `world.lean` follows it as quickly as a hand on a knob would. The board
+       is level whenever the ball is not on it, so its edge is always where
+       the lane left it.
+
+       The bot, the lab and the demo have no thumb: there `world.autoLean`
+       works the board along `tilt.path`, looking a few times a second. */
+    var LEAN = { follow: 7, look: 0.16, reach: 0.55, pace: 1.9, near: 1.5, gain: 0.8, still: 2 };
+    function leanBoard(world, dt) {
+        var pad = world.hole.board, b = world.ball, w = null, k;
+        if (!world.lean) world.lean = { x: 0, z: 0 };
+        if (world.moving && b.y > pad.raft.y - 1 && padContains(pad, b.x, b.z)) w = world.autoLean ? steerBoard(world, pad.raft.tilt.path) : world.want;
+        k = 1 - Math.exp(-LEAN.follow * dt);
+        world.lean.x += ((w ? w.x : 0) - world.lean.x) * k;
+        world.lean.z += ((w ? w.z : 0) - world.lean.z) * k;
+    }
+    function steerBoard(world, path) {
+        var b = world.ball, s = world.steer, i, d, best = Infinity, t, v;
+        if (!s) {
+            s = world.steer = { leg: 0, at: -1, x: 0, z: 0 };
+            for (i = 0; i < path.length; i++) {
+                d = Math.hypot(path[i][0] - b.x, path[i][1] - b.z);
+                if (d < best) { best = d; s.leg = i; }
+            }
+        }
+        if (world.time - s.at < LEAN.look) return s;
+        s.at = world.time;
+        while (s.leg < path.length - 1 && Math.hypot(path[s.leg][0] - b.x, path[s.leg][1] - b.z) < LEAN.reach) s.leg++;
+        t = path[s.leg];
+        d = Math.hypot(t[0] - b.x, t[1] - b.z) || 1;
+        v = Math.min(LEAN.pace, LEAN.near * d + 0.4);
+        s.x = Math.max(-1, Math.min(1, ((t[0] - b.x) / d * v - b.vx) * LEAN.gain));
+        s.z = Math.max(-1, Math.min(1, ((t[1] - b.z) / d * v - b.vz) * LEAN.gain));
+        return s;
+    }
+
+    /* ── sweeping ───────────────────────────────────────────────────────
+
+       A curling sheet (`pad.sheet`, courses.sheet): pebbled ice, which slows
+       a ball sooner than smooth ice does (`drag`), until somebody sweeps in
+       front of it. `world.broom` is how hard, k from 0 to 1, and it dies away
+       by itself, so the player has to keep rubbing (game.js, sweepRub).
+       Swept ice hardly slows the ball at all (`ease`), and sweeping to one
+       side of it, `side` from -1 to 1 with + the way +x lies, turns it that
+       way (`turn`, radians a second).
+
+       The bot, the lab and the demo do not rub: there `world.autoSweep`
+       sweeps straight on whenever the ball looks like stopping short of the
+       cup, and leaves the turning to the player. */
+    var SWEEP = { drag: 1.9, ease: 0.25, fade: 2.6, turn: 0.5, spare: 1.1 };
+    function brush(world, k, side) {
+        if (!world.moving || !world.hole.sheet) return false;
+        var q = world.broom || (world.broom = { k: 0, side: 0 });
+        q.k = Math.min(1, q.k + k);
+        q.side += (side - q.side) * 0.4;
+        return true;
+    }
+    function autoSweep(world) {
+        var b = world.ball, cup = world.hole.cup, dx = cup.x - b.x, dz = cup.z - b.z, d = Math.sqrt(dx * dx + dz * dz), s = speedOf(b);
+        if (s < 0.05 || b.vx * dx + b.vz * dz <= 0) return;
+        if ((s - SWEEP.spare) / (-lnFrictionOf('ice') * SWEEP.drag) > d) return;
+        world.broom = { k: 0.7, side: 0 };
+    }
+    // What the broom makes of the ice under the ball: the power its friction is taken to.
+    function swept(world, dt) {
+        var q = world.broom, b = world.ball, a, c, s, vx;
+        if (world.autoSweep) { autoSweep(world); q = world.broom; }
+        if (!q || q.k < 0.001) return SWEEP.drag;
+        a = SWEEP.turn * q.k * q.side * dt;
+        c = Math.cos(a); s = Math.sin(a); vx = b.vx;
+        b.vx = vx * c + b.vz * s;
+        b.vz = b.vz * c - vx * s;
+        return SWEEP.drag + (SWEEP.ease - SWEEP.drag) * q.k;
     }
 
     /* ── a see-saw ──────────────────────────────────────────────────────
@@ -4278,14 +4439,16 @@
         if (world.loose && !world.ride && !world.warping) stepLoose(world, dt, events);
         if (world.hole.rafts) {
             tipSaw(world, dt);
+            if (world.hole.board) leanBoard(world, dt);
             poseRafts(world);
         }
+        if (world.broom) world.broom.k *= Math.exp(-SWEEP.fade * dt);
         if (world.hole.taps) {
             if (world.autoFlip) autoFlip(world);
             poseBats(world);
         }
         if (world.hole.rung) tickBells(world, events);
-        var b = world.ball, hole = world.hole;
+        var b = world.ball, hole = world.hole, wasY = b.y;
         var grav = gravityOf(hole);
 
         /* On a loop, the loop is the whole of the step: no ground under the
@@ -4413,9 +4576,9 @@
                 }
                 if (hole.magnets) magnetise(hole, b, dt);
 
-                var fr = frictionOf(pad.kind);
-                var decay = Math.pow(fr, dt);
-                var travel = (decay - 1) / lnFrictionOf(pad.kind);   // ∫₀^dt k^s ds
+                var fr = frictionOf(pad.kind), slick = pad.sheet ? swept(world, dt) : 1;
+                var decay = Math.pow(fr, dt * slick);
+                var travel = (decay - 1) / (lnFrictionOf(pad.kind) * slick);   // ∫₀^dt k^s ds
 
                 /* Rolling resistance, the constant half of the drag (CONFIG.ROLL),
                    and the grass sitting the ball down as it slows (CONFIG.SIT).
@@ -4679,6 +4842,7 @@
 
         collideWalls(world, dt, events);
         if (hole.solidGrid) collideSolid(world, events);
+        if (hole.things) collideThings(world, wasY, events);
 
         /* And the pipes, after the walls have had their say — a mouth set into
            the floor beside a rail should swallow the ball that has just come
@@ -4793,6 +4957,8 @@
             // Nor while a row of dominoes is still falling, or in a dish about to throw it.
             if (settled && hole.bells && chainBusy(world)) settled = false;
             if (settled && lie && ((lie.pad.raft && rocking(world, lie.pad)) || lie.pad.ferry)) settled = false;
+            // On a labyrinth the player may still move it: at rest once it has been left alone a while.
+            if (settled && lie && lie.pad.raft && lie.pad.raft.tilt && world.slowFor < LEAN.still) settled = false;
             // On a beach it is waiting for the next wave.
             if (settled && lie && lie.pad.surf) settled = false;
             // A see-saw is on its way one way or the other.
@@ -5151,6 +5317,7 @@
         flip: flip,
         moleAt: moleAt,
         looseCopy: looseCopy,
+        brush: brush,
         poseCup: poseCup,
         isTrunk: isTrunk,
         foliage: foliage,
@@ -5171,6 +5338,7 @@
         lieTurn: lieTurn,
         magnetPull: magnetPull,
         surfaceTop: surfaceTop,
+        thingTop: thingTop,
         waterAt: waterAt,
         crustAt: crustAt,
         crustSet: crustSet,

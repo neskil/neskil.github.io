@@ -235,7 +235,7 @@ It is not in the default bag, and the reason is the same one that keeps the
 mallet out of it: a club that lands and stops would be the answer to half the
 older courses, most of which are built on the assumption that arriving and
 staying are two separate problems. It was written for Icehouse Yard's Glass
-Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0), and
+Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0, itself gone in v1.574.0), and
 it is in the bag on **The Cold Room**, whose green stands on a dais.
 
 The simulation still does not hear the word "club": `launch()` takes an angle,
@@ -2434,6 +2434,7 @@ next.
 | **Turntable** | A timber deck set into the floor, turning: `pad.turn = { cx, cz, w }`, `turntable()` in courses.js | `physics.substep`, grounded branch; `render.addTurntable` | The push is the drag the deck's own speed would cost, `-ln(friction)·(ω × r)`, so the deck's speed is the ball's terminal one — a belt bent into a circle. Nothing pulls inward, so a carried ball drifts out and is let off the rim; never a lie that holds, like a belt. ω counts as three.js's `rotation.y` does, and the marks turn by ω·t. First on The Turntable (`icehouse` 2, v1.279.0). |
 | **Raft** | A round deck afloat: `pad.raft`, `raft()` in courses.js, with `raftRim()` for the float round it | `physics.poseRafts`, `boardRaft`; `render-machines.addRaft`, `stepRafts` | Level until a ball boards it, then the pad's own `sx`/`sz` swing about its middle, along the line from where the ball came on, and die away in `last` seconds; nothing rests on it before that. It starts from level, so there is never a step at the edge. The tilt is worked out from `world.rocks` and `world.time`, and **every world sets the shared pads before it reads them** (each substep, `createWorld`, and the frame). A cup on it rides along (`hole.cup.y`). Everything on it is drawn in a group sheared by the same two numbers. First on The Raft (`halfmoon` 3, v1.552.0). |
 | **Lift** | A deck that goes down with the ball on it: `hoist()` in courses.js, a raft with `sink: { by, time, wait, lean }` | `physics.poseRafts` (`raft.dy`); `render-machines.addHoist`, `poseHoist` | Hangs level until a ball boards, waits, goes down, and leans over its far edge, so a ball always runs off it: the further back it lies, the further it runs. The bar across the front is a wall at the upper level (`base`), so the ball goes out under it once the deck is down. First on The Quay Lift (`seaside` 5, v1.565.0). The replay carries `world.rocks`, or a raft lay still in it. |
+| **Tilting board** | A labyrinth's board the player leans while the ball rolls: `labyrinth()` and `mazeWalls()` in courses.js, a raft with `tilt: { amp, path }`, listed as `hole.board` | `physics.leanBoard`, `steerBoard`; `game.leanPress`, `leanKey`; `render-machines.addMaze` | A thumb that comes down anywhere on the course is a stick: `world.want` is how far it has slid (64 px is all the way), and `world.lean` follows it. Level whenever the ball is not aboard. The bot, the lab and the demo have no thumb, so `world.autoLean` steers along `tilt.path`; `game.strike` turns it off for a player's stroke. A ball left alone aboard for two seconds is at rest. The replay keeps `lean` per frame, and the eye stands at `hole.stand`. First on The Labyrinth (`curio` 6, v1.572.0). |
 | **Ferry** | A deck that carries the ball up the hole and back: `pad.ferry`, `ferry()` and `ferryBow()` in courses.js | `physics.ferryAt`, `substep`, `wallBox` (`move.dwell`); `render-machines.addFerry` | The turntable's push (the drag the deck's speed would cost) and the deck's own acceleration, so a ball lies on it as it lay on the quay. The bow is a wall of kind `bow`, met at the speed of the one *relative to* the other. Keep the ball in with a fixed rail down the low side, open where it should get off. Never a lie that holds. First on The Ferry (`halfmoon` 2, v1.552.0). |
 | **Speed tile** | A rollover in the floor: `pad.boost`, `rollover()` in courses.js | `physics.substep`, grounded branch; `render.addRollover` | Adds `boost` to the ball's speed along its own heading, once per crossing (`world.boostOn`): the direction is the player's, only the pace is the tile's. A ball rolling back over one is kicked back. First on Rollover Lane (`parlour` 1, v1.280.0 to v1.555), now on Jackpot. |
 | **Loose balls** | Balls that are not the player's: `hole.loose`, `bowl()` and `poolBall()` in courses.js | `physics.stepLoose`, `strikeLoose`, `layLoose`; `render-machines.addLoose`, `stepLoose`; `audio.clack` | Discs on flat ground that the ball knocks, that knock each other and come off the rails; a small one falls into a pocket, a big one rolls off the cup rather than cover it. `m` is the weight in player's balls: under about 0.8 the ball follows it, over that it is sent back. The stroke is not over until they lie still, and then `world.hole` becomes a hole with them where they lie (`looseState`, the way a bell changes the hole), so a hole's own `loose` is never moved. Flat ground only. First on The Bowling Green (`halfmoon` 5) and Eight Ball (`parlour` 1), v1.556.0. |
@@ -2441,6 +2442,7 @@ next.
 | **Bricks** | A wall that a ball can go through: `brickwork()`, and `bricks: true` on the hole | `physics.smash`; `render-machines.addBricks`, `stepBricks`; `audio.smash` | Each brick takes `toll` off the square of the ball's speed; a ball without that much comes back as off a rail. Yellow ones cost little, red ones a lot. A brick that is down stays down for the hole: `world.hole` becomes one without it, and `hole.down` lists them. Knock It Through (`works` 1), v1.558.0. |
 | **Surf** | A beach that waves run up: `pad.surf`, `beach()` in courses.js | `physics.crestAt`, `ridden`; `render-machines.addSurf`, `stepSurf` | Sand (which stops any putt) with a crest going up it at `v`, a new one every `every` seconds, all off `world.time`. A ball from just ahead of the crest to a little behind it is brought up to `v` and set down past the top of the pad, so the wave is the weight and the player has the line. Nothing rests on it. Catch the Wave (`tidewater` 2), v1.561.0. |
 | **Molehills** | A burrow with many ends: `burrow()` for each in `hole.warps`, and `hole.mole = { every }` | `physics.moleAt`, `takeWarp`; `render-machines.addBurrow`, `stepMole` | A pipe whose way out is wherever the mole is when the ball gets there, one hill after another in the list's order. The ball hops out along that hill's yaw at the pace it went in. The camera glides (no pipe seat). The Mole Hole (`halfmoon` 4), v1.561.0. |
+| **Sweeping** | Ice the player sweeps while the ball rolls: `sheet(x, z, w, d)`, listed as `hole.sheet`; `stone()` for the loose curling stones | `physics.brush`, `swept`; `game.sweepRub`; `render.addHouse`, `stepBroom` | Rubbing the course fills `world.broom` (k, side), which dies away by itself. The ice's friction goes from the power `SWEEP.drag` unswept to `SWEEP.ease` swept, and `side` turns the ball. The bot, the lab and the demo do not rub: `world.autoSweep` sweeps a ball that would stop short of the cup. The replay keeps `broom` per frame. |
 | **Tap to flip** | Bats the player fires while the ball rolls: `flipper(…, { tap: {} })`, listed in `hole.taps` | `physics.flip`, `tapAt`, `poseBats`; `game.tapFlip`; `render.addFlipper` | Any press on the course, or space, stores `world.flipAt`, and the bats' angle is a function of the time since: up, held, back down. The bot, the lab and the demo do not tap, so there `world.autoFlip` fires them as the ball lies that far out along a bat; `game.js` sets it to 0 for a player's stroke. The replay keeps `flipAt` per frame. While the ball rolls the eye stands at `hole.stand`, so the bats are in the picture |
 | **See-saw** | A plank the ball tips: `pad.saw`, `seesaw()` in courses.js | `physics.tipSaw`, `poseRafts`; `render-machines.addSeesaw` | Its lean is `world.saw` (k from -1, the tee's end down, to 1), pushed by the ball's distance out along the arm against a small counterweight. A shared pad set by each world, as the rafts are, and on the replay's tape. Built level, leaned by `stepRafts`. Not the domino course's `throwers` see-saw, which throws. The Balance Beam (`clockwork` 2), v1.561.0. |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
@@ -2796,7 +2798,7 @@ sand, or somewhere it never arrives.
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.535.0; the pin moved so the putt at the flag still misses. |
 | 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.535.0. |
-| 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees (a sheer wall until v1.535.0), and a shelf at the top with the pin at the back of it and no rail behind ([Gravity tiles](#gravity-tiles)). |
+| 5 | The Bonspiel | 3 | (v1.574.0; Up the Wall before it, a gravity hole.) A curling sheet. The ice slows the ball early, and the player rubs the screen to sweep it on, at one side to turn it round the four loose stones (Sweeping, in the machines table). No rail behind the house. The numbers are `HOUSE` and `SWEEP`. |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **When the chipper goes away** (`game.js → rollClub`, v1.277.0). On a hole that
@@ -3013,7 +3015,7 @@ ball is. World up is always up, the eye and the look are critically damped
 springs, and nothing cuts or closes in. Two rules for the hole under it: no
 face the ball plays on may point away from the one side the camera can sit on
 (that is why the block and the underside went), and the whole of it should
-fit in a phone's width. Folded holes without a `view` (Up the Wall, Little
+fit in a phone's width. Folded holes without a `view` (Little
 Planet, Upside Down) keep the carried seat.
 
 Putter and mallet only, as on every gravity hole.
@@ -3052,10 +3054,10 @@ theme (`flag.js → THEME_DESIGN`), so each hall has its own.
 | 3 | Prism | hall of light (`prism`) | 3 | 0.37% | Kept as it was (the owner's 7/10): the glass is a belt, and a soft putt bends further than a firm one. |
 | 4 | Lighthouse | hall of light | 3 | 0.10% | Tighter, as asked: the room 3.8 across (was 6.5), the lamp on the line, the beam round once every twelve seconds, and the cup in an alcove behind a 1.9 neck. Bold: one bank off the mirror wall, timed past the beam. Safe: creep round the wall under the beam. The neck is what stopped a putt that stalled short of the lamp being swept round the mirror by the beam and into the old wide-mouthed alcove — the lab's "straight putt drops", 66% on the old room. |
 | 5 | Möbius | water garden (`dream`) | 3 | 9 in 14 | Two lily pads (turntables on rubber) turning against each other: the first swings the ball wide, the second swings it back to the pin, off to one side (v1.547.0; a hairpin with a pipe in it before). |
-| 6 | Zeno’s Bridge | water garden | 3 | 0.11% (closer) | A railless bridge straight to an island green, halving its width twice (1.4, 0.7, 0.35). The cup is off its line, so the putt at the flag leaves the bridge; a slanted stone at the back of the island kicks a firm ball that stayed on across to the cup. Safe: the railed causeway round the right, two to get round. |
+| 6 | The Labyrinth | water garden | 3 | the whole maze in one go | A wooden labyrinth board (v1.572.0, in place of Zeno’s Bridge): the putt gets the ball on to it, and from there the player leans the board with a thumb, round two strips and past six holes to the cup, all in the one stroke. The bot works it along the painted line and mostly gets round, so its average says nothing about how hard it is. |
 
 Shares are `tools/hole-lab.mjs curio` (0.5° × 50 weights). The numbers each
-hole was tuned to are the `XYLO`, `LIGHT`, `MOBIUS` and `ZENO` rows above
+hole was tuned to are the `XYLO`, `LIGHT`, `MOBIUS` and `MAZE` rows above
 `curio` in courses.js. The sections below are the vocabulary the halls are
 still written in (`form`/`SD`, `note`, `mirror`); the courses they describe
 are retired.
@@ -3269,7 +3271,7 @@ no longer drives any green on the course: `tools/par-check.mjs` measures it.
 | # | Hole | Par | What it asks | Borrowed from |
 | --- | --- | --- | --- | --- |
 | 1 | Opening Drive | 4 | Four units down off a bluff and over a crest, with a seven-unit burn lying across the hole exactly where a full drive comes down. Throttle the drive to stop short of it, then carry the water to a green two units up on a shelf. | |
-| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.360.0 a burn across the strip just past it — a full driver off the bluff used to carry the belt, so the lay-up it was built for never happened. Lay up short of the sand, or take on both; a long third to a green with a pond off its left shoulder. Bot with hands 3.42 → 3.92. | Hell's Half Acre, Pine Valley 7 |
+| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the right one is the straight line and crosses the water again at its end, the left one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 |
 | 3 | The Elbow | 4 | A real dogleg: north off the east bluff, then hard left along the top to a green on a shelf. The inside of the corner is a thick wood on a knoll and a hollow (v1.232.0) — go round, or carry the whole of it; a ball that comes down short is among a hundred trunks. | Heathland pine courses |
 | 4 | Over the Water | 3 | An island green (v1.232.0): off the bluff, over a lake that fills the floor of the park, to a round green with water all round it and a walkway out at the back. The dry way is the drop zone on the east shore (left from the tee) and a pitch over the channel. | TPC Sawgrass 17 |
 | 5 | The Dell | 3 | Off a bluff and down a long dell between two hills to a huge green in three tiers (reworked v1.366.0, the owner: "a huge green with different plateaus so that is the hard part … iron 5 or 7"): the pin on the small top tier back right past a bunker, a broad middle tier back left to bail out to, a false front, and a hollow behind for the one struck too far. Thirty units — a full 7 iron or a soft 5; it was nineteen, a 9 iron, with eight even mounds round the green. | The name, from Lahinch 5 |
@@ -4369,14 +4371,14 @@ still there for a hole that wants them:
 
 - `rock: true` fills the net's outline with broken rock (`addPlanet`).
 - `over: 15` drops the country that far for this hole, so the planet hangs.
-- `field: true` (Up the Wall has it too) shows the field: motes that fall
+- `field: true` shows the field: motes that fall
   straight on to each face past the first band, with a ring where they land.
 
 Over a convex bend the pin goes below the horizon, so the first bend is wide
 and shallow (0.55 rad at 7): that is what keeps the flag standing up over it
 from the tee. A sharper one hid it.
 
-A hinge need not be a right angle. Up the Wall's is 0.87 since v1.535.0, and at
+A hinge need not be a right angle. Up the Wall's (icehouse 5 until v1.574.0) was 0.87, and at
 that slope the shelf and its flag are in view from the tee.
 
 In a room three units high the camera's height
@@ -6224,7 +6226,7 @@ is the place.
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par four between a stair and a hollow dial. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
-| The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
+| The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
 | The Handprint | The Country of Pins | A hand pressed up through a pin art board (`HAND`): three fingers (`trough`s) with a groove on either side of the middle one, a palm (`mesa` below ground, level where the cup is), a thumb and the heel (`channel`) behind. The near groove at the right weight goes in; a firm ball round the other side rides the heel back; too firm goes off the end (v1.550.0; it was The Knuckles, four ridges and a row of posts, with the cup cut in a slope too steep for one). |
@@ -8128,9 +8130,17 @@ lands in the extras by itself. When a copy of scores lifts a course, move its
 id into `MAIN`; the comment over it says what earns a place. It opens on two
 mixes, **First Nine** and **Second Nine** (`MIXES`), each nine of the best holes
 from nine courses. The first is the tutorial, by what each hole asks rather
-than by text: hit, aim, time it, swing over water, weigh it, bend it, a real
-hole, touch, then the showpiece. Keep that order of lessons when a hole in it
-is swapped, and swap one that is scored down. Mastery comes
+than by text: roll it, aim, hit it hard, time it, swing over water, weigh it,
+bend it, a real hole, then the showpiece. The first hole is a plain one with
+its flag in sight (the owner, of The Bowling Green in that place: "The absolute
+first one could be Abit simpler"). Keep that order of lessons when a hole in it
+is swapped, and swap one that is scored down. Each hole is named beside its
+number and the suite holds them to it, so a hole replaced at home has to be
+chosen again; a Challenge hole is taken from `challenge-library`, because a
+deal's seed gives other holes when the library grows. A stage that is done can be
+played again (the owner: "I should be able to play old courses by selecting
+them"): its dot turns the card's button into "Play again", and its row under
+All stages is a button. Only a better round replaces what is kept. Mastery comes
 after both. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 
@@ -8908,6 +8918,13 @@ sheets of paper. `foliageClump` now shades every corner for where it is in its
 clump and in the crown, `leafify` lights the back of a card like its front (it was
 a dark blade), and a near broadleaf has 1.35 times the cards, each smaller, for
 3 to 5% more triangles. More cards than that bought little.
+
+**Pines are flat pads, not balls** (2026-12-28). `pinePuff` had one tone to a card
+and puffs as high as they were wide, so a pine was a stack of balls. The pads are
+wider and lower now, shaded corner by corner, and their cards lie on the pad
+instead of standing out from it. The closed wood's one-puff conifer (`fillCanopy`)
+draws in towards its top (`narrow`). No triangle more. The crown is still as tall
+and narrow as the owner's Sveg photos have it.
 
 ### The grid under the grass (v1.519.0)
 
@@ -10597,6 +10614,9 @@ compiling on the frame something happened. Five changes:
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
   The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
   the owner: "The flag has no shadow?"), within 48 units of the camera.
+  The half-inch pole is thinner than a texel of that map, so it is drawn thicker
+  for the map only; without that its shade came and went with where it stood.
+  A flag lifted for a putt keeps its shade, moved out from the cup by the lift.
   The ball's has no edge at all, and a round dark right under it that stays in
   the shade (`uTouch`; the owner: "a bit more fuzzy, like the SSAO stuff").
   The patches are pulled towards the eye by many ball radii to clear the

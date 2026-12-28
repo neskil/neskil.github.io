@@ -1,0 +1,92 @@
+/* A pale ash floor with a hole in it. The room is light and flat; everything
+   bright or deep belongs to the hole. */
+:root {
+    --floor: #d5cfc3;
+    --card: #f1ede4;
+    --ink: #1d1a16;
+    --soft: #625a4e;
+    --line: #cbc3b4;
+    --magma: #d43d12;
+    --crust: #8d7a62; --mantle: #7a2c18; --outer: #e2581c; --inner: #f6bf4f;
+    --pad: max(16px, env(safe-area-inset-left));
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--floor); }
+body { color: var(--ink); font: 400 1rem/1.35 'Familjen Grotesk', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--magma); outline-offset: 2px; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+#gl, #ink, #camera { position: fixed; inset: 0; width: 100%; height: 100%; }
+#camera { object-fit: cover; }
+#ink { touch-action: none; cursor: grab; }
+#ink:active { cursor: grabbing; }
+
+.bar { position: fixed; inset: 0 0 auto; padding: calc(8px + env(safe-area-inset-top)) var(--pad) 0; display: flex; gap: 8px; align-items: center; justify-content: space-between; pointer-events: none; }
+.bar > * { pointer-events: auto; }
+.key { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--ink); flex: none; }
+.where { min-width: 0; height: 44px; padding: 0 18px; border-radius: 22px; background: var(--card); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.panel { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: 620px; background: var(--card); border-radius: 22px 22px 0 0; padding: 16px var(--pad) calc(16px + env(safe-area-inset-bottom)); }
+h1 { font-size: clamp(1.75rem, 8vw, 2.4rem); line-height: 1.04; letter-spacing: -.025em; font-weight: 700; text-wrap: balance; }
+.panel h2 { font-size: clamp(1.7rem, 7.6vw, 2.2rem); line-height: 1.08; letter-spacing: -.025em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: .06em; }
+[data-face=intro] p { margin: 10px 0 16px; font-size: 1.06rem; color: var(--soft); text-wrap: pretty; }
+.aim { font-weight: 600; color: var(--magma); font-variant-numeric: tabular-nums; min-height: 1.35em; }
+.near, .now { color: var(--soft); font-variant-numeric: tabular-nums; min-height: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-face=guess] .near, [data-face=result] .near { white-space: normal; min-height: 2.7em; }
+.now { color: var(--ink); }
+
+/* What the line of sight goes through, to scale. */
+.core { display: flex; height: 8px; margin: 10px 0 14px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.core i { flex: 0 0 auto; height: 100%; }
+.core .crust { background: var(--crust); } .core .mantle { background: var(--mantle); }
+.core .outer { background: var(--outer); } .core .inner { background: var(--inner); }
+
+.row { display: flex; gap: 8px; }
+[data-face=guess] .row, [data-face=result] .row, [data-face=score] .row { margin-top: 12px; }
+.go, .alt { min-height: 48px; padding: 0 16px; border-radius: 12px; font-weight: 600; white-space: nowrap; }
+.go { background: var(--ink); color: var(--card); flex: 1 1 auto; }
+.go:active { background: var(--magma); }
+.go:disabled { background: var(--line); color: var(--soft); cursor: default; }
+.alt { background: #e2dbcd; }
+.alt:active { background: var(--line); }
+.alt.icon { padding: 0 12px; }
+.wide, [data-face=intro] .go { width: 100%; }
+@media (max-width: 374px) { .go, .alt { padding: 0 11px; font-size: .94rem; } }
+
+.tally { list-style: none; padding: 0; margin-top: 8px; }
+.tally li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.tally li:first-child { border-top: 0; }
+.tally span:last-child { color: var(--soft); }
+
+.sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 620px; max-height: 86dvh; overflow-y: auto; border: 0; border-radius: 22px 22px 0 0; background: var(--card); color: var(--ink); padding: 16px var(--pad) calc(20px + env(safe-area-inset-bottom)); }
+.sheet::backdrop { background: rgb(29 26 22 / .5); }
+.sheet form { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.sheet h2 { font-size: 1.5rem; letter-spacing: -.02em; }
+.sheet .key { background: #e2dbcd; }
+.sheet > p { color: var(--soft); margin-bottom: 12px; }
+.sheet a { color: inherit; }
+.sheet .fine { font-size: .9rem; margin: 10px 0 14px; }
+.sheet input[type=search] { width: 100%; height: 50px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--line); background: #fff; }
+.sheet ul { list-style: none; padding: 0; margin-top: 6px; }
+.sheet li button { width: 100%; min-height: 50px; padding: 6px 2px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.sheet li b { font-weight: 600; } .sheet li span { color: var(--soft); font-size: .94rem; text-align: right; }
+.switch { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.switch b { display: block; font-weight: 600; } .switch small { display: block; font-size: .9rem; color: var(--soft); text-wrap: pretty; }
+.switch input { appearance: none; flex: none; width: 52px; height: 30px; border-radius: 15px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.switch input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked { background: var(--magma); } .switch input:checked::after { transform: translateX(22px); }
+
+#toast { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); transform: translate(-50%, -10px); max-width: min(90vw, 440px); width: max-content; padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--card); text-align: center; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* A phone on its side: the panel moves to the right of the hole. */
+@media (orientation: landscape) and (max-height: 560px) {
+    .panel { left: auto; top: 0; width: min(46vw, 380px); border-radius: 22px 0 0 22px; display: flex; flex-direction: column; justify-content: center; overflow-y: auto; }
+    .bar { right: min(46vw, 380px); }
+    .row { flex-wrap: wrap; } .row .go { flex-basis: 100%; }
+    #toast { left: calc((100vw - min(46vw, 380px)) / 2); max-width: 48vw; }
+}
+@media (prefers-reduced-motion: reduce) { #toast, .switch input, .switch input::after { transition: none; } }

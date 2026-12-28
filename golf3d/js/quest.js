@@ -66,7 +66,9 @@
     ];
     /* The two opening rounds. Every hole is from another course, and is that
        hole: its sky, its stars and its plan are kept at home, as a showcase's
-       are. The first nine teaches by what each hole asks, one thing at a time
+       are. Each hole is named beside its number, and the suite holds them to
+       it: a hole replaced at home is chosen again here, never swapped unseen.
+       The first nine teaches by what each hole asks, one thing at a time
        and with no text for it: the note beside a hole is what it teaches, and
        a hole only leans on what came before it. The second nine asks for the
        same things harder. A hole in a live world is never first, so its world
@@ -74,19 +76,27 @@
        has to be fetched before the round can start. */
     var MIXES = [
         { id: 'first-nine', name: 'First Nine', blurb: 'Nine of the best, one of each kind, easy ones first.', holes: [
-            ['halfmoon', 4],            // hit it, and hit it hard: things fly
-            ['world-table', 0],         // aim: a way round what shuts the line
-            ['works', 2],               // timing
-            ['parkland', 3],            // a full swing, over water
-            ['curio', 2],               // weight: soft and hard go different ways
-            ['hoodoo', 0],              // a shot that bends
-            ['vardsberg', 3],           // a real hole: club, line and a green to read
-            ['apogee', 1],              // touch
-            ['world-threebody', 0]      // all of it, and the showpiece
+            ['seaside', 0, 'Sea Legs'],                         // roll it at a flag in plain sight
+            ['world-attic', 0, 'The Marble Run'],               // aim: which side you send it down is the choice
+            ['halfmoon', 4, 'The Bowling Green'],               // hit it hard: things fly
+            ['works', 2, 'The Carousel'],                       // timing
+            ['parkland', 3, 'Over the Water'],                  // a full swing, over water
+            ['curio', 2, 'Prism'],                              // weight: soft and hard go different ways
+            ['hoodoo', 0, 'Banana'],                            // a shot that bends
+            ['vardsberg', 3, 'V\u00e5rdsberg 4'],                   // a real hole: club, line and a green to read
+            ['world-threebody', 0, 'The Three-Body Problem']    // all of it, and the showpiece
         ] },
         { id: 'second-nine', name: 'Second Nine', blurb: 'Nine more of the best, and they ask a little more.', holes: [
-            ['quarry', 2], ['world-attic', 0], ['curio', 0], ['parkland', 2], ['challenge-42', 1],
-            ['hoodoo', 3], ['bellwater', 0], ['tyreso', 2], ['world-turtle', 0]
+            ['quarry', 2, 'Switchback'],
+            ['world-table', 0, 'The Sugar Gate'],               // which club: round the cubes, or over them
+            ['curio', 0, 'Record Player'],
+            ['parkland', 2, 'The Elbow'],
+            // Out of the library: a deal's seed gives other holes when the library grows.
+            ['challenge-library', 23, 'Ziggurat'],
+            ['hoodoo', 3, 'Off the Wall'],
+            ['bellwater', 0, 'Knock First'],
+            ['tyreso', 2, 'Tyres\u00f6 3'],
+            ['world-turtle', 0, 'Across the Shell']
         ] }
     ];
 

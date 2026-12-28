@@ -922,6 +922,12 @@ pit, but its dry sides keep their own ground: the hill behind Vidbynäs North 11
 was planed off until 2026-12-26. Measured then, 336 greens are 8 cm off on average;
 the worst stand in the water, where the game needs a strip of turf.
 
+**A field at the property's edge goes on past it** (2026-12-28). Crops are traced
+to the edge and stopped there, against bright meadow, on 13 clubs. `addLand`
+(render-horizon.js) now asks on every bearing which crop stands just inside and
+carries its colour out some 20 to 50 units; `farmland` leaves no verge or stalks
+along that side. Trace a field right to the edge and it does the rest.
+
 **Outlines are rounded when drawn, not in the trace** (`rounded` and `grow` in
 `scenery.js`, 2026-12-26). The traces step in cells of a metre or more, and the
 ground's texture was filled all or nothing by the texel, so every patch of long

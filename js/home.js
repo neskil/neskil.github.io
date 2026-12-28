@@ -102,6 +102,7 @@ function activateCardTheme(cardId) {
         'card-orbit': 8,
         'card-elevator': 38,
         'card-hamstra': 46,
+        'card-through-earth': 18,
         'card-terrarium': 170,
         'card-supply-chain': 45,
         'card-cargo-lander': 245,
@@ -467,6 +468,15 @@ function loadHighScores() {
         const panics = Object.values(JSON.parse(localStorage.getItem('hamstra.best') || '{}')).map(b => b && b.panic).filter(Number.isFinite);
         if (hamsterBadge && panics.length) {
             hamsterBadge.innerHTML = `<span class="stat-icon">🧻</span> Lowest panic: <span class="stat-val">${Math.min(...panics)}</span>`;
+        }
+    } catch (e) {}
+
+    // Hole Through the Earth: the best average miss over five places.
+    try {
+        const holeBadge = document.getElementById('stat-through-earth');
+        const holeBest = JSON.parse(localStorage.getItem('hole.best') || 'null');
+        if (holeBadge && Number.isFinite(holeBest)) {
+            holeBadge.innerHTML = `<span class="stat-icon">🕳️</span> Best aim: <span class="stat-val">${Math.round(holeBest)}° off</span>`;
         }
     } catch (e) {}
 
@@ -2108,6 +2118,7 @@ function showToast(msg) {
         'golf3d/': 'loftLinks.save.v1',
         'elevator/': 'elevator.best',
         'hamstra/': 'hamstra.save',
+        'through-earth/': 'hole.home',
         'paper-plane/': 'paperplane.best',
         'orbit/': 'orbit.best',
         'math/#game': 'mentalMathHighScore'

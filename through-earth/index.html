@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Hole Through the Earth | Niklas Billgren</title>
+    <meta name="description" content="Point your phone at the floor and look straight through the planet at what is really there, by day or night. Then fall through, or see if you can point at Tokyo.">
+    <meta name="theme-color" content="#d5cfc3">
+    <meta name="color-scheme" content="light">
+    <meta name="author" content="Niklas Billgren">
+    <link rel="canonical" href="https://neskil.github.io/through-earth/">
+    <meta property="og:site_name" content="Niklas Billgren">
+    <meta property="og:title" content="Hole Through the Earth">
+    <meta property="og:description" content="Point your phone at the floor and look straight through the planet at what is really there, by day or night.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://neskil.github.io/through-earth/">
+    <meta property="og:image" content="https://neskil.github.io/assets/og/through-earth.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A ragged hole in a wooden floor with the far side of the Earth showing through it.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="../favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GP823TGLB"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-9GP823TGLB');
+    </script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Hole Through the Earth",
+        "url": "https://neskil.github.io/through-earth/",
+        "description": "Point your phone at the floor and look straight through the planet at what is really there, by day or night. Then fall through, or see if you can point at Tokyo.",
+        "image": "https://neskil.github.io/assets/og/through-earth.png",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "author": { "@type": "Person", "name": "Niklas Billgren", "url": "https://neskil.github.io/" }
+    }
+    </script>
+</head>
+<body data-mode="intro">
+    <video id="camera" playsinline muted hidden></video>
+    <canvas id="gl"></canvas>
+    <canvas id="ink" role="img" aria-label="The view through the floor. Drag to look around."></canvas>
+
+    <header class="bar">
+        <a class="key" href="../index.html" aria-label="Back to the front page"><svg viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></a>
+        <button class="where" id="where" type="button"><span id="where-name"></span></button>
+        <button class="key" id="settings" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg></button>
+    </header>
+
+    <main class="panel" id="panel">
+        <section class="face" data-face="intro">
+            <h1>There is somewhere else under your floor.</h1>
+            <p id="intro-text">Hold the phone like a tray, screen up. You will see straight through the planet to whatever is really there.</p>
+            <button class="go" id="open" type="button">Open the hole</button>
+        </section>
+
+        <section class="face" data-face="look" hidden>
+            <p class="aim" id="aim"></p>
+            <h2 id="place"></h2>
+            <p class="near" id="near"></p>
+            <p class="now" id="now"></p>
+            <div class="core" id="core" aria-hidden="true"></div>
+            <div class="row">
+                <button class="go" id="fall" type="button">Fall through</button>
+                <button class="alt" id="find" type="button">Find a place</button>
+                <button class="alt" id="play" type="button">Play</button>
+                <button class="alt icon" id="share" type="button" aria-label="Share this place"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M6 12v7.5h12V12"/></svg></button>
+            </div>
+        </section>
+
+        <section class="face" data-face="fall" hidden>
+            <p class="aim" id="fall-layer"></p>
+            <h2 id="fall-depth"></h2>
+            <p class="near" id="fall-time"></p>
+        </section>
+
+        <section class="face" data-face="guess" hidden>
+            <p class="aim" id="round"></p>
+            <h2 id="target"></h2>
+            <p class="near" id="guess-hint"></p>
+            <div class="row"><button class="go" id="dig" type="button">Dig here</button><button class="alt" id="quit" type="button">Stop playing</button></div>
+        </section>
+
+        <section class="face" data-face="result" hidden>
+            <p class="aim" id="res-word"></p>
+            <h2 id="res-km"></h2>
+            <p class="near" id="res-text"></p>
+            <div class="row"><button class="go" id="next" type="button">Next place</button></div>
+        </section>
+
+        <section class="face" data-face="score" hidden>
+            <p class="aim" id="score-word"></p>
+            <h2 id="score-deg"></h2>
+            <ol class="tally" id="tally"></ol>
+            <div class="row"><button class="go" id="again" type="button">Five new places</button><button class="alt" id="score-share" type="button">Share</button><button class="alt" id="done" type="button">Look around</button></div>
+        </section>
+    </main>
+
+    <dialog id="sheet-find" class="sheet" aria-labelledby="find-title">
+        <form method="dialog"><h2 id="find-title">Find a place</h2><button class="key" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+        <input id="find-q" type="search" autocomplete="off" placeholder="City or country" aria-label="City or country">
+        <ul id="find-list"></ul>
+    </dialog>
+
+    <dialog id="sheet-where" class="sheet" aria-labelledby="where-title">
+        <form method="dialog"><h2 id="where-title">Where is your floor?</h2><button class="key" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+        <p id="where-text"></p>
+        <button class="go wide" id="gps" type="button">Use my exact position</button>
+        <p class="fine" id="gps-note">It stays on this phone. The weather service only gets the spot you are looking at.</p>
+        <input id="where-q" type="search" autocomplete="off" placeholder="Or pick a city" aria-label="Pick a city">
+        <ul id="where-list"></ul>
+    </dialog>
+
+    <dialog id="sheet-settings" class="sheet" aria-labelledby="set-title">
+        <form method="dialog"><h2 id="set-title">Settings</h2><button class="key" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+        <label class="switch" id="motion-row"><span><b>Aim by moving the phone</b><small id="motion-note">Off means you drag with a finger instead.</small></span><input type="checkbox" id="motion"></label>
+        <label class="switch"><span><b>Cut the hole in my real floor</b><small id="camera-note">Shows the camera around the hole. Nothing is recorded or sent.</small></span><input type="checkbox" id="use-camera"></label>
+        <div class="switch"><span><b>Compass correction</b><small>Phone compasses drift indoors. Drag the view sideways until something you know is in the right place.</small></span><button class="alt" id="nudge" type="button">0°</button></div>
+        <p class="fine">Maps: NASA Blue Marble and Black Marble, Natural Earth. Weather: <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. Compass: NOAA World Magnetic Model.</p>
+    </dialog>
+
+    <div id="toast" role="status"></div>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>

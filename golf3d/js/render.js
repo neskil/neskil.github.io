@@ -3694,6 +3694,30 @@
        is broken"). Drawn where the ball drowns: a sheet draped over the bed
        of the wet cells, its shore about half way to the next dry grid point,
        which is where wetCell's box ends. */
+    /* The things a ball is turned by on a table (`hole.things`, physics →
+       collideThings), as plain shapes: only seen where the live world that
+       has the real ones is not on screen. */
+    function addThings(group, hole) {
+        hole.things.forEach(function (t) {
+            var y0 = Math.max(0, t.y0), h = t.y1 - y0, geo, m;
+            if (t.w === t.c && t.d === t.c) geo = new THREE.CylinderGeometry(t.c, t.c, h, 40);
+            else {
+                var s = new THREE.Shape(), a = t.w, b = t.d, c = t.c;
+                s.moveTo(a, b - c); s.absarc(a - c, b - c, c, 0, Math.PI / 2);
+                s.absarc(c - a, b - c, c, Math.PI / 2, Math.PI);
+                s.absarc(c - a, c - b, c, Math.PI, Math.PI * 1.5);
+                s.absarc(a - c, c - b, c, Math.PI * 1.5, Math.PI * 2);
+                geo = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 10 });
+                geo.rotateX(Math.PI / 2); geo.translate(0, h / 2, 0);
+            }
+            m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: t.look, roughness: 0.6 }));
+            m.position.set(t.x, y0 + h / 2, t.z);
+            m.rotation.y = -t.a;
+            m.castShadow = m.receiveShadow = true;
+            group.add(m);
+        });
+    }
+
     function addWetOnGrid(group, hole, theme) {
         var G = hole.wetGrid, pos = [], i, k;
         if (!G || !G.n) return;
@@ -6852,6 +6876,7 @@
         R.surfs = [];
         R.mole = null;
         R.loose = null;
+        R.broom = null;
         R.hours = null;
         R.bricks = null;
         R.posts = [];
@@ -6986,7 +7011,7 @@
             if (hole.pads[i].push) DW.addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring && !hole.pads[i].key) DW.addSpring(g, hole.pads[i], theme);
             if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme, hole.cup);
-            if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : DW.addRaft)(g, hole.pads[i]);
+            if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : hole.pads[i].raft.tilt ? DW.addMaze : DW.addRaft)(g, hole.pads[i], hole);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);
             if (hole.pads[i].surf) DW.addSurf(g, hole, hole.pads[i]);
@@ -7013,8 +7038,14 @@
             addWetOnGrid(g, hole, theme);
             while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
+        if (hole.things) {
+            n0 = g.children.length;
+            addThings(g, hole);
+            while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
+        }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         if (hole.loose) DW.addLoose(g, hole.loose);
+        if (hole.sheet) DW.addHouse(g, hole);
         if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
         var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
@@ -9202,6 +9233,7 @@
         DW.stepRafts(world);
         if (R.surfs.length) DW.stepSurf(world);
         if (R.loose) DW.stepLoose(world, dt);
+        if (R.broom) DW.stepBroom(world, dt);
         if (R.hours) DW.stepHours(world, dt);
         if (R.bricks) DW.stepBricks(world, dt);
         if (R.mole) DW.stepMole(world, dt);

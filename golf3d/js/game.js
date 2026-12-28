@@ -1245,6 +1245,74 @@
         } else if (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar')) return;
         if (P.flip(state.world)) flipFelt();
     }
+    /* The Labyrinth (physics.js, "a tilting board"): while the ball rolls, a
+       thumb anywhere on the course is a stick, and the board leans the way it
+       is slid from where it came down. The arrow keys do the same. */
+    var LEAN_REACH = 64, leanFrom = null, leanKeys = {}, leanTold = false;
+    function leaning() {
+        return !!state && state.phase === 'rolling' && !demo && !sim && !R.replay && !!state.world.hole.board;
+    }
+    function leanTo(right, up) {
+        var n = Math.max(1, Math.hypot(right, up));
+        // The eye stands behind the board and looks up it, where +x is on the left.
+        state.world.want = { x: -right / n, z: up / n };
+    }
+    function leanPress(e) {
+        if (e.type === 'pointerdown') {
+            if (!leaning() || leanFrom || (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar'))) return;
+            leanFrom = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        } else if (!leanFrom || e.pointerId !== leanFrom.id) return;
+        else if (e.type === 'pointermove') {
+            if (leaning()) leanTo((e.clientX - leanFrom.x) / LEAN_REACH, (leanFrom.y - e.clientY) / LEAN_REACH);
+        } else {
+            leanFrom = null;
+            if (state && state.world) state.world.want = null;
+        }
+        // The course's own drag would turn the view.
+        if (leaning()) e.stopPropagation();
+    }
+    function leanKey(e) {
+        if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key) || (e.type === 'keydown' && !leaning())) return;
+        leanKeys[e.key] = e.type === 'keydown';
+        if (!leaning()) return;
+        e.preventDefault(); e.stopPropagation();
+        leanTo((leanKeys.ArrowRight ? 1 : 0) - (leanKeys.ArrowLeft ? 1 : 0), (leanKeys.ArrowUp ? 1 : 0) - (leanKeys.ArrowDown ? 1 : 0));
+    }
+    /* The curling sheet (physics.js, "sweeping"): while the ball rolls, a thumb
+       rubbed anywhere on the course sweeps the ice in front of it, SWEEP_RUB
+       pixels of rubbing to sweep it as hard as it goes. Rubbed at one side of
+       the screen, it turns the ball that way. The arrow keys do the same. */
+    var SWEEP_RUB = 190, rubAt = null, sweepTold = false, sweepSound = 0;
+    function sweeping() {
+        return !!state && state.phase === 'rolling' && !demo && !sim && !R.replay && !!state.world.hole.sheet;
+    }
+    function sweepFelt(k, right) {
+        if (!P.brush(state.world, k, -right)) return;
+        if (performance.now() - sweepSound < 170) return;
+        sweepSound = performance.now();
+        A.brush(state.world.broom.k);
+        if (navigator.vibrate) { try { navigator.vibrate(6); } catch (err) { /* ignore */ } }
+    }
+    function sweepRub(e) {
+        var p = rubAt, u;
+        if (e.type === 'pointerdown') {
+            if (!sweeping() || p || (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar'))) return;
+            rubAt = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        } else if (!p || e.pointerId !== p.id) return;
+        else if (e.type === 'pointermove') {
+            u = (e.clientX / window.innerWidth - 0.5) / 0.3;
+            u = Math.abs(u) < 0.3 ? 0 : Math.max(-1, Math.min(1, u));     // the middle sweeps straight on
+            if (sweeping()) sweepFelt(Math.hypot(e.clientX - p.x, e.clientY - p.y) / SWEEP_RUB, u);
+            p.x = e.clientX; p.y = e.clientY;
+        } else rubAt = null;
+        // The course's own drag would turn the view.
+        if (sweeping()) e.stopPropagation();
+    }
+    function sweepKey(e) {
+        if (!/^Arrow(Left|Right|Up)$/.test(e.key) || !sweeping()) return;
+        e.preventDefault(); e.stopPropagation();
+        sweepFelt(0.3, e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
+    }
     function flipFelt() {
         A.clack(6, 1);
         if (navigator.vibrate && !demo) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
@@ -1259,6 +1327,15 @@
         if (state.world.hole.taps) {
             state.world.autoFlip = demo || sim ? 0.45 : 0;
             if (!demo && !sim && !flipTold) { toast('Tap the screen to flip!', '', 2600); flipTold = true; }
+        }
+        if (state.world.hole.board) {
+            state.world.autoLean = !!(demo || sim);
+            state.world.want = null;
+            if (!demo && !sim && !leanTold) { toast('Slide your thumb to tilt the board!', '', 3200); leanTold = true; }
+        }
+        if (state.world.hole.sheet) {
+            state.world.autoSweep = !!(demo || sim);
+            if (!demo && !sim && !sweepTold) { toast('Rub the screen to sweep! One side turns the ball that way.', '', 3600); sweepTold = true; }
         }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
@@ -3285,7 +3362,7 @@
                 ? 'Now swipe straight up!' : 'Pull down, then swipe straight up.';
         }
         if (tutor === TUTOR_GOOD) return 'Pull down slowly. Swipe up fast.';
-        if (tutor === TUTOR_BAG) return bag().length < 2 ? 'I carry your clubs.' : 'Tap me to change club.';
+        if (tutor === TUTOR_BAG) return 'Tap me to change club.';
         return 'Help and settings are in ☰.';
     }
 
@@ -3718,7 +3795,9 @@
             demoAsked = false;
             playSwingDemo();
         }
+        // A bag of one club has nothing to change to: that step keeps for the first hole with more.
         var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
+            !(tutor === TUTOR_BAG && !tip && state.bag.length < 2) &&
             !lane.hidden && swipeBox().w > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
         var now = performance.now();
         if (tutorRest && !tip) {
@@ -5672,6 +5751,8 @@
         r.world.loose = s.loose;
         r.world.saw = s.saw;
         r.world.rocks = s.rocks;
+        r.world.lean = s.lean;
+        r.world.broom = s.broom || null;
         r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
         r.world.pinLift = s.pinLift;
@@ -6787,6 +6868,7 @@
            measured on green, the range's driver read sixty units. */
         var onTee = Math.abs(b.x - hole.tee.x) + Math.abs(b.z - hole.tee.z) < 0.5;
         if (hole.longGame) return kind === 'green' && !onTee ? 'green' : 'fairway';
+        if (kind === 'ice' && hole.sheet) return 'sheet';       // curling ice, as it runs with nobody sweeping
         return kind && kind !== 'sand' && C.FRICTION[kind] !== undefined ? kind : 'green';
     }
 
@@ -6807,10 +6889,11 @@
         var key = club.id + '|' + club.power + '|' + kind + '|' + shape + '|' + gravity + '|' + !!air + '|' + gain + '|' + real + '|' + stimp + '|' + sits + '|' + spin;
         if (runTables[key]) return runTables[key];
         var field = {
-            pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind)],
+            pads: [G3.authoring.pad(-150, -20, 300, 320, 0, kind === 'sheet' ? 'ice' : kind)],
             water: [], walls: [], gravity: gravity, longGame: !!air, long: sits, estate: real ? { real: true, stimp: stimp } : null,
             tee: { x: 0, z: 0, y: 0 }, cup: { x: 0, z: 1000, y: 0 }
         };
+        if (kind === 'sheet') field.pads[0].sheet = true;
         var top = maxPower(club), out = [], carry = [], i, p, s, w;
         out.carry = carry;
         for (i = 0; i <= steps; i++) {
@@ -6823,6 +6906,7 @@
             w = P.createWorld(field, { x: 0, z: 0, y: G3.ballR(field) }, 0);
             if (!P.launch(w, s.yaw, s.power, s.loft, s.bite, s.topped)) continue;
             w.spin = s.spin || 0;
+            w.autoSweep = false;
             P.settle(w);
             out[i] = Math.sqrt(w.ball.x * w.ball.x + w.ball.z * w.ball.z);
             if (w.firstLand) carry[i] = Math.sqrt(w.firstLand.x * w.firstLand.x + w.firstLand.z * w.firstLand.z);
@@ -7837,7 +7921,8 @@
        ball (golfer.js), a metre off the line, and from 9 they are off the
        side of an upright phone; this is where head, hands and feet are in. */
     var ZOOM_START = 9, ZOOM_START_GOLFER = 16.5;
-    function startZoom(hole) { return C.GOLFER && G3.realHole(hole) ? ZOOM_START_GOLFER : ZOOM_START; }
+    // `hole.back`: a tee that needs the whole table in the picture to show the way (The Sugar Gate).
+    function startZoom(hole) { return C.GOLFER && G3.realHole(hole) ? ZOOM_START_GOLFER : hole && hole.back || ZOOM_START; }
     function realPutt() {
         return !!(state && state.club && state.club.id === 'putter' && state.world && G3.realHole(state.world.hole));
     }
@@ -11531,35 +11616,41 @@
         fullSvg += '</svg>';
 
         // The peek slot: shown when a stage dot is tapped.
-        var peekHead = '';
-        var pk = questPeek !== null ? R[questPeek] : null;
-        if (pk) {
-            var kk = Q.kind(pk.kind), dd = p.done[pk.key];
-            peekHead = Q.label(pk) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
-                (dd || pk.index === at ? pk.name : 'locked') +
-                (dd ? ' \u00B7 ' + S.formatVsPar(dd.vsPar) + (dd.max ? ' \u00B7 \u2605 ' + dd.stars + '/' + dd.max : '') : '');
+        function peekLine(s) {
+            if (!s) return '';
+            var d = p.done[s.key];
+            return Q.label(s) + ' \u00B7 ' + Q.kind(s.kind).name + ' \u00B7 ' + (d || s.index === at ? s.name : 'locked') + (d ? score(d) : '');
         }
+        function score(d) { return ' \u00B7 ' + S.formatVsPar(d.vsPar) + (d.max ? ' \u00B7 \u2605 ' + d.stars + '/' + d.max : ''); }
+        var peekHead = peekLine(questPeek !== null ? R[questPeek] : null);
 
-        // The button: the next stage, or Mastery's pick.
-        var go = '';
-        if (nx) {
-            var ks = Q.kind(nx.stage.kind);
-            go = '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + ks.tint + '">' +
-                '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
-                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : Q.label(nx.stage) + ': ') + esc(nx.stage.name) + '</b>' +
-                '<small>' + esc(ks.name) + ' \u00B7 ' + esc(nx.stage.short) +
-                (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span></button>';
+        /* The button: the next stage, or Mastery's pick; and a stage already
+           done, while its dot is the one tapped (the owner: "I should be able
+           to play old courses by selecting them"). */
+        function chosen() {
+            var s = questPeek !== null ? R[questPeek] : null;
+            return s && p.done[s.key] ? { stage: s, again: p.done[s.key] } : nx;
         }
+        function goInside(n) {
+            var ks = Q.kind(n.stage.kind);
+            return '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
+                '<span class="qc-go-text"><b>' + (n.again ? 'Play again: ' : n.mastery ? 'Mastery: ' : Q.label(n.stage) + ': ') + esc(n.stage.name) + '</b>' +
+                '<small>' + (n.again ? 'Your best' + score(n.again) : esc(ks.name) + ' \u00B7 ' + esc(n.stage.short) +
+                (n.mastery ? ' \u00B7 \u2605 ' + n.pick.got + '/' + n.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start')) + '</small></span>';
+        }
+        var go = chosen() ? '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + Q.kind(chosen().stage.kind).tint + '">' +
+            goInside(chosen()) + '</button>' : '';
         // The full list: every stage, grouped by round.
         var book = '<ol class="qc-book">';
         R.forEach(function (s2, i2) {
             if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
             var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
             book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
+                (seen ? '<button type="button" class="qb-play" data-i="' + i2 + '">' : '') +
                 '<span class="qb-n">' + s2.no + '</span><span class="qb-dot" aria-hidden="true"></span>' +
                 '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
-                '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
-                '</span></li>';
+                '<small>' + esc(k2.name + (d2 ? score(d2) : i2 === at ? ' \u00B7 next' : '')) + '</small></span>' +
+                (seen ? '<span class="qb-go">' + (d2 ? 'Play again' : 'Play') + '</span></button>' : '') + '</li>';
         });
         book += '</ol>';
 
@@ -11574,6 +11665,7 @@
         host.querySelector('.qc-expand').addEventListener('click', function () {
             questOpen = !questOpen;
             questPeek = null;
+            drawGo();
             host.classList.toggle('open', questOpen);
             this.setAttribute('aria-expanded', String(questOpen));
             this.textContent = questOpen ? 'Hide \u25B4' : 'All stages \u25BE';
@@ -11590,26 +11682,37 @@
             function peek() {
                 var idx = +g.getAttribute('data-i');
                 questPeek = questPeek === idx ? null : idx;
-                var pk2 = questPeek !== null ? R[questPeek] : null;
-                var txt = '';
-                if (pk2) {
-                    var kk2 = Q.kind(pk2.kind), dd2 = p.done[pk2.key];
-                    txt = Q.label(pk2) + ' \u00B7 ' + kk2.name + ' \u00B7 ' +
-                        (dd2 || pk2.index === at ? pk2.name : 'locked') +
-                        (dd2 ? ' \u00B7 ' + S.formatVsPar(dd2.vsPar) + (dd2.max ? ' \u00B7 \u2605 ' + dd2.stars + '/' + dd2.max : '') : '');
-                }
+                var txt = peekLine(questPeek !== null ? R[questPeek] : null);
                 Array.prototype.forEach.call(host.querySelectorAll('.qc-dot'), function (dEl) {
                     dEl.classList.toggle('peek', questPeek === +dEl.getAttribute('data-i'));
                 });
                 host.querySelector('.qc-story').hidden = !txt;
                 host.querySelector('.qc-peek').textContent = txt;
                 host.querySelector('.qc-peek').hidden = !txt;
+                drawGo();
             }
             g.addEventListener('click', peek);
             g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); peek(); } });
         });
         var btn = $('menu-quest-go');
-        if (btn) btn.addEventListener('click', function () { takeQuestStage(questNext()); });
+        function drawGo() {
+            var n = chosen();
+            if (!btn || !n) return;
+            btn.innerHTML = goInside(n);
+            btn.style.setProperty('--k', Q.kind(n.stage.kind).tint);
+        }
+        if (btn) btn.addEventListener('click', function () {
+            var n = chosen();
+            questPeek = null;
+            takeQuestStage(n);
+        });
+        Array.prototype.forEach.call(host.querySelectorAll('.qb-play'), function (b) {
+            b.addEventListener('click', function () {
+                var i = +b.getAttribute('data-i');
+                questPeek = null;
+                takeQuestStage(p.done[R[i].key] ? { stage: R[i] } : nx);
+            });
+        });
     }
 
     // The round behind the list is a showcase nobody has started yet.
@@ -14629,6 +14732,11 @@
         $('banner-replay').addEventListener('click', playReplay);
         window.addEventListener('pointerdown', tapFlip, true);
         window.addEventListener('keydown', tapFlip, true);
+        ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, leanPress, true); });
+        ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, sweepRub, true); });
+        window.addEventListener('keydown', sweepKey, true);
+        window.addEventListener('keydown', leanKey, true);
+        window.addEventListener('keyup', leanKey, true);
         window.addEventListener('pointerdown', skipReplay, true);
         window.addEventListener('keydown', skipReplay, true);
         // The hold after the water or out of play (the penalty card): any
