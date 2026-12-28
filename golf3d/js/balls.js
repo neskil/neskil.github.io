@@ -917,7 +917,7 @@ window.G3 = window.G3 || {};
             colors: ['#6bffa8', '#38f294', '#9e57f2']
         },
         {
-            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 30, tier: 5, badge: 'Portal Hopper', lock: 'tour',
+            id: 'trail-lightning', kind: 'trail', name: 'Storm Chaser', cost: 34, tier: 5, badge: 'Portal Hopper', lock: 'tour',
             blurb: 'A hair-thin bolt that strikes again twenty times a second, with a fork off it here and there.',
             colors: ['#a8d4ff', '#ffffff', '#5a7dff']
         }

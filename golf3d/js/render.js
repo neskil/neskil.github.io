@@ -4872,21 +4872,22 @@
            set once and the flag, the ferrule and the wobble all inherit it. */
         var away = Math.atan2(cup.x - hole.tee.x, cup.z - hole.tee.z);
         var pin = new THREE.Group();
-        pin.position.set(cup.x, cup.y + up - CD + 0.01, cup.z);
+        var real = G3.realHole(hole);
+        pin.position.set(cup.x, floor.position.y + (real ? 0 : 0.01), cup.z);
+        pin.userData.seat = pin.position.y;
         pin.rotation.y = away;             // a real flagstick stands vertical
         // Real courses (Home Turf) are drawn at life size (LONG_M m/unit);
         // other long-game holes keep the original unscaled flagstick and cloth.
-        var real = G3.realHole(hole);
         if (real) pin.scale.setScalar(1 / C.LONG_M);
         group.add(pin);
         R.pin = pin;
         R.pinLean = 0;
 
         // The pole starts down inside the cup. Measure height from the lip.
-        var H = real ? C.REAL_PIN_M + (CD - 0.01) * C.LONG_M : C.PIN.TOP;
+        var H = real ? C.REAL_PIN_M + C.REAL_M.DEPTH : C.PIN.TOP;
         pin.userData.top = H;
         var pole = new THREE.Mesh(
-            new THREE.CylinderGeometry(real ? C.REAL_M.POLE * 0.85 : 0.021, real ? C.REAL_M.POLE : 0.030, H, 10),
+            new THREE.CylinderGeometry(real ? C.REAL_M.POLE : 0.021, real ? C.REAL_M.POLE : 0.030, H, 10),
             new THREE.MeshPhongMaterial({ color: 0xf4f6f4, shininess: 40, specular: 0x556066 })
         );
         pole.position.y = H / 2;
@@ -4894,21 +4895,22 @@
         pin.add(pole);
         R.flagPole = pole;
 
-        // The weighted foot that sits on the floor of the cup, and the black
-        // band at the lip: both are what a real flagstick has, and between
-        // them they stop the pole reading as a wire pushed into the grass.
+        // Home Turf's ferrule is down in the socket. Only the painted
+        // shaft crosses the lip, with no change in contact radius.
+        var footH = real ? C.REAL_PIN.FOOT_H : 0.07;
         var foot = new THREE.Mesh(
-            new THREE.CylinderGeometry(real ? 0.02 : 0.055, real ? 0.025 : 0.075, 0.07, 12),
+            new THREE.CylinderGeometry(real ? C.REAL_PIN.FOOT_R : 0.055, real ? C.REAL_PIN.FOOT_R : 0.075, footH, 12),
             new THREE.MeshLambertMaterial({ color: 0x23262a })
         );
-        foot.position.y = 0.035;
+        foot.position.y = footH / 2;
         pin.add(foot);
 
+        var bandR = real ? C.REAL_M.POLE + 0.0001 : 0.033;
         var band = new THREE.Mesh(
-            new THREE.CylinderGeometry(real ? C.REAL_M.POLE * 1.3 : 0.033, real ? C.REAL_M.POLE * 1.3 : 0.033, 0.16, 10),
+            new THREE.CylinderGeometry(bandR, bandR, 0.16, 10),
             new THREE.MeshLambertMaterial({ color: 0x23262a })
         );
-        band.position.y = real ? (CD - 0.01) * C.LONG_M - 0.04 : CD + 0.10;   // life size, it only just clears the grass
+        band.position.y = real ? footH + 0.08 : CD + 0.10;
         pin.add(band);
 
         /* The cloth turns about the pole rather than with the hole, because a
@@ -9208,6 +9210,13 @@
         R.standOn = !!world.hole.stand && world.moving && !P.done(world);
         syncMovers(world.time);
         if (R.bells && R.bells.on) DW.stepBells(dt, world);
+        // Follow the same lift as the collision shape and the replay. After
+        // a miss slide back into the socket. The dive directs its own pin.
+        if (R.pin && !R.dive && G3.realHole(world.hole)) {
+            var seat = R.pin.userData.seat, rise = C.REAL_PIN.LIFT / C.LONG_M;
+            R.pin.position.y = world.moving || world.sunk || world.holed ?
+                seat + rise * (world.pinLift || 0) : Math.max(seat, R.pin.position.y - dt * rise * 3);
+        }
         rollBall(world.ball, dt);
         if (R.bay) {
             stepBayBall(dt, world, !!(world.moving && !R.wasMoving));
@@ -10386,7 +10395,7 @@
     function pinFoot(dx, dz) {
         if (!R.pin) return null;
         var p = R.pin.position;
-        return screenAt(p.x + (dx || 0), p.y, p.z + (dz || 0));
+        return screenAt(p.x + (dx || 0), G3.realHole(R.hole) ? R.cupTop : p.y, p.z + (dz || 0));
     }
 
     G3.render = {

@@ -315,7 +315,9 @@
     /* One clump of foliage: a lumpy dark core and `cards` leaf cards
        shingled over its upper surface. `crown` is the middle of the whole
        crown, which the shading and the card normals are taken from. */
-    function foliageClump(G, rnd, c, r, cards, crown, crownR, cell, detail) {
+    function foliageClump(G, rnd, c, r, cards, crown, crownR, cell, detail, finer) {
+        // `finer` times as many cards, each as much smaller: the same leaf in all.
+        finer = finer || 1; cards = Math.round(cards * finer);
         var w = [], k, d, j;
         for (k = 0; k < 3; k++) w.push([(rnd() - 0.5) * 6, (rnd() - 0.5) * 6, (rnd() - 0.5) * 6, rnd() * 6.28]);
         function lump(d) { var s = 0; for (var q = 0; q < 3; q++) s += Math.sin(d[0] * w[q][0] + d[1] * w[q][1] + d[2] * w[q][2] + w[q][3]); return 1 + 0.22 * s / 3; }
@@ -335,7 +337,7 @@
             var yy = 1 - (j + 0.5) / cards * 1.55, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), th = off + j * 2.39996;
             d = [Math.cos(th) * rr + (rnd() - 0.5) * 0.25, yy + (rnd() - 0.5) * 0.2, Math.sin(th) * rr + (rnd() - 0.5) * 0.25];
             var dl = Math.hypot(d[0], d[1], d[2]); d = [d[0] / dl, d[1] / dl, d[2] / dl];
-            var sz = r * (0.6 + rnd() * 0.3), out = 0.78 + rnd() * 0.2;
+            var sz = r * (0.6 + rnd() * 0.3) / Math.sqrt(finer), out = 0.78 + rnd() * 0.2;
             var p2 = [c[0] + d[0] * r * out, c[1] + d[1] * r * out, c[2] + d[2] * r * out];
             var rv = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5];
             var tg = [d[1] * rv[2] - d[2] * rv[1], d[2] * rv[0] - d[0] * rv[2], d[0] * rv[1] - d[1] * rv[0]];
@@ -344,16 +346,20 @@
             var ul = Math.hypot(U[0], U[1], U[2]); U = [U[0] / ul * sz, U[1] / ul * sz, U[2] / ul * sz];
             var V = [U[1] * d[2] - U[2] * d[1], U[2] * d[0] - U[0] * d[2], U[0] * d[1] - U[1] * d[0]];
             var vl = Math.hypot(V[0], V[1], V[2]) || 1; V = [V[0] / vl * sz, V[1] / vl * sz, V[2] / vl * sz];
-            var q2 = [p2[0] - crown[0], p2[1] - crown[1], p2[2] - crown[2]], q2l = Math.hypot(q2[0], q2[1], q2[2]) || 1;
-            var nr = [d[0] * 0.45 + q2[0] / q2l * 0.55 + (rnd() - 0.5) * 0.3, d[1] * 0.45 + q2[1] / q2l * 0.55 + rnd() * 0.25,
-                d[2] * 0.45 + q2[2] / q2l * 0.55 + (rnd() - 0.5) * 0.3];
-            var lit = (0.62 + 0.38 * Math.min(1, q2l / crownR)) * (0.75 + 0.3 * (q2[1] / crownR * 0.5 + 0.5)) * (0.88 + rnd() * 0.24);
-            var lo = [lit * 0.82, lit * 0.82, lit * 0.82], hi = [lit * 1.05, lit * 1.05, lit * 1.05];
-            var fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
-            var i0 = G.v([p2[0] - U[0] - V[0], p2[1] - U[1] - V[1], p2[2] - U[2] - V[2]], nr, lo, [u0, cell[1]], 1);
-            var i1 = G.v([p2[0] - U[0] + V[0], p2[1] - U[1] + V[1], p2[2] - U[2] + V[2]], nr, lo, [u1, cell[1]], 1);
-            var i2 = G.v([p2[0] + U[0] + V[0], p2[1] + U[1] + V[1], p2[2] + U[2] + V[2]], nr, hi, [u1, cell[3]], 1);
-            var i3 = G.v([p2[0] + U[0] - V[0], p2[1] + U[1] - V[1], p2[2] + U[2] - V[2]], nr, hi, [u0, cell[3]], 1);
+            /* Each corner is shaded for where it is in the crown, not for the card:
+               a card with one tone of its own read as a sheet of crumpled paper,
+               and on a tree of 25 m a sheet is as large as a house. */
+            var tone = 0.94 + rnd() * 0.12, fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
+            var corner = function (a, b, u, v) {
+                var p = [p2[0] + U[0] * a + V[0] * b, p2[1] + U[1] * a + V[1] * b, p2[2] + U[2] * a + V[2] * b];
+                var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
+                var e = [p[0] - c[0], p[1] - c[1], p[2] - c[2]], el = Math.hypot(e[0], e[1], e[2]) || 1;
+                // Bright on top of its own clump and dark where one clump sits on the next.
+                var lit = (0.5 + 0.5 * Math.min(1, ql / crownR)) * (0.78 + 0.3 * e[1] / el) * (0.9 + 0.18 * q[1] / crownR) * tone;
+                return G.v(p, [e[0] / el * 0.5 + q[0] / ql * 0.5, e[1] / el * 0.5 + q[1] / ql * 0.5 + 0.12, e[2] / el * 0.5 + q[2] / ql * 0.5],
+                    [lit, lit, lit], [u, v], 1);
+            };
+            var i0 = corner(-1, -1, u0, cell[1]), i1 = corner(-1, 1, u1, cell[1]), i2 = corner(1, 1, u1, cell[3]), i3 = corner(1, -1, u0, cell[3]);
             G.quad(i0, i1, i2, i3);
         }
     }
@@ -378,9 +384,9 @@
         if (lo) {
             foliageClump(G, rnd, crown, 0.36, 20, crown, crownR, ATLAS_CELL.leaf, 0);
         } else {
-            foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, thin ? 0 : 1);
+            foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, thin ? 0 : 1, thin ? 1 : 1.35);
             tips.forEach(function (t) {
-                foliageClump(G, rnd, [t[0], t[1] + 0.04, t[2]], 0.17 + rnd() * 0.05, 14, crown, crownR, ATLAS_CELL.leaf, 0);
+                foliageClump(G, rnd, [t[0], t[1] + 0.04, t[2]], 0.17 + rnd() * 0.05, 14, crown, crownR, ATLAS_CELL.leaf, 0, thin ? 1 : 1.35);
             });
         }
         var g = G.geometry();
@@ -846,11 +852,14 @@
                     'vLightFront += lTrans;',
                     '#ifdef DOUBLE_SIDED',
                     'vLightBack += lTrans;',
+                    // A card seen from behind is still leaves in the same light: turned
+                    // over, its normal points into the crown, and it was a dark blade.
+                    'vLightBack = mix(vLightBack, vLightFront, 0.85 * aLeaf);',
                     '#endif'
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard4'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard5'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's

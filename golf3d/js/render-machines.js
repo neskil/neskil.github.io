@@ -693,7 +693,7 @@
         var seamMat = markMat(0x120e18, 0.45);
         var i, m, n = Math.max(6, Math.round(2 * r / 0.6));
         var away = cup ? Math.hypot(cup.x - t.cx, cup.z - t.cz) : Infinity;
-        var clear = away < r ? [Math.max(0, away - R.cupR - 0.08), away + R.cupR + 0.08] : null;
+        var clear = away < r + R.cupR + 0.08 ? [Math.max(0, away - R.cupR - 0.08), away + R.cupR + 0.08] : null;
         for (i = 1; i < n; i++) {
             var off = -r + 2 * r * i / n, half = Math.sqrt(Math.max(0, r * r - off * off)) * 0.94;
             if (half < 0.15) continue;
@@ -706,11 +706,12 @@
             var hi = ring && ring[1] > Math.abs(off) ? Math.sqrt(ring[1] * ring[1] - off * off) : 0;
             var runs = hi > lo ? [[a, -hi], [-lo, lo], [hi, b]] : [[a, b]];
             runs.forEach(function (q) {
-                if (q[1] - q[0] < 0.05) return;
-                var g = new THREE.PlaneGeometry(q[1] - q[0], 0.06);
+                var x0 = Math.max(a, q[0]), x1 = Math.min(b, q[1]);
+                if (x1 - x0 < 0.05) return;
+                var g = new THREE.PlaneGeometry(x1 - x0, 0.06);
                 g.rotateX(-Math.PI / 2);
                 var s = new THREE.Mesh(g, seamMat);
-                s.position.set((q[0] + q[1]) / 2, 0, off);
+                s.position.set((x0 + x1) / 2, 0, off);
                 s.renderOrder = 1;
                 pivot.add(s);
             });
@@ -1931,9 +1932,10 @@
         DW.fuse(own);
         group.add(own);
 
-        var mole = new THREE.Group(), r = hole.warps[0].r * 0.78;
+        var mole = new THREE.Group(), r = hole.warps[0].r * 0.78, mats = {};
         function ball(rad, sx, sy, sz, x, y, z, colour) {
-            var b = new THREE.Mesh(new THREE.SphereGeometry(rad, 20, 14), new THREE.MeshLambertMaterial({ color: colour }));
+            var mat = mats[colour] || (mats[colour] = new THREE.MeshLambertMaterial({ color: colour }));
+            var b = new THREE.Mesh(new THREE.SphereGeometry(rad, 20, 14), mat);
             b.scale.set(sx, sy, sz); b.position.set(x, y, z); b.castShadow = true;
             mole.add(b);
         }

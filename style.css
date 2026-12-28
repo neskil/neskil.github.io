@@ -162,7 +162,7 @@ html[data-theme="card-terrarium"] {
     --hue: 170;
 }
 
-html[data-theme="card-bakfylla"] {
+html[data-theme="card-hamstra"] {
     --bg-color-1: #15120a;
     --bg-color-2: #221b0d;
     --hue: 42;
@@ -2314,15 +2314,15 @@ html[data-quality="minimal"] .spotlight-media img.is-active {
     color: rgb(153, 230, 212);
 }
 
-#card-bakfylla {
-    --accent-rgb: 242, 165, 22;
-    --card-bg-gradient: linear-gradient(135deg, rgba(58, 28, 40, 0.66) 0%, rgba(15, 22, 35, 0.60) 100%);
-    --card-hover-gradient: linear-gradient(135deg, rgba(84, 40, 52, 0.82) 0%, rgba(20, 28, 48, 0.75) 100%);
-    --card-border: rgba(242, 165, 22, 0.22);
+#card-hamstra {
+    --accent-rgb: 255, 210, 63;
+    --card-bg-gradient: linear-gradient(135deg, rgba(74, 22, 18, 0.66) 0%, rgba(15, 22, 35, 0.60) 100%);
+    --card-hover-gradient: linear-gradient(135deg, rgba(112, 32, 24, 0.82) 0%, rgba(20, 28, 48, 0.75) 100%);
+    --card-border: rgba(255, 210, 63, 0.22);
     --card-hover-border: rgba(252, 211, 77, 0.50);
 }
 
-#card-bakfylla .card-link {
+#card-hamstra .card-link {
     color: rgb(252, 211, 77);
 }
 

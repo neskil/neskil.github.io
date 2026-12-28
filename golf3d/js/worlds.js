@@ -608,7 +608,7 @@
     SCENES.savanna = SCENES.clouds;
     // …and the second (v1.221.0): Echronedal's night, so Great A'Tuin's stars, as its forged map had.
     SCENES.fire = SCENES.turtle;
-    SCENES.popup = SCENES.attic;
+    SCENES.comet = SCENES.threebody;
     // …and the Tree City (v1.295.0): a wood of giants, so the mushroom wood's.
     SCENES.treecity = SCENES.mushroom;
     SCENES.fjord = SCENES.abyss;
@@ -620,6 +620,19 @@
     // …and the holes laid inside a world by hand (2026-12-26).
     SCENES.cake = SCENES.breakfast; SCENES.zip = SCENES.attic; SCENES.spires = SCENES.stairs;
     SCENES.castle = SCENES.clouds; SCENES.road = SCENES.mushroom;
+
+    // Keep the skyline beyond the far bank. Clouds sized to a whole
+    // landscape protrude through the tee and hide the flag.
+    SCENES.natron = SCENES.millpond = SCENES.mara = function (g, hole, e) {
+        var hills = new T.Group(), rnd = seeded(94);
+        var slope = mat(hole.scene === 'millpond' ? 0x6f9356 : 0xb47c68);
+        for (var i = -4; i <= 4; i++) {
+            put(hills, ball(1, slope, 22, 10 + rnd() * 16, 13),
+                e.cx + i * 16, -6, e.z1 + 26 + rnd() * 12);
+        }
+        G3.draw.fuse(hills);
+        g.add(hills);
+    };
 
     G3.worlds = { build: build, step: step, SCENES: SCENES, state: W };
 

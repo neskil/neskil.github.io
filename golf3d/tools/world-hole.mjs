@@ -97,6 +97,14 @@ function bake(id, S, q) {
     // Water: by its colour from above, or by where it is said to lie, in the world's coordinates.
     const wet = new Array(n).fill(0);
     if (q.wet) q.wet.forEach((v, j) => { if (v) wet[j] = 1; });
+    // A transparent river can leave the depth of its bed in the sample.
+    // Lift submerged cells to the water surface before baking the lie.
+    if (S.waterLevel !== undefined) each((j) => {
+        if (q.h[j] !== null && q.h[j] <= S.waterLevel) {
+            wet[j] = 1;
+            h[j] = (S.waterLevel - y0) / s;
+        }
+    });
     if (S.wetColour) { const W = S.wetColour; q.rgb.forEach((p, j) => { if (p[0] < W.r && p[2] > W.b && p[2] > p[0] * W.br) wet[j] = 1; }); }
     for (const w of S.wetWorld || []) each((j, x, z) => {
         const [wx, wz] = toWorld(x, z);
