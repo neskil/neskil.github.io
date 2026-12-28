@@ -162,6 +162,12 @@ html[data-theme="card-terrarium"] {
     --hue: 170;
 }
 
+html[data-theme="card-through-earth"] {
+    --bg-color-1: #16100d;
+    --bg-color-2: #281610;
+    --hue: 18;
+}
+
 html[data-theme="card-hamstra"] {
     --bg-color-1: #15120a;
     --bg-color-2: #221b0d;
@@ -2312,6 +2318,18 @@ html[data-quality="minimal"] .spotlight-media img.is-active {
 
 #card-terrarium .card-link {
     color: rgb(153, 230, 212);
+}
+
+#card-through-earth {
+    --accent-rgb: 255, 128, 82;
+    --card-bg-gradient: linear-gradient(135deg, rgba(66, 26, 14, 0.66) 0%, rgba(15, 22, 35, 0.60) 100%);
+    --card-hover-gradient: linear-gradient(135deg, rgba(104, 38, 18, 0.82) 0%, rgba(20, 28, 48, 0.75) 100%);
+    --card-border: rgba(255, 128, 82, 0.22);
+    --card-hover-border: rgba(255, 150, 108, 0.50);
+}
+
+#card-through-earth .card-link {
+    color: rgb(255, 150, 108);
 }
 
 #card-hamstra {

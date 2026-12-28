@@ -277,7 +277,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
-        'curio:5': ['1.571.0', '2026-12-28T03:03Z', 'A new hole, The Labyrinth. Putt on to the wooden board, then slide your thumb to tilt it and roll the ball round the maze to the cup.'],
+        'curio:5': ['1.572.0', '2026-12-28T03:03Z', 'A new hole, The Labyrinth. Putt on to the wooden board, then slide your thumb to tilt it and roll the ball round the maze to the cup.'],
+        'parkland:1': ['1.571.0', '2026-12-28T03:06Z', 'Longer, and a brook winds up the middle between two fairways: the straight one crosses the water again, the long way round stays dry.'],
         'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
         'world-millpond:0': ['1.569.0', '2026-12-27T15:26Z', 'Mill Meadow, a par four across the stream below the village.'],
         'world-mara:0': ['1.569.0', '2026-12-27T15:26Z', 'Mara Crossing, a par five down the cut bank and over the river.'],
@@ -420,7 +421,6 @@
         'works:5': ['1.376.1', '2026-12-08T18:12Z', 'One path, the jump: short is water, long is sand.'],
         'clockwork:3': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, Round the Clock: the cup moves on every tick. Aim where it will be, or stop on a brass ring and wait.'],
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
-        'parkland:1': ['1.360.0', '2026-12-08T00:48Z', 'A burn where the drive used to land: lay up or carry it.'],
         'parkland:4': ['1.366.0', '2026-12-08T11:59Z', 'Longer, with a huge green in three tiers.'],
         'parkland:5': ['1.371.0', '2026-12-08T14:40Z', 'Sixteen units longer, with a harder green.'],
         'seaside:3': ['1.540.0', '2026-12-25T03:53Z', 'A round corner behind the lighthouse instead of an angled board, and a slightly wider door.'],
