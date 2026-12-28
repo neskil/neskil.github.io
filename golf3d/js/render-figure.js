@@ -470,12 +470,26 @@
             };
         }
         var x = pin.position.x, z = pin.position.z, y = R.cupTop, top = pin.userData.top * pin.scale.y;
-        // Lifted out of the cup (the celebration), it has left its shade behind.
-        if (Math.abs(pin.position.y + top - y) > top * 1.15) return;
-        lay(m, x, y, z, HALF * 0.55, 0, Math.min(FAR, top * slope) + 0.2, F.lip);
+        // How far a putt has lifted it (render.js, frame): the shade goes that much further.
+        var rise = Math.max(0, pin.position.y - pin.userData.seat);
+        // Lifted right out of the cup (the celebration), it has left its shade behind.
+        if (rise > Math.max(top * 0.15, G3.CONFIG.REAL_PIN.LIFT * pin.scale.y * 1.01)) return;
+        lay(m, x, y, z, HALF * 0.55, 0, Math.min(FAR, (top + rise) * slope) + 0.2, F.lip);
         aim(m, x, y + top * 0.5, z);
         m.material.uniforms.uDark.value = dark * Math.max(0, Math.min(1, (PIN_FAR - far) / (PIN_FAR - PIN_NEAR)));
-        if (!rest || !was) { pin.updateMatrixWorld(true); shoot(F, m, pin); }
+        // A pin sliding back into its cup moves on after the ball is at rest.
+        if (!rest || !was || F.pinY !== pin.position.y) {
+            F.pinY = pin.position.y;
+            /* A half-inch pole is under a texel wide and stands on the line
+               between two of them, so it was in neither: a cloth's shade with
+               no pole. For the shot it is thick enough for both. */
+            var pole = R.flagPole, own = pole.scale.x, thick = Math.max(own, 0.75 * HALF / SIZE / (G3.CONFIG.REAL_M.POLE * pin.scale.x));
+            pole.scale.x = pole.scale.z = thick;
+            pin.updateMatrixWorld(true);
+            shoot(F, m, pin);
+            pole.scale.x = pole.scale.z = own;
+            pole.updateMatrixWorld(true);
+        }
         mute(pin, true);
         m.visible = true;
     }

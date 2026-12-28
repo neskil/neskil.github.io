@@ -180,7 +180,7 @@ went, and long holes worth a rework that were never scored:
   changed in v1.545.0, Lyngvik and Caldera Crossing in v1.554.0 and The Tarn
   in v1.570.0.
   2026-12-26, thirteen more looked at: Ember Hill and High Pasture were the
-  plainest and are done in v1.559.0. Long Meadow (6) and The Dell are still the
+  plainest and are done in v1.559.0. Long Meadow (6) is done in v1.571.0; The Dell is still the
   easiest by the bot, but look good; leave them for a new score.
 - From test play instead (the owner, 2026-12-24: "Nice nice. More!" and "Do you
   think gameplay for the minigolf ones!"): the bot with hands, 20 rounds a
@@ -285,7 +285,7 @@ later copy, and its new score moves it in the queue.
 | 69 | Bell Heather (`dunmore:0`) | 5 | a more varied green, trees (scored before v1.508.0) | — | **v1.537.0**: seven more trees; the green has been two tiers since v1.508.0. Not yet re-rated |
 | 70 | The Ravine (`dunmore:5`) | 5 | a more undulating green, more obstacles (scored before v1.517.0) | — | **v1.537.0**: a third bunker and four trees; the green was shaped in v1.508.0. Bot with hands 3.58. Not yet re-rated |
 | 71 | The Cold Room (`icehouse:5`) | 5 | a graphical glitch | the design | **fixed v1.535.0**: the kerbs that came up through the ramp and hung off the floor under the face; the same on Tabletop. Not yet re-rated |
-| 72 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round); not yet re-rated |
+| 72 | Long Meadow (`parkland:1`) | 6 | a little boring / easy | the looks | **reworked v1.360.0**: a burn just past the sand belt where the driver used to land, so the drive is a real lay-up-or-carry (bot with hands 3.42 → 3.92, wet 0.17 a round). **v1.571.0**: fourteen units longer and a brook up the middle between two fairways (3.75 → 4.17); not yet re-rated |
 | 73 | Island Green (`seaside:4`) | 6 | hard to get the angle off the 45° bump | the looks | **reworked v1.540.0**: the angled board is a smooth curve now. |
 | 74 | The Pop-Up Book (`world-popup:0`) | 6 | dull placement | — | **reworked v1.384.0**: it ran down the plain half of the page, never among the world's things (bot with hands 2.40, never wet). Turned round: tee on the old green's flat, green in the clearing among the paper scrolls on the river's bank, reached only by the chute off the fold's crest. A full wedge over the crest and down the chute is the two; stop on top for the safe three; too firm is in the river. Bot with hands 3.10, 0.05 wet a round |
 | 75 | Round the Point (`keys:5`) | 6 | (no note) | — | **v1.510.0**: Two knobs on the clifftop green with the pin between them, and a dune down the middle of the arm. Bot with hands 3.58 → 3.92. Not yet re-rated |
