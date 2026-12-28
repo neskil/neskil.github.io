@@ -3694,6 +3694,30 @@
        is broken"). Drawn where the ball drowns: a sheet draped over the bed
        of the wet cells, its shore about half way to the next dry grid point,
        which is where wetCell's box ends. */
+    /* The things a ball is turned by on a table (`hole.things`, physics →
+       collideThings), as plain shapes: only seen where the live world that
+       has the real ones is not on screen. */
+    function addThings(group, hole) {
+        hole.things.forEach(function (t) {
+            var y0 = Math.max(0, t.y0), h = t.y1 - y0, geo, m;
+            if (t.w === t.c && t.d === t.c) geo = new THREE.CylinderGeometry(t.c, t.c, h, 40);
+            else {
+                var s = new THREE.Shape(), a = t.w, b = t.d, c = t.c;
+                s.moveTo(a, b - c); s.absarc(a - c, b - c, c, 0, Math.PI / 2);
+                s.absarc(c - a, b - c, c, Math.PI / 2, Math.PI);
+                s.absarc(c - a, c - b, c, Math.PI, Math.PI * 1.5);
+                s.absarc(a - c, c - b, c, Math.PI * 1.5, Math.PI * 2);
+                geo = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 10 });
+                geo.rotateX(Math.PI / 2); geo.translate(0, h / 2, 0);
+            }
+            m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: t.look, roughness: 0.6 }));
+            m.position.set(t.x, y0 + h / 2, t.z);
+            m.rotation.y = -t.a;
+            m.castShadow = m.receiveShadow = true;
+            group.add(m);
+        });
+    }
+
     function addWetOnGrid(group, hole, theme) {
         var G = hole.wetGrid, pos = [], i, k;
         if (!G || !G.n) return;
@@ -7009,6 +7033,11 @@
         if (sculpted && hole.wetGrid) {
             n0 = g.children.length;
             addWetOnGrid(g, hole, theme);
+            while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
+        }
+        if (hole.things) {
+            n0 = g.children.length;
+            addThings(g, hole);
             while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);

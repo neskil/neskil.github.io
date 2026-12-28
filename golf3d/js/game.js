@@ -3283,7 +3283,7 @@
                 ? 'Now swipe straight up!' : 'Pull down, then swipe straight up.';
         }
         if (tutor === TUTOR_GOOD) return 'Pull down slowly. Swipe up fast.';
-        if (tutor === TUTOR_BAG) return bag().length < 2 ? 'I carry your clubs.' : 'Tap me to change club.';
+        if (tutor === TUTOR_BAG) return 'Tap me to change club.';
         return 'Help and settings are in ☰.';
     }
 
@@ -3716,7 +3716,9 @@
             demoAsked = false;
             playSwingDemo();
         }
+        // A bag of one club has nothing to change to: that step keeps for the first hole with more.
         var on = teaching && state && styleLive() === 'swipe' && styleOpen() &&
+            !(tutor === TUTOR_BAG && !tip && state.bag.length < 2) &&
             !lane.hidden && swipeBox().w > 0 && !(tutor === TUTOR_SWING && swipe && swipe.through);
         var now = performance.now();
         if (tutorRest && !tip) {

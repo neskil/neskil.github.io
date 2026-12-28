@@ -904,28 +904,75 @@
 
     /* Sculpted to its world, the fourth that is, and the first sculpted to
        a world's *things* rather than its land. The Breakfast Kingdom is a
-       laid table, and this hole is played on the tablecloth itself: the
-       sample that was baked took the top of everything solid on it
-       (world-ground --any), so the dish, the sugar cubes, the plate and the
-       teapot are the hole's own ground, as high as they stand.
+       laid table, and this hole is played on the tablecloth itself, between
+       what stands on it.
 
-       From the mat the straight line at the flag is shut by a row of sugar
-       cubes. Left of them is a gate one cube wide, and through it an alley
-       between the teapot and the rim of the plate, with the cup at its far
-       end. Or chip the cubes. Either side of the table is the floor. */
-    var SG = { top: 0.3, cap: 0.05 };
+       From the mat the straight line at the flag is shut twice: by the toast
+       rack, and by the pancakes behind it. Left of the rack is a gate as wide
+       as a teapot's spout is long, and the plate is passed on either side. Or
+       chip the lot. Either side of the table is the floor.
+
+       The things are hard where they are drawn (the owner: "Hitboxes could
+       be improved", and again of v1.387.1's, which were a post on every cell
+       of the half-unit bake: they stuck out past the jars, had slits between
+       them, and stood on a ramp the bake had made of every edge). Each is
+       traced off the world's own meshes, sliced at the height of a ball on
+       the cloth (`hole.things`, physics.collideThings), and the baked ground
+       is only the cloth: whatever the bake has over SG.flat is one of them. */
+    var SG = { cloth: 0.065, flat: 0.09 };
+    var CROCKERY = (function () {
+        var list = [], Y = SG.cloth;
+        // A round slice; a rounded box; both from `y0` to `y1` over the cloth.
+        function disc(x, z, r, y0, y1, look) { list.push({ x: x, z: z, w: r, d: r, c: r, a: 0, y0: y0 + (y0 ? Y : -1), y1: y1 + Y, look: look }); }
+        function slab(x, z, w, d, c, a, y0, y1, look) { list.push({ x: x, z: z, w: w, d: d, c: c, a: a, y0: y0 + (y0 ? Y : -1), y1: y1 + Y, look: look }); }
+        var china = 0xf0e8d6, chrome = 0xc9ced4, toast = 0xc9914f, butter = 0xf4d877;
+        // the toast rack
+        slab(0.31, 15.03, 0.98, 1.93, 0.1, 0.09, 0, 1.85, toast);
+        // the pancakes on their plate
+        disc(-1.69, 20.6, 2.19, 0, 0.36, china); disc(-1.69, 20.6, 1.5, 0.3, 1.28, toast);
+        // the honey dipper's stand
+        disc(-4.81, 22.72, 0.92, 0, 0.28, 0xb98a3a); disc(-4.81, 22.72, 0.2, 0.28, 5, 0xb98a3a);
+        // two cups on their saucers
+        [[3.67, 8.15], [-5.27, 16.02]].forEach(function (p) {
+            disc(p[0], p[1], 1.24, 0, 0.26, china); disc(p[0], p[1], 0.75, 0.26, 1.38, china);
+        });
+        // three jars of jam, each with a cloth over its lid
+        [[3.18, 16.65, 0xa8323a], [3.82, 14.25, 0xd07a2a], [2.97, 12.48, 0x7a2440]].forEach(function (p) {
+            disc(p[0], p[1], 0.67, 0, 1.5, p[2]); disc(p[0], p[1], 0.8, 1.45, 1.93, china);
+        });
+        // the teapot: foot, belly, shoulder, lid and knob, then spout and handle
+        disc(-6, 10.57, 1.94, 0, 0.45, china); disc(-6, 10.57, 2.36, 0.4, 1.65, china); disc(-6, 10.57, 2.2, 1.6, 2.4, china);
+        disc(-6, 10.57, 1.8, 2.35, 2.95, china); disc(-6, 10.57, 0.6, 2.9, 3.7, china);
+        slab(-3.0, 9.88, 1.0, 0.3, 0.3, -0.29, 0.9, 2.4, china); slab(-8.65, 11.2, 0.8, 0.25, 0.25, -0.2, 0.9, 2.9, china);
+        // the flower jug
+        disc(4.02, 25.32, 1.24, 0, 0.9, china); disc(4.02, 25.32, 1.38, 0.85, 2.6, china); disc(4.02, 25.32, 1.05, 2.55, 4.2, china);
+        // the fruit bowl, on its foot
+        disc(-7.23, 3.75, 0.95, 0, 0.35, china); disc(-7.23, 3.75, 1.5, 0.35, 0.85, china); disc(-7.23, 3.75, 2, 0.8, 1.25, china);
+        disc(-7.23, 3.75, 2.5, 1.2, 1.6, china); disc(-7.23, 3.75, 1.95, 1.55, 2.6, 0xee8a1e);
+        // the butter dish and the butter
+        slab(3.17, 1.75, 1.48, 0.95, 0.95, 0.12, 0, 0.27, china); slab(3.08, 1.75, 0.8, 0.36, 0.04, 0.12, 0.2, 0.7, butter);
+        // the sugar bowl
+        disc(-9.28, 27.5, 0.78, 0, 1.15, china);
+        // the spoon and the knife
+        slab(-2.6, 2.58, 0.5, 0.73, 0.5, 0, 0, 0.25, chrome); slab(-2.75, 0.65, 0.15, 1.2, 0.12, -0.07, 0, 0.25, chrome);
+        disc(-2.83, -0.6, 0.27, 0, 0.14, chrome);
+        slab(-4.42, 2.6, 0.21, 1.2, 0.05, 0.1, 0, 0.08, chrome); slab(-4.28, 0.62, 0.2, 0.83, 0.1, 0.1, 0, 0.3, china);
+        return list;
+    })();
     add({
         id: 'table', title: 'The Sugar Gate', world: 'Breakfast Kingdom, the cloth', kind: 'home', tier: 1,
-        caption: 'A par three on the tablecloth itself, through a gate of sugar cubes. The breakfast things are the world\'s own.',
+        caption: 'A par three on the tablecloth itself, between the toast rack and the teapot. The breakfast things are the world\'s own.',
         theme: 'table',
         hole: (function () {
-            var G = (G3.TOUR_GROUND || {}).table, field = G ? [{ grid: G }] : [];
+            var B = (G3.TOUR_GROUND || {}).table;
+            var G = B && Object.assign({}, B, { h: B.h.map(function (h) { return h > SG.flat ? SG.cloth : h; }) });
+            var field = G ? [{ grid: G }] : [];
             function on(p, inlay) { p.field = field; if (inlay) p.inlay = true; return p; }
             var cloth = on(pad(-9.6, -0.8, 15.7, 28.4, 0, 'fairway'));
             cloth.ghost = true;
             var hole = world({
                 name: 'The Sugar Gate', par: 3, bag: LOFT,
-                blurb: 'The cubes shut the straight line. Thread the gate on their left and run the alley between the teapot and the plate \u2014 or chip the lot.',
+                blurb: 'The toast rack and the pancakes shut the straight line. Run the gap between the rack and the teapot, then past the plate \u2014 or chip the lot.',
                 pads: [
                     cloth,
                     on(pad(-0.8, -0.6, 1.6, 1.4, 0, 'fairway'), true),
@@ -933,20 +980,7 @@
                 ],
                 tee: { x: 0, z: 0 }, cup: { x: -0.5, z: 25.6 }
             });
-            /* The breakfast things are hard (the owner: "Hitboxes could be
-               improved"). They are the baked ground, as high as they stand,
-               and a sugar cube half a unit across is one cell of it: from the
-               cloth a ball met a ramp, climbed it and ran on over the top.
-               Every cell standing SG.top over the cloth is a post as well
-               (physics → collideSolid: a round post of half a cell, a
-               rail's bounce), so a cube turns the ball the way it is drawn.
-               A post's top is a hair over the thing's own (SG.cap), so a
-               chip that lands on one is put off it rather than left there. */
-            if (G) {
-                var on = {}, n = 0;
-                for (var k = 0; k < G.h.length; k++) if (G.h[k] > SG.top) { on[k] = SG.cap; n++; }
-                hole.solidGrid = { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, on: on, n: n };
-            }
+            hole.things = CROCKERY;
             return hole;
         })()
     });
