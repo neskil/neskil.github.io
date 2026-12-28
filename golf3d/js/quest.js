@@ -76,14 +76,14 @@
        has to be fetched before the round can start. */
     var MIXES = [
         { id: 'first-nine', name: 'First Nine', blurb: 'Nine of the best, one of each kind, easy ones first.', holes: [
-            ['halfmoon', 4, 'The Bowling Green'],               // hit it, and hit it hard: things fly
+            ['seaside', 0, 'Sea Legs'],                         // roll it at a flag in plain sight
             ['world-attic', 0, 'The Marble Run'],               // aim: which side you send it down is the choice
+            ['halfmoon', 4, 'The Bowling Green'],               // hit it hard: things fly
             ['works', 2, 'The Carousel'],                       // timing
             ['parkland', 3, 'Over the Water'],                  // a full swing, over water
             ['curio', 2, 'Prism'],                              // weight: soft and hard go different ways
             ['hoodoo', 0, 'Banana'],                            // a shot that bends
             ['vardsberg', 3, 'V\u00e5rdsberg 4'],                   // a real hole: club, line and a green to read
-            ['apogee', 1, 'Slipway'],                           // let the rails and the low gravity carry it
             ['world-threebody', 0, 'The Three-Body Problem']    // all of it, and the showpiece
         ] },
         { id: 'second-nine', name: 'Second Nine', blurb: 'Nine more of the best, and they ask a little more.', holes: [

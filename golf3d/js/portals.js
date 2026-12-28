@@ -668,7 +668,8 @@
                 kerb(9.4, 6.8, 9.4, 8), kerb(9.4, 10.6, 9.4, 13.8),
                 post(12.6, 10.4), post(12.2, 12.4), post(13.0, 8.2)
             ],
-            tee: { x: 1.4, z: 1.7 }, cup: { x: 14.2, z: 12.9 }
+            // The first look is down the top chute. At the flag it is into the tee's own kerb.
+            tee: { x: 1.4, z: 1.7 }, cup: { x: 14.2, z: 12.9 }, aim: { x: 13, z: 1.7 }
         })
     });
 

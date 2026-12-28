@@ -6220,7 +6220,7 @@ is the place.
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
 | Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
-| The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
+| The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.571.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
 | The Handprint | The Country of Pins | A hand pressed up through a pin art board (`HAND`): three fingers (`trough`s) with a groove on either side of the middle one, a palm (`mesa` below ground, level where the cup is), a thumb and the heel (`channel`) behind. The near groove at the right weight goes in; a firm ball round the other side rides the heel back; too firm goes off the end (v1.550.0; it was The Knuckles, four ridges and a row of posts, with the cup cut in a slope too steep for one). |
@@ -8112,9 +8112,14 @@ lands in the extras by itself. When a copy of scores lifts a course, move its
 id into `MAIN`; the comment over it says what earns a place. It opens on two
 mixes, **First Nine** and **Second Nine** (`MIXES`), each nine of the best holes
 from nine courses. The first is the tutorial, by what each hole asks rather
-than by text: hit, aim, time it, swing over water, weigh it, bend it, a real
-hole, touch, then the showpiece. Keep that order of lessons when a hole in it
-is swapped, and swap one that is scored down. Mastery comes
+than by text: roll it, aim, hit it hard, time it, swing over water, weigh it,
+bend it, a real hole, then the showpiece. The first hole is a plain one with
+its flag in sight (the owner, of The Bowling Green in that place: "The absolute
+first one could be Abit simpler"). Keep that order of lessons when a hole in it
+is swapped, and swap one that is scored down. Each hole is named beside its
+number and the suite holds them to it, so a hole replaced at home has to be
+chosen again; a Challenge hole is taken from `challenge-library`, because a
+deal's seed gives other holes when the library grows. Mastery comes
 after both. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 

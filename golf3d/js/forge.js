@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-table:0': ['1.571.0', '2026-12-28T03:06Z', 'The cups, jars, teapot, plates and toast rack turn the ball where they are drawn. The view from the tee stands back, so you see the gate and the flag.'],
         'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
         'world-millpond:0': ['1.569.0', '2026-12-27T15:26Z', 'Mill Meadow, a par four across the stream below the village.'],
         'world-mara:0': ['1.569.0', '2026-12-27T15:26Z', 'Mara Crossing, a par five down the cut bank and over the river.'],
@@ -438,7 +439,6 @@
         'world-maelstrom:0': ['1.473.0', '2026-12-22T18:17Z', 'The deck stands in the whirlpool now, so it no longer slides as the camera moves. The rail behind the flag is open.'],
         'world-attic:0': ['1.386.1', '2026-12-08T22:00Z', 'The dominoes fall when you land on the green.'],
         'world-glowwood:0': ['1.351.0', '2026-12-07T03:27Z', 'Rebuilt, up the Mother-Tree’s roots, and no painted fairway.'],
-        'world-table:0': ['1.387.1', '2026-12-08T22:42Z', 'The breakfast things turn the ball as they are drawn.'],
         'world-threebody:0': ['1.388.0', '2026-12-08T23:02Z', 'The well flares and swells as it swallows the ball.'],
         'world-rapids:0': ['1.389.0', '2026-12-08T23:02Z', 'One clear putt across the river to a bigger pool.'],
         'world-treecity:0': ['1.356.0', '2026-12-07T12:58Z', 'All fairway, without the painted band.']
