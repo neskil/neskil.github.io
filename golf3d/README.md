@@ -10581,6 +10581,9 @@ compiling on the frame something happened. Five changes:
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
   The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
   the owner: "The flag has no shadow?"), within 48 units of the camera.
+  The half-inch pole is thinner than a texel of that map, so it is drawn thicker
+  for the map only; without that its shade came and went with where it stood.
+  A flag lifted for a putt keeps its shade, moved out from the cup by the lift.
   The ball's has no edge at all, and a round dark right under it that stays in
   the shade (`uTouch`; the owner: "a bit more fuzzy, like the SSAO stuff").
   The patches are pulled towards the eye by many ball radii to clear the
