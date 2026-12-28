@@ -277,13 +277,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
-<<<<<<< HEAD
         'world-table:0': ['1.573.0', '2026-12-28T03:06Z', 'The cups, jars, teapot, plates and toast rack turn the ball where they are drawn. The view from the tee stands back, so you see the gate and the flag.'],
-||||||| 94a34e9
-=======
         'curio:5': ['1.572.0', '2026-12-28T03:03Z', 'A new hole, The Labyrinth. Putt on to the wooden board, then slide your thumb to tilt it and roll the ball round the maze to the cup.'],
         'parkland:1': ['1.571.0', '2026-12-28T03:06Z', 'Longer, and a brook winds up the middle between two fairways: the straight one crosses the water again, the long way round stays dry.'],
->>>>>>> origin/master
         'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
         'world-millpond:0': ['1.569.0', '2026-12-27T15:26Z', 'Mill Meadow, a par four across the stream below the village.'],
         'world-mara:0': ['1.569.0', '2026-12-27T15:26Z', 'Mara Crossing, a par five down the cut bank and over the river.'],
