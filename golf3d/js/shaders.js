@@ -972,7 +972,9 @@
             '  scWet *= smoothstep(0.02, 0.30, scFm.b) * (1.0 - smoothstep(0.36, 0.40, scFm.b));',
             // …or, marked a little higher, a meadow: green in the straw, in patches.
             '  float scGr = smoothstep(0.76, 0.78, scFm.a) * (0.72 + 0.28 * sin(' + pos + '.x * 0.61 + 1.7 * sin(' + pos + '.z * 0.37)) * sin(' + pos + '.z * 0.53 + 1.3 * sin(' + pos + '.x * 0.29)));',
-            '  vec3 scStraw = mix(vec3(0.50, 0.42, 0.235), vec3(0.29, 0.335, 0.13), scGr);',
+            // …and marked a little lower, gone to gold.
+            '  float scGold = smoothstep(0.70, 0.71, scFm.a) * (1.0 - smoothstep(0.72, 0.735, scFm.a));',
+            '  vec3 scStraw = mix(mix(vec3(0.50, 0.42, 0.235), vec3(0.41, 0.33, 0.18), scGold), vec3(0.29, 0.335, 0.13), scGr);',
             /* Grain: smooth noise in clumps, and over it stones a few
                centimetres across, gone before they are finer than a pixel. It
                was one grey to a square of 21 cm, which made every gravel path

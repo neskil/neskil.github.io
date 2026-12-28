@@ -277,9 +277,9 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
-        'lyngvik:1': ['1.580.0', '2026-12-28T04:42Z', 'The green stands up on the biggest dune now, with a bunker at the foot of each side, and the tee is further back.'],
-        'lyngvik:3': ['1.580.0', '2026-12-28T04:42Z', 'Longer, and the water goes on round the front and the left of the green.'],
-        'keys:0': ['1.580.0', '2026-12-28T04:42Z', 'The tee is a rock out in the sea: straight at the flag is all water, the beach on the right is the dry way.'],
+        'lyngvik:1': ['1.581.0', '2026-12-28T04:42Z', 'The green stands up on the biggest dune now, with a bunker at the foot of each side, and the tee is further back.'],
+        'lyngvik:3': ['1.581.0', '2026-12-28T04:42Z', 'Longer, and the water goes on round the front and the left of the green.'],
+        'keys:0': ['1.581.0', '2026-12-28T04:42Z', 'The tee is a rock out in the sea: straight at the flag is all water, the beach on the right is the dry way.'],
         'tidewater:0': ['1.576.0', '2026-12-28T03:55Z', 'A new hole, The Lazy River. Putt off the dock and the river carries your ball in a rubber ring, round the bends to the green. Keep left of the island for the flag, and mind the ducks.'],
         'world-tower:0': ['1.575.0', '2026-12-28T03:42Z', 'Under the Iron Tower, a par five down the gaslit gardens to a flag between the feet of the Eiffel Tower.'],
         'world-galleon:0': ['1.575.0', '2026-12-28T03:42Z', 'Round the Galleon, a par four round a ship in the jungle: wide on the right, better on the left.'],

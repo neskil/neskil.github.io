@@ -3691,7 +3691,7 @@
         if (!bunkers.length || !flat) return;
         pits(h, ground, inlays, bunkers, flat);
         // A real course's ground is measured, its bunkers' own banks with it:
-        // the ring stood up to 1.2 m over the real turf (Sönnertorp, v1.572.0).
+        // the ring stood up to 1.2 m over the real turf (Sönnertorp, v1.575.1).
         if (h.estate && h.estate.real) return;
         var made = [];
 
@@ -10639,7 +10639,7 @@
     var coral = function () { return [
         (function () {
             /* The tee is a stack out in the sea off the end of the island
-               (v1.580.0; it stood on the beach, with sand all the way to the
+               (v1.581.0; it stood on the beach, with sand all the way to the
                flag). So the straight shot is over the mouth of the cove, all
                of it water, to a green out on the hook; and the way round is
                the beach inside the cove, past the palms, and a pitch along
@@ -13275,6 +13275,7 @@
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
         var TG = G3.reliefGrid(G3.TYRESO_GROUND);
+        var land = TG && TG.fine && TG.fine[0];
         // The grid is levelled for 2.4 units round each pin: the greens' own
         // shape and banks lie over it as patches (tools/bake-banks.py tyreso).
         var H = TG ? TG.holes : [];
@@ -13288,7 +13289,8 @@
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > 2 && tx < 88 && tz + dh > 0 && tz < 240;
-                p.res = inPlay ? 1.25 : 2.4;
+                // The real ground round play (tools/bake-banks.py → `land`) is drawn finer than the rest.
+                p.res = land && autoDetailIn(land, tx, tz, dw, dh) ? land.d * 1.4 : inPlay ? 1.25 : 2.4;
                 if (TG) p.field = [{ grid: TG }];
                 ground.push(p);
             }

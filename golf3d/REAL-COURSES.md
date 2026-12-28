@@ -145,7 +145,12 @@ views at the same zoom. Record heights separately from plan distances.
   levels the ground round a green (`level`) and planes mown ground (`clamp`),
   and mounds up to 1.2 m high round every bunker (`lips`, which real ground no
   longer gets). `bake-banks.py` lays a layer over all of play that takes the
-  levelling out again (`land`), the first and largest entry in `raw.fine`; the
+  levelling out again (`land`), the first and largest entry in `raw.fine` (Tyresö's too, which has no
+  detail grid and is drawn finer where the layer lies), for
+  66 m round play. On all twenty clubs the median error went from 4 to 15 cm to
+  1 to 5, and the 90th centile to 25 or less. It keeps off water, and is gentle
+  within a unit of a green: a kink of this 0.5 grid between two points of the
+  green's own 0.22 patch made a collar too steep to hold a ball. The
   ground off a tee may fall at `DROP`, since a tee feels as high as the first
   few metres in front of it.
 - **Tees on the pipeline's clubs**: `python3 golf3d/tools/bake-banks.py <club>`
@@ -1045,7 +1050,7 @@ left from when the course was played at 2.5× height:
 - a slope limit on all ground of 0.5 baked, a true 0.2, which shaved every
   bank and crease steeper than that (now `--talus 1.125`, a true 0.45,
   under `REAL_HOLD.rough`), and fairways held to a true 0.096 (now
-  `--mown 0.45`, a true 0.18, under `REAL_HOLD.fairway`);
+  `--mown 0.7`, a true 0.28, under `REAL_HOLD.fairway`);
 - a box, x 11–30 and z 10–25, held nearly flat for three hand-drawn swale
   troughs on 7, right on the real crease beside 1. Box and troughs are gone;
   the ditch on 9 keeps its box.
@@ -1570,7 +1575,7 @@ What was new about it, for the next club:
   green is which (`trace-kit/pads.py`).
 - **The intensity and relief images are row-0-south.** Draw them through
   `np.flipud` (relief.py does). An unflipped render cost a pass here.
-- **From the owner's photos** (28 Dec 2026, v1.572.0; never in the repo): a
+- **From the owner's photos** (28 Dec 2026, v1.575.1; never in the repo): a
   boulder with an oval green plate by every tee (`teeStones`), the stone wall
   under the sixth tee (`faces`; the bank behind it is `WALLED` in
   `bake-banks.py`), the wood by the first with old spruces along its edge and
@@ -1588,6 +1593,9 @@ What was new about it, for the next club:
   the laser's "tree" at its foot, and `render.addTurbine` draws it life size
   with the rotor turning (`R.rotors`). Båstad has two in OSM, but outside
   its ground.
+- `gold: true` makes a club's long grass (`hay`) waist-high wild grass gone to
+  gold, all nodding one way: Sönnertorp's hills in July, off the owner's photo
+  of a mown path between two walls of it.
 
 ## Landeryds GK, Masters (quality 2)
 
