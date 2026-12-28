@@ -561,7 +561,7 @@
             // green in April is as pale as straw (Falsterbo 12).
             if (g === null || !rough(x, z) || !rough(x + off, z + off) || !rough(x - off, z - off)) return;
             // `one`: the wind has laid it all one way, give or take.
-            var a = K.one ? 0.8 + 0.9 * (hash(x, z) - 0.5) : hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
+            var a = K.one ? -1.27 + 0.9 * (hash(x, z) - 0.5) : hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
             // The card is straw; a meadow's is turned green, unevenly.
             var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
             if (lush) v *= 0.86;

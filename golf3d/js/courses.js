@@ -12640,10 +12640,10 @@
             var bank = lb.filter(clear);
             if (!bank.length) return;
             if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
-            var wet = pond(ground, bank, { freeboard: lb.cut ? 0.09 : 0.021 });
+            var wet = pond(ground, bank, { freeboard: lb.cut ? lb.drop : 0.021 });
             wet.cut = !!lb.cut;
             wet.full = lb.full !== undefined;
-            if (wet.full) { wet.y = lb.full - 0.09; wet.brim = wet.y - 0.12; }
+            if (wet.full) { wet.y = lb.full - lb.drop; wet.brim = wet.y - 0.12; }
             wet.reach = lb.reach || 0;
             if (wet.reach) wet.y = lb.level - 0.021;
             lb.wet = wet;
@@ -13538,6 +13538,20 @@
         for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) if (DG.h[k * DG.nx + i]) return true;
         return false;
     }
+    /* Trees that stand open to the sea wind lean from it, the loneliest most
+       (`wind` in bake-scenery.mjs: the way it blows, x and z, and how far over
+       it lays a lone tree, in radians). One in a wood has its neighbours' lee. */
+    function bendTrees(trees, all, wind) {
+        if (wind) trees.forEach(function (t) {
+            if (t.spruce || t.pine) return;
+            var x = t.x + t.w / 2, z = t.z + t.d / 2, near = 0;
+            all.forEach(function (q) { if (Math.hypot(q[0] - x, q[1] - z) < 3.5) near++; });
+            if (near > 5) return;
+            var one = Math.abs(Math.sin(x * 12.9 + z * 78.2)), turn = (one - 0.5) * 0.5;
+            t.bent = [wind[0] * Math.cos(turn) - wind[1] * Math.sin(turn), wind[0] * Math.sin(turn) + wind[1] * Math.cos(turn),
+                wind[2] * (1 - near * 0.1) * (0.55 + 0.45 * one)];
+        });
+    }
     // The course's grid, its detail, and the banks its tees and greens stand on (tools/bake-banks.py).
     function autoField(TG, DG, p) {
         return (DG ? [{ grid: TG }, { grid: DG }] : [{ grid: TG }]).concat(finePatches(TG, p));
@@ -13663,8 +13677,11 @@
         (TG.ponds || []).forEach(function (q, qi) {
             // A cut bank (`cutBanks`) drops steeply to water lying half a metre down.
             var cut = !!TG.cutBanks && qi < TG.pondY.length;
-            var lb = q.map(function (l) { return [l[0], l[1], l[2], cut ? 0.5 : 0.22]; });
+            // …or, with `pondDrop` in the recipe, lies nearly level with the grass (Sönnertorp 10).
+            var soft = TG.scenery && TG.scenery.pondDrop;
+            var lb = q.map(function (l) { return [l[0], l[1], l[2], cut && !soft ? 0.5 : 0.22]; });
             lb.cut = cut;
+            lb.drop = soft || 0.09;
             // Its level is the bake's, which raised the banks to hold it. One
             // out at the ground's edge has none and lies as it always did.
             if (cut) lb.full = TG.pondY[qi] * TG.exag / G3.AUTO_GROUNDS[id].exag;
@@ -13853,6 +13870,7 @@
             p.explicitY = true;
         });
         trees = clearPoles(trees, poles);
+        bendTrees(trees, TG.trees, TG.scenery && TG.scenery.wind);
         /* Paths, railway, fields and buildings (tools/bake-scenery.mjs), and
            what js/scenery.js needs of the ground to grow the rest. Paint and
            props: nothing in it changes how the ground plays. */

@@ -353,7 +353,7 @@ const EXTRAS = {
         props: [['mats', 362548.5, 6255671.3, 107, 38], ['flagClub', 362541, 6255655, 0], ['flagSwe', 362544, 6255651, 0]],
         boulders: [[362532.5, 6255664.5, 0.7], [362531.8, 6255661.2, 0.9], [362530.5, 6255658, 1.1], [362528.3, 6255654.2, 1.4],
             [362131, 6255655.5, 1.3], [362133.5, 6255655, 1.6], [362135.5, 6255652, 1.2], [362138, 6255649.5, 1.1], [362125.5, 6255654, 0.9]],
-        teeStones: true, gold: true,
+        teeStones: true, gold: true, pondDrop: 0.035, wind: [-0.955, 0.297, 0.34],
         // The new wall under the sixth tee: a place on the tee, then along its foot.
         faces: [[[362300.3, 6256024.8], [362296.5, 6256020.9], [362295.2, 6256022.6], [362294.8, 6256024.7], [362295.3, 6256027], [362297.1, 6256029], [362299.9, 6256029.8], [362302.6, 6256029.1], [362304.3, 6256027.5]]],
         // The edge of the wood by the first, spruce outside and birch within, and what stands behind the tenth green.
@@ -1053,6 +1053,8 @@ const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, over = run.filter(([x, z])
         for (const k of ['hay', 'rock', 'sand', 'heath', 'reed', 'sedge']) if (L[k]) raw.scenery[k] = L[k].map((l) => clipRing(l.map((p) => game(...p)), W, H)).filter((r) => r.length > 2).map((r) => flat(r, L.coasts ? r1 : r2));
     }
     if (X.woods) raw.scenery.woods = X.woods;      // how many trees the wood off play is filled with
+    if (X.pondDrop) raw.scenery.pondDrop = X.pondDrop;    // how far under its bank a pond lies, in units
+    if (X.wind) raw.scenery.wind = X.wind;     // the way the wind lays the open trees over: x, z, radians
     if (X.gold) raw.scenery.gold = 1;          // the long grass is tall and gone to gold
     if (X.meadow) raw.scenery.meadow = 1;      // the long grass is green in the straw, not all straw
     if (yards.length) raw.scenery.yards = yards;
