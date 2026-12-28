@@ -6400,9 +6400,9 @@
                drivers and a putt. So the hole is fourteen units longer, out
                of reach in two, and the brook comes in from the east over the
                landing, winds *up* the middle of the meadow and turns out east
-               again: two fairways with water between them. The right one is
+               again: two fairways with water between them. The left one is
                the straight line to the pin and has the brook to carry again
-               at its end; the left one is the long way and runs dry to the
+               at its end; the right one is the long way and runs dry to the
                foot of the green's bank. */
             var LM_BURN = [[37.5, 41.4], [33, 41.8], [27, 43.4], [20, 43.6], [15, 44.8], [11.4, 47.6], [10.0, 52.5], [10.3, 58], [12, 63.2],
                 [15.4, 68.2], [20, 72], [27, 73.4], [32.5, 72.8]];
@@ -6666,86 +6666,53 @@
             });
         })(),
         (function () {
-            /* The Cape: a lake eating diagonally into the fairway from the
-               right, and a tee shot that is a wager rather than a target. Every
-               unit of water you take on is a unit off the approach, and the
-               shoreline moves further across the hole the further down it you
-               go, so there is no line that is safe all the way — only a line
-               you are prepared to defend.
+            /* The home hole, over a lake with an island in it. Until v1.576.0
+               it was a straight lane with five pools in a row down one side,
+               and a drive along the lane never met them (the owner: "Great
+               looking, and nice with the water hazard around the home").
+               Now the tee looks down off its shelf on to one lake, and the
+               middle of the lake is fairway: a full drive that finds it
+               leaves a middle iron to the green. The dry way is the strip
+               along the west side, which stops at an arm of the lake; from
+               there the second is a wood, over the arm, at a green with
+               water round its side and its back.
 
-               The whole park tilts into the lake as well (`tilt`), a
-               twenty-fifth of a unit of fall for every one across, which is
-               the thing that makes the wager honest: a drive that finishes on
-               the fairway is still on ground running towards the water, and
-               the approach is played off a sidehill lie every time.
-
-               The cross-fall is the reason this is the one hole on the course
-               that does not take a full margin of country on both sides. The
-               lake lies at the bottom of the fall and the ground beyond it
-               keeps falling, so a twelve-unit apron out there would finish
-               half a unit under the surface of the water. It gets five, and
-               the lake gets a far bank the width of a fairway instead of a
-               drowned one. */
+               All of the valley's floor is level, because one sheet of
+               water has to be. */
             var field = [].concat(
-                ridge(3, 12, 8, 15, 3.0, 0.25, 3),
-                massif(-10, 20, 13, 2.6, 5),
-                [hill(6, 27, 1.9, -0.22), hill(6.5, 34, 2.2, 0.35)]
+                massif(-11, 20, 11, 2.4, 5),
+                [hill(16.2, 13.6, 2.8, 0.16), hill(13.6, 21.0, 2.6, 0.14), hill(31, -2, 5, 0.9)]
             );
-            /* Sixteen units longer since v1.371.0 (the owner: "Great
-               looking, and nice with the water hazard around the home. But
-               make it longer"): the tee is back on a long shelf of fairway
-               at the tee box's height, so the drive finishes beside the
-               third pool rather than the fourth and the second is a 5 iron
-               or a 3 wood along the water, not a wedge (the perfect bot DR
-               PW → DR 5i). Before that the tee box was four and a half units
-               deeper than it was built, and the tee the same distance
-               further back: a livelier
-               landing (CONFIG.LAND_FIRM) ran the drive on up the climb to the
-               green instead of stopping at the foot of it, which is where the
-               second shot lives. `mow` pins the seed the original rows gave,
-               so the fairway's edge is the same edge; the rough's hummocks
-               are dealt again, because they keep clear of the tee. */
             var park = commons(-26.5, [
-                [{ d: 10.5, y: 1.6 },   [4, rgh], [9, fwy], [9, rgh]],
-                [16,                    [4, rgh], [9, fwy], [9, rgh]],
-                [5,                     [4, rgh], [9, fwy], [9, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [9, fwy], [9, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [8, fwy], [10, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [7, fwy], [11, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [6, fwy], [12, rgh]],
-                [{ d: 4, sz: -0.09 },   [4, rgh], [7, fwy], [11, rgh]],
-                [4,  [5, rgh], [10, fwy], [7, rgh]],
-                [10, [5, rgh], [11, fwy], [6, rgh]],
-                [{ d: 4, sz: 0.15 }, [6, rgh], [11, fwy], [5, rgh]],
-                [9,  [5, rgh], [12, fwy], [5, rgh]],
-                [5,  [22, rgh]]
-            ], { e: 5, w: 24, mow: 13344 });
-            /* The lake is three pools stepping down the fall, each in its own
-               hollow and at its own level — one sheet of water cannot lie on
-               ground that drops two units along it, which is why it used to
-               be five boxes in a staircase. Every pool stays a unit or more
-               off the mown line, so the shoreline is in the rough. */
-            var ground = shape(tilt(scoop(park.pads, { seed: 29 }), -0.055, 0, 22, 0), field);
-            /* …and two more since v1.232.0, so the water runs the whole
-               length of the hole the way it does down the last at Ponte
-               Vedra: a fourth pool where a long drive finishes, and the last
-               wrapped round the side and the back of the green, which now
-               stands on a peninsula. The approach is played with water on
-               the side the ground falls to, and long is wet as well. */
-            var wrap = [], k, ang;
+                [{ d: 7.5, y: 1.9 },    [4, rgh], [9, fwy], [17, rgh]],
+                [{ d: 6, sz: -0.5, reach: [0.8, 2.2] }, [30, rgh]],
+                [13,                    [30, rgh]],
+                [8.5,                   [0.5, rgh], [4.8, fwy], [24.7, rgh]],
+                [26.5,                    [30, rgh]],
+                [4,                     [30, rgh]],
+                [13,                    [4.5, rgh], [12, fwy], [13.5, rgh]],
+                [6,  [30, rgh]]
+            ], { e: 8, w: 18, mow: 13344 });
+            var ground = shape(scoop(park.pads, { seed: 29 }), field);
+            var ring = [], wrap = [], k, ang;
+            for (k = 0; k <= 16; k++) {
+                ang = k / 16 * Math.PI * 2;
+                ring.push([15 + Math.cos(ang) * (8.7 + 1.0 * Math.sin(ang * 2 + 1) + 0.6 * Math.sin(ang * 3 + 4)), 17 + Math.sin(ang) * (10.4 + 1.1 * Math.sin(ang * 3 + 0.6))]);
+            }
+            ring = burn(ring, 3.1, 0.6, 5611);
+            delete ring.line;       // a lake, not a stream with dressed banks
+            // The arm that stops the dry way.
+            var lake = ring.concat(mere(3.4, 20.5, 4.6, 4.2, 1.5, 5613), mere(25.5, 11, 4.6, 7, 1.5, 5615),
+                mere(22.5, 31, 4.6, 4.6, 1.5, 5619), mere(22.6, 38.5, 3.2, 5, 1.3, 5623));
+            /* …and the green stands on a peninsula in it: the same water goes
+               on round its side and its back. */
             for (k = 0; k <= 11; k++) {
                 ang = -0.5 + k / 11 * 2.15;
                 wrap.push([12.5 + Math.cos(ang) * 8.6, 48 + Math.sin(ang) * 7.2, 2.3, 1.1]);
             }
-            var pools = [
-                mere(19.0, 8.0, 4.4, 3.3, 4.4, 5611),
-                mere(17.8, 15.6, 4.6, 3.3, 4.6, 5613),
-                mere(18.4, 23.0, 4.4, 3.3, 4.6, 5617),
-                mere(19.4, 31.4, 3.6, 3.3, 4.2, 5619),
-                mere(20.2, 38.0, 3.0, 2.1, 3.6, 5623),
-                wrap
-            ];
-            var lakes = pools.map(function (L) { return pond(ground, L); });
+            lake = lake.concat(wrap);
+            var lakes = [pond(ground, lake)];
+            var isle = coast(inlay(ground, 15, 17, 4.3, fwy, 6.0), 0.06, 5617);
             /* A twin-knob saddle (PLAN.md §0), for the closer: a knob on the
                front-left and another on the back-right, and a saddle between
                them the pin sits in — so a putt from either corner breaks off
@@ -6758,28 +6725,31 @@
                the front-right lands. */
             var green = coast(inlay(ground, 12.5, 47.6, 6.6, grn, 4.8), 0.07, 5633);
             sculptGreen(ground, green, [
-                knob(6.9, 44.5, 4.25, 0.22),   // front-left knob
-                knob(17.6, 51.7, 4.0, 0.22)    // back-right knob (the saddle between them is the pin's)
+                knob(6.9, 44.5, 4.25, 0.35),   // front-left knob
+                knob(17.6, 51.7, 4.0, 0.35)    // back-right knob (the saddle between them is the pin's)
             ]);
             return build({
                 name: 'Homeward', par: 4, long: true, shaped: true, open: true,
-                blurb: 'Water the whole way down one side, the ground falling into it, and a green out on a peninsula. Bite off what you dare.',
+                blurb: 'A lake with an island of fairway in it. Drive on to the island for a short second, or stay dry down the side and be left with a long one.',
                 pads: ground.concat([
+                    isle,
                     green,
                     inlay(ground, 5.6, 41.4, 1.3, snd, 1.2),
                     inlay(ground, 16.8, 41.5, 1.1, snd, 0.9)
                 ]),
-                fence: widen(park.fence, 6, 3),
+                fence: widen(park.fence, 6, 0),
                 water: lakes,
                 extra: [].concat(
-                    forest(2, 24, 0.9, 16, 9, 5601, { gap: 2.2 }),
-                    forest(-3, 26, 2.4, 24, 11, 5603, { gap: 2.4, clear: [keep(1.4, 46, 4)] }),
+                    forest(-2.5, 12, 1.6, 16, 9, 5601, { gap: 2.2, clear: clearOf(lake) }),
+                    forest(1.5, 40, 3, 10, 7, 5603, { gap: 2.4, clear: clearOf(lake).concat([keep(1.4, 46, 4), keep(12.5, 47.6, 9), keep(12, 38, 7)]) }),
+                    forest(30.5, 24, 2.2, 22, 11, 5607, { gap: 2.4, clear: clearOf(lake) }),
                     crags(1.4, 46, 3, 5, 7137, { s: 1.3, h: 1.0 }),
-                    [tree(24.6, 38.5), tree(25.2, 30.5)],
-                    // the shelf the tee went back along, wooded either side
+                                        // the shelf the tee went back along, wooded either side
                     forest(-1.5, -15, 2.2, 9, 7, 5641, { gap: 2.4 }),
                     forest(19.5, -16, 2.2, 8, 6, 5643, { gap: 2.4 })
                 ),
+                // The first look is at the island, not at the flag past its side.
+                aim: { x: 14.5, z: 16 },
                 tee: { x: 8.5, z: -24 }, cup: { x: 12.6, z: 48.0 }
             });
         })()

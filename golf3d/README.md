@@ -3271,18 +3271,18 @@ no longer drives any green on the course: `tools/par-check.mjs` measures it.
 | # | Hole | Par | What it asks | Borrowed from |
 | --- | --- | --- | --- | --- |
 | 1 | Opening Drive | 4 | Four units down off a bluff and over a crest, with a seven-unit burn lying across the hole exactly where a full drive comes down. Throttle the drive to stop short of it, then carry the water to a green two units up on a shelf. | |
-| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the right one is the straight line and crosses the water again at its end, the left one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 |
+| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the left one is the straight line and crosses the water again at its end, the right one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 |
 | 3 | The Elbow | 4 | A real dogleg: north off the east bluff, then hard left along the top to a green on a shelf. The inside of the corner is a thick wood on a knoll and a hollow (v1.232.0) — go round, or carry the whole of it; a ball that comes down short is among a hundred trunks. | Heathland pine courses |
 | 4 | Over the Water | 3 | An island green (v1.232.0): off the bluff, over a lake that fills the floor of the park, to a round green with water all round it and a walkway out at the back. The dry way is the drop zone on the east shore (left from the tee) and a pitch over the channel. | TPC Sawgrass 17 |
 | 5 | The Dell | 3 | Off a bluff and down a long dell between two hills to a huge green in three tiers (reworked v1.366.0, the owner: "a huge green with different plateaus so that is the hard part … iron 5 or 7"): the pin on the small top tier back right past a bunker, a broad middle tier back left to bail out to, a false front, and a hollow behind for the one struck too far. Thirty units — a full 7 iron or a soft 5; it was nineteen, a 9 iron, with eight even mounds round the green. | The name, from Lahinch 5 |
-| 6 | Homeward | 4 | A chain of five pools steps down one side of the hole, the whole park tilts into them, and the last wraps round the side and the back of the green, which stands on a peninsula (v1.232.0). Bite off as much as you dare. Sixteen units longer since v1.371.0 (73, the owner: "make it longer"), so the second is a 5 iron or a 3 wood along the water; the green bigger (6.6×4.8) with broader, taller knobs either side of the saddle pin, and a pot bunker short-right between it and the water. The bot with hands 3.35 → 3.47. | Cape, TPC Sawgrass 18 |
+| 6 | Homeward | 4 | From a tee up on its shelf, down on to one lake with an island of fairway in the middle of it (v1.576.0; it was a straight lane beside five pools). A full drive on to the island leaves a middle iron; the dry strip down the right stops at an arm of the lake and leaves a wood over it. The green stands on a peninsula, with the lake round its side and its back, a knob either side of the saddle pin and a pot bunker each side of its front. Bot with hands 3.38 → 3.83, a splash every five rounds. | Cape, TPC Sawgrass 18 |
 
 The card climbs (see [The order the holes are in](#the-order-the-holes-are-in)):
 an opener whose only carry is the second shot, then a par 5 that is a grind
 rather than a terror, then the dogleg, and only then the two short holes that
 will actually take a ball off you — the pond, and the one you cannot see the
 bottom of the flag on. Homeward is last because it is the only hole here where
-every shot is played off a slope running towards water.
+both full shots are over water.
 
 ### No fence on the long game
 
@@ -3324,10 +3324,8 @@ runs off across the country now, because the rows that climb are the rows that
 were widened.
 
 One hole in twelve wants less country on one side, which is why the four margins
-are settable separately. **Homeward** falls a twenty-fifth of a unit for every
-one across and its lake lies at the bottom of that fall, so a full twelve-unit
-apron out east would finish half a unit *under* the surface of the water. It
-takes five, and the lake gets a far bank rather than a drowned one.
+are settable separately: ground that falls across the hole to a lake would go
+on falling past it, and a full apron there would finish under the water.
 
 What this changed about playing them is not subtle, and it was free: a ball that
 used to bounce off a rail and stay on the hole now runs on into country, and out
@@ -3358,8 +3356,8 @@ than compete:
   within every row and a cell that tilted west to east would end at a different
   height from the cell beside it. Lifting every pad by the plane's own height at
   its corner is what fixes that: the surfaces still meet where they used to, and
-  the only thing that changed is that **Homeward** now drains into its lake and
-  every approach on it is played off a sidehill lie.
+  a hole on it drains to one side, with a sidehill lie for every approach.
+  (**Homeward** had it until v1.576.0; its lake is one level sheet now.)
 
 Two of the greens are round — discs laid into the ground the way the links
 greens are — and the reason is not decoration. A rectangle has a near edge and a

@@ -427,7 +427,7 @@
         'clockwork:3': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, Round the Clock: the cup moves on every tick. Aim where it will be, or stop on a brass ring and wait.'],
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
         'parkland:4': ['1.366.0', '2026-12-08T11:59Z', 'Longer, with a huge green in three tiers.'],
-        'parkland:5': ['1.371.0', '2026-12-08T14:40Z', 'Sixteen units longer, with a harder green.'],
+        'parkland:5': ['1.576.0', '2026-12-28T04:14Z', 'One big lake with an island of fairway in it: drive on to the island, or stay dry and be left with a long second.'],
         'seaside:3': ['1.540.0', '2026-12-25T03:53Z', 'A round corner behind the lighthouse instead of an angled board, and a slightly wider door.'],
         'seaside:5': ['1.382.0', '2026-12-08T20:21Z', 'A clean hit off the middle of each 45 clears; an off-centre one is wet.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
