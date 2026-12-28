@@ -1936,7 +1936,7 @@ Tidewater and Highland are why the bag has more than two clubs. Every hole on
 Tidewater is built round the one thing a chip can do that a putt cannot —
 leave the ground — and each asks for it differently, with a safe target and a
 short one: **The Lazy River**
-(v1.578.0, in place of Stepping Stones; the numbers are `LAZY`) carries a putt round two
+(v1.576.0, in place of Stepping Stones; the numbers are `LAZY`) carries a putt round two
 bends and past an island to the green, on whichever side of the stream it went in, and
 the pin is by the left bank;
 **Catch the Wave** (v1.561.0, in place of Short Side) is a beach that no putt
