@@ -147,7 +147,8 @@
             }
         }
         // Long grass is 190; 201 is a meadow in June, green in the straw (`meadow`).
-        grow(patches(sc, 'hay'), 105, 66, sc.meadow ? 201 : 190);
+        // …and 182 is one gone to gold in July, on ground nobody feeds (`gold`).
+        grow(patches(sc, 'hay'), 105, 66, sc.meadow ? 201 : sc.gold ? 182 : 190);
         // Beach, heather and reed marsh.
         COVER.forEach(function (c) { grow(patches(sc, c[0]), 255, 128, c[1], true); });
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
@@ -456,6 +457,8 @@
     // Reeds stand twice as high, thinner, and nobody mows a lane through them.
     var REEDS = { near: 30, step: 0.4, most: 6000, w: 0.44, h: 0.3 };
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125 }, hayTex = null;
+    // Wild grass in July: waist high at its best, plumes nodding all one way (Sönnertorp).
+    var GOLD = { near: 26, step: 0.29, most: 7000, w: 0.46, h: 0.175, card: goldCard, one: true }, goldTex = null;
     // Heather is ankle to shin high, and as wide as it is close.
     var HEATHER = { near: 24, step: 0.32, most: 3500, w: 0.5, h: 0.085, off: 0.15, dark: 0.75, card: heatherCard }, heatherTex = null;
     /* Low bushes side on: dark wood at the foot, sprigs fanning up out of it,
@@ -481,6 +484,26 @@
         heatherTex.anisotropy = 4;
         heatherTex.userData = { keep: true };
         return heatherTex;
+    }
+    function goldCard() {
+        if (goldTex) return goldTex;
+        var W = 256, H = 128, cv = document.createElement('canvas'), g, i, k, rnd = seeded(419), tones = ['#a98a56', '#927343', '#bfa06c', '#7d6238', '#77703f'];
+        cv.width = W; cv.height = H;
+        g = G3.paper(cv);
+        for (i = 0; i < 230; i++) {
+            var x = W * (0.03 + 0.8 * rnd()), mid = 1 - Math.pow(Math.abs(x / W - 0.45) * 2, 4), top = H * (1 - (0.4 + 0.52 * rnd()) * (0.55 + 0.45 * mid)), lean = 10 + rnd() * 26;
+            g.strokeStyle = g.fillStyle = tones[Math.floor(rnd() * (i < 80 ? 5 : 3))];
+            g.lineWidth = 0.9 + rnd();
+            g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + lean * 0.15, (top + H) / 2, x + lean, top); g.stroke();
+            // A plume, loose and hanging over from the tip.
+            if (rnd() < 0.55) for (k = 0; k < 6; k++) {
+                g.beginPath(); g.ellipse(x + lean + 1.5 + k * 1.7, top - 1 + k * k * 0.42, 3.2 - k * 0.32, 1.7, 0.35 + k * 0.17, 0, 7); g.fill();
+            }
+        }
+        goldTex = G3.paperTex(cv);
+        goldTex.anisotropy = 4;
+        goldTex.userData = { keep: true };
+        return goldTex;
     }
     function hayCard() {
         if (hayTex) return hayTex;
@@ -537,7 +560,8 @@
             // Never on mown ground, whatever the trace says: from the air a
             // green in April is as pale as straw (Falsterbo 12).
             if (g === null || !rough(x, z) || !rough(x + off, z + off) || !rough(x - off, z - off)) return;
-            var a = hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
+            // `one`: the wind has laid it all one way, give or take.
+            var a = K.one ? 0.8 + 0.9 * (hash(x, z) - 0.5) : hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
             // The card is straw; a meadow's is turned green, unevenly.
             var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
             if (lush) v *= 0.86;
@@ -1796,7 +1820,7 @@
                 }
             }
         });
-        if (sc.hay) longGrass(group, patches(sc, 'hay'), hole, lineDist, y, sc.meadow);
+        if (sc.hay) longGrass(group, patches(sc, 'hay'), hole, lineDist, y, sc.meadow, sc.gold ? GOLD : null);
         if (sc.heath) longGrass(group, patches(sc, 'heath'), hole, lineDist, y, false, HEATHER);
         if (sc.reed) longGrass(group, patches(sc, 'reed'), hole, lineDist, y, false, REEDS);
         // Green reeds along a creek (Tyresö): cards only, the ground under them stays grass.

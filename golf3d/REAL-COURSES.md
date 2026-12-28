@@ -1593,6 +1593,9 @@ What was new about it, for the next club:
   the laser's "tree" at its foot, and `render.addTurbine` draws it life size
   with the rotor turning (`R.rotors`). Båstad has two in OSM, but outside
   its ground.
+- `gold: true` makes a club's long grass (`hay`) waist-high wild grass gone to
+  gold, all nodding one way: Sönnertorp's hills in July, off the owner's photo
+  of a mown path between two walls of it.
 
 ## Landeryds GK, Masters (quality 2)
 
