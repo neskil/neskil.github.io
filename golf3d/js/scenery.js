@@ -237,6 +237,8 @@
         // `cell`: at 2.6 the ground came up through it on a slope.
         soil: { h: 0.055, cell: 1.3, stalk: ['#79603f', '#644d33', '#8a6f4d'], gap: '#523e2a', wheel: '#493826', rows: 18 }
     };
+    // Its colour from afar, for where the field goes on past the property (render-horizon.js).
+    G3.cropTone = function (kind) { return CROPS[kind].stalk[0]; };
     // A ring drawn in by `m`, corner by corner.
     function inset(f, m) {
         var n = f.length / 2, area = 0, i, out = [];
@@ -314,10 +316,24 @@
     var CELL = 2.6;
     function farmland(group, crops, hole, lineDist, y) {
         var kinds = {}, wood = new Tris(), bales = new Tris();
+        // Where the property ends the field does not (render-horizon.js goes on with
+        // it): no verge there and no stalks, or a green line lies across it.
+        var Z = hole.horizon;
+        function atEdge(x, z) {
+            return !!Z && Math.min(x - Z.x0, Z.x0 + Z.w - x, z - Z.z0, Z.z0 + Z.d - z) < 0.12;
+        }
+        function toEdge(f, p) {
+            if (Z) for (var i = 0; i < f.length; i++) {
+                var lo = i % 2 ? Z.z0 : Z.x0, hi = lo + (i % 2 ? Z.d : Z.w);
+                if (p[i] < lo + 0.3) f[i] = lo + 0.01;
+                else if (p[i] > hi - 0.3) f[i] = hi - 0.01;
+            }
+            return f;
+        }
         crops.forEach(function (c) {
             if (c.kind === 'pasture') return;       // grazed: the rough, behind a fence of its own
             var K = CROPS[c.kind], L = kinds[c.kind] || (kinds[c.kind] = { p: [], u: [], c: [], n: [], ep: [], eu: [], ec: [] });
-            var f = inset(c.p, VERGE), n = f.length / 2, best = 0, dx = 1, dz = 0, i, k;
+            var f = toEdge(inset(c.p, VERGE), c.p), n = f.length / 2, best = 0, dx = 1, dz = 0, i, k;
             // Drilled along the longest side.
             for (i = 0; i < n; i++) {
                 var q = (i + 1) % n, ex = f[q * 2] - f[i * 2], ez = f[q * 2 + 1] - f[i * 2 + 1], el = Math.hypot(ex, ez);
@@ -351,7 +367,7 @@
                     for (k = 0; k < st; k++) {
                         var x0 = ax + X * k / st, z0 = az + Z * k / st, x1 = ax + X * (k + 1) / st, z1 = az + Z * (k + 1) / st;
                         var s0 = s, s1 = s += len / st;
-                        if (lineDist(x0, z0) > NEAR.crop) continue;
+                        if (lineDist(x0, z0) > NEAR.crop || atEdge(x0, z0) && atEdge(x1, z1)) continue;
                         var y0 = y(x0, z0), y1 = y(x1, z1);
                         if (y0 === null || y1 === null) continue;
                         var hh = K.h * (1.22 + row * 0.1), v = tone(x0, z0) * (row ? 0.95 : 0.85);
