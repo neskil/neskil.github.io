@@ -1243,6 +1243,39 @@
         } else if (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar')) return;
         if (P.flip(state.world)) flipFelt();
     }
+    /* The Labyrinth (physics.js, "a tilting board"): while the ball rolls, a
+       thumb anywhere on the course is a stick, and the board leans the way it
+       is slid from where it came down. The arrow keys do the same. */
+    var LEAN_REACH = 64, leanFrom = null, leanKeys = {}, leanTold = false;
+    function leaning() {
+        return !!state && state.phase === 'rolling' && !demo && !sim && !R.replay && !!state.world.hole.board;
+    }
+    function leanTo(right, up) {
+        var n = Math.max(1, Math.hypot(right, up));
+        // The eye stands behind the board and looks up it, where +x is on the left.
+        state.world.want = { x: -right / n, z: up / n };
+    }
+    function leanPress(e) {
+        if (e.type === 'pointerdown') {
+            if (!leaning() || leanFrom || (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar'))) return;
+            leanFrom = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        } else if (!leanFrom || e.pointerId !== leanFrom.id) return;
+        else if (e.type === 'pointermove') {
+            if (leaning()) leanTo((e.clientX - leanFrom.x) / LEAN_REACH, (leanFrom.y - e.clientY) / LEAN_REACH);
+        } else {
+            leanFrom = null;
+            if (state && state.world) state.world.want = null;
+        }
+        // The course's own drag would turn the view.
+        if (leaning()) e.stopPropagation();
+    }
+    function leanKey(e) {
+        if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key) || (e.type === 'keydown' && !leaning())) return;
+        leanKeys[e.key] = e.type === 'keydown';
+        if (!leaning()) return;
+        e.preventDefault(); e.stopPropagation();
+        leanTo((leanKeys.ArrowRight ? 1 : 0) - (leanKeys.ArrowLeft ? 1 : 0), (leanKeys.ArrowUp ? 1 : 0) - (leanKeys.ArrowDown ? 1 : 0));
+    }
     function flipFelt() {
         A.clack(6, 1);
         if (navigator.vibrate && !demo) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
@@ -1257,6 +1290,11 @@
         if (state.world.hole.taps) {
             state.world.autoFlip = demo || sim ? 0.45 : 0;
             if (!demo && !sim && !flipTold) { toast('Tap the screen to flip!', '', 2600); flipTold = true; }
+        }
+        if (state.world.hole.board) {
+            state.world.autoLean = !!(demo || sim);
+            state.world.want = null;
+            if (!demo && !sim && !leanTold) { toast('Slide your thumb to tilt the board!', '', 3200); leanTold = true; }
         }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
@@ -5670,6 +5708,7 @@
         r.world.loose = s.loose;
         r.world.saw = s.saw;
         r.world.rocks = s.rocks;
+        r.world.lean = s.lean;
         r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
         r.world.down = s.down;
@@ -14619,6 +14658,9 @@
         $('banner-replay').addEventListener('click', playReplay);
         window.addEventListener('pointerdown', tapFlip, true);
         window.addEventListener('keydown', tapFlip, true);
+        ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, leanPress, true); });
+        window.addEventListener('keydown', leanKey, true);
+        window.addEventListener('keyup', leanKey, true);
         window.addEventListener('pointerdown', skipReplay, true);
         window.addEventListener('keydown', skipReplay, true);
         // The hold after the water or out of play (the penalty card): any

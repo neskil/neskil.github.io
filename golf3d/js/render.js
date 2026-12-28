@@ -6984,7 +6984,7 @@
             if (hole.pads[i].push) DW.addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring && !hole.pads[i].key) DW.addSpring(g, hole.pads[i], theme);
             if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme, hole.cup);
-            if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : DW.addRaft)(g, hole.pads[i]);
+            if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : hole.pads[i].raft.tilt ? DW.addMaze : DW.addRaft)(g, hole.pads[i], hole);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);
             if (hole.pads[i].surf) DW.addSurf(g, hole, hole.pads[i]);

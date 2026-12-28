@@ -2756,6 +2756,10 @@
             boostOn: null,      // the speed tile the ball is on, if any
             flipAt: null,       // when the flippers were last tapped
             autoFlip: 0.45,     // …and where they fire by themselves: see `autoFlip`
+            lean: null,         // how a labyrinth's board leans, and who leans it: see "a tilting board"
+            want: null,
+            autoLean: true,
+            steer: null,
             rocks: null,        // the rafts the ball has set rocking: see "a raft"
             loose: hole.loose ? hole.loose.map(looseCopy) : null,   // see "loose balls"
             cupAt: null,        // where a cup that moves was as the ball went in: see "the hour cup"
@@ -2798,6 +2802,10 @@
             sprung: w.sprung || 0,
             flipAt: w.flipAt === undefined ? null : w.flipAt,
             autoFlip: w.autoFlip,
+            lean: w.lean ? { x: w.lean.x, z: w.lean.z } : null,
+            want: w.want ? { x: w.want.x, z: w.want.z } : null,
+            autoLean: w.autoLean,
+            steer: w.steer ? { leg: w.steer.leg, at: w.steer.at, x: w.steer.x, z: w.steer.z } : null,
             rocks: w.rocks ? w.rocks.slice() : null,
             saw: w.saw ? { k: w.saw.k, v: w.saw.v } : null,
             loose: w.loose ? w.loose.map(looseCopy) : null,
@@ -3089,6 +3097,7 @@
         b.vy = Math.sin(la) * p;
         b.bite = Math.max(0, Math.min(0.95, bite || 0));
         world.moving = true;
+        world.steer = null;
         world.dish = undefined;
         world.spin = 0;
         world.splash = false;
@@ -4042,10 +4051,54 @@
                 s = Math.max(0, Math.min(1, (u - r.sink.time) / LIFT_LEAN));
                 p.sz = -r.sink.lean * s * s * (3 - 2 * s);
             }
+            if (r.tilt && world.lean) {       // a labyrinth's board: see "a tilting board"
+                p.sx = -r.tilt.amp * world.lean.x;
+                p.sz = -r.tilt.amp * world.lean.z;
+            }
             p.y = r.y + r.dy - p.sx * (r.cx - p.x) - p.sz * (r.cz - p.z);
             // A cup cut in the deck goes up and down with it.
             if (r.cup) world.hole.cup.y = padHeight(p, world.hole.cup.x, world.hole.cup.z);
         }
+    }
+
+    /* ── a tilting board ────────────────────────────────────────────────
+
+       A labyrinth (`raft.tilt`, courses.labyrinth): a board the player leans
+       while the ball rolls on it. `world.want` is where the player's thumb
+       asks for, each axis -1 to 1, +x and +z the way the ball should go, and
+       `world.lean` follows it as quickly as a hand on a knob would. The board
+       is level whenever the ball is not on it, so its edge is always where
+       the lane left it.
+
+       The bot, the lab and the demo have no thumb: there `world.autoLean`
+       works the board along `tilt.path`, looking a few times a second. */
+    var LEAN = { follow: 7, look: 0.16, reach: 0.55, pace: 1.9, near: 1.5, gain: 0.8, still: 2 };
+    function leanBoard(world, dt) {
+        var pad = world.hole.board, b = world.ball, w = null, k;
+        if (!world.lean) world.lean = { x: 0, z: 0 };
+        if (world.moving && b.y > pad.raft.y - 1 && padContains(pad, b.x, b.z)) w = world.autoLean ? steerBoard(world, pad.raft.tilt.path) : world.want;
+        k = 1 - Math.exp(-LEAN.follow * dt);
+        world.lean.x += ((w ? w.x : 0) - world.lean.x) * k;
+        world.lean.z += ((w ? w.z : 0) - world.lean.z) * k;
+    }
+    function steerBoard(world, path) {
+        var b = world.ball, s = world.steer, i, d, best = Infinity, t, v;
+        if (!s) {
+            s = world.steer = { leg: 0, at: -1, x: 0, z: 0 };
+            for (i = 0; i < path.length; i++) {
+                d = Math.hypot(path[i][0] - b.x, path[i][1] - b.z);
+                if (d < best) { best = d; s.leg = i; }
+            }
+        }
+        if (world.time - s.at < LEAN.look) return s;
+        s.at = world.time;
+        while (s.leg < path.length - 1 && Math.hypot(path[s.leg][0] - b.x, path[s.leg][1] - b.z) < LEAN.reach) s.leg++;
+        t = path[s.leg];
+        d = Math.hypot(t[0] - b.x, t[1] - b.z) || 1;
+        v = Math.min(LEAN.pace, LEAN.near * d + 0.4);
+        s.x = Math.max(-1, Math.min(1, ((t[0] - b.x) / d * v - b.vx) * LEAN.gain));
+        s.z = Math.max(-1, Math.min(1, ((t[1] - b.z) / d * v - b.vz) * LEAN.gain));
+        return s;
     }
 
     /* ── a see-saw ──────────────────────────────────────────────────────
@@ -4249,6 +4302,7 @@
         if (world.loose && !world.ride && !world.warping) stepLoose(world, dt, events);
         if (world.hole.rafts) {
             tipSaw(world, dt);
+            if (world.hole.board) leanBoard(world, dt);
             poseRafts(world);
         }
         if (world.hole.taps) {
@@ -4764,6 +4818,8 @@
             // Nor while a row of dominoes is still falling, or in a dish about to throw it.
             if (settled && hole.bells && chainBusy(world)) settled = false;
             if (settled && lie && ((lie.pad.raft && rocking(world, lie.pad)) || lie.pad.ferry)) settled = false;
+            // On a labyrinth the player may still move it: at rest once it has been left alone a while.
+            if (settled && lie && lie.pad.raft && lie.pad.raft.tilt && world.slowFor < LEAN.still) settled = false;
             // On a beach it is waiting for the next wave.
             if (settled && lie && lie.pad.surf) settled = false;
             // A see-saw is on its way one way or the other.

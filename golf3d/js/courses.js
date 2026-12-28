@@ -784,6 +784,27 @@
         p.deck = 0.24;
         return p;
     }
+    /* A labyrinth's board, w across and d long from (x, z): it leans up to
+       `amp` about its middle the way the player's thumb is slid (physics.js,
+       "a tilting board"). `holes` are the traps, [x, z] each, and `path` the
+       way round them, which is drawn on the board and is what the bot
+       follows. mazeWalls makes the strips that stand on it. */
+    function labyrinth(x, z, w, d, y, o) {
+        var p = pad(x, z, w, d, y, 'wood');
+        p.raft = { cx: x + w / 2, cz: z + d / 2, R: Math.max(w, d) / 2, y: y, amp: 0, period: 1, last: 1, rim: [],
+                   tilt: { amp: o.amp, path: o.path } };
+        p.voids = o.holes.map(function (q) { return { x: q[0], z: q[1], r: o.r }; });
+        p.hover = true;
+        p.deck = 0.24;
+        return p;
+    }
+    // Strips of wood on a labyrinth's board, [x0, z0, x1, z1] each, square to it. addMaze draws them on it.
+    function mazeWalls(lines) {
+        var t = 0.24;
+        return lines.map(function (l) {
+            return wall(Math.min(l[0], l[2]) - t / 2, Math.min(l[1], l[3]) - t / 2, Math.abs(l[2] - l[0]) + t, Math.abs(l[3] - l[1]) + t, 2.4, { base: -1.2, kind: 'maze' });
+        });
+    }
     /* A see-saw (physics.js, "a see-saw"): a plank w across and d long from
        (x, z), its pivot under the middle, leaning by `amp` either way. Both
        ends come down to the height y, so lay the ground at each end there. */
@@ -4262,6 +4283,9 @@
         // The decks that float (raft): physics tilts them, render.js draws them tilted.
         var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
         if (rafts.length) h.rafts = rafts;
+        h.board = rafts.filter(function (p) { return p.raft && p.raft.tilt; })[0];
+        // …and the player stands over a labyrinth, near end first, for as long as the ball rolls.
+        if (h.board && !h.stand) h.stand = { px: h.board.raft.cx, py: 14.5, pz: h.board.z - 6.5, tx: h.board.raft.cx, ty: 0, tz: h.board.raft.cz - 0.6 };
         rafts.forEach(function (p) { if (p.raft) p.raft.cup = P.padContains(p, h.cup.x, h.cup.z); });
 
         /* Bunkers, and — on a hole that asks for it — relief, before anything
@@ -11536,12 +11560,12 @@
     /* Curio Hall's measured numbers, one row a hole, set with the hole lab
        (tools/hole-lab.mjs curio): where the mallet's head and the cup sit on
        Xylophone, the Lighthouse room and its beam, Möbius's mouth, exit,
-       cup and open edge, and Zeno's Bridge's spans, island, cup and stone.
+       cup and open edge, and The Labyrinth's board, strips and cup.
        README → "Curio Hall" has the shares they give. */
     var XYLO = { x: 4, z: 3, d: 1.2, w0: 6.4, w1: 3, kick: 5, r: 2.6, cx: 0.9, cz: 2.2 };
     var LIGHT = { R: 3.8, lamp: 0.9, al: 1.0, T: 12, neck: 1.9, neckL: 0.3 };
     var MOBIUS = { r: 3.2, w: 1.8, gap: 0.9, side: 1.5, cx: 0, cz: 0.4 };
-    var ZENO = { l: 4.8, w: 1.4, ir: 2.2, cx: 0.65, cz: 0.3, sz: 1.35, sl: 0.9 };
+    var MAZE = { x: 0, z: 3, w: 7, d: 9.6, amp: 0.1, r: 0.38, cx: 5.5, cz: 10.9, a: 5.7, b: 8.3, ga: 4.8, gb: 2.2 };
     /* ── adventure golf in three halls: Curio Hall ───────────────────────
 
        What is left of the three Freeform courses (the owner, 2026-12-07).
@@ -11557,14 +11581,14 @@
 
          the music room (stage)   1 Record Player, 2 Xylophone
          the hall of light (prism) 3 Prism, 4 Lighthouse
-         the water garden (dream)  5 Möbius, 6 Zeno's Bridge
+         the water garden (dream)  5 Möbius, 6 The Labyrinth
 
        Record Player and Prism are the holes the owner kept, as they were.
        Xylophone was a par two the bars funnelled into the cup (0.88% aces,
        a tutorial); it is a par three now with a choice in it. Lighthouse
        ("can be tighter") is a smaller room round a bigger lamp. The water
-       garden is new: a pipe to thread beside an open edge, and a bridge that
-       halves its width twice on the way to an island green. Each has a bold
+       garden is new: a pipe to thread beside an open edge, and a board to
+       lean the ball round. Each has a bold
        line and a safe way that costs a stroke. README → "Curio Hall". */
     var curio = function () {
         var TAU = Math.PI * 2, BR = G3.CONFIG.BALL_R;
@@ -11739,45 +11763,34 @@
                 };
                         })()),
             build((function () {
-                /* Zeno's Bridge, the closer: an island green out in the lake
-                   and two ways to it. Straight out from the tee is a bridge
-                   with no rail that halves its width twice on the way —
-                   ZENO.w, then half that for half the length, then half again
-                   for half again — and lands you on the middle of the island
-                   with a putt left. Round to the right is a railed causeway,
-                   wide and safe and long enough to need two to get round.
+                /* The Labyrinth, the closer: the wooden box with two knobs
+                   that every curiosity shop has. The putt only gets the ball
+                   on to it. From there the player leans the board with a
+                   thumb and rolls the ball round two strips and past six
+                   holes to the cup, and it all counts as one stroke, so the
+                   ace is the whole maze in one go. Through a hole and it is
+                   in the pond. The line painted on the board is the way.
 
-                   The cup is off to the side of the island, so a putt at the
-                   flag leaves the bridge where it is narrowest: there is no
-                   line along it that drops. */
-                var X = 4.6, Z0 = 2.6, L = ZENO.l, w0 = ZENO.w, IZ = Z0 + L * 1.75 + ZENO.ir - 0.3, IR = ZENO.ir;
-                var bridge = SD.union(
-                    SD.box(X, Z0 + L / 2, w0 / 2, L / 2 + 0.05),
-                    SD.box(X, Z0 + L + L / 4, w0 / 4, L / 4 + 0.05),
-                    SD.box(X, Z0 + L * 1.5 + L / 8, w0 / 8, L / 8 + 0.35)
-                );
-                var cause = SD.stroke([[X + 1.2, 1.4], [X + 4.6, 2.6], [X + 5.6, Z0 + L], [X + 4.4, IZ - 1.2], [X + IR - 0.4, IZ - 0.2]], 0.7);
-                var shape = SD.union(SD.disc(X, 1.2, 1.4), bridge, cause, SD.disc(X, IZ, IR));
-                var zTop = Z0 + L * 1.75;
-                /* A stone at the back of the island, slanted to kick a ball
-                   that comes off the bridge firm across to the cup: the
-                   bold line's reward, and nothing a putt from the causeway
-                   meets on its way to the pin. */
-                var CX = X + ZENO.cx, CZ = IZ + ZENO.cz, SZ = IZ + ZENO.sz;
-                var ox = CX - X, oz = CZ - SZ, ol = Math.sqrt(ox * ox + oz * oz);
-                var nx = ox / ol, nz = oz / ol - 1, nl = Math.sqrt(nx * nx + nz * nz);
-                // Dished towards the cup, so a ball a little off its middle still goes there.
-                var SR = 1.3, sa = Math.atan2(-nz, -nx), half = ZENO.sl / 2 / SR;
-                var stone = arc(X + nx / nl * SR, SZ + nz / nl * SR, SR, sa - half, sa + half, { t: 0.3, h: 0.45, drawn: 'rail' });
+                   Zeno's Bridge was here until v1.566.0 (the owner, 4: "Kinda
+                   ok.. putter too weak"). */
+                var M = MAZE, x1 = M.x + M.w, z1 = M.z + M.d, X = M.x + M.w / 2;
+                var ra = (M.z + M.a) / 2, rb = (M.a + M.b) / 2, rc = (M.b + z1) / 2;
+                var board = labyrinth(M.x, M.z, M.w, M.d, 0, {
+                    amp: M.amp, r: M.r,
+                    holes: [[1.5, ra], [x1 - 0.75, M.b - 0.7], [4.1, M.b - 0.65], [2.5, M.a + 0.65], [0.7, z1 - 0.7], [3.4, rc - 0.75]],
+                    path: [[X, M.z + 0.8], [M.ga + 0.7, ra], [x1 - 0.95, M.a - 0.3], [x1 - 1.0, M.a + 0.7], [M.ga - 0.2, M.a + 0.75], [3.1, rb + 0.5], [1.3, rb + 0.2], [1.05, M.b + 0.3], [1.3, rc - 0.1], [3.0, rc + 0.65], [M.cx, M.cz]]
+                });
                 return {
-                    name: 'Zeno’s Bridge', par: 3,
-                    blurb: 'Straight out to the island is a bridge with no rail that halves its width, and halves it again. Round to the right is the long way, railed and safe.',
-                    pads: [form(shape, { box: [X - IR - 0.4, -0.5, X + 6.6, IZ + IR + 0.4], res: 0.06, tol: 0.01 })],
-                    // The bridge has no rail anywhere along it.
-                    gaps: [{ x: X - w0 / 2 - 0.4, z: 2.45, w: w0 + 0.8, d: zTop - 2.45 + 0.3 }],
-                    extra: stone,
-                    water: [rect(-3, -3, X + 12, IZ + IR + 7, -0.6)],
-                    tee: { x: X, z: 1.0 }, cup: { x: CX, z: CZ }
+                    name: 'The Labyrinth', par: 3,
+                    blurb: 'Putt on to the board, then slide your thumb to tilt it. Roll the ball round the maze to the cup, past the holes, all in one stroke.',
+                    pads: [rounded(pad(X - 1.6, 0, 3.2, M.z), { sw: 1.4, se: 1.4 }), board],
+                    extra: mazeWalls([
+                        [M.x, M.z, X - 1.5, M.z], [X + 1.5, M.z, x1, M.z], [M.x, M.z, M.x, z1], [x1, M.z, x1, z1], [M.x, z1, x1, z1],
+                        [M.x, M.a, M.ga, M.a], [M.gb, M.b, x1, M.b]
+                    ]),
+                    gaps: [rect(M.x - 0.5, M.z - 0.2, M.w + 1, M.d + 0.8)],
+                    water: [rect(-5, M.z + 0.05, M.w + 10, M.d + 5, -1.1)],
+                    tee: { x: X, z: 1.2 }, cup: { x: M.cx, z: M.cz }
                 };
             })())
         ];
@@ -16423,7 +16436,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, bowl: bowl, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor, buoy: buoy, piling: piling, bench: bench, boat: boat, bin: bin,

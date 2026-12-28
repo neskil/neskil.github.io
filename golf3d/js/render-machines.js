@@ -30,6 +30,7 @@
     DW.raftGroup = raftGroup;
     DW.addRaft = addRaft;
     DW.addHoist = addHoist;
+    DW.addMaze = addMaze;
     DW.addFerry = addFerry;
     DW.stepRafts = stepRafts;
     DW.addSurf = addSurf;
@@ -877,6 +878,57 @@
         hang.weight.userData.moves = true;
         poseHoist(hang);
     }
+    /* A labyrinth's board (`pad.raft.tilt`, courses.labyrinth): the strips
+       stand on the deck and lean with it, in the group stepRafts leans, and
+       so does the line of the way round. The box it hangs in stands still,
+       with a brass knob on two of its sides. */
+    function addMaze(group, pad, hole) {
+        var g = raftGroup(group, pad), r = pad.raft, own = new THREE.Group(), box = new THREE.Group(), m, i;
+        var strip = new THREE.MeshLambertMaterial({ color: 0x8a5a34 }), dark = new THREE.MeshLambertMaterial({ color: 0x5b3820 });
+        var brass = new THREE.MeshLambertMaterial({ color: 0xc79a3e }), ink = markMat(0x2a2a33, 0.8);
+        hole.walls.forEach(function (w) {
+            if (w.kind !== 'maze') return;
+            m = new THREE.Mesh(new THREE.BoxGeometry(w.w, 0.5, w.d), strip);
+            m.position.set(w.x + w.w / 2, r.y + 0.17, w.z + w.d / 2);
+            m.castShadow = m.receiveShadow = true;
+            own.add(m);
+        });
+        var way = r.tilt.path;
+        for (i = 1; i < way.length; i++) {
+            var dx = way[i][0] - way[i - 1][0], dz = way[i][1] - way[i - 1][1], len = Math.hypot(dx, dz);
+            if (i === way.length - 1) len = Math.max(0.1, len - 0.55);      // short of the cup
+            m = new THREE.Mesh(new THREE.PlaneGeometry(0.07, len), ink);
+            m.rotation.order = 'YXZ';
+            m.rotation.set(-Math.PI / 2, Math.atan2(dx, dz), 0);
+            m.position.set(way[i - 1][0] + dx / Math.hypot(dx, dz) * len / 2, r.y + 0.012, way[i - 1][1] + dz / Math.hypot(dx, dz) * len / 2);
+            m.renderOrder = 1;
+            own.add(m);
+        }
+        DW.fuse(own);
+        g.add(own);
+        // The box: four sides a little off the board's, low enough for it to lean over.
+        var T = 0.3, off = 0.34, hw = pad.w / 2 + off, hd = pad.d / 2 + off, y = r.y - 0.75;
+        [[0, -hd, 2 * hw + T, T], [0, hd, 2 * hw + T, T], [-hw, 0, T, 2 * hd], [hw, 0, T, 2 * hd]].forEach(function (q) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(q[2], 0.9, q[3]), dark);
+            m.position.set(r.cx + q[0], y, r.cz + q[1]);
+            m.castShadow = m.receiveShadow = true;
+            box.add(m);
+        });
+        // Its floor, so a hole in the board is a dark hole and not the pond.
+        m = new THREE.Mesh(new THREE.BoxGeometry(2 * hw, 0.06, 2 * hd), new THREE.MeshLambertMaterial({ color: 0x1d1512 }));
+        m.position.set(r.cx, r.y - 1.02, r.cz);
+        m.receiveShadow = true;
+        box.add(m);
+        [[-1, 0], [0, 1]].forEach(function (s) {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.3, 28), brass);
+            if (s[0]) m.rotation.z = Math.PI / 2; else m.rotation.x = Math.PI / 2;
+            m.position.set(r.cx + s[0] * (hw + 0.34), y + 0.1, r.cz + s[1] * (hd + 0.34));
+            m.castShadow = true;
+            box.add(m);
+        });
+        DW.fuse(box);
+        group.add(box);
+    }
     function poseHoist(a) {
         var r = a.pad.raft, dy = r.dy || 0;
         a.cables.forEach(function (c) {
@@ -1003,7 +1055,7 @@
             }
             g.matrix.set(1, 0, 0, 0, p.sx, 1, p.sz, (r.dy || 0) - p.sx * r.cx - p.sz * r.cz, 0, 0, 1, 0, 0, 0, 0, 1);
             g.matrixWorldNeedsUpdate = true;
-            if (r.sink) poseHoist(R.rafts[i]);
+            if (r.sink && R.rafts[i].cables) poseHoist(R.rafts[i]);
         }
     }
 

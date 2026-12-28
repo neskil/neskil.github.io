@@ -4113,6 +4113,30 @@
             P.createWorld(sea, { x: 10, z: 14 });
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
+            // ── the labyrinth ──
+            /* A board leaned by the player's thumb (`raft.tilt`): the ball
+               goes the way it is asked, nothing leans before it is aboard,
+               and left to itself the bot works it round to the cup. */
+            (function () {
+                var h = G3.courseById('curio').holes[5], k = G3.bagFor(h)[0], T = h.board.raft;
+                function roll(want, z) {
+                    var w = P.createWorld(h, { x: T.cx, z: z }), n;
+                    w.autoLean = false;
+                    w.want = want;
+                    P.launch(w, 0, 1.5, 0);
+                    for (n = 0; n < 1.2 / C.SIM_DT; n++) P.advance(w, C.SIM_DT, {});
+                    return w;
+                }
+                var left = roll({ x: 1, z: 0 }, 4.3), right = roll({ x: -1, z: 0 }, 4.3), lane = roll({ x: 1, z: 0 }, 1.2);
+                assert('a leaned board rolls the ball the way it is leaned', left.ball.x > T.cx + 0.3 && right.ball.x < T.cx - 0.3,
+                    left.ball.x.toFixed(2) + ' and ' + right.ball.x.toFixed(2));
+                assert('…and lies level until the ball is on it', Math.abs(lane.lean.x) < 1e-9 && h.board.sx === 0);
+                var w = P.createWorld(h, h.tee), n;
+                P.launch(w, 0, k.power * 0.3, k.loft, k.bite);
+                for (n = 0; n < 40 / C.SIM_DT && !P.done(w); n++) P.advance(w, C.SIM_DT, {});
+                assert('…and with nobody at the knobs it is worked round to the cup', w.sunk, w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
+            })();
+
             // ── the lift ──
             /* A deck that goes down with the ball on it (`hoist`): level and
                up until the ball boards, down after, and it lets the ball off
