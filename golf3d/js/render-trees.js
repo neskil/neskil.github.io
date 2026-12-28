@@ -983,8 +983,36 @@
        of its trees, from the near models: Båstad 7 had 700,000 triangles of
        that. Here a light crown and a plain stem a tree, each on its own. */
     var _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cs = new THREE.Vector3(), _cp = new THREE.Vector3();
-    function castTree(kind, x, y, z, yaw, sx, sy, sz) {
-        _cm.compose(_cp.set(x, y, z), _cq.setFromEuler(_ce.set(0, yaw, 0)), _cs.set(sx, sy, sz));
+    /* A tree on open ground by the sea grows away from the wind (`bent`,
+       courses.js → bendTrees: which way it leans, x and z, and by how much, in
+       radians). `f` is its foot; a point at `v` over it, turned `yaw`, goes to
+       the place and turn this gives, tipped `k` times as far. */
+    var _bt = new THREE.Quaternion(), _by = new THREE.Quaternion(), _bv = new THREE.Vector3(), _be = new THREE.Euler(), _up = new THREE.Vector3(0, 1, 0);
+    function bend(bent, f, v, yaw, k) {
+        _bv.set(bent[1], 0, -bent[0]);
+        _bt.setFromAxisAngle(_bv, bent[2]);
+        var at = v.clone().sub(f).applyQuaternion(_bt).add(f);
+        _bt.setFromAxisAngle(_bv, bent[2] * k).multiply(_by.setFromAxisAngle(_up, yaw));
+        _be.setFromQuaternion(_bt);
+        return { p: at, q: _bt.clone(), x: _be.x, y: _be.y, z: _be.z };
+    }
+    // A crown the wind has combed, its lee to +x: cut away on the weather side and drawn out, higher, on the other.
+    function combed(v, lo) {
+        var key = 'combed' + v + (lo ? 'l' : '');
+        if (_treeCache[key]) return _treeCache[key];
+        var geo = treeShape('broadleaf', v, lo, true).clone(), p = geo.attributes.position, box = new THREE.Box3().setFromBufferAttribute(p);
+        var low = box.min.y, tall = box.max.y - low, wide = (box.max.x - box.min.x) / 2;
+        for (var i = 0; i < p.count; i++) {
+            var x = p.getX(i), u = (p.getY(i) - low) / tall, e = Math.max(-1, Math.min(1, x / wide));
+            p.setX(i, x * (e < 0 ? 0.72 : 1.16) + (u - 0.25) * tall * 0.42);
+            p.setY(i, low + u * tall * (0.8 + 0.2 * e));
+        }
+        p.needsUpdate = true;
+        geo.computeBoundingSphere();
+        return (_treeCache[key] = geo);
+    }
+    function castTree(kind, x, y, z, yaw, sx, sy, sz, turn) {
+        _cm.compose(_cp.set(x, y, z), turn || _cq.setFromEuler(_ce.set(0, yaw, 0)), _cs.set(sx, sy, sz));
         (R.castTrees[kind] || (R.castTrees[kind] = [])).push({ m: _cm.clone(), x: x, y: y, z: z, r: Math.max(sx, sy, sz) });
     }
     /* The near oak is clumps standing clear of its stem, and the far one a
@@ -1812,7 +1840,7 @@
                 var bH0 = Math.max(crown * 1.85, h * 0.64);
                 R.birchPool.push({
                     x: B.cx, y: B.base, z: B.cz, yaw: b * 6.283, v: bVar & 1,
-                    h: h, bScale: bScale, bW: bW0, bH: bH0, crownY: B.base + h * 0.62
+                    h: h, bScale: bScale, bW: bW0, bH: bH0, crownY: B.base + h * 0.62, bent: wall.bent
                 });
                 return;
             }
@@ -1822,7 +1850,7 @@
             // A spruce's is lost among its boughs, and its top is all needles.
             var stem = wall.spruce ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? 'straight' : 'broad';
             if (sk === 'straight') DW.stand(group, stemShape(sk, 0, lo, 0, 0), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
-            if (R.castTrees) castTree('stem', B.cx, B.base, B.cz, b * 6.283, foot, stem, foot);
+            if (R.castTrees) castTree('stem', B.cx, B.base, B.cz, b * 6.283, foot, stem, foot, wall.bent && bend(wall.bent, new THREE.Vector3(), new THREE.Vector3(), b * 6.283, 1).q);
             // Its foot is drawn on a real course (render-roots.js), but for a spruce's, which its boughs cover.
             if (R.stems && wall.still && !wall.spruce) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: STEM[sk].map(function (q) {
                 return { x: B.cx, y: B.base + h * q[0], z: B.cz, r: foot * q[1] };
@@ -1920,11 +1948,18 @@
             /* Its stem forks just under the crown and the limbs end inside it.
                At one height for every tree they stood out bare under a small
                crown on a tall stem (Båstad 8). In steps, to share the shapes. */
-            var under = (crownAt.position.y + mesh.position.y - mesh.scale.y * 0.34 - B.base) / h;
+            // A combed crown lies to one side of its stem's top, so that ends lower, inside it.
+            var stemH = wall.bent ? Math.min(h, Math.max(h * 0.2, crownAt.position.y + mesh.position.y + mesh.scale.y * 0.06 - B.base)) : h;
+            var under = (crownAt.position.y + mesh.position.y - mesh.scale.y * 0.34 - B.base) / stemH;
             var fork = Math.round(Math.min(0.8, Math.max(0.3, under)) * 20) / 20;
             var reach = Math.max(1, Math.min(5, Math.round(mesh.scale.x * 0.34 / (trunkR * 1.15))));
+            if (wall.bent) {
+                mesh.geometry = combed(Math.floor(a * 6) % 3, lo);
+                mesh.rotation.y = Math.atan2(-wall.bent[1], wall.bent[0]);
+            }
+            var st = wall.bent ? bend(wall.bent, new THREE.Vector3(), new THREE.Vector3(), b * 6.283, 1) : { x: 0, y: b * 6.283, z: 0 };
             DW.stand(group, stemShape('broad', Math.floor(a * 6) % 3, lo, fork, reach), R.surf.trunkBark,
-                B.cx, B.base, B.cz, 0, b * 6.283, 0, trunkR * 1.15, h, trunkR * 1.15);
+                B.cx, B.base, B.cz, st.x, st.y, st.z, trunkR * 1.15, stemH, trunkR * 1.15);
         }
         mesh.castShadow = true;
         mesh.customDepthMaterial = leafDepth();
@@ -1938,13 +1973,12 @@
             var stillMat = cardLeafSway(plainLeaf, (isCon || wall.fir || wall.pine) ? 0.028 : 0.042);
             var swayBase = B.base + h * 0.15;
             crownAt.children.slice().forEach(function (m) {
-                DW.stand(group, m.geometry, stillMat,
-                    crownAt.position.x + m.position.x, crownAt.position.y + m.position.y,
-                    crownAt.position.z + m.position.z, m.rotation.x, m.rotation.y, m.rotation.z,
+                var at = crownAt.position.clone().add(m.position), turn = m.rotation;
+                if (wall.bent) { turn = bend(wall.bent, new THREE.Vector3(B.cx, B.base, B.cz), at, m.rotation.y, 0.5); at = turn.p; }
+                DW.stand(group, m.geometry, stillMat, at.x, at.y, at.z, turn.x, turn.y, turn.z,
                     m.scale.x, m.scale.y, m.scale.z, swayBase);
                 if (R.castTrees) castTree(wall.pine ? 'scots' : wall.birch ? 'birch' : isCon || wall.fir ? (lo ? 'conifer' : 'conifer|' + Math.floor(b * 3)) : lo ? 'broadleaf' : 'broadleaf|' + Math.floor(a * 6) % 3,
-                    crownAt.position.x + m.position.x, crownAt.position.y + m.position.y, crownAt.position.z + m.position.z,
-                    m.rotation.y, m.scale.x, m.scale.y, m.scale.z);
+                    at.x, at.y, at.z, m.rotation.y, m.scale.x, m.scale.y, m.scale.z, turn.q);
             });
             group.remove(crownAt);
             return;
@@ -2137,8 +2171,11 @@
             eu.set(0, p.yaw, 0);
             q.setFromEuler(eu);
             var mT = new Float32Array(16), mC = new Float32Array(16);
+            pos.set(p.x, p.crownY, p.z);
+            var foot = p.bent && new THREE.Vector3(p.x, p.y, p.z), crownQ = q;
+            if (foot) { q.copy(bend(p.bent, foot, foot, p.yaw, 1).q); var over = bend(p.bent, foot, pos, p.yaw, 1.8); crownQ = over.q; pos.copy(over.p); }
+            m4.compose(pos, crownQ, s.set(p.bW, p.bH, p.bW)).toArray(mC);
             m4.compose(pos.set(p.x, p.y, p.z), q, s.set(p.bScale, p.h, p.bScale)).toArray(mT);
-            m4.compose(pos.set(p.x, p.crownY, p.z), q, s.set(p.bW, p.bH, p.bW)).toArray(mC);
             items[i] = {
                 x: p.x, y: p.y + p.h * 0.5, z: p.z, r: Math.max(p.bW, p.h) * 0.65 + 2.5,
                 v: p.v || 0, far: p.far, mT: mT, mC: mC

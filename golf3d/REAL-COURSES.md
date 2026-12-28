@@ -1596,6 +1596,13 @@ What was new about it, for the next club:
 - `gold: true` makes a club's long grass (`hay`) waist-high wild grass gone to
   gold, all nodding one way: Sönnertorp's hills in July, off the owner's photo
   of a mown path between two walls of it.
+- `wind: [x, z, radians]` lays the trees that stand open (`courses.js` →
+  `bendTrees`: five or fewer within 19 m) over to its lee, stem and all, under
+  a crown combed to one side (`render-trees.js` → `combed`). The west wind is a
+  guess off the coast, the owner's photo shows only that they lean one way.
+- `pondDrop` is how far under its bank a cut pond lies, 0.09 (half a metre)
+  unless said. At 0.035 the pit is shallow too, so the shore runs gently into
+  the water. Sönnertorp's scan has the ponds nearly level with the grass.
 
 ## Landeryds GK, Masters (quality 2)
 
