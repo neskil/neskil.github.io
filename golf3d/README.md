@@ -235,7 +235,7 @@ It is not in the default bag, and the reason is the same one that keeps the
 mallet out of it: a club that lands and stops would be the answer to half the
 older courses, most of which are built on the assumption that arriving and
 staying are two separate problems. It was written for Icehouse Yard's Glass
-Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0), and
+Table, an iced green half a unit up (replaced by Up the Wall in v1.284.0, itself gone in v1.574.0), and
 it is in the bag on **The Cold Room**, whose green stands on a dais.
 
 The simulation still does not hear the word "club": `launch()` takes an angle,
@@ -2442,6 +2442,7 @@ next.
 | **Bricks** | A wall that a ball can go through: `brickwork()`, and `bricks: true` on the hole | `physics.smash`; `render-machines.addBricks`, `stepBricks`; `audio.smash` | Each brick takes `toll` off the square of the ball's speed; a ball without that much comes back as off a rail. Yellow ones cost little, red ones a lot. A brick that is down stays down for the hole: `world.hole` becomes one without it, and `hole.down` lists them. Knock It Through (`works` 1), v1.558.0. |
 | **Surf** | A beach that waves run up: `pad.surf`, `beach()` in courses.js | `physics.crestAt`, `ridden`; `render-machines.addSurf`, `stepSurf` | Sand (which stops any putt) with a crest going up it at `v`, a new one every `every` seconds, all off `world.time`. A ball from just ahead of the crest to a little behind it is brought up to `v` and set down past the top of the pad, so the wave is the weight and the player has the line. Nothing rests on it. Catch the Wave (`tidewater` 2), v1.561.0. |
 | **Molehills** | A burrow with many ends: `burrow()` for each in `hole.warps`, and `hole.mole = { every }` | `physics.moleAt`, `takeWarp`; `render-machines.addBurrow`, `stepMole` | A pipe whose way out is wherever the mole is when the ball gets there, one hill after another in the list's order. The ball hops out along that hill's yaw at the pace it went in. The camera glides (no pipe seat). The Mole Hole (`halfmoon` 4), v1.561.0. |
+| **Sweeping** | Ice the player sweeps while the ball rolls: `sheet(x, z, w, d)`, listed as `hole.sheet`; `stone()` for the loose curling stones | `physics.brush`, `swept`; `game.sweepRub`; `render.addHouse`, `stepBroom` | Rubbing the course fills `world.broom` (k, side), which dies away by itself. The ice's friction goes from the power `SWEEP.drag` unswept to `SWEEP.ease` swept, and `side` turns the ball. The bot, the lab and the demo do not rub: `world.autoSweep` sweeps a ball that would stop short of the cup. The replay keeps `broom` per frame. |
 | **Tap to flip** | Bats the player fires while the ball rolls: `flipper(…, { tap: {} })`, listed in `hole.taps` | `physics.flip`, `tapAt`, `poseBats`; `game.tapFlip`; `render.addFlipper` | Any press on the course, or space, stores `world.flipAt`, and the bats' angle is a function of the time since: up, held, back down. The bot, the lab and the demo do not tap, so there `world.autoFlip` fires them as the ball lies that far out along a bat; `game.js` sets it to 0 for a player's stroke. The replay keeps `flipAt` per frame. While the ball rolls the eye stands at `hole.stand`, so the bats are in the picture |
 | **See-saw** | A plank the ball tips: `pad.saw`, `seesaw()` in courses.js | `physics.tipSaw`, `poseRafts`; `render-machines.addSeesaw` | Its lean is `world.saw` (k from -1, the tee's end down, to 1), pushed by the ball's distance out along the arm against a small counterweight. A shared pad set by each world, as the rafts are, and on the replay's tape. Built level, leaned by `stepRafts`. Not the domino course's `throwers` see-saw, which throws. The Balance Beam (`clockwork` 2), v1.561.0. |
 | **Rubber** | A surface: `kind: 'rubber'` | `CONFIG.LANDING.rubber` | Rolls like a green; a landing keeps 0.78 of its fall and 0.95 of its run, so a pitch bounces two or three times and skips on, and off a leaning face it is thrown the way the face leans (v1.288.0). The opposite of sand. First on Ducks and Drakes (`tidewater` 6, v1.280.0). |
@@ -2797,7 +2798,7 @@ sand, or somewhere it never arrives.
 | 2 | The Turntable | 3 | Up the ice lane into a turning timber deck set in a square of floor; the pin is on a siding off its west side, and the deck bends every line the way it turns (v1.279.0, replacing The Salt Line's bar of grit). |
 | 3 | The Draught | 3 | The sheet falls east and ice holds nothing, so the gutter of ordinary grass at the bottom of it is the hole, behind a kerb with two drains in it. The pillar on the sheet went in v1.535.0; the pin moved so the putt at the flag still misses. |
 | 4 | The Sluice | 3 | A belt across the corner and grit on the far side of it. The belt is a governor: whatever pace a ball brings, it leaves at the belt's, and the pin is past the spot where that pace dies. A mound of snow stands on the straight line, where a white block stood until v1.535.0. |
-| 5 | Up the Wall | 3 | A gravity hole: the floor, an ice slope at fifty degrees (a sheer wall until v1.535.0), and a shelf at the top with the pin at the back of it and no rail behind ([Gravity tiles](#gravity-tiles)). |
+| 5 | The Bonspiel | 3 | (v1.574.0; Up the Wall before it, a gravity hole.) A curling sheet. The ice slows the ball early, and the player rubs the screen to sweep it on, at one side to turn it round the four loose stones (Sweeping, in the machines table). No rail behind the house. The numbers are `HOUSE` and `SWEEP`. |
 | 6 | The Cold Room | 3 | The finale, and both questions at once. The green is a dais across the room with a sheer face to the tee and one way up it on the ground, an ice ramp on the left: a putt up it has one place to stop, the top, and short comes back to your feet while long goes over the back into the grit. The bold line is the mallet in off the left wall and up the ramp at an angle; the Checker flies the face and sits down, which is the safe two. |
 
 **When the chipper goes away** (`game.js → rollClub`, v1.277.0). On a hole that
@@ -3014,7 +3015,7 @@ ball is. World up is always up, the eye and the look are critically damped
 springs, and nothing cuts or closes in. Two rules for the hole under it: no
 face the ball plays on may point away from the one side the camera can sit on
 (that is why the block and the underside went), and the whole of it should
-fit in a phone's width. Folded holes without a `view` (Up the Wall, Little
+fit in a phone's width. Folded holes without a `view` (Little
 Planet, Upside Down) keep the carried seat.
 
 Putter and mallet only, as on every gravity hole.
@@ -4370,14 +4371,14 @@ still there for a hole that wants them:
 
 - `rock: true` fills the net's outline with broken rock (`addPlanet`).
 - `over: 15` drops the country that far for this hole, so the planet hangs.
-- `field: true` (Up the Wall has it too) shows the field: motes that fall
+- `field: true` shows the field: motes that fall
   straight on to each face past the first band, with a ring where they land.
 
 Over a convex bend the pin goes below the horizon, so the first bend is wide
 and shallow (0.55 rad at 7): that is what keeps the flag standing up over it
 from the tee. A sharper one hid it.
 
-A hinge need not be a right angle. Up the Wall's is 0.87 since v1.535.0, and at
+A hinge need not be a right angle. Up the Wall's (icehouse 5 until v1.574.0) was 0.87, and at
 that slope the shelf and its flag are in view from the tee.
 
 In a room three units high the camera's height
@@ -6221,6 +6222,10 @@ is the place.
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
 | Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
+| Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par four round a ship aground in the jungle. |
+| The Shadow Stair | The Sundial Stair | Inside the worlds. A par four between a stair and a hollow dial. |
+| Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
+| Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
@@ -6429,7 +6434,8 @@ uses as given instead of searching.
 The owner, 2026-12-26: "Can you use assets from the worlds to create some more
 long game maps? More Incorporated?" Five long holes laid by hand round one big
 thing in a world. With Across the Shell and three river and lake holes,
-they form a nine-hole course, `inside` (portals.js → `INSIDE`, the menu
+and four more laid 2026-12-28 ("More cool world maps also"),
+they form a thirteen-hole course, `inside` (portals.js → `INSIDE`, the menu
 tile **Inside the Worlds**): a set course that is a tour in everything but the
 deal (`course.set`). Each is in the tour's deal as well.
 
@@ -6443,6 +6449,10 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Mill Meadow, par 4 | a stream and stone bridge | Carry the water with a wood and leave a longer approach, or drive up the slope. |
 | Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
 | Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
+| Round the Galleon, par 4 | a ship 25 units long and its rocks | Right is wide and leaves the ship in the way. Left is a lane four units each side, and opens the green. |
+| The Shadow Stair, par 4 | the foot of a stair, a hollow dial | Eleven units between them for the drive. The dial is seven deep: only a full swing gets out. |
+| Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
+| Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
 
 **How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
 from above with its coordinates. The hole goes into `tools/world-holes.json`:
@@ -6465,6 +6475,13 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   count as wet at that height. Flamingo Point uses two grass banks and
   a hidden water rectangle over the world's level lake.
 - `smooth`, `flat`, `level`: the ground between.
+- `bare`: the height of ground the rays miss (a plane drawn by a shader).
+- In portals.js, `clear` takes the undergrowth out of a strip, drawn and
+  hard, where a big fern would stand in the camera. `teePitch` (radians,
+  0.46 is usual) looks flatter from the tee, so a tall thing is in the frame.
+- The camera does not take a baked thing for a hill to look up at
+  (render-camera.js → `bakedThing`). Check the view from the landing spot
+  with a real drive all the same.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
   fairway; use them only where the world shows the difference. They are lies,
   not clearings (`pad.grown`): what grows there stays.

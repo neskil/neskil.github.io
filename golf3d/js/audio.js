@@ -309,6 +309,7 @@
             noise(0.05, 900, 2.5, 0.04 + p * 0.05);
         },
         // A club through nothing but air.
+        brush: function (k) { noise(0.15, 1500 + 700 * k, 0.8, 0.03 + 0.05 * k, 'bandpass'); },
         whoosh: function () { noise(0.28, 700, 0.9, 0.12, 'bandpass'); },
         sand: function () { noise(0.22, 2600, 0.7, 0.09, 'highpass'); },
         /* The bag's inspect show (bag.js `inspect`), a beat at a time: the

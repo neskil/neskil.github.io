@@ -40,6 +40,8 @@
     DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
+    DW.addHouse = addHouse;
+    DW.stepBroom = stepBroom;
     DW.addBricks = addBricks;
     DW.stepBricks = stepBricks;
     DW.addHours = addHours;
@@ -1096,8 +1098,34 @@
         t.anisotropy = 4;
         return t;
     }
+    /* A curling stone: a turned granite body with a polished band, and the
+       handle in its team's colour. It slides, so it only ever turns about
+       the upright (stepLoose, `flat`). */
+    function curlingStone(l) {
+        var g = new THREE.Group(), r = l.r, at = [[0, 0.02], [0.72, 0.02], [0.95, 0.22], [1, 0.42], [1, 0.62], [0.93, 0.86], [0.66, 1.02], [0, 1.02]];
+        var body = new THREE.Mesh(new THREE.LatheGeometry(at.map(function (p) { return new THREE.Vector2(p[0] * r, p[1] * r); }), 36),
+            new THREE.MeshPhongMaterial({ color: 0x8b9299, shininess: 60, specular: 0x55595e }));
+        var band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.012, r * 1.012, r * 0.17, 36, 1, true), new THREE.MeshPhongMaterial({ color: 0x5d646c, shininess: 20, specular: 0x222222 }));
+        var paint = new THREE.MeshPhongMaterial({ color: l.look.stone, shininess: 50, specular: 0x444444 });
+        var cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.5, r * 0.56, r * 0.1, 28), paint);
+        var post = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.1, r * 0.13, r * 0.34, 14), paint);
+        var grip = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.1, r * 0.1, r * 0.72, 14), paint);
+        band.position.y = r * 0.52; cap.position.y = r * 1.06;
+        post.position.set(-r * 0.26, r * 1.24, 0);
+        grip.position.set(r * 0.08, r * 1.42, 0); grip.rotation.z = Math.PI / 2 - 0.1;
+        [body, band, cap, post, grip].forEach(function (m) { m.castShadow = m.receiveShadow = true; m.userData.moves = true; g.add(m); });
+        g.rotation.y = l.look.yaw;
+        g.userData.moves = true;
+        return g;
+    }
     function addLoose(group, loose) {
         R.loose = loose.map(function (l) {
+            if (l.look.stone !== undefined) {
+                var s = curlingStone(l);
+                s.position.set(l.x, l.y + 0.01, l.z);
+                group.add(s);
+                return { m: s, r: l.r, y: l.y + 0.01, down: l.gone ? 1 : 0, flat: true };
+            }
             var m = new THREE.Mesh(new THREE.SphereGeometry(l.r, 32, 20),
                 new THREE.MeshPhongMaterial({ map: looseMap(l.look), shininess: 40, specular: 0x333333 }));
             m.castShadow = m.receiveShadow = true;
@@ -1131,9 +1159,61 @@
             // What still rolled when the stroke was over is run out in one go (physics.layLoose): glide there.
             k = d > 0.6 ? Math.min(1, dt * 6) : 1;
             q.m.position.x += dx * k; q.m.position.z += dz * k;
+            if (q.flat) { q.m.rotation.y += d * k * 0.35; continue; }      // a curling stone slides, turning slowly
             _looseTurn.setFromAxisAngle(_looseAxis.set(dz / d, 0, -dx / d), d * k / q.r);
             q.m.quaternion.premultiply(_looseTurn);
         }
+    }
+
+    /* A curling sheet (`hole.sheet`, courses.sheet): the house painted round
+       the cup, the line down the middle and the two across, and the broom,
+       which is only there while somebody sweeps (stepBroom). */
+    function addHouse(group, hole) {
+        var pad = hole.sheet, cup = hole.cup, y = markY(pad, cup.x, cup.z), hr = G3.holeR(hole) + 0.07, m;
+        function flat(geo, colour, x, z, up) {
+            m = new THREE.Mesh(geo, markMat(colour, 1));
+            m.rotation.x = -Math.PI / 2;
+            m.position.set(x, y + (up || 0), z);
+            m.receiveShadow = false;
+            group.add(m);
+        }
+        [[2.25, 1.5, 0x2f6fb5], [1.5, 0.85, 0xf2f7fa], [0.85, hr, 0xd8402f]].forEach(function (q) {
+            flat(new THREE.RingGeometry(q[1], q[0], 72), q[2], cup.x, cup.z);
+        });
+        var from = pad.z + 0.3, to = cup.z - 2.25;
+        flat(new THREE.PlaneGeometry(0.05, to - from), 0x5c7f9c, cup.x, (from + to) / 2);
+        flat(new THREE.PlaneGeometry(pad.w - 0.3, 0.14), 0xd8402f, pad.x + pad.w / 2, pad.z + 2.4, 0.004);
+        flat(new THREE.PlaneGeometry(pad.w - 0.3, 0.14), 0xd8402f, pad.x + pad.w / 2, cup.z - 4, 0.004);
+
+        var g = new THREE.Group(), head = new THREE.Group();
+        function part(geo, colour, px, py, pz) {
+            m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: colour }));
+            m.position.set(px, py, pz);
+            m.castShadow = m.userData.moves = true;
+            head.add(m);
+            return m;
+        }
+        part(new THREE.BoxGeometry(0.52, 0.07, 0.17), 0x23272c, 0, 0.055, 0);
+        part(new THREE.BoxGeometry(0.44, 0.06, 0.12), 0xe9b53a, 0, 0.115, 0);
+        var len = 1.9, pole = part(new THREE.CylinderGeometry(0.028, 0.028, len, 10), 0xd8402f, 0, 0, 0);
+        pole.rotation.set(0.75, 0, 0);
+        pole.position.set(0, 0.13 + Math.cos(0.75) * len / 2, Math.sin(0.75) * len / 2);
+        g.add(head);
+        g.visible = false;
+        g.userData.moves = head.userData.moves = true;
+        group.add(g);
+        R.broom = { g: g, head: head, x: cup.x, z: cup.z, t: 0, k: 0 };
+    }
+    function stepBroom(world, dt) {
+        var q = R.broom, b = world.ball, w = world.broom, k = w && world.moving ? w.k : 0, dx = b.x - q.x, dz = b.z - q.z;
+        q.x = b.x; q.z = b.z;
+        q.k += (k - q.k) * Math.min(1, dt * 14);
+        q.g.visible = q.k > 0.06;
+        if (!q.g.visible) return;
+        if (dx * dx + dz * dz > 1e-8) q.g.rotation.y = Math.atan2(dx, dz);
+        q.t += dt * (12 + 12 * q.k);
+        q.g.position.set(b.x, world.hole.sheet.y + 0.02, b.z);
+        q.head.position.set((w ? w.side : 0) * 0.28 + Math.sin(q.t) * 0.2, 0, 0.42 + Math.cos(q.t * 0.5) * 0.04);
     }
 
     /* Bricks (`hole.bricks`, courses.brickwork, physics.js "bricks"). What is

@@ -4153,6 +4153,33 @@
             P.createWorld(sea, { x: 10, z: 14 });
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
+            // ── the curling sheet ──
+            /* Pebbled ice the player sweeps (`pad.sheet`): swept, a ball runs
+               on; swept at one side, it turns that way; and with nobody
+               told to rub, the bot sweeps a short putt home. */
+            (function () {
+                var h = G3.courseById('icehouse').holes[4], bare = Object.assign({}, h, { loose: null });
+                function roll(k, side) {
+                    var w = P.createWorld(bare, { x: 3, z: 4.6 }), n;
+                    w.autoSweep = false;
+                    P.launch(w, 0, 3, 0);
+                    for (n = 0; n < 20 / C.SIM_DT && !P.done(w) && w.moving; n++) {
+                        if (k) P.brush(w, k, side);
+                        P.advance(w, C.SIM_DT, {});
+                    }
+                    return w;
+                }
+                var still = roll(0, 0), brushed = roll(0.1, 0), left = roll(0.02, 1), right = roll(0.02, -1);
+                assert('a swept ball runs further than one left alone', still.ball.z < 12 && (brushed.sunk || brushed.out || brushed.ball.z > still.ball.z + 4),
+                    still.ball.z.toFixed(1) + ' and ' + brushed.ball.z.toFixed(1));
+                assert('…and turns the way it is swept', left.ball.x > 3.3 && right.ball.x < 2.7, left.ball.x.toFixed(2) + ' and ' + right.ball.x.toFixed(2));
+                assert('…and nobody sweeps a ball at rest', !P.brush(P.createWorld(h, h.tee), 1, 0));
+                var w = P.createWorld(bare, h.tee), n;
+                P.launch(w, 0, G3.bagFor(h)[0].power * 0.4, 0, 0);
+                for (n = 0; n < 40 / C.SIM_DT && !P.done(w); n++) P.advance(w, C.SIM_DT, {});
+                assert('…and left to the bot a short putt is swept home', w.sunk, w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
+            })();
+
             // ── the labyrinth ──
             /* A board leaned by the player's thumb (`raft.tilt`): the ball
                goes the way it is asked, nothing leans before it is aboard,
@@ -8855,7 +8882,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'mara'];
+                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'mara', 'galleon', 'sundial', 'chess', 'tower'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -8886,8 +8913,14 @@
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
-                assert('Inside the Worlds has a fixed back three', set.holes.length === 9 &&
-                    set.worlds.slice(6).join() === 'millpond,natron,mara' && set.set && set.isPortals &&
+                ['galleon', 'sundial', 'chess', 'tower'].forEach(function (id) {
+                    var h = PW.byId(id).hole, t = h.aim || h.cup;
+                    var w = G3.lab.shoot(h, d, Math.atan2(t.x - h.tee.x, t.z - h.tee.z), d.power);
+                    assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 34,
+                        w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
+                });
+                assert('Inside the Worlds is a fixed thirteen', set.holes.length === 13 &&
+                    set.worlds.slice(6).join() === 'millpond,natron,mara,galleon,sundial,chess,tower' && set.set && set.isPortals &&
                     set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));
             })();
 

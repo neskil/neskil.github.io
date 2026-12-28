@@ -1738,6 +1738,13 @@
         var ground = on(pad(b.x0, b.z0, (b.nx - 1) * b.d, (b.nz - 1) * b.d, 0, o.fair && !o.deep ? 'rough' : 'fairway'));
         ground.ghost = true;
         var pads = [ground, on(pad(o.tee.x - 1.5, o.tee.z - 1.5, 3, 3, 0, 'fairway'), true)], i;
+        // `clear`: [x0, z0, x1, z1, half width] strips where the world's undergrowth is taken away, drawn and hard.
+        function cleared(x, z) {
+            return (o.clear || []).some(function (c) {
+                var dx = c[2] - c[0], dz = c[3] - c[1], k = Math.max(0, Math.min(1, ((x - c[0]) * dx + (z - c[1]) * dz) / (dx * dx + dz * dz)));
+                return Math.hypot(x - c[0] - dx * k, z - c[1] - dz * k) < c[4];
+            });
+        }
         function lane(p, q, w, kind) {
             pads.push(on(A.road({ x: p[0], z: p[1], dir: Math.atan2(q[0] - p[0], q[1] - p[1]), w: w, y: 0, kind: kind, caps: true },
                 [['line', Math.hypot(q[0] - p[0], q[1] - p[1])]]), true));
@@ -1752,7 +1759,7 @@
                 // Nothing stands on the tee or the green: the world is cleared there (render.js → place.clear).
                 solid: G.solid.filter(function (c) {
                     var x = G.x0 + c[0] % G.nx * G.d, z = G.z0 + Math.floor(c[0] / G.nx) * G.d;
-                    return !(x > g[0] - 1 && x < g[2] + 1 && z > g[1] - 1 && z < g[3] + 1) && Math.hypot(x - o.tee.x, z - o.tee.z) > 2.5;
+                    return !(x > g[0] - 1 && x < g[2] + 1 && z > g[1] - 1 && z < g[3] + 1) && !cleared(x, z) && Math.hypot(x - o.tee.x, z - o.tee.z) > 2.5;
                 }) });
             /* A thing is in the ground at its own height, and a post a hair
                under its top: struck from the side, landed on from above. */
@@ -1761,6 +1768,8 @@
         }
         h.paint = h.turf = true;
         if (o.aim) h.aim = o.aim;
+        if (o.teePitch) h.teePitch = o.teePitch;
+        if (o.clear) h.clearings = o.clear;   // …and not drawn (render.js → place.clear)
         return h;
     }
     function insideAt(id) {
@@ -1881,6 +1890,55 @@
                 water: [lake], tee: { x: 0, z: 0 }, cup: { x: -4, z: 34.8 }
             });
         })()
+    });
+
+    PLACES.tower = ['iron-tower-first-night', { u: 0.3 }];
+    PLACES.sundial = ['stair-that-points-at-the-pole', { u: 0.3 }];
+    PLACES.galleon = ['galleon-in-the-flowers', { u: 0.3 }];
+    PLACES.chess = ['country-in-squares', { u: 0.3 }];
+
+    add({
+        id: insideAt('tower'), title: 'Under the Iron Tower', world: 'The Eiffel Tower by Gaslight', kind: 'city', tier: 3,
+        caption: 'Paris in 1889: down the gaslit gardens, past two fountains, to a flag between the tower\'s feet.',
+        theme: 'tower',
+        hole: inside('tower', {
+            name: 'Under the Iron Tower', par: 5, tee: { x: 12, z: 2 }, cup: { x: 0, z: 109 }, teePitch: 0.26, green: [-6, 102, 6, 116],
+            blurb: 'The flag stands between the four feet. Keep off the fountains, then fly the last one in low under the arch.'
+        })
+    });
+
+    add({
+        id: insideAt('sundial'), title: 'The Shadow Stair', world: 'The Sundial Stair', kind: 'bizarre', tier: 3,
+        caption: 'A sundial the size of a town, and its pointer is a stair that walls the hole in two.',
+        theme: 'sundial',
+        hole: inside('sundial', {
+            name: 'The Shadow Stair', par: 4, tee: { x: -8, z: -3 }, cup: { x: -9, z: 76 }, teePitch: 0.3, green: [-15, 70, -4, 82],
+            aim: { x: -17.5, z: 42 },
+            blurb: 'Drive the gap between the foot of the stair and the hollow dial. Too wide and you are down in the bowl, and it takes a full swing to get out.'
+        })
+    });
+
+    add({
+        id: insideAt('galleon'), title: 'Round the Galleon', world: 'The Galleon Among the Flowers', kind: 'wild', tier: 3,
+        caption: 'A Spanish galleon lies in a jungle clearing, miles from the sea, square between tee and flag.',
+        theme: 'galleon',
+        hole: inside('galleon', {
+            name: 'Round the Galleon', par: 4, tee: { x: -8, z: 8 }, cup: { x: 13, z: 108 }, teePitch: 0.22, green: [9, 102, 19, 114],
+            aim: { x: -10, z: 46 },
+            clear: [[-8, 0, -10, 46, 6], [-10, 46, -14, 84, 6], [-14, 84, -6, 106, 6], [-6, 106, 13, 108, 6],
+                [-8, 8, 16, 46, 4], [16, 46, 20, 84, 4], [20, 84, 15, 106, 4]],
+            blurb: 'Right is wide and leaves the ship between you and the flag. Left is a narrow lane through the ferns, and it opens up the green.'
+        })
+    });
+
+    add({
+        id: insideAt('chess'), title: 'Queen\'s Gambit', world: 'A Great Huge Game of Chess', kind: 'wild', tier: 3,
+        caption: 'Down from the garden hill and over the brooks, a square at a time, among the chessmen.',
+        theme: 'chess',
+        hole: inside('chess', {
+            name: 'Queen\'s Gambit', par: 5, tee: { x: 0, z: -2 }, cup: { x: 0, z: 106 }, green: [-6, 100, 6, 112],
+            blurb: 'A brook at the end of every square. Take two at a time from the hill, and pick your square before you pick your club.'
+        })
     });
 
     /* ── the shelves ────────────────────────────────────────────────────── */
@@ -2026,6 +2084,34 @@
             grass: ['#cca557', '#bf994c'], rail: 0x865134, birds: false,
             surroundY: -7, surround: 'floor', floor: '#b18946',
             water: 0x916b47, side: '#874827'
+        },
+        tower: {
+            sky: [0x141a3a, 0x5a4a5e], fog: 0x40384e,
+            sun: 0xffd9a0, sunPos: [-7, 11, -6], ambient: 0x7a7aa0, ambientI: 0.75,
+            grass: ['#3f6f4a', '#396644'], rail: 0xb4633a, birds: false,
+            surroundY: -7, surround: 'floor', floor: '#3a3a4c',
+            water: 0x2c4a7c, side: '#4a4252'
+        },
+        sundial: {
+            sky: [0x7fb4dc, 0xffe6bd], fog: 0xffe0b0,
+            sun: 0xffefc4, sunPos: [-10, 9, -6], ambient: 0xdcc8a8, ambientI: 0.7,
+            grass: ['#e0a860', '#d69e57'], rail: 0x8f4a34, birds: false,
+            surroundY: -7, surround: 'floor', floor: '#e2ae6c',
+            water: 0x4a86a0, side: '#b87c48'
+        },
+        galleon: {
+            sky: [0x7db7c8, 0xf4eeb0], fog: 0xd8dc9a,
+            sun: 0xffefb0, sunPos: [8, 12, -5], ambient: 0xb4c49a, ambientI: 0.75,
+            grass: ['#a8a63a', '#9f9d36'], rail: 0x7a5230,
+            surroundY: -7, surround: 'floor', floor: '#3f6a34',
+            water: 0x3f7a74, side: '#5f5230'
+        },
+        chess: {
+            sky: [0xa9cbe2, 0xf2ead8], fog: 0xe0e6e4,
+            sun: 0xfff1d0, sunPos: [9, 11, -7], ambient: 0xc4d0cc, ambientI: 0.8,
+            grass: ['#8fb48c', '#87ac84'], rail: 0xb23c3c,
+            surroundY: -7, surround: 'floor', floor: '#9ab69a',
+            water: 0x5f92ac, side: '#8a8468'
         },
         natron: {
             sky: [0x6faccf, 0xffe3d1], fog: 0xffd2c2,
@@ -2377,7 +2463,7 @@
     /* The holes laid inside one thing in their world, as a course of its own
        from the menu ("Inside the Worlds"), always these and in this order. A
        tour in everything but the deal: `set` says the holes are not drawn. */
-    var INSIDE = ['castle', 'turtle', 'spires', 'zip', 'cake', 'road', 'millpond', 'natron', 'mara'], insideCourse = null;
+    var INSIDE = ['castle', 'turtle', 'spires', 'zip', 'cake', 'road', 'millpond', 'natron', 'mara', 'galleon', 'sundial', 'chess', 'tower'], insideCourse = null;
 
     // The journey in play, the way G3.SHOWCASE is.
     G3.JOURNEY = null;
@@ -2389,7 +2475,7 @@
         if (id === 'portal-library') return G3.portals.library();
         if (id === 'inside') {
             return insideCourse || (insideCourse = course('inside', 'inside', INSIDE.map(byId), {
-                name: 'Inside the Worlds', set: true, blurb: 'Nine long holes in nine worlds.'
+                name: 'Inside the Worlds', set: true, blurb: 'Thirteen long holes in thirteen worlds.'
             }));
         }
         if (id.indexOf('world-') === 0 && byId(id.slice(6))) {

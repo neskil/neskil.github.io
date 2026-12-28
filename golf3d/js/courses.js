@@ -832,6 +832,18 @@
         o = o || {};
         return { x: x, z: z, y: o.y || 0, r: 0.42, m: o.m || 1.5, drag: 0.5, look: { bowl: colour, yaw: o.yaw || 0 } };
     }
+    // A curling stone: granite with a coloured handle, heavy, and it slides.
+    function stone(x, z, colour, yaw) {
+        return { x: x, z: z, y: 0, r: 0.4, m: 2.4, drag: 0.35, look: { stone: colour, yaw: yaw || 0 } };
+    }
+    /* A curling sheet: pebbled ice w across and d long from (x, z), which the
+       player sweeps in front of the ball (physics.js, "sweeping"). The house
+       is painted round the cup (render-machines, addHouse). */
+    function sheet(x, z, w, d) {
+        var p = pad(x, z, w, d, 0, 'ice');
+        p.sheet = true;
+        return p;
+    }
     function poolBall(x, z, n, y) {
         return { x: x, z: z, y: y || 0, r: 0.2, m: 0.5, drag: 0.1, look: { n: n } };
     }
@@ -4258,6 +4270,7 @@
         // The decks that float (raft): physics tilts them, render.js draws them tilted.
         var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
         if (rafts.length) h.rafts = rafts;
+        h.sheet = h.pads.filter(function (p) { return p.sheet; })[0];
         h.board = rafts.filter(function (p) { return p.raft && p.raft.tilt; })[0];
         // …and the player stands over a labyrinth, near end first, for as long as the ball rolls.
         if (h.board && !h.stand) h.stand = { px: h.board.raft.cx, py: 14.5, pz: h.board.z - 6.5, tx: h.board.raft.cx, ty: 0, tz: h.board.raft.cz - 0.6 };
@@ -7836,10 +7849,16 @@
 
     var ice = 'ice';
 
-    // The Draught's and The Sluice's pins, and Up the Wall's slope, racks and pin (icehouse 3, 4, 5).
+    // The Draught's and The Sluice's pins (icehouse 3, 4).
     var DRAUGHT = { cx: 9.2, cz: 15.6 };
     var SLUICE = { tx: 2.5, cx: 14.5, cz: 13.7, mx: 3.7, mz: 6.8, R: 0.3, r: 0.9, h: 0.24 };
-    var CLIMB = { a: 0.87, len: 7, cx: 1, cz: 18.6, open: 19.5 };
+    // The Bonspiel (icehouse 5): the sheet's width and end, the pin, and the stones left in front of it.
+    var HOUSE = {
+        w: 6, end: 21.6, cx: 3, cz: 18.4,
+        stones: function () {
+            return [stone(3, 12.6, 0xd8402f, 0.5), stone(2.1, 15.4, 0xe9b53a, 2.2), stone(4.4, 17.2, 0xd8402f, 1.1), stone(1.5, 19.6, 0xe9b53a, 2.9)];
+        }
+    };
 
     /* The Bob Run (icehouse 1): the gutter's width, its bends' radius and turn, how far it falls, how high
        the ice stands on the outside of a bend, and the finish: how long, how steep, and how far up the pin. */
@@ -7980,32 +7999,26 @@
             tee: { x: SLUICE.tx, z: 1.6 }, cup: { x: SLUICE.cx, z: SLUICE.cz }
         }),
         build({
-            /* Up the wall: the first gravity hole (README → "Gravity tiles").
-               The net is a floor, the cold store's back wall and a shelf at
-               the top of it, folded at two bands of chevrons (`faces`): cross
-               the first and the wall is the floor, cross the second and the
-               shelf is. physics.js plays it flat; render.js folds the
-               picture, and the camera turns with the face the ball is on.
+            /* A curling sheet, and the only putt in the game that is not over
+               when it is struck: the ice slows the ball sooner than ice
+               should, and rubbing the screen sweeps it on (`sheet`,
+               physics.js "sweeping"). Three stones lie on the straight line,
+               and rubbing at one side turns the ball round them; or it
+               knocks them away, for they are loose. Past the house there is
+               no rail, so the bold putt that needs no sweeping goes off the
+               end.
 
-               The slope is ice at fifty degrees. It was a sheer wall until
-               v1.535.0, and the owner asked for "some other incline", a camera
-               that shows the shot, and a field you can see: at this angle the
-               pin on the shelf is in view from the tee, and motes fall
-               straight on to the ice (`faces.field`). Short of the top, the ball waits
-               on the slope for the next putt.
-
-               It replaced Glass Table (an iced table only the Checker could
-               stop on), the flattest plan left on the drawn courses. */
-            name: 'Up the Wall', par: 3,
-            blurb: 'Over the band and the wall is the floor. Up the ice and on to the shelf. The pin is at the back, and there is no rail behind it.',
+               It replaced Up the Wall, a gravity hole the owner gave 2, in
+               v1.574.0. */
+            name: 'The Bonspiel', par: 3,
+            blurb: 'Curling. Putt it soft, then rub the screen to sweep the ice and keep the ball running. Rub on one side to turn it round the stones.',
             pads: [
-                pad(0, 0, 6, 8),
-                pad(0, 8, 6, 7, 0, ice),
-                pad(0, 15, 6, 5)
+                pad(0, 0, HOUSE.w, 4),
+                sheet(0, 4, HOUSE.w, HOUSE.end - 4)
             ],
-            gaps: [rect(-0.6, CLIMB.open, 7.2, 1)],
-            faces: { x0: -1, x1: 7, field: true, hinges: [{ z: 8, angle: CLIMB.a }, { z: 15, angle: -CLIMB.a }] },
-            tee: { x: 3, z: 1.6 }, cup: { x: CLIMB.cx, z: CLIMB.cz }
+            gaps: [rect(-0.6, HOUSE.end - 0.5, HOUSE.w + 1.2, 1)],
+            loose: HOUSE.stones(),
+            tee: { x: HOUSE.w / 2, z: 1.6 }, cup: { x: HOUSE.cx, z: HOUSE.cz }
         }),
         build({
             /* The finisher, and it asks the course's two questions at once:
@@ -16421,7 +16434,7 @@
         beam: beam, pen: pen, bumper: bumper, post: post, bank: bank, slingshot: slingshot, arc: arc,
         trough: trough, channel: channel, mesa: mesa, road: road, dish: dish, bands: bands, tilt: tilt,
         commons: commons,
-        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
+        sprung: sprung, turntable: turntable, raft: raft, raftRim: raftRim, ferry: ferry, ferryBow: ferryBow, beach: beach, seesaw: seesaw, hoist: hoist, sheet: sheet, stone: stone, labyrinth: labyrinth, mazeWalls: mazeWalls, burrow: burrow, bowl: bowl, poolBall: poolBall, brickwork: brickwork, rollover: rollover, belt: belt, pipe: pipe, pipes: pipes, loop: loop,
         aperture: aperture, flipper: flipper, mill: mill, load: load,
         tree: tree, treeline: treeline, forest: forest, crag: crag, crags: crags,
         decor: decor,

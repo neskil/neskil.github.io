@@ -6876,6 +6876,7 @@
         R.surfs = [];
         R.mole = null;
         R.loose = null;
+        R.broom = null;
         R.hours = null;
         R.bricks = null;
         R.posts = [];
@@ -7044,6 +7045,7 @@
         }
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         if (hole.loose) DW.addLoose(g, hole.loose);
+        if (hole.sheet) DW.addHouse(g, hole);
         if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
         var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
@@ -7716,6 +7718,7 @@
                     var e = 0.3;
                     rects.push([p.x - e, p.z - e, p.x + p.w + e, p.z + p.d + e, [1, hole.turf ? 1 : 0, 0], p.w / 2 + e]);
                 });
+                (hole.clearings || []).forEach(function (c) { place.clear.push([c[0], c[1], c[2], c[3], 'cap', c[4]]); });
                 place.grid = gp.field[0].grid;
                 if (rects.length) R.placeDecals = { grid: place.grid, rects: rects.slice(0, 6), dirty: true };
             }
@@ -9230,6 +9233,7 @@
         DW.stepRafts(world);
         if (R.surfs.length) DW.stepSurf(world);
         if (R.loose) DW.stepLoose(world, dt);
+        if (R.broom) DW.stepBroom(world, dt);
         if (R.hours) DW.stepHours(world, dt);
         if (R.bricks) DW.stepBricks(world, dt);
         if (R.mole) DW.stepMole(world, dt);
