@@ -65,8 +65,9 @@ const LONG_M = 5.5;
 const PIN_SIDE = [[1, -1.1], [0.7, 0.9], [-1.1, 0.9], [-1.1, -0.9], [0.8, -0.8], [1.1, 1], [-1.1, -0.8], [-1.1, 1], [-0.9, -0.8]];
 // Grades in baked (EXAG) units: divide by EXAG for the true grade. MOWN_GRADE
 // was 0.24 (a true 0.096) while the course was played at 2.5× height; at true
-// height (v1.428.0) a fairway may fall a true 0.18, under REAL_HOLD.fairway.
-const POCKET = 1.1, POCKET_EASE = 0.9, GREEN_GRADE = 0.2, MOWN_GRADE = opt('mown', 0.45);
+// height (v1.428.0) a fairway may fall a true 0.18, and since
+// v1.579 a true 0.28, as on the other clubs: 0.18 planed the hill round the fifth green.
+const POCKET = 1.1, POCKET_EASE = 0.9, GREEN_GRADE = 0.2, MOWN_GRADE = opt('mown', 0.7);
 const REPORT = args.includes('--report');
 const DRY = args.includes('--dry');
 const DUMP_ASSETS = args.includes('--dump-assets');

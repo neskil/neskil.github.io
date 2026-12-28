@@ -13262,6 +13262,7 @@
     function tyresoGround() {
         if (tyresoMemo) return tyresoMemo;
         var TG = G3.reliefGrid(G3.TYRESO_GROUND);
+        var land = TG && TG.fine && TG.fine[0];
         // The grid is levelled for 2.4 units round each pin: the greens' own
         // shape and banks lie over it as patches (tools/bake-banks.py tyreso).
         var H = TG ? TG.holes : [];
@@ -13275,7 +13276,8 @@
                 var dw = Math.min(tw, x1 - tx);
                 var p = pad(tx, tz, dw, dh, 0, rgh);
                 var inPlay = tx + dw > 2 && tx < 88 && tz + dh > 0 && tz < 240;
-                p.res = inPlay ? 1.25 : 2.4;
+                // The real ground round play (tools/bake-banks.py → `land`) is drawn finer than the rest.
+                p.res = land && autoDetailIn(land, tx, tz, dw, dh) ? land.d * 1.4 : inPlay ? 1.25 : 2.4;
                 if (TG) p.field = [{ grid: TG }];
                 ground.push(p);
             }

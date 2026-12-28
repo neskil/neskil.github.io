@@ -7,7 +7,7 @@
 #
 #   pip install numpy scipy tifffile imagecodecs pillow     (and dl1.lantmateriet.se, as cogwin.py)
 #   python3 golf3d/tools/bake-banks.py ada umea        # or --all
-#   python3 golf3d/tools/bake-banks.py tyreso          # js/tyreso-ground.js: greens, a few tees, and KNOLLS
+#   python3 golf3d/tools/bake-banks.py tyreso          # js/tyreso-ground.js, with KNOLLS
 #
 # The course grid has a point every six metres or so and lays a tee out over
 # eleven, so a bank a metre high and three wide is gone. Each tee, or group of
@@ -171,9 +171,8 @@ def tees_of(raw):
         if h['n'] in stone:       # the game raises those itself
             continue
         x, z = h['tee']
-        if raw['frame'].get('turned'):       # only those given a size, and at 1.22 the rest lie on the grid's level
-            if h.get('teeBox'):
-                out.append(Tee(h['n'], x, z, *h['teeBox'], h.get('teeYaw') or math.atan2(h['green'][1] - z, h['green'][0] - x)))
+        if raw['frame'].get('turned'):       # courses.js → tyresoGround: teeR 1.22, as teeFrom cuts it
+            out.append(Tee(h['n'], x, z, *(h.get('teeBox') or (1.16 * 0.7, 1.16 * 1.12)), h.get('teeYaw') or math.atan2(h['green'][1] - z, h['green'][0] - x)))
             continue
         r = max(0.6, min([math.hypot(o['tee'][0] - x, o['tee'][1] - z) / 2.25 for o in hs if o is not h] + [h.get('teeR') or 1.1]))
         yaw = (sh.get('teeYaw') or [None] * len(hs))[i]
@@ -199,7 +198,7 @@ def bake(club):
 
     def grid(x, z):
         y = bilinear(h, x, z, raw['x0'], raw['z0'], raw['d'])
-        return y + bilinear(dh, x, z, dg['x0'], dg['z0'], dg['d']) if dg else y
+        return y + bilinear(dh, x, z, dg['x0'], dg['z0'], dg['d']) if dh is not None else y
 
     def at(x, z):
         return (f['e'] - z * M, f['n'] - x * M) if f.get('turned') else (f['e'] - x * M, f['n'] + z * M)
@@ -269,6 +268,9 @@ def bake(club):
         return real
 
     ground = None
+    if not dg and club == 'tyreso':      # no detail grid of its own: the layer says how fine its ground is drawn
+        d = 0.6
+        dg = {'x0': X0, 'z0': Z0, 'd': d, 'nx': int(W / d), 'nz': int(H / d)}
     if dg:
         d = dg['d']
         x, z = np.meshgrid(dg['x0'] + np.arange(dg['nx']) * d, dg['z0'] + np.arange(dg['nz']) * d)

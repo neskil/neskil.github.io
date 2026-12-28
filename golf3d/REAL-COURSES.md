@@ -145,7 +145,8 @@ views at the same zoom. Record heights separately from plan distances.
   levels the ground round a green (`level`) and planes mown ground (`clamp`),
   and mounds up to 1.2 m high round every bunker (`lips`, which real ground no
   longer gets). `bake-banks.py` lays a layer over all of play that takes the
-  levelling out again (`land`), the first and largest entry in `raw.fine`, for
+  levelling out again (`land`), the first and largest entry in `raw.fine` (Tyresö's too, which has no
+  detail grid and is drawn finer where the layer lies), for
   66 m round play. On all twenty clubs the median error went from 4 to 15 cm to
   1 to 5, and the 90th centile to 25 or less. It keeps off water, and is gentle
   within a unit of a green: a kink of this 0.5 grid between two points of the
@@ -1049,7 +1050,7 @@ left from when the course was played at 2.5× height:
 - a slope limit on all ground of 0.5 baked, a true 0.2, which shaved every
   bank and crease steeper than that (now `--talus 1.125`, a true 0.45,
   under `REAL_HOLD.rough`), and fairways held to a true 0.096 (now
-  `--mown 0.45`, a true 0.18, under `REAL_HOLD.fairway`);
+  `--mown 0.7`, a true 0.28, under `REAL_HOLD.fairway`);
 - a box, x 11–30 and z 10–25, held nearly flat for three hand-drawn swale
   troughs on 7, right on the real crease beside 1. Box and troughs are gone;
   the ditch on 9 keeps its box.
