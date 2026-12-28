@@ -3671,7 +3671,7 @@
         if (!bunkers.length || !flat) return;
         pits(h, ground, inlays, bunkers, flat);
         // A real course's ground is measured, its bunkers' own banks with it:
-        // the ring stood up to 1.2 m over the real turf (Sönnertorp, v1.572.0).
+        // the ring stood up to 1.2 m over the real turf (Sönnertorp, v1.575.1).
         if (h.estate && h.estate.real) return;
         var made = [];
 

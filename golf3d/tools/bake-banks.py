@@ -33,15 +33,16 @@ MOST = 3             # metres: a tee further than this from the grid is a mistak
 
 STEEP = 0.045        # the most a green may slope anywhere: a tier is eased to this
 MEAN = 0.024         # the most a green slopes on average: "slightly easier" putting
-HOLD = 0.3           # the steepest bank along x or z (REAL_HOLD.fairway is 0.42, on the diagonal too)
+HOLD = 0.28          # the steepest bank along x or z (REAL_HOLD.fairway is 0.42, on the diagonal too)
+COLLAR = 0.21        # and on the strip mown round a green
 GREEN_OUT = 2.2      # units from a green's edge to the course grid again
 
 # The course grid was levelled round each green and tee and its mown ground
 # planed to a gentle grade, which left a ring up to 1.8 m wrong 13 to 20 m from
 # the flag: a hillside behind a green cut down, the ground below it filled.
 # `land` gives play its real ground back, one layer at the detail grid's spacing.
-NEAR, FADE = 5, 3    # units from play at full strength, and to nothing beyond
-LAND_Q = 0.004       # a step of its signed byte, as the detail grid's
+NEAR, FADE = 12, 4   # units from play at full strength, and to nothing beyond
+LAND_Q = 0.004       # a step of its signed byte, as the detail grid's; coarser where a hill was cut deeper
 ROUGH = 0.38         # the steepest it leaves the rough along x or z; mown ground HOLD
 
 # Ground between a tee and its green that the course grid planes off, and that
@@ -130,8 +131,9 @@ def tyreso(raw):
 
 
 def calm(y, inside, d, steep):
-    """y with no slope inside a green over `steep`, moving as little as it can."""
-    y = y.copy()
+    """y with no slope inside over `steep` (one, or one a point: the least of two holds
+    between them), moving as little as it can."""
+    y, steep = y.copy(), np.broadcast_to(steep, y.shape)
     for _ in range(1500):
         most = 0
         for ax in (0, 1):
@@ -143,7 +145,8 @@ def calm(y, inside, d, steep):
                 cut = [slice(None)] * 2; cut[ax] = slice(0, m); cut = tuple(cut)
                 p, q = p[cut], q[cut]
                 on = inside[tuple(a)][cut] & inside[tuple(b)][cut]
-                over = np.where(on, np.sign(q - p) * np.maximum(0, np.abs(q - p) - steep * d), 0)
+                most_here = np.minimum(steep[tuple(a)][cut], steep[tuple(b)][cut]) * d
+                over = np.where(on, np.sign(q - p) * np.maximum(0, np.abs(q - p) - most_here), 0)
                 p += over / 2; q -= over / 2
                 most = max(most, float(np.abs(over).max(initial=0)))
         if most < 1e-4:
@@ -288,16 +291,19 @@ def bake(club):
             # Ground may rise there, never sink towards the water.
             real = np.where(box < 2.5, np.maximum(real, base + (real - base) * ease((box - 1) / 1.5)), real)
         v = k * (real - base)
-        v = calm(base + v, mown & (k > 0), d, HOLD * ex) - base
-        v = calm(base + v, k > 0.02, d, ROUGH * ex) - base
+        # Gentle by a green, whose own finer patch has the bank: a kink of this layer between
+        # two of that one's points would come on top.
+        near = np.min([np.hypot((x - q['green'][0]) / (q['green'][2] + 1), (z - q['green'][1]) / (q['green'][3] + 1)) for q in raw['holes']], axis=0) < 1
+        v = calm(base + v, k > 0, d, np.where(near, 0.14, np.where(mown, HOLD, ROUGH)) * ex) - base
         v = np.where(k > 0, v, 0)
-        b = np.clip(np.round(v / LAND_Q), -127, 127).astype(np.int8)
+        step = max(LAND_Q, min(2.5 * LAND_Q, float(np.abs(v).max()) / 127))
+        b = np.clip(np.round(v / step), -127, 127).astype(np.int8)
         rows, cols = np.nonzero(b.any(1))[0], np.nonzero(b.any(0))[0]
         r0, r1, c0, c1 = max(0, rows[0] - 1), rows[-1] + 2, max(0, cols[0] - 1), cols[-1] + 2
         b = b[r0:r1, c0:c1]
-        ground = {'x0': round(dg['x0'] + c0 * d, 3), 'z0': round(dg['z0'] + r0 * d, 3), 'd': d, 'nx': b.shape[1], 'nz': b.shape[0], 'exag': ex, 'q': LAND_Q,
+        ground = {'x0': round(dg['x0'] + c0 * d, 3), 'z0': round(dg['z0'] + r0 * d, 3), 'd': d, 'nx': b.shape[1], 'nz': b.shape[0], 'exag': ex, 'q': round(step, 5),
                   'b64': base64.b64encode(b.tobytes()).decode()}
-        lie, lx, lz, flat = b * LAND_Q, ground['x0'], ground['z0'], grid
+        lie, lx, lz, flat = b * round(step, 5), ground['x0'], ground['z0'], grid
 
         def grid(x, z):
             on = (x >= lx) & (z >= lz) & (x <= lx + (lie.shape[1] - 1) * d) & (z <= lz + (lie.shape[0] - 1) * d)
@@ -434,8 +440,13 @@ def bake(club):
             by &= t.off(x, z) > 0.25
         for g in greens:
             by &= g.off(x, z) > 0.8
-        v = calm(base + v, soft & by, STEP, DROP * ex) - base
-        v = calm(base + v, soft & ~by, STEP, HOLD * ex) - base
+        for q in raw['fairways']:
+            by &= np.hypot(x - q[0], z - q[1]) > q[2] + 0.25
+        collar = np.zeros(x.shape, bool)       # mown, and the byte's own steps come on top
+        for g in greens:
+            collar |= (g.off(x, z) > 0.1) & (g.off(x, z) < 0.55)
+        soft |= collar
+        v = calm(base + v, soft, STEP, np.where(collar, COLLAR, np.where(by, DROP, HOLD)) * ex) - base
         # Off a patch the game carries its edge on, so the edge is nothing.
         v[0, :] = v[-1, :] = v[:, 0] = v[:, -1] = 0
         most = float(np.abs(v).max())

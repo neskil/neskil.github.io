@@ -145,7 +145,11 @@ views at the same zoom. Record heights separately from plan distances.
   levels the ground round a green (`level`) and planes mown ground (`clamp`),
   and mounds up to 1.2 m high round every bunker (`lips`, which real ground no
   longer gets). `bake-banks.py` lays a layer over all of play that takes the
-  levelling out again (`land`), the first and largest entry in `raw.fine`; the
+  levelling out again (`land`), the first and largest entry in `raw.fine`, for
+  66 m round play. On all twenty clubs the median error went from 4 to 15 cm to
+  1 to 5, and the 90th centile to 25 or less. It keeps off water, and is gentle
+  within a unit of a green: a kink of this 0.5 grid between two points of the
+  green's own 0.22 patch made a collar too steep to hold a ball. The
   ground off a tee may fall at `DROP`, since a tee feels as high as the first
   few metres in front of it.
 - **Tees on the pipeline's clubs**: `python3 golf3d/tools/bake-banks.py <club>`
@@ -1570,7 +1574,7 @@ What was new about it, for the next club:
   green is which (`trace-kit/pads.py`).
 - **The intensity and relief images are row-0-south.** Draw them through
   `np.flipud` (relief.py does). An unflipped render cost a pass here.
-- **From the owner's photos** (28 Dec 2026, v1.572.0; never in the repo): a
+- **From the owner's photos** (28 Dec 2026, v1.575.1; never in the repo): a
   boulder with an oval green plate by every tee (`teeStones`), the stone wall
   under the sixth tee (`faces`; the bank behind it is `WALLED` in
   `bake-banks.py`), the wood by the first with old spruces along its edge and
