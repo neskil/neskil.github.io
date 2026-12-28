@@ -11571,35 +11571,41 @@
         fullSvg += '</svg>';
 
         // The peek slot: shown when a stage dot is tapped.
-        var peekHead = '';
-        var pk = questPeek !== null ? R[questPeek] : null;
-        if (pk) {
-            var kk = Q.kind(pk.kind), dd = p.done[pk.key];
-            peekHead = Q.label(pk) + ' \u00B7 ' + kk.name + ' \u00B7 ' +
-                (dd || pk.index === at ? pk.name : 'locked') +
-                (dd ? ' \u00B7 ' + S.formatVsPar(dd.vsPar) + (dd.max ? ' \u00B7 \u2605 ' + dd.stars + '/' + dd.max : '') : '');
+        function peekLine(s) {
+            if (!s) return '';
+            var d = p.done[s.key];
+            return Q.label(s) + ' \u00B7 ' + Q.kind(s.kind).name + ' \u00B7 ' + (d || s.index === at ? s.name : 'locked') + (d ? score(d) : '');
         }
+        function score(d) { return ' \u00B7 ' + S.formatVsPar(d.vsPar) + (d.max ? ' \u00B7 \u2605 ' + d.stars + '/' + d.max : ''); }
+        var peekHead = peekLine(questPeek !== null ? R[questPeek] : null);
 
-        // The button: the next stage, or Mastery's pick.
-        var go = '';
-        if (nx) {
-            var ks = Q.kind(nx.stage.kind);
-            go = '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + ks.tint + '">' +
-                '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
-                '<span class="qc-go-text"><b>' + (nx.mastery ? 'Mastery: ' : Q.label(nx.stage) + ': ') + esc(nx.stage.name) + '</b>' +
-                '<small>' + esc(ks.name) + ' \u00B7 ' + esc(nx.stage.short) +
-                (nx.mastery ? ' \u00B7 \u2605 ' + nx.pick.got + '/' + nx.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start') + '</small></span></button>';
+        /* The button: the next stage, or Mastery's pick; and a stage already
+           done, while its dot is the one tapped (the owner: "I should be able
+           to play old courses by selecting them"). */
+        function chosen() {
+            var s = questPeek !== null ? R[questPeek] : null;
+            return s && p.done[s.key] ? { stage: s, again: p.done[s.key] } : nx;
         }
+        function goInside(n) {
+            var ks = Q.kind(n.stage.kind);
+            return '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
+                '<span class="qc-go-text"><b>' + (n.again ? 'Play again: ' : n.mastery ? 'Mastery: ' : Q.label(n.stage) + ': ') + esc(n.stage.name) + '</b>' +
+                '<small>' + (n.again ? 'Your best' + score(n.again) : esc(ks.name) + ' \u00B7 ' + esc(n.stage.short) +
+                (n.mastery ? ' \u00B7 \u2605 ' + n.pick.got + '/' + n.pick.max + ', your fewest' : st.done ? '' : ' \u00B7 start')) + '</small></span>';
+        }
+        var go = chosen() ? '<button type="button" class="qc-go" id="menu-quest-go" style="--k:' + Q.kind(chosen().stage.kind).tint + '">' +
+            goInside(chosen()) + '</button>' : '';
         // The full list: every stage, grouped by round.
         var book = '<ol class="qc-book">';
         R.forEach(function (s2, i2) {
             if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
             var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
             book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
+                (seen ? '<button type="button" class="qb-play" data-i="' + i2 + '">' : '') +
                 '<span class="qb-n">' + s2.no + '</span><span class="qb-dot" aria-hidden="true"></span>' +
                 '<span class="qb-body"><b>' + esc(seen ? s2.name : k2.name) + '</b>' +
-                '<small>' + esc(k2.name + (d2 ? ' \u00B7 ' + S.formatVsPar(d2.vsPar) + (d2.max ? ' \u00B7 \u2605 ' + d2.stars + '/' + d2.max : '') : i2 === at ? ' \u00B7 next' : '')) + '</small>' +
-                '</span></li>';
+                '<small>' + esc(k2.name + (d2 ? score(d2) : i2 === at ? ' \u00B7 next' : '')) + '</small></span>' +
+                (seen ? '<span class="qb-go">' + (d2 ? 'Play again' : 'Play') + '</span></button>' : '') + '</li>';
         });
         book += '</ol>';
 
@@ -11614,6 +11620,7 @@
         host.querySelector('.qc-expand').addEventListener('click', function () {
             questOpen = !questOpen;
             questPeek = null;
+            drawGo();
             host.classList.toggle('open', questOpen);
             this.setAttribute('aria-expanded', String(questOpen));
             this.textContent = questOpen ? 'Hide \u25B4' : 'All stages \u25BE';
@@ -11630,26 +11637,37 @@
             function peek() {
                 var idx = +g.getAttribute('data-i');
                 questPeek = questPeek === idx ? null : idx;
-                var pk2 = questPeek !== null ? R[questPeek] : null;
-                var txt = '';
-                if (pk2) {
-                    var kk2 = Q.kind(pk2.kind), dd2 = p.done[pk2.key];
-                    txt = Q.label(pk2) + ' \u00B7 ' + kk2.name + ' \u00B7 ' +
-                        (dd2 || pk2.index === at ? pk2.name : 'locked') +
-                        (dd2 ? ' \u00B7 ' + S.formatVsPar(dd2.vsPar) + (dd2.max ? ' \u00B7 \u2605 ' + dd2.stars + '/' + dd2.max : '') : '');
-                }
+                var txt = peekLine(questPeek !== null ? R[questPeek] : null);
                 Array.prototype.forEach.call(host.querySelectorAll('.qc-dot'), function (dEl) {
                     dEl.classList.toggle('peek', questPeek === +dEl.getAttribute('data-i'));
                 });
                 host.querySelector('.qc-story').hidden = !txt;
                 host.querySelector('.qc-peek').textContent = txt;
                 host.querySelector('.qc-peek').hidden = !txt;
+                drawGo();
             }
             g.addEventListener('click', peek);
             g.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); peek(); } });
         });
         var btn = $('menu-quest-go');
-        if (btn) btn.addEventListener('click', function () { takeQuestStage(questNext()); });
+        function drawGo() {
+            var n = chosen();
+            if (!btn || !n) return;
+            btn.innerHTML = goInside(n);
+            btn.style.setProperty('--k', Q.kind(n.stage.kind).tint);
+        }
+        if (btn) btn.addEventListener('click', function () {
+            var n = chosen();
+            questPeek = null;
+            takeQuestStage(n);
+        });
+        Array.prototype.forEach.call(host.querySelectorAll('.qb-play'), function (b) {
+            b.addEventListener('click', function () {
+                var i = +b.getAttribute('data-i');
+                questPeek = null;
+                takeQuestStage(p.done[R[i].key] ? { stage: R[i] } : nx);
+            });
+        });
     }
 
     // The round behind the list is a showcase nobody has started yet.

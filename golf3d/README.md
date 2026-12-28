@@ -8120,7 +8120,10 @@ first one could be Abit simpler"). Keep that order of lessons when a hole in it
 is swapped, and swap one that is scored down. Each hole is named beside its
 number and the suite holds them to it, so a hole replaced at home has to be
 chosen again; a Challenge hole is taken from `challenge-library`, because a
-deal's seed gives other holes when the library grows. Mastery comes
+deal's seed gives other holes when the library grows. A stage that is done can be
+played again (the owner: "I should be able to play old courses by selecting
+them"): its dot turns the card's button into "Play again", and its row under
+All stages is a button. Only a better round replaces what is kept. Mastery comes
 after both. Shuffle,
 showcases, the tour, Challenge and Endless keep their own buttons.
 
