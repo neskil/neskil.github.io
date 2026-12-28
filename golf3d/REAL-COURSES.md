@@ -137,6 +137,17 @@ views at the same zoom. Record heights separately from plan distances.
   not bring a mown pattern back to it. The bake is reproducible: run it unchanged and
   `sveg-ground.js` comes out byte for byte the same.
 
+- **Ask how wrong the ground is, all of it, before saying the heights are
+  right.** Sönnertorp's flags and fairways were within centimetres, and twice
+  that was the answer to "is this green raised?". A picture of game height less
+  scan for the whole course showed at once what a few measured spots missed: a
+  ring 13 to 20 m from every flag up to 1.8 m out, where `auto-course.mjs`
+  levels the ground round a green (`level`) and planes mown ground (`clamp`),
+  and mounds up to 1.2 m high round every bunker (`lips`, which real ground no
+  longer gets). `bake-banks.py` lays a layer over all of play that takes the
+  levelling out again (`land`), the first and largest entry in `raw.fine`; the
+  ground off a tee may fall at `DROP`, since a tee feels as high as the first
+  few metres in front of it.
 - **Tees on the pipeline's clubs**: `python3 golf3d/tools/bake-banks.py <club>`
   (or `--all`) does the same for every club in `js/club-*.js` in seconds, off
   the same 1 m model, and writes one line, `raw.fine`; `auto-course.mjs` runs
@@ -1559,6 +1570,14 @@ What was new about it, for the next club:
   green is which (`trace-kit/pads.py`).
 - **The intensity and relief images are row-0-south.** Draw them through
   `np.flipud` (relief.py does). An unflipped render cost a pass here.
+- **From the owner's photos** (28 Dec 2026, v1.572.0; never in the repo): a
+  boulder with an oval green plate by every tee (`teeStones`), the stone wall
+  under the sixth tee (`faces`; the bank behind it is `WALLED` in
+  `bake-banks.py`), the wood by the first with old spruces along its edge and
+  birch inside (`conifers`: a line, how near it a scanned tree is a spruce, and
+  how close to set more), the wall across the first with its gap, the range
+  shelter's pale vault. Two lattice masts behind a green are not placed: the
+  photo does not say where they stand.
 - **Two wind turbines stand on the south-west edge** (OSM nodes 2819396196
   and 2819397050: Vestas V39, 60 m to the hub, 39 m rotor), about 60 m
   from 1's green and by 4's tee. Since v1.425.0 the pipeline reads every

@@ -1676,7 +1676,7 @@
             var bg = new THREE.ShapeGeometry(sh);
             bg.rotateY(0.18);
             _turbineGeo = { blade: bg, white: new THREE.MeshLambertMaterial({ color: 0xe8ebec, side: THREE.DoubleSide }),
-                grey: new THREE.MeshLambertMaterial({ color: 0xb9bfc3 }) };
+                grey: new THREE.MeshLambertMaterial({ color: 0xb9bfc3 }), dark: new THREE.MeshLambertMaterial({ color: 0x3b4247 }) };
         }
         var tower = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.05, r * 0.085, h, 14), _turbineGeo.white);
         tower.position.y = h / 2;
@@ -1686,6 +1686,10 @@
         nac.position.set(0, h + r * 0.02, r * 0.1);
         nac.castShadow = true;
         dg.add(nac);
+        // The maker's dark band along either side of the nacelle.
+        var band = new THREE.Mesh(new THREE.BoxGeometry(r * 0.164, r * 0.05, r * 0.3), _turbineGeo.dark);
+        band.position.set(0, h + r * 0.03, r * 0.13);
+        dg.add(band);
         var rotor = new THREE.Group();
         rotor.position.set(0, h + r * 0.02, -r * 0.14);
         var hub = new THREE.Mesh(new THREE.ConeGeometry(r * 0.075, r * 0.16, 12), _turbineGeo.grey);
@@ -2008,6 +2012,7 @@
         if (wall.kind === 'slingback' || wall.kind === 'unseen' || wall.kind === 'brick' || wall.kind === 'maze') return;    // a brick: render-machines.addBricks
         if (wall.tri) { addSling(group, wall); return; }
         if (wall.sails) { DW.addSails(group, wall); return; }
+        if (wall.kind === 'duck') { DW.addDuck(group, wall); return; }
         if (wall.kind === 'train') { addTrain(group, wall); return; }
         if (wall.kind === 'load') { addLoad(group, wall); return; }
         if (wall.kind === 'pendulum') { addPendulum(group, wall); return; }

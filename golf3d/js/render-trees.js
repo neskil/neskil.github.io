@@ -1890,7 +1890,7 @@
             mesh.rotation.y = a * 6.283;
             if (wall.spruce) {
                 // Green down to the grass, and slimmer the taller it is.
-                var skirt = Math.min(h * (0.5 + b * 0.12), 1.7);
+                var skirt = wall.crown || Math.min(h * (0.5 + b * 0.12), 1.7);
                 mesh.scale.set(skirt, h * 1.04, skirt);
                 mesh.position.y = B.base - crownAt.position.y + (wall.seat || 0) * 0.5 + h * 0.06;
             }

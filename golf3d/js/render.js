@@ -6877,6 +6877,7 @@
         R.mole = null;
         R.loose = null;
         R.broom = null;
+        R.river = null;
         R.hours = null;
         R.bricks = null;
         R.posts = [];
@@ -7046,6 +7047,7 @@
         for (i = 0; i < (hole.crusts || []).length; i++) addCrust(g, hole.crusts[i], hole, theme);
         if (hole.loose) DW.addLoose(g, hole.loose);
         if (hole.sheet) DW.addHouse(g, hole);
+        if (hole.river) DW.addRiver(g, hole.river);
         if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
         var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
@@ -8444,6 +8446,12 @@
             if (m.moons) for (var mk = 0; mk < m.moons.length; mk++) m.moons[mk].arm.rotation.y = m.moons[mk].at + t * m.moons[mk].rate;
             // A gear rolls along its rack by how far it has slid (addGear).
             if (m.roll) m.roll.rotation.x = (m.wall.move.axis === 'z' ? B.cz - m.z0 : B.cx - m.x0) / m.r;
+            // A duck turns round for the way back, and is round again before it sets off.
+            if (m.duck) {
+                var dm = m.wall.move, dv = Math.cos(t * dm.speed + (dm.phase || 0));
+                m.duck.rotation.y = Math.PI / 2 * Math.max(-1, Math.min(1, dv * 3)) * (dm.speed < 0 ? -1 : 1);
+                m.duck.position.y = 0.02 * Math.sin(t * 4);
+            }
             if (m.fade) {
                 var a = DW.trainSeen(m.wall, t), j;
                 if (a !== m.seen) {
@@ -9234,6 +9242,7 @@
         if (R.surfs.length) DW.stepSurf(world);
         if (R.loose) DW.stepLoose(world, dt);
         if (R.broom) DW.stepBroom(world, dt);
+        if (R.river) DW.stepRiver(world, dt);
         if (R.hours) DW.stepHours(world, dt);
         if (R.bricks) DW.stepBricks(world, dt);
         if (R.mole) DW.stepMole(world, dt);

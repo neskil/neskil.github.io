@@ -388,32 +388,27 @@
         }
     };
 
-    /* Sönnertorp's clubhouse: one white-walled storey under a low black saddle
-       roof, glass from floor to eaves on the terrace side (-w) and in the east
-       gable, a small wing beside it, tables outside and a hedge round them. */
+    /* Sönnertorp's clubhouse: a grey boarded hall under a low black saddle roof,
+       its veranda a band of windows along the terrace (-w), and a lower white
+       part with a plain gable at the east end; tables outside and a hedge. */
     S.gardenclub = function (t, q, y) {
         var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L + 12, W + 8), k, u;
         if (!g) return;
-        var BLACK = 0x26272b, WALL = 0xcfccc2, FRAME = 0x8d8672, HEDGE = 0x3a4d24, f = g.hi + 0.02, top = f + 2.5 * M;
+        var BLACK = 0x26272b, WALL = 0x7d8284, FRAME = 0xd3d2cb, HEDGE = 0x3a4d24, f = g.hi + 0.045, top = f + 2.5 * M;
         // The terrace: grey slabs out past the glass.
         box(t, at, yaw, 1.5, -W / 2 - 2.2, g.lo - 0.1, 4.6, (f - g.lo + 0.1) / M, L + 3, 0x77736a);
         box(t, at, yaw, L / 2 + 1.8, -1, g.lo - 0.1, W, (f - g.lo + 0.1) / M, 3.6, 0x77736a);
-        hall(t, at, L, W, g.lo - 0.1, top, 1.7, 0.6, WALL, BLACK);
-        for (k = 0; k < 7; k++) {
-            u = -L / 2 + 0.5 + (L - 1) * k / 7;
-            pane(t, at, false, -1, W / 2, u, u + (L - 1) / 7, f, top - 0.12 * M, FRAME);
-            pane(t, at, false, -1, W / 2 + 0.03, u + 0.1, u + (L - 1) / 7 - 0.1, f + 0.12 * M, top - 0.24 * M, GLASS);
+        var E = 4, H = L - E;                // the white part's share of the length, and the hall's
+        hall(t, at, H, W, g.lo - 0.1, top, 1.7, 0.6, WALL, BLACK, -E / 2);
+        hall(t, at, E, W - 2.4, g.lo - 0.1, top - 0.25 * M, 1.1, 0.35, 0xd8d7d0, BLACK, H / 2);
+        for (k = 0; k < 8; k++) {
+            u = -L / 2 + 0.4 + (H - 0.8) * k / 8;
+            pane(t, at, false, -1, W / 2, u, u + (H - 0.8) / 8, f + 0.85 * M, top - 0.12 * M, FRAME);
+            pane(t, at, false, -1, W / 2 + 0.03, u + 0.07, u + (H - 0.8) / 8 - 0.07, f + 0.95 * M, top - 0.22 * M, GLASS);
         }
-        for (k = 0; k < 4; k++) {
-            u = -4 + 2 * k;
-            pane(t, at, true, 1, L / 2, u, u + 2, f, top - 0.05 * M, FRAME);
-            pane(t, at, true, 1, L / 2 + 0.03, u + 0.1, u + 1.9, f + 0.12 * M, top - 0.17 * M, GLASS);
-        }
-        // The wing, its ridge the other way.
-        var wing = at(-L / 2 - 2.6, -2.6, 0), at2 = frame(wing[0], wing[2], yaw + Math.PI / 2);
-        hall(t, at2, 9.6, 5.2, g.lo - 0.1, f + 2.3 * M, 1.2, 0.4, WALL, BLACK);
-        windows(t, at2, -1, 2.6, 9.6, 3, 1.1, f + 0.9 * M, f + 2 * M);
-        windows(t, at2, 1, 2.6, 9.6, 3, 1.1, f + 0.9 * M, f + 2 * M);
+        // A door and a window in the white wall.
+        pane(t, at, false, -1, W / 2 - 1.17, L / 2 - 3.2, L / 2 - 2.2, f, f + 2.05 * M, 0x4d5254);
+        pane(t, at, false, -1, W / 2 - 1.17, L / 2 - 1.6, L / 2 - 0.6, f + 1 * M, f + 2 * M, GLASS);
         for (k = 0; k < 4; k++) {
             var p = at(-L / 2 + 2 + k * 3.6, -W / 2 - 2, f);
             box(t, at, yaw, -L / 2 + 2 + k * 3.6, -W / 2 - 2, f, 0.9, 0.72, 0.9, 0xb9b6ac);
@@ -982,6 +977,78 @@
             var lo = 0.92 + Math.min(q[1], q[3]) * 0.13, hi = 0.92 + Math.max(q[1], q[3]) * 0.13;
             box(t, at, yaw, 0.158, (a + b) / 2, g + (lo - 0.015) * M, b - a + 0.03, hi - lo + 0.03, 0.01, WHITE);
         });
+    };
+
+    /* Sönnertorp's hole sign: a lichened boulder on end by each tee, with an oval
+       green plate on the face that says the hole. `t` takes the stone's grain. */
+    S.teeStone = function (t, plate, x, z, yaw, y, n) {
+        var g = y(x, z), at = frame(x, z, yaw), N = 14, R = 8, rows = [], i, j, s = String(n);
+        if (g === null) return;
+        for (j = 0; j <= R; j++) {
+            // Broad at the foot, square in the shoulder, and no two alike.
+            var v = j / R, half = 0.4 * Math.pow(1 - Math.pow(v, 5), 0.5) * (1 - 0.1 * v), row = [];
+            for (i = 0; i <= N; i++) {
+                var a = i % N / N * 6.2832, c = Math.cos(a), e = Math.sin(a), r = 0.92 + 0.16 * hash(i % N + n * 17, j + n * 5);
+                var sq = Math.pow(Math.pow(Math.abs(c), 3) + Math.pow(Math.abs(e), 3), -1 / 3);
+                // The face is flat, where the plate is let in.
+                row.push(at(half * 0.62 * sq * c * (c > 0.5 ? 1 : r), half * sq * e * r, g - 0.03 + v * 1.12 * M));
+            }
+            rows.push(row);
+        }
+        for (j = 0; j < R; j++) for (i = 0; i < N; i++) {
+            t.quad(rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i], [0x8b8379, 0x7f786e, 0x959080, 0x868a72][Math.floor(hash(i + n, j * 3 + n) * 4)], 0.8 + 0.25 * j / R);
+        }
+        function oval(u, w, h, hex) {
+            for (var k = 0; k < 20; k++) {
+                var a = k / 20 * 6.2832, b = (k + 1) / 20 * 6.2832, mid = g + 0.56 * M;
+                plate.tri(at(u, 0, mid), at(u, Math.sin(a) * w, mid + Math.cos(a) * h * M), at(u, Math.sin(b) * w, mid + Math.cos(b) * h * M), hex);
+            }
+        }
+        oval(0.275, 0.21, 0.29, 0xc9cbb4);
+        oval(0.281, 0.195, 0.275, 0x1d5b3a);
+        // Read from in front, where left is -w.
+        for (i = 0; i < s.length; i++) STROKES[+s[i]].forEach(function (q) {
+            var w = i * 0.1 - (s.length - 1) * 0.05 - 0.03, a = w + Math.min(q[0], q[2]) * 0.06, b = w + Math.max(q[0], q[2]) * 0.06;
+            var lo = 0.6 + Math.min(q[1], q[3]) * 0.065, hi = 0.6 + Math.max(q[1], q[3]) * 0.065;
+            box(plate, at, yaw, 0.284, (a + b) / 2, g + (lo - 0.008) * M, b - a + 0.018, hi - lo + 0.018, 0.006, WHITE);
+        });
+        for (i = 0; i < 3; i++) box(plate, at, yaw, 0.284, 0, g + (0.52 - i * 0.075) * M, 0.17 - 0.03 * i, 0.025, 0.006, 0xc9cbb4);
+    };
+
+    // A transformer's kiosk: a pale box under a flat lid.
+    S.substation = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W);
+        if (!g) return;
+        box(t, at, q[4], 0, 0, g.lo - 0.05, W, (g.hi - g.lo + 0.05) / M + 1.9, L, 0xc2c4bc);
+        box(t, at, q[4], 0, 0, g.hi + 1.9 * M, W + 0.3, 0.14, L + 0.3, 0x8d9294);
+        box(t, at, q[4], 0, W / 2, g.hi, 0.05, 1.7, L * 0.5, 0x6f7a78);
+    };
+    /* Sönnertorp's range shelter: a pale vault of sheets on thin dark green
+       steel, seven bays of it, glazed behind and open to the range. */
+    S.vault = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), n = Math.round(L / 2.2), k, i, STEEL = 0x24433a;
+        if (!g) return;
+        var f = g.hi + 0.015, top = f + 2.3 * M;
+        box(t, at, yaw, 0, 0, g.lo - 0.08, W, (f - g.lo + 0.08) / M, L, 0x83837c);
+        function arch(i, up) { var a = i / 6 * Math.PI; return [-Math.cos(a) * (W / 2 + 0.25), top + (Math.sin(a) * 0.95 + up) * M]; }
+        for (k = 0; k < n; k++) {
+            var a = -L / 2 + L * k / n, b = a + L / n;
+            for (i = 0; i < 6; i++) {
+                var p = arch(i, 0), r = arch(i + 1, 0);
+                t.quad(at(a + 0.05, p[0], p[1]), at(b - 0.05, p[0], p[1]), at(b - 0.05, r[0], r[1]), at(a + 0.05, r[0], r[1]), k % 2 ? 0xd3dbdc : 0xc6d0d2);
+            }
+            t.pane(at(a + 0.08, -W / 2, f + 0.15 * M), at(b - 0.08, -W / 2, f + 0.15 * M), at(b - 0.08, -W / 2, top - 0.1 * M), at(a + 0.08, -W / 2, top - 0.1 * M), 0x9fb0b2, true);
+            box(t, at, yaw, (a + b) / 2, W * 0.12, f, 1.6, 0.05, 1.6, 0x2f5a37);
+        }
+        for (k = 0; k <= n; k++) {
+            var u = -L / 2 + L * k / n;
+            for (i = -1; i <= 1; i += 2) box(t, at, yaw, u, i * W / 2, f, 0.09, 2.3, 0.09, STEEL);
+            for (i = 0; i < 6; i++) {
+                var c = arch(i, 0.03), d = arch(i + 1, 0.03);
+                t.quad(at(u - 0.06, c[0], c[1]), at(u + 0.06, c[0], c[1]), at(u + 0.06, d[0], d[1]), at(u - 0.06, d[0], d[1]), STEEL);
+            }
+        }
+        for (i = -1; i <= 1; i += 2) box(t, at, yaw, 0, i * W / 2, top - 0.12 * M, 0.08, 0.14, L, STEEL);
     };
 
     /* Long low things, laid along the way they face: `len` metres of them. */

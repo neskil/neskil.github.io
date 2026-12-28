@@ -2466,6 +2466,45 @@
         return out;
     }
 
+    /* A river (`pad.river`, courses.river): a road of water that carries the
+       ball along it. Which way the water goes at (x, z), written into
+       `_flow`: along the road at `v`, and round each island in it the way
+       water goes round a post (the flow round a cylinder), so a ball keeps
+       to the side it came in on and an island parts two that were a hand
+       apart. Dead water, in front of an island or behind one, still drifts
+       off to a side: nothing waits there for ever. */
+    var RIVER = { grip: 10, dead: 0.6 }, _flow = { x: 0, z: 0 };
+    function flowAt(pad, x, z) {
+        var L = pad.lane, R = pad.river, i, g, px, pz, d, t, ux = 0, uz = 1, best = Infinity, off, fx, fz, k, c, q, ix = 0, iz = 0;
+        for (i = 0; i < L.segs.length; i++) {
+            g = L.segs[i];
+            if (g.R) {
+                px = x - g.cx; pz = z - g.cz; d = Math.sqrt(px * px + pz * pz) || 1;
+                t = Math.atan2(pz, px) - g.a0;
+                t -= 2 * Math.PI * Math.round(t / (2 * Math.PI));
+                t = g.sweep > 0 ? Math.max(0, t - g.sweep, -t) : Math.max(0, t, g.sweep - t);
+                off = Math.abs(d - g.R) + t * g.R;
+                if (off < best) { best = off; k = g.sweep > 0 ? 1 : -1; ux = -pz / d * k; uz = px / d * k; ix = -px / (d * d); iz = -pz / (d * d); }
+            } else {
+                px = x - g.x0; pz = z - g.z0; t = px * g.ux + pz * g.uz;
+                off = Math.abs(px * g.uz - pz * g.ux) + Math.max(0, -t, t - g.len);
+                if (off < best) { best = off; ux = g.ux; uz = g.uz; ix = iz = 0; }
+            }
+        }
+        fx = ux; fz = uz;
+        for (i = 0; i < R.isles.length; i++) {
+            c = R.isles[i];
+            px = x - c.x; pz = z - c.z; q = Math.max(px * px + pz * pz, c.r * c.r);
+            k = c.r * c.r / q; d = 2 * (px * ux + pz * uz) / q;
+            fx += k * (ux - d * px); fz += k * (uz - d * pz);
+        }
+        d = Math.sqrt(fx * fx + fz * fz);
+        if (d < RIVER.dead) { fx += uz * RIVER.dead; fz -= ux * RIVER.dead; }
+        // Round a bend it presses inwards as much as the ball would run wide.
+        _flow.x = (fx + ix * R.v / RIVER.grip) * R.v; _flow.z = (fz + iz * R.v / RIVER.grip) * R.v;
+        return _flow;
+    }
+
     /* A beach (`pad.surf`, courses.beach): one wave after another runs up it
        along +z at `v`, a new one every `every` seconds from `from`, and dies
        at `to`. This is where the crest of the last one is, and null between
@@ -2826,6 +2865,7 @@
             want: null,
             autoLean: true,
             steer: null,
+            afloat: false,      // in a river's water: see `flowAt`
             broom: null,        // how hard the ice is being swept, and who sweeps it: see "sweeping"
             autoSweep: true,
             rocks: null,        // the rafts the ball has set rocking: see "a raft"
@@ -2875,6 +2915,7 @@
             want: w.want ? { x: w.want.x, z: w.want.z } : null,
             autoLean: w.autoLean,
             steer: w.steer ? { leg: w.steer.leg, at: w.steer.at, x: w.steer.x, z: w.steer.z } : null,
+            afloat: !!w.afloat,
             broom: w.broom ? { k: w.broom.k, side: w.broom.side } : null,
             autoSweep: w.autoSweep,
             rocks: w.rocks ? w.rocks.slice() : null,
@@ -4540,6 +4581,14 @@
                     var was = ferryAt(pad.ferry, world.time - dt, _ferry).v, now = ferryAt(pad.ferry, world.time, _ferry).v;
                     b.vz += now - was - lnFrictionOf(pad.kind) * now * dt;
                 }
+                // The river takes the ball along (`flowAt`).
+                if (pad.river) {
+                    var fl = flowAt(pad, b.x, b.z);
+                    if (!world.afloat) events.surf = true;
+                    b.vx += (RIVER.grip * (fl.x - b.vx) - lnFrictionOf(pad.kind) * b.vx) * dt;
+                    b.vz += (RIVER.grip * (fl.z - b.vz) - lnFrictionOf(pad.kind) * b.vz) * dt;
+                }
+                world.afloat = !!pad.river;
                 // A wave under the ball (`crestAt`): it lifts the ball along with it.
                 if (pad.surf && b.vz < pad.surf.v && ridden(pad, b, world.time)) {
                     if (world.surfed !== true) events.surf = true;
@@ -4960,7 +5009,7 @@
             // On a labyrinth the player may still move it: at rest once it has been left alone a while.
             if (settled && lie && lie.pad.raft && lie.pad.raft.tilt && world.slowFor < LEAN.still) settled = false;
             // On a beach it is waiting for the next wave.
-            if (settled && lie && lie.pad.surf) settled = false;
+            if (settled && lie && (lie.pad.surf || lie.pad.river)) settled = false;
             // A see-saw is on its way one way or the other.
             if (settled && lie && lie.pad.saw) settled = false;
             // …nor on a table where something is still rolling.
@@ -5318,6 +5367,7 @@
         moleAt: moleAt,
         looseCopy: looseCopy,
         brush: brush,
+        flowAt: flowAt,
         poseCup: poseCup,
         isTrunk: isTrunk,
         foliage: foliage,

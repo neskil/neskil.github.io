@@ -1254,6 +1254,28 @@
         }
     }
 
+    /* The wall that holds up a tee on its low side (`faces` in the recipe): the
+       bank is the ground's own (bake-banks.py → WALLED), and the stones stand on
+       its foot, course on course, to the turf's edge at the top. [top, x, z, …],
+       the first two being a place on the tee, which lies level. */
+    function stoneFace(t, l, lineDist, y) {
+        var top = y(l[0], l[1]), rnd = seeded(Math.round(l[0] * 41 + l[1] * 13)), i, k, h;
+        if (top === null || lineDist(l[0], l[1]) > NEAR.house) return;
+        for (i = 2; i + 3 < l.length; i += 2) {
+            var dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], L = Math.hypot(dx, dz), n = Math.max(1, Math.round(L / 0.075));
+            for (k = 0; k < n; k++) {
+                var x = l[i] + dx * k / n, z = l[i + 1] + dz * k / n, ox = x - l[0], oz = z - l[1], O = Math.hypot(ox, oz) || 1;
+                var foot = y(x + ox / O * 0.12, z + oz / O * 0.12);
+                if (foot === null) continue;
+                // Bigger at the foot, and the courses broken.
+                for (h = top - 0.03 - rnd() * 0.012; h > foot - 0.03; h -= 0.058) {
+                    var low = (top - h) / 0.25, r = 0.036 + low * 0.014 + rnd() * 0.024, lean = low * 0.05 + (rnd() - 0.5) * 0.018, on = (rnd() - 0.5) * 0.05;
+                    stone(t, x + ox / O * lean + dx / L * on, h - (h < top - 0.05 ? rnd() * 0.022 : 0), z + oz / O * lean + dz / L * on, r, 0.72, rnd, false, false);
+                }
+            }
+        }
+    }
+
     function pond(t, lobes, hole, y) {
         var rnd = seeded(Math.round(lobes[0][0] * 31 + lobes[0][1] * 7)), tries, made = 0, i, k;
         for (tries = 0; tries < 60 && made < 11; tries++) {
@@ -1716,6 +1738,8 @@
             var g = lineDist(q[0], q[1]) < NEAR.house ? y(q[0], q[1]) : null;
             if (g !== null) stone(stones, q[0], g + q[3] * 0.12, q[1], q[2] * 0.52, q[3] * 0.88 / (q[2] * 0.52), seeded(Math.round(q[0] * 41)), true, true, 0x9c978c);
         });
+        (sc.faces || []).forEach(function (l) { stoneFace(stones, l, lineDist, y); });
+        (sc.teeStones || []).forEach(function (q) { if (G3.sceneryProps && lineDist(q[0], q[1]) < NEAR.tee) G3.sceneryProps.teeStone(stones, walls, q[0], q[1], q[2], y, q[3]); });
         (sc.tees || []).forEach(function (q) { if (q.stone && lineDist(q.x, q.z) < NEAR.tee) teeWall(stones, q, y); });
         // A channel laid with stone: [x, z, x, z, width], bigger along its sides.
         (sc.beds || []).forEach(function (q) {
