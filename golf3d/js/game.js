@@ -891,10 +891,12 @@
            see the distance, but as high up in the current camera view as
            possible"): the steepest pitch, from AIM_PITCH_FIT.TEE down, at
            which the top of the pin is still below the HUD — so the frame is
-           the whole way from the ball to the flag rather than a band of sky. */
+           the whole way from the ball to the flag rather than a band of sky.
+           `hole.teePitch` starts it flatter where the thing to see from the
+           tee is tall and close (a galleon, the Eiffel Tower). */
         if (!demo && G3.longHole(hole) && R.fitPitch) {
             var teePitch = R.fitPitch(hole, state.world.ball, state.aim.yaw,
-                                      G3.realHole(hole) ? R.cam.pitch : C.AIM_PITCH_FIT.TEE || 0.46,
+                                      G3.realHole(hole) ? R.cam.pitch : hole.teePitch || C.AIM_PITCH_FIT.TEE || 0.46,
                                       C.AIM_PITCH_FIT.TEE_NDC);
             // A pitch that is not a number is a camera at NaN: a black screen.
             if (isFinite(teePitch)) R.cam.pitch = teePitch;

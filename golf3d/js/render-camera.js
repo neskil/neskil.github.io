@@ -815,6 +815,16 @@
         return G.NEAR + (G.MID - G.NEAR) * blend + (1 - G.MID) * far;
     }
 
+    // Whether what is under a point is a thing in the baked ground: a post a hair under its own top,
+    // or a cell beside one, whose height is drawn up towards it.
+    function bakedThing(hole, x, z) {
+        var S = hole.solidGrid;
+        if (!S) return false;
+        var i = Math.round((x - S.x0) / S.d), k = Math.round((z - S.z0) / S.d);
+        for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) if (S.on[(k + a) * S.nx + i + b] === -0.1) return true;
+        return false;
+    }
+
     function seatFor(hole, ball, out) {
         var c = R.cam;
         var yaw = (c.lock ? c.bearing : c.yaw) - c.view;
@@ -1000,6 +1010,10 @@
                the tee is the rock the shot goes round, twelve units up, and
                the seat looked at that with the ball under the frame. */
             if (ahead && hole.trick && ahead.pad && ahead.pad.oob) ahead = null;
+            /* Nor is a thing baked into the ground (portals.js → inside): the
+               side of a galleon is not a hill, and the seat beside it looked
+               at the sky over its rail with the ball under the frame. */
+            if (ahead && bakedThing(hole, ball.x + Math.sin(yaw) * reach, ball.z + Math.cos(yaw) * reach)) ahead = null;
             var rise = ahead ? Math.max(0, ahead.y - ball.y) : 0;
             /* …and on a long hole, far from the green, it looks down the
                line rather than at the ball, from a little lower (the owner,
@@ -1038,7 +1052,7 @@
             tz = ball.z + Math.cos(yaw) * down;
             // Never a point under the hill it is looking at: sightLift would
             // stand the seat on its head to see over it.
-            var there = lead > 0 ? P.surfaceTop(hole, tx, tz) : null;
+            var there = lead > 0 && !bakedThing(hole, tx, tz) ? P.surfaceTop(hole, tx, tz) : null;
             if (there) ty = Math.max(ty, there.y + 0.35 * look);
             var back = dist * Math.cos(pitch);
             px = ball.x - Math.sin(yaw) * back;

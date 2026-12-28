@@ -620,6 +620,7 @@
     // …and the holes laid inside a world by hand (2026-12-26).
     SCENES.cake = SCENES.breakfast; SCENES.zip = SCENES.attic; SCENES.spires = SCENES.stairs;
     SCENES.castle = SCENES.clouds; SCENES.road = SCENES.mushroom;
+    SCENES.tower = SCENES.stairs; SCENES.sundial = SCENES.threebody; SCENES.chess = SCENES.clouds; SCENES.galleon = SCENES.mushroom;
 
     // Keep the skyline beyond the far bank. Clouds sized to a whole
     // landscape protrude through the tee and hide the flag.

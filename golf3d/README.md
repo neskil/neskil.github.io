@@ -6220,6 +6220,10 @@ is the place.
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
 | Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
+| Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par four round a ship aground in the jungle. |
+| The Shadow Stair | The Sundial Stair | Inside the worlds. A par four between a stair and a hollow dial. |
+| Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
+| Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
@@ -6428,7 +6432,8 @@ uses as given instead of searching.
 The owner, 2026-12-26: "Can you use assets from the worlds to create some more
 long game maps? More Incorporated?" Five long holes laid by hand round one big
 thing in a world. With Across the Shell and three river and lake holes,
-they form a nine-hole course, `inside` (portals.js → `INSIDE`, the menu
+and four more laid 2026-12-28 ("More cool world maps also"),
+they form a thirteen-hole course, `inside` (portals.js → `INSIDE`, the menu
 tile **Inside the Worlds**): a set course that is a tour in everything but the
 deal (`course.set`). Each is in the tour's deal as well.
 
@@ -6442,6 +6447,10 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Mill Meadow, par 4 | a stream and stone bridge | Carry the water with a wood and leave a longer approach, or drive up the slope. |
 | Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
 | Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
+| Round the Galleon, par 4 | a ship 25 units long and its rocks | Right is wide and leaves the ship in the way. Left is a lane four units each side, and opens the green. |
+| The Shadow Stair, par 4 | the foot of a stair, a hollow dial | Eleven units between them for the drive. The dial is seven deep: only a full swing gets out. |
+| Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
+| Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
 
 **How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
 from above with its coordinates. The hole goes into `tools/world-holes.json`:
@@ -6464,6 +6473,13 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   count as wet at that height. Flamingo Point uses two grass banks and
   a hidden water rectangle over the world's level lake.
 - `smooth`, `flat`, `level`: the ground between.
+- `bare`: the height of ground the rays miss (a plane drawn by a shader).
+- In portals.js, `clear` takes the undergrowth out of a strip, drawn and
+  hard, where a big fern would stand in the camera. `teePitch` (radians,
+  0.46 is usual) looks flatter from the tee, so a tall thing is in the frame.
+- The camera does not take a baked thing for a hill to look up at
+  (render-camera.js → `bakedThing`). Check the view from the landing spot
+  with a real drive all the same.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
   fairway; use them only where the world shows the difference. They are lies,
   not clearings (`pad.grown`): what grows there stays.

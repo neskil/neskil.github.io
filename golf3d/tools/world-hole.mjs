@@ -48,7 +48,7 @@ function bake(id, S, q) {
     const toWorld = (gx, gz) => [q.ox + s * (gx * c + gz * sn), q.oz + s * (-gx * sn + gz * c)];
     const T = S.things, lo = T.floor !== undefined ? T.floor : Math.min(...q.h.filter((v) => v !== null));
     // The grid's zero is a tenth under the lowest ground: backdrop.mjs → sculpt takes 0 for "no ground".
-    const y0 = lo - 0.1 * s, raw = q.h.map((v) => v === null ? 0.1 : Math.max(0.1, (v - y0) / s));
+    const y0 = lo - 0.1 * s, raw = q.h.map((v) => v === null ? (S.bare === undefined ? 0.1 : (S.bare - y0) / s) : Math.max(0.1, (v - y0) / s));
     /* What stands: anything over the floor, where the floor is one height, or
        over the ground as it is once everything narrower than 2 × `open` has
        been taken off it (an opening: lowest round about, then highest of those). */

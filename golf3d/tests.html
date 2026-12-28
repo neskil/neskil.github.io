@@ -8820,7 +8820,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'mara'];
+                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'mara', 'galleon', 'sundial', 'chess', 'tower'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -8851,8 +8851,14 @@
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
-                assert('Inside the Worlds has a fixed back three', set.holes.length === 9 &&
-                    set.worlds.slice(6).join() === 'millpond,natron,mara' && set.set && set.isPortals &&
+                ['galleon', 'sundial', 'chess', 'tower'].forEach(function (id) {
+                    var h = PW.byId(id).hole, t = h.aim || h.cup;
+                    var w = G3.lab.shoot(h, d, Math.atan2(t.x - h.tee.x, t.z - h.tee.z), d.power);
+                    assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 34,
+                        w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
+                });
+                assert('Inside the Worlds is a fixed thirteen', set.holes.length === 13 &&
+                    set.worlds.slice(6).join() === 'millpond,natron,mara,galleon,sundial,chess,tower' && set.set && set.isPortals &&
                     set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));
             })();
 

@@ -7687,6 +7687,7 @@
                     var e = 0.3;
                     rects.push([p.x - e, p.z - e, p.x + p.w + e, p.z + p.d + e, [1, hole.turf ? 1 : 0, 0], p.w / 2 + e]);
                 });
+                (hole.clearings || []).forEach(function (c) { place.clear.push([c[0], c[1], c[2], c[3], 'cap', c[4]]); });
                 place.grid = gp.field[0].grid;
                 if (rects.length) R.placeDecals = { grid: place.grid, rects: rects.slice(0, 6), dirty: true };
             }

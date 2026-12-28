@@ -277,6 +277,10 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-tower:0': ['1.571.0', '2026-12-28T03:42Z', 'Under the Iron Tower, a par five down the gaslit gardens to a flag between the feet of the Eiffel Tower.'],
+        'world-galleon:0': ['1.571.0', '2026-12-28T03:42Z', 'Round the Galleon, a par four round a ship in the jungle: wide on the right, better on the left.'],
+        'world-sundial:0': ['1.571.0', '2026-12-28T03:42Z', 'The Shadow Stair, a par four through the gap between a giant stair and a hollow dial.'],
+        'world-chess:0': ['1.571.0', '2026-12-28T03:42Z', 'Queen\'s Gambit, a par five down a chess country with a brook after every square.'],
         'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
         'world-millpond:0': ['1.569.0', '2026-12-27T15:26Z', 'Mill Meadow, a par four across the stream below the village.'],
         'world-mara:0': ['1.569.0', '2026-12-27T15:26Z', 'Mara Crossing, a par five down the cut bank and over the river.'],
