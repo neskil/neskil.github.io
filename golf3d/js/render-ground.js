@@ -440,7 +440,12 @@
            triangles is walked first, and so that the walk above sees every
            triangle in the shape it was built with. */
         // A surveyed estate cuts its bunkers in the shader.
-        var discs = R.estateEdges ? [] : cover.filter(function (d) { return d.r && (any || d.kind === 'sand'); });
+        // A coarse ground triangle can bridge a hollow in a sculpted green
+        // and show through it (The Tarn). Trim it just inside the rim as
+        // for a bunker, keeping the small overlap that seals the edge.
+        var discs = R.estateEdges ? [] : cover.filter(function (d) {
+            return d.r && (any || d.kind === 'sand' || (d.kind === 'green' && d.sculpted));
+        });
         if (any) {
             for (i = 0; i < vCount; i++) {
                 if (inside[i] && stays[i] && !(!R.estateEdges && cover[inside[i] - 1].r)) {
@@ -467,9 +472,9 @@
        gap between them that no corner sees: it is quartered three times
        first. Dropped, it left bare wedges between a bunker and the edge of a
        fairway (Blossom 5, until v1.529.2). */
-    var SAND_TUCK = 0.03;
+    var RIM_TUCK = 0.03;
     function cutRound(geo, discs, cx, cz, cy, turf, pockets) {
-        var tuck = turf ? 0 : SAND_TUCK;
+        var tuck = turf ? 0 : RIM_TUCK;
         var idx = geo.index.array, pos = geo.attributes.position, n0 = pos.count, keep = [], made = {}, count = n0;
         // How far outside the nearest rim a point is; under it is < 0.
         function off(x, z, who) {

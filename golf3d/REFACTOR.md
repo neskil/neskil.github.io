@@ -31,6 +31,13 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **The Tarn green** — `render-ground.js` now trims the ground under
+  sculpted round greens with the existing bunker cut. Surveyed estates
+  and shot physics are unchanged. All three spots in `shader-tests.html`
+  failed before and passed after. Across 3,960 samples around the rim,
+  ground intrusions fell from 71 to zero with no gaps. Checked overhead
+  and putting views at 390 px, Alpine greens and the hole bot.
+
 - **The Tarn** — Only Alpenglow Pass 4 changed in `courses.js`. It uses
   the existing multi-fairway mowing and one lake level for both landings.
   No changes to shared terrain, rendering or physics. The hole and green

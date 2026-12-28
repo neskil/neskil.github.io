@@ -2945,6 +2945,27 @@
                 (gapRan.err ? gapRan.err.message + ' · ' : '') + gapBad.length + ': ' + gapBad.slice(0, 8).join(', '));
             assert('every power line reaches the pole it runs to',
                 gapRan.ok && wireBad.length === 0 && spans > 10, spans + ' spans: ' + wireBad.join(', '));
+
+            // The three pale patches on The Tarn were ground triangles
+            // crossing the green's hollow, even with the grass cut correctly.
+            attempt('The Tarn green', function () {
+                var c = G3.courseById('alpine'), h = c.holes[3], slabs = [];
+                R.buildHole(h, G3.themeOf(c, 3), null);
+                // From the tee the grass hides the green's base mesh.
+                R.updateLOD(h.cup, true, true);
+                R.state.scene.updateMatrixWorld(true);
+                var pads = R.state.surf.pads;
+                var tops = Object.keys(pads).map(function (k) { return pads[k].slab[0]; });
+                R.state.scene.traverse(function (o) {
+                    if (o.isMesh && tops.indexOf(o.material) >= 0) slabs.push(o);
+                });
+                [[0.62, 67.17], [0.58, 66.47], [1.93, 63.21]].forEach(function (spot) {
+                    var ray = new THREE.Raycaster(new THREE.Vector3(spot[0], 10, spot[1]), new THREE.Vector3(0, -1, 0));
+                    var hit = ray.intersectObjects(slabs, false)[0];
+                    assert('the green covers the ground on The Tarn at ' + spot.join(', '),
+                        hit && hit.object.material === pads.green.slab[0]);
+                });
+            });
         }
 
         /* The fins (render.js → addFins): blades seen side-on along a lawn's
