@@ -1276,6 +1276,41 @@
         e.preventDefault(); e.stopPropagation();
         leanTo((leanKeys.ArrowRight ? 1 : 0) - (leanKeys.ArrowLeft ? 1 : 0), (leanKeys.ArrowUp ? 1 : 0) - (leanKeys.ArrowDown ? 1 : 0));
     }
+    /* The curling sheet (physics.js, "sweeping"): while the ball rolls, a thumb
+       rubbed anywhere on the course sweeps the ice in front of it, SWEEP_RUB
+       pixels of rubbing to sweep it as hard as it goes. Rubbed at one side of
+       the screen, it turns the ball that way. The arrow keys do the same. */
+    var SWEEP_RUB = 190, rubAt = null, sweepTold = false, sweepSound = 0;
+    function sweeping() {
+        return !!state && state.phase === 'rolling' && !demo && !sim && !R.replay && !!state.world.hole.sheet;
+    }
+    function sweepFelt(k, right) {
+        if (!P.brush(state.world, k, -right)) return;
+        if (performance.now() - sweepSound < 170) return;
+        sweepSound = performance.now();
+        A.brush(state.world.broom.k);
+        if (navigator.vibrate) { try { navigator.vibrate(6); } catch (err) { /* ignore */ } }
+    }
+    function sweepRub(e) {
+        var p = rubAt, u;
+        if (e.type === 'pointerdown') {
+            if (!sweeping() || p || (e.target && e.target.closest && e.target.closest('button, a, input, select, .modal, .topbar'))) return;
+            rubAt = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        } else if (!p || e.pointerId !== p.id) return;
+        else if (e.type === 'pointermove') {
+            u = (e.clientX / window.innerWidth - 0.5) / 0.3;
+            u = Math.abs(u) < 0.3 ? 0 : Math.max(-1, Math.min(1, u));     // the middle sweeps straight on
+            if (sweeping()) sweepFelt(Math.hypot(e.clientX - p.x, e.clientY - p.y) / SWEEP_RUB, u);
+            p.x = e.clientX; p.y = e.clientY;
+        } else rubAt = null;
+        // The course's own drag would turn the view.
+        if (sweeping()) e.stopPropagation();
+    }
+    function sweepKey(e) {
+        if (!/^Arrow(Left|Right|Up)$/.test(e.key) || !sweeping()) return;
+        e.preventDefault(); e.stopPropagation();
+        sweepFelt(0.3, e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
+    }
     function flipFelt() {
         A.clack(6, 1);
         if (navigator.vibrate && !demo) { try { navigator.vibrate(12); } catch (err) { /* ignore */ } }
@@ -1295,6 +1330,10 @@
             state.world.autoLean = !!(demo || sim);
             state.world.want = null;
             if (!demo && !sim && !leanTold) { toast('Slide your thumb to tilt the board!', '', 3200); leanTold = true; }
+        }
+        if (state.world.hole.sheet) {
+            state.world.autoSweep = !!(demo || sim);
+            if (!demo && !sim && !sweepTold) { toast('Rub the screen to sweep! One side turns the ball that way.', '', 3600); sweepTold = true; }
         }
         var b = state.world.ball;
         // What "Again" (shotAgain) needs to strike this shot once more.
@@ -5709,6 +5748,7 @@
         r.world.saw = s.saw;
         r.world.rocks = s.rocks;
         r.world.lean = s.lean;
+        r.world.broom = s.broom || null;
         r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
         r.world.pinLift = s.pinLift;
@@ -14667,6 +14707,8 @@
         window.addEventListener('pointerdown', tapFlip, true);
         window.addEventListener('keydown', tapFlip, true);
         ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, leanPress, true); });
+        ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, sweepRub, true); });
+        window.addEventListener('keydown', sweepKey, true);
         window.addEventListener('keydown', leanKey, true);
         window.addEventListener('keyup', leanKey, true);
         window.addEventListener('pointerdown', skipReplay, true);

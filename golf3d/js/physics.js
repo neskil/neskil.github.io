@@ -2761,6 +2761,8 @@
             want: null,
             autoLean: true,
             steer: null,
+            broom: null,        // how hard the ice is being swept, and who sweeps it: see "sweeping"
+            autoSweep: true,
             rocks: null,        // the rafts the ball has set rocking: see "a raft"
             loose: hole.loose ? hole.loose.map(looseCopy) : null,   // see "loose balls"
             cupAt: null,        // where a cup that moves was as the ball went in: see "the hour cup"
@@ -2808,6 +2810,8 @@
             want: w.want ? { x: w.want.x, z: w.want.z } : null,
             autoLean: w.autoLean,
             steer: w.steer ? { leg: w.steer.leg, at: w.steer.at, x: w.steer.x, z: w.steer.z } : null,
+            broom: w.broom ? { k: w.broom.k, side: w.broom.side } : null,
+            autoSweep: w.autoSweep,
             rocks: w.rocks ? w.rocks.slice() : null,
             saw: w.saw ? { k: w.saw.k, v: w.saw.v } : null,
             loose: w.loose ? w.loose.map(looseCopy) : null,
@@ -4130,6 +4134,45 @@
         return s;
     }
 
+    /* ── sweeping ───────────────────────────────────────────────────────
+
+       A curling sheet (`pad.sheet`, courses.sheet): pebbled ice, which slows
+       a ball sooner than smooth ice does (`drag`), until somebody sweeps in
+       front of it. `world.broom` is how hard, k from 0 to 1, and it dies away
+       by itself, so the player has to keep rubbing (game.js, sweepRub).
+       Swept ice hardly slows the ball at all (`ease`), and sweeping to one
+       side of it, `side` from -1 to 1 with + the way +x lies, turns it that
+       way (`turn`, radians a second).
+
+       The bot, the lab and the demo do not rub: there `world.autoSweep`
+       sweeps straight on whenever the ball looks like stopping short of the
+       cup, and leaves the turning to the player. */
+    var SWEEP = { drag: 1.9, ease: 0.25, fade: 2.6, turn: 0.5, spare: 1.1 };
+    function brush(world, k, side) {
+        if (!world.moving || !world.hole.sheet) return false;
+        var q = world.broom || (world.broom = { k: 0, side: 0 });
+        q.k = Math.min(1, q.k + k);
+        q.side += (side - q.side) * 0.4;
+        return true;
+    }
+    function autoSweep(world) {
+        var b = world.ball, cup = world.hole.cup, dx = cup.x - b.x, dz = cup.z - b.z, d = Math.sqrt(dx * dx + dz * dz), s = speedOf(b);
+        if (s < 0.05 || b.vx * dx + b.vz * dz <= 0) return;
+        if ((s - SWEEP.spare) / (-lnFrictionOf('ice') * SWEEP.drag) > d) return;
+        world.broom = { k: 0.7, side: 0 };
+    }
+    // What the broom makes of the ice under the ball: the power its friction is taken to.
+    function swept(world, dt) {
+        var q = world.broom, b = world.ball, a, c, s, vx;
+        if (world.autoSweep) { autoSweep(world); q = world.broom; }
+        if (!q || q.k < 0.001) return SWEEP.drag;
+        a = SWEEP.turn * q.k * q.side * dt;
+        c = Math.cos(a); s = Math.sin(a); vx = b.vx;
+        b.vx = vx * c + b.vz * s;
+        b.vz = b.vz * c - vx * s;
+        return SWEEP.drag + (SWEEP.ease - SWEEP.drag) * q.k;
+    }
+
     /* ── a see-saw ──────────────────────────────────────────────────────
 
        A plank on a pivot (`pad.saw`, courses.seesaw) that the ball itself
@@ -4334,6 +4377,7 @@
             if (world.hole.board) leanBoard(world, dt);
             poseRafts(world);
         }
+        if (world.broom) world.broom.k *= Math.exp(-SWEEP.fade * dt);
         if (world.hole.taps) {
             if (world.autoFlip) autoFlip(world);
             poseBats(world);
@@ -4467,9 +4511,9 @@
                 }
                 if (hole.magnets) magnetise(hole, b, dt);
 
-                var fr = frictionOf(pad.kind);
-                var decay = Math.pow(fr, dt);
-                var travel = (decay - 1) / lnFrictionOf(pad.kind);   // ∫₀^dt k^s ds
+                var fr = frictionOf(pad.kind), slick = pad.sheet ? swept(world, dt) : 1;
+                var decay = Math.pow(fr, dt * slick);
+                var travel = (decay - 1) / (lnFrictionOf(pad.kind) * slick);   // ∫₀^dt k^s ds
 
                 /* Rolling resistance, the constant half of the drag (CONFIG.ROLL),
                    and the grass sitting the ball down as it slows (CONFIG.SIT).
@@ -5207,6 +5251,7 @@
         flip: flip,
         moleAt: moleAt,
         looseCopy: looseCopy,
+        brush: brush,
         poseCup: poseCup,
         isTrunk: isTrunk,
         foliage: foliage,

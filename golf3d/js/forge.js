@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'icehouse:4': ['1.573.0', '2026-12-28T03:19Z', 'A new hole, The Bonspiel: curling. Putt it soft, then rub the screen to sweep the ice so the ball keeps running. Rub on one side to turn it round the stones.'],
         'curio:5': ['1.572.0', '2026-12-28T03:03Z', 'A new hole, The Labyrinth. Putt on to the wooden board, then slide your thumb to tilt it and roll the ball round the maze to the cup.'],
         'parkland:1': ['1.571.0', '2026-12-28T03:06Z', 'Longer, and a brook winds up the middle between two fairways: the straight one crosses the water again, the long way round stays dry.'],
         'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
@@ -349,7 +350,6 @@
         'tidewater:0': ['1.536.0', '2026-12-25T02:20Z', 'Bigger stones and a deeper green, so it is easier.'],
         'icehouse:5': ['1.535.0', '2026-12-25T02:05Z', 'Same hole. The kerbs that poked through the ice ramp and hung in the air are put right.'],
         'cinder:4': ['1.535.0', '2026-12-25T01:53Z', 'Slabs of stone rise out of the lava one after the other. Time it and it is a straight putt, or walk round.'],
-        'icehouse:4': ['1.540.0', '2026-12-25T03:53Z', 'The two racks on the ice are gone. The pin is at the back of the shelf, with no rail behind it.'],
         'icehouse:3': ['1.535.0', '2026-12-25T01:53Z', 'The white block is gone. A mound of snow stands on the straight line.'],
         'icehouse:2': ['1.535.0', '2026-12-25T01:53Z', 'The white block is gone from the ice, and the pin has moved a little.'],
         'icehouse:0': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, The Bob Run: ride the banked bends of ice down to the pin. Too hard and you go over the top.'],

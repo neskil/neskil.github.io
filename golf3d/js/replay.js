@@ -126,6 +126,7 @@
         if (world.hole.taps) tape.frames[tape.frames.length - 1].flipAt = world.flipAt;
         if (world.saw) tape.frames[tape.frames.length - 1].saw = { k: world.saw.k, v: 0 };
         if (world.lean) tape.frames[tape.frames.length - 1].lean = { x: world.lean.x, z: world.lean.z };
+        if (world.broom) tape.frames[tape.frames.length - 1].broom = { k: world.broom.k, side: world.broom.side };
         if (world.rocks) tape.frames[tape.frames.length - 1].rocks = world.rocks.slice();
         if (world.cupAt !== null) tape.frames[tape.frames.length - 1].cupAt = world.cupAt;
         if (world.loose) tape.frames[tape.frames.length - 1].loose = world.loose.map(P.looseCopy);
