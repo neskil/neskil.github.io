@@ -3269,7 +3269,7 @@ no longer drives any green on the course: `tools/par-check.mjs` measures it.
 | # | Hole | Par | What it asks | Borrowed from |
 | --- | --- | --- | --- | --- |
 | 1 | Opening Drive | 4 | Four units down off a bluff and over a crest, with a seven-unit burn lying across the hole exactly where a full drive comes down. Throttle the drive to stop short of it, then carry the water to a green two units up on a shelf. | |
-| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.360.0 a burn across the strip just past it — a full driver off the bluff used to carry the belt, so the lay-up it was built for never happened. Lay up short of the sand, or take on both; a long third to a green with a pond off its left shoulder. Bot with hands 3.42 → 3.92. | Hell's Half Acre, Pine Valley 7 |
+| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the right one is the straight line and crosses the water again at its end, the left one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 |
 | 3 | The Elbow | 4 | A real dogleg: north off the east bluff, then hard left along the top to a green on a shelf. The inside of the corner is a thick wood on a knoll and a hollow (v1.232.0) — go round, or carry the whole of it; a ball that comes down short is among a hundred trunks. | Heathland pine courses |
 | 4 | Over the Water | 3 | An island green (v1.232.0): off the bluff, over a lake that fills the floor of the park, to a round green with water all round it and a walkway out at the back. The dry way is the drop zone on the east shore (left from the tee) and a pitch over the channel. | TPC Sawgrass 17 |
 | 5 | The Dell | 3 | Off a bluff and down a long dell between two hills to a huge green in three tiers (reworked v1.366.0, the owner: "a huge green with different plateaus so that is the hard part … iron 5 or 7"): the pin on the small top tier back right past a bunker, a broad middle tier back left to bail out to, a false front, and a hollow behind for the one struck too far. Thirty units — a full 7 iron or a soft 5; it was nineteen, a 9 iron, with eight even mounds round the green. | The name, from Lahinch 5 |
@@ -8893,6 +8893,13 @@ clump and in the crown, `leafify` lights the back of a card like its front (it w
 a dark blade), and a near broadleaf has 1.35 times the cards, each smaller, for
 3 to 5% more triangles. More cards than that bought little.
 
+**Pines are flat pads, not balls** (2026-12-28). `pinePuff` had one tone to a card
+and puffs as high as they were wide, so a pine was a stack of balls. The pads are
+wider and lower now, shaded corner by corner, and their cards lie on the pad
+instead of standing out from it. The closed wood's one-puff conifer (`fillCanopy`)
+draws in towards its top (`narrow`). No triangle more. The crown is still as tall
+and narrow as the owner's Sveg photos have it.
+
 ### The grid under the grass (v1.519.0)
 
 Three things decide how a drawn long course's ground meets what is laid in it
@@ -10581,6 +10588,9 @@ compiling on the frame something happened. Five changes:
   a tee shaded all of it and the evening read as overcast (the owner, Mariestad 1).
   The flagstick and its cloth are drawn from the sun like the golfer (`stepPin`,
   the owner: "The flag has no shadow?"), within 48 units of the camera.
+  The half-inch pole is thinner than a texel of that map, so it is drawn thicker
+  for the map only; without that its shade came and went with where it stood.
+  A flag lifted for a putt keeps its shade, moved out from the cup by the lift.
   The ball's has no edge at all, and a round dark right under it that stays in
   the shade (`uTouch`; the owner: "a bit more fuzzy, like the SSAO stuff").
   The patches are pulled towards the eye by many ball radii to clear the

@@ -3431,15 +3431,28 @@
                     var md = Math.hypot(manP.getX(mp) - manAt.x, manP.getZ(mp) - manAt.z);
                     if (md < nearFoot) { nearFoot = md; offFoot = manP.getY(mp) - manAt.y; }
                 }
-                var pinPx = new Uint8Array(512 * 512 * 4), pinLit = 0, camWas = R.state.camera.position.clone(), pinRt;
-                R.state.camera.position.copy(R.state.pin.position).add(new THREE.Vector3(2, 1, 2));
-                G3.draw.stepFigure(0.016, wFig, false);
+                /* In its cup, and lifted as a putt nears it: a half-inch pole
+                   fell between two texels, and a lifted flag had no shade. */
+                var pinPx = new Uint8Array(512 * 512 * 4), camWas = R.state.camera.position.clone(), pinRest = R.state.pin.position.y;
+                function pinShade(lift) {
+                    var out = { shown: false, lit: 0, rows: 0 };
+                    R.state.pin.position.y = pinRest + lift * G3.CONFIG.REAL_PIN.LIFT / G3.CONFIG.LONG_M;
+                    R.state.camera.position.copy(R.state.pin.position).add(new THREE.Vector3(2, 1, 2));
+                    G3.draw.stepFigure(0.016, wFig, false);
+                    out.shown = FG.pin.visible;
+                    if (FG.pin.userData.rt) renderer.readRenderTargetPixels(FG.pin.userData.rt, 0, 0, 512, 512, pinPx);
+                    for (var py = 0; py < 512; py++) {
+                        for (var px = 0, was = out.lit; px < 512; px++) if (pinPx[(py * 512 + px) * 4] > 128) out.lit++;
+                        if (out.lit > was) out.rows++;
+                    }
+                    out.text = 'shown ' + out.shown + ' texels ' + out.lit + ' rows ' + out.rows;
+                    return out;
+                }
+                var pinUp = pinShade(1), pinIn = pinShade(0);
                 R.state.camera.position.copy(camWas);
-                pinRt = FG.pin.userData.rt;
-                if (pinRt) renderer.readRenderTargetPixels(pinRt, 0, 0, 512, 512, pinPx);
-                for (var pp = 0; pp < pinPx.length; pp += 4) if (pinPx[pp] > 128) pinLit++;
                 assert('the flag lays a shade from the cup, even hanging still or seen edge on',
-                    FG.pin.visible && pinLit > 300 && pinLit < 30000, 'shown ' + FG.pin.visible + ' texels ' + pinLit);
+                    pinIn.shown && pinIn.lit > 300 && pinIn.lit < 30000 && pinIn.rows > 100, pinIn.text);
+                assert('…and keeps it while a putt lifts it', pinUp.shown && pinUp.lit > 300 && pinUp.rows > 100, pinUp.text);
                 assert('…on the turf they stand on, so it starts at the shoes and under the ball', Math.abs(offFoot) < 0.012, offFoot.toFixed(4));
                 /* "The trees got no shadow on sveg?" A stem is a texel of the
                    sun's map, so each lays a strip of its own from its foot. */
