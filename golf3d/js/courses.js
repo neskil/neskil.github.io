@@ -6366,7 +6366,7 @@
             var field = [].concat(
                 ridge(5, 16, 14, 16, 4.5, 0.28, 4),
                 massif(28, 26, 13, 2.4, 5),
-                [hill(9, 21, 2.5, -0.36), hill(19.5, 60, 3, 0.45)]
+                [hill(9, 21, 2.5, -0.36), hill(21.5, 66, 3, 0.45)]
             );
             var park = commons(0, [
                 [{ d: 5, y: 3.2 },      [4, rgh], [9, fwy], [9, rgh]],
@@ -6374,33 +6374,33 @@
                 [14,                    [4, rgh], [9, fwy], [9, rgh]],
                 [4,                     [4, rgh], [10, fwy], [8, rgh]],
                 [14,                    [3, rgh], [16, fwy], [3, rgh]],
-                // The burn's row, rough bank to bank, as every burn's is:
+                // The brook's rows, rough bank to bank, as every burn's are:
                 // mown grass down a hollow's side would not hold a ball.
                 [6,                     [22, rgh]],
-                [{ d: 8, sz: 0.2 },     [6, rgh], [11, fwy], [5, rgh]],
+                [11,                    [1.5, rgh], [5.5, fwy], [6.5, rgh], [6.5, fwy], [2, rgh]],
+                [5,                     [1, rgh], [6, fwy], [8.5, rgh], [4.5, fwy], [2, rgh]],
+                [6,                     [1, rgh], [7, fwy], [14, rgh]],
+                [8,                     [1.5, rgh], [10.5, fwy], [10, rgh]],
+                [{ d: 8, sz: 0.36, reach: [0.8, 1.6] }, [22, rgh]],
                 [12,                    [6, rgh], [11, fwy], [5, rgh]],
-                [{ d: 5, sz: 0.3 },     [22, rgh]],
-                [10,                    [6, rgh], [11, fwy], [5, rgh]],
                 [3,                     [22, rgh]]
-            ], { e: 18 });
-            /* The burn (v1.360.0, PLAN.md §0a; the owner had the hole "a
-               little boring / easy"). Off the bluff a full driver carried the
-               belt and the hole was two drivers and a putt — the lay-up the
-               belt was built to force never happened. The burn lies across
-               the narrow flat row just past the belt (z 41–47), where that
-               carried driver comes down: so the drive is sand, water or a
-               four-unit strip between them, and the question the hole was
-               always meant to ask — lay up short of the belt, or take on
-               both — is asked at last. Measured (human-check, 12 rounds):
-               3.42 → 3.92, wet 0.17 a round, and 3s, 4s and 6s on the card
-               where it was 3s and 4s. The burn's row is rough bank to bank. Two earlier lines, across the landing
-               of the second and at the foot of the green, changed nothing:
-               both were flown. */
-            var LM_BURN = [[-6, 43.0], [2, 44.3], [8, 43.4], [13.5, 44.7], [19, 43.8], [27.5, 44.9]];
+            ], { e: 18, multi: true });
+            /* The brook (v1.565.0; the owner had the hole "a little boring /
+               easy"). Off the bluff a full driver carries the belt, and a
+               burn straight across behind it (v1.360.0) still left two
+               drivers and a putt. So the hole is fourteen units longer, out
+               of reach in two, and the brook comes in from the east over the
+               landing, winds *up* the middle of the meadow and turns out east
+               again: two fairways with water between them. The right one is
+               the straight line to the pin and has the brook to carry again
+               at its end; the left one is the long way and runs dry to the
+               foot of the green's bank. */
+            var LM_BURN = [[37.5, 41.4], [33, 41.8], [27, 43.4], [20, 43.6], [15, 44.8], [11.4, 47.6], [10.0, 52.5], [10.3, 58], [12, 63.2],
+                [15.4, 68.2], [20, 72], [27, 73.4], [32.5, 72.8]];
             var ground = shape(scoop(park.pads, { seed: 25 }), field);
             // The pond off the green's left shoulder, reaching out into the
             // park rather than stopping at the property line in a straight edge.
-            var lobes = mere(-0.6, 76.6, 4.4, 3.6, 2.0, 5215);
+            var lobes = mere(-0.6, 91.6, 4.4, 3.6, 2.0, 5215);
             var lake = pond(ground, lobes);
             var brook = burn(LM_BURN, 1.35, 0.8, 5219);
             var stream = pond(ground, brook);
@@ -6411,25 +6411,25 @@
                on the wrong side of it is putting over the ridge — and the
                pin, in the right-hand hollow, is guarded by it from anything
                pulled left towards the pond. */
-            var green = coast(inlay(ground, 12.5, 78, 6.2, grn, 5.0), 0.09, 5233, [
-                [6.4, 77.0, 0.12, 0.60]
+            var green = coast(inlay(ground, 12.5, 92, 6.2, grn, 5.0), 0.09, 5233, [
+                [6.4, 91.0, 0.12, 0.60]
             ]);
             sculptGreen(ground, green, [
-                spine(14.6, 72.0, 6.6, 81.2, 3.6, 0.22),  // the spine
-                terrace(15.8, 80.0, 1.5, 3.2, -0.10),     // right-hand hollow, the pin's pocket
-                knob(7.4, 74.6, 3.2, -0.08)               // front-left run-off
+                spine(14.6, 86.0, 6.6, 95.2, 3.6, 0.22),  // the spine
+                terrace(15.8, 94.0, 1.5, 3.2, -0.10),     // right-hand hollow, the pin's pocket
+                knob(7.4, 88.6, 3.2, -0.08)               // front-left run-off
             ]);
             return build({
                 name: 'Long Meadow', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A belt of sand and a burn just past it, where the drive comes down. Lay up short of the sand, or take on both.',
+                blurb: 'A belt of sand where the drive comes down, then a brook that winds up the middle of the meadow. Pick a side of it.',
                 /* The belt is one oval twenty units wide rather than a
                    rectangle, and wider than the fairway on purpose: an ellipse
                    gives back its ends, so a belt that only just spanned the
                    mown grass would leave a way through at each edge and the
                    hole's whole argument with it. */
                 pads: ground.concat([
-                    inlay(ground, 11, 34, 10, snd, 6),
-                    inlay(ground, 15.5, 60, 1.8, snd, 2.2),
+                    coast(inlay(ground, 11, 34, 10, snd, 6), 0.05, 5237, [[5.5, 28.4, 0.10, 0.45], [15, 39.8, 0.10, 0.45]]),
+                    coast(inlay(ground, 3.6, 73.5, 1.5, snd, 1.9), 0.09, 5239),
                     green
                 ]),
                 fence: widen(park.fence, 6, 6),
@@ -6439,12 +6439,12 @@
                     forest(20.3, 19, 0.8, 7, 4, 5203, { gap: 2.2 }),
                     forest(20.3, 47.5, 0.8, 4.5, 3, 5207, { gap: 2.2 }),
                     crags(1.5, 5, 2.4, 4, 7107, { s: 1.2, h: 0.9 }),
-                    forest(1.6, 59, 0.9, 7, 4, 5209, { gap: 2.2, clear: wet }),
-                    forest(-3, 42, 2.4, 30, 12, 5211, { gap: 2.4, clear: wet.concat([keep(1.5, 5, 4)]) }),
-                    forest(25, 45, 2.4, 30, 12, 5213, { gap: 2.4 }),
-                    [tree(2.6, 86.4), tree(20.6, 86.4)]
+                    forest(0, 58, 1.2, 9, 5, 5209, { gap: 2.2, clear: wet }),
+                    forest(-3, 49, 2.4, 37, 15, 5211, { gap: 2.4, clear: wet.concat([keep(1.5, 5, 4)]) }),
+                    forest(25, 52, 2.4, 37, 15, 5213, { gap: 2.4, clear: wet }),
+                    [tree(2.6, 100.4), tree(20.6, 100.4)]
                 ),
-                tee: { x: 8.5, z: 2.5 }, cup: { x: 15.8, z: 80.0 }
+                tee: { x: 8.5, z: 2.5 }, cup: { x: 15.8, z: 94.0 }
             });
         })(),
         (function () {
