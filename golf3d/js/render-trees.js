@@ -519,6 +519,12 @@
         var crown = [lx * 0.5, y0 + span * 0.50, lz * 0.5];
         var crownR = 0.52 * span;
 
+        // The far wood's one-puff conifer draws in towards its top: round, a pine wood was a row of balls.
+        function narrow(p) {
+            if (L !== 2 || seed % 2) return p;
+            var k = 1.12 - 0.72 * Math.max(0, Math.min(1.1, p[1]));
+            return [p[0] * k, p[1], p[2] * k];
+        }
         // One 3D needle-puff lobe: lumpy shaded inner core + golden-angle
         // shingled shaggy pine-cluster cards oriented smoothly around the crown.
         function pinePuff(c, rH, rV, cards) {
@@ -535,6 +541,7 @@
                 d = dirs[k];
                 var s = lump(d) * coreScale;
                 var p = [c[0] + d[0] * rH * s, c[1] + d[1] * rV * s * (d[1] < 0 ? 0.78 : 1.0), c[2] + d[2] * rH * s];
+                p = narrow(p);
                 var qv = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(qv[0], qv[1], qv[2]) || 1;
                 var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
                 var f = (0.44 + 0.22 * (d[1] * 0.5 + 0.5)) * (0.76 + 0.24 * topK) * (0.76 + 0.24 * Math.min(1, ql / crownR));
@@ -558,23 +565,27 @@
                 var tl = Math.hypot(tg[0], tg[1], tg[2]) || 1;
                 tg = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
                 var sz = 0.78 + rnd() * 0.30;
-                var U = [d[0] * 0.42 + tg[0] * 0.88, d[1] * 0.42 + tg[1] * 0.88, d[2] * 0.42 + tg[2] * 0.88];
+                var U = [d[0] * 0.2 + tg[0] * 0.95, d[1] * 0.2 + tg[1] * 0.95, d[2] * 0.2 + tg[2] * 0.95];
                 var ul = Math.hypot(U[0], U[1], U[2]) || 1;
                 U = [U[0] / ul * rH * sz, U[1] / ul * rV * sz, U[2] / ul * rH * sz];
                 var V = [U[1] * d[2] - U[2] * d[1], U[2] * d[0] - U[0] * d[2], U[0] * d[1] - U[1] * d[0]];
                 var vl = Math.hypot(V[0], V[1], V[2]) || 1;
                 V = [V[0] / vl * rH * sz, V[1] / vl * rV * sz, V[2] / vl * rH * sz];
-                var q2 = [p2[0] - crown[0], p2[1] - crown[1], p2[2] - crown[2]], q2l = Math.hypot(q2[0], q2[1], q2[2]) || 1;
-                var nr = [d[0] * 0.35 + q2[0] / q2l * 0.65, d[1] * 0.35 + q2[1] / q2l * 0.65 + 0.16, d[2] * 0.35 + q2[2] / q2l * 0.65];
-                var topK2 = Math.max(0, Math.min(1, (p2[1] - y0) / span));
-                var lit = (0.70 + 0.32 * topK2) * (0.78 + 0.26 * Math.min(1, q2l / crownR)) * (0.88 + rnd() * 0.24);
-                var lo = [lit * 0.74, lit * 0.74, lit * 0.74], hi = [lit * 1.08, lit * 1.08, lit * 1.08];
+                var tone = 0.93 + rnd() * 0.14;
                 var cell = L === 2 && seed % 2 ? ATLAS_CELL.leaf : (j & 1) ? ROS : PAD;
                 var fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
-                var i0 = G.v([p2[0] - U[0] - V[0], p2[1] - U[1] - V[1], p2[2] - U[2] - V[2]], nr, lo, [u0, cell[1]], 1);
-                var i1 = G.v([p2[0] - U[0] + V[0], p2[1] - U[1] + V[1], p2[2] - U[2] + V[2]], nr, lo, [u1, cell[1]], 1);
-                var i2 = G.v([p2[0] + U[0] + V[0], p2[1] + U[1] + V[1], p2[2] + U[2] + V[2]], nr, hi, [u1, cell[3]], 1);
-                var i3 = G.v([p2[0] + U[0] - V[0], p2[1] + U[1] - V[1], p2[2] + U[2] - V[2]], nr, hi, [u0, cell[3]], 1);
+                // Shaded corner by corner, as a leafy clump's (foliageClump): a pad of
+                // needles is bright on top and dark under, so one pad stands off the next.
+                var corner = function (a, b, u, v) {
+                    var p = narrow([p2[0] + U[0] * a + V[0] * b, p2[1] + U[1] * a + V[1] * b, p2[2] + U[2] * a + V[2] * b]);
+                    var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
+                    var e = [(p[0] - c[0]) / rH, (p[1] - c[1]) / rV, (p[2] - c[2]) / rH], el = Math.hypot(e[0], e[1], e[2]) || 1;
+                    var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
+                    var lit = (0.72 + 0.26 * topK) * (0.8 + 0.34 * e[1] / el) * (0.72 + 0.32 * Math.min(1, ql / crownR)) * tone;
+                    return G.v(p, [e[0] / el * 0.5 + q[0] / ql * 0.5, e[1] / el * 0.6 + q[1] / ql * 0.4 + 0.16, e[2] / el * 0.5 + q[2] / ql * 0.5],
+                        [lit, lit, lit], [u, v], 1);
+                };
+                var i0 = corner(-1, -1, u0, cell[1]), i1 = corner(-1, 1, u1, cell[1]), i2 = corner(1, 1, u1, cell[3]), i3 = corner(1, -1, u0, cell[3]);
                 G.quad(i0, i1, i2, i3);
             }
         }
@@ -589,10 +600,10 @@
             // tall narrow Scots pine silhouette & brightness for seamless cross-fade.
             var aBase = rnd() * 6.283;
             var tiers = [
-                { t: 0.19, out: 0.09, rH: 0.26, rV: 0.17, cards: 6 },
-                { t: 0.44, out: 0.08, rH: 0.25, rV: 0.19, cards: 6 },
-                { t: 0.68, out: 0.06, rH: 0.21, rV: 0.17, cards: 6 },
-                { t: 0.89, out: 0.02, rH: 0.15, rV: 0.14, cards: 5 }
+                { t: 0.19, out: 0.10, rH: 0.29, rV: 0.125, cards: 6 },
+                { t: 0.44, out: 0.09, rH: 0.28, rV: 0.14, cards: 6 },
+                { t: 0.68, out: 0.07, rH: 0.24, rV: 0.13, cards: 6 },
+                { t: 0.89, out: 0.02, rH: 0.17, rV: 0.11, cards: 5 }
             ];
             for (i = 0; i < tiers.length; i++) {
                 var tr = tiers[i], ang = aBase + i * 2.39996;
@@ -619,7 +630,7 @@
             var tip = [sx + dx * outL, cy + span * (0.04 + rnd() * 0.04), sz + dz * outL];
             barkTube(G, [[sx, cy - 0.02 * span, sz], [sx + dx * outL * 0.55, cy + 0.01 * span, sz + dz * outL * 0.55], tip],
                 [0.011 * RX, 0.007 * RX, 0.004 * RX], 3, limbCol);
-            pinePuff(tip, (0.17 + rnd() * 0.04) * RX, (0.115 + rnd() * 0.025) * span, 9);
+            pinePuff(tip, (0.2 + rnd() * 0.05) * RX, (0.085 + rnd() * 0.02) * span, 9);
         }
         // Central lower-mid body puff so the stem never cuts cleanly through.
         pinePuff([lx * 0.36, y0 + span * 0.35, lz * 0.36], 0.17 * RX, 0.15 * span, 7);
@@ -629,12 +640,12 @@
             var am = a0 + 1.05 + i * 2.25 + (rnd() - 0.5) * 0.48;
             var outM = (0.13 - i * 0.025 + rnd() * 0.05) * RX;
             var px = lx * tm + Math.cos(am) * outM, pz = lz * tm + Math.sin(am) * outM;
-            pinePuff([px, y0 + span * tm, pz], (0.175 - i * 0.022 + rnd() * 0.03) * RX, (0.135 + rnd() * 0.025) * span, 9);
+            pinePuff([px, y0 + span * tm, pz], (0.2 - i * 0.026 + rnd() * 0.04) * RX, (0.1 + rnd() * 0.025) * span, 9);
         }
         // Rounded dome crown cap: asymmetric shoulder puff + narrower apex tuft.
         var at = a0 + 2.4 + rnd() * 0.8;
         pinePuff([lx * 0.84 + Math.cos(at) * 0.055 * RX, y0 + span * 0.83, lz * 0.84 + Math.sin(at) * 0.055 * RX],
-            0.14 * RX, 0.115 * span, 8);
+            0.155 * RX, 0.09 * span, 8);
         pinePuff([lx, y0 + span * 0.93, lz], 0.125 * RX, 0.115 * span, 8);
         return G.geometry();
     }

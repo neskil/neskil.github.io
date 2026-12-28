@@ -8893,6 +8893,13 @@ clump and in the crown, `leafify` lights the back of a card like its front (it w
 a dark blade), and a near broadleaf has 1.35 times the cards, each smaller, for
 3 to 5% more triangles. More cards than that bought little.
 
+**Pines are flat pads, not balls** (2026-12-28). `pinePuff` had one tone to a card
+and puffs as high as they were wide, so a pine was a stack of balls. The pads are
+wider and lower now, shaded corner by corner, and their cards lie on the pad
+instead of standing out from it. The closed wood's one-puff conifer (`fillCanopy`)
+draws in towards its top (`narrow`). No triangle more. The crown is still as tall
+and narrow as the owner's Sveg photos have it.
+
 ### The grid under the grass (v1.519.0)
 
 Three things decide how a drawn long course's ground meets what is laid in it
