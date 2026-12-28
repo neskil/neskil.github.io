@@ -2254,7 +2254,7 @@
     function direct(q) {
         var LC = C.LONG_CAM, hole = q.hole, real = G3.realHole(hole), c = R.cam;
         R.dirMove = null;
-        if (!G3.director || !LC.DIRECT || !G3.longHole(hole) || !R.smooth.started || c.mode !== 'follow' || c.lock || R.bay || R.place ||
+        if (!G3.director || !LC.DIRECT || !G3.longHole(hole) || !R.smooth.started || c.mode !== 'follow' || c.lock || R.bay ||
             R.fly || R.dive || R.replay || R.lap || R.drop || (hole.loops && hole.loops.length) || (hole.warps && hole.warps.length)) return false;
         var e = R.smooth.pos, l = R.smooth.target, p = q.path, o = { x: p.x[0], y: p.y[0], z: p.z[0] }, last = p.n - 1;
         // Round the green it stands still and watches; a longer pitch is flown after.
@@ -2265,11 +2265,13 @@
             // Lost, it is walked up to on the line it was hit, until the drop; holed, it is left where it is for the lap.
             to: q.end === 'sunk' || q.end === 'moving' ? null :
                 nextSeat(hole, { x: p.x[last], y: p.y[last], z: p.z[last] }, q.end === 'rest' ? q.yaw : c.yaw, q.end === 'rest' ? q.pitch : c.pitch),
-            wide: real ? 0 : LC.DIRECTOR.FAR, fov: R.camera.fov, aspect: R.camera.aspect, clear: real ? 0.18 : LC.CLEAR,
+            wide: real || hole.place ? 0 : LC.DIRECTOR.FAR, fov: R.camera.fov, aspect: R.camera.aspect, clear: real ? 0.18 : LC.CLEAR,
             ground: function (x, z) { var t = P.surfaceTop(hole, x, z); return t ? t.y : null; } });
         if (!tr) return false;
+        var call = G3.replay && G3.replay.closeCall ? G3.replay.closeCall(p, hole) : null;
         R.dirMove = { tr: tr, hole: hole, world: q.world, path: p, yaw: q.yaw, out: {}, fix: null, rest: false,
-            seen: { yaw: c.yaw, pitch: c.pitch, view: c.view, dist: c.dist }, close: closeShot(hole, p, tr, q.rate) };
+            seen: { yaw: c.yaw, pitch: c.pitch, view: c.view, dist: c.dist }, call: call,
+            close: real && call ? closeShot(hole, p, tr, q.rate, call) : null };
         R.chase = R.shortCam = R.above = null;
         return true;
     }
@@ -2302,9 +2304,8 @@
        ends on the very address that was planned. From too far off it is a cut.
        It asks nothing of the player: the club going back or a hand on the
        camera lets go of it with the rest of the move. */
-    function closeShot(hole, path, tr, rate) {
-        var K = C.CLOSE_UP, RE = G3.replay, call = RE && RE.closeCall ? RE.closeCall(path, hole) : null;
-        if (!call) return null;
+    function closeShot(hole, path, tr, rate, call) {
+        var K = C.CLOSE_UP, RE = G3.replay;
         var cup = hole.cup, D = G3.director, M = C.LONG_M, i = Math.min(path.n - 1, Math.round(call.slow / path.dt)), k = i;
         // The line in: over the last of the way there.
         while (k > 0 && Math.hypot(path.x[k] - cup.x, path.z[k] - cup.z) * M < 0.3) k--;
@@ -2329,7 +2330,7 @@
     }
     function closePace() {
         var T = R.dirMove;
-        return T && T.close ? G3.replay.paceAt(T.close.call, R.cam.shotT || 0) : 1;
+        return T && T.call ? G3.replay.paceAt(T.call, R.cam.shotT || 0) : 1;
     }
     // The planned view `o`, moved over to the cup by as much as the moment asks.
     function closeUp(T, hole, ball, t, dt, o) {

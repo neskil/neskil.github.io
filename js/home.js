@@ -101,7 +101,7 @@ function activateCardTheme(cardId) {
         'card-paper-plane': 52,
         'card-orbit': 8,
         'card-elevator': 38,
-        'card-bakfylla': 42,
+        'card-hamstra': 46,
         'card-terrarium': 170,
         'card-supply-chain': 45,
         'card-cargo-lander': 245,
@@ -461,12 +461,12 @@ function loadHighScores() {
         }
     } catch (e) {}
 
-    // Bakfylla: the lowest headache over a whole chain, any term.
+    // Hamstra: the lowest panic over a whole chain, any term.
     try {
-        const beerBadge = document.getElementById('stat-bakfylla');
-        const aches = Object.values(JSON.parse(localStorage.getItem('bakfylla.best') || '{}')).map(b => b && b.ache).filter(Number.isFinite);
-        if (beerBadge && aches.length) {
-            beerBadge.innerHTML = `<span class="stat-icon">🍺</span> Lowest headache: <span class="stat-val">${Math.min(...aches)}</span>`;
+        const hamsterBadge = document.getElementById('stat-hamstra');
+        const panics = Object.values(JSON.parse(localStorage.getItem('hamstra.best') || '{}')).map(b => b && b.panic).filter(Number.isFinite);
+        if (hamsterBadge && panics.length) {
+            hamsterBadge.innerHTML = `<span class="stat-icon">🧻</span> Lowest panic: <span class="stat-val">${Math.min(...panics)}</span>`;
         }
     } catch (e) {}
 
@@ -1093,7 +1093,7 @@ function restoreFlip(fade) {
 /* Every card's screenshots together are most of a megabyte that nobody
    has asked for yet, so they are
    held in data-src and fetched the first time a card is turned over —
-   or, on a machine with a pointer, the moment the cursor reaches the
+   or, on a machine with a pointer, the moment the cursor repanics the
    card, which is far enough ahead of the click that the image is
    usually decoded before the flip finishes. The frame around it is
    sized by aspect-ratio either way, so a slow one costs nothing but a
@@ -1301,7 +1301,7 @@ function showToast(msg) {
        below, which forces a synchronous layout for every card, every frame.
      • Cards outside the viewport are skipped — on mobile the grid is one
        column, so most of them are.
-     • A settled card is left alone. The lerp approaches its target
+     • A settled card is left alone. The lerp appropanics its target
        asymptotically and never quite arrives, so without a dead zone every
        card keeps rewriting its custom properties (and repainting a
        backdrop-filtered surface with a gradient overlay on top) long after
@@ -1465,7 +1465,7 @@ function showToast(msg) {
 
     /* ── Shape of the scroll bend ──
        The bend is vertical only: a card leans back or forward (rotateX) as its
-       centre approaches the bottom or top edge of the screen, and nothing rocks
+       centre appropanics the bottom or top edge of the screen, and nothing rocks
        it sideways. It also stays flat through the middle of the screen — the
        DEADZONE is the fraction of the half-viewport, measured out from the
        centre, in which a card gets no bend at all. Past that it ramps to full
@@ -1578,7 +1578,7 @@ function showToast(msg) {
                     const centerY = top + state.height / 2;
                     const norm = clamp((centerY - viewportCenter) / Math.max(viewportCenter, 1), -1, 1);
                     // Flat through the dead zone, then remapped so the ramp
-                    // starts from nothing at its edge and reaches full tilt at
+                    // starts from nothing at its edge and repanics full tilt at
                     // the screen edge.
                     const ramp = clamp(
                         (Math.abs(norm) - SCROLL_BEND_DEADZONE) / (1 - SCROLL_BEND_DEADZONE),
@@ -2107,7 +2107,7 @@ function showToast(msg) {
         'golf/': 'miniGolf.save.v1',
         'golf3d/': 'loftLinks.save.v1',
         'elevator/': 'elevator.best',
-        'bakfylla/': 'bakfylla.save',
+        'hamstra/': 'hamstra.save',
         'paper-plane/': 'paperplane.best',
         'orbit/': 'orbit.best',
         'math/#game': 'mentalMathHighScore'

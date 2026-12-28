@@ -31,6 +31,36 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **The Tarn** — Only Alpenglow Pass 4 changed in `courses.js`. It uses
+  the existing multi-fairway mowing and one lake level for both landings.
+  No changes to shared terrain, rendering or physics. The hole and green
+  checks passed, as did the geometry audit at a 390 px tee view on Low.
+  Varying the driver by ±3° and 92–108% power put 22 of 35 shots on the
+  narrow strip and all 35 on the wide fairway (−8° and +20° from +z).
+  The longer bot runs with simulated misses and the full contact sheet
+  timed out.
+
+- **Inside the Worlds** — Holes 7–9 use the existing long-game physics.
+  Mill Meadow and Mara Crossing use baked terrain. The Mara samples the
+  riverbed, so keep its water level in the bake. Flamingo Point uses the
+  lake surface directly. The PORTALS tests exercise all three carries.
+
+- **World Tour** — Dry Dock has a split landing. Comet Tail replaces the
+  book under a fresh scorecard. Old `popup` links resolve through `byId`.
+  Keep the two wedge routes and the ice turn covered in the PORTALS tests.
+
+- **Home Turf flagstick** — `render.js` seats the pin at the rendered cup
+  floor and follows the lift from `physics.js` and `replay.js`. Keep the
+  cup marker at the lip when moving the pin. No changes to terrain reuse.
+  Checked pitch and ferrule contacts, tap-ins, replay, Sveg and Tyresö
+  putting and a 390 px isolated cup view. Full-course capture timed out.
+
+- **Near misses** — The director keeps the slow-motion timing separate from
+  the optional cup view. See README, “The close-up at the cup”.
+
+- **Worlds tee shots** — Default now plans the flight on long World Tour holes,
+  including Inside the Worlds. See README, “The camera director”.
+
 - **Draws and device limits, 2026-12-23** — See README, "Fewer draws, and
   each device its own limits". Draws a frame, before and after, from
   `tools/perf-budget.mjs` (main pass, without shadows): Sveg 1 364 to 232 on

@@ -277,6 +277,13 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'parkland:1': ['1.571.0', '2026-12-28T03:06Z', 'Longer, and a brook winds up the middle between two fairways: the straight one crosses the water again, the long way round stays dry.'],
+        'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
+        'world-millpond:0': ['1.569.0', '2026-12-27T15:26Z', 'Mill Meadow, a par four across the stream below the village.'],
+        'world-mara:0': ['1.569.0', '2026-12-27T15:26Z', 'Mara Crossing, a par five down the cut bank and over the river.'],
+        'world-natron:0': ['1.569.0', '2026-12-27T15:26Z', 'Flamingo Point, a par three over Lake Natron with a bunker guarding the pin.'],
+        'world-comet:0': ['1.568.0', '2026-12-27T14:51Z', 'Comet Tail replaces The Pop-Up Book. Ride the ice around a quarter turn.'],
+        'world-drydock:0': ['1.568.0', '2026-12-27T14:51Z', 'Pitch left to the wide wharf or carry the water to the narrow pier on the right.'],
         'seaside:4': ['1.565.0', '2026-12-26T13:27Z', 'A new hole, The Quay Lift. Stop the ball on the hanging deck: it takes the ball down and tips it out towards the flag.'],
         'alpine:1': ['1.564.0', '2026-12-26T12:51Z', 'The bank up to the green is natural ground now, higher on one side and hollow on the other, and a mountain with five peaks stands behind it.'],
         'emberwood:2': ['1.564.0', '2026-12-26T12:51Z', 'The bank in front of the green has a nose and a gully in it instead of a straight ramp.'],
@@ -372,7 +379,6 @@
         'emberwood:4': ['1.542.0', '2026-12-25T06:16Z', 'Three staggered bunkers across the landing: stop short, find a gap or carry them.'],
         'alpine:0': ['1.511.0', '2026-12-23T19:12Z', 'The pin is on a small plateau: short of it runs back towards a stream that now bends round the green.'],
         'alpine:2': ['1.517.0', '2026-12-23T22:29Z', 'Both streams bend. The far one loops up under the pin, and a ridge splits the green. The green has a hollow on the right as well.'],
-        'alpine:3': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green with a hump in the middle and the pin behind it, and the tee is further back. The green has a dip across the front half as well.'],
         'alpine:4': ['1.542.0', '2026-12-25T06:16Z', 'A much bigger green with more shape, sand on the safe side and firs up the right.'],
         'alpine:5': ['1.517.0', '2026-12-23T22:29Z', 'The stream slants across the landing, and the green bends round a bunker with the pin behind the sand. The green has a dip at the front right as well.'],
         'keys:0': ['1.510.0', '2026-12-23T19:03Z', 'A bigger green shaped like a turtle shell.'],
@@ -415,7 +421,6 @@
         'works:5': ['1.376.1', '2026-12-08T18:12Z', 'One path, the jump: short is water, long is sand.'],
         'clockwork:3': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, Round the Clock: the cup moves on every tick. Aim where it will be, or stop on a brass ring and wait.'],
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
-        'parkland:1': ['1.360.0', '2026-12-08T00:48Z', 'A burn where the drive used to land: lay up or carry it.'],
         'parkland:4': ['1.366.0', '2026-12-08T11:59Z', 'Longer, with a huge green in three tiers.'],
         'parkland:5': ['1.371.0', '2026-12-08T14:40Z', 'Sixteen units longer, with a harder green.'],
         'seaside:3': ['1.540.0', '2026-12-25T03:53Z', 'A round corner behind the lighthouse instead of an angled board, and a slightly wider door.'],
@@ -429,7 +434,6 @@
         'world-forge:0': ['1.378.0', '2026-12-08T19:18Z', 'A full-width ramp for the jump, after the hammer.'],
         'world-gasgiant:0': ['1.379.0', '2026-12-08T19:34Z', 'Longer hops, bigger mats, and the cup on a little rise.'],
         'world-pyramid:0': ['1.383.0', '2026-12-08T20:33Z', 'The flag is at the back of the cap with nothing behind it.'],
-        'world-popup:0': ['1.384.0', '2026-12-08T21:03Z', 'Turned round, with the green among the paper scrolls.'],
         'world-ironriver:0': ['1.385.1', '2026-12-08T21:46Z', 'The glass by the cup is solid now.'],
         'world-maelstrom:0': ['1.473.0', '2026-12-22T18:17Z', 'The deck stands in the whirlpool now, so it no longer slides as the camera moves. The rail behind the flag is open.'],
         'world-attic:0': ['1.386.1', '2026-12-08T22:00Z', 'The dominoes fall when you land on the green.'],

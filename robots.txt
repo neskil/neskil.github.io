@@ -26,5 +26,6 @@ Disallow: /supply-chain/interaction-tests.html
 # Consolidated into Data Room (/viz-poc/); thin redirect stubs kept for old links.
 Disallow: /black-hole/
 Disallow: /erosion/
+Disallow: /bakfylla/
 
 Sitemap: https://neskil.github.io/sitemap.xml

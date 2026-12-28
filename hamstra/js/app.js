@@ -7,16 +7,25 @@ const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
     set(k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
 };
-const kegs = n => `${n} ${n === 1 ? 'keg' : 'kegs'}`;
+const packs = n => `${n} ${n === 1 ? 'pack' : 'packs'}`;
 const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// Saves from when this game was called Bakfylla.
+for (const k of ['save', 'best', 'name', 'sound']) {
+    const old = store.get('bakfylla.' + k, null);
+    if (old === null) continue;
+    if (k === 'best') for (const id in old) if (old[id]) old[id].panic ??= old[id].ache;
+    if (store.get('hamstra.' + k, null) === null) store.set('hamstra.' + k, old);
+    store.set('bakfylla.' + k, null);
+}
 
 let run = null;         // { term, links: [{ name, orders, mine }], cur: [orders this shift] }
 let shift = null, amount = 0, scale = 20, busy = false;
 let picked = 'plain';
 const scene = new Scene($('scene'));
 
-// ── Sound ── a few knocks and a pour, made on the spot
-let audio = null, soundOn = store.get('bakfylla.sound', true);
+// ── Sound ── soft thuds and a squeak, made on the spot
+let audio = null, soundOn = store.get('hamstra.sound', true);
 function tone(f, dur, { type = 'sine', to = f, vol = 0.16, at = 0 } = {}) {
     if (!soundOn || !audio) return;
     const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
@@ -37,22 +46,27 @@ addEventListener('pointerdown', () => {
 }, { capture: true });
 const buzz = ms => { if (soundOn && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { /* not allowed */ } };
 function paintSound() { $('sound').setAttribute('aria-pressed', soundOn); }
-$('sound').onclick = () => { soundOn = !soundOn; store.set('bakfylla.sound', soundOn); paintSound(); sfx.send(); };
+$('sound').onclick = () => { soundOn = !soundOn; store.set('hamstra.sound', soundOn); paintSound(); sfx.send(); };
 paintSound();
 
 // ── The face that keeps the score ──
-function face(level) {       // 0 fresh … 4 bakfylla
-    const skin = ['#f4c39c', '#f3c79a', '#e9cf94', '#cfd08e', '#a9c47f'][level];
-    const eye = x => level > 3 ? `<path d="M${x - 3} 15l6 6m0-6l-6 6"/>` : level > 2 ? `<path d="M${x - 3.5} 18h7M${x - 3} 22q3 2 6 0"/>` : level > 1 ? `<path d="M${x - 3.5} 16h7"/><circle cx="${x}" cy="18.5" r="2" fill="#2a150c" stroke="none"/>` : `<circle cx="${x}" cy="18" r="2.2" fill="#2a150c" stroke="none"/>`;
-    const mouth = ['M12 25q8 8 16 0', 'M13 27q7 3 14 0', 'M13 28h14', 'M12 30q8-6 16 0', 'M11 29q3-4 6 0t6 0 6 0'][level];
-    return `<circle cx="20" cy="20" r="18" fill="${skin}"/><g fill="none" stroke="#2a150c" stroke-width="2.2" stroke-linecap="round">${eye(13)}${eye(27)}<path d="${mouth}"/></g>${level > 1 ? '<path d="M33 6q4 6 0 8t0-8" fill="#8fd3ea"/>' : ''}`;
+const FUR = '#e3a35c', PALE = '#fff1dc', INK = '#231a12';
+function face(level) {       // 0 calm … 4 cheeks full
+    const puff = [3.6, 5, 6.6, 8.2, 9.6][level];
+    const eye = x => level > 3 ? `<circle cx="${x}" cy="17" r="4.4" fill="#fff" stroke="${INK}" stroke-width="1.2"/><circle cx="${x}" cy="17" r="1.4" fill="${INK}"/>` : `<circle cx="${x}" cy="17" r="${2.4 + level * 0.2}" fill="${INK}"/><circle cx="${x + 0.8}" cy="16.2" r=".8" fill="#fff"/>`;
+    const brow = level > 1 ? `<path d="M10.5 ${13 - level * 0.4}l5-${level * 0.6}M29.5 ${13 - level * 0.4}l-5-${level * 0.6}" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>` : '';
+    const mouth = level < 2 ? 'M17 24q1.5 2 3 0q1.5 2 3 0' : 'M17.5 25.500q2.5-2.5 5 0';
+    return `<circle cx="9" cy="8" r="5" fill="${FUR}"/><circle cx="31" cy="8" r="5" fill="${FUR}"/><circle cx="9" cy="8" r="2.6" fill="#f2a3a0"/><circle cx="31" cy="8" r="2.6" fill="#f2a3a0"/>
+        <ellipse cx="20" cy="20" rx="15.5" ry="15" fill="${FUR}"/><path d="M20 6q-4 7-1.5 13h3Q24 13 20 6z" fill="${PALE}"/>
+        <ellipse cx="${20 - 6 - puff * 0.55}" cy="25" rx="${puff + 1.5}" ry="${puff}" fill="${PALE}"/><ellipse cx="${20 + 6 + puff * 0.55}" cy="25" rx="${puff + 1.5}" ry="${puff}" fill="${PALE}"/><ellipse cx="20" cy="25" rx="7" ry="6" fill="${PALE}"/>
+        ${eye(13.5)}${eye(26.5)}${brow}<ellipse cx="20" cy="21.5" rx="1.9" ry="1.4" fill="#e0706c"/><path d="${mouth}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"/>`;
 }
-const shiftLevel = ache => [35, 90, 200, 450].filter(x => ache > x).length;
+const shiftLevel = panic => [35, 90, 200, 450].filter(x => panic > x).length;
 
 // ── Run state ──
-const save = () => store.set('bakfylla.save', run && { term: run.term.id, links: run.links, cur: run.cur });
+const save = () => store.set('hamstra.save', run && { term: run.term.id, links: run.links, cur: run.cur });
 function load() {
-    const s = store.get('bakfylla.save', null), term = s && S.termOf(s.term);
+    const s = store.get('hamstra.save', null), term = s && S.termOf(s.term);
     const good = o => Array.isArray(o) && o.length <= S.WEEKS && o.every(n => n === S.cleanOrder(n));
     if (!term || !Array.isArray(s.links) || s.links.length > 4 || !good(s.cur)) return null;
     if (!s.links.every(l => l && good(l.orders) && l.orders.length === S.WEEKS)) return null;
@@ -75,7 +89,7 @@ function openShift() {
     $('order-label').textContent = `Order from ${t.supplier}`;
     $('pips').innerHTML = '<i></i>'.repeat(S.WEEKS);
     $('owed').textContent = shift.owed;      // what was owed before is no news: no thump
-    paintWeek(); paintSlip(); paintStock(); paintOwed(); paintAche(); rescale(); setAmount(amount, true);
+    paintWeek(); paintSlip(); paintStock(); paintOwed(); paintPanic(); rescale(); setAmount(amount, true);
     recap(true);
     save();
 }
@@ -90,18 +104,18 @@ function paintOwed() {
     p.classList.remove('new');
     if (shift.owed > was) { void p.offsetWidth; p.classList.add('new'); sfx.angry(); buzz(40); }
 }
-function paintAche(bump) {
-    $('ache').textContent = shift.ache;
-    $('face').innerHTML = face(shiftLevel(shift.ache));
-    const box = $('ache').closest('.ache');
+function paintPanic(bump) {
+    $('panic').textContent = shift.panic;
+    $('face').innerHTML = face(shiftLevel(shift.panic));
+    const box = $('panic').closest('.panic');
     box.classList.remove('up');
     if (bump) { void box.offsetWidth; box.classList.add('up'); }
 }
 function paintSlip(fresh) {
     const n = run.links.length, last = run.links.at(-1), el = $('slip');
-    $('slip-from').textContent = n === 0 ? 'The students want' : `${whose(last)}, at ${S.TIERS[n - 1].the}`;
+    $('slip-from').textContent = n === 0 ? 'Shoppers want' : `${whose(last)}, at ${S.TIERS[n - 1].the}`;
     $('slip-n').textContent = shift.asked;
-    $('slip-unit').textContent = shift.asked === 1 ? 'keg' : 'kegs';
+    $('slip-unit').textContent = shift.asked === 1 ? 'pack' : 'packs';
     $('slip-why').textContent = n === 0 ? '' : S.excuse(S.playChain(run.term, run.links.map(l => l.orders)).at(-1), shift.week);
     el.classList.remove('new');
     if (fresh) { void el.offsetWidth; el.classList.add('new'); sfx.slap(); }
@@ -109,25 +123,26 @@ function paintSlip(fresh) {
 function recap(first) {
     const n = run.links.length, w = shift.week, l = shift.log.at(-1);
     let text;
-    if (n === 0 && w === 0) text = 'Slide the glass to pour your order. It arrives in <b>2 weeks</b>.';
-    else if (n === 0 && w === 1) text = 'Every keg left over aches <b>1</b> a week. Every keg you owe aches <b>2</b>.';
+    if (n === 0 && w === 0) text = 'Pull the paper to set your order. It arrives in <b>2 weeks</b>.';
+    else if (n === 0 && w === 1) text = 'Every pack left over adds <b>1</b> panic a week. Every pack you owe adds <b>2</b>.';
     else if (n === 0 && w === 2) text = 'The lorry shows what is already on its way. Easy to forget.';
     else if (n > 0 && w === 0) text = run.links.at(-1).mine ? 'Remember what you ordered last shift? <b>Here it comes.</b>' : `Every slip is one ${esc(whose(run.links.at(-1)))} really sent.`;
     else {
-        const got = `${kegs(l.arrived)} in, ${l.served} out.`;
+        const got = `${packs(l.arrived)} in, ${l.served} out.`;
         text = l.owed ? `${got} You are <b>${l.owed} short</b>.` : l.stock ? `${got} <b>${l.stock}</b> left over.` : `${got} <b>Spot on.</b>`;
     }
     $('recap').innerHTML = `<span>${text}</span>`;
 }
 
+const PULL = 94;          // how far down the wall a full order hangs, in %
 function rescale() {
     const need = Math.max(shift.asked + shift.owed, amount, shift.base) * 1.25;
     scale = [20, 40, 60, S.MAX_ORDER].find(m => m >= need) || S.MAX_ORDER;
     const gap = { 20: 5, 40: 10, 60: 20, 99: 25 }[scale];
     let html = '';
-    for (let v = gap; v < scale; v += gap) html += `<span style="bottom:${v / scale * 92}%">${v}</span>`;
+    for (let v = gap; v < scale; v += gap) html += `<span style="top:${v / scale * PULL}%">${v}</span>`;
     $('marks').innerHTML = html;
-    $('glass').setAttribute('aria-valuemax', scale);
+    $('paper').setAttribute('aria-valuemax', scale);
 }
 function setAmount(n, quiet) {
     n = Math.min(S.cleanOrder(n), S.MAX_ORDER);
@@ -135,19 +150,18 @@ function setAmount(n, quiet) {
     amount = n;
     if (n > scale) rescale();
     $('amount').textContent = n;
-    $('beer').style.height = Math.min(1, n / scale) * 92 + '%';
-    $('beer').classList.toggle('none', n === 0);
-    $('glass').setAttribute('aria-valuenow', n);
-    $('glass').setAttribute('aria-valuetext', kegs(n));
+    $('strip').style.height = Math.min(1, n / scale) * PULL + '%';
+    $('paper').setAttribute('aria-valuenow', n);
+    $('paper').setAttribute('aria-valuetext', packs(n));
     $('send').textContent = n ? `Order ${n}` : 'Order nothing';
-    scene.pour = n;
+    scene.loading = n;
 }
 
-const glass = $('glass');
-const pourTo = e => { const r = glass.getBoundingClientRect(); setAmount(Math.min(scale, (r.bottom - 5 - e.clientY) / (r.height - 5) / 0.92 * scale)); };
-glass.addEventListener('pointerdown', e => { if (busy) return; glass.setPointerCapture(e.pointerId); pourTo(e); });
-glass.addEventListener('pointermove', e => { if (!busy && glass.hasPointerCapture(e.pointerId)) pourTo(e); });
-glass.addEventListener('keydown', e => {
+const paper = $('paper'), wall = $('wall');
+const pullTo = e => { const r = wall.getBoundingClientRect(); setAmount(Math.min(scale, (e.clientY - r.top) / r.height / (PULL / 100) * scale)); };
+paper.addEventListener('pointerdown', e => { if (busy) return; paper.setPointerCapture(e.pointerId); pullTo(e); });
+paper.addEventListener('pointermove', e => { if (!busy && paper.hasPointerCapture(e.pointerId)) pullTo(e); });
+paper.addEventListener('keydown', e => {
     const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
     if (busy) return;
     if (d) { e.preventDefault(); setAmount(amount + d); }
@@ -187,7 +201,7 @@ $('send').onclick = () => {
         serve: mine(() => setTimeout(mine(() => paintStock()), 200)),
         done: mine(() => {
             busy = false; $('game').classList.remove('busy');
-            paintStock(); paintOwed(); paintAche(shift.weekAche > 0);
+            paintStock(); paintOwed(); paintPanic(shift.weekPanic > 0);
             rescale(); setAmount(amount, true); recap();
         }),
     });
@@ -201,13 +215,13 @@ function finishShift() {
     run.links.push({ name: '', orders: run.cur, mine: true });
     run.cur = [];
     save(); sfx.end();
-    if (run.links.length === S.TIERS.length) { keepBest(); morning(); } else shiftOver(done);
+    if (run.links.length === S.TIERS.length) { keepBest(); aftermath(); } else shiftOver(done);
 }
 function keepBest() {
     if (!run.links.every(l => l.mine)) return;
-    const ache = S.chainAche(S.playChain(run.term, run.links.map(l => l.orders)));
-    const best = store.get('bakfylla.best', {}) || {}, id = run.term.id;
-    if (!best[id] || ache < best[id].ache) { best[id] = { ache, grade: S.gradeOf(run.term, ache) }; store.set('bakfylla.best', best); }
+    const panic = S.chainPanic(S.playChain(run.term, run.links.map(l => l.orders)));
+    const best = store.get('hamstra.best', {}) || {}, id = run.term.id;
+    if (!best[id] || panic < best[id].panic) { best[id] = { panic, grade: S.gradeOf(run.term, panic) }; store.set('hamstra.best', best); }
 }
 
 // ── Sheets ──
@@ -224,29 +238,29 @@ function closeSheet() { $('sheet').hidden = true; $('sheet').innerHTML = ''; $('
 const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
 
 const poster = () => {
-    const keg = (x, y) => `<g transform="translate(${x} ${y})"><circle r="15" fill="#2a150c"/><circle r="13.4" fill="#d8a25c"/><circle r="10.6" fill="#9a5a2a"/><circle r="2.6" fill="#2a150c"/></g>`;
-    const you = (x, s, shirt, bib, level) => `<g transform="translate(${x} 160) scale(${s})"><path d="M-17 0v-44q0-14 17-14t17 14V0z" fill="${shirt}"/><path d="M-11 0v-34h22V0z" fill="${bib}"/><g transform="translate(-20 -98)">${face(level)}</g></g>`;
+    const roll = (x, y) => `<g transform="translate(${x} ${y})"><circle r="15" fill="#c9bfae"/><circle r="14" fill="#fff"/><circle r="9.5" fill="none" stroke="#ded6c8" stroke-width="1.2"/><circle r="5.5" fill="#b98a5a"/><circle r="4" fill="#6d4c2e"/></g>`;
+    const you = (x, s, bib, level) => `<g transform="translate(${x} 160) scale(${s})"><ellipse cy="-24" rx="27" ry="27" fill="${FUR}"/><ellipse cy="-19" rx="18" ry="20" fill="${PALE}"/><path d="M-17-32h34v27q-17 9-34 0z" fill="${bib}"/><ellipse cx="-11" cy="0" rx="9" ry="5" fill="#f2a3a0"/><ellipse cx="11" cy="0" rx="9" ry="5" fill="#f2a3a0"/><g transform="translate(-28 -92) scale(1.4)">${face(level)}</g></g>`;
     return `<div class="poster" aria-hidden="true"><svg viewBox="0 0 390 168" preserveAspectRatio="xMidYMax slice">
-        <rect width="390" height="168" fill="#2a2031"/><circle cx="195" cy="150" r="118" fill="#3c2f45"/>
-        ${[[18, 145], [48, 145], [33, 119], [342, 145], [372, 145], [357, 119]].map(k => keg(...k)).join('')}
-        ${you(92, 0.86, '#2b2b33', '#f2a516', 0)}${you(158, 0.94, '#f26a1b', '#ffe45c', 1)}${you(230, 1.02, '#e8e2d0', '#8a4b2a', 3)}${you(303, 1.12, '#3b6ea5', '#2c5382', 4)}
-        <rect y="160" width="390" height="8" fill="#1b1420"/></svg></div>`;
+        <rect width="390" height="168" fill="#d7261e"/>${Array.from({ length: 18 }, (_, i) => `<path d="M195 170L${195 + 420 * Math.cos(Math.PI + i * Math.PI / 18)} ${170 + 420 * Math.sin(Math.PI + i * Math.PI / 18)}L${195 + 420 * Math.cos(Math.PI + (i + 0.5) * Math.PI / 18)} ${170 + 420 * Math.sin(Math.PI + (i + 0.5) * Math.PI / 18)}z" fill="#e8483a"/>`).join('')}
+        ${[[14, 145], [44, 145], [29, 119], [346, 145], [376, 145], [361, 119], [361, 93], [376, 67]].map(k => roll(...k)).join('')}
+        ${you(88, 0.84, '#2f8f4e', 0)}${you(156, 0.94, '#f26a1b', 1)}${you(229, 1.04, '#2f6fb5', 3)}${you(307, 1.14, '#8c2f22', 4)}
+        <rect y="160" width="390" height="8" fill="#231a12"/></svg></div>`;
 };
 
 function title() {
-    const best = store.get('bakfylla.best', {}) || {}, week = S.termOf(S.weekId(new Date()));
+    const best = store.get('hamstra.best', {}) || {}, week = S.termOf(S.weekId(new Date()));
     const terms = [...S.TERMS, week], saved = load();
     if (!terms.some(t => t.id === picked)) picked = 'plain';
     const going = saved && saved.links.length < 4 && (saved.links.length || saved.cur.length);
     sheet(`<a class="home" href="../index.html">← neskil</a>
-        <h1>Bakfylla</h1>
-        <p class="lead">The beer game where your worst customer is you.</p>
+        <h1>Hamstra</h1>
+        <p class="lead">The panic-buying game where your worst customer is you.</p>
         ${poster()}
         ${going ? `<button type="button" class="go" id="resume">Back to ${S.TIERS[saved.links.length].the}, week ${Math.min(saved.cur.length + 1, S.WEEKS)}</button>` : ''}
-        <p>Run a student pub for one term. Then run the depot that has to fill the orders you just placed. Then the brewery behind it, then the farm.</p>
-        <div class="terms" role="group" aria-label="Pick a term">${terms.map(t => `<button type="button" data-term="${t.id}" aria-pressed="${t.id === picked}"><b>${t.name}</b><span>${t.blurb}</span>${best[t.id] ? `<em>${S.GRADES[best[t.id].grade]?.name || ''}<br>${+best[t.id].ache} ache</em>` : ''}</button>`).join('')}</div>
-        <button type="button" class="${going ? 'plain' : 'go'}" id="begin">${going ? 'Start a new night' : 'Open the pub'}</button>
-        <p class="small"><i>Bakfylla</i> is Swedish for hangover: you order now and suffer later. About six minutes for all four shifts, and it saves as you go.</p>`);
+        <p>Run a corner shop that sells toilet paper. Then run the warehouse that has to fill the orders you just placed. Then the paper mill behind it, then the forest.</p>
+        <div class="terms" role="group" aria-label="Pick a season">${terms.map(t => `<button type="button" data-term="${t.id}" aria-pressed="${t.id === picked}"><b>${t.name}</b><span>${t.blurb}</span>${best[t.id] ? `<em>${S.GRADES[best[t.id].grade]?.name || ''}<br>${+best[t.id].panic} panic</em>` : ''}</button>`).join('')}</div>
+        <button type="button" class="${going ? 'plain' : 'go'}" id="begin">${going ? 'Start a new day' : 'Open the shop'}</button>
+        <p class="small"><i>Hamstra</i> is Swedish for hoarding, and yes, it comes from the hamster. About six minutes for all four shifts, and it saves as you go.</p>`);
     document.querySelectorAll('[data-term]').forEach(b => b.onclick = () => {
         picked = b.dataset.term;
         document.querySelectorAll('[data-term]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -259,9 +273,9 @@ function intro() {
     const n = run.links.length, t = tierNow(), last = run.links.at(-1);
     openShift();
     const lines = n === 0
-        ? ['Each week the students ask, and you hand over what you have.', 'Then you order. It takes <b>two weeks</b> to arrive.', 'Kegs left over ache. Kegs you owe ache twice as much.']
-        : [`Your customer is <b>${last.mine ? 'you' : esc(whose(last))}</b>, and every slip is a real one.`, `You order from ${t.supplier}, still two weeks away.`, n === 3 ? 'The sun is up. So is the wave.' : 'What you order here lands on the next shift.'];
-    sheet(`<div class="clock" aria-hidden="true">${t.clock}</div><h2>${n === 0 ? 'You run the pub' : `Now you run ${t.the}`}</h2>
+        ? ['Each week shoppers ask for paper, and you hand over what you have.', 'Then you order. It takes <b>two weeks</b> to arrive.', 'Packs left over add panic. Packs you owe add twice as much.']
+        : [`Your customer is <b>${last.mine ? 'you' : esc(whose(last))}</b>, and every slip is a real one.`, `You order from ${t.supplier}, still two weeks away.`, n === 3 ? 'The sun is going down. The wave is not.' : 'What you order here lands on the next shift.'];
+    sheet(`<div class="clock" aria-hidden="true">${t.clock}</div><h2>${n === 0 ? 'You run the corner shop' : `Now you run ${t.the}`}</h2>
         <ul class="rules">${lines.map(l => `<li>${l}</li>`).join('')}</ul>
         <button type="button" class="go" id="start">Start the shift</button>`, true);
     on('start', closeSheet);
@@ -272,34 +286,34 @@ function shiftOver(done) {
     const n = run.links.length, t = S.TIERS[n - 1], next = S.TIERS[n];
     const asked = done.demand, sent = done.orders, max = Math.max(...asked, ...sent, 1);
     const a = Math.max(...asked), b = Math.max(...sent);
-    const who = n === 1 ? 'The students' : `${whose(run.links[n - 2])}`;
-    const line = b > a ? `${who === 'You' ? 'Past you' : esc(who)} never asked for more than ${kegs(a)}. You asked ${next.the} for ${b}.` : 'You never asked for more than you were asked for. Suspiciously sober.';
+    const who = n === 1 ? 'The shoppers' : `${whose(run.links[n - 2])}`;
+    const line = b > a ? `${who === 'You' ? 'Past you' : esc(who)} never asked for more than ${packs(a)}. You asked ${next.the} for ${b}.` : 'You never asked for more than you were asked for. Suspiciously calm.';
     sheet(`<div class="clock" aria-hidden="true">${next.clock}</div><h2>${line}</h2>
-        <div class="chart"><div class="key"><span>You ordered</span><span class="line">${n === 1 ? 'Students' : who === 'You' ? 'Past you' : esc(who)} asked</span></div>
+        <div class="chart"><div class="key"><span>You ordered</span><span class="line">${n === 1 ? 'Shoppers' : who === 'You' ? 'Past you' : esc(who)} asked</span></div>
         <div class="bars" id="bars">${sent.map((q, i) => `<button type="button" style="--i:${i}" aria-label="Week ${i + 1}: asked ${asked[i]}, ordered ${q}"><span class="b" style="height:${pct(q, max)}%"></span><span class="a" style="bottom:${asked[i] / max * 100}%"></span></button>`).join('')}</div>
         <div class="axis"><span>Week 1</span><span>Week ${S.WEEKS}</span></div><p class="read" id="read">Tap a week to see its numbers.</p></div>
-        <div class="stats"><div><b>${done.ache}</b><span>headache this shift</span></div><div><b>${Math.max(...done.log.map(l => l.owed))}</b><span>most kegs owed</span></div></div>
+        <div class="stats"><div><b>${done.panic}</b><span>panic this shift</span></div><div><b>${Math.max(...done.log.map(l => l.owed))}</b><span>most packs owed</span></div></div>
         <button type="button" class="go" id="on">Now fill those orders</button>
         <p class="small">You are about to run ${next.the}. Those bars are your customer.</p>
         ${friendBox(`Or make a friend run ${next.the}`, 'They get a link with your orders in it, and have to deliver every one.', 'Send them the link')}`);
     wireBars($('bars'), i => { $('read').textContent = `Week ${i + 1}: asked ${asked[i]}, ordered ${sent[i]}.`; });
     on('on', intro);
-    wireFriend(() => `I ran ${t.the} in Bakfylla. Now you run ${next.the} and fill my orders. Sorry.`);
+    wireFriend(() => `I ran ${t.the} in Hamstra. Now you run ${next.the} and fill my orders. Sorry.`);
 }
 function wireBars(el, show) { [...el.children].forEach((b, i) => b.onclick = () => { [...el.children].forEach(x => x.classList.toggle('on', x === b)); show(i); }); }
 
 const friendBox = (h, p, cta) => `<div class="friend"><h3>${h}</h3><p class="small">${p}</p>
-    <label>Your name<input id="name" maxlength="16" autocomplete="given-name" enterkeyhint="done" value="${esc(store.get('bakfylla.name', '') || '')}"></label>
+    <label>Your name<input id="name" maxlength="16" autocomplete="given-name" enterkeyhint="done" value="${esc(store.get('hamstra.name', '') || '')}"></label>
     <button type="button" class="plain" id="share">${cta}</button></div>`;
 function wireFriend(text) {
     on('share', async () => {
         const name = S.cleanName($('name').value);
         if (!name) { $('name').focus(); toast('Add your name so they know who to blame'); return; }
-        store.set('bakfylla.name', name);
+        store.set('hamstra.name', name);
         const links = run.links.map(l => l.mine ? { ...l, name } : l);
         const url = location.origin + location.pathname + '#c=' + S.encodeChain(run.term.id, links);
         try {
-            if (navigator.share) await navigator.share({ title: 'Bakfylla', text: text(), url });
+            if (navigator.share) await navigator.share({ title: 'Hamstra', text: text(), url });
             else { await navigator.clipboard.writeText(url); toast('Link copied'); }
         } catch (e) { if (e.name !== 'AbortError') prompt('Copy this link', url); }
     });
@@ -307,30 +321,30 @@ function wireFriend(text) {
 let toastTimer;
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), 2600); }
 
-// ── The morning after ──
-function morning() {
+// ── The aftermath ──
+function aftermath() {
     const lists = run.links.map(l => l.orders), term = run.term;
-    const own = S.playChain(term, lists), ache = S.chainAche(own), grade = S.gradeOf(term, ache);
-    const drank = Math.max(...term.demand), asked = Math.max(...lists[3]);
-    const allMine = run.links.every(l => l.mine), wild = asked > drank * 1.5;
-    sheet(`<div class="clock" aria-hidden="true">The morning after</div>
-        <h2>${wild ? `The students never drank more than ${kegs(drank)} a week. The field was asked for ${asked}.` : `The students drank up to ${kegs(drank)} a week, and the field was asked for ${asked}. No wave at all.`}</h2>
+    const own = S.playChain(term, lists), panic = S.chainPanic(own), grade = S.gradeOf(term, panic);
+    const wanted = Math.max(...term.demand), asked = Math.max(...lists[3]);
+    const allMine = run.links.every(l => l.mine), wild = asked > wanted * 1.5;
+    sheet(`<div class="clock" aria-hidden="true">The aftermath</div>
+        <h2>${wild ? `Shoppers never wanted more than ${packs(wanted)} a week. The tree nursery was asked for ${asked}.` : `Shoppers wanted up to ${packs(wanted)} a week, and the tree nursery was asked for ${asked}. No wave at all.`}</h2>
         <div class="verdict"><h2>${S.GRADES[grade].name}</h2><p>${S.GRADES[grade].line}</p><svg viewBox="0 0 40 40" aria-hidden="true">${face(grade)}</svg></div>
-        <h3>Same students, other habits</h3>
+        <h3>Same shoppers, other habits</h3>
         <div class="seg" role="group" aria-label="Who placed the orders">${[{ id: 'own', name: allMine ? 'You' : 'You lot' }, ...S.RULES].map((r, i) => `<button type="button" data-rule="${r.id}" aria-pressed="${!i}">${r.name}</button>`).join('')}</div>
         <p id="rule-text"></p>
         <div id="wave"></div>
-        <button type="button" class="go" id="again">Try for a clearer head</button>
-        ${friendBox('Show them what happened', 'The link opens this page with everyone’s orders in it.', 'Send the morning after')}
+        <button type="button" class="go" id="again">Try to stay calmer</button>
+        ${friendBox('Show them what happened', 'The link opens this page with everyone’s orders in it.', 'Send the aftermath')}
         <p class="small">Supply chain people call this the bullwhip effect. Nobody in the chain is careless; each one adds a little just in case, and two weeks of not knowing does the rest.</p>`);
     document.querySelector('.clock').style.fontSize = '30px';
     const show = id => {
         const rule = S.RULES.find(r => r.id === id), use = rule ? S.runRule(term, rule) : lists;
-        const played = rule ? S.playChain(term, use) : own, total = S.chainAche(played);
+        const played = rule ? S.playChain(term, use) : own, total = S.chainPanic(played);
         const max = Math.max(...term.demand, ...use.flat(), 1);
-        const rows = [{ who: 'Students drank', v: term.demand, pub: 1 }, ...use.map((v, i) => ({ who: rule ? `${S.TIERS[i].name} ordered` : `${whose(run.links[i])} at ${S.TIERS[i].the}`, v }))];
-        $('wave').innerHTML = `<div class="wave"><div class="heads"><span>Kegs a week</span><span></span><span>Most</span></div>
-            ${rows.map(r => `<div class="row ${r.pub ? 'pub' : ''}"><span class="who">${esc(cap(r.who))}</span><div class="bars">${r.v.map((q, i) => `<button type="button" tabindex="-1" aria-hidden="true" data-w="${i}" style="--i:${i}"><span class="b" style="height:${pct(q, max)}%"></span></button>`).join('')}</div><span class="top">${Math.max(...r.v)}</span></div>`).join('')}
+        const rows = [{ who: 'Shoppers wanted', v: term.demand, till: 1 }, ...use.map((v, i) => ({ who: rule ? `${S.TIERS[i].name} ordered` : `${whose(run.links[i])} at ${S.TIERS[i].the}`, v }))];
+        $('wave').innerHTML = `<div class="wave"><div class="heads"><span>Packs a week</span><span></span><span>Most</span></div>
+            ${rows.map(r => `<div class="row ${r.till ? 'till' : ''}"><span class="who">${esc(cap(r.who))}</span><div class="bars">${r.v.map((q, i) => `<button type="button" tabindex="-1" aria-hidden="true" data-w="${i}" style="--i:${i}"><span class="b" style="height:${pct(q, max)}%"></span></button>`).join('')}</div><span class="top">${Math.max(...r.v)}</span></div>`).join('')}
             <p class="read" id="read">Tap a week to follow it up the chain.</p>
             <details><summary>Show every number</summary><div class="scroll"><table><tr><th>Week</th>${term.demand.map((_, i) => `<th>${i + 1}</th>`).join('')}</tr>${rows.map(r => `<tr><th>${esc(cap(r.who))}</th>${r.v.map(q => `<td>${q}</td>`).join('')}</tr>`).join('')}</table></div></details></div>`;
         $('wave').querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
@@ -339,27 +353,27 @@ function morning() {
             $('read').textContent = `Week ${w + 1}: ${rows.map(r => r.v[w]).join(' → ')}`;
         });
         document.querySelectorAll('[data-rule]').forEach(b => b.setAttribute('aria-pressed', b.dataset.rule === id));
-        const diff = total === ache ? 'the same as' : total < ache ? `${ache - total} less than` : `${total - ache} more than`;
-        $('rule-text').innerHTML = rule ? `${rule.text} <b>Headache ${total}</b>, ${diff} ${allMine ? 'yours' : 'yours together'}.` : `<b>Headache ${ache}</b> over the four shifts: ${own.map(s => s.ache).join(' + ')}. Tap a habit to replay the same term with it.`;
+        const diff = total === panic ? 'the same as' : total < panic ? `${panic - total} less than` : `${total - panic} more than`;
+        $('rule-text').innerHTML = rule ? `${rule.text} <b>Panic ${total}</b>, ${diff} ${allMine ? 'yours' : 'yours together'}.` : `<b>Panic ${panic}</b> over the four shifts: ${own.map(s => s.panic).join(' + ')}. Tap a habit to replay the same season with it.`;
     };
     document.querySelectorAll('[data-rule]').forEach(b => b.onclick = () => show(b.dataset.rule));
     show('own');
     on('again', () => { picked = term.id; run = null; save(); title(); });
-    wireFriend(() => wild ? `The students drank ${drank} kegs a week at most. The field was asked for ${asked}. ${S.GRADES[grade].name}.` : `${S.GRADES[grade].name}: headache ${ache} in Bakfylla.`);
+    wireFriend(() => wild ? `Shoppers wanted ${wanted} packs of toilet paper a week at most. The tree nursery was asked for ${asked}. ${S.GRADES[grade].name}.` : `${S.GRADES[grade].name}: ${panic} panic in Hamstra.`);
 }
 
 // ── A link from a friend ──
 function invited(got) {
     const links = got.links.map(l => ({ ...l, mine: false })), n = links.length;
     history.replaceState(null, '', location.pathname + location.search);
-    if (n === S.TIERS.length) { run = { term: got.term, links, cur: [] }; morning(); return; }
+    if (n === S.TIERS.length) { run = { term: got.term, links, cur: [] }; aftermath(); return; }
     const last = links[n - 1], from = last.name || 'A friend', t = S.TIERS[n];
-    sheet(`<a class="home" href="../index.html">← neskil</a><h1>Bakfylla</h1>${poster()}
+    sheet(`<a class="home" href="../index.html">← neskil</a><h1>Hamstra</h1>${poster()}
         <h2>${esc(from)} ran ${S.TIERS[n - 1].the}. You run ${t.the}.</h2>
-        <p>Every week a slip arrives with what ${esc(from)} really ordered, and you have to fill it. Their biggest was ${kegs(Math.max(...last.orders))}.</p>
+        <p>Every week a slip arrives with what ${esc(from)} really ordered, and you have to fill it. Their biggest was ${packs(Math.max(...last.orders))}.</p>
         <button type="button" class="go" id="take">Take the shift</button>
-        <button type="button" class="plain" id="own">Start at the pub instead</button>
-        ${load() ? '<p class="small">Taking the shift replaces the night you have saved on this phone.</p>' : ''}`);
+        <button type="button" class="plain" id="own">Start at the shop instead</button>
+        ${load() ? '<p class="small">Taking the shift replaces the day you have saved on this phone.</p>' : ''}`);
     on('take', () => { newRun(got.term.id, links); intro(); });
     on('own', title);
 }

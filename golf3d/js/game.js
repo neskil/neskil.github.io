@@ -1414,7 +1414,7 @@
         if (R.restAt) R.restAt(null);
         var h = state.world.hole;
         if (sim || demo || !R.shotPath || !G3.longHole(h)) return;
-        var real = G3.realHole(h), on = C.LONG_CAM.DIRECT && R.cam.mode === 'follow' && !h.place;
+        var real = G3.realHole(h), on = C.LONG_CAM.DIRECT && R.cam.mode === 'follow';
         if (!on && !real) return;
         var p = pathOf(shot);
         if (!p) return;
@@ -5672,6 +5672,7 @@
         r.world.rocks = s.rocks;
         r.world.flipAt = s.flipAt;
         r.world.cupAt = s.cupAt;
+        r.world.pinLift = s.pinLift;
         r.world.down = s.down;
         r.world.moving = r.t >= 0 && r.t < end;
         r.world.sunk = r.t >= end;
@@ -12637,6 +12638,7 @@
             heldDown <= 0 && now - lastPointerAt > 1500 && !R.flying());
     }
 
+    var lastCupPace = 1;
     function loop(now) {
         raf = requestAnimationFrame(loop);
         var cap = fpsCap || (resting(now) ? 60 : 0);
@@ -12665,6 +12667,12 @@
             shopPreview.tick(dt, !!shopDrag || Object.keys(shopTouches).length > 0);
         }
         if (!state || !state.world) return;
+        // The same clock drives the dark edges and the ball, including the quick release.
+        var cupPace = !replay && state.phase === 'rolling' && R.closePace ? R.closePace() : 1;
+        if (cupPace !== lastCupPace) {
+            $('cup-vignette').style.opacity = (1 - cupPace) / (1 - C.CLOSE_UP.MISS.PACE);
+            lastCupPace = cupPace;
+        }
         // The replay draws a world of its own and nothing else moves under it.
         if (replay) { tickReplay(dt); return; }
 
@@ -12712,7 +12720,7 @@
                 if (radii < 4) rollDt *= pace + (1 - pace) * Math.max(0, radii - 1) / 3;
             }
             // …and slower still for a close call, while the camera is there for it.
-            if (R.closePace) rollDt *= R.closePace();
+            rollDt *= cupPace;
             var fed = simAcc;
             simAcc = Math.min(simAcc + rollDt, 0.25);
             // The ball's own clock, for the camera director. It runs on past

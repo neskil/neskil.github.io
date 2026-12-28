@@ -3269,7 +3269,7 @@ no longer drives any green on the course: `tools/par-check.mjs` measures it.
 | # | Hole | Par | What it asks | Borrowed from |
 | --- | --- | --- | --- | --- |
 | 1 | Opening Drive | 4 | Four units down off a bluff and over a crest, with a seven-unit burn lying across the hole exactly where a full drive comes down. Throttle the drive to stop short of it, then carry the water to a green two units up on a shelf. | |
-| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.360.0 a burn across the strip just past it — a full driver off the bluff used to carry the belt, so the lay-up it was built for never happened. Lay up short of the sand, or take on both; a long third to a green with a pond off its left shoulder. Bot with hands 3.42 → 3.92. | Hell's Half Acre, Pine Valley 7 |
+| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the right one is the straight line and crosses the water again at its end, the left one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 |
 | 3 | The Elbow | 4 | A real dogleg: north off the east bluff, then hard left along the top to a green on a shelf. The inside of the corner is a thick wood on a knoll and a hollow (v1.232.0) — go round, or carry the whole of it; a ball that comes down short is among a hundred trunks. | Heathland pine courses |
 | 4 | Over the Water | 3 | An island green (v1.232.0): off the bluff, over a lake that fills the floor of the park, to a round green with water all round it and a walkway out at the back. The dry way is the drop zone on the east shore (left from the tee) and a pitch over the channel. | TPC Sawgrass 17 |
 | 5 | The Dell | 3 | Off a bluff and down a long dell between two hills to a huge green in three tiers (reworked v1.366.0, the owner: "a huge green with different plateaus so that is the hard part … iron 5 or 7"): the pin on the small top tier back right past a bunker, a broad middle tier back left to bail out to, a false front, and a hollow behind for the one struck too far. Thirty units — a full 7 iron or a soft 5; it was nineteen, a 9 iron, with eight even mounds round the green. | The name, from Lahinch 5 |
@@ -3922,11 +3922,11 @@ What is new to draw:
 | 1 | The Perch | 3 | Off a granite crag seven and a half units up, down on to a meadow green twenty-eight away, with the glacier stream across its front and sand behind it. The fall adds a third to every club; short is wet. |
 | 2 | High Pasture | 4 | Up a rolling meadow with three glacier boulders where the drive stops (v1.559.0), the biggest over two units high: pick a side, or stop short and fly them. Then over the brook and up a bank to a shelf under a snow-capped cliff band. Bot with hands 3.38 → 3.56. |
 | 3 | Two Fords | 5 | Down a valley from six units up, with the stream across it twice: carry the first ford off the tee and the second is in reach; lay up and it is three shots with a ford in front of two of them. A stand of firs splits the fairway between the fords and a chute of firs lines the second (v1.232.0). |
-| 4 | The Tarn | 4 | Off a granite knoll over a glacier tarn under a waterfall to the landing beyond, or round it on the fairway out east, into a valley between two ridges. The green stands on a table of ground a unit and a quarter up (v1.394.0, `mesa`): a short iron that lands on the face comes back down it, and a pool lies at its west foot. Bot with hands 3.04 → 3.21. |
+| 4 | The Tarn | 4 | The waterfall feeds a long inlet between two fairways. Carry the lake to the narrow strip on the right for a 5-iron up the bank, or take the wide left side and fly the bunker with a 3-wood. A diagonal ridge divides the raised green, with the pin tucked behind it. |
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
-**Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a hump with the pin behind it, Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
+**Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a central hump (replaced by the diagonal ridge in v1.570.0), Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
 
 **A snowfield was considered and left out.** On this bag a snow surface would
 play exactly as sand does — it holds what lands on it and takes distance off
@@ -5454,7 +5454,12 @@ bounce along the normal, friction across it, which trades pace for spin):
   lip-out cannot bank it.
 - **The floor** gives a little back (`CUP_FLOOR`) and drags (`CUP_DRAG`).
 - **The flagstick** is solid on a long hole from the floor of the cup to its
-  top, so a firm putt at the middle meets it and drops. On a mini hole it is
+  top. On Home Turf a putt slides it up over the last 2.4 m, or less on
+  a tap-in. The highest lift holds through a lip-out, and replay follows
+  the recorded lift. A chip or pitch can still strike the half-inch shaft
+  or glance off the wider ferrule seated on the cup floor. For the slim
+  profile at turf level see this [course photo](https://github.com/Tony8egan/RulesOfGolf/blob/master/images/Flag.jpg).
+  On a mini hole the pin is
   solid only below the rim: those holes are built on a full putt at the flag
   crossing the cup, and a pole in the way would stop it dead.
 
@@ -6212,6 +6217,9 @@ is the place.
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
 | Round the Cake | Which One Is the Dog | Inside the worlds. A par four dogleg round a three-storey cake. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
+| Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
+| Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
+| Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it, which is hard (`solidGrid`, v1.387.1). |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
@@ -6419,8 +6427,8 @@ uses as given instead of searching.
 
 The owner, 2026-12-26: "Can you use assets from the worlds to create some more
 long game maps? More Incorporated?" Five long holes laid by hand round one big
-thing in a world, so the thing is the hole and not the view. With Across the
-Shell they are a course of their own, `inside` (portals.js → `INSIDE`, the menu
+thing in a world. With Across the Shell and three river and lake holes,
+they form a nine-hole course, `inside` (portals.js → `INSIDE`, the menu
 tile **Inside the Worlds**): a set course that is a tour in everything but the
 deal (`course.set`). Each is in the tour's deal as well.
 
@@ -6431,6 +6439,9 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
+| Mill Meadow, par 4 | a stream and stone bridge | Carry the water with a wood and leave a longer approach, or drive up the slope. |
+| Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
+| Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
 
 **How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
 from above with its coordinates. The hole goes into `tools/world-holes.json`:
@@ -6448,7 +6459,10 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - `trunks`: posts and trees, `low`, `stood` or `none`. `solidColour` finds
   things by colour where rays miss them (the zip's teeth).
 - `wetWorld` and `wetColour`: water, drawn as a line or ring, or by colour,
-  because most worlds paint theirs.
+  because most worlds paint theirs. For a transparent sheet like the Mara,
+  `waterLevel` sets the surface in world coordinates. Submerged samples
+  count as wet at that height. Flamingo Point uses two grass banks and
+  a hidden water rectangle over the world's level lake.
 - `smooth`, `flat`, `level`: the ground between.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
   fairway; use them only where the world shows the difference. They are lies,
@@ -7334,10 +7348,9 @@ since that file is what every copy starts from; this is what was done.
   (`forge-finish b4-07 --tour popup`), the first keep with the world's
   things hard and out: `forge-finish --tour` now writes `outs` and `solid`
   with the ground and portals.js → `marks` builds them, and it keeps its
-  paint. Since v1.384.0 it is played the other way round, from the old
-  green's flat over the fold and down a chute between the scrolls to a
-  green in the clearing on the river's bank (the owner: "dull
-  placement"; portals.js has the numbers). Dropped for good (`--skip`): Sea of Wax (dropped), Red Sails (fixed
+  paint. In v1.384.0 the hole turned around to play down the chute
+  between the scrolls. Comet Tail has since replaced it on the tour.
+  Dropped for good (`--skip`): Sea of Wax (dropped), Red Sails (fixed
   three times, fun 1), the moor (fixed three times, look 1), the Temple of
   Artemis (1/1/1). Re-forged on the very patch they were rated on, with the
   new recipe, on the longest lean their ground allowed (the House and the
@@ -8873,6 +8886,13 @@ move only to the new tree model, it looks so much better."
   thicket and with firs no crown wears a plain leaf material and the batched
   crowns keep their shade and cut-out shadow.
 
+**A card is shaded corner by corner** (2026-12-26). Each had one normal and one
+tone, and on a tree of 25 m a card is ten metres wide, so crowns read as crumpled
+sheets of paper. `foliageClump` now shades every corner for where it is in its
+clump and in the crown, `leafify` lights the back of a card like its front (it was
+a dark blade), and a near broadleaf has 1.35 times the cards, each smaller, for
+3 to 5% more triangles. More cards than that bought little.
+
 ### The grid under the grass (v1.519.0)
 
 Three things decide how a drawn long course's ground meets what is laid in it
@@ -10006,7 +10026,9 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   a visible jolt). The aim goes round with the camera (`R.trackYaw`). A drag,
   a pinch or the club going back lets go of it (`trackCamera`), and what is
   left of the turn is the older one. Chase, Follow and the other presets, the
-  range, tour and endless holes, and the bot's rounds use the older cameras.
+  range, mini golf and the bot’s rounds use the older cameras. World Tour
+  fairways use the real courses’ speed-dependent follow distance, including
+  Inside the Worlds. Loops and warps keep their own cameras.
   **A shot from inside 50 m of the flag is watched, not followed**
   (`director.js → watch`, `DIRECTOR.WATCH`; the owner, 2026-12-22, on a lob
   from beside the green: "It goes a bit forward and then backward again and
@@ -10066,8 +10088,11 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   the seat by the cup, and the ball left the picture for half a second.
   A hand on the camera or the next windup lets go of it, and the next stroke
   never waits for it. The slow motion is the ball's clock only
-  (`R.closePace`), never the camera's: it costs 0.6 to 0.9 s a putt, and
-  `MOST_T` caps it for a ball dying on the lip.
+  (`R.closePace`). Near misses ease down to 32% over 0.18 simulation seconds,
+  hold for 0.045 after the last contact or closest pass, then recover in 0.06.
+  A black vignette follows the slowdown. Worlds fairways use the same timing
+  for misses with their usual view, allowing for the larger ball and cup.
+  `MOST_T` caps the wait for a ball dying on the lip.
   At this distance the ball's drawn shade has to know the green has a hole in
   it (render-figure.js `turf`): it folded down into the cup as a black wedge
   and stayed on the grass once the ball was in.
