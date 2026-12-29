@@ -99,6 +99,7 @@ them.
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
+| `js/render-sky.js` | When the clouds are drawn, a strip at a time, and how the wind moves them ("The sky"). |
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
 | `js/render-roots.js` | The foot of near trees on a real course: flared roots, bare soil or straw, twigs and nettles. |
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
@@ -1851,7 +1852,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
 | Clockwork Court | Pendulum, The Balance Beam, The Great Wheel, Round the Clock, Upside Down, Midnight | The Weir, Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
-| Cinder Cone | Eruption (v1.590.0, where The Springboard stood), The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
+| Cinder Cone | Eruption (v1.590.0, where The Springboard stood), The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), The Dragon (v1.592.0, where Loop the Loop stood), Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
 record set there before is a record for a different six holes, the same as
@@ -2446,6 +2447,7 @@ next.
 | **The great wheel** | A Ferris wheel that lifts the ball: `hole.wheel` | `physics.boardWheel`, `rideWheel`, `wheelCar`; `render-machines.addWheel`, `stepWheel` | A ball at the end of the dock no faster than `most` waits for the next car, all off `world.time`. Car 0 is gold and lets it off at the top; the others at `off` of a turn. It comes out on the line it went in on, at `keep` of its pace, lifted over the deck's rail. While `world.aboard` is set the wheel is the whole of the step, as a loop or a pipe is. The Great Wheel (`clockwork` 3), v1.582.0. |
 | **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
 | **Rings** | A raised ring of ground that keeps a ball in: a `channel` bump with a positive height, and `hole.hoops` for the painted band on top | the ground itself; `render-machines.addHoops` | Smooth, so a ball with pace rolls over it and a slow one stays in. Skee-Ball (`parlour` 3), v1.586.0. |
+| **Dragon** | Jaws on a beat, and a ride through the body: `hole.dragon` with a `coaster` path (The Dragon, `cinder` 4) | `physics` → "a dragon" (`dragonJaw`, `meetDragon`, `rideDragon`); `render-machines.addDragon`, `stepDragon` | Shut jaws knock the ball back. Swallowed, it is carried at `gulp` and leaves the tail with `keep` of its pace, turned by `lean` for every unit it was off the middle of the mouth. v1.592.0. |
 | **Geyser** | A vent that blows on a beat: `hole.geyser` (Eruption, `cinder` 1) | `physics` → "the geyser" (`geyserBlows`, `geyserHeat`); `render-machines.addGeyser`, `stepGeyser` | A ball on the vent never rests; when it blows it is thrown `up`, `x`, `z` on top of `keep` of its own pace, so from rest it always comes down in one place and still rolling it goes further. The plug is the lava shader with its seams opened by the heat. The volcano behind the whole course is `life.volcanoCone`. v1.590.0. |
 | **Fans** | A strip of floor with air across it: `breeze(x, z, w, d, way, a, v)`, which sets `pad.wind` | `physics` → "a fan"; `render-machines.addFan`, `stepFans`, `addHatches` | Pushes at `a`, less as the ball nears the air's own speed `v`, and always a little up the hole, so nothing hangs against a kerb. No ball rests in it. `addHatches` gives a hole's `voids` a striped collar and a dark shaft. Wind Tunnel (`orbital` 3), v1.587.0. |
 | **River** | Water that carries the ball: `river({ x, z, w, v }, pieces)`, a `road` with a kerb on both sides, listed as `hole.river`; `isle()` and `duck()` for what is in it | `physics.flowAt`; `render.addRiver`, `stepRiver`, `addDuck` | The ball is brought to the current's speed (`RIVER.grip`), and the current runs along the road and round each island as water goes round a post, so a ball keeps its place across the stream: the line into it is the line out of it. Round a bend the current presses inwards by as much as the ball would run wide. Nothing settles in it. The replay keeps `afloat` per frame, for the rubber ring. |
@@ -2731,7 +2733,7 @@ housing so the mouth is the only road north, and the belt lane up the side for
 anyone who would rather not. Since v1.532.0 it is two loops in a row (`RIDE`),
 and a loop locks only itself behind a ball that has just left it
 (`world.loopLast`): with one lock for all of them, a ball at full pace rolled
-under the second.
+under the second. That hole was replaced by The Dragon in v1.592.0; loops live on in Endless and the editor.
 
 **The camera goes round to watch** (v1.99.0). From the seat behind the ball a
 loop is a hoop seen edge-on, and the ride — the best thing on the course — was a
@@ -9393,30 +9395,34 @@ Fords' stand and chute are built that way.
 
 ### The sky
 
-A two-stop gradient, which was fine until you looked up. It is now the one
-genuinely expensive shader in the game and it earns it, because everything the
-weather does above the horizon happens in there.
+**The clouds have depth (v1.592.0).** They were flat noise on a sheet, and read
+as smears. After "Shoot for the sky! … improve the graphics" they are a layer of
+real thickness: `CLOUD_FS` (shaders.js) marches the view ray through it and,
+wherever there is cloud, marches on towards the sun to see how much light gets
+in. Flat bases, billowing sunlit tops, a silver edge in front of the sun, and a
+rolling underside once the deck closes. Thin high cloud lies over the fine days.
 
-**Clouds are noise, not geometry.** The view ray is dropped onto a flat sheet a
-long way overhead — divide the direction by its own height and you have where
-it crosses — and five octaves of value noise are sampled at that point.
-Coverage is a threshold on the noise, so one uniform takes the sky from clear
-to solid, and drifting the sample point with the wind moves the weather across
-the course without moving a vertex. They are shaded by sampling the *same*
-noise a short way towards the sun and comparing: where the field rises towards
-the light the cloud is lit, where it falls it is in its own shadow. Two texture
-reads, and it looks like a cloud.
+- **It is drawn once, not every frame** (render-sky.js). The marching goes into
+  a 4096×512 map of the upper sky in 512 strips, eight a frame under a new sky
+  and one a frame after that. The dome looks the map up, which is less work than the old
+  noise was. The map keeps light and not colour, so the weather still tints it.
+- **It is kept** while the weather and the sun stay the same, from hole to hole.
+- **The wind slides it.** Past `SLID` the clouds would start to look stretched,
+  so the next map is drawn behind, from where they have got to, and faded in.
+- **The square root of the height goes up the map**, because a golfer sees the
+  sky from the treeline to about fifteen degrees. Tune cloud shapes in that
+  band; overhead is the overview's and the reflections'.
+- **Reflections wait for it** (`stepWaterEnv`, `DW.cloudsBusy`), so ponds and
+  the sea show the same clouds.
+- Low quality, and a computer without a graphics chip, get a quarter of the
+  map. `G3.draw.fullSky = true` before the first hole gives this box the full
+  one for a picture; then wait for `cloudState.fresh` to go false.
+- `noClouds` on a theme (themes.js) is for rooms and places with no air.
 
-Two details are load-bearing. The **fine octaves fade out towards the horizon**,
-weighted by how much room they have left and renormalised so the mean does not
-move: the projection stretches without limit as the ray flattens, and by the
-horizon one pixel would span several periods of the top octave and the sky
-would turn to static. It is a level-of-detail scheme in four lines and it is
-also, by happy accident, what distance does to a real cloud — you stop seeing
-the small stuff first. And **how far up the horizon haze reaches is the
-weather's business**: a clear day gets the last few degrees, a sea fog gets a
-third of the sky. Without that, thick fog swallows the water and then stops
-dead at a horizon with a hard-edged cloud deck sitting on it.
+**How far up the horizon haze reaches is the weather's business**: a clear day
+gets the last few degrees, a sea fog gets a third of the sky. Without that,
+thick fog swallows the water and then stops dead at a horizon with a hard-edged
+cloud deck sitting on it.
 
 The night course gets **stars**: a hash grid on the sphere's own angles, one
 cell in twenty holding one, each twinkling on a period of its own — and its
@@ -9710,6 +9716,10 @@ above came out as mint. What changed, and what turns each part off:
 - **The air** (`airTint`, `deepSky`, `RANGE_FS_FOG`): fog nearer its picked
   colour, a deeper sky, and hills that go blue before they go pale. Anything
   that has to meet the horizon must ask `airTint`, never `skyTint(theme.fog…)`.
+- **An evening sun is never under about twelve degrees** (`sunUp`). Dunmore's
+  low sun was pulled down to four, which lit the trees and left the ground black.
+- **Pale sand is toned down in full sun** (`buildSurfaces`), or its rake marks
+  burn out to white. A theme with a `sand` of its own keeps it.
 - **Grass blades on the made-up long courses**: the real courses' patch round
   the ball, 4.2 times the size (`BLADE_LONG`), over blade sheets with closed
   roots, which took away the pale flakes. Mini golf keeps its felt.

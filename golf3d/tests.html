@@ -4188,6 +4188,54 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* The Dragon: shut jaws knock a ball back, open ones swallow it, it
+               comes out of the tail by the pace and the line it went in on,
+               and the ace needs the time and the weight. */
+            (function () {
+                var h = G3.courseById('cinder').holes[3], q = h.dragon, k = G3.bagFor(h)[0], aces = 0, back = 0, over = 0, stuck = 0, bad = [], s, t;
+                function go(from, yaw, s, t) {
+                    var w = P.createWorld(h, from, 0);
+                    w.time = t;
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    P.settle(w, 25);
+                    return w;
+                }
+                assert('The Dragon: the jaws open and shut', P.dragonJaw(q, q.open / 2) === 1 && P.dragonJaw(q, (q.open + q.every) / 2) === 0);
+                for (s = 0.3; s <= 1; s += 0.05) for (t = 0; t < q.every; t += q.every / 12) {
+                    var w = go(h.tee, 0, s, t), b = w.ball;
+                    if (w.sunk) aces++;
+                    else if (w.moving && !w.out && !w.splash) stuck++;
+                    else if (b.z < 9) back++;
+                    else over++;
+                }
+                assert('…some go through, some are knocked back, and an ace is there', aces >= 15 && aces <= 80 && back > 40 && over > 20, [aces, back, over].join(' / ') + ' of 180');
+                assert('…and no ball is left inside', stuck === 0, stuck);
+                var soft = go(h.tee, 0, 0.5, 0), firm = go(h.tee, 0, 0.6, 0);
+                assert('…a firmer putt runs further out of the tail', Math.hypot(firm.ball.x - q.path.pts[q.path.pts.length - 1].x, firm.ball.z - q.path.pts[q.path.pts.length - 1].z) >
+                    Math.hypot(soft.ball.x - q.path.pts[q.path.pts.length - 1].x, soft.ball.z - q.path.pts[q.path.pts.length - 1].z) + 0.5);
+                [[0.5, 0.8], [6.4, 0.8], [0.5, 6], [6.5, 6], [0.5, 8.5], [6.5, 8.5], [4.4, 5.5], [2.6, 8.4], [6.3, 7.6]].forEach(function (p) {
+                    var a = q.path.pts[0], ok = false, t, s, d;
+                    // Straight in, or out in front of it first and then in.
+                    // From beside the head that is by way of the near end of the deck.
+                    if (p[1] > 6) p = [p[0], 3];
+                    [[p[0], p[1]]].concat([[a.x, 3]].filter(function (m) {
+                        var w, s;
+                        for (s = 0.08; s <= 0.6; s += 0.04) {
+                            w = go({ x: p[0], y: 0, z: p[1] }, Math.atan2(m[0] - p[0], m[1] - p[1]), s, 0);
+                            if (!w.out && !w.splash && Math.hypot(w.ball.x - m[0], w.ball.z - m[1]) < 1.2) return true;
+                        }
+                        return false;
+                    })).forEach(function (f) {
+                        for (t = 0; t < q.every && !ok; t += q.every / 6) for (s = 0.4; s <= 0.8 && !ok; s += 0.1) for (d = -0.06; d <= 0.07 && !ok; d += 0.06) {
+                            var w = go({ x: f[0], y: 0, z: f[1] }, Math.atan2(a.x - f[0], a.z - f[1]) + d, s, t);
+                            ok = w.sunk || !w.out && !w.splash && w.ball.z > 12;
+                        }
+                    });
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…and from anywhere on the deck there is a way in', bad.length === 0, bad.join(' / '));
+            })();
+
             /* Eruption: the vent throws on the world's clock, nothing rests on
                it, a throw from rest is safe but short of the pin, and a ball
                still rolling as it blows can go in. */
@@ -5002,7 +5050,7 @@
                             P.slopeAt(foot.pad, L.x, L.z) < 1e-9 && P.slopeAt(out.pad, q.x, q.z) < 1e-9);
                 });
             });
-            assert('there is a loop on the courses', loopsSeen >= 1);
+            // None since The Dragon took Loop the Loop's place (v1.592.0); Endless still has them.
 
             // ── backspin ──
             var green = lab({ pads: [A.pad(0, 0, 10, 60)], cup: { x: 5, z: 55 } });
@@ -8993,6 +9041,8 @@
                         if ((h.rafts || []).some(function (p) {
                             return p.raft && p.raft.sink && Math.abs(cx - p.raft.cx) < 0.05 && Math.abs(cz - p.raft.cz - p.d / 2) < 0.15;
                         })) return;
+                        // A dragon's cheeks (addDragon): either side of the mouth its path starts in.
+                        if (h.dragon && Math.abs(Math.abs(cx - h.dragon.path.pts[0].x) - 0.9) < 0.05 && Math.abs(cz - h.dragon.path.pts[0].z) < 1.2) return;
                         var on = h.walls.some(function (t) {
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {
