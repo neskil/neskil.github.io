@@ -6326,7 +6326,7 @@ is the place.
 | The Forge | Black Glass and Lava | A belt through a hammer sets the ball down on a deck; then a jump off a kicker ramp the width of the lane, over a river of iron into the dish of an anvil — soft is the iron, firm flies it (v1.378.0). |
 | The Iron River | Black Glass and Lava | Sculpted. A par four off the bridge over the lava canyon to a green far below on the east bank. |
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
-| Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds). A par five over a stream and past a windmill to a flag in the castle yard. |
+| Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
 | Under the Leaning Stone | Three Shadows Each | Inside the worlds. A par four between a lake and the foot of a leaning stone. |
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
@@ -6562,7 +6562,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 
 | Hole | The thing | The question |
 | --- | --- | --- |
-| Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. Beside and behind the walls is `out`. |
+| Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
 | Under the Leaning Stone, par 4 | a stone that leans over the way in | The gap is ten units, where the drive lands. The green is across the lake: the deeper the drive, the drier the second. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
@@ -6646,8 +6646,20 @@ and the things are lifted out one at a time: a line in `LIST` in
 to `js/remix-data.js`; `hole.remix` stands them on the hole or runs them along
 a path (`js/render-remix.js`, one draw an entry, and no second engine). Builders
 that take their colour from a shader (zebra, the whales, the blue horse) come out
-blank. Good and unused: the windmill, the knight and the castle of
-`plain-with-two-sides`, the mammoth, the ship of `across-the-sea-of-ice`.
+blank. Good and unused: the ship of `across-the-sea-of-ice`.
+
+Storm the Castle is the second (v1.603.0), and mixes two worlds: the castle and
+the four-armed giant of `plain-with-two-sides`, and mammoths from
+`mammoth-midnight-sun` marching on it, on parkland. A builder can be changed on
+the way out by handing it a drawing pen of your own (`castle` in `LIST`): the
+gate is opened and the front wall lowered there. A building is solid through
+`unseen` boxes written in its own metres (portals.js → `castleWalls`); mammoths
+are not solid, so they are kept off the line of play. **Check the wall against
+the clubs**: a full iron climbs 4 to 5 units, so nothing gets over a wall of 5.7.
+`hole.seatRoom` is a box the camera stays in while the ball is in it
+(render-camera.js → seatFor), or from the yard it looked at the outside of the
+wall. A ball in front of a big thing sees less of it than you think: the towers
+only showed from the tee once the castle was scaled to 0.58 and `pitch` was 0.08.
 On a phone the tee must be low and within two units of its edge, or the bank
 hides what is below it. The baked models keep Portals' licence (CC BY-NC-SA).
 

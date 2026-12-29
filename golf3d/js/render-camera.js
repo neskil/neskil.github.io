@@ -1129,6 +1129,16 @@
                 }
                 up = Math.min(up, most * in1);
             }
+            /* Between four walls (Storm the Castle's yard, `hole.seatRoom`) the seat stood outside them and looked at
+               stone. It comes in along its own line until it is in the room with the ball. */
+            var room = hole.seatRoom, share = 1;
+            if (room && ball.x > room.x0 && ball.x < room.x1 && ball.z > room.z0 && ball.z < room.z1) {
+                var rx = px - ball.x, rz = pz - ball.z;
+                if (rx) share = Math.min(share, ((rx > 0 ? room.x1 : room.x0) - ball.x) / rx);
+                if (rz) share = Math.min(share, ((rz > 0 ? room.z1 : room.z0) - ball.z) / rz);
+                share = Math.max(0.25, share);
+                px = ball.x + rx * share; pz = ball.z + rz * share;
+            }
             py += easedLift(up);
             /* A long hole's look is never higher than the eye. At the foot of a
                climb the rise ahead (AIM_RISE) tipped the seat back until the

@@ -1785,7 +1785,6 @@
         return id;
     }
     PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
-    PLACES.castle = ['plain-with-two-sides', { u: 0.6 }];
     PLACES.zip = ['the-valley-unzips', { u: 0.3 }];
     PLACES.spires = ['three-shadows-each', { u: 0.5 }];
     PLACES.road = ['green-gate-past-the-poppies', { u: 0.5 }];
@@ -1820,16 +1819,78 @@
         })
     });
 
+    /* Remixed: the castle of the Not Giants plain and its four-armed knight on
+       a park of the game's own, with the mammoths of another world marching on
+       it. Its first ground was the plain's, a dark blur up close. The gate is
+       open (tools/bake-remix.mjs), so there are two ways in: a high one over
+       the wall, or a low one over the drawbridge and through the arch. */
+    var KEEP = { x: 15, z: 74.5, s: 0.58 };
+    // The castle to the ball, in its own metres (YARD and CASTLE in the world's part), its front towards the tee.
+    function castleWalls(K) {
+        var out = [], s = K.s;
+        function box(x, z, w, d, h, base, yaw) {
+            out.push(wall(K.x - (x + w) * s, K.z - (z + d) * s, w * s, d * s, (h - (base || 0)) * s + (base ? 0 : 0.5), { base: base ? base * s : -0.5, yaw: yaw || 0, kind: 'unseen' }));
+            out[out.length - 1].of = 'castle';   // the thing in `remix` it is the solid part of
+        }
+        function tower(x, z, r, h, roof) {
+            [0, 1, 2].forEach(function (k) { box(x - r * 0.88, z - r * 0.5, r * 1.76, r, h + 1, 0, k * Math.PI / 3); });
+            box(x - r * 0.5, z - r * 0.5, r, r, h + roof * 0.55, h);
+        }
+        box(-18.9, -15, 1.8, 30, 9.8); box(17.1, -15, 1.8, 30, 9.8);
+        box(-18, 14.1, 13.6, 1.8, 3.4); box(4.4, 14.1, 13.6, 1.8, 3.4);   // the low front wall
+        box(-18, -15.9, 36, 1.8, 9.8);
+        box(-2.7, 13.8, 0.6, 2.5, 12); box(2.1, 13.8, 0.6, 2.5, 12); box(-2.1, 13.8, 4.2, 2.5, 12, 5.4);
+        [-1, 1].forEach(function (i) {
+            tower(i * 4.3, 15.3, 2.3, 12.4, 6.2); tower(i * 18, 15, 3.8, 17.5, 9.5); tower(i * 18, -15, 3.8, 30.5, 11.5); tower(i * 11.8, -10.7, 3.1, 25.5, 10.5);
+        });
+        box(-13, -14.7, 26, 8.6, 15); box(-13, -12.4, 26, 4, 20, 15); box(-4.2, -14.4, 8.4, 7.4, 37, 14); box(-1.6, -12.3, 3.2, 3.2, 47, 37);
+        return out;
+    }
     add({
-        id: insideAt('castle'), title: 'Storm the Castle', world: 'Not Giants but Windmills', kind: 'after', tier: 2,
-        caption: 'A par five over the stream and past the windmill, to a flag in the castle yard.',
+        id: 'castle', title: 'Storm the Castle', world: 'Not Giants but Windmills', kind: 'after', tier: 2,
+        caption: 'A mammoth army marches on the castle, and a four-armed giant stands guard. The flag is in the yard.',
         theme: 'castle',
-        hole: inside('castle', {
-            name: 'Storm the Castle', par: 5, tee: { x: 5, z: 7 }, cup: { x: -1, z: 113.5 }, teePitch: 0.1, green: [-5.5, 106.5, 3, 119.5],
-            aim: { x: -1, z: 40 },
-            out: [[-28, 95, -8, 129], [8, 95, 28, 129], [-28, 125, 28, 129]],
-            blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in. Beside and behind the walls is out of bounds.'
-        })
+        hole: (function () {
+            var K = KEEP, field = [].concat(A.massif(-17, 42, 12, 3.0, 5), A.massif(50, 40, 12, 2.4, 5),
+                [hill(9, 33, 5, 0.3), hill(21, 40, 5, 0.34), hill(13, 52, 5, 0.26), hill(27, 25, 6, 0.5), hill(2, 22, 6, 0.45)]);
+            var park = A.commons(-3, [
+                [{ d: 11, y: 2.6 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 8, sz: -0.325, reach: [0.8, 2.2] }, [30, 'rough']],
+                [9, [30, 'rough']],
+                [9, [7, 'rough'], [14, 'fairway'], [9, 'rough']],
+                [14, [6, 'rough'], [18, 'fairway'], [6, 'rough']],
+                [10, [8, 'rough'], [13, 'fairway'], [9, 'rough']],
+                [9, [30, 'rough']],
+                [18, [4, 'rough'], [22, 'fairway'], [4, 'rough']],
+                [16, [30, 'rough']]
+            ], { w: 24, e: 24, s: 14, f: 26, mow: 13901 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 41 }), field);
+            var moat = A.burn([[-14, 69], [-9, 65.5], [-2, 63.4], [7, 62.8], [15, 62.9], [23, 62.7], [32, 63.4], [39, 65.6], [44, 70]], 2.5, 0.8, 9411);
+            var water = A.pond(ground, moat);
+            var green = A.coast(A.inlay(ground, 18, 72.2, 5.9, 'green', 4.6), 0.06, 9413);
+            A.sculptGreen(ground, green, [A.knob(13.6, 74.2, 3.2, 0.24), A.terrace(17.6, 75.6, 1.8, 3.2, 0.16)]);
+            var bridge = pad(K.x - 1.45, 60.5, 2.9, 5.1, 0.12, 'wood');
+            return A.build({
+                name: 'Storm the Castle', par: 4, long: true, shaped: true, open: true,
+                blurb: 'The flag is in the castle yard. Pitch over the low wall between the towers, or run one over the drawbridge and through the gate.',
+                pads: ground.concat([green, bridge,
+                    A.coast(A.inlay(ground, 9.4, 44.5, 2.6, 'sand', 1.7), 0.09, 9415), A.coast(A.inlay(ground, 22, 50, 2.2, 'sand', 1.5), 0.09, 9417)]),
+                fence: A.widen(park.fence, 14, 14), water: [water],
+                extra: castleWalls(K).concat(
+                    Object.assign(wall(4.4, 49.2, 4, 3, 10, { base: -0.4, kind: 'unseen' }), { of: 'knight' }),
+                    A.forest(-7, 14, 4, 12, 9, 9421, { gap: 2.6 }), A.forest(38, 8, 4, 9, 7, 9423, { gap: 2.6 }),
+                    A.forest(-12, 84, 5, 10, 10, 9425, { gap: 2.6 }), A.forest(46, 88, 4, 9, 8, 9427, { gap: 2.6 })),
+                tee: { x: 15, z: 6.6 }, cup: { x: 20.8, z: 71.6 }, aim: { x: 16.5, z: 48 },
+                // In the yard the camera stays inside the walls (render-camera.js → seatFor).
+                seatRoom: { x0: 6, z0: 66.9, x1: 24, z1: 77.2 }
+            });
+        }()),
+        pitch: 0.08,
+        remix: [
+            { k: 'castle', at: [[KEEP.x, KEEP.z, KEEP.s, Math.PI, 0]] },
+            { k: 'knight', at: [[6.4, 52.2, 0.5, Math.PI - 0.2]] },
+            { k: 'mammoth', path: [[78, 8], [60, 18], [45, 29], [33, 40], [25, 49.5], [23, 55], [29, 58.8], [40, 60.5], [54, 66], [70, 80]], n: 24, size: 1.05, speed: 0.9, spread: 1.2, gait: 0.35 }
+        ]
     });
 
     add({
@@ -2197,11 +2258,11 @@
             water: 0x24416f, side: '#24416f'
         },
         castle: {
-            sky: [0xb9a67c, 0xf6dcae], fog: 0xf0d8ac,
-            sun: 0xffe6b4, sunPos: [9, 10, -8], ambient: 0xc8b48c, ambientI: 0.7,
-            grass: ['#6f9a48', '#658f40'], rail: 0x8d8c98,
-            surroundY: -7, surround: 'floor', floor: '#7f9a4a',
-            water: 0x4a6a80, side: '#6d6a50'
+            // Remixed: a park in the evening, gold behind the towers.
+            base: 'parkland',
+            sky: [0x5f8fc6, 0xffdfae], fog: 0xf2d8b0,
+            sun: 0xffe2a8, sunPos: [10, 11, -8], ambient: 0xb8bcc8, ambientI: 0.6,
+            grass: ['#6fa64a', '#649a43'], rail: 0x8d8c98
         },
         road: {
             sky: [0x7fb0dc, 0xf6ecc8], fog: 0xeae4c4,

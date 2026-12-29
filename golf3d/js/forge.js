@@ -297,7 +297,7 @@
         'tidewater:0': ['1.576.0', '2026-12-28T03:55Z', 'A new hole, The Lazy River. Putt off the dock and the river carries your ball in a rubber ring, round the bends to the green. Keep left of the island for the flag, and mind the ducks.'],
         'world-mara:0': ['1.602.0', '2026-12-29T21:15Z', 'Rebuilt after "This looks bad": red cliffs, a river and turf of the game\'s own, with only the animals and trees taken from the world. A full drive reaches the clifftop, the rock in the river is the safe way.'],
         'world-sundial:0': ['1.596.0', '2026-12-29T19:01Z', 'The tee is up on the giant stair now, and the hole goes straight down it to a green at the bottom.'],
-        'world-castle:0': ['1.596.0', '2026-12-29T19:01Z', 'The tee is closer, so two good drives leave a shot at the yard, and the dead corners beside the walls are out of bounds.'],
+        'world-castle:0': ['1.603.0', '2026-12-29T22:00Z', 'A new hole: the castle has an open gate and a low front wall, a four-armed giant stands guard, and mammoths march on it. The ground is the game\'s own.'],
         'world-cake:0': ['1.590.0', '2026-12-29T14:12Z', 'A new hole in the cake world, Off the Cake: tee off from the very top of the cake, over the edge and down a street of gingerbread houses.'],
         'world-galleon:0': ['1.590.0', '2026-12-29T14:12Z', 'The tee has moved and looks up, so the whole ship stands over you. A par five with the flag behind the stern.'],
         'world-tower:0': ['1.590.0', '2026-12-29T14:12Z', 'You see the whole Eiffel Tower from the tee now.'],

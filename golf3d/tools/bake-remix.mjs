@@ -25,7 +25,36 @@ const LIST = {
     wildebeest: ['parts/mara-crossing.js', "m.beastGeometry(['#E9B45A','#C7A55E','#9A6A45','#2F2C2B','#F3EDE0','#8FB6D2','#3F6B34'], 'w', 1)", 'legs'],
     elephant: ['kit/fauna.js', 'm.quadrupedGeometry(m.HERD_PRESETS.elephant)', 'legs'],
     giraffe: ['kit/fauna.js', 'm.quadrupedGeometry(m.HERD_PRESETS.giraffe)', 'legs'],
-    baobab: ['kit/flora.js', "m.baobabGeometry({ rng: core.makeRng(3), height: 16, detail: 'mid' })"]
+    baobab: ['kit/flora.js', "m.baobabGeometry({ rng: core.makeRng(3), height: 16, detail: 'mid' })"],
+    /* The castle, with a way in: its gate is a black board on a solid block, so
+       the block is built as two piers and a lintel and the board left out. The
+       plank over the moat is the hole's own, and the white panes are lit. The
+       wall either side of the gate is LOW of its height: no iron gets over nine
+       metres of it. */
+    castle: ['parts/plain-with-two-sides.js', `(() => {
+        const g = new m.Geo(), box = g.box, quad = g.quad, tri = g.tri, front = m.YARD.D / 2 + 1.34;
+        const LOW = 0.3, grid = g.grid, wall = [];
+        const at = (p) => !g.M && p.every((q) => Math.abs(q[2] - front) < 0.01);
+        g.grid = function (nu, nv, f, o) { const q = f(0.5, 0); return !g.M && Math.abs(Math.abs(q[0]) - 10.5) < 0.1 && q[2] > 15 ? g : grid.call(g, nu, nv, f, o); };
+        g.box = function (x0, y0, z0, x1, y1, z1, o) {
+            if (!g.M && y1 === 2.2 && x0 < -18 && (z0 > 14 || z0 < -15) && x1 !== -17.1) wall.push(g.count);   // the two front curtains, then the back one
+            if (!g.M && y0 === 9 && z0 > 14) { y0 -= 9 * (1 - LOW); y1 -= 9 * (1 - LOW); }
+            if (!g.M && x0 === -2.7 && x1 === 2.7 && y1 > 11) {
+                box.call(g, x0, y0, z0, -2.1, y1, z1, o); box.call(g, 2.1, y0, z0, x1, y1, z1, o);
+                return box.call(g, -2.1, 6, z0, 2.1, y1, z1, { ...o, bottom: true });
+            }
+            return o && o.bottom && x0 === -2.5 && x1 === 2.5 ? g : box.call(g, x0, y0, z0, x1, y1, z1, o);
+        };
+        g.quad = (A, B, C, D, o) => (at([A, B, C, D]) && C[1] < 5 ? g : quad.call(g, A, B, C, D, o));
+        g.tri = (A, B, C, o) => (at([A, B, C]) ? g : tri.call(g, A, B, C, o));
+        const q = m.castleGeometry({ g }).toGeometry({ pad: 2 }), c = q.attributes.color, y = q.attributes.position;
+        if (wall.length !== 2) throw new Error('the castle has other walls now');
+        for (let i = wall[0]; i < wall[1]; i++) y.setY(i, y.getY(i) > 0 ? y.getY(i) * LOW : y.getY(i));
+        for (let i = 0; i < c.count; i++) if (c.getX(i) > 0.99 && c.getZ(i) > 0.99) c.setXYZ(i, 1, 0.6, 0.18);
+        return q;
+    })()`],
+    knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
+    mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']
 };
 
 const TYPE = { '.js': 'text/javascript', '.html': 'text/html' };

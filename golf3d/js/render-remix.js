@@ -2,7 +2,7 @@
    and stood on a hole drawn by the game itself. `hole.remix` is a list of
 
      { k: 'elephant', at: [[x, z, size, yaw, y], …] }          standing still
-     { k: 'wildebeest', path: [[x, z], …], n, size, speed, spread, sink }   a herd on the move
+     { k: 'wildebeest', path: [[x, z], …], n, size, speed, spread, sink, gait }   a herd on the move
 
    `size` is a multiple of the model's own; `y` is worked out from the ground
    when it is left out. Each entry is one draw. README → "Remixed worlds". */
@@ -120,7 +120,7 @@
 
     function step(H, dt) {
         H.d = (H.d + dt * H.E.speed) % H.total;
-        H.time.value = (H.time.value + dt * 8.5) % 6283.185;
+        H.time.value = (H.time.value + dt * 8.5 * (H.E.gait || 1)) % 6283.185;
         for (var i = 0; i < H.list.length; i++) {
             var A = H.list[i], d = (A.at + H.d) % H.total, j = A.k;
             if (H.len[j] > d) j = 0;

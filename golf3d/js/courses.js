@@ -16634,7 +16634,7 @@
         keep: keep,
         shapeDisc: shapeDisc,
         rect: rect, enclose: enclose, shore: shore, brink: brink, build: build,
-        contour: contour, scoop: scoop, relief: relief,
+        contour: contour, scoop: scoop, relief: relief, coast: coast, massif: massif, sculptGreen: sculptGreen,
         buoy: buoy, piling: piling, bench: bench, boat: boat, sailboat: sailboat, bin: bin,
         barrel: barrel, crate: crate, palm: palm, pine: pine, sign: sign, windmill: windmill,
         skyline: skyline, cabinet: cabinet, marquee: marquee, lamp: lamp,

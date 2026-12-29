@@ -9281,6 +9281,10 @@
                         n++;
                         var cx = wl.x + wl.w / 2, cz = wl.z + wl.d / 2;
                         if (wl.world && h.place) return;
+                        // A thing lifted out of a world (render-remix.js): somewhere inside the model it names.
+                        if (wl.of && (h.remix || []).some(function (e) {
+                            return e.k === wl.of && (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; });
+                        })) return;
                         // The strips round a window are the wall drawn off the first of them.
                         if (h.walls.some(function (t) {
                             var o = t.porthole;
@@ -9405,7 +9409,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'galleon', 'sundial', 'chess', 'tower'];
+                var ids = ['spires', 'zip', 'cake', 'road', 'millpond', 'galleon', 'sundial', 'chess', 'tower'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9471,9 +9475,21 @@
                 var walk = G3.TOUR_GROUND.tower;
                 assert('Under the Iron Tower: the promenade is level, with no ridge where the crowd stands',
                     [4, 5, 6, 7, 8].every(function (x) { return walk.h[(75 - walk.z0) * walk.nx + x - walk.x0] < 0.5; }));
-                var yard = PW.byId('castle').hole;
-                assert('Storm the Castle: beside the walls is out, the yard and the field in front are not',
-                    P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 90));
+                // Remixed: the castle is solid, its gate is open, and an iron from the landing clears the low wall by the flag.
+                var yard = PW.byId('castle').hole, room = yard.seatRoom;
+                function inYard(b) { return b.x > room.x0 && b.x < room.x1 && b.z > room.z0 && b.z < room.z1; }
+                assert('Storm the Castle is remixed: its castle, knight and mammoths are lifted out of their worlds',
+                    !yard.place && ['castle', 'knight', 'mammoth'].every(function (k) { return G3.REMIX[k] && yard.remix.some(function (e) { return e.k === k; }); }) && inYard(yard.cup));
+                function from(x, z, tx, tz, club, k) {
+                    var w = P.createWorld(yard, { x: x, z: z, y: P.surfaceTop(yard, x, z).y + C.BALL_R }, 0), n;
+                    P.launch(w, Math.atan2(tx - x, tz - z), club.power * k, club.loft, club.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w;
+                }
+                var putt = G3.lab.clubById('putter'), gate = from(15, 61, 15, 72, putt, 0.9), wallHit = from(9, 61, 9, 72, putt, 0.9);
+                assert('…a putt over the drawbridge goes in at the gate, and one beside it does not', inYard(gate.ball) && !inYard(wallHit.ball),
+                    [gate.ball.x, gate.ball.z, wallHit.ball.x, wallHit.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                assert('…and a full five iron from the landing is over the wall and in the yard', [0.95, 1].some(function (k) { return inYard(from(17, 47, yard.cup.x, yard.cup.z, iron, k).ball); }));
                 assert('Inside the Worlds is a fixed thirteen', set.holes.length === 13 &&
                     set.worlds.slice(6).join() === 'millpond,natron,mara,galleon,sundial,chess,tower' && set.set && set.isPortals &&
                     set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));
