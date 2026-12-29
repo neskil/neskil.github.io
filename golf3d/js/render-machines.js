@@ -46,6 +46,12 @@
     DW.addHatches = addHatches;
     DW.addGeyser = addGeyser;
     DW.addDragon = addDragon;
+    DW.addSkate = addSkate;
+    DW.addDrawbridge = addDrawbridge;
+    DW.addStriker = addStriker;
+    DW.stepStriker = stepStriker;
+    DW.addCannon = addCannon;
+    DW.stepCannon = stepCannon;
     DW.addSaucer = addSaucer;
     DW.stepSaucer = stepSaucer;
     DW.stepDragon = stepDragon;
@@ -967,6 +973,61 @@
         a.weight.position.y = r.y + 0.5 - dy;
     }
 
+    /* A drawbridge (`pad.leaf`): the leaf is the pad, leant in its group by
+       stepRafts, with steel along its edges and chevrons up the middle. The
+       two towers it hangs from stand on the pier's corners, a wheel on each
+       turning as the chains come in, and the lamps on top are green while it
+       lies flat and red while it moves. */
+    var BRIDGE_TOP = 3.1;
+    function addDrawbridge(group, pad) {
+        var g = raftGroup(group, pad), own = new THREE.Group(), x = pad.x + pad.w / 2, m, wheels = [], chains = [];
+        var red = new THREE.MeshLambertMaterial({ color: 0xb23a2e }), iron = new THREE.MeshPhongMaterial({ color: 0x37424d, specular: 0x333b44, shininess: 14 });
+        var stone = new THREE.MeshLambertMaterial({ color: 0xe9e2d0 }), lamp = new THREE.MeshBasicMaterial({ color: 0x4bd66b });
+        function add(geo, mat, X, Y, Z, to) { m = new THREE.Mesh(geo, mat); m.position.set(X, Y, Z); m.castShadow = m.receiveShadow = true; (to || own).add(m); return m; }
+        [-1, 1].forEach(function (s) {
+            // On the leaf: a beam along the edge, under the planks' level.
+            add(new THREE.BoxGeometry(0.1, 0.22, pad.d), red, x + s * (pad.w / 2 + 0.05), pad.y - 0.1, pad.z + pad.d / 2, g);
+            var X = x + s * (pad.w / 2 + 0.42), Z = pad.z + 0.1;
+            add(new THREE.BoxGeometry(0.62, 2.0, 0.62), stone, X, -0.4, Z);
+            add(new THREE.BoxGeometry(0.74, 0.12, 0.74), stone, X, 0.64, Z);
+            add(new THREE.CylinderGeometry(0.13, 0.2, BRIDGE_TOP - 0.6, 18), red, X, (BRIDGE_TOP + 0.6) / 2, Z);
+            add(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 24), stone, X, BRIDGE_TOP + 0.03, Z);
+            m = add(new THREE.SphereGeometry(0.17, 22, 14), lamp, X, BRIDGE_TOP + 0.22, Z); m.castShadow = false;
+            var w = new THREE.Group();
+            add(new THREE.TorusGeometry(0.3, 0.05, 10, 36), iron, 0, 0, 0, w);
+            for (var k = 0; k < 3; k++) add(new THREE.BoxGeometry(0.05, 0.6, 0.05), iron, 0, 0, 0, w).rotation.z = k * Math.PI / 3;
+            DW.fuse(w);
+            w.rotation.order = 'YXZ'; w.rotation.y = Math.PI / 2; w.position.set(X - s * 0.27, BRIDGE_TOP - 0.45, Z);
+            w.traverse(function (o) { o.userData.moves = true; });
+            group.add(w); wheels.push(w);
+            m = add(new THREE.CylinderGeometry(0.028, 0.028, 1, 8), iron, 0, 0, 0, group); m.userData.moves = true;
+            chains.push({ m: m, a: new THREE.Vector3(X - s * 0.27, BRIDGE_TOP - 0.15, Z), x: x + s * (pad.w / 2 + 0.05) });
+        });
+        // Chevrons: this way, up the middle.
+        for (var i = 0; i < 3; i++) [-1, 1].forEach(function (s) {
+            m = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.62), markMat(0xf4c43a, 0.95));
+            m.rotation.set(-Math.PI / 2, 0, -s * 0.85); m.position.set(x + s * 0.21, pad.y + 0.014, pad.z + 0.75 + i * 0.95); m.renderOrder = 1;
+            g.add(m);
+        });
+        DW.fuse(own);
+        group.add(own);
+        R.bridge = { wheels: wheels, chains: chains, lamp: lamp };
+        stepDrawbridge(pad, 0);
+    }
+    var _br = new THREE.Vector3(), _brUp = new THREE.Vector3(0, 1, 0);
+    function stepDrawbridge(pad, t) {
+        var B = R.bridge, lean = P.leafLean(pad.leaf, t);
+        B.lamp.color.setHex(lean > 0 ? 0xf0483a : 0x4bd66b);
+        B.wheels.forEach(function (w) { w.rotation.z = lean * 7; });
+        B.chains.forEach(function (c) {
+            _br.set(c.x, pad.y + lean * (pad.d - 0.2), pad.z + pad.d - 0.2).sub(c.a);
+            var l = _br.length();
+            c.m.position.copy(c.a).addScaledVector(_br, 0.5);
+            c.m.scale.y = l;
+            c.m.quaternion.setFromUnitVectors(_brUp, _br.divideScalar(l));
+        });
+    }
+
     /* A see-saw (`pad.saw`): the plank is the pad, in the group stepRafts
        leans, with a brass band round each end and a line across the pivot.
        What it turns on stands still: a brass wheel between two legs. */
@@ -1071,7 +1132,10 @@
         P.poseRafts(world);
         for (var i = 0; i < R.rafts.length; i++) {
             var p = R.rafts[i].pad, r = p.raft, g = R.rafts[i].g;
-            if (p.saw) {
+            if (p.leaf) {
+                g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.z, 0, 0, 1, 0, 0, 0, 0, 1);
+                if (R.bridge) stepDrawbridge(p, world.time);
+            } else if (p.saw) {
                 g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.saw.cz, 0, 0, 1, 0, 0, 0, 0, 1);
                 g.matrixWorldNeedsUpdate = true;
                 continue;
@@ -2544,6 +2608,304 @@
             m.material.opacity = 0.2 * Math.sin(u * Math.PI);
         }
     }
+    /* The Lighthouse (physics.js, "a high striker"). The tower is open down
+       the front, from the door to the lantern room, so the ball is seen all
+       the way up and back; the gold band beside the slot is the heights that
+       win. The slide goes round it on the same path the ball does. The lamp's
+       two beams turn once it is lit. */
+    function addStriker(group, hole) {
+        var q = hole.striker, H = q.high, x = q.tx, z = q.tz, i, j, m, own = new THREE.Group(), GAP = 0.44, TAPER = 0.2, HEAD = 1.35, y0 = -0.1;
+        var white = new THREE.MeshLambertMaterial({ color: 0xf4efe2, side: THREE.DoubleSide }), red = new THREE.MeshLambertMaterial({ color: 0xc73a2c, side: THREE.DoubleSide });
+        var inside = new THREE.MeshLambertMaterial({ color: 0x3c5a78, emissive: 0x16222e, side: THREE.DoubleSide }), gold = new THREE.MeshLambertMaterial({ color: 0xffc83a, emissive: 0x6a4a08 });
+        var iron = new THREE.MeshPhongMaterial({ color: 0x2f3a46, specular: 0x333b44, shininess: 14 });
+        function add(geo, mat, X, Y, Z, to) { m = new THREE.Mesh(geo, mat); m.position.set(X, Y, Z); m.castShadow = m.receiveShadow = true; (to || own).add(m); return m; }
+        function rad(y) { return q.r + 0.1 - TAPER * y / H; }
+        // Six bands of paint, each a shell with the slot left out of the front.
+        for (i = 0; i < 6; i++) {
+            var a = i * H / 6, b = (i + 1) * H / 6;
+            add(new THREE.CylinderGeometry(rad(b), rad(a), b - a, 60, 1, true, Math.PI + GAP, 2 * Math.PI - 2 * GAP), i % 2 ? white : red, x, y0 + (a + b) / 2, z);
+        }
+        // The shaft behind the slot, its cheeks, and a frame round it.
+        add(new THREE.PlaneGeometry(1.3, H), inside, x, y0 + H / 2, z - 0.42).rotation.y = Math.PI;
+        [-1, 1].forEach(function (s) {
+            var p0 = rad(0), sx = Math.sin(GAP) * p0, sz = Math.cos(GAP) * p0, tilt = Math.atan2(TAPER * Math.cos(GAP), H);
+            add(new THREE.BoxGeometry(0.05, H, 0.75), inside, x + s * (sx - 0.02), y0 + H / 2, z - 0.72);
+            m = add(new THREE.CylinderGeometry(0.065, 0.065, H, 12), white, x + s * (sx - 0.04), y0 + H / 2, z - sz + TAPER / 2 * Math.cos(GAP)); m.rotation.x = tilt;
+        });
+        // The scale: a rung for every tenth, and the gold one at the top.
+        for (i = 1; i < 10; i++) if (i / 10 < q.lo - 0.05) add(new THREE.BoxGeometry(i % 5 ? 0.34 : 0.62, 0.04, 0.02), white, x, y0 + H * i / 10, z - 0.44).castShadow = false;
+        add(new THREE.BoxGeometry(1.04, H * (1 - q.lo), 0.03), gold, x, y0 + H * (1 + q.lo) / 2, z - 0.45).castShadow = false;
+        // The gallery, the lantern room and its roof.
+        var top = y0 + H, g = new THREE.Shape(); g.absarc(0, 0, 1.5, 0, Math.PI * 2);
+        var hatch = new THREE.Path(); hatch.absarc(0, -(z - (q.z + q.in)), 0.3, 0, Math.PI * 2, true); g.holes.push(hatch);
+        m = add(new THREE.ExtrudeGeometry(g, { depth: 0.12, bevelEnabled: false, curveSegments: 48 }), iron, x, top, z); m.rotation.x = Math.PI / 2; m.position.y = top + 0.12;
+        [0.34, 0.6].forEach(function (y) { add(new THREE.TorusGeometry(1.44, 0.025, 8, 64), iron, x, top + y, z).rotation.x = Math.PI / 2; });
+        for (i = 0; i < 16; i++) add(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 8), iron, x + Math.cos((i + 0.5) * Math.PI / 8) * 1.44, top + 0.35, z + Math.sin((i + 0.5) * Math.PI / 8) * 1.44);
+        for (i = 0; i < 8; i++) add(new THREE.CylinderGeometry(0.035, 0.035, HEAD, 8), white, x + Math.cos((i + 0.5) * Math.PI / 4) * 0.92, top + 0.12 + HEAD / 2, z + Math.sin((i + 0.5) * Math.PI / 4) * 0.92);
+        add(new THREE.LatheGeometry([[1.12, 0], [1.1, 0.08], [0.86, 0.36], [0.5, 0.66], [0.16, 0.86], [0.1, 0.98], [0, 1.0]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 56), red, x, top + 0.12 + HEAD, z);
+        add(new THREE.SphereGeometry(0.13, 18, 14), gold, x, top + HEAD + 1.2, z);
+        // The slide: a trough swept along the ball's own path.
+        var pts = q.path.pts, n = pts.length, N = 14, rr = 0.36, pos = [], idx = [], rows = 0, p, e, k, lip = [[], []];
+        for (i = 0; i < n; i += 2, rows++) {
+            p = pts[i]; e = [p.uy * p.tz - p.uz * p.ty, p.uz * p.tx - p.ux * p.tz, p.ux * p.ty - p.uy * p.tx];
+            for (j = 0; j <= N; j++) {
+                a = -Math.PI * (0.08 + 0.84 * j / N);
+                var cx = Math.cos(a) * rr, cy = Math.sin(a) * rr + rr - 0.03;
+                pos.push(p.x + e[0] * cx + p.ux * cy, p.y + e[1] * cx + p.uy * cy, p.z + e[2] * cx + p.uz * cy);
+                if (rows && j) { k = rows * (N + 1) + j; idx.push(k, k - 1, k - N - 2, k, k - N - 2, k - N - 1); }
+                if (j === 0 || j === N) lip[j ? 1 : 0].push(new THREE.Vector3(pos[pos.length - 3], pos[pos.length - 2], pos[pos.length - 1]));
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+        add(geo, new THREE.MeshLambertMaterial({ color: 0xf0b83c, side: THREE.DoubleSide }), 0, 0, 0);
+        lip.forEach(function (l) { add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l), 220, 0.045, 8), red, 0, 0, 0); });
+        // Brackets from the tower to the slide.
+        for (i = Math.round(n * 0.06); i < n * 0.8; i += Math.round(n / 14)) {
+            p = pts[i]; a = Math.atan2(p.z - z, p.x - x);
+            if (Math.abs(Math.sin(a) + 1) < 0.12) continue;            // not across the slot
+            m = add(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 8), iron, x + Math.cos(a) * 1.5, p.y - 0.08, z + Math.sin(a) * 1.5);
+            m.rotation.set(0, -a, Math.PI / 2, 'YXZ');
+        }
+        DW.fuse(own);
+        group.add(own);
+        // The lamp and its beams.
+        var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 18), new THREE.MeshBasicMaterial({ color: 0x8a8f86 }));
+        lamp.position.set(x, top + 0.12 + HEAD * 0.55, z); lamp.userData.moves = true; group.add(lamp);
+        var c = document.createElement('canvas'), gg = c.getContext('2d'), f;
+        c.width = 4; c.height = 128; f = gg.createLinearGradient(0, 0, 0, 128);
+        f.addColorStop(0, 'rgba(255,226,140,0)'); f.addColorStop(0.55, 'rgba(255,222,130,0.4)'); f.addColorStop(1, 'rgba(255,232,160,0.95)');
+        gg.fillStyle = f; gg.fillRect(0, 0, 4, 128);
+        var beams = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0 });
+        [-1, 1].forEach(function (s) {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.3, 11, 40, 1, true), glow);
+            m.rotation.z = -s * Math.PI / 2; m.position.x = s * 5.7; m.scale.z = 0.8; m.renderOrder = 4; m.userData.moves = true; beams.add(m);
+        });
+        beams.position.copy(lamp.position); beams.userData.moves = true; group.add(beams);
+        R.striker = { q: q, lamp: lamp, beams: beams, glow: glow };
+        stepStriker({ time: 0, litAt: null });
+    }
+    var LAMP_COLD = new THREE.Color(0x8a8f86), LAMP_HOT = new THREE.Color(0xfff3c0);
+    function stepStriker(world) {
+        var G = R.striker, on = world.litAt === null || world.litAt === undefined ? 0 : Math.min(1, Math.max(0, (world.time - world.litAt) * 4));
+        G.lamp.material.color.copy(LAMP_COLD).lerp(LAMP_HOT, on);
+        G.lamp.scale.setScalar(1 + 0.18 * on);
+        G.beams.visible = on > 0;
+        G.glow.opacity = 0.42 * on;
+        G.beams.rotation.y = world.time * 1.7;
+    }
+
+    /* The Half-Pipe's dressing (`hole.skate`): steel along the lips the ball
+       goes over, a half moon painted on the planks, and a board on the lawn. */
+    function addSkate(group, hole) {
+        var S = hole.skate, m, c = document.createElement('canvas'), g = c.getContext('2d'), i, a, k;
+        var steel = new THREE.MeshPhongMaterial({ color: 0xaab4bd, specular: 0x3c444c, shininess: 18 });
+        S.lips.forEach(function (l) {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, l[2] - l[1], 18), steel);
+            m.rotation.x = Math.PI / 2; m.position.set(l[0], S.y + 0.02, (l[1] + l[2]) / 2);
+            m.castShadow = m.receiveShadow = true; group.add(m);
+        });
+        c.width = c.height = 512;
+        g.fillStyle = '#23335c'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill();
+        g.strokeStyle = '#f2c14e'; g.lineWidth = 12; g.beginPath(); g.arc(256, 256, 232, 0, 7); g.stroke();
+        g.fillStyle = '#f7dc8c'; g.beginPath(); g.arc(256, 256, 150, 0, 7); g.fill();
+        g.fillStyle = '#23335c'; g.beginPath(); g.arc(318, 226, 132, 0, 7); g.fill();
+        [[340, 180, 26], [390, 270, 17], [300, 290, 14], [330, 370, 12]].forEach(function (p) {
+            g.fillStyle = '#f7dc8c'; g.beginPath();
+            for (i = 0; i < 10; i++) { a = i * Math.PI / 5 - Math.PI / 2; k = i % 2 ? p[2] * 0.42 : p[2]; g.lineTo(p[0] + Math.cos(a) * k, p[1] + Math.sin(a) * k); }
+            g.closePath(); g.fill();
+        });
+        var tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+        m = new THREE.Mesh(laid(hole, S.moon.x, S.moon.z, S.moon.r, 0.014), new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.92, depthWrite: false }));
+        m.receiveShadow = true; m.renderOrder = 1; group.add(m);
+        // The skateboard: a deck turned up at both ends, on four wheels.
+        var b = new THREE.Group(), pos = [], idx = [], u, v, w, y, o, N = 28, n = 8, geo = new THREE.BufferGeometry();
+        for (i = 0; i <= N; i++) for (k = 0; k <= n; k++) {
+            u = i / N * 2 - 1; v = k / n * 2 - 1;
+            w = 0.27 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 7)));
+            y = 0.24 + 0.3 * Math.pow(Math.max(0, Math.abs(u) - 0.66), 1.4) + 0.03 * v * v;
+            pos.push(v * w, y, u * 1.05);
+            if (i && k) { o = i * (n + 1) + k; idx.push(o, o - 1, o - n - 2, o, o - n - 2, o - n - 1); }
+        }
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+        m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xc9452f, side: THREE.DoubleSide })); m.castShadow = true; b.add(m);
+        var rubber = new THREE.MeshLambertMaterial({ color: 0xf0e2b6 });
+        [-0.62, 0.62].forEach(function (z) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.09), steel); m.position.set(0, 0.17, z); b.add(m);
+            [-0.19, 0.19].forEach(function (x) { m = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 20), rubber); m.rotation.z = Math.PI / 2; m.position.set(x, 0.095, z); m.castShadow = true; b.add(m); });
+        });
+        DW.fuse(b);
+        b.position.set(S.board.x, R.groundAt ? R.groundAt(S.board.x, S.board.z) : -0.9, S.board.z); b.rotation.y = S.board.yaw;
+        group.add(b);
+    }
+
+    /* ── Fire! (physics.js, "a ship's cannon") ───────────────────────────────
+       The cannon on the dock and the ship it is aimed at. The hull is one
+       skin over ribs: `half` is how far out it is at each place along it, so
+       the deck the ball lands on lies in the wide middle of it with the bow
+       and the stern running out to either side. A ring of light goes over the
+       deck where a ball fired now would come down, and with a ball loaded a
+       row of dots shows the way there. */
+    var SHOT_DOTS = 13, PUFFS = 9;
+    function planks(w, h, rows, base, seam, paint) {
+        var c = document.createElement('canvas'), g, i, j, v;
+        c.width = w; c.height = h; g = c.getContext('2d');
+        for (i = 0; i < rows; i++) {
+            v = 0.9 + 0.2 * (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) / 2;
+            g.fillStyle = 'rgb(' + base.map(function (k) { return Math.min(255, Math.round(k * v)); }).join() + ')';
+            g.fillRect(0, i * h / rows, w, h / rows);
+            g.fillStyle = seam;
+            g.fillRect(0, i * h / rows, w, 2);
+            for (j = 0; j < 3; j++) g.fillRect(((i * 0.37 + j / 3) % 1) * w, i * h / rows, 2, h / rows);
+        }
+        if (paint) paint(g, w, h);
+        var t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+        return t;
+    }
+    function addCannon(group, hole) {
+        var q = hole.cannon, sh = q.ship, i, j, k, m, u, a, b;
+        var ship = new THREE.Group(), y0 = -0.8, x0 = sh.x - 3.6, x1 = sh.x + sh.w + 4.4, zc = sh.z + 4.4;
+        var side = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: planks(1024, 256, 9, [126, 74, 42], 'rgba(40,20,10,0.55)', function (g, w, h) {
+            g.fillStyle = '#d8a63c'; g.fillRect(0, h * 0.08, w, 9);
+            g.fillStyle = '#8f2a24'; g.fillRect(0, h * 0.12, w, 26);
+            g.fillStyle = '#d8a63c'; g.fillRect(0, h * 0.24, w, 7);
+            for (i = 3; i < 11; i++) {
+                g.fillStyle = '#d8a63c'; g.fillRect(w * i / 14 - 21, h * 0.4, 42, 42);
+                g.fillStyle = '#1a1210'; g.fillRect(w * i / 14 - 15, h * 0.4 + 6, 30, 30);
+            }
+        }) });
+        var deck = new THREE.MeshLambertMaterial({ map: planks(256, 256, 12, [186, 138, 88], 'rgba(70,40,20,0.45)'), side: THREE.DoubleSide });
+        var spar = new THREE.MeshLambertMaterial({ color: 0x6d4526 }), iron = new THREE.MeshPhongMaterial({ color: 0x30343b, specular: 0x3a4048, shininess: 14 });
+        var brass = new THREE.MeshLambertMaterial({ color: 0xd8a63c }), dark = new THREE.MeshBasicMaterial({ color: 0x0c0a0a });
+        function half(u) { return 4.75 * Math.min(1, 0.68 + 0.32 * Math.sin(Math.min(1, u / 0.2) * Math.PI / 2)) * (u > 0.68 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.68) / 0.32, 2.2))) : 1); }
+        function top(u) { return sh.y - 0.12 + 1.5 * Math.pow(Math.max(0, 0.2 - u) / 0.2, 1.4) + 1.5 * Math.pow(Math.max(0, u - 0.74) / 0.26, 1.7); }
+        function mesh(geo, mat, x, y, z, to) { m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = m.receiveShadow = true; (to || ship).add(m); return m; }
+        function skin(rows, cols, at, mat) {
+            var pos = [], uv = [], idx = [], g = new THREE.BufferGeometry(), p, o;
+            for (i = 0; i <= cols; i++) for (j = 0; j <= rows; j++) {
+                p = at(i / cols, j / rows); pos.push(p[0], p[1], p[2]); uv.push(p[3], p[4]);
+                if (i && j) { o = i * (rows + 1) + j; idx.push(o, o - 1, o - rows - 2, o, o - rows - 2, o - rows - 1); }
+            }
+            g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+            g.setIndex(idx); g.computeVertexNormals();
+            return mesh(g, mat);
+        }
+        function along(u) { return x0 + (x1 - x0) * u; }
+        [-1, 1].forEach(function (s) {
+            // From the water up, flaring; the bow leans out over it.
+            skin(10, 72, function (u, v) { var f = 0.8 + 0.2 * Math.sqrt(v); return [along(u) + (u > 0.8 ? (v - 1) * (u - 0.8) * 7 : 0), y0 + (top(u) - y0) * v, zc + s * half(u) * f, u, v]; }, side);
+            // The rail along the top of it.
+            var line = [];
+            for (k = 0; k <= 40; k++) { u = k / 40; line.push(new THREE.Vector3(along(u), top(u), zc + s * half(u))); }
+            mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 90, 0.09, 10), brass);
+        });
+        // The stern's flat end, and the deck from side to side.
+        skin(4, 8, function (u, v) { var f = 0.8 + 0.2 * Math.sqrt(v); return [x0, y0 + (top(0) - y0) * v, zc + (u * 2 - 1) * half(0) * f, u * 0.2, v]; }, side);
+        // (Under the green it drops out of the way: the cup goes down through it.)
+        skin(30, 72, function (u, v) {
+            var x = along(u), z = zc + (v * 2 - 1) * half(u), under = x > sh.x + 0.5 && x < sh.x + sh.w - 0.5 && z > sh.z + 0.5 && z < sh.z + sh.d - 0.5;
+            return [x, under ? y0 : top(u) - 0.42, z, u * 9, v * 5];
+        }, deck);
+        // Bowsprit, masts, yards and sails, all behind the green.
+        m = mesh(new THREE.CylinderGeometry(0.07, 0.15, 4.2, 14), spar, x1 + 1.2, top(1) + 0.45, zc); m.rotation.z = -1.15;
+        var cloth = new THREE.MeshLambertMaterial({ color: 0xf3e6c8, side: THREE.DoubleSide }), red = new THREE.MeshLambertMaterial({ color: 0xb8392f, side: THREE.DoubleSide });
+        function sail(x, y, z, w, h, mat) {
+            // Bellied away from the tee, its foot drawn in a little.
+            var N = 5, w0;
+            for (k = 0; k < N; k++) (function (k) {
+                skin(12, 6, function (u, v) {
+                    w0 = (k + u) / N * 2 - 1;
+                    return [x + w0 * w / 2 * (1 - 0.1 * v), y - h * v, z + 0.9 * Math.sin(v * Math.PI * 0.85) * (1 - 0.55 * w0 * w0), 0, 0];
+                }, k % 2 ? mat : cloth).receiveShadow = false;
+            })(k);
+            m = mesh(new THREE.CylinderGeometry(0.07, 0.07, w + 0.7, 12), spar, x, y + 0.05, z); m.rotation.z = Math.PI / 2;
+        }
+        [[sh.x + 1.5, 8.6, 5], [sh.x + sh.w - 1.4, 7.4, 4.3]].forEach(function (t) {
+            mesh(new THREE.CylinderGeometry(0.1, 0.19, t[1], 18), spar, t[0], sh.y + t[1] / 2 - 0.2, zc + 2.6);
+            sail(t[0], sh.y + t[1] * 0.62, zc + 2.4, t[2], t[1] * 0.38, red);
+            sail(t[0], sh.y + t[1] * 0.93, zc + 2.4, t[2] * 0.72, t[1] * 0.25, red);
+            mesh(new THREE.SphereGeometry(0.15, 16, 12), brass, t[0], sh.y + t[1] - 0.18, zc + 2.6);
+        });
+        // The black flag at the taller mast, with its skull.
+        var c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = 192; c.height = 128;
+        g.fillStyle = '#17161b'; g.fillRect(0, 0, 192, 128);
+        g.strokeStyle = g.fillStyle = '#f2ead8'; g.lineWidth = 11; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(52, 100); g.lineTo(140, 66); g.moveTo(52, 66); g.lineTo(140, 100); g.stroke();
+        g.beginPath(); g.arc(96, 52, 29, 0, 7); g.fill(); g.fillRect(80, 66, 32, 24);
+        g.fillStyle = '#17161b'; g.beginPath(); g.arc(85, 52, 8, 0, 7); g.arc(107, 52, 8, 0, 7); g.fill();
+        var jolly = new THREE.CanvasTexture(c); jolly.encoding = THREE.sRGBEncoding;
+        skin(4, 16, function (u, v) { return [sh.x + 1.5 - u * 1.9, sh.y + 9.5 - v * 1.2, zc + 2.6 + 0.16 * Math.sin(u * 7) * u, u, 1 - v]; }, new THREE.MeshLambertMaterial({ map: jolly, side: THREE.DoubleSide }));
+        mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.8, 10), spar, sh.x + 1.5, sh.y + 9, zc + 2.6);
+        DW.fuse(ship);
+        group.add(ship);
+
+        // The cannon: a turning carriage, and the barrel up on it. Its breech is open, and the ball rolls in under it.
+        var gun = new THREE.Group(), body = new THREE.Group(), tube = new THREE.Group(), L = q.len + 0.12;
+        function gunMesh(geo, mat, x, y, z, to) { mesh(geo, mat, x, y, z, to).userData.moves = true; return m; }
+        [-1, 1].forEach(function (s) {
+            gunMesh(new THREE.BoxGeometry(0.14, 0.5, 1.1), spar, s * 0.45, q.y - 0.28, 0.02, body);
+            [-0.36, 0.42].forEach(function (z) { gunMesh(new THREE.CylinderGeometry(0.21, 0.21, 0.13, 26), spar, s * 0.6, 0.23, z, body).rotation.z = Math.PI / 2; gunMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.17, 16), brass, s * 0.6, 0.23, z, body).rotation.z = Math.PI / 2; });
+        });
+        gunMesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 16), iron, 0, q.y - 0.02, 0, body).rotation.z = Math.PI / 2;
+        var prof = [[0, -0.62], [0.1, -0.61], [0.13, -0.52], [0.09, -0.45], [0.3, -0.4], [0.42, -0.24], [0.43, -0.02], [0.46, 0.02], [0.46, 0.1], [0.41, 0.14], [0.33, L - 0.36], [0.36, L - 0.32], [0.4, L - 0.1], [0.37, L], [0.24, L], [0.22, L - 0.5]];
+        gunMesh(new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 44), iron, 0, 0, 0, tube);
+        [0.06, L * 0.55].forEach(function (y, n) { gunMesh(new THREE.TorusGeometry(n ? 0.375 : 0.465, 0.03, 10, 44), brass, 0, y, 0, tube).rotation.x = Math.PI / 2; });
+        gunMesh(new THREE.CircleGeometry(0.235, 30), dark, 0, L - 0.2, 0, tube).rotation.x = -Math.PI / 2;
+        tube.rotation.x = Math.PI / 2 - q.up;
+        tube.position.y = q.y;
+        gun.add(body); gun.add(tube);
+        gun.position.set(q.x, DW.SHELL_HEIGHT[hole.pads[0].kind] || 0, q.z);
+        gun.userData.moves = body.userData.moves = tube.userData.moves = true;
+        group.add(gun);
+
+        // Where it would come down, and the way there.
+        var ring = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xffd34a,
+            map: softDisc([[0, 'rgba(255,255,255,0.95)'], [0.16, 'rgba(255,255,255,0.9)'], [0.22, 'rgba(255,255,255,0.12)'], [0.6, 'rgba(255,255,255,0.2)'], [0.7, 'rgba(255,255,255,1)'], [0.86, 'rgba(255,255,255,1)'], [0.96, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']]) }));
+        ring.renderOrder = 3; ring.userData.moves = true; group.add(ring);
+        var dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffc93a }), SHOT_DOTS);
+        dots.frustumCulled = false; dots.userData.moves = true; group.add(dots);
+        var puff = softDisc([[0, 'rgba(255,255,255,0.85)'], [0.55, 'rgba(255,255,255,0.4)'], [1, 'rgba(255,255,255,0)']]), smoke = [];
+        for (i = 0; i < PUFFS; i++) {
+            m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: 0xe8e4e0, transparent: true, depthWrite: false, opacity: 0 }));
+            m.raycast = function () {};
+            m.userData.moves = true; group.add(m); smoke.push(m);
+        }
+        R.cannon = { q: q, hole: hole, gun: gun, tube: tube, ring: ring, dots: dots, smoke: smoke, y: (DW.SHELL_HEIGHT[hole.pads[1].kind] || 0) + 0.015 };
+        stepCannon({ time: 0, hole: hole });
+    }
+    var _cs = {}, _cm = new THREE.Matrix4();
+    function stepCannon(world) {
+        var G = R.cannon, q = G.q, t = world.time, sh = q.ship, i, k, a = P.cannonYaw(q, t), on = !!world.aboard;
+        var since = world.flipAt === null || world.flipAt === undefined || on ? 9 : t - world.flipAt;
+        G.gun.rotation.y = a;
+        // It kicks back and rolls up again.
+        k = since < 0.06 ? since / 0.06 : Math.exp(-(since - 0.06) * 4);
+        G.tube.position.z = -0.28 * k * Math.cos(q.up);
+        G.tube.position.y = q.y - 0.1 * k;
+        P.cannonShot(G.hole, t, 1, _cs);
+        var over = _cs.x > sh.x && _cs.x < sh.x + sh.w && _cs.z > sh.z && _cs.z < sh.z + sh.d;
+        G.ring.position.set(_cs.x, over ? sh.y + G.y : -0.6, _cs.z);       // past the deck it lies on the sea
+        G.ring.visible = since > 1.5;
+        G.ring.material.opacity = (on ? 0.95 : 0.55) * (over ? 1 : 0.5);
+        G.dots.visible = on;
+        if (on) {
+            for (i = 0; i < SHOT_DOTS; i++) { P.cannonShot(G.hole, t, (i + (t * 1.6) % 1) / SHOT_DOTS, _cs); G.dots.setMatrixAt(i, _cm.makeTranslation(_cs.x, _cs.y, _cs.z)); }
+            G.dots.instanceMatrix.needsUpdate = true;
+        }
+        if (since < 2.2) P.cannonShot(G.hole, world.flipAt, 0, _cs);
+        for (i = 0; i < PUFFS; i++) {
+            k = since / (1.1 + 0.12 * i);
+            G.smoke[i].visible = k < 1;
+            if (k >= 1) continue;
+            var out = (0.25 + 0.16 * i) * (1 - Math.exp(-since * 5)), h = P.cannonYaw(q, world.flipAt);
+            G.smoke[i].position.set(_cs.x + Math.sin(h) * out * 0.6 + Math.sin(i * 2.4) * out * 0.35, _cs.y + out * 0.8 + since * 0.35, _cs.z + Math.cos(h) * out * 0.6 + Math.cos(i * 2.4) * out * 0.3);
+            G.smoke[i].scale.setScalar(0.5 + 1.3 * Math.sqrt(k));
+            G.smoke[i].material.opacity = 0.8 * (1 - k) * (1 - k);
+        }
+    }
+
     /* The flying saucer (`hole.saucer`, physics.js "a flying saucer"): a hull
        turned on a lathe, lamps round its edge, a pilot under a dome, a beam
        under it, and on the deck the circle that is a map of the green, with a

@@ -2265,6 +2265,25 @@
         return g;
     }
 
+    // Two cards crossed, 0.42 wide and 0.21 high, each wound both ways, dark at the foot.
+    function tuftGeo() {
+        var pos = [], uv = [], col = [], nor = [], idx = [], k, i;
+        for (k = 0; k < 2; k++) {
+            var x = k ? 0 : 0.21, z = k ? 0.21 : 0, n = k * 4;
+            pos.push(-x, 0, -z, x, 0, z, x, 0.21, z, -x, 0.21, -z);
+            uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+            for (i = 0; i < 4; i++) { var v = i < 2 ? 0.6 : 1; col.push(v, v, v); nor.push(0, 1, 0); }
+            idx.push(n, n + 1, n + 2, n, n + 2, n + 3, n, n + 2, n + 1, n, n + 3, n + 2);
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(idx);
+        return g;
+    }
+
     function flushWaterBatch(group) {
         var wb = R.waterBatch, wsb = R.waterSheetBatch, bs = R.burnShores, br = R.burnReeds;
         var key, lot, geo, mesh, k, i, o, verts, idx, P3, C4, N3, I, at, ia;
@@ -2326,6 +2345,13 @@
                 group.add(mesh);
             }
         }
+        // The tussocks along a real course's streams: crossed cards, no shadow of their own.
+        if (R.bankTufts && R.bankTufts.length) {
+            buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.bankCard()), R.bankTufts, 'bank-tufts', {
+                castShadow: false, receiveShadow: true, yOff: 0.1, yRad: 0.3, padR: 0.5, maxDist: 70
+            });
+        }
+        R.bankTufts = null;
         if (br && br.length) {
             var reedGeo = new THREE.ConeGeometry(0.06, 1, 3, 1);
             reedGeo.translate(0, 0.5, 0);
@@ -4327,7 +4353,23 @@
                 // Reeds where the bank is reedy: a clump at the waterline.
                 var reedy = DW.surNoise(px * 0.13 + side * 3, pz * 0.13 - side * 11);
                 var h1 = DW.treeHash(px * 1.7 + side, pz * 2.3);
-                if (reedy > 0.5 && h1 < 0.8 && !(hole.scenery && hole.scenery.belts)) {
+                var belts = hole.scenery && hole.scenery.belts;
+                if (scanned && R.bankTufts && !belts) {
+                    /* Real courses: tussocks close together down the bank, thick
+                       where it is reedy and thinning out to bare turf between. */
+                    var q1 = line[Math.min(n - 1, k + 1)], sx = q1[0] - px, sz = q1[1] - pz, along = Math.min(12, Math.ceil(Math.hypot(sx, sz) / 0.2));
+                    for (var t = 0; t < along; t++) {
+                        var r1 = DW.treeHash(px * 5.1 + t, pz * 3.3 + side), r2 = DW.treeHash(pz * 4.7 - t, px * 2.9 - side);
+                        if (r1 > (reedy - 0.4) * 3.2) continue;
+                        var tf = (t + r2) / along, tr = d0 + 0.3 * r1 - 0.04, ux = px + sx * tf + nx * tr, uz = pz + sz * tf + nz * tr, us = top(ux, uz);
+                        if (!us || us.pad.kind !== 'rough' || us.y > w.y + 0.3) continue;
+                        var ts = (0.55 + 0.45 * r2) * (0.7 + 0.5 * reedy), tone = 0.82 + 0.3 * DW.treeHash(ux, uz), dry = DW.treeHash(uz, ux) < 0.14 ? 0.14 : 0;
+                        DW._fe.set(0, r2 * 6.28, 0);
+                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(ts, ts, ts));
+                        DW._fm.setPosition(ux, Math.max(us.y, w.y) - 0.01, uz);
+                        R.bankTufts.push({ m: DW._fm.clone(), x: ux, y: us.y, z: uz, c: new THREE.Color(tone * (0.82 + dry), tone * 0.94, tone * (0.76 + dry * 0.5)).multiplyScalar(1 - wet * 0.2) });
+                    }
+                } else if (reedy > 0.5 && h1 < 0.8 && !belts) {
                     var nb = (5 + Math.floor(h1 * 7)) * (slim ? 2 : 1), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
                     for (var q = 0; q < nb; q++) {
                         var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * DW.treeHash(q + rcx, rcz - q);
@@ -6776,13 +6818,13 @@
         R.sandIn = hole.open && !R.estateEdges ? DW.sandIn(hole.pads) : null;
         R.mownAt = hole.open && !R.estateEdges ? DW.mownSteps(hole.pads) : null;
         // A see-saw is built level, and stepRafts leans it.
-        (hole.rafts || []).forEach(function (p) { if (p.saw) { p.sz = 0; p.y = p.saw.y; } else if (p.raft && p.raft.sink) { p.sz = p.raft.dy = 0; p.y = p.raft.y; } });
+        (hole.rafts || []).forEach(function (p) { if (p.leaf) p.sz = 0; else if (p.saw) { p.sz = 0; p.y = p.saw.y; } else if (p.raft && p.raft.sink) { p.sz = p.raft.dy = 0; p.y = p.raft.y; } });
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
         R.farTurf = batchLong && !R.place ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
             n0 = g.children.length;
-            DW.addPad(hole.pads[i].raft || hole.pads[i].ferry || hole.pads[i].saw ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
+            DW.addPad(hole.pads[i].raft || hole.pads[i].ferry || hole.pads[i].saw || hole.pads[i].leaf ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
             if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
             else if (sculpted && hole.pads[i].inlay) {
                 while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
@@ -6831,6 +6873,7 @@
         R.waterSheetBatch = batchWater ? {} : null;
         R.burnShores = batchWater ? {} : null;
         R.burnReeds = batchWater ? [] : null;
+        R.bankTufts = batchWater ? [] : null;
         for (i = 0; i < hole.water.length; i++) {
             if (hole.water[i].lake) continue;       // scenery.js lays it, in one sheet
             n0 = g.children.length;
@@ -7006,6 +7049,9 @@
         R.geyser = null;
         R.dragon = null;
         R.saucer = null;
+        R.cannon = null;
+        R.striker = null;
+        R.bridge = null;
         R.fans = [];
         R.loose = null;
         R.broom = null;
@@ -7149,6 +7195,7 @@
             if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : hole.pads[i].raft.tilt ? DW.addMaze : DW.addRaft)(g, hole.pads[i], hole);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);
+            if (hole.pads[i].leaf) DW.addDrawbridge(g, hole.pads[i]);
             if (hole.pads[i].wind) DW.addFan(g, hole.pads[i]);
             if (hole.pads[i].surf) DW.addSurf(g, hole, hole.pads[i]);
             if (hole.pads[i].boost) DW.addRollover(g, hole.pads[i], theme);
@@ -7157,6 +7204,9 @@
         if (hole.wheel) DW.addWheel(g, hole);
         if (hole.dragon) DW.addDragon(g, hole);
         if (hole.saucer) DW.addSaucer(g, hole);
+        if (hole.cannon) DW.addCannon(g, hole);
+        if (hole.skate) DW.addSkate(g, hole);
+        if (hole.striker) DW.addStriker(g, hole);
         if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
@@ -9413,11 +9463,14 @@
         if (R.geyser) DW.stepGeyser(world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);
+        if (R.cannon) DW.stepCannon(world);
+        if (R.striker) DW.stepStriker(world);
         if (R.fans && R.fans.length) DW.stepFans(world);
 
         R.worldT = world.time;
         if (world.hole.taps) P.poseBats(world);
-        R.standOn = !!world.hole.stand && world.moving && !P.done(world);
+        // (Not for a putt on the ship's own deck, which is a short one, far from the dock.)
+        R.standOn = !!world.hole.stand && world.moving && !P.done(world) && (R.standOn || !world.hole.cannon || world.ball.z < world.hole.cannon.ship.z);
         syncMovers(world.time);
         if (R.bells && R.bells.on) DW.stepBells(dt, world);
         // Follow the same lift as the collision shape and the replay. After
@@ -9758,7 +9811,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.cannon || R.striker || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 

@@ -189,10 +189,14 @@
        misty morning, an evening or a shower. */
     var REAL_ODDS = { clear: 3, fair: 3, overcast: 2, golden: 1.5, mist: 1, drizzle: 1 };
 
+    // A theme with no list of its own below, most real courses among them.
+    var ANY_THEME = ['clear', 'fair', 'golden', 'mist', 'drizzle', 'rain'];
+
     /* What each course can plausibly do. A quarry does not get sea mist and the
        works, which is already after dark, does not get a golden hour. */
     var BY_THEME = {
-        seaside: ['clear', 'fair', 'golden', 'mist', 'drizzle', 'rain'],
+        // (No sea mist: over a hole of open water it hid the stage the shot is at. Out in v1.600.0.)
+        seaside: ['clear', 'fair', 'golden', 'fair', 'drizzle', 'rain'],
         quarry: ['clear', 'fair', 'golden', 'dust', 'overcast', 'drizzle'],
         // A town park in summer: a fine afternoon, a gold evening, a shower.
         park: ['clear', 'fair', 'golden', 'overcast', 'drizzle'],
@@ -356,7 +360,7 @@
 
     // A portal world brings its own list (portals.js → PORTAL_SKIES).
     function listFor(theme) {
-        return BY_THEME[theme] || (G3.PORTAL_SKIES && G3.PORTAL_SKIES[theme]) || BY_THEME.seaside;
+        return BY_THEME[theme] || (G3.PORTAL_SKIES && G3.PORTAL_SKIES[theme]) || ANY_THEME;
     }
 
     /* A shuffle, not a hash per hole. Hashing the hole number and taking it

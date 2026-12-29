@@ -1298,9 +1298,9 @@
 
     /* The Flippers (physics.js, `flip`): any press on the course while the ball
        rolls, or the space bar, fires the bats. */
-    var flipTold = false;
+    var flipTold = false, fireTold = false;      // …and a tap fires the cannon
     function tapFlip(e) {
-        if (!state || state.phase !== 'rolling' || demo || sim || R.replay || !state.world.hole.taps) return;
+        if (!state || state.phase !== 'rolling' || demo || sim || R.replay || !(state.world.hole.taps || state.world.hole.cannon)) return;
         if (e.type === 'keydown') {
             if (e.key !== ' ' && e.key !== 'f' && e.key !== 'F') return;
             e.preventDefault(); e.stopPropagation();
@@ -1391,6 +1391,7 @@
             state.world.autoFlip = demo || sim ? 0.45 : 0;
             if (!demo && !sim && !flipTold) { toast('Tap the screen to flip!', '', 2600); flipTold = true; }
         }
+        if (state.world.hole.cannon) state.world.autoFlip = demo || sim ? 0.45 : 0;
         if (state.world.hole.board) {
             state.world.autoLean = !!(demo || sim);
             state.world.want = null;
@@ -4490,6 +4491,13 @@
         if (ev.aboard && A.thump) A.thump();
         if (ev.bite && A.thump) A.thump();
         if (ev.beam && A.warpIn) A.warpIn();
+        if (ev.loaded) {
+            if (A.thump) A.thump();
+            if (!demo && !sim && !R.replay && !fireTold) { toast('Tap the screen to fire!', '', 2600); fireTold = true; }
+        }
+        if (ev.lamp && A.bell) A.bell(2, 4);
+        if (ev.roof && A.pop) A.pop(10);
+        if (ev.fired) { if (A.thump) A.thump(); if (A.pop) A.pop(12); }
         if (ev.erupt) { if (A.thump) A.thump(); if (A.pop) A.pop(P.speedOf(b)); }
         if (ev.wheelOff) { if (ev.wheelOff > 1 && A.bell) A.bell(2, 3); else if (A.thump) A.thump(); }
         if (ev.warp && A.warpIn) { if (mole) A.thump(); else A.warpIn(); }
@@ -5872,6 +5880,7 @@
         r.world.broom = s.broom || null;
         r.world.afloat = !!s.afloat;
         r.world.flipAt = s.flipAt;
+        r.world.litAt = s.litAt;
         r.world.cupAt = s.cupAt;
         r.world.pinLift = s.pinLift;
         r.world.down = s.down;

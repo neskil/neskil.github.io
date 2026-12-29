@@ -575,15 +575,25 @@
             shader.vertexShader = 'varying vec3 vFin;\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform float uFinSway;\n' +
                 shader.vertexShader.replace('#include <begin_vertex>', [
                     '#include <begin_vertex>',
-                    '\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+                    // An instance (a tuft on a stream's bank) stands and sways by its own place.
+                    '\t#ifdef USE_INSTANCING',
+                    '\tmat4 finM = modelMatrix * instanceMatrix;',
+                    '\t#else',
+                    '\tmat4 finM = modelMatrix;',
+                    '\t#endif',
+                    '\tvFin = ( finM * vec4( transformed, 1.0 ) ).xyz;',
                     '\t#ifdef USE_MAP',
                     '\tfloat finTip = smoothstep(0.28, 1.0, uv.y);',
                     '\tif (finTip > 0.0 && uFinSway > 0.0) {',
                     '\t\tfloat fPh = dot(vFin.xz, vec2(0.45, 0.71)) - dot(vFin.xz, uSwayW.xy) * 0.25;',
                     '\t\tfloat fRip = 0.58 + 0.42 * sin(uSwayT * 1.45 + fPh);',
                     '\t\tfloat fFl = sin(uSwayT * 2.6 + fPh * 2.3) * (0.14 + uSwayW.z * 0.25);',
-                    '\t\ttransformed.xz += (uSwayW.xy * fRip + vec2(fFl, fFl * 0.6)) * finTip * uFinSway;',
-                    '\t\tvFin = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+                    '\t\tvec2 fOff = (uSwayW.xy * fRip + vec2(fFl, fFl * 0.6)) * finTip * uFinSway;',
+                    '\t\t#ifdef USE_INSTANCING',
+                    '\t\tfOff = (vec3(fOff.x, 0.0, fOff.y) * mat3(instanceMatrix)).xz / dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);',
+                    '\t\t#endif',
+                    '\t\ttransformed.xz += fOff;',
+                    '\t\tvFin = ( finM * vec4( transformed, 1.0 ) ).xyz;',
                     '\t}',
                     '\t#endif'
                 ].join('\n'));

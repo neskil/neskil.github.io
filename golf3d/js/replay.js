@@ -137,7 +137,8 @@
             }
         }
         if (world.hole.bricks) tape.frames[tape.frames.length - 1].down = world.hole.down || null;
-        if (world.hole.taps) tape.frames[tape.frames.length - 1].flipAt = world.flipAt;
+        if (world.hole.striker) tape.frames[tape.frames.length - 1].litAt = world.litAt;
+        if (world.hole.taps || world.hole.cannon) tape.frames[tape.frames.length - 1].flipAt = world.flipAt;
         if (world.saw) tape.frames[tape.frames.length - 1].saw = { k: world.saw.k, v: 0 };
         if (world.lean) tape.frames[tape.frames.length - 1].lean = { x: world.lean.x, z: world.lean.z };
         if (world.hole.river) tape.frames[tape.frames.length - 1].afloat = world.afloat;
@@ -240,6 +241,7 @@
         out.saw = a.saw || null;
         out.rocks = a.rocks || null;
         out.lean = a.lean || null;
+        out.litAt = a.litAt === undefined ? null : a.litAt;
         out.flipAt = a.flipAt === undefined ? null : a.flipAt;
         out.i = hi === lo ? lo : (u >= 1 ? hi : lo);
         out.down = a.down || null;

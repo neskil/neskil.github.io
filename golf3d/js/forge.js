@@ -277,6 +277,10 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'seaside:5': ['1.600.0', '2026-12-29T20:06Z', 'A drawbridge that goes up and down: roll over it flat, or fly off it to the flag'],
+        'seaside:3': ['1.600.0', '2026-12-29T20:06Z', 'The harder you putt in at the door, the higher the ball climbs. Reach the lamp and it slides down to the flag'],
+        'halfmoon:0': ['1.599.0', '2026-12-29T19:28Z', 'A new hole, The Half-Pipe: drop in, ride up the other side and roll out by the flag'],
+        'tidewater:4': ['1.599.0', '2026-12-29T19:02Z', 'A new hole, Fire!: putt into a ship’s cannon, and tap to fire it on to a pirate ship'],
         'world-attic:0': ['1.594.2', '2026-12-29T16:41Z', 'The run stands right beside the dominoes, and the fireplace and rug no longer flicker.'],
         'parlour:5': ['1.594.0', '2026-12-29T15:56Z', 'A new table, Multiball: roll over the lamp and your ball becomes three, and any of them can drop'],
         'orbital:5': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Invaders: blast through the marching rows or slip between them'],
@@ -372,7 +376,6 @@
         'tyreso:5': ['1.534.0', '2026-12-25T02:11Z', 'The rocky knoll in front of the tee has its real height, with pines close on the right.'],
         'tyreso:6': ['1.534.0', '2026-12-25T02:11Z', 'The kiosk stands by the bridge behind the tee. The green has its real shape.'],
         'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
-        'tidewater:4': ['1.540.0', '2026-12-25T03:53Z', 'Three slanting waves, and the pin is on the flat behind them. The two posts are gone. Too hard is in the sea.'],
         'hakone:0': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half. The green has a hollow on the right as well.'],
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
         'hakone:3': ['1.517.0', '2026-12-23T22:29Z', 'The last step of the climb is on the green: a front half, and a top one with the pin. The green has a hollow at the front left as well.'],
@@ -420,7 +423,6 @@
         'world-savanna:0': ['1.474.0', '2026-12-22T18:38Z', 'It is about twice as long. The rain has filled the whole hollow with brown water, and the edge follows the land.'],
         'world-nave:0': ['1.473.0', '2026-12-22T18:17Z', 'The camera looks down the hole from the tee, and the kelp in front of it is cleared.'],
         'world-abyss:0': ['1.473.0', '2026-12-22T18:17Z', 'It stands on the seabed now, so it no longer slides over the world as the camera moves.'],
-        'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],
         'halfmoon:4': ['1.556.0', '2026-12-26T02:40Z', 'A new hole, The Bowling Green: heavy bowls round the pin to knock out of the way. Hit the white one hard and follow it in.'],
         'works:0': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, Knock It Through: two brick walls you can smash. Hit it hard, or open a gap first.'],
         'works:1': ['1.374.0', '2026-12-08T16:12Z', 'Flat, less fog, and the pin straight through the door past the sails.'],
@@ -430,8 +432,6 @@
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
         'parkland:4': ['1.585.0', '2026-12-29T01:53Z', 'The green is two plateaus with a deep trench between them, and the pin is on the far one.'],
         'parkland:5': ['1.578.0', '2026-12-28T04:14Z', 'One big lake with an island of fairway in it: drive on to the island, or stay dry and be left with a long second.'],
-        'seaside:3': ['1.540.0', '2026-12-25T03:53Z', 'A round corner behind the lighthouse instead of an angled board, and a slightly wider door.'],
-        'seaside:5': ['1.382.0', '2026-12-08T20:21Z', 'A clean hit off the middle of each 45 clears; an off-centre one is wet.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
         'quarry:0': ['1.392.0', '2026-12-09T03:22Z', 'Starts with the mallet.'],
         'quarry:3': ['1.392.0', '2026-12-09T03:22Z', 'The putter comes to hand on the top.'],

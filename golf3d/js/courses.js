@@ -890,6 +890,14 @@
             return wall(Math.min(l[0], l[2]) - t / 2, Math.min(l[1], l[3]) - t / 2, Math.abs(l[2] - l[0]) + t, Math.abs(l[3] - l[1]) + t, 2.4, { base: -1.2, kind: 'maze' });
         });
     }
+    // A drawbridge (physics.js, "a drawbridge"): a leaf w across and d long, hinged along its near edge.
+    function drawbridge(x, z, w, d, y, o) {
+        var p = pad(x, z, w, d, y, 'wood');
+        p.leaf = o;
+        p.hover = true;
+        p.deck = 0.14;
+        return p;
+    }
     /* A see-saw (physics.js, "a see-saw"): a plank w across and d long from
        (x, z), its pivot under the middle, leaning by `amp` either way. Both
        ends come down to the height y, so lay the ground at each end there. */
@@ -4429,7 +4437,7 @@
         h.water = h.water || [];
         h.decor = (h.decor || []).slice();
         // The decks that float (raft): physics tilts them, render.js draws them tilted.
-        var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw; });
+        var rafts = h.pads.filter(function (p) { return p.raft || p.ferry || p.saw || p.leaf; });
         if (rafts.length) h.rafts = rafts;
         h.river = h.pads.filter(function (p) { return p.river; })[0];
         h.sheet = h.pads.filter(function (p) { return p.sheet; })[0];
@@ -4654,11 +4662,26 @@
     // round it; on a long one, a pill.
     function allRound(r) { return { sw: r, se: r, nw: r, ne: r }; }
 
-    var JT = { y1: -Math.PI / 4 + 0.12, y2: -Math.PI / 4 - 0.12, dz: -2, cz: 17.4 };
+    var JT = { x: 3, w: 2.2, pw: 4.6, pz: 3.8, len: 3.4, amp: 0.5, every: 5, down: 2, nw: 3.4, nd: 2.8, gap: 1.75, sw: 5.8, sd: 7, cz: 3.6, kx: 1.15, kw: 0.9, flank: 2, dish: 0.4 };
+    JT.near = JT.pz + JT.len; JT.far = JT.near + JT.nd + JT.gap;     // where the near stage and the far one begin
     // Sea Legs' bend: the big round corner, and the pin round it (seaside 1).
     var LEGS = { z: 7.4, w: 4.4, r: 4.3, arm: 4.4, tx: 1.1, cx: 6.4, cz: 10.4 };
     // The Whale: where she lies, the ridge and groove of her back, the quay round her and the pin (seaside 2).
     var WHALE = { x: 3.3, z: 3.0, yaw: 0.64, len: 8.2, w: 2.5, hump: 0.75, r: 1.5, groove: 0.2, dip: 0.3, s0: 3.4, s1: 5.6, tx: 2.1, z0: 1.2, z1: 9, d: 4.4, x1: 12.8, cx: 9.7, cz: 11.6 };
+
+    // The Lighthouse (seaside 4): the deck, the tower (middle, radius, door, lantern height), the slide round it and the pin.
+    var LAMP = { w: 7.4, d: 14.6, x: 3.3, z: 6.6, r: 1.25, door: 0.5, high: 5.2, pace: 8.6, lo: 0.82, hi: 1.2, mid: 0.5, R: 1.85, turns: 1.5, drop: 1.0, cz: 12.4, foot: 10.3 };
+    LAMP.slide = function () {
+        var L = LAMP, out = [], n = Math.round(L.turns * 8), i, a, m;
+        // Down round the tower from the back of the lantern room, the last of it straight on to the green.
+        for (i = 0; i <= n; i++) {
+            a = (i - n) * Math.PI / 4;
+            m = -(L.high - L.drop) / (L.turns * 2 * Math.PI * L.R);
+            out.push({ p: [L.x + Math.cos(a) * L.R, L.high + (L.drop - L.high) * i / n, L.z + Math.sin(a) * L.R], d: [-Math.sin(a), m, Math.cos(a)] });
+        }
+        out.push({ p: [L.x + L.R, 0.02, L.foot], d: [0, -0.02, 1] });
+        return coaster(out, { w: 0.6 });
+    };
 
     var seaside = function () { return [
         build({
@@ -4775,49 +4798,36 @@
             ]
         }),
         build({
-            /* The lighthouse: the seaside course's windmill. A striped tower
-               stands on the lane on its own white stone base, and the only
-               way past it is the door through its foot — left of the middle
-               as the tee sees it (+x). Low rails run from the base to the
-               lane's edges, flush with its front, so nothing gets round it.
-               Behind it a 45° bank across the far left corner turns whatever
-               comes out of the door back right, along the top of the lane,
-               to the pin.
+            /* A lighthouse that is a high striker, the fairground's test of
+               strength (`hole.striker`, physics.js). The door is at the foot
+               of it, straight ahead, and the harder the ball goes in the
+               higher it climbs. Just the right weight and it gets to the
+               lantern room: the lamp comes on, and the ball goes down the
+               slide round the tower to the pin. Too soft and it falls back;
+               too hard and it is out through the roof and in the sea. The
+               gold band on the tower is the weight that wins.
 
-               The pin is behind the right-hand rail, so a putt at the flag
-               hits it. The safe way is through the door and a putt back
-               across; the ace is through the door with enough on it to come
-               off the bank and run along the top.
+               The sure way is past it on the right and back across.
 
-               Reworked v1.372.0 (the owner: "Aesthetics of this one is off.
-               But concept in right mind, but need improvements in
-               execution"). The base was a white slab right across the lane,
-               1.4 deep and as wide as the lane, with the tower stood on one
-               end of it: it read as a concrete barrier, not a lighthouse. It
-               is now the tower's own base, 2.4 wide, and the door through
-               it narrower (1.2 → 0.95), so the bold line asks for the line
-               as well as the weight: the bot with hands aced it 17 rounds in
-               40 and now 11 (avg 1.60 → 1.88). A door of 0.85 left it
-               putting into the rail beside the base for ever. A curved far
-               end in place of the bank was tried: a whole half circle is The
-               Hairpin, the hole before, and a quarter circle bleeds the pace
-               the run along the top needs (no ace at all). The comments
-               said "right" for the door until then: from the tee, +x is
-               left. */
+               Until v1.599.0 it was a tower with a door through its foot and
+               a curve behind it (the owner, 3/10: "Aesthetics of this one is
+               off. But concept in right mind, but need improvements in
+               execution"). */
             name: 'The Lighthouse', par: 3,
-            blurb: 'Through the door in the lighthouse, and round the curve behind it.',
-            pads: [rounded(pad(0, 0, 5.6, 13.2), { sw: 1.7, se: 1.7, ne: TURN.lh, nw: 0.6 })],
-            extra: lighthouse(2.7, 6, 2.4, { at: 1.2, gap: TURN.gap }).concat([
-                // the rails either side of the base, flush with its front
-                wall(0, 6, 2.7, 0.3, 0.55, { base: -0.1 }),
-                wall(5.1, 6, 0.5, 0.3, 0.55, { base: -0.1 })
+            blurb: 'Putt in at the door. The harder you hit, the higher the ball climbs. Reach the lamp and it slides down to the flag. Too hard and it is out through the roof.',
+            pads: [rounded(pad(0, 0, LAMP.w, LAMP.d), { sw: 1.7, se: 1.7, ne: 2.4, nw: 2.4 })],
+            extra: arc(LAMP.x, LAMP.z, LAMP.r, -Math.PI / 2 + 0.44, 1.5 * Math.PI - 0.44, { t: 0.24, h: 2, kind: 'unseen' }).concat([
+                wall(LAMP.x + LAMP.r - 0.05, LAMP.z - 0.15, LAMP.w - LAMP.x - LAMP.r + 0.05, 0.3, 0.55, { base: -0.1 })
             ]),
-            tee: { x: 2.8, z: 1.4 }, cup: { x: 1.5, z: 11.8 },
+            striker: { x: LAMP.x, z: LAMP.z - LAMP.r + 0.12, half: LAMP.door, in: 0.32, high: LAMP.high, pace: LAMP.pace, lo: LAMP.lo, hi: LAMP.hi, mid: LAMP.mid,
+                deep: 2 * LAMP.r + 0.2, over: -5.5, let: 3.2, path: LAMP.slide(), tx: LAMP.x, tz: LAMP.z, r: LAMP.r },
+            stand: { px: LAMP.x + 2.6, py: 6.6, pz: -7.5, tx: LAMP.x + 0.5, ty: 2.5, tz: 8 },
+            tee: { x: LAMP.x, z: 1.4 }, cup: { x: LAMP.x + LAMP.R, z: LAMP.cz },
             decor: [
-                piling(-1.8, 4.0),
-                piling(7.6, 7.0),
-                buoy(7.5, 2.6),
-                buoy(-3.2, 10.0),
+                piling(-1.2, 4.0),
+                piling(8.6, 9.0),
+                buoy(9.5, 2.6),
+                buoy(-3.2, 12.0),
                 boat(-4.5, 2.6, { yaw: 0.8 })
             ]
         }),
@@ -4855,64 +4865,48 @@
             ]
         }),
         build({
-            /* The jetty, and the last hole of the first course: nothing on it
-               has a rail. A plank runs out from the tee, turns along the pier
-               and turns out again to a landing stage with the pin on it, and
-               the sea is on every side of all of it. A bollard stands across
-               each of the two turns, angled to send a ball on round the
-               corner — the only two things on the hole that will stop one.
+            /* A drawbridge, and the last hole of the first course: nothing
+               past the pier has a rail, and the sea is all round. The leaf
+               goes up and down on its own clock (`drawbridge`). Flat, it is
+               the way over to the near stage, and from there a plank leads
+               on along the side to the one with the pin. On its way up it is
+               a ramp, and a firm putt up the middle of it flies over the near
+               stage and the water behind to land by the pin.
 
-               The safe way is a putt along each plank, three of them and a
-               tap in. The bold way uses the bollards: up the first plank into
-               the first one, along the pier into the second, and out along
-               the last plank on to the stage — one line, struck dead straight
-               and firm, with water a degree either side of it.
+               So there are two holes in it: wait for the bridge, two or three
+               careful putts; or choose the moment. The far stage has no
+               backboard (the owner, v1.284.0: "no back board if you put too
+               hard"), and off the middle of the leaf is in the water.
 
-               The stage is round at the back and has no backboard either (the
-               owner, v1.284.0: "no back board if you put too hard"): the one
-               line that gets there has to arrive with just enough on it, or
-               it runs across the stage and off the far side into the sea.
-
-               v1.382.0 (the owner: "Cool design but wrong in execution. If
+               Until v1.599.0 it was three planks with a bollard across each
+               turn (the owner, 5/10: "Cool design but wrong in execution. If
                you hit the middle of the 45 degree you should clear the map by
                ease. But if you miss by bad swing (off center) then you should
-               fall in water."). A rail keeps 62% of the pace square to it, so
-               a bank at exactly 45° turns a ball some 13° short of a right
-               angle: the line along the pier climbed off it, passed over the
-               second bollard and went in at every weight — the hole lab found
-               no ace at all. Each bollard is turned 0.12 rad so a ball
-               through its middle leaves square along the next plank, and the
-               pier, the last plank and the stage are two units nearer the
-               tee so the line is a firm mallet and not more than the mallet
-               has. Through the middle (a degree either way) it holes; two
-               degrees off it stops by the flag; three off is in the sea. */
+               fall in water"). */
             name: 'The Jetty', par: 4,
-            blurb: 'No rails, and the sea all round. Off the two bollards if you dare.',
+            blurb: 'The drawbridge goes up and down. Roll over it while it lies flat, or hit it on the way up and fly to the flag.',
             pads: [
-                pad(0, 0, 6, 4.8),
-                pad(1.3, 4.8, 1.8, 6 + JT.dz, 0, 'wood'),
-                pad(1.3, 10.8 + JT.dz, 6.4, 1.8, 0, 'wood'),
-                pad(5.9, 12.6 + JT.dz, 1.8, 3.4, 0, 'wood'),
-                rounded(pad(4.2, 16 + JT.dz, 5.2, 4.8), { nw: 2.6, ne: 2.6, sw: 1.0, se: 1.0 })
+                rounded(pad(JT.x - JT.pw / 2, 0, JT.pw, JT.pz), { sw: 1.2, se: 1.2 }),
+                drawbridge(JT.x - JT.w / 2, JT.pz, JT.w, JT.len, 0, { amp: JT.amp, every: JT.every, down: JT.down }),
+                pad(JT.x - JT.nw / 2, JT.near, JT.nw, JT.nd),
+                pad(JT.x + JT.kx - JT.kw / 2, JT.near + JT.nd, JT.kw, JT.gap, 0, 'wood'),
+                (function () {
+                    var p = rounded(pad(JT.x - JT.sw / 2, JT.far, JT.sw, JT.sd), { nw: 2.8, ne: 2.8, sw: 1.0, se: 1.0 });
+                    p.bumps = [mesa(JT.x, JT.far + JT.cz, 1.3, JT.flank, -JT.dish)];
+                    return p;
+                })()
             ],
-            extra: [
-                // The bollards: heavy timbers across the two turns.
-                bank(1.95, 11.95 + JT.dz, 1.75, JT.y1, { t: 0.32, h: 0.5, kind: 'beam' }),
-                bank(7.05, 11.45 + JT.dz, 1.75, JT.y2, { t: 0.32, h: 0.5, kind: 'beam' })
-            ],
-            water: [rect(-1, 4.8, 12, 18 + JT.dz, -0.7)],
-            gaps: [shore(rect(-1, 4.8, 12, 18 + JT.dz), 0.6)],
-            tee: { x: 2.2, z: 1.4 }, cup: { x: 6.9, z: JT.cz + JT.dz },
+            water: [rect(JT.x - 7, JT.pz, 14, JT.far + JT.sd + 4 - JT.pz, -0.7)],
+            gaps: [shore(rect(JT.x - 7, JT.pz, 14, JT.far + JT.sd + 4 - JT.pz), 0.6)],
+            tee: { x: JT.x, z: 1.3 }, cup: { x: JT.x, z: JT.far + JT.cz },
             decor: [
-                piling(1.1, 7.0, -0.7),
-                piling(3.3, 9.0 + JT.dz / 2, -0.7),
-                piling(4.6, 10.6 + JT.dz, -0.7),
-                piling(7.9, 14.2 + JT.dz, -0.7),
-                piling(5.6, 14.4 + JT.dz, -0.7),
-                buoy(6.8, 23.4 + JT.dz, -0.7),
-                buoy(-3.0, 9.0, -0.7),
-                buoy(10.0, 9.0, -0.7, { variant: 1 }),
-                boat(9.6, 5.0, -0.7, { yaw: -0.6 })
+                piling(0.9, 7.6, -0.7),
+                piling(5.1, 7.6, -0.7),
+                piling(0.9, 9.4, -0.7),
+                piling(5.1, 9.4, -0.7),
+                buoy(-1.6, 12.0, -0.7),
+                buoy(8.4, 10.4, -0.7, { variant: 1 }),
+                boat(8.6, 5.4, -0.7, { yaw: -0.6 })
             ]
         })
     ]; };
@@ -4943,8 +4937,8 @@
 
        The card climbs:
 
-       1. **Half Moon** — the shot, plain: a straight lane and one moon,
-          the cup on a landing part of the way up it, fed from above.
+       1. **The Half-Pipe** — no moon at all: a skatepark's pipe with the
+          pin on the platform across it (until v1.599.0 Half Moon, the shot plain).
        2. **The Bay** — the moon is a bay off the side of the lane, split
           by a divider into a way in and a way out, and the pond past the
           cup for the ball that comes round too fast.
@@ -4999,15 +4993,9 @@
     // 1.3 and a rise of 0.9 the first hole gave away 1.7% of the sweep.)
     var MOON = { w: 5.4, flat: 6.4, deep: 3.6, rise: 0.8, back: 1.7 };
 
-    /* Half Moon's, in numbers: the lane `flat` long, a short flight `foot`
-       deep at the moon's own gradient up to a level landing `ledge` deep,
-       and the moon (`deep`, rising `rise`) on from the top of it. The cup is
-       on the landing `cz` in from its foot and `cx` across, half a unit to
-       the player's right of the middle, inside a horseshoe open up the hill
-       over `gap`. */
-    var PERCH = { w: 5.4, flat: 5.6, foot: 1.2, ledge: 1.8, deep: 4.0, rise: 1.3, cx: 2.2, cz: 0.9, gap: 1.5 };
-    PERCH.y = PERCH.foot * 0.222;             // the landing's height: the flight is as steep as the old moon
-    PERCH.z = PERCH.flat + PERCH.foot;        // the landing's foot
+    /* The Half-Pipe (Half Moon Park 1), in numbers: the pipe `w` across, `d` long and `h` deep; the
+       platform it is dropped into from on the right (tee), and the one across it with the pin. */
+    var HALF = { w: 7.6, d: 15.5, h: 1.9, tw: 3.2, td: 4.2, tx: -1.5, tz: 2.2, gz: 6.6, gw: 4.6, gd: 6.4, cx: 9.7, cz: 10.4 };
 
     /* The Bay, in numbers. The lane runs north from the tee; the bay opens
        off the top of its east side, its moon climbing east, split down the
@@ -5048,39 +5036,35 @@
     var RAFT_RIM = [[RAFT.in0, RAFT.out0], [RAFT.out1, RAFT.in1 + 2 * Math.PI]];
     var halfmoon = function () { return [
         build({
-            /* The cup on the incline (the owner, v1.347: "Almost. But the
-               total course has too many similar styled holes … The hole
-               should be on the incline"). Until v1.370.0 this was the lane,
-               the moon and a crescent round the cup on the flat below it —
-               the same plan as The Gateway without the wall.
+            /* A half-pipe, as in a skatepark. The ball is dropped in off one
+               platform, runs down into the pipe and up the other side, and
+               the pin is on the platform up there. Too soft and it swings
+               back down and weaves along the pipe until it lies on the floor
+               of it, from where the way up is a putt of its own. The sides bend every line that
+               crosses them, so the putt is not at the flag. The pipe is planks
+               and the platforms are grass: quick across, and it holds up there.
 
-               Now the moon starts with a short flight, levels out on a
-               landing, and climbs on from there to its round top; the cup is
-               on the landing, half a unit to the right of the middle, in a
-               horseshoe open only up the hill. So the cup is fed from above:
-               up past it at an angle, either side of the brick (the wider
-               window is up the right, off the side rail), round the curve at
-               the top, and back down into the mouth. The putt at the flag
-               hits the brick; a ball that comes down off line runs past the
-               horseshoe and down the flight to the lane, which hands it back
-               for another go. Too soft never reaches the
-               top and comes back down to the lane the same way. Hole lab
-               0.65% of the mallet's sweep, an opener's share; the bot with
-               hands 1.88 (it was 2.02 with the cup on the flat). */
-            name: 'Half Moon', par: 3,
-            blurb: 'The cup is up on the half moon, open only from above. Past it, round the top, and back down into it.',
+               To v1.598 it was Half Moon, a cup in a brick horseshoe on a
+               ramp (the owner, 3/10: "the total course has too many similar
+               styled holes … The hole should be on the incline"). */
+            name: 'The Half-Pipe', par: 3,
+            blurb: 'Drop in, ride up the other side and roll out on to the platform with the flag. Too soft and you swing back down into the pipe.',
             pads: [
-                rounded(pad(0, 0, PERCH.w, PERCH.flat), { sw: 1.5, se: 1.5 }),
-                stairs(0, PERCH.flat, PERCH.w, PERCH.foot, PERCH.y),
-                (function () { var p = pad(0, PERCH.z, PERCH.w, PERCH.ledge, PERCH.y); p.kerbs = 'follow'; return p; })(),
-                (function () { var p = moon(0, PERCH.z + PERCH.ledge, PERCH.w, PERCH.deep, PERCH.rise, 'n'); p.y += PERCH.y; return p; })()
+                (function () {
+                    var p = pad(0, 0, HALF.w, HALF.d, HALF.h, 'wood');
+                    p.bumps = [trough(HALF.w / 2, -9, HALF.w / 2, HALF.d + 9, HALF.w / 2, -HALF.h)];
+                    p.kerbs = 'follow';
+                    return p;
+                })(),
+                rounded(pad(-HALF.tw, 0, HALF.tw, HALF.td, HALF.h), { sw: 1, nw: 1 }),
+                rounded(pad(HALF.w, HALF.gz, HALF.gw, HALF.gd, HALF.h), { se: 1.6, ne: 1.6 })
             ],
-            extra: guard(PERCH.cx, PERCH.z + PERCH.cz, Math.PI / 2, PERCH.gap, 0.9),
-            tee: { x: PERCH.w / 2, z: 1.0 }, cup: { x: PERCH.cx, z: PERCH.z + PERCH.cz },
+            skate: { w: HALF.w, d: HALF.d, y: HALF.h, lips: [[0, 0, HALF.td], [HALF.w, HALF.gz, HALF.gz + HALF.gd]], moon: { x: HALF.w / 2, z: 9.2, r: 2.5 }, board: { x: -1.7, z: 6.1, yaw: 0.5 } },
+            tee: { x: HALF.tx, z: HALF.tz }, cup: { x: HALF.cx, z: HALF.cz },
             decor: [
-                bench(-1.6, 3.0, { yaw: Math.PI / 2 }),
-                bin(-1.5, 5.2),
-                sign(7.0, 0.4, { yaw: -0.5 })
+                bench(-2.8, 9.0, { yaw: Math.PI / 2 }),
+                bin(-2.6, 11.2),
+                sign(11.0, 2.4, { yaw: 0.5 })
             ]
         }),
         build({
@@ -5605,8 +5589,9 @@
     // The Flippers (Pinball Parlour 5).
     var BATS = { W: 8, L: 13.8, lz: 2.1, le: 8.4, tilt: 3.4, lane: 1.35, hz: 3.5, hl: 2.05, hr: 7.35, len: 2.4, rest: 0.42, arc: 1.2, up: 0.16, pull: 3.5, cx: 4.7, cz: 9.2, r: 1.3, gap: 2.4, b1x: 2.7, b1z: 6.8, b2x: 6.7, b2z: 6.8 };
 
-    // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
-    var SWELL = { z1: 5, z2: 8.2, z3: 11.4, r: 1.6, a: 0.36, end: 16.6, tx: 1.4, cx: 3.4, cz: 15, k: 0.2 };
+    // Fire! (tidewater 5): the dock and the tee, the cannon (breech, swing, charge), and the ship's deck with its pin.
+    var GUN = { w: 5, d: 6.6, tx: 1.7, x: 2.5, z: 5.7, r: 0.75, len: 1.7, up: 1.05, v: 15, arc: 0.5, rate: 1, bite: 0.9,
+        sx: -2.3, sz: 15.2, sw: 9.6, sd: 5.4, sy: 0.7, cx: 4.9, cz: 17.7, R: 1.3, flank: 2, dish: 0.35 };
 
     /* The Lazy River (tidewater 1): the water's width and pace, its bends (radius and turn), the last
        straight, the island in it, the ducks, and the pin from where the river comes out (ex, ez). */
@@ -5810,40 +5795,34 @@
             ]
         }),
         build({
-            /* The one hole on the loft course with nothing in the bag that
-               flies, because what flies here is the ground: three waves lie
-               across the lane, each a little askew, and the pin is on the
-               flat beach behind the last of them with the sea right behind
-               it. So the whole shot is the weight: enough to climb three
-               waves and no more. Too soft and a wave hands the ball back or a
-               dip catches it, which is the safe two; too firm and it runs
-               off the open end into the sea.
+            /* A pirate ship lies off the dock, and there is a cannon to reach
+               her with (`hole.cannon`, physics.js "a ship's cannon"). Any putt
+               up the round end of the dock finds the breech; then the barrel
+               swings from side to side and the player fires it with a tap.
+               So the shot is one moment, and what is wrong with it can be seen:
+               early is one side of the flag, late the other, and past the ends
+               of the deck is the sea.
 
-               From v1.531.0 to v1.539 the pin was in the dip before the
-               third wave and two plain posts stood on the line to it. With
-               the posts gone (the owner: no obstacles just to make it
-               "harder") the dip caught any weight at all, so the pin moved.
-
-               To v1.530.2 this was a dogleg round a 45° bank (the course's
-               and half the game's favourite corner) and the bot with hands
-               holed it 15 rounds in 20. */
-            name: 'Under the Boardwalk', par: 3,
-            blurb: 'Nothing in the bag flies today. Roll over three waves and stop on the beach behind them. Too hard and you are in the sea.',
-            pads: [(function () {
-                var p = rounded(pad(0, 0, 5, SWELL.end), { sw: 1.6, se: 1.6 });
-                p.bumps = [SWELL.z1, SWELL.z2, SWELL.z3].map(function (z, i) { var k = (i % 2 ? -1 : 1) * SWELL.k; return trough(-3, z - 5.5 * k, 8, z + 5.5 * k, SWELL.r, SWELL.a); });
+               To v1.598 it was Under the Boardwalk, three waves of ground
+               across a lane (the owner, 3/10: "Unclear"). */
+            name: 'Fire!', par: 3,
+            blurb: 'Putt your ball into the cannon, then tap the screen to fire. It swings from side to side, so wait until it points at the flag on the ship.',
+            pads: [rounded(pad(0, 0, GUN.w, GUN.d), { sw: 1.6, se: 1.6, nw: GUN.w / 2, ne: GUN.w / 2 }), (function () {
+                var p = rounded(pad(GUN.sx, GUN.sz, GUN.sw, GUN.sd, GUN.sy), { sw: 1.8, se: 1.8, nw: 1.8, ne: 1.8 });
+                p.bumps = [mesa(GUN.cx, GUN.cz, GUN.R, GUN.flank, -GUN.dish)];
                 return p;
             })()],
-            water: [rect(-3, SWELL.end, 11, 4, -0.7)],
-            gaps: [rect(-0.5, SWELL.end - 0.5, 6, 1)],
-            extra: beam(0.1, SWELL.z3 - 0.55, 4.8, 1.1, { base: 0.95, h: 0.22, post: 0.24 }),
-            tee: { x: SWELL.tx, z: 1.6 }, cup: { x: SWELL.cx, z: SWELL.cz },
+            water: [rect(-8, GUN.d, 22, 18, -0.7)],
+            cannon: { x: GUN.x, y: 0.75, z: GUN.z, r: GUN.r, len: GUN.len, up: GUN.up, v: GUN.v, arc: GUN.arc, rate: GUN.rate, bite: GUN.bite,
+                ship: { x: GUN.sx, z: GUN.sz, w: GUN.sw, d: GUN.sd, y: GUN.sy } },
+            stand: { px: 2.5, py: 9, pz: -8, tx: 2.5, ty: 1, tz: 11.5 },
+            tee: { x: GUN.tx, z: 1.5 }, cup: { x: GUN.cx, z: GUN.cz },
             decor: [
-                piling(-1.2, SWELL.z3, -0.7),
-                piling(6.2, SWELL.z3, -0.7),
-                buoy(6.8, 5.0, -0.7, { variant: 1 }),
-                palm(-2.2, 4.6),
-                palm(7.4, 10.4, { yaw: 1.1 })
+                piling(-1.2, 5.6, -0.7),
+                piling(6.2, 5.6, -0.7),
+                buoy(9.6, 11.0, -0.7, { variant: 1 }),
+                palm(-2.2, 2.6),
+                palm(7.4, 3.4, { yaw: 1.1 })
             ]
         }),
         build({
