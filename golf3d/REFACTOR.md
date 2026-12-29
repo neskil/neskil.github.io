@@ -99,6 +99,20 @@ your task. Don’t start a second copy of the refactor.
   crackle. Under the Leaning Stone: README, "A world can cost far more".
   The one putter's shadow is 2,000 triangles more than the old one's on every
   mini hole, which the new baseline takes in.
+- **Bunkers and woods by distance, 2026-12-29** — the turf edge round the
+  bunkers was 127,000 triangles on Båstad 7 (60 bunkers, most behind the
+  camera), the finer crowns some 180,000 and 45,000 more in the sun's map. Now
+  `packBunkers` (render-bunkers.js) packs the bunkers' index as the camera moves:
+  those in view, and past 20 units every other point and no blades on the roll.
+  The closed wood casts from `castWood`, fewer and larger cards. Merged still
+  props have normals of a byte an axis and uvs of two. Android: Båstad 7 1,427k
+  to 1,111k, shadow 542k to 462k; Landeryd 5 1,153k to 1,034k; Ashdown 2 512k to
+  453k. Counts over the limit went from 52 to 26, and most of those are Cinder 4,
+  which is a new hole (The Dragon) and has a new baseline. Still over: Båstad 7's
+  geometry (up to 15%), and on a PC its triangles (11%) and Blossom 5's (32%).
+  A buffer's usage is `THREE.DynamicDrawUsage`: `THREE.DynamicDraw` is undefined,
+  the buffer is never made and the mesh silently draws nothing. Look at a bunker
+  from three units off, not only from the tee.
 - **Leaves on twigs, 2026-12-29** — Detailed trees and grass (README, "Leaves on
   twigs") draw 3 to 9% more triangles on the real courses, and 14% more shadow
   triangles and 9 MB more geometry on Ashdown 2, which has little to begin with.

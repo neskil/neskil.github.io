@@ -481,7 +481,7 @@
        (Alpenglow 2's cliff, until v1.529.0). The
        colours are baked into the source — one program, keyed by the palette
        and how wet it is — so there is no uniform to keep in step. */
-    function strataOn(mat, stops, damp) {
+    function strataOn(mat, stops, damp, crag) {
         function f(n) { return n.toFixed(4); }
         function col(hex) {
             var c = new THREE.Color(hex).multiplyScalar(damp);
@@ -508,22 +508,43 @@
             '    float bed = 0.86 + 0.26 * rkN(vec3(p.x * 0.3, h * 4.2, p.z * 0.3));',
             '    float stain = 0.8 + 0.36 * rkN(vec3(p.x * 2.1, p.y * 0.2 + mott, p.z * 2.1));',
             '    float seam = abs(rkN(vec3(p.x * 0.75 + mott, p.y * 0.32, p.z * 0.75)) - 0.5);',
-            '    float near = 1.0 - smoothstep(35.0, 90.0, distance(cameraPosition, p));',
+            '    float near = 1.0 - smoothstep(35.0, 90.0, distance(-(viewMatrix[3].xyz * mat3(viewMatrix)), p));',   // r128 gives a Lambert no cameraPosition
             '    float crack = 1.0 - 0.3 * near * smoothstep(0.35, 0.65, mott) * (1.0 - smoothstep(0.008, 0.04, seam));',
             '    return c * bed * stain * crack;',
             '}', '');
-        var key = 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
+        /* A crag is a handful of big planes, which is what the ball meets, and
+           lit as they are they were folded paper. So it is carved like the
+           mountains behind it (rgRelief, shaders.js): clefts and ledges as a
+           height in the shader, bright towards the sun and dark away from it.
+           And the snow lies where it can: a steep face keeps the bed below. */
+        if (crag) src.push(
+            'uniform vec3 uCragSun;',
+            'float cgFold(vec3 p) { return 1.0 - abs(2.0 * rkN(p) - 1.0); }',
+            'float cgHigh(vec3 p) { return cgFold(p * vec3(0.62, 0.24, 0.62)) + 0.5 * cgFold(p * vec3(1.5, 0.8, 1.5) + 3.7) + 0.24 * cgFold(p * vec3(3.6, 2.6, 3.6) - 8.2); }',
+            'vec3 cragAt(vec3 p) {',
+            '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
+            '    vec3 q = p + (rkN(p * 0.5) - 0.5) * vec3(1.6, 0.8, -1.6);',
+            '    float steep = 1.0 - smoothstep(0.35, 0.7, abs(n.y) + (rkN(p * 1.7) - 0.5) * 0.3);',
+            '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));',
+            '    vec3 along = uCragSun - n * dot(uCragSun, n);',
+            '    along /= max(length(along), 0.25);',
+            '    float cut = cgHigh(q) - cgHigh(q + along * 0.3);',
+            '    return c * (1.0 + clamp(cut * 1.1, -0.45, 0.32) * mix(0.35, 1.0, steep));',
+            '}', '');
+        var key = (crag ? 'crag:' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):
            a bench face under Redstone's fourth green slants through the
            shaft, and once the long cup was cut shallower (v1.397.0) its rock
            showed on the cup's floor. */
         mat.onBeforeCompile = function (sh) {
             cupHoleShader.call(mat, sh);
+            if (crag) sh.uniforms.uCragSun = DW.LEAF_U.sunDir;
             sh.vertexShader = 'varying vec3 vStrata;\n' + sh.vertexShader.replace('#include <project_vertex>',
                 '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;');
             sh.fragmentShader = src.join('\n') + sh.fragmentShader.replace('#include <color_fragment>',
-                '#include <color_fragment>\n    diffuseColor.rgb = strataAt(vStrata);');
+                '#include <color_fragment>\n    diffuseColor.rgb = ' + (crag ? 'cragAt' : 'strataAt') + '(vStrata);');
         };
+        if (crag) mat.extensions = { derivatives: true };
         mat.customProgramCacheKey = function () { return key; };
         return mat;
     }
@@ -651,7 +672,7 @@
             color: new THREE.Color(theme.side).multiplyScalar(1 - wet * 0.20),
             side: THREE.DoubleSide
         });
-        if (theme.strata) strataOn(side, theme.strata, 1 - wet * 0.20);   // which keeps the cup open too
+        if (theme.strata) strataOn(side, theme.strata, 1 - wet * 0.20, theme.crag);   // which keeps the cup open too
         // The underside of a deck, where a cup is cut deeper than the deck is
         // thick (a tour hole's island), is in the shaft too (cupHoleShader).
         else side.onBeforeCompile = cupHoleShader;

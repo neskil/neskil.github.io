@@ -43,6 +43,7 @@
     DW.fuse = fuse;
     DW.castInstanced = castInstanced;
     DW.registerCull = registerCull;
+    DW.smallNormals = smallNormals;
     DW.updateInstCull = updateInstCull;
     DW.mergeStaticGroup = mergeStaticGroup;
     DW.mergePlacedGeos = mergePlacedGeos;
@@ -2824,6 +2825,19 @@
     }
 
     var _sv = new THREE.Vector3(), _sn = new THREE.Matrix3();
+    function smallNormals(a) {
+        var n = a.length / 3, out = new Int8Array(n * 4);
+        for (var i = 0; i < n; i++) for (var k = 0; k < 3; k++) out[i * 4 + k] = Math.round(a[i * 3 + k] * 127);
+        return out;
+    }
+    function smallUv(a) {
+        var out = new Uint16Array(a.length), i;
+        for (i = 0; i < a.length; i++) {
+            if (!(a[i] >= 0 && a[i] <= 1)) return new THREE.BufferAttribute(a, 2);   // a bark that repeats
+            out[i] = Math.round(a[i] * 65535);
+        }
+        return new THREE.BufferAttribute(out, 2, true);
+    }
     function standAll(group) {
         var lots = R.standing, key, lot, i, k, part, pos, nor, uv, ix, at, ia, mesh, geo;
         R.standing = null;
@@ -2914,8 +2928,10 @@
                 }
                 geo = new THREE.BufferGeometry();
                 geo.setAttribute('position', new THREE.BufferAttribute(P3, 3));
-                geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
-                geo.setAttribute('uv', new THREE.BufferAttribute(U2, 2));
+                // The largest meshes of a real course: a byte an axis for which
+                // way it faces, and two bytes for a place in the leaf atlas.
+                geo.setAttribute('normal', new THREE.BufferAttribute(smallNormals(N3), 4, true));
+                geo.setAttribute('uv', smallUv(U2));
                 if (C3) {
                     geo.setAttribute('color', new THREE.BufferAttribute(C3, 3));
                     geo.setAttribute('aLeaf', new THREE.BufferAttribute(L1, 1));
@@ -5253,9 +5269,17 @@
            lit by a blue afternoon. */
         var skyLight = DW.skyTint(theme.ambient, weather, false);
         if (weather.cloud > 0.6) skyLight.lerp(new THREE.Color(0xc6d2de), (weather.cloud - 0.6) * 1.2);
-        var bal = sunBalance(theme, weather);
+        var bal = sunBalance(theme, weather), graze = 1;
+        /* In the evening flat ground faces the top of the sky, which is still
+           blue, and not the orange along the horizon: in that light Dunmore's
+           lawns were brown. And the lower a course's own sun, the less of it
+           lies on the ground, so the sky gives more. */
+        if (weather.low && !weather.lift && bal.day) {
+            skyLight.lerp(new THREE.Color(0xb4cdc4), 0.55);
+            graze = Math.max(1, Math.min(1.4, 0.66 * Math.hypot(theme.sunPos[0], theme.sunPos[2]) / theme.sunPos[1]));
+        }
         syncClouds(theme, weather);
-        var amb = new THREE.HemisphereLight(skyLight, new THREE.Color(0x3c4436).lerp(new THREE.Color(0x8a8a66), bal.day), theme.ambientI * weather.amb * bal.sky);
+        var amb = new THREE.HemisphereLight(skyLight, new THREE.Color(0x3c4436).lerp(new THREE.Color(0x8a8a66), bal.day), theme.ambientI * weather.amb * bal.sky * graze);
         group.add(amb);
 
         var sunColour = new THREE.Color(weather.warm || theme.sun);
@@ -7009,6 +7033,7 @@
         R.bladeZone.value.set(0, 0, 0, 0);
         R.cullChunks = [];
         R.instCull = [];
+        R.bunkerLod = [];
         R.canopies = [];
         R.bobbers = [];
         R.rotors = [];
