@@ -156,7 +156,7 @@
         // A low sun only grazes the ground, which then lives on the sky's light:
         // more of it, but on the real courses, whose evenings have their own (`lift`).
         if (weather.low) return { sun: 1 + 0.17 * d, sky: weather.lift ? 1 : 1.25, day: d * 0.4 };
-        return { sun: 1 + 0.42 * d, sky: 1 - 0.28 * d, day: d };
+        return { sun: 1 + 0.42 * d, sky: 1 - 0.18 * d, day: d };
     }
     function syncClouds(theme, weather) {
         var day = sunBalance(theme, weather).day, c = weather.cloud || 0;
@@ -6988,6 +6988,7 @@
         R.hours = null;
         R.bricks = null;
         R.horde = null;
+        R.twins = null;
         R.posts = [];
         R.seaPlane = null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
@@ -7164,6 +7165,7 @@
         if (hole.loose) DW.addLoose(g, hole.loose);
         if (hole.sheet) DW.addHouse(g, hole);
         if (hole.river) DW.addRiver(g, hole.river);
+        if (hole.pads.some(function (p) { return p.split; })) DW.addTwins(g);
         if (hole.horde) DW.addHorde(g, hole);
         else if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
@@ -7239,7 +7241,8 @@
            floor as a violet wash, with the rays on top of that. */
         if (R.fx) {
             var day = sunBalance(theme, weather).day, real = G3.realHole(hole);
-            G3.postfx.setGrade(Object.assign({ curve: 1 + (real ? 0.14 : 0.19) * day }, weather.grade,
+            G3.postfx.setGrade(Object.assign({ curve: 1 + (real ? 0.14 : 0.19) * day,
+                toe: theme.grade && theme.grade.contrast ? 0 : 0.8 }, weather.grade,
                 { saturation: weather.grade.saturation * (1 - (real ? 0 : 0.14) * day) }, theme.grade));
         }
 
@@ -8272,7 +8275,7 @@
             var gc = R.fx && G3.postfx && G3.postfx.ok ? G3.postfx.state.uComp : null;
             u.gOn.value = gc ? 1 : 0;
             if (gc) {
-                u.gExp.value = gc.exposure.value; u.gSat.value = gc.saturation.value; u.gCon.value = gc.contrast.value;
+                u.gExp.value = gc.exposure.value; u.gSat.value = gc.saturation.value; u.gCon.value = gc.contrast.value; u.gToe.value = gc.toe.value;
                 u.gTint.value.copy(gc.tint.value); u.gLift.value.copy(gc.lift.value);
             }
         }
@@ -8350,7 +8353,7 @@
                 decal: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(); }) },
                 decalTint: { value: [0, 1, 2, 3, 4, 5].map(function () { return new THREE.Vector4(); }) },
                 gridTex: { value: null }, gridBox: { value: new THREE.Vector4(0, 0, 1, 0) }, gridN: { value: new THREE.Vector2(1, 1) },
-                gOn: { value: 0 }, gExp: { value: 1 }, gSat: { value: 1 }, gCon: { value: 1 },
+                gOn: { value: 0 }, gExp: { value: 1 }, gSat: { value: 1 }, gCon: { value: 1 }, gToe: { value: 0 },
                 gTint: { value: new THREE.Color(1, 1, 1) }, gLift: { value: new THREE.Color(0, 0, 0) }
             },
             vertexShader: [
@@ -8369,7 +8372,7 @@
                 'uniform float shared, hasDepth;',
                 'uniform float wNear, wFar, scale, pA, pB, softY, lowY, pushNear;',
                 'uniform mat4 camWorld; uniform vec4 keep[8]; uniform vec4 soft;',
-                'uniform float gOn, gExp, gSat, gCon; uniform vec3 gTint, gLift;',
+                'uniform float gOn, gExp, gSat, gCon, gToe; uniform vec3 gTint, gLift;',
                 'uniform float decalOn; uniform vec4 decal[6]; uniform vec4 decalTint[6];',
                 'uniform sampler2D gridTex; uniform vec4 gridBox; uniform vec2 gridN;',
                 'varying vec2 vUv; varying vec3 vRay;',
@@ -8518,7 +8521,8 @@
                    brightest end is held back: undone exactly it would be
                    several times white, and bloom a second time. */
                 '    if (gOn > 0.5) {',
-                '        c = (c - 0.5) / gCon + 0.5;',
+                '        vec3 bent = 0.5 * pow(min(c, 0.5) * 2.0 + 1e-5, vec3(1.0 / gCon)) + (c - min(c, 0.5)) / gCon;',
+                '        c = mix((c - 0.5) / gCon + 0.5, bent, gToe);',
                 '        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));',
                 '        c = mix(vec3(l), c, 1.0 / gSat);',
                 '        c = clamp((c - gLift) / max(gTint, vec3(0.05)), 0.0, 0.93);',
@@ -9378,6 +9382,7 @@
         if (R.hours) DW.stepHours(world, dt);
         if (R.bricks) DW.stepBricks(world, dt);
         if (R.horde) DW.stepHorde(world, dt);
+        if (R.twins) DW.stepTwins(world, dt);
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
         if (R.geyser) DW.stepGeyser(world);

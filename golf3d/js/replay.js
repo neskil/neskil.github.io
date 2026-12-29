@@ -86,6 +86,19 @@
             wr: wr ? P.cloneWarp(wr) : null };
     }
 
+    // One of the other two balls of a multiball, as the tape keeps it.
+    var PLACE = ['x', 'y', 'z', 'vx', 'vy', 'vz'];
+    function twinFrame(w) {
+        var b = w.ball;
+        return { out: w.out || w.splash, sunk: w.sunk, ball: { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz } };
+    }
+    function trade(tape, n, end) {
+        for (var i = end - 1; i > 0 && tape.frames[i].twins; i--) {
+            var f = tape.frames[i], b = f.twins[n].ball;
+            PLACE.forEach(function (k) { var t = f[k]; f[k] = b[k]; b[k] = t; });
+        }
+    }
+
     // One step of the live roll, after physics has advanced it. `ev` is the
     // events object that step filled.
     function record(tape, world, ev) {
@@ -102,7 +115,7 @@
             if (ev.warpOut) bits |= OUT;
         }
         var first = tape.frames.length;
-        var now = world.time - tape.t0, path = ev && ev.path, n = path ? path.length / 4 : 0;
+        var now = world.time - tape.t0, path = ev && !ev.swapped && ev.path, n = path ? path.length / 4 : 0;
         if (n > 1) {
             // At the cup the step's own path goes on the tape, eight points of
             // it at most: the slow motion there would show the corners cut.
@@ -115,9 +128,10 @@
             }
         }
         tape.frames.push(frame(now, world.ball, bits, world.warping));
+        var k;
         if (world.pinLift) {
             var prev = tape.frames[first - 1], from = prev.pinLift || 0;
-            for (var k = first; k < tape.frames.length; k++) {
+            for (k = first; k < tape.frames.length; k++) {
                 var f = tape.frames[k];
                 f.pinLift = from + (world.pinLift - from) * (now > prev.t ? (f.t - prev.t) / (now - prev.t) : 1);
             }
@@ -131,6 +145,12 @@
         if (world.rocks) tape.frames[tape.frames.length - 1].rocks = world.rocks.slice();
         if (world.cupAt !== null) tape.frames[tape.frames.length - 1].cupAt = world.cupAt;
         if (world.loose) tape.frames[tape.frames.length - 1].loose = world.loose.map(P.looseCopy);
+        if (world.twins) {
+            /* The film is of one ball. When another takes its place it takes
+               its past with it, back to the lamp where they were one. */
+            ((ev && ev.swapped) || []).forEach(function (n) { trade(tape, n, first); });
+            for (k = first; k < tape.frames.length; k++) tape.frames[k].twins = world.twins.map(twinFrame);
+        }
         if (world.holed || world.sunk) tape.sunk = true;
     }
 
@@ -213,6 +233,10 @@
         out.vy = a.vy + (b.vy - a.vy) * u;
         out.vz = a.vz + (b.vz - a.vz) * u;
         out.pinLift = (a.pinLift || 0) * (1 - u) + (b.pinLift || 0) * u;
+        out.twins = a.twins ? a.twins.map(function (w, n) {
+            var p = w.ball, q = (b.twins || a.twins)[n].ball;
+            return { out: w.out, sunk: w.sunk, ball: { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, z: p.z + (q.z - p.z) * u } };
+        }) : null;
         out.saw = a.saw || null;
         out.rocks = a.rocks || null;
         out.lean = a.lean || null;

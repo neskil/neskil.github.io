@@ -62,6 +62,8 @@
     DW.stepBricks = stepBricks;
     DW.addHorde = addHorde;
     DW.stepHorde = stepHorde;
+    DW.addTwins = addTwins;
+    DW.stepTwins = stepTwins;
     DW.addHours = addHours;
     DW.stepHours = stepHours;
     DW.addMoonLine = addMoonLine;
@@ -1550,6 +1552,27 @@
         if (n) { H.bits.instanceMatrix.needsUpdate = true; H.bits.instanceColor.needsUpdate = true; }
     }
 
+    /* The other two balls (physics.js "multiball"): gold ones, there from the
+       lamp to the end of the stroke, and gone in a blink when it is over. */
+    function addTwins(group) {
+        var mat = new THREE.MeshPhongMaterial({ color: 0xffc22e, emissive: 0x6a3c00, emissiveIntensity: 0.5, specular: 0x554422, shininess: 24 });
+        R.twins = [0, 1].map(function () {
+            var m = new THREE.Mesh(new THREE.SphereGeometry(C.BALL_R, 28, 20), mat);
+            m.castShadow = true; m.visible = false; m.userData.moves = true;
+            group.add(m);
+            return { m: m, k: 0 };
+        });
+    }
+    function stepTwins(world, dt) {
+        R.twins.forEach(function (q, i) {
+            var w = world.twins && world.twins[i], on = !!w && !w.out && !w.splash && (world.moving || !!world.sunk && !w.sunk);
+            q.k = on ? 1 : Math.max(0, q.k - dt * 6);
+            if (w && on) q.m.position.set(w.ball.x, w.ball.y, w.ball.z);
+            q.m.visible = q.k > 0;
+            q.m.scale.setScalar(Math.max(0.001, q.k));
+        });
+    }
+
     /* The hour cup (`hole.hours`, physics.js "the hour cup"): a clock's face
        laid in the green, a brass ring at every hour the cup comes to, and the
        hand that points at the one it is at. The cup and its pin are built in
@@ -1795,6 +1818,13 @@
         sh.closePath();
         return sh;
     }
+    function threeDots(r) {
+        return new THREE.ShapeGeometry([[0, 0.42], [-0.4, -0.26], [0.4, -0.26]].map(function (p) {
+            var s = new THREE.Shape();
+            s.absarc(p[0] * r, p[1] * r, r * 0.3, 0, Math.PI * 2);
+            return s;
+        }), 20);
+    }
     function addRollover(group, pad, theme) {
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         var r = pad.r || Math.min(pad.w, pad.d) / 2;
@@ -1806,7 +1836,8 @@
         face.rotation.x = -Math.PI / 2;
         g.add(face);
         var starMat = markMat(col, 0.95);
-        var star = new THREE.Mesh(new THREE.ShapeGeometry(starShape(r * 0.78, r * 0.22, 4)), starMat);
+        // Three balls on the lamp that makes three of one, a star on the rest.
+        var star = new THREE.Mesh(pad.split ? threeDots(r) : new THREE.ShapeGeometry(starShape(r * 0.78, r * 0.22, 4)), starMat);
         star.rotation.x = -Math.PI / 2;
         star.position.y = 0.004;
         star.renderOrder = 2;

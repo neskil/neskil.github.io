@@ -3115,6 +3115,9 @@
             sprung: 0,          // springs fired this shot; each is worth less
             boosted: 0,         // speed tiles fired this shot
             boostOn: null,      // the speed tile the ball is on, if any
+            split: 0,           // three balls this stroke, and the other two: see "multiball"
+            twins: null,
+            waits: false,
             flipAt: null,       // when the flippers were last tapped
             autoFlip: 0.45,     // …and where they fire by themselves: see `autoFlip`
             lean: null,         // how a labyrinth's board leans, and who leans it: see "a tilting board"
@@ -3165,6 +3168,9 @@
             burnt: !!w.burnt,
             out: w.out,
             sprung: w.sprung || 0,
+            split: w.split || 0,
+            twins: w.twins ? w.twins.map(cloneWorld) : null,
+            waits: !!w.waits,
             flipAt: w.flipAt === undefined ? null : w.flipAt,
             autoFlip: w.autoFlip,
             lean: w.lean ? { x: w.lean.x, z: w.lean.z } : null,
@@ -3484,6 +3490,9 @@
         world.sprung = 0;
         world.boosted = 0;      // speed tiles fired this shot
         world.boostOn = null;
+        world.split = 0;        // see "multiball"
+        world.twins = null;
+        world.waits = false;
         world.rocks = null;
         world.saw = null;
         world.warpFor = 0;
@@ -4891,6 +4900,7 @@
                             b.vz *= bf;
                             world.boosted = (world.boosted || 0) + 1;
                             events.boost = pad;
+                            if (pad.split && !world.split) { world.split = pad.split; events.split = pad; }
                         }
                         world.boostOn = pad;
                     }
@@ -5334,7 +5344,86 @@
        step, which is what keeps it from crossing a wall between samples. The
        cap is a safety valve: at MAX_SUBSTEPS and full power a step is ~0.01
        units, far inside the margin. */
+    /* ── multiball ──────────────────────────────────────────────────────
+
+       A speed tile with `split` makes three balls of one, the other two
+       turned that many radians to either side. Each of the two is a world of
+       its own (`world.twins`), stepped by the same rules on the same hole, so
+       rails, bumpers, drains and the cup are the same to all three. They do
+       not meet each other.
+
+       One dropped is the hole holed: the ball that did it changes places with
+       the player's (`events.swapped`, which of the two it was), and from then
+       on it is the player's. Otherwise the stroke goes on until all three are
+       done, and the one that lies nearest the pin is played next; a ball that
+       is lost costs nothing while another is on the table. */
+    var TWIN_KEEPS = { hole: 1, twins: 1, origin: 1, time: 1, split: 1, waits: 1 };
+    function swapTwin(world, i, events) {
+        var w = world.twins[i], k, t;
+        for (k in w) if (!TWIN_KEEPS[k]) { t = world[k]; world[k] = w[k]; w[k] = t; }
+        (events.swapped || (events.swapped = [])).push(i);
+    }
+    function lostBall(w) { return w.out || w.splash; }
     function advance(world, dt, events) {
+        var i, w, ev, live = 0, best, d, near;
+        events = events || {};
+        if (world.waits) world.time += dt;
+        else advanceBall(world, dt, events);
+        if (world.split && !world.twins && !done(world)) {
+            world.twins = [];
+            [-world.split, world.split].forEach(function (a) {
+                var c = Math.cos(a), s = Math.sin(a), b = world.ball;
+                w = cloneWorld(world);
+                w.twins = null;
+                w.touches = [];
+                w.boostOn = world.boostOn;
+                w.ball.vx = b.vx * c + b.vz * s;
+                w.ball.vz = b.vz * c - b.vx * s;
+                world.twins.push(w);
+            });
+            return events;
+        }
+        if (!world.twins || world.sunk) return events;
+        for (i = 0; i < world.twins.length; i++) {
+            w = world.twins[i];
+            if (done(w)) continue;
+            advanceBall(w, dt, ev = {});
+            if (ev.bounce) events.bounce = true;
+            if (ev.kicked) events.kicked = ev.kicked;
+            if (ev.popped) events.popped = ev.popped;
+            if ((w.holed || w.sunk) && !world.holed) {
+                world.waits = false;
+                swapTwin(world, i, events);
+                if (ev.holed) events.holed = ev.holed;
+                return events;
+            }
+            if (!done(w)) live++;
+        }
+        if (world.waits || done(world)) {
+            if (live) {
+                // The player's is down or lost first: it waits for the others,
+                // or if it is lost one that still runs takes its place.
+                if (lostBall(world)) {
+                    for (i = 0; done(world.twins[i]); i++);
+                    swapTwin(world, i, events);
+                    events.out = events.splash = false;
+                } else { world.waits = true; world.moving = true; }
+            } else {
+                best = -1;
+                near = lostBall(world) ? Infinity : Math.hypot(world.ball.x - world.hole.cup.x, world.ball.z - world.hole.cup.z);
+                world.twins.forEach(function (w, k) {
+                    d = lostBall(w) ? Infinity : Math.hypot(w.ball.x - world.hole.cup.x, w.ball.z - world.hole.cup.z);
+                    if (d < near) { near = d; best = k; }
+                });
+                world.waits = false;
+                world.moving = false;
+                if (best >= 0) { swapTwin(world, best, events); events.out = events.splash = false; }
+            }
+        }
+        return events;
+    }
+
+    function advanceBall(world, dt, events) {
         events = events || {};
         if (world.sunk || world.splash || world.out) return events;
         world.age = (world.age || 0) + dt;

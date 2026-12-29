@@ -4188,6 +4188,61 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* Multiball: the lamp makes three of one. One dropped holes it, the
+               nearest is played on, and a lost ball costs nothing while another
+               is on the table. */
+            (function () {
+                var h = G3.courseById('parlour').holes[5], k = G3.bagFor(h)[0], c = h.cup, s, d, w, x, tape, ev, i, f, bad = [], aces = 0, n = 0, lost = 0, wrong = 0, far = 0;
+                function go(from, yaw, s) {
+                    var w = P.createWorld(h, from, 0);
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    P.settle(w, 25);
+                    return w;
+                }
+                function off(b) { return Math.hypot(b.x - c.x, b.z - c.z); }
+                w = P.createWorld(h, h.tee, 0);
+                P.launch(w, 0, k.power * 0.6, 0, 0);
+                for (i = 0; i < 400 && !w.twins; i++) P.advance(w, C.SIM_DT, {});
+                assert('Multiball: over the lamp there are three balls, of one pace', w.twins && w.twins.length === 2 &&
+                    w.twins.every(function (t) { return Math.abs(Math.hypot(t.ball.vx, t.ball.vz) - Math.hypot(w.ball.vx, w.ball.vz)) < 1e-6; }));
+                x = P.cloneWorld ? P.cloneWorld(w) : null;
+                if (x) assert('…a copy of the world has its own three', x.twins.length === 2 && x.twins[0] !== w.twins[0] && x.twins[0].ball !== w.twins[0].ball);
+                for (s = 0.3; s <= 1; s += 0.05) for (d = -6; d <= 6; d++) {
+                    w = go(h.tee, d / 57.3, s);
+                    n++;
+                    if (w.sunk) { aces++; continue; }
+                    if (w.out && w.twins && w.twins.some(function (t) { return !t.out; })) lost++;
+                    if (w.moving) wrong++;
+                    if (!w.out && w.twins && w.twins.some(function (t) { return !t.out && off(t.ball) < off(w.ball) - 1e-6; })) far++;
+                }
+                assert('…an ace is there and is no gift', aces >= n * 0.04 && aces <= n * 0.25, aces + ' of ' + n);
+                assert('…every stroke ends', wrong === 0, wrong);
+                assert('…no ball is lost while another lies on the table', lost === 0, lost);
+                assert('…and the nearest to the pin is the one played on', far === 0, far);
+                assert('…a new stroke has one ball', (P.launch(w, 0, 3, 0, 0), !w.twins && !w.split));
+                // The film is of the ball that drops, all the way from the lamp.
+                for (s = 0.3; s <= 1 && !tape; s += 0.05) for (d = -6; d <= 6 && !tape; d++) {
+                    w = P.createWorld(h, h.tee, 0);
+                    P.launch(w, d / 57.3, k.power * s, 0, 0);
+                    x = G3.replay.begin(w, h);
+                    f = false;
+                    for (i = 0; i < 3000 && !P.done(w); i++) { ev = P.advance(w, C.SIM_DT, {}); if (ev.swapped) f = true; G3.replay.record(x, w, ev); }
+                    if (w.sunk && f) tape = x;
+                }
+                var jump = 0;
+                if (tape) for (i = 1; i < tape.frames.length; i++) jump = Math.max(jump, Math.hypot(tape.frames[i].x - tape.frames[i - 1].x, tape.frames[i].z - tape.frames[i - 1].z));
+                assert('…and the replay follows the ball that drops, without a jump', !!tape && jump < 0.6, tape ? jump.toFixed(2) : 'no tape');
+                [[0.5, 3.4], [7.5, 3.4], [4, 0.5], [2.2, 1], [5.8, 1], [0.4, 8], [7.6, 8], [4, 14.2], [1.6, 13], [6.4, 13], [4, 6.6], [2.3, 7.9], [4, 5.6]].forEach(function (p) {
+                    var yaw = Math.atan2(c.x - p[0], c.z - p[1]), ok = false, s, d, w;
+                    for (s = 0.06; s <= 1 && !ok; s += 0.03) for (d = -0.3; d <= 0.31 && !ok; d += 0.05) {
+                        w = go({ x: p[0], y: 0, z: p[1] }, yaw + d, s);
+                        ok = w.sunk || !w.out && off(w.ball) < 1.5;
+                    }
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…and from anywhere on the table a putt gets to the pin', bad.length === 0, bad.join(' / '));
+            })();
+
             /* Beam Me Up: a ball that stops in the circle is carried over, one
                on the little flag drops in the hole, and no lie is a dead end. */
             (function () {
@@ -7994,11 +8049,10 @@
             /* The owner's "bot can't ace it", said of Bumper City, whose ace was
                a mallet off a rail, a window a few degrees wide that the greedy
                fan at the game's density steps over; the root's denser fan is
-               for exactly this. Drop Targets stands there now, so it is asked
-               of the table that is hardest to ace on the same course. */
-            var bc = hole('parlour', 'Jackpot');
+               for exactly this. It is asked of the course's last table now. */
+            var bc = hole('parlour', 'Multiball');
             var rb = BOT.play(bc, MAX, G3.bagFor(bc), GAME);
-            assert('Jackpot: the caddie with a plan finds the ace at the game\'s settings',
+            assert('Multiball: the caddie with a plan finds the ace at the game\'s settings',
                 rb.sunk && rb.strokes === 1, card(rb));
 
             /* Deterministic, and blind to how the work is sliced: the game
