@@ -1953,12 +1953,10 @@ skipping a stone, with the ball as the stone: a putt down a slipway comes on to
 the bay low and fast and skips over it to a beach and the green (`DUCK`,
 "Skimming" in the mechanics table, v1.563.0). It was a wedge over two rubber
 stones before (2/10). And then
-**Under the Boardwalk**, the one hole on the loft course with nothing in the
-bag that flies. Since v1.531.0 three waves of ground lie across the lane with
-the pin in the dip between the second and the third: a ball just over the
-second is caught in the dip, one struck much harder runs over the third, which
-is lower, and into the sea (`SWELL`; the bot with hands 1.25 → 2.10). It was a
-dogleg round a 45° bank.
+**Fire!**: a putt up the dock rolls into a ship's cannon, which swings from side
+to side until the player taps the screen, and the ball flies on to the deck of a
+pirate ship (`GUN`, "Cannon" in the mechanics table, v1.596.0). It was **Under
+the Boardwalk** before, three waves of ground across a lane (3/10, "Unclear").
 
 Highland turned the same screw with ground instead of water; The Backboard
 and Over the Top (The Spoil Tip since v1.283.0) are on Quarry Ridge now, and the other four went in v1.122.0.
@@ -2447,6 +2445,7 @@ next.
 | **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
 | **Rings** | A raised ring of ground that keeps a ball in: a `channel` bump with a positive height, and `hole.hoops` for the painted band on top | the ground itself; `render-machines.addHoops` | Smooth, so a ball with pace rolls over it and a slow one stays in. Skee-Ball (`parlour` 3), v1.586.0. |
 | **Multiball** | A speed tile that makes three balls of one: `split` (radians to either side) on a `rollover` (Multiball, `parlour` 6) | `physics` → "multiball" (`world.twins`, `swapTwin`); `render-machines.addTwins`, `stepTwins`; `replay` → `trade` | Each of the other two is a world of its own on the same hole. One dropped changes places with the player's and is holed; otherwise the nearest is played on. The replay takes the winner's past with it, so the film has no jump. v1.594.0. |
+| **Cannon** | A swinging gun the player fires with a tap: `hole.cannon = { x, y, z, r, len, up, v, arc, rate, bite, ship }` (Fire!, `tidewater` 5) | `physics` → "a ship's cannon" (`cannonYaw`, `cannonShot`, `loadCannon`, `rideCannon`; the tap is `flip`, as for the flippers); `render-machines.addCannon`, `stepCannon` | A ball within `r` of the breech is loaded whatever its pace, and always flies the same distance, so the only question is when. The ring on the deck is where a ball fired now comes down. Nobody tapping, the fuse fires it after `CANNON.fuse` seconds, or `quick` for the bot and the demo. v1.596.0. |
 | **Flying saucer** | A circle that is a map of the green: `hole.saucer = { x, y, z, r, mark, scale, gx, gz }` (Beam Me Up, `orbital` 5) | `physics` → "a flying saucer" (`saucerMark`, `boardSaucer`, `rideSaucer`, `saucerAt`); `render-machines.addSaucer`, `stepSaucer` | Only a ball come to rest is taken. It is set down `scale` times as far from the green's middle as it lay from the circle's, and within `mark` of the pin's own place it is let go over the cup. v1.593.0. |
 | **The horde** | Bricks that march: `invaders(H)` in `extra`, with `bricks: true, horde: true` (Invaders, `orbital` 6) | `physics` → "bricks" (a brick may have a `move`); `render-machines.addHorde`, `stepHorde` | Each costs `toll` in speed squared. Three breeds, two steps each, drawn in blocks that fly when one is hit. v1.593.0. |
 | **Dragon** | Jaws on a beat, and a ride through the body: `hole.dragon` with a `coaster` path (The Dragon, `cinder` 4) | `physics` → "a dragon" (`dragonJaw`, `meetDragon`, `rideDragon`); `render-machines.addDragon`, `stepDragon` | Shut jaws knock the ball back. Swallowed, it is carried at `gulp` and leaves the tail with `keep` of its pace, turned by `lean` for every unit it was off the middle of the mouth. v1.592.0. |
@@ -11033,7 +11032,7 @@ a step got shorter, and always without anyone noticing. So the same bot replays
 those eight holes with only the clubs that keep the ball down, and has to *fail*
 on every one. It is a stronger statement than "the wedge works here": it is
 "nothing else does". Holes without the flag are free to have a flat answer, and
-several deliberately do — Under the Boardwalk wants one, The Backboard's bank
+several deliberately do — The Backboard's bank
 and Two Roads' low road are the whole point of those holes, and The Gorge will
 let you lay up and blast it for the price of a stroke.
 

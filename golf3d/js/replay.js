@@ -137,7 +137,7 @@
             }
         }
         if (world.hole.bricks) tape.frames[tape.frames.length - 1].down = world.hole.down || null;
-        if (world.hole.taps) tape.frames[tape.frames.length - 1].flipAt = world.flipAt;
+        if (world.hole.taps || world.hole.cannon) tape.frames[tape.frames.length - 1].flipAt = world.flipAt;
         if (world.saw) tape.frames[tape.frames.length - 1].saw = { k: world.saw.k, v: 0 };
         if (world.lean) tape.frames[tape.frames.length - 1].lean = { x: world.lean.x, z: world.lean.z };
         if (world.hole.river) tape.frames[tape.frames.length - 1].afloat = world.afloat;

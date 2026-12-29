@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'tidewater:4': ['1.596.0', '2026-12-29T19:02Z', 'A new hole, Fire!: putt into a ship’s cannon, and tap to fire it on to a pirate ship'],
         'world-attic:0': ['1.594.2', '2026-12-29T16:41Z', 'The run stands right beside the dominoes, and the fireplace and rug no longer flicker.'],
         'parlour:5': ['1.594.0', '2026-12-29T15:56Z', 'A new table, Multiball: roll over the lamp and your ball becomes three, and any of them can drop'],
         'orbital:5': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Invaders: blast through the marching rows or slip between them'],
@@ -371,7 +372,6 @@
         'tyreso:5': ['1.534.0', '2026-12-25T02:11Z', 'The rocky knoll in front of the tee has its real height, with pines close on the right.'],
         'tyreso:6': ['1.534.0', '2026-12-25T02:11Z', 'The kiosk stands by the bridge behind the tee. The green has its real shape.'],
         'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
-        'tidewater:4': ['1.540.0', '2026-12-25T03:53Z', 'Three slanting waves, and the pin is on the flat behind them. The two posts are gone. Too hard is in the sea.'],
         'hakone:0': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half. The green has a hollow on the right as well.'],
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
         'hakone:3': ['1.517.0', '2026-12-23T22:29Z', 'The last step of the climb is on the green: a front half, and a top one with the pin. The green has a hollow at the front left as well.'],

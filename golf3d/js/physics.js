@@ -2052,6 +2052,47 @@
         events.wheelOff = 1;
     }
 
+    /* A ship's cannon (`hole.cannon`, Fire! on Tidewater Reach). A ball that
+       comes within `r` of the breech is loaded. The barrel swings `arc` to
+       either side on the world's clock, and the ball goes the way it points
+       at the moment it is fired: by the player's tap (`flip`), or by the fuse
+       when that has burned down. How far is always the same, so the shot is
+       one thing, the moment. Nobody taps for the bot and the demo, whose fuse
+       is a short one (`world.autoFlip`). */
+    var CANNON = { least: 0.35, fuse: 9, quick: 1.2 };
+    function cannonYaw(q, t) { return q.arc * Math.sin(q.rate * t); }
+    // The shot it would fire at `t`, `u` of the way (0 the muzzle, 1 the mark on the deck).
+    function cannonShot(hole, t, u, out) {
+        var q = hole.cannon, a = cannonYaw(q, t), c = Math.cos(q.up), s = Math.sin(q.up), g = gravityOf(hole);
+        var y0 = q.y + q.len * s, vy = q.v * s, T = (vy + Math.sqrt(vy * vy + 2 * g * (y0 - q.ship.y - G3.ballR(hole)))) / g * u, d = q.len * c + q.v * c * T;
+        out.x = q.x + Math.sin(a) * d; out.z = q.z + Math.cos(a) * d; out.y = y0 + vy * T - g * T * T / 2;
+        return out;
+    }
+    function loadCannon(world, events) {
+        var q = world.hole.cannon, b = world.ball, dx = b.x - q.x, dz = b.z - q.z;
+        if (!world.grounded || dx * dx + dz * dz > q.r * q.r) return false;
+        world.aboard = { t: 0, x0: b.x, y0: b.y, z0: b.z };
+        world.flipAt = null;
+        b.vx = b.vy = b.vz = 0;
+        events.loaded = true;
+        return true;
+    }
+    function rideCannon(world, dt, events) {
+        var q = world.hole.cannon, w = world.aboard, b = world.ball, a = cannonYaw(q, world.time), u, c = Math.cos(q.up), s = Math.sin(q.up);
+        w.t += dt;
+        u = Math.min(1, w.t / CANNON.least); u = u * u * (3 - 2 * u);
+        b.x = w.x0 + (q.x - w.x0) * u; b.z = w.z0 + (q.z - w.z0) * u; b.y = w.y0 + (q.y - w.y0) * u;
+        world.grounded = true; world.inAir = false; world.moving = true;
+        if (w.t < CANNON.least || (world.flipAt === null && w.t < (world.autoFlip ? CANNON.quick : CANNON.fuse))) return;
+        world.aboard = null;
+        world.grounded = false;
+        world.flipAt = world.time;            // on the fuse as on a tap: when the smoke began
+        b.x = q.x + Math.sin(a) * q.len * c; b.z = q.z + Math.cos(a) * q.len * c; b.y = q.y + q.len * s;
+        b.vx = Math.sin(a) * q.v * c; b.vz = Math.cos(a) * q.v * c; b.vy = q.v * s;
+        b.bite = q.bite;
+        events.fired = true;
+    }
+
     /* A dragon (`hole.dragon`, The Dragon on Cinder Cone): its jaws open and
        shut on the world's clock, open for the first `open` of every `every`
        seconds. A ball that rolls between them is swallowed and carried along
@@ -2937,7 +2978,12 @@
     }
     // Fire them, if they are down. True if they fired.
     function flip(world) {
-        var taps = world.hole.taps;
+        var taps = world.hole.taps, q = world.aboard;
+        if (world.hole.cannon) {
+            if (!q || q.t < CANNON.least || world.flipAt !== null) return false;
+            world.flipAt = world.time;
+            return true;
+        }
         if (!taps || !world.moving) return false;
         var s = taps[0].swing.tap;
         if (world.flipAt !== null && world.flipAt !== undefined && world.time - world.flipAt < s.up + s.hold + s.down) return false;
@@ -4779,12 +4825,13 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
         if (hole.geyser) blowBall(world, events);
         if (hole.dragon && meetDragon(world, events)) return;
+        if (hole.cannon && loadCannon(world, events)) return;
 
         if (world.grounded) {
             var here = surfaceUnder(hole, b.x, b.z, b.y + stepUp(hole));
@@ -5834,6 +5881,7 @@
         loopPoint: loopPoint,
         loopBase: loopBase,
         springKick: springKick,
+        cannonYaw: cannonYaw, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,

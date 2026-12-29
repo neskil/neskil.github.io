@@ -4188,6 +4188,66 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* Fire!: every putt up the dock is loaded, the tap decides, and the
+               ring on the deck tells the truth. */
+            (function () {
+                var h = G3.courseById('tidewater').holes[4], q = h.cannon, k = G3.bagFor(h)[0], c = h.cup, w, s, d, n = 0, none = 0, i, t, ev, aces = 0, sea = 0, on = 0, stuck = 0, wide = 0, at, bad = [], tape = null, per = 2 * Math.PI / q.rate;
+                function load(t) {
+                    var w = P.createWorld(h, { x: q.x, z: q.z - 1.2 }, 0);
+                    w.autoFlip = 0;
+                    w.time = t;
+                    P.launch(w, 0, 3, 0, 0);
+                    for (var i = 0; i < 400 && !(w.aboard && w.aboard.t > P.CANNON.least); i++) P.advance(w, C.SIM_DT, {});
+                    return w;
+                }
+                for (s = 0.5; s <= 1; s += 0.1) for (d = -8; d <= 20; d += 4) {
+                    w = P.createWorld(h, h.tee, 0); w.autoFlip = 0;
+                    P.launch(w, d / 57.3, k.power * s, 0, 0);
+                    for (i = 0; i < 1500 && !w.aboard && !P.done(w); i++) P.advance(w, C.SIM_DT, {});
+                    n++;
+                    if (!w.aboard) none++;
+                }
+                assert('Fire!: nearly every putt up the dock finds the cannon', none <= n * 0.1, none + ' of ' + n + ' did not');
+                w = P.createWorld(h, h.tee, 0); w.autoFlip = 0;
+                assert('…a tap before it is loaded does nothing', !P.flip(w));
+                w = load(0);
+                for (i = 0; i < 240; i++) P.advance(w, C.SIM_DT, {});
+                assert('…it waits for the tap', !!w.aboard && P.flip(w) && !P.flip(w));
+                w = load(0); P.settle(w, 40);
+                assert('…and the fuse fires it when nobody taps', P.done(w) && !w.aboard);
+                for (t = 0; t < per; t += per / 80) {
+                    w = load(t);
+                    P.flip(w);
+                    at = P.cannonShot(h, w.time, 1, {});
+                    var x = G3.replay.begin(w, h), down = null;
+                    for (i = 0; i < 6000 && !P.done(w); i++) {
+                        ev = P.advance(w, C.SIM_DT, {});
+                        G3.replay.record(x, w, ev);
+                        if (ev.land && !down && !w.aboard) down = [w.ball.x, w.ball.z];
+                    }
+                    if (!P.done(w)) stuck++;
+                    if (w.sunk) { aces++; tape = tape || x; } else if (w.out || w.splash) sea++; else on++;
+                    // (Not the ones that strike the flagstick on the way.)
+                    if (down && Math.hypot(at.x - c.x, at.z - c.z) > 0.7 && at.x > q.ship.x + 0.7 && at.x < q.ship.x + q.ship.w - 0.7) wide = Math.max(wide, Math.hypot(down[0] - at.x, down[1] - at.z));
+                }
+                assert('…a well timed tap is an ace, and it is no gift', aces >= 3 && aces <= 16, aces + ' of 80');
+                assert('…a badly timed one is in the sea, and most are on the deck', sea >= 8 && on >= 30, sea + ' in the sea, ' + on + ' on deck');
+                assert('…every shot ends', stuck === 0, stuck);
+                assert('…the ball comes down on the ring', wide < 0.35, wide.toFixed(2));
+                assert('…and the replay knows when it was fired', !!tape && tape.frames[tape.frames.length - 1].flipAt > 0);
+                // From anywhere on the deck there is a putt.
+                [[-1.6, 17.9], [0.5, 15.8], [3, 20], [6.7, 19.6], [6.7, 16], [4.9, 15.8], [2, 17.9], [-1, 19.8], [4.9, 20]].forEach(function (p) {
+                    var yaw = Math.atan2(c.x - p[0], c.z - p[1]), ok = false, s, d, w;
+                    for (s = 0.15; s <= 0.9 && !ok; s += 0.03) for (d = -4; d <= 4 && !ok; d++) {
+                        w = P.createWorld(h, { x: p[0], z: p[1] }, 0);
+                        P.launch(w, yaw + d / 57.3, k.power * s, 0, 0); P.settle(w, 20);
+                        ok = w.sunk;
+                    }
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…and from all over the deck there is a putt that drops', bad.length === 0, bad.join(' '));
+            })();
+
             /* Multiball: the lamp makes three of one. One dropped holes it, the
                nearest is played on, and a lost ball costs nothing while another
                is on the table. */
@@ -7891,7 +7951,7 @@
                clubs that keep the ball down, and has to fail. It is a stronger
                statement than "the wedge works here": it is "nothing else does".
                Holes without the flag are free to have a flat answer, and
-               several deliberately do — Under the Boardwalk wants one. */
+               several deliberately do. */
             var b1 = performance.now(), flatBag = [], marked = 0;
             C.ALL_CLUBS.forEach(function (club) {
                 if (club.loft < LOFTED) flatBag.push(club);

@@ -5583,8 +5583,9 @@
     // The Flippers (Pinball Parlour 5).
     var BATS = { W: 8, L: 13.8, lz: 2.1, le: 8.4, tilt: 3.4, lane: 1.35, hz: 3.5, hl: 2.05, hr: 7.35, len: 2.4, rest: 0.42, arc: 1.2, up: 0.16, pull: 3.5, cx: 4.7, cz: 9.2, r: 1.3, gap: 2.4, b1x: 2.7, b1z: 6.8, b2x: 6.7, b2z: 6.8 };
 
-    // Under the Boardwalk's waves (crests, reach, heights), pin and posts (tidewater 5).
-    var SWELL = { z1: 5, z2: 8.2, z3: 11.4, r: 1.6, a: 0.36, end: 16.6, tx: 1.4, cx: 3.4, cz: 15, k: 0.2 };
+    // Fire! (tidewater 5): the dock and the tee, the cannon (breech, swing, charge), and the ship's deck with its pin.
+    var GUN = { w: 5, d: 6.6, tx: 1.7, x: 2.5, z: 5.7, r: 0.75, len: 1.7, up: 1.05, v: 15, arc: 0.5, rate: 1, bite: 0.9,
+        sx: -2.3, sz: 15.2, sw: 9.6, sd: 5.4, sy: 0.7, cx: 4.9, cz: 17.7, R: 1.3, flank: 2, dish: 0.35 };
 
     /* The Lazy River (tidewater 1): the water's width and pace, its bends (radius and turn), the last
        straight, the island in it, the ducks, and the pin from where the river comes out (ex, ez). */
@@ -5788,40 +5789,34 @@
             ]
         }),
         build({
-            /* The one hole on the loft course with nothing in the bag that
-               flies, because what flies here is the ground: three waves lie
-               across the lane, each a little askew, and the pin is on the
-               flat beach behind the last of them with the sea right behind
-               it. So the whole shot is the weight: enough to climb three
-               waves and no more. Too soft and a wave hands the ball back or a
-               dip catches it, which is the safe two; too firm and it runs
-               off the open end into the sea.
+            /* A pirate ship lies off the dock, and there is a cannon to reach
+               her with (`hole.cannon`, physics.js "a ship's cannon"). Any putt
+               up the round end of the dock finds the breech; then the barrel
+               swings from side to side and the player fires it with a tap.
+               So the shot is one moment, and what is wrong with it can be seen:
+               early is one side of the flag, late the other, and past the ends
+               of the deck is the sea.
 
-               From v1.531.0 to v1.539 the pin was in the dip before the
-               third wave and two plain posts stood on the line to it. With
-               the posts gone (the owner: no obstacles just to make it
-               "harder") the dip caught any weight at all, so the pin moved.
-
-               To v1.530.2 this was a dogleg round a 45° bank (the course's
-               and half the game's favourite corner) and the bot with hands
-               holed it 15 rounds in 20. */
-            name: 'Under the Boardwalk', par: 3,
-            blurb: 'Nothing in the bag flies today. Roll over three waves and stop on the beach behind them. Too hard and you are in the sea.',
-            pads: [(function () {
-                var p = rounded(pad(0, 0, 5, SWELL.end), { sw: 1.6, se: 1.6 });
-                p.bumps = [SWELL.z1, SWELL.z2, SWELL.z3].map(function (z, i) { var k = (i % 2 ? -1 : 1) * SWELL.k; return trough(-3, z - 5.5 * k, 8, z + 5.5 * k, SWELL.r, SWELL.a); });
+               To v1.595 it was Under the Boardwalk, three waves of ground
+               across a lane (the owner, 3/10: "Unclear"). */
+            name: 'Fire!', par: 3,
+            blurb: 'Putt your ball into the cannon, then tap the screen to fire. It swings from side to side, so wait until it points at the flag on the ship.',
+            pads: [rounded(pad(0, 0, GUN.w, GUN.d), { sw: 1.6, se: 1.6, nw: GUN.w / 2, ne: GUN.w / 2 }), (function () {
+                var p = rounded(pad(GUN.sx, GUN.sz, GUN.sw, GUN.sd, GUN.sy), { sw: 1.8, se: 1.8, nw: 1.8, ne: 1.8 });
+                p.bumps = [mesa(GUN.cx, GUN.cz, GUN.R, GUN.flank, -GUN.dish)];
                 return p;
             })()],
-            water: [rect(-3, SWELL.end, 11, 4, -0.7)],
-            gaps: [rect(-0.5, SWELL.end - 0.5, 6, 1)],
-            extra: beam(0.1, SWELL.z3 - 0.55, 4.8, 1.1, { base: 0.95, h: 0.22, post: 0.24 }),
-            tee: { x: SWELL.tx, z: 1.6 }, cup: { x: SWELL.cx, z: SWELL.cz },
+            water: [rect(-8, GUN.d, 22, 18, -0.7)],
+            cannon: { x: GUN.x, y: 0.75, z: GUN.z, r: GUN.r, len: GUN.len, up: GUN.up, v: GUN.v, arc: GUN.arc, rate: GUN.rate, bite: GUN.bite,
+                ship: { x: GUN.sx, z: GUN.sz, w: GUN.sw, d: GUN.sd, y: GUN.sy } },
+            stand: { px: 2.5, py: 9, pz: -8, tx: 2.5, ty: 1, tz: 11.5 },
+            tee: { x: GUN.tx, z: 1.5 }, cup: { x: GUN.cx, z: GUN.cz },
             decor: [
-                piling(-1.2, SWELL.z3, -0.7),
-                piling(6.2, SWELL.z3, -0.7),
-                buoy(6.8, 5.0, -0.7, { variant: 1 }),
-                palm(-2.2, 4.6),
-                palm(7.4, 10.4, { yaw: 1.1 })
+                piling(-1.2, 5.6, -0.7),
+                piling(6.2, 5.6, -0.7),
+                buoy(9.6, 11.0, -0.7, { variant: 1 }),
+                palm(-2.2, 2.6),
+                palm(7.4, 3.4, { yaw: 1.1 })
             ]
         }),
         build({

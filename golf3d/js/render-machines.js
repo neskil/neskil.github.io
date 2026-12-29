@@ -46,6 +46,8 @@
     DW.addHatches = addHatches;
     DW.addGeyser = addGeyser;
     DW.addDragon = addDragon;
+    DW.addCannon = addCannon;
+    DW.stepCannon = stepCannon;
     DW.addSaucer = addSaucer;
     DW.stepSaucer = stepSaucer;
     DW.stepDragon = stepDragon;
@@ -2544,6 +2546,169 @@
             m.material.opacity = 0.2 * Math.sin(u * Math.PI);
         }
     }
+    /* ── Fire! (physics.js, "a ship's cannon") ───────────────────────────────
+       The cannon on the dock and the ship it is aimed at. The hull is one
+       skin over ribs: `half` is how far out it is at each place along it, so
+       the deck the ball lands on lies in the wide middle of it with the bow
+       and the stern running out to either side. A ring of light goes over the
+       deck where a ball fired now would come down, and with a ball loaded a
+       row of dots shows the way there. */
+    var SHOT_DOTS = 13, PUFFS = 9;
+    function planks(w, h, rows, base, seam, paint) {
+        var c = document.createElement('canvas'), g, i, j, v;
+        c.width = w; c.height = h; g = c.getContext('2d');
+        for (i = 0; i < rows; i++) {
+            v = 0.9 + 0.2 * (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) / 2;
+            g.fillStyle = 'rgb(' + base.map(function (k) { return Math.min(255, Math.round(k * v)); }).join() + ')';
+            g.fillRect(0, i * h / rows, w, h / rows);
+            g.fillStyle = seam;
+            g.fillRect(0, i * h / rows, w, 2);
+            for (j = 0; j < 3; j++) g.fillRect(((i * 0.37 + j / 3) % 1) * w, i * h / rows, 2, h / rows);
+        }
+        if (paint) paint(g, w, h);
+        var t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+        return t;
+    }
+    function addCannon(group, hole) {
+        var q = hole.cannon, sh = q.ship, i, j, k, m, u, a, b;
+        var ship = new THREE.Group(), y0 = -0.8, x0 = sh.x - 3.6, x1 = sh.x + sh.w + 4.4, zc = sh.z + 4.4;
+        var side = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: planks(1024, 256, 9, [126, 74, 42], 'rgba(40,20,10,0.55)', function (g, w, h) {
+            g.fillStyle = '#d8a63c'; g.fillRect(0, h * 0.08, w, 9);
+            g.fillStyle = '#8f2a24'; g.fillRect(0, h * 0.12, w, 26);
+            g.fillStyle = '#d8a63c'; g.fillRect(0, h * 0.24, w, 7);
+            for (i = 3; i < 11; i++) {
+                g.fillStyle = '#d8a63c'; g.fillRect(w * i / 14 - 21, h * 0.4, 42, 42);
+                g.fillStyle = '#1a1210'; g.fillRect(w * i / 14 - 15, h * 0.4 + 6, 30, 30);
+            }
+        }) });
+        var deck = new THREE.MeshLambertMaterial({ map: planks(256, 256, 12, [186, 138, 88], 'rgba(70,40,20,0.45)'), side: THREE.DoubleSide });
+        var spar = new THREE.MeshLambertMaterial({ color: 0x6d4526 }), iron = new THREE.MeshPhongMaterial({ color: 0x30343b, specular: 0x3a4048, shininess: 14 });
+        var brass = new THREE.MeshLambertMaterial({ color: 0xd8a63c }), dark = new THREE.MeshBasicMaterial({ color: 0x0c0a0a });
+        function half(u) { return 4.75 * Math.min(1, 0.68 + 0.32 * Math.sin(Math.min(1, u / 0.2) * Math.PI / 2)) * (u > 0.68 ? Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.68) / 0.32, 2.2))) : 1); }
+        function top(u) { return sh.y - 0.12 + 1.5 * Math.pow(Math.max(0, 0.2 - u) / 0.2, 1.4) + 1.5 * Math.pow(Math.max(0, u - 0.74) / 0.26, 1.7); }
+        function mesh(geo, mat, x, y, z, to) { m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = m.receiveShadow = true; (to || ship).add(m); return m; }
+        function skin(rows, cols, at, mat) {
+            var pos = [], uv = [], idx = [], g = new THREE.BufferGeometry(), p, o;
+            for (i = 0; i <= cols; i++) for (j = 0; j <= rows; j++) {
+                p = at(i / cols, j / rows); pos.push(p[0], p[1], p[2]); uv.push(p[3], p[4]);
+                if (i && j) { o = i * (rows + 1) + j; idx.push(o, o - 1, o - rows - 2, o, o - rows - 2, o - rows - 1); }
+            }
+            g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+            g.setIndex(idx); g.computeVertexNormals();
+            return mesh(g, mat);
+        }
+        function along(u) { return x0 + (x1 - x0) * u; }
+        [-1, 1].forEach(function (s) {
+            // From the water up, flaring; the bow leans out over it.
+            skin(10, 72, function (u, v) { var f = 0.8 + 0.2 * Math.sqrt(v); return [along(u) + (u > 0.8 ? (v - 1) * (u - 0.8) * 7 : 0), y0 + (top(u) - y0) * v, zc + s * half(u) * f, u, v]; }, side);
+            // The rail along the top of it.
+            var line = [];
+            for (k = 0; k <= 40; k++) { u = k / 40; line.push(new THREE.Vector3(along(u), top(u), zc + s * half(u))); }
+            mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 90, 0.09, 10), brass);
+        });
+        // The stern's flat end, and the deck from side to side.
+        skin(4, 8, function (u, v) { var f = 0.8 + 0.2 * Math.sqrt(v); return [x0, y0 + (top(0) - y0) * v, zc + (u * 2 - 1) * half(0) * f, u * 0.2, v]; }, side);
+        skin(6, 60, function (u, v) { return [along(u), top(u) - 0.42, zc + (v * 2 - 1) * half(u), u * 9, v * 5]; }, deck);
+        // Bowsprit, masts, yards and sails, all behind the green.
+        m = mesh(new THREE.CylinderGeometry(0.07, 0.15, 4.2, 14), spar, x1 + 1.2, top(1) + 0.45, zc); m.rotation.z = -1.15;
+        var cloth = new THREE.MeshLambertMaterial({ color: 0xf3e6c8, side: THREE.DoubleSide }), red = new THREE.MeshLambertMaterial({ color: 0xb8392f, side: THREE.DoubleSide });
+        function sail(x, y, z, w, h, mat) {
+            // Bellied away from the tee, its foot drawn in a little.
+            var N = 5, w0;
+            for (k = 0; k < N; k++) (function (k) {
+                skin(12, 6, function (u, v) {
+                    w0 = (k + u) / N * 2 - 1;
+                    return [x + w0 * w / 2 * (1 - 0.1 * v), y - h * v, z + 0.9 * Math.sin(v * Math.PI * 0.85) * (1 - 0.55 * w0 * w0), 0, 0];
+                }, k % 2 ? mat : cloth).receiveShadow = false;
+            })(k);
+            m = mesh(new THREE.CylinderGeometry(0.07, 0.07, w + 0.7, 12), spar, x, y + 0.05, z); m.rotation.z = Math.PI / 2;
+        }
+        [[sh.x + 1.5, 8.6, 5], [sh.x + sh.w - 1.4, 7.4, 4.3]].forEach(function (t) {
+            mesh(new THREE.CylinderGeometry(0.1, 0.19, t[1], 18), spar, t[0], sh.y + t[1] / 2 - 0.2, zc + 2.6);
+            sail(t[0], sh.y + t[1] * 0.62, zc + 2.4, t[2], t[1] * 0.38, red);
+            sail(t[0], sh.y + t[1] * 0.93, zc + 2.4, t[2] * 0.72, t[1] * 0.25, red);
+            mesh(new THREE.SphereGeometry(0.15, 16, 12), brass, t[0], sh.y + t[1] - 0.18, zc + 2.6);
+        });
+        // The black flag at the taller mast, with its skull.
+        var c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = 192; c.height = 128;
+        g.fillStyle = '#17161b'; g.fillRect(0, 0, 192, 128);
+        g.strokeStyle = g.fillStyle = '#f2ead8'; g.lineWidth = 11; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(52, 100); g.lineTo(140, 66); g.moveTo(52, 66); g.lineTo(140, 100); g.stroke();
+        g.beginPath(); g.arc(96, 52, 29, 0, 7); g.fill(); g.fillRect(80, 66, 32, 24);
+        g.fillStyle = '#17161b'; g.beginPath(); g.arc(85, 52, 8, 0, 7); g.arc(107, 52, 8, 0, 7); g.fill();
+        var jolly = new THREE.CanvasTexture(c); jolly.encoding = THREE.sRGBEncoding;
+        skin(4, 16, function (u, v) { return [sh.x + 1.5 - u * 1.9, sh.y + 9.5 - v * 1.2, zc + 2.6 + 0.16 * Math.sin(u * 7) * u, u, 1 - v]; }, new THREE.MeshLambertMaterial({ map: jolly, side: THREE.DoubleSide }));
+        mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.8, 10), spar, sh.x + 1.5, sh.y + 9, zc + 2.6);
+        DW.fuse(ship);
+        group.add(ship);
+
+        // The cannon: a turning carriage, and the barrel up on it. Its breech is open, and the ball rolls in under it.
+        var gun = new THREE.Group(), body = new THREE.Group(), tube = new THREE.Group(), L = q.len + 0.12;
+        function gunMesh(geo, mat, x, y, z, to) { mesh(geo, mat, x, y, z, to).userData.moves = true; return m; }
+        [-1, 1].forEach(function (s) {
+            gunMesh(new THREE.BoxGeometry(0.14, 0.5, 1.1), spar, s * 0.45, q.y - 0.28, 0.02, body);
+            [-0.36, 0.42].forEach(function (z) { gunMesh(new THREE.CylinderGeometry(0.21, 0.21, 0.13, 26), spar, s * 0.6, 0.23, z, body).rotation.z = Math.PI / 2; gunMesh(new THREE.CylinderGeometry(0.07, 0.07, 0.17, 16), brass, s * 0.6, 0.23, z, body).rotation.z = Math.PI / 2; });
+        });
+        gunMesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 16), iron, 0, q.y - 0.02, 0, body).rotation.z = Math.PI / 2;
+        var prof = [[0, -0.62], [0.1, -0.61], [0.13, -0.52], [0.09, -0.45], [0.3, -0.4], [0.42, -0.24], [0.43, -0.02], [0.46, 0.02], [0.46, 0.1], [0.41, 0.14], [0.33, L - 0.36], [0.36, L - 0.32], [0.4, L - 0.1], [0.37, L], [0.24, L], [0.22, L - 0.5]];
+        gunMesh(new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 44), iron, 0, 0, 0, tube);
+        [0.06, L * 0.55].forEach(function (y, n) { gunMesh(new THREE.TorusGeometry(n ? 0.375 : 0.465, 0.03, 10, 44), brass, 0, y, 0, tube).rotation.x = Math.PI / 2; });
+        gunMesh(new THREE.CircleGeometry(0.235, 30), dark, 0, L - 0.2, 0, tube).rotation.x = -Math.PI / 2;
+        tube.rotation.x = Math.PI / 2 - q.up;
+        tube.position.y = q.y;
+        gun.add(body); gun.add(tube);
+        gun.position.set(q.x, DW.SHELL_HEIGHT[hole.pads[0].kind] || 0, q.z);
+        gun.userData.moves = body.userData.moves = tube.userData.moves = true;
+        group.add(gun);
+
+        // Where it would come down, and the way there.
+        var ring = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, color: 0xffd34a,
+            map: softDisc([[0, 'rgba(255,255,255,0.95)'], [0.16, 'rgba(255,255,255,0.9)'], [0.22, 'rgba(255,255,255,0.12)'], [0.6, 'rgba(255,255,255,0.2)'], [0.7, 'rgba(255,255,255,1)'], [0.86, 'rgba(255,255,255,1)'], [0.96, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']]) }));
+        ring.renderOrder = 3; ring.userData.moves = true; group.add(ring);
+        var dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffc93a }), SHOT_DOTS);
+        dots.frustumCulled = false; dots.userData.moves = true; group.add(dots);
+        var puff = softDisc([[0, 'rgba(255,255,255,0.85)'], [0.55, 'rgba(255,255,255,0.4)'], [1, 'rgba(255,255,255,0)']]), smoke = [];
+        for (i = 0; i < PUFFS; i++) {
+            m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: 0xe8e4e0, transparent: true, depthWrite: false, opacity: 0 }));
+            m.raycast = function () {};
+            m.userData.moves = true; group.add(m); smoke.push(m);
+        }
+        R.cannon = { q: q, hole: hole, gun: gun, tube: tube, ring: ring, dots: dots, smoke: smoke, y: (DW.SHELL_HEIGHT[hole.pads[1].kind] || 0) + 0.015 };
+        stepCannon({ time: 0, hole: hole });
+    }
+    var _cs = {}, _cm = new THREE.Matrix4();
+    function stepCannon(world) {
+        var G = R.cannon, q = G.q, t = world.time, sh = q.ship, i, k, a = P.cannonYaw(q, t), on = !!world.aboard;
+        var since = world.flipAt === null || world.flipAt === undefined || on ? 9 : t - world.flipAt;
+        G.gun.rotation.y = a;
+        // It kicks back and rolls up again.
+        k = since < 0.06 ? since / 0.06 : Math.exp(-(since - 0.06) * 4);
+        G.tube.position.z = -0.28 * k * Math.cos(q.up);
+        G.tube.position.y = q.y - 0.1 * k;
+        P.cannonShot(G.hole, t, 1, _cs);
+        var over = _cs.x > sh.x && _cs.x < sh.x + sh.w && _cs.z > sh.z && _cs.z < sh.z + sh.d;
+        G.ring.position.set(_cs.x, over ? sh.y + G.y : -0.6, _cs.z);       // past the deck it lies on the sea
+        G.ring.visible = since > 1.5;
+        G.ring.material.opacity = (on ? 0.95 : 0.55) * (over ? 1 : 0.5);
+        G.dots.visible = on;
+        if (on) {
+            for (i = 0; i < SHOT_DOTS; i++) { P.cannonShot(G.hole, t, (i + (t * 1.6) % 1) / SHOT_DOTS, _cs); G.dots.setMatrixAt(i, _cm.makeTranslation(_cs.x, _cs.y, _cs.z)); }
+            G.dots.instanceMatrix.needsUpdate = true;
+        }
+        if (since < 2.2) P.cannonShot(G.hole, world.flipAt, 0, _cs);
+        for (i = 0; i < PUFFS; i++) {
+            k = since / (1.1 + 0.12 * i);
+            G.smoke[i].visible = k < 1;
+            if (k >= 1) continue;
+            var out = (0.25 + 0.16 * i) * (1 - Math.exp(-since * 5)), h = P.cannonYaw(q, world.flipAt);
+            G.smoke[i].position.set(_cs.x + Math.sin(h) * out * 0.6 + Math.sin(i * 2.4) * out * 0.35, _cs.y + out * 0.8 + since * 0.35, _cs.z + Math.cos(h) * out * 0.6 + Math.cos(i * 2.4) * out * 0.3);
+            G.smoke[i].scale.setScalar(0.5 + 1.3 * Math.sqrt(k));
+            G.smoke[i].material.opacity = 0.8 * (1 - k) * (1 - k);
+        }
+    }
+
     /* The flying saucer (`hole.saucer`, physics.js "a flying saucer"): a hull
        turned on a lathe, lamps round its edge, a pilot under a dome, a beam
        under it, and on the deck the circle that is a map of the green, with a

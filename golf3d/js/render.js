@@ -6981,6 +6981,7 @@
         R.geyser = null;
         R.dragon = null;
         R.saucer = null;
+        R.cannon = null;
         R.fans = [];
         R.loose = null;
         R.broom = null;
@@ -7132,6 +7133,7 @@
         if (hole.wheel) DW.addWheel(g, hole);
         if (hole.dragon) DW.addDragon(g, hole);
         if (hole.saucer) DW.addSaucer(g, hole);
+        if (hole.cannon) DW.addCannon(g, hole);
         if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
@@ -9388,11 +9390,13 @@
         if (R.geyser) DW.stepGeyser(world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);
+        if (R.cannon) DW.stepCannon(world);
         if (R.fans && R.fans.length) DW.stepFans(world);
 
         R.worldT = world.time;
         if (world.hole.taps) P.poseBats(world);
-        R.standOn = !!world.hole.stand && world.moving && !P.done(world);
+        // (Not for a putt on the ship's own deck, which is a short one, far from the dock.)
+        R.standOn = !!world.hole.stand && world.moving && !P.done(world) && (R.standOn || !world.hole.cannon || world.ball.z < world.hole.cannon.ship.z);
         syncMovers(world.time);
         if (R.bells && R.bells.on) DW.stepBells(dt, world);
         // Follow the same lift as the collision shape and the replay. After
@@ -9733,7 +9737,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.cannon || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 
