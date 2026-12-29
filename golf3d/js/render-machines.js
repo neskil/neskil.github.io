@@ -40,6 +40,7 @@
     DW.addWheel = addWheel;
     DW.stepWheel = stepWheel;
     DW.addCoaster = addCoaster;
+    DW.addHoops = addHoops;
     DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
@@ -2109,6 +2110,31 @@
         portal.visible = false;
         group.add(portal);
         R.mouths.push({ w: w, disc: disc, portal: portal, gulp: 0, open: 0, after: 9, at: null });
+    }
+
+    /* Skee-Ball's rings (`hole.hoops`): a painted band along the top of a
+       raised ring, laid on the ground wherever that is. */
+    function addHoops(group, hole) {
+        hole.hoops.forEach(function (h) {
+            var N = 96, pos = [], idx = [], i, j, a, q, x, z, s, B = 4, w = 0.11;
+            for (i = 0; i <= N; i++) {
+                a = i / N * Math.PI * 2;
+                for (j = 0; j <= B; j++) {
+                    q = h.r - w + 2 * w * j / B; x = h.x + Math.cos(a) * q; z = h.z + Math.sin(a) * q;
+                    s = P.surfaceTop(hole, x, z);
+                    pos.push(x, (s ? markY(s.pad, x, z) : 0) + 0.004, z);
+                    if (i < N && j < B) { q = i * (B + 1) + j; idx.push(q, q + 1, q + B + 1, q + 1, q + B + 2, q + B + 1); }
+                }
+            }
+            var geo = new THREE.BufferGeometry(), mat = markMat(h.color, 1), m;
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+            mat.side = THREE.DoubleSide;
+            m = new THREE.Mesh(geo, mat);
+            m.renderOrder = 1;
+            group.add(m);
+        });
     }
 
     /* The roller coaster (`hole.coaster`, physics.js "the roller coaster"):

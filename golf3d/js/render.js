@@ -6732,6 +6732,7 @@
         R.estateEdges = R.mownAt = R.sandIn = null;
         if (batchLong) {
             flushPadBatch(g);
+            DW.flushStrip(g);
             flushShellBatch(g);
             farBlocks(g);
         }
@@ -7085,6 +7086,7 @@
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
         }
         if (hole.wheel) DW.addWheel(g, hole);
+        if (hole.hoops) DW.addHoops(g, hole);
         if (hole.coaster) DW.addCoaster(g, hole, theme);
         if (hole.mole) DW.addBurrow(g, hole);
         else for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
@@ -10637,6 +10639,7 @@
         state: R,
         updateLOD: DW.updateLOD,
         overFog: overFog,
+        nearPlane: function (hole) { DW.nearPlane(hole); },        // turntable.html
         THEMES: G3.THEMES,
         // What the HUD needs to name the sky it is standing under.
         get weather() { return R.weather; },
