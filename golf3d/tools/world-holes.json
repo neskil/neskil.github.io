@@ -1,13 +1,4 @@
 {
-  "castle": {
-    "world": "plain-with-two-sides", "tee": [55, -598], "cup": [23, -825], "scale": 2, "W": 56, "past": 14,
-    "things": { "open": 9, "over": 0.9 }, "trunks": "low", "smooth": 3,
-    "flat": [[0, 0, 2, 4]], "level": [[-6.6, 103.2, 4.2, 121.2]],
-    "wetWorld": [
-      { "line": [-60, -616, 4, -616, 40, -618, 140, -622], "r": 4.5 },
-      { "ring": [4, -848, 47, -798], "but": [8.5, -844, 43, -802] }
-    ]
-  },
   "cake": {
     "world": "muffins-that-look-back", "tee": [0, 1500], "cup": [0, 3130], "scale": 15, "W": 116, "past": 70,
     "things": { "floor": -60, "over": 0.9 }, "trunks": "none", "smooth": 0
@@ -31,11 +22,6 @@
     "world": "hill-of-round-doors", "tee": [22, 254], "cup": [22, 63], "scale": 2.3, "W": 72, "past": 24,
     "things": { "open": 7, "over": 1.2 }, "trunks": "stood", "smooth": 3,
     "flat": [[6, 17, 2, 4], [4, 91, 3, 8]]
-  },
-  "mara": {
-    "world": "mara-crossing", "tee": [20, 108], "cup": [78, -18], "scale": 3.2, "W": 58, "past": 14,
-    "things": { "open": 7, "over": 1.5 }, "trunks": "stood", "smooth": 2,
-    "flat": [], "waterLevel": 0
   },
   "tower": {
     "world": "iron-tower-first-night", "tee": [0, 440], "cup": [0, 4], "scale": 4, "W": 60, "past": 16,

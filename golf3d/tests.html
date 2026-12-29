@@ -30,6 +30,7 @@
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
     <script src="js/clubs.js"></script>
+    <script src="js/remix-data.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/portal-worlds.js"></script>
     <script src="js/endless.js"></script>
@@ -4190,6 +4191,59 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* The Lighthouse: the weight decides how high, and high decides what. */
+            (function () {
+                var h = G3.courseById('seaside').holes[3], q = h.striker, k = G3.bagFor(h)[0], c = h.cup, s, d, w, ev, i, res = {}, slow = 0, aces = 0, n = 0, order = [], bad = [];
+                function go(x, z, yaw, s, seen) {
+                    var w = P.createWorld(h, { x: x, z: z }, 0), i, ev;
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    for (i = 0; i < 9000 && !P.done(w); i++) { ev = P.advance(w, C.SIM_DT, {}); if (seen) { if (ev.lamp) seen.lamp = true; if (ev.roof) seen.roof = true; } }
+                    if (!P.done(w)) slow++;
+                    return w;
+                }
+                for (s = 0.3; s <= 1.001; s += 0.01) {
+                    var seen = {};
+                    w = go(h.tee.x, h.tee.z, 0, s, seen);
+                    order.push(seen.roof ? 'R' : seen.lamp ? (w.sunk ? 'L' : '?') : w.ball.z > h.striker.tz ? 'w' : '.');
+                }
+                assert('The Lighthouse: soft falls back, then the window, the lamp, and the roof', /^\.+w+L+R+$/.test(order.join('')), order.join(''));
+                res = order.filter(function (o) { return o === 'L'; }).length;
+                assert('…and the weights that light the lamp are a fair few and no gift', res >= 5 && res <= 13, res);
+                [[3.3, 1.4], [1, 2], [6, 2], [6.6, 5.8], [1, 6.6], [3.3, 8.6], [1, 10], [6.6, 7.6], [3.3, 13.4], [6.4, 13]].forEach(function (p) {
+                    // Somewhere useful: past the tower from in front of it, in the cup from behind.
+                    var ok = false, a, s;
+                    for (s = 0.2; s <= 1 && !ok; s += 0.05) for (a = -180; a < 180 && !ok; a += 3) {
+                        w = go(p[0], p[1], a / 57.3, s);
+                        ok = w.sunk || (p[1] < 6 && !w.out && !w.splash && (w.ball.z > 7.5 || Math.abs(w.ball.x - q.x) < 0.8 && w.ball.z < 5));
+                    }
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…and no lie is a dead end', bad.length === 0, bad.join(' '));
+                assert('…every ball comes to rest', slow === 0, slow);
+            })();
+
+            /* The Jetty: a bridge while it is flat, a ramp while it moves. */
+            (function () {
+                var h = G3.courseById('seaside').holes[5], q = h.pads[1].leaf, k = G3.bagFor(h)[0], c = h.cup, near = h.pads[2], t, s, d, w, aces = 0, when = {}, over = 0, flat = 0, slow = 0, bad = [];
+                function go(x, z, yaw, s, t) { var w = P.createWorld(h, { x: x, z: z }, 0); w.time = t || 0; P.launch(w, yaw, k.power * s, 0, 0); P.settle(w, 40); if (!P.done(w)) slow++; return w; }
+                assert('The Jetty: the bridge lies flat, then stands, then lies flat', P.leafLean(q, q.down * 0.5) === 0 && Math.abs(P.leafLean(q, (q.down + q.every) / 2) - q.amp) < 1e-9 && P.leafLean(q, q.every + 0.1) === 0);
+                for (t = 0; t < q.every; t += 0.1) for (s = 0.72; s < 0.9; s += 0.04) { w = go(h.tee.x, h.tee.z, 0, s, t); if (w.sunk) { aces++; when[t.toFixed(1)] = 1; } }
+                assert('…a firm putt off the moving leaf can be an ace', aces >= 12 && aces <= 60 && Object.keys(when).length >= 6, aces + ' at ' + Object.keys(when).length + ' moments');
+                for (s = 0.36; s <= 0.46; s += 0.02) { w = go(h.tee.x, h.tee.z, 0, s, 0); if (!w.out && !w.splash && w.ball.z > near.z) flat++; }
+                assert('…a gentle one goes over it flat to the near stage', flat >= 5, flat + ' of 6');
+                for (t = 0; t < q.every; t += 0.5) { w = go(h.tee.x, h.tee.z, 0, 0.26, t); if (w.moving || w.ball.z > h.pads[1].z && w.ball.z < near.z && !w.out && !w.splash) bad.push(t); }
+                assert('…nothing stays lying on the leaf', bad.length === 0, bad.join());
+                bad = [];
+                [[near.x + 0.5, near.z + 0.5], [near.x + 1.7, near.z + 1.5], [near.x + 2.9, near.z + 2.3], [1, h.pads[4].z + 0.8], [5, h.pads[4].z + 0.8], [3, h.pads[4].z + 6.2], [h.pads[3].x + 0.45, h.pads[3].z + 0.9]].forEach(function (p) {
+                    // Across the plank or the gap to the far stage, or in the cup from there.
+                    var ok = false, a, s, b = Math.atan2(c.x - p[0], c.z - p[1]) * 57.3;
+                    for (s = 0.15; s <= 1 && !ok; s += 0.05) for (a = -40; a <= 40 && !ok; a += 2) { w = go(p[0], p[1], (b + a) / 57.3, s); ok = w.sunk || (p[1] < h.pads[4].z && !w.out && !w.splash && w.ball.z > h.pads[4].z); }
+                    if (!ok) bad.push(p.map(function (v) { return v.toFixed(1); }).join());
+                });
+                assert('…and from every lie there is a way on', bad.length === 0, bad.join(' '));
+                assert('…every ball comes to rest', slow === 0, slow);
+            })();
+
             /* The Half-Pipe: up the other side is the shot, there is an ace, and
                nowhere in it is a dead end. */
             (function () {
@@ -9149,14 +9203,16 @@
             assert('every hole has a name, a caption, a shelf, a palette — and a world it is played in',
                 PW.WORLDS.every(function (w) {
                     return w.title && w.caption && PW.KINDS[w.kind] && G3.THEMES[w.theme] &&
-                        w.world && w.place && w.place.world && w.hole.place === w.place && w.hole.inWorld === w.world &&
+                        w.world && w.hole.inWorld === w.world &&
+                        // …or, remixed, by the game itself with things lifted out of it.
+                        (w.remix ? !w.place && w.hole.remix === w.remix : w.place && w.place.world && w.hole.place === w.place) &&
                         G3.THEMES[w.theme].sky.length === 2 && G3.THEMES[w.theme].grass.length === 2;
                 }));
             var themes = {}, lives = {};
             /* A world may hold more than one hole since the Iron River: a
                hole sculpted to a spot (`place.at`) is somewhere of its own in
                it. What must not happen is two holes in the same place. */
-            PW.WORLDS.forEach(function (w) { themes[w.theme] = true; lives[w.place.world + '|' + JSON.stringify(w.place.at || null)] = true; });
+            PW.WORLDS.forEach(function (w) { themes[w.theme] = true; lives[w.remix ? w.id : w.place.world + '|' + JSON.stringify(w.place.at || null)] = true; });
             assert('no two holes share a palette, or a place in a world', Object.keys(themes).length === PW.WORLDS.length &&
                 Object.keys(lives).length === PW.WORLDS.length);
             assert('none of them borrows a course\'s', PW.WORLDS.every(function (w) {
@@ -9169,7 +9225,7 @@
                 var tee = P.surfaceTop(h, h.tee.x, h.tee.z), cup = P.surfaceTop(h, h.cup.x, h.cup.z);
                 assert(w.id + ': the tee and the cup are on the ground', !!tee && !!cup);
                 assert(w.id + ': the cup is in bounds and the hole is a portal',
-                    !P.outOfBounds(h, h.cup.x, h.cup.z) && h.portal === true && h.scene === w.id);
+                    !P.outOfBounds(h, h.cup.x, h.cup.z) && (h.portal === true || !!h.remix) && h.scene === w.id);
                 var g = { x: 0, z: 0 };
                 var flat = cup && Math.abs(P.padHeight(cup.pad, h.cup.x + 0.3, h.cup.z) - P.padHeight(cup.pad, h.cup.x - 0.3, h.cup.z)) < 0.02 &&
                     Math.abs(P.padHeight(cup.pad, h.cup.x, h.cup.z + 0.3) - P.padHeight(cup.pad, h.cup.x, h.cup.z - 0.3)) < 0.02;
@@ -9227,6 +9283,10 @@
                         n++;
                         var cx = wl.x + wl.w / 2, cz = wl.z + wl.d / 2;
                         if (wl.world && h.place) return;
+                        // A thing lifted out of a world (render-remix.js): somewhere inside the model it names.
+                        if (wl.of && (h.remix || []).some(function (e) {
+                            return e.k === wl.of && (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; });
+                        })) return;
                         // The strips round a window are the wall drawn off the first of them.
                         if (h.walls.some(function (t) {
                             var o = t.porthole;
@@ -9244,6 +9304,8 @@
                         })) return;
                         // A dragon's cheeks (addDragon): either side of the mouth its path starts in.
                         if (h.dragon && Math.abs(Math.abs(cx - h.dragon.path.pts[0].x) - 0.9) < 0.05 && Math.abs(cz - h.dragon.path.pts[0].z) < 1.2) return;
+                        // A lighthouse's wall (addStriker): round the tower.
+                        if (h.striker && Math.abs(Math.hypot(cx - h.striker.tx, cz - h.striker.tz) - h.striker.r) < 0.05) return;
                         var on = h.walls.some(function (t) {
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {
@@ -9349,7 +9411,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'mara', 'galleon', 'sundial', 'chess', 'tower'];
+                var ids = ['spires', 'zip', 'cake', 'road', 'millpond', 'galleon', 'sundial', 'chess', 'tower'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9375,9 +9437,14 @@
                     G3.lab.shoot(mill, iron, 0, iron.power).splash && G3.lab.shoot(mill, d, 0, d.power).ball.z > 48);
                 var mAim = Math.atan2(mara.cup.x - mara.tee.x, mara.cup.z - mara.tee.z);
                 var over = G3.lab.shoot(mara, d, mAim, d.power), short = G3.lab.shoot(mara, iron, mAim, iron.power);
-                assert('Mara Crossing: the driver carries the river to the top of the cliff, a five iron is wet',
-                    !over.splash && over.ball.y > 3.5 && over.ball.z > 33 && short.splash && P.waterAt(mara, 1, 24),
+                assert('Mara Crossing: a full driver carries the river to the top of the cliff, a five iron does not',
+                    !over.splash && over.ball.y > -1 && over.ball.z > 33 && short.ball.y < -1.5,
                     [over.ball.x, over.ball.y, over.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                var toRock = G3.lab.shoot(mara, iron, Math.atan2(-12 - mara.tee.x, 20.5 - mara.tee.z), iron.power);
+                assert('…and a five iron at the rock in the river stays on it', !toRock.splash && Math.abs(toRock.ball.y + 2.35) < 0.4,
+                    [toRock.ball.x, toRock.ball.y, toRock.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                assert('Remixed: everything Mara Crossing asks for has been lifted out of its world', !mara.place && mara.remix.length > 3 &&
+                    mara.remix.every(function (e) { return G3.REMIX[e.k] && (e.at ? e.at.length : e.path.length > 2 && G3.REMIX[e.k].l); }));
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
@@ -9410,9 +9477,21 @@
                 var walk = G3.TOUR_GROUND.tower;
                 assert('Under the Iron Tower: the promenade is level, with no ridge where the crowd stands',
                     [4, 5, 6, 7, 8].every(function (x) { return walk.h[(75 - walk.z0) * walk.nx + x - walk.x0] < 0.5; }));
-                var yard = PW.byId('castle').hole;
-                assert('Storm the Castle: beside the walls is out, the yard and the field in front are not',
-                    P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 90));
+                // Remixed: the castle is solid, its gate is open, and an iron from the landing clears the low wall by the flag.
+                var yard = PW.byId('castle').hole, room = yard.seatRoom;
+                function inYard(b) { return b.x > room.x0 && b.x < room.x1 && b.z > room.z0 && b.z < room.z1; }
+                assert('Storm the Castle is remixed: its castle, knight and mammoths are lifted out of their worlds',
+                    !yard.place && ['castle', 'knight', 'mammoth'].every(function (k) { return G3.REMIX[k] && yard.remix.some(function (e) { return e.k === k; }); }) && inYard(yard.cup));
+                function from(x, z, tx, tz, club, k) {
+                    var w = P.createWorld(yard, { x: x, z: z, y: P.surfaceTop(yard, x, z).y + C.BALL_R }, 0), n;
+                    P.launch(w, Math.atan2(tx - x, tz - z), club.power * k, club.loft, club.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w;
+                }
+                var putt = G3.lab.clubById('putter'), gate = from(15, 61, 15, 72, putt, 0.9), wallHit = from(9, 61, 9, 72, putt, 0.9);
+                assert('…a putt over the drawbridge goes in at the gate, and one beside it does not', inYard(gate.ball) && !inYard(wallHit.ball),
+                    [gate.ball.x, gate.ball.z, wallHit.ball.x, wallHit.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                assert('…and a full five iron from the landing is over the wall and in the yard', [0.95, 1].some(function (k) { return inYard(from(17, 47, yard.cup.x, yard.cup.z, iron, k).ball); }));
                 assert('Inside the Worlds is a fixed thirteen', set.holes.length === 13 &&
                     set.worlds.slice(6).join() === 'millpond,natron,mara,galleon,sundial,chess,tower' && set.set && set.isPortals &&
                     set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));
@@ -9534,7 +9613,7 @@
             W.forEach(function (w) { if (ids[w.id]) dup = true; ids[w.id] = true; });
             assert('endless deals from every vendored Portals world — hundreds, each once', W.length >= 400 && !dup &&
                 W.length === (G3.PORTAL_INDEX || []).length, W.length + ' worlds');
-            assert('…every tour world among them', G3.portals.WORLDS.every(function (w) { return ids[w.place.world]; }));
+            assert('…every tour world among them', G3.portals.WORLDS.every(function (w) { return w.remix || ids[w.place.world]; }));
             assert('…and every one has a palette and a stand-in set piece to fall back on', W.every(function (w) {
                 return w.name && G3.THEMES[w.theme] && G3.THEMES[w.theme].sky.length === 2 && w.scene;
             }));

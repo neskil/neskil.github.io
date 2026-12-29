@@ -1083,7 +1083,7 @@ window.G3 = window.G3 || {};
             var slow = size < 1 ? Math.min(1, 0.7 * size / (0.09 * Math.hypot(ax, az * 1.2))) : 1;
             for (k = 0; k < 2; k++) {
                 var d = new THREE.Mesh((k === 0 ? drakeTpl : henTpl).clone(), duckMat);
-                d.castShadow = true;
+                d.castShadow = size >= 1;       // life-size, its shade on the water is a few pixels
                 d.scale.setScalar(size);
                 group.add(d);
                 live.ducks.push({

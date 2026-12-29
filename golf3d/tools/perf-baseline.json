@@ -81,11 +81,11 @@
    "mpix": 1.29
   },
   "cinder:4": {
-   "draws": 111,
-   "shadowDraws": 28,
-   "kTris": 61,
-   "shadowKTris": 24,
-   "geoMB": 15.6,
+   "draws": 139,
+   "shadowDraws": 35,
+   "kTris": 204,
+   "shadowKTris": 143,
+   "geoMB": 18.5,
    "mpix": 1.29
   }
  },
@@ -171,11 +171,11 @@
    "mpix": 1.09
   },
   "cinder:4": {
-   "draws": 113,
-   "shadowDraws": 28,
-   "kTris": 62,
-   "shadowKTris": 24,
-   "geoMB": 15.8,
+   "draws": 139,
+   "shadowDraws": 35,
+   "kTris": 204,
+   "shadowKTris": 143,
+   "geoMB": 18.5,
    "mpix": 1.09
   }
  },
@@ -261,11 +261,11 @@
    "mpix": 2.1
   },
   "cinder:4": {
-   "draws": 126,
-   "shadowDraws": 28,
-   "kTris": 62,
-   "shadowKTris": 24,
-   "geoMB": 15.6,
+   "draws": 144,
+   "shadowDraws": 35,
+   "kTris": 204,
+   "shadowKTris": 143,
+   "geoMB": 18.5,
    "mpix": 2.1
   }
  },
@@ -351,11 +351,11 @@
    "mpix": 0.9
   },
   "cinder:4": {
-   "draws": 130,
-   "shadowDraws": 28,
-   "kTris": 63,
-   "shadowKTris": 24,
-   "geoMB": 19.4,
+   "draws": 150,
+   "shadowDraws": 35,
+   "kTris": 213,
+   "shadowKTris": 143,
+   "geoMB": 22.7,
    "mpix": 0.9
   }
  }

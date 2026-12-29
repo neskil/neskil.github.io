@@ -371,7 +371,12 @@ picture whole, and leave the bot's score to the ground. Used: a viaduct with a
 train (Bell Heather; README, "The viaduct") and a rock arch (The Rim; README,
 "The arch") and a broken ship (The Atoll; README, "The wreck"), which all frame
 the flag; and a glacier (Two Fords; README, "The glacier"), which moves the
-ball instead: more of that kind before a fifth frame.
+ball instead; and a windmill (The Long Strip; README, "The windmill"), which is
+timed. More of those two kinds before a fifth frame.
+
+To fire balls at a hole in Node, start them from `{ x, z }`, never from `hole.tee`: its
+`y` is the turf, `createWorld` takes it for the ball's middle, and every drive
+runs along the ground.
 
 Sources: golfmonthly.com "Redan green, what is it", linksmagazine.com on North
 Berwick's fifteenth, golf.com "Five template golf hole designs".

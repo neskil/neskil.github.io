@@ -106,6 +106,8 @@ them.
 | `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
+| `js/render-remix.js`, `js/remix-data.js` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
+| `js/render-gristmill.js` | The windmill on Lyngvik 5 (Layout, "The windmill"). |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
@@ -1878,9 +1880,9 @@ ball, which is what the classic shelf promises.
 | Sea Legs | a deck that turns left round one big round corner (rebuilt v1.540.0: it was a straight lane with a plain block on the line) | up into the corner, then across | up the lane, riding the round rail to the pin (0.35%; the bot with hands 1.57, was 1.21) |
 | The Whale | an L of quay round a corner of the harbour, and a whale asleep across it, on the line to the pin: her back is a hump with a shallow groove along it (`WHALE`, rebuilt v1.563.0; she was flat and dived) | round the two legs | up over her back, straight, at the weight that stops in the hollow round the pin (13 of 104 round that line) |
 | The Hairpin | a divider up the middle and a semicircular end: one curved rail | up, round with a putt short of the curve, then down | the mallet up the left rail, riding the whole curve and back down to the pin (0.26%) |
-| The Lighthouse | a striped tower on its own base in the lane, low rails from the base to the edges, its one door left of the middle (1.02 wide), and a round corner behind it (reworked v1.372.0: the base was a white slab right across the lane) | through the door, then back across | through the door and round the curve, which turns it right along the top to the pin (0.04%; the bot with hands 1.79) |
+| The Lighthouse | a high striker in a lighthouse (`LAMP`, `hole.striker`, v1.600.0; it was a door through the foot of the tower): the harder the ball goes in at the door the higher it climbs, and the gold band is the weight that wins | round the tower on the right, then back across; or a soft one that falls out of the window on to the green | in at the door at about 0.68 of a swing (0.65 to 0.72): the lamp comes on and the slide takes it to the cup. Harder is out through the roof |
 | The Quay Lift | the tee up on the quay, the pin down on the pontoon, and a deck on cables between them that goes down with the ball and leans it off (v1.565.0, in place of Island Green) | on to the deck, then a putt from where it let you off | off the yellow bar and back, so the ball lies at the back of the deck and runs all the way to the flag |
-| The Jetty | three railless planks with two turns, a bollard across each (each turned 0.12 rad off 45° so a centred ball leaves square, v1.382.0), and a round stage with no backboard | a putt along each plank, par four | off both bollards in one with a firm mallet through their middles; a degree off still holes, three off is in the sea (0.11%) |
+| The Jetty | a drawbridge going up and down on its own clock, a near stage, a plank and a round stage with no backboard (`JT`, `pad.leaf`, v1.600.0; it was three planks and two bollards) | over the bridge while it lies flat, along the plank, par four | off the leaf on its way up, or down, at about 0.8 of a swing: over the near stage and down by the pin. There is about a second in every five for it |
 
 **The lighthouse** is the seaside course's windmill: `courses.lighthouse` is an
 `aperture` of white stone (kind `lighthouse`), and the striped tower is
@@ -1897,8 +1899,8 @@ the pin. Three of the six had a tilted floor, which a player cannot read from
 the tee.
 
 Seaside and Quarry are where the plan does the work rather than the furniture.
-**The Jetty** is railless planks over the shallows with turns in them, and
-**The Ledge** was the same idea in a quarry — two metres of road with two
+**The Jetty** was railless planks over the shallows with turns in them (a
+drawbridge since v1.600.0), and **The Ledge** was the same idea in a quarry — two metres of road with two
 right angles in it, every edge a brink but the outside of the first corner —
 and the hole lab found no ace on it at all. Since v1.126.0 it is a `road`: a
 straight up the hole and a quarter-turn round to the left with no corner
@@ -2446,6 +2448,8 @@ next.
 | **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
 | **Rings** | A raised ring of ground that keeps a ball in: a `channel` bump with a positive height, and `hole.hoops` for the painted band on top | the ground itself; `render-machines.addHoops` | Smooth, so a ball with pace rolls over it and a slow one stays in. Skee-Ball (`parlour` 3), v1.586.0. |
 | **Multiball** | A speed tile that makes three balls of one: `split` (radians to either side) on a `rollover` (Multiball, `parlour` 6) | `physics` → "multiball" (`world.twins`, `swapTwin`); `render-machines.addTwins`, `stepTwins`; `replay` → `trade` | Each of the other two is a world of its own on the same hole. One dropped changes places with the player's and is holed; otherwise the nearest is played on. The replay takes the winner's past with it, so the film has no jump. v1.594.0. |
+| **High striker** | A shaft the ball climbs by its own pace: `hole.striker` (The Lighthouse, `seaside` 4) | `physics` → "a high striker" (`meetStriker`, `rideStriker`; the slide is a `coaster` path); `render-machines.addStriker`, `stepStriker` | The height is `high` times the square of its pace over `pace`. `lo` to `hi` lights the lamp (`world.litAt`) and is let go down the slide; over is out of the roof, thrown `over` to the side; from `mid` it falls out of the back window; under that it comes out at the door again. v1.600.0. |
+| **Drawbridge** | A pad that leans on the clock: `drawbridge(x, z, w, d, y, { amp, every, down })` (The Jetty, `seaside` 6) | `physics` → "a drawbridge" (`leafLean`, set in `poseRafts`); `render-machines.addDrawbridge`, `stepDrawbridge` | It is one of `hole.rafts`, hinged at its near edge. Nothing comes to rest on it. The lamps are green while it is flat. v1.600.0. |
 | **Cannon** | A swinging gun the player fires with a tap: `hole.cannon = { x, y, z, r, len, up, v, arc, rate, bite, ship }` (Fire!, `tidewater` 5) | `physics` → "a ship's cannon" (`cannonYaw`, `cannonShot`, `loadCannon`, `rideCannon`; the tap is `flip`, as for the flippers); `render-machines.addCannon`, `stepCannon` | A ball within `r` of the breech is loaded whatever its pace, and always flies the same distance, so the only question is when. The ring on the deck is where a ball fired now comes down. Nobody tapping, the fuse fires it after `CANNON.fuse` seconds, or `quick` for the bot and the demo. v1.599.0. |
 | **Flying saucer** | A circle that is a map of the green: `hole.saucer = { x, y, z, r, mark, scale, gx, gz }` (Beam Me Up, `orbital` 5) | `physics` → "a flying saucer" (`saucerMark`, `boardSaucer`, `rideSaucer`, `saucerAt`); `render-machines.addSaucer`, `stepSaucer` | Only a ball come to rest is taken. It is set down `scale` times as far from the green's middle as it lay from the circle's, and within `mark` of the pin's own place it is let go over the cup. v1.593.0. |
 | **The horde** | Bricks that march: `invaders(H)` in `extra`, with `bricks: true, horde: true` (Invaders, `orbital` 6) | `physics` → "bricks" (a brick may have a `move`); `render-machines.addHorde`, `stepHorde` | Each costs `toll` in speed squared. Three breeds, two steps each, drawn in blocks that fly when one is hit. v1.593.0. |
@@ -4078,7 +4082,7 @@ short holes crossing at the ends.
 | 2 | Over the Top | 3 | 28 — up on to the biggest dune, a bunker at the foot of each side (v1.581.0) |
 | 3 | Back Down | 4 | 67 — down the second strip towards the clubhouse, over the burn |
 | 4 | The Mere | 3 | 25 — all over the pond, which goes on round the front and left of the green (v1.581.0); OB lawn past it |
-| 5 | The Long Strip | 5 | 84 — up the third strip, over the burn, then round one huge bunker |
+| 5 | The Long Strip | 5 | 84 — up the third strip, between the windmill's turning sails or round them, over the burn, then round one huge bunker |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
 
 **Sculpted greens (v1.514.0, PLAN.md §0).** Each hole in `LYNG` carries its own `bumps` (and `bays`), laid once on the shared ground: Neighbours a false front, Over the Top a ridge with the pin over it, Back Down a hump, The Mere a plateau, The Long Strip two knobs behind a front bunker, Manor Home a kidney. A low knoll or hogback lies where each long drive finishes. The human bot went from 17.7 to 18.6 against par 23; Back Down is the one that did not get harder.
@@ -5058,6 +5062,19 @@ climbs like every other one here:
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**The windmill** (The Long Strip, Lyngvik 5, v1.601.0). `courses.gristmill` stands a
+whitewashed mill twenty-six units off the tee, where a full drive passes at the
+height of the hub, its sails turning over the line to the flag. The sails are
+solid in the air (`physics.airSail`, any of the four along its length; `millSail`
+is the mini golf mill, where only the foot of one is): a ball that hits one loses
+most of its pace and is carried a little the way the sail goes. Over a turn of
+the sails, a dead straight full drive at the flag is stopped about one time in
+three. One aimed four to six units left of it clears the sails and finishes in the
+burn, and pines between the fifth and sixth narrow the way round beyond
+that. Every hole on the property draws the mill, but only the fifth has the
+sails in its physics (`turning`), so the others are not holes of moving parts.
+The bot: 4.47, 4.20 before; no ball of 8,400 stops on it.
 
 **The glacier** (Two Fords, Alpenglow 3, v1.598.0). `courses.glacier` stands a
 glacier's snout on the left of the second leg, its face turned to the tee, with
@@ -6309,14 +6326,14 @@ is the place.
 | The Forge | Black Glass and Lava | A belt through a hammer sets the ball down on a deck; then a jump off a kicker ramp the width of the lane, over a river of iron into the dish of an anvil — soft is the iron, firm flies it (v1.378.0). |
 | The Iron River | Black Glass and Lava | Sculpted. A par four off the bridge over the lava canyon to a green far below on the east bank. |
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
-| Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds). A par five over a stream and past a windmill to a flag in the castle yard. |
+| Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
 | Under the Leaning Stone | Three Shadows Each | Inside the worlds. A par four between a lake and the foot of a leaning stone. |
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
-| Mara Crossing | Crossing the Mara | A par three over the Mara where the wildebeest swim it. |
+| Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
@@ -6545,14 +6562,14 @@ deal (`course.set`). Each is in the tour's deal as well.
 
 | Hole | The thing | The question |
 | --- | --- | --- |
-| Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. Beside and behind the walls is `out`. |
+| Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
 | Under the Leaning Stone, par 4 | a stone that leans over the way in | The gap is ten units, where the drive lands. The green is across the lake: the deeper the drive, the drier the second. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
-| Mara Crossing, par 3 | the river the herd swims, and the orange cliff behind it | A full driver reaches the flag on the cliff. Anything less is in the Mara. |
+| Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
 | Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
@@ -6618,11 +6635,33 @@ the safe side. Then ask three things of the course, after MacKenzie's
 principles: is the approach seen, is there a second way round for a weaker
 player, and is each hole unlike its neighbours? (There was one par three.)
 
-**A world has an event; lay the hole across it.** Mara Crossing was a par five
-along a plain bank, well away from the crossing the world is about. The plan from
-`world-plan.mjs` shows where the thing happens. Animals drawn as cards (`iL`,
-`iD`, `iP`) are not instanced meshes: `sculpt` in backdrop.mjs takes the grazing
-ones out of `clear`, and the running ones keep to lanes, so keep a green off those.
+**Remixed worlds** (v1.602.0). The owner on Mara Crossing, its cliff, bank and
+green ringed in red: "This looks bad", and then "Perhaps we remix them instead
+of reusing? They must have some cool assets". A world is made to be flown past:
+up close its ground is a blur, and `sculpt` tears a cliff (it moves the top and
+leaves the face). Its *models* hold up. So the country is the game's own
+(Mara: `courses.redrock`, exported on `G3.authoring`), with no `PLACES` entry,
+and the things are lifted out one at a time: a line in `LIST` in
+`tools/bake-remix.mjs` runs the world's own builder and writes points and colours
+to `js/remix-data.js`; `hole.remix` stands them on the hole or runs them along
+a path (`js/render-remix.js`, one draw an entry, and no second engine). Builders
+that take their colour from a shader (zebra, the whales, the blue horse) come out
+blank. Good and unused: the ship of `across-the-sea-of-ice`.
+
+Storm the Castle is the second (v1.603.0), and mixes two worlds: the castle and
+the four-armed giant of `plain-with-two-sides`, and mammoths from
+`mammoth-midnight-sun` marching on it, on parkland. A builder can be changed on
+the way out by handing it a drawing pen of your own (`castle` in `LIST`): the
+gate is opened and the front wall lowered there. A building is solid through
+`unseen` boxes written in its own metres (portals.js → `castleWalls`); mammoths
+are not solid, so they are kept off the line of play. **Check the wall against
+the clubs**: a full iron climbs 4 to 5 units, so nothing gets over a wall of 5.7.
+`hole.seatRoom` is a box the camera stays in while the ball is in it
+(render-camera.js → seatFor), or from the yard it looked at the outside of the
+wall. A ball in front of a big thing sees less of it than you think: the towers
+only showed from the tee once the castle was scaled to 0.58 and `pitch` was 0.08.
+On a phone the tee must be low and within two units of its edge, or the bank
+hides what is below it. The baked models keep Portals' licence (CC BY-NC-SA).
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -9122,7 +9161,27 @@ between, with bays in the outline, give a crown its depth for no triangle. Keep 
 clear of the cell's edge, or cards are cut off straight. The cards also lie on the
 clump's round (`stand` in `foliageClump`): sticking out of it they made jagged stars
 of crowns seen from above. The leaf spray is dark at its twig and pale at its tips,
-which is all that is left of it from afar. Reed beds have a card of
+which is all that is left of it from afar.
+
+  **A real stream has tussocks, not spikes.** `dressBurn` stands crossed cards
+  (`bank-tufts`, `bankCard` in scenery.js) along the banks of a scanned course's
+  streams, in the rough only, thick where `reedy` is high. The three-sided cones
+  are for the made-up courses: at life size they read as pale teeth. Tyresö's
+  creek keeps its own `sedge`.
+
+  **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to
+  Phong, Standard and shader materials). `PATH_GLSL` runs in both, so it takes
+  the depth from `gl_FragCoord.w`. Before that, the stones in the gravel and
+  anything else meant for close to never showed. The leaves' light through from
+  behind (`lBack`, `lGlow` in `leafify`) had the same fault; light added by hand
+  to `vLightFront` must be some three times what you mean, for r128 divides by pi,
+  and it is shaded by the crown's own shadow, so the glow goes in `vIndirectFront`.
+
+  **A near spruce is boughs, not its painted cards.** The cards of `fillTree` are
+  128 pixels wide: close to they are smooth green paper, so on a near one they are
+  narrow and dark and only the shade by the stem. A pine's pads (`drawPineCluster`)
+  are some forty separate shoots, each dark at its twig, on a dark middle: thick
+  pale strokes to the edge of the cell ran together into felt. Reed beds have a card of
 their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
@@ -9827,6 +9886,11 @@ above came out as mint. What changed, and what turns each part off:
   smooth, and gullies too small for it are a height in the shader, bright
   towards the sun and dark away from it. They run down the fall of the slope;
   `rgCarve` says how deeply. Crags get a finer grid for the skyline.
+- **Crags are carved the same way** (`theme.crag`, `strataOn`). The ball meets a
+  few big planes, so the shape stays and the clefts are light only. Snow lies
+  where a face is gentle; a steep one keeps the rock below it.
+- **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
+  not by the orange horizon. A course with a low sun of its own gets more of it.
 - **Turf seen along the ground** (`slant`, shaders.js). A stack of grass layers
   is flat strips from there, and tufts painted on the ground are streaks. Low
   over it the layers share one colour (made-up courses; `REAL_FLOOR` has its

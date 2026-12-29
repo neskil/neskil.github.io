@@ -782,7 +782,8 @@
             strata: [
                 [-99, '#55585d'], [-2.5, '#63666b'], [1.2, '#6e7176'], [3.4, '#5e6166'],
                 [5.0, '#76797e'], [7.6, '#84878c'], [10.0, '#eef2f6']
-            ]
+            ],
+            crag: true          // its cliffs are carved, not flat planes (strataOn)
         },
         /* The yard where the ball weighs a different amount on every hole, and
            the palette has one job: to make that look like a reason rather than

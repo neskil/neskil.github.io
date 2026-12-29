@@ -1727,6 +1727,7 @@
             b.g.rotation.z = b.ang;
         }
         if (R.steam) DW.stepSteam(dt || 0);
+        if (R.herds && R.herds.length) DW.stepRemix(dt || 0);
         var sw = R.swings;
         if (sw && sw.length) {
             var phT = R.swayPhase || t;
@@ -2003,6 +2004,8 @@
         if (wall.kind === 'viaduct') { if (wall.viaduct) DW.addViaduct(group, wall.viaduct); return; }
         if (wall.kind === 'arch') { if (wall.arch) DW.addArch(group, wall.arch); return; }
         if (wall.kind === 'wreck') { if (wall.wreck) DW.addWreck(group, wall.wreck); return; }
+        if (wall.kind === 'gristmill') { if (wall.gristmill) DW.addGristmill(group, wall.gristmill); return; }
+        if (wall.sails && wall.sails.air) return;       // drawn with the mill
         if (wall.kind === 'serac') { if (wall.glacier) DW.addGlacier(group, wall.glacier); return; }
         if (wall.kind === 'ashlar' || wall.kind === 'archway') { DW.addAshlar(group, wall); return; }
         if (wall.orbit) { addDial(group, wall); return; }
