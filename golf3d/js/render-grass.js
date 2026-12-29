@@ -611,6 +611,15 @@
     function buildSurfaces(theme) {
         var traced = DW.grassStyle === GRASS.real && R.fwyBox.value.z > 0;
         var wet = R.weather ? (R.weather.wet || 0) : 0;
+        /* A made-up long course that names no long grass of its own gets its
+           lawn's, a shade deeper and greener. One cold green did for all of them, and lay
+           beside Redstone's, Emberwood's and Lyngvik's yellow lawns like a
+           piece of another course (the owner on Ashdown's: "don't match"). */
+        if (DW.grassStyle.patches && !R.place && !theme.rough && theme.grass) {
+            var lawn = new THREE.Color(theme.grass[1]);
+            lawn.setRGB(lawn.r * 0.78, lawn.g * 0.86, lawn.b * 0.86);
+            theme = Object.assign({}, theme, { rough: '#' + lawn.getHexString() });
+        }
         var tex = TX.surfaces(theme);
         // Wet ground is darker ground, whatever it is made of.
         var damp = new THREE.Color(1, 1, 1).multiplyScalar(1 - wet * 0.24);
@@ -744,7 +753,7 @@
 
         // The earth under long grass, in the shade of the grass (`mean`, below). It shows
         // where the blades run down into a pond, and was pale chips along the far bank.
-        if (DW.grassStyle.patches && !R.place && top.rough.color) top.rough.color.multiplyScalar(0.48);
+        if (DW.grassStyle.patches && !R.place && top.rough.color) top.rough.color.multiplyScalar(0.3);
         /* Box material order is +x, -x, +y, -y, +z, -z; an extruded slab has
            just two groups, caps then walls. Both arrays point at the same two
            materials, so a pad picks a shape rather than a look. */

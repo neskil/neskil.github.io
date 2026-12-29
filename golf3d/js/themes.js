@@ -150,9 +150,6 @@
             fog: 0xd7ecf6,
             sun: 0xfff2d6, sunPos: [10, 18, 8], ambient: 0xa8d4ea, ambientI: 0.56,
             grass: ['#57ae52', '#4a9f49'],
-            // The same green, longer: the default is a colder, darker one, and next to
-            // this lawn it was brown (the owner on Over the Water).
-            rough: '#47893f',
             rail: 0x8a7355,
             surroundY: -0.9, surround: 'floor', floor: '#33582f',
             ridge: { colour: '#3f5c42', cap: '#7a9670', peak: 9, rough: 0.40 },
