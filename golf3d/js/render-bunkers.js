@@ -196,8 +196,8 @@
                         var rr0 = (roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * fw) * 0.86;
                         var rg0 = (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * fw) * 0.86;
                         var rb0 = (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * fw) * 0.86;
-                        var tr0 = (roughS.tip.r + (fwyS.tip.r - roughS.tip.r) * fw) * 0.95;
-                        var tg0 = (roughS.tip.g + (fwyS.tip.g - roughS.tip.g) * fw) * 0.95;
+                        var tr0 = (roughS.tip.r + (fwyS.tip.r - roughS.tip.r) * fw) * (real ? 1.12 : 0.95);
+                        var tg0 = (roughS.tip.g + (fwyS.tip.g - roughS.tip.g) * fw) * (real ? 1.03 : 0.95);
                         var tb0 = (roughS.tip.b + (fwyS.tip.b - roughS.tip.b) * fw) * 0.95;
 
                         fPos.push(x0, y0, z0, x1, y1, z1);
@@ -227,11 +227,11 @@
                             var er = e.rr + q[0], ex = bx + e.cs * er, ez = bz + e.sn * er;
                             // The light sees the roll: it leans out on the far side of its top and in on this one.
                             var lean = k === 2 || k === 1 ? 0.2 : k >= 4 ? -0.45 : 0, speck = 0.93 + 0.14 * Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1);
-                            var tone = q[3] * speck;
+                            var tone = q[3] * speck * 1.08;
                             fPos.push(ex, P.padHeight(b, ex, ez) + sandLift + q[1] + q[2] * e.roll, ez);
                             fNor.push(e.cs * lean, 1, e.sn * lean);
                             fUv.push(0.35, 0.02);
-                            fCol.push((roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * e.fwyW) * tone,
+                            fCol.push((roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * e.fwyW) * tone * 1.12,
                                 (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * e.fwyW) * tone,
                                 (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * e.fwyW) * tone);
                         });

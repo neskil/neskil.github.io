@@ -69,7 +69,7 @@
     }
     // What the ground is by the sea (Falsterbo), and its mark in the map's A (shaders.js, PATH_GLSL).
     var COVER = [['reed', 230], ['heath', 207], ['sand', 180]], COVERED = { 230: 1, 207: 1, 180: 1 };
-    var GROWN = { 230: 1, 207: 1, 190: 1, 201: 1 }, VERGED = EDGE + 0.6;     // how far from a path a patch is itself again
+    var GROWN = { 230: 1, 207: 1, 190: 1, 201: 1, 182: 1 }, VERGED = EDGE + 0.6;     // how far from a path a patch is itself again
     /* `at(i, j)` is a texel's place; `keepOff(n)` says the texel is mown and
        stays so: a path OSM draws over a fairway or a tee stops at its edge. */
     S.paint = function (sc, rgba, nx, nz, x0, z0, cx, cz, keepOff) {

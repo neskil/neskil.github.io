@@ -9021,6 +9021,12 @@ shows bare soil under it. Wider or smoother than that, it read as a rubber ring;
 the blade ribbons over the roll are what make it grass. Looks only: the ball meets
 the same ground as before.
 
+**A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
+edge. The path's distance field already says how far in from the edge a place is, so
+it carries the wear as well: soil along the verge, two pale wheel tracks, and grass
+down the middle of a gravel one. A yard fills the field to 1.0, and so has none.
+A new `hay` mark goes in `GROWN` too, or its paths get a dark saw's edge.
+
 **Leaves on twigs, and what turf is made of** (2026-12-29). The owner, of the
 pictures: "Looks better, perhaps have this as part of the graphics settings?" So
 it is the **Trees & grass** row of the Graphics pad (`NATURE_KEY`): Detailed,
