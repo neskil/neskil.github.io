@@ -1823,9 +1823,9 @@
         caption: 'A par five over the stream and past the windmill, to a flag in the castle yard.',
         theme: 'castle',
         hole: inside('castle', {
-            name: 'Storm the Castle', par: 5, tee: { x: 5, z: 0 }, cup: { x: -1, z: 113.5 }, teePitch: 0.1, green: [-5.5, 106.5, 3, 119.5],
+            name: 'Storm the Castle', par: 5, tee: { x: 5, z: 7 }, cup: { x: -1, z: 113.5 }, teePitch: 0.1, green: [-5.5, 106.5, 3, 119.5],
             aim: { x: -1, z: 40 },
-            out: [[-28, 103, -8, 129], [7, 103, 28, 129], [-28, 125, 28, 129]],
+            out: [[-28, 95, -8, 129], [8, 95, 28, 129], [-28, 125, 28, 129]],
             blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in. Beside and behind the walls is out of bounds.'
         })
     });
@@ -1926,11 +1926,11 @@
 
     add({
         id: insideAt('sundial'), title: 'The Shadow Stair', world: 'The Sundial Stair', kind: 'bizarre', tier: 3,
-        caption: 'A sundial the size of a town, and its pointer is a stair up into the sky.',
+        caption: 'A sundial the size of a town, and its pointer is a stair up into the sky. You tee off from the stair.',
         theme: 'sundial',
         hole: inside('sundial', {
-            name: 'The Shadow Stair', par: 3, tee: { x: -29, z: 18 }, cup: { x: -23, z: 50 }, teePitch: 0.22, green: [-30, 45, -17, 56],
-            blurb: 'Over the hollow dial to the green on its far rim. Short is down in the bowl, and it takes a full swing to get out. There is room to miss on the left, under the stair.'
+            name: 'The Shadow Stair', par: 3, tee: { x: -1, z: 59 }, cup: { x: -12.8, z: 6 }, teePitch: 0.45, green: [-17, 1.5, -8.5, 10],
+            blurb: 'Straight down the stair to the green at its foot. Fly it all the way, or drop it short and let it bounce down the steps.'
         })
     });
 
