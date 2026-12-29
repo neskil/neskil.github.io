@@ -199,6 +199,13 @@
     function newRound(courseId, startAt) {
         var course = G3.courseById(courseId), ask = ++roundAsk;
         if (!G3.clubReady(course)) { fetchClub(course, courseId, startAt, ask); return; }
+        /* The Round of the Day goes on where it stood however it is opened,
+           from its first unplayed hole. Once it is done the rest is practice. */
+        var today = course.isDaily ? G3.daily.of(course.day) : null, practice = !!(today && today.done);
+        if (course.isDaily && !practice) {
+            pendingKept = today ? { scores: [today.scores], quest: null, devSwing: false, turn: 0 } : null;
+            startAt = G3.daily.next(today);
+        }
         var at = Math.max(0, Math.min(course.holes.length - 1, startAt || 0));
         // A real round gets a sky of its own (weather.js → roll).
         if (G3.weather) G3.weather.roll(course.id, course.theme, !!state && state.course === course && !state.scores.length);
@@ -216,7 +223,8 @@
             save: state && state.save ? state.save : S.load(),
             phase: 'aim',
             // The main quest's stage this round is, if it was started as one (takeQuestStage).
-            quest: pendingQuest
+            quest: pendingQuest,
+            practice: practice
         };
         pendingQuest = null;
         var kept = pendingKept;
@@ -224,7 +232,7 @@
         tutorWake();
         // A card each (pass and play, below) — one, on the range and under
         // the demo, whatever the chip says.
-        var n = course.isRange || demo ? 1 : kept ? Math.min(C.PLAYERS.length, kept.scores.length) : playerCount;
+        var n = course.isRange || course.isDaily || demo ? 1 : kept ? Math.min(C.PLAYERS.length, kept.scores.length) : playerCount;
         state.players = C.PLAYERS.slice(0, n).map(function (p, i) {
             return { name: p.name, ball: p.ball, css: p.css, scores: kept && kept.scores[i] ? kept.scores[i] : [] };
         });
@@ -245,6 +253,7 @@
             requestAnimationFrame(function () { if (ask === roundAsk) { portal.close(); sayWip(); } });
         });
         if (booted) maybeShowFsPrompt();
+        if (course.isDaily && booted && !demo) toast(practice ? 'Practice: your card for today is in.' : autoUsed ? 'The caddie has played this visit, so this will not count. Reload the page to play it for real.' : 'One try today', '', autoUsed ? 6000 : 0);
         // Closed on the last hole's score: nothing left to play, so the card.
         if (kept && kept.done) { state.phase = 'holed'; finishRound(); }
     }
@@ -974,7 +983,7 @@
                $('howto').classList.contains('show') ||
                ($('about') && $('about').classList.contains('show')) ||
                $('golfer-pick').classList.contains('show') ||
-               $('scorecard').classList.contains('show') ||
+               $('scorecard').classList.contains('show') || $('daily').classList.contains('show') ||
                ($('ball-shop') && $('ball-shop').classList.contains('show')) ||
                ($('handicap') && $('handicap').classList.contains('show')) ||
                ($('forge-form') && $('forge-form').classList.contains('show')) ||
@@ -5940,6 +5949,7 @@
     function restartHole() {
         closeGate();
         if (state.phase === 'finished') return;
+        if (state.course.isDaily && !state.practice) { toast('One try at each hole today'); return; }
         loadHole(state.holeIndex, true);
         toast('Hole restarted');
     }
@@ -8382,6 +8392,7 @@
             closeHowTo();
             closeAbout();
             closeResetConfirm();
+            closeDaily();
             closeGolferPick();
             if (shopLook) closeShopInspect(); else closeShop();
             closeAchievements();
@@ -8821,6 +8832,13 @@
        and does not say so first. One round is held, and another replaces it
        only once a hole of that one is scored. A caddie's round never does. */
     function holdRound() {
+        // The Round of the Day has a place of its own, and one card a day.
+        if (state.course.isDaily) {
+            if (!autoUsed && !state.practice && !state.devSwing) {
+                G3.daily.store(G3.daily.record(G3.daily.load(), state.course.day, state.course.refs, state.scores));
+            }
+            return;
+        }
         var r = autoUsed || state.course.holes.length < 2 ? null : roundToKeep();
         if (!r) return;
         state.held = true;
@@ -8841,6 +8859,100 @@
         $('menu-held-name').textContent = c.name;
         $('menu-held-at').textContent = (r.done ? 'Last hole played' : 'Hole ' + (r.hole + 1) + ' of ' + G3.holeCount(c)) +
             (t && t.played ? ' · ' + vsPar(t.strokes, t.par) : '') + (r.scores.length > 1 ? ' · ' + r.scores.length + ' players' : '');
+    }
+    /* ── Round of the Day (daily.js) ── */
+    // The record of a finished day: the one on screen, or today's.
+    function dailyDone() {
+        var day = state && state.course && state.course.isDaily ? state.course.day : G3.daily.dayOf(), r = G3.daily.of(day);
+        return r && r.done ? r : null;
+    }
+    function dailyRun(r) {
+        var n = G3.daily.streak(r, r.day);
+        return G3.daily.dateText(r.day) + (n > 1 ? ' · ' + n + ' days in a row' : '');
+    }
+    function dailyTotals(r) { return S.totals(r.scores, G3.daily.course(r.day).holes); }
+    function drawDaily() {
+        var day = G3.daily.dayOf(), r = G3.daily.of(day), run = G3.daily.streak(G3.daily.load(), day);
+        $('menu-daily-got').hidden = !(r && r.done);
+        if (r && r.done) $('menu-daily-got').textContent = S.formatVsPar(dailyTotals(r).vsPar);
+        $('menu-daily-sub').textContent = r && r.done ? 'Done today. See your card or send it'
+            : r ? 'Go on at hole ' + (G3.daily.next(r) + 1) + ' of ' + r.refs.length
+            : 'Six holes, the same for everybody. One try' + (run > 1 ? ' · ' + run + ' days in a row' : '');
+    }
+    function takeDaily() {
+        if (menuTaking) return;
+        var r = G3.daily.of(G3.daily.dayOf());
+        if (r && r.done) { openDaily(r); return; }
+        pendingQuest = null;
+        takeCourse(G3.daily.ID);
+    }
+    var dailyShown = null;
+    function openDaily(r) {
+        if (!r) return;
+        dailyShown = r;
+        $('daily-sub').textContent = dailyRun(r);
+        $('daily-pic').setAttribute('aria-label', G3.daily.dateText(r.day) + ', ' + S.formatVsPar(dailyTotals(r).vsPar));
+        drawDailyPic($('daily-pic'), r);
+        $('daily').className = 'modal show';
+    }
+    function closeDaily() { $('daily').className = 'modal'; }
+    // The card as a picture, in the game's own plate, chalk and brass.
+    function drawDailyPic(cv, r) {
+        var c = cv.getContext('2d'), holes = G3.daily.course(r.day).holes, t = S.totals(r.scores, holes), W = cv.width, L = 90;
+        var css = getComputedStyle(document.documentElement);
+        function ink(name) { return css.getPropertyValue(name).trim(); }
+        function put(s, x, y, size, col, align, weight, max) {
+            c.font = (weight || 600) + ' ' + size + "px 'Barlow Semi Condensed', sans-serif";
+            c.fillStyle = col;
+            c.textAlign = align || 'left';
+            c.fillText(s, x, y, max);
+        }
+        c.fillStyle = ink('--bg-2');
+        c.fillRect(0, 0, W, W);
+        c.strokeStyle = ink('--gold');
+        c.lineWidth = 6;
+        c.strokeRect(33, 33, W - 66, W - 66);
+        put('Rift Golf', L, 140, 60, ink('--gold'), 'left', 700);
+        put('Round of the Day', L, 200, 44, ink('--ink'));
+        put(G3.daily.dateText(r.day), L, 252, 38, ink('--ink-dim'), 'left', 400);
+        put(S.formatVsPar(t.vsPar), W - L, 205, 150, ink('--ink'), 'right', 700);
+        put(t.strokes + ' strokes, par ' + t.par, W - L, 252, 34, ink('--ink-dim'), 'right', 400);
+        holes.forEach(function (h, i) {
+            var y = 300 + i * 116, sc = r.scores[i], d = sc - h.par, col = ink(d < 0 ? '--under' : d > 0 ? '--over' : '--ink');
+            c.fillStyle = 'rgba(222, 211, 176, 0.14)';
+            c.fillRect(L, y, W - 2 * L, 2);
+            put(String(i + 1), L, y + 76, 44, ink('--ink-dim'), 'left', 400);
+            put(h.name, L + 60, y + 76, 46, ink('--ink'), 'left', 600, 540);
+            put('Par ' + h.par, W - L - 130, y + 74, 34, ink('--ink-dim'), 'right', 400);
+            put(String(sc), W - L - 45, y + 80, 58, col, 'center', 700);
+            // The scorecard's own marks: a ring under par, a box over it.
+            c.strokeStyle = col;
+            c.lineWidth = 4;
+            c.beginPath();
+            if (d < 0) c.arc(W - L - 45, y + 60, 40, 0, Math.PI * 2); else if (d > 0) c.rect(W - L - 82, y + 23, 74, 74);
+            c.stroke();
+        });
+    }
+    // The picture and a line with the link; where a phone will not take a picture, the line.
+    function sendDaily() {
+        var r = dailyShown;
+        if (!r) return;
+        var url = new URL('?course=' + G3.daily.ID, location.href.split(/[?#]/)[0]).href;
+        var say = G3.daily.text(r, G3.daily.course(r.day).holes, url);
+        function copy() {
+            if (!navigator.clipboard || !navigator.clipboard.writeText) { toast(say, '', 8000); return; }
+            navigator.clipboard.writeText(say).then(function () { toast('Result copied. Paste it to a friend.'); }, function () { toast(say, '', 8000); });
+        }
+        if (!navigator.share) { copy(); return; }
+        // Made on the spot, not in toBlob's callback: a phone only shares straight from a press.
+        var data = { text: say };
+        try {
+            var bin = atob($('daily-pic').toDataURL('image/png').split(',')[1]), bytes = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            var file = new File([bytes], 'rift-golf-' + r.day + '.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file], text: say })) data.files = [file];
+        } catch (e) { /* the words alone */ }
+        navigator.share(data).catch(function (err) { if (!err || err.name !== 'AbortError') copy(); });
     }
     function takeHeld() {
         var r = heldRound();
@@ -9462,7 +9574,7 @@
        how this person likes to play, not how far they have got. A reload
        rather than resetting each module's state in place, so nothing holding
        the old save in memory can write it back. */
-    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY, C.QUEST_KEY, C.ROUND_KEY];
+    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY, C.QUEST_KEY, C.ROUND_KEY, C.DAILY_KEY];
 
     function openResetConfirm() {
         if (!$('reset-confirm')) return;
@@ -9893,6 +10005,7 @@
     function drawMenu() {
         drawHome();
         drawHeld();
+        drawDaily();
         drawShowcase();
         drawQuest();
         drawQuestMain();
@@ -11919,6 +12032,7 @@
                 ? ' — ' + tourMedal(res.totals) + (res.isBest ? ' Your best tour yet.' : '')
              : res && res.isBest && state.course.isPortals && !state.course.single ? ' — your best tour yet, against par.'
              : res && res.isBest && state.course.isShowcase && !state.course.isMix ? ' — your best showcase yet, against par.'
+             : state.course.isDaily ? ', ' + G3.daily.dateText(state.course.day) + (state.practice ? ' — practice. Your card for today stays as it was.' : '')
              : res && res.isBest ? ' — a new personal best.' : '');
         $('card-body').innerHTML =
             '<table class="card-table"><thead><tr><th></th><th>Hole</th><th>Par</th><th>Score</th></tr></thead>' +
@@ -12006,6 +12120,9 @@
            button is the course list instead (closeCard opens it). */
         $('card-close').textContent = res ? 'Choose a course' : 'Close';
         cardShop(res);
+        var sent = dailyDone();
+        $('card-daily').hidden = !(res && state.course.isDaily && sent);
+        if (sent) $('card-daily-sub').textContent = dailyRun(sent);
         cardHandicap(res);
         if (res) {
             next.hidden = false;
@@ -15253,6 +15370,12 @@
             }
         });
         $('menu-held').addEventListener('click', takeHeld);
+        $('menu-daily').addEventListener('click', takeDaily);
+        $('card-daily').addEventListener('click', function () { openDaily(dailyDone()); });
+        $('daily-close').addEventListener('click', closeDaily);
+        $('daily').addEventListener('click', function (e) { if (e.target === this) closeDaily(); });
+        $('daily-send').addEventListener('click', sendDaily);
+        $('daily-again').addEventListener('click', function () { closeDaily(); $('scorecard').className = 'modal'; menuTaking = false; takeCourse(G3.daily.ID); });
         $('menu-portals').addEventListener('click', takeJourney);
         $('menu-endless').addEventListener('click', takeEndless);
         if ($('menu-real-door')) $('menu-real-door').addEventListener('click', openRealMap);

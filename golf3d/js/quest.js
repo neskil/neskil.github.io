@@ -104,11 +104,11 @@
        always these holes (`set`), so a round of it can be kept and resumed,
        and with a portal between one hole and the next (`isMix`, game.js). */
     var mixes = {};
-    function mix(m) {
-        if (mixes[m.id]) return mixes[m.id];
+    function mix(m) { return mixes[m.id] || (mixes[m.id] = build(m)); }
+    function build(m) {
         var homes = m.holes.map(function (r) { return courseById(r[0]); });
         var themes = m.holes.map(function (r, i) { return G3.themeOf(homes[i], r[1]); });
-        var c = mixes[m.id] = {
+        var c = {
             id: m.id, group: 'showcase', name: m.name, blurb: m.blurb,
             theme: themes[0], themes: themes,
             groups: homes.map(function (c) { return c.group; }),
@@ -386,6 +386,8 @@
         KINDS: KINDS,
         MAIN: MAIN, MIXES: MIXES, kind: kind, road: road, label: label, legs: legs, load: load, status: status,
         finish: finish, byKey: byKey, masteryPick: masteryPick,
+        // Any list of holes as a course, for daily.js.
+        mix: build,
         // For the suite: forget the cached road (after it swaps the course list).
         _reset: function () { ROAD = null; }
     };

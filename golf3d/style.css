@@ -7012,6 +7012,11 @@ body.lane-swing .swipe-hint {
 .sh-opts[aria-expanded="true"] { color: #1d1530; background: #c4b5fd; }
 .sh-opts[aria-expanded="true"] .ico { color: #1d1530; }
 .surprise-go { --cg-tint: #c4b5fd; }
+.menu-featured .daily-go { --cg-tint: var(--gold); grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
+.daily-line { font-size: 0.78rem; font-weight: 300; color: var(--ink-dim); }
+.daily-got { margin-left: auto; font-size: 1.15rem; font-weight: 700; color: var(--gold); }
+#daily .modal-inner { max-width: 420px; }
+#daily-pic { display: block; width: 100%; height: auto; border-radius: 6px; }
 /* The main quest, a kind a tile, in the kinds' own tints. */
 .menu-featured .quest-go { grid-column: span 2; }
 .quest-go { margin: 0 0 0.85rem; }
@@ -7057,6 +7062,7 @@ body.lane-swing .swipe-hint {
     .menu-featured .sh-go b { font-size: 0.86rem; }
     .sh-opts { padding: 0.32rem 0.4rem; font-size: 0.68rem; gap: 0.28rem; }
     .sh-opts .ico { width: 13px; height: 13px; }
+    .menu-featured .daily-go { flex-direction: row; align-items: center; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
     .menu-featured .surprise-go { flex-direction: row; justify-content: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
     .menu-featured .surprise-cell .sh-opts { flex-direction: column; padding: 0.35rem 0.6rem; }
     .menu-sec { margin: 0.35rem 0 0; }
