@@ -39,6 +39,7 @@
     DW.stepMole = stepMole;
     DW.addWheel = addWheel;
     DW.stepWheel = stepWheel;
+    DW.addCoaster = addCoaster;
     DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
@@ -2108,6 +2109,64 @@
         portal.visible = false;
         group.add(portal);
         R.mouths.push({ w: w, disc: disc, portal: portal, gulp: 0, open: 0, after: 9, at: null });
+    }
+
+    /* The roller coaster (`hole.coaster`, physics.js "the roller coaster"):
+       two running rails, a guard either side at the ball's middle, a tie
+       every third of a unit and trestles down out of sight. */
+    function addCoaster(group, hole) {
+        var q = hole.coaster, pts = q.pts, own = new THREE.Group(), i, j, p, m, e;
+        var paint = new THREE.MeshLambertMaterial({ color: 0xe8483a }), pale = new THREE.MeshLambertMaterial({ color: 0xf4efe4 }), steel = new THREE.MeshLambertMaterial({ color: 0x8f9bb0 });
+        function spot(p, side, up) {
+            // The way across the track: up x along.
+            var sx = p.uy * p.tz - p.uz * p.ty, sy = p.uz * p.tx - p.ux * p.tz, sz = p.ux * p.ty - p.uy * p.tx;
+            return [p.x + sx * side + p.ux * up, p.y + sy * side + p.uy * up, p.z + sz * side + p.uz * up];
+        }
+        function rail(side, up, rad, mat) {
+            var N = 8, pos = [], nor = [], idx = [], n = pts.length, c, a, l, x, y;
+            for (i = 0; i < n; i++) {
+                c = spot(pts[i], side, up);
+                for (j = 0; j <= N; j++) {
+                    a = j / N * Math.PI * 2; x = Math.cos(a); y = Math.sin(a);
+                    l = spot(pts[i], side + rad * x, up + rad * y);
+                    pos.push(l[0], l[1], l[2]);
+                    nor.push((l[0] - c[0]) / rad, (l[1] - c[1]) / rad, (l[2] - c[2]) / rad);
+                    if (i < n - 1 && j < N) { e = i * (N + 1) + j; idx.push(e, e + N + 1, e + 1, e + 1, e + N + 1, e + N + 2); }
+                }
+            }
+            var geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+            geo.setIndex(idx);
+            mat.side = THREE.DoubleSide;
+            m = new THREE.Mesh(geo, mat);
+            m.castShadow = true;
+            own.add(m);
+        }
+        function rod(a, b, rad, mat) {
+            var A = new THREE.Vector3(a[0], a[1], a[2]), B = new THREE.Vector3(b[0], b[1], b[2]), d = B.clone().sub(A);
+            m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, d.length(), 8), mat);
+            m.position.copy(A).add(B).multiplyScalar(0.5);
+            m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+            m.castShadow = true;
+            own.add(m);
+        }
+        rail(-0.1, -0.035, 0.035, paint); rail(0.1, -0.035, 0.035, paint);
+        rail(-0.27, 0.15, 0.028, paint); rail(0.27, 0.15, 0.028, paint);
+        for (i = 3; i < pts.length - 2; i += 4) {
+            p = pts[i];
+            rod(spot(p, -0.27, -0.09), spot(p, 0.27, -0.09), 0.025, pale);
+            rod(spot(p, -0.27, -0.09), spot(p, -0.27, 0.15), 0.018, pale);
+            rod(spot(p, 0.27, -0.09), spot(p, 0.27, 0.15), 0.018, pale);
+        }
+        // Trestles, where the track is the right way up.
+        for (i = 14; i < pts.length - 10; i += 17) {
+            p = pts[i];
+            if (p.uy < 0.75) continue;
+            for (e = -1; e <= 1; e += 2) rod(spot(p, e * 0.2, -0.09), [p.x + (spot(p, e * 0.2, 0)[0] - p.x) * 3.2, -2.6, p.z + (spot(p, e * 0.2, 0)[2] - p.z) * 3.2], 0.045, steel);
+        }
+        DW.fuse(own);
+        group.add(own);
     }
 
     /* The great wheel (`hole.wheel`, physics.js "the great wheel"): two brass

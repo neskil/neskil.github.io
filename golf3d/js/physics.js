@@ -1905,6 +1905,69 @@
         world.grounded = true; world.inAir = false; world.moving = true;
     }
 
+    /* The roller coaster (`hole.coaster`, courses.coaster): a track through
+       the air that the ball rides on its own pace. Climbs cost it and drops
+       give it back, so the putt has to be worth the highest hill: too soft
+       and it runs back out on to the tee. Up to `crest` the rails hold it only
+       a little (`hold`, in weights), so a ball too quick for the bend of the
+       hill leaves the track there and is an ordinary ball in the air. Past the crest the rails hold it, and
+       on the last climb a chain (`chain`, a speed) sees that it arrives. */
+    function trackAt(q, s, out) {
+        var n = q.pts.length - 1, f = Math.max(0, Math.min(n - 1e-6, s / q.length * n)), i = Math.floor(f), u = f - i, a = q.pts[i], b = q.pts[i + 1], k;
+        out = out || {};
+        for (k in a) out[k] = a[k] + (b[k] - a[k]) * u;
+        return out;
+    }
+    var _tk = {};
+    function placeOnTrack(world) {
+        var q = world.hole.coaster, w = world.aboard, b = world.ball, p = trackAt(q, w.s, _tk), r = G3.ballR(world.hole);
+        b.x = p.x + p.ux * r; b.y = p.y + p.uy * r; b.z = p.z + p.uz * r;
+        b.vx = p.tx * w.v; b.vy = p.ty * w.v; b.vz = p.tz * w.v;
+    }
+    function boardTrack(world, events) {
+        var q = world.hole.coaster, b = world.ball, a = q.pts[0];
+        if (!world.grounded || b.y > a.y + 0.5) return false;
+        var on = (b.x - a.x) * a.tx + (b.z - a.z) * a.tz, off = (b.x - a.x) * a.tz - (b.z - a.z) * a.tx, v = b.vx * a.tx + b.vz * a.tz;
+        if (on < 0 || on > 0.5 || Math.abs(off) > q.w / 2 || v <= 0.05) return false;
+        world.aboard = { s: on, v: v, t: 0 };
+        placeOnTrack(world);
+        events.aboard = true;
+        return true;
+    }
+    function rideTrack(world, dt, events) {
+        var q = world.hole.coaster, w = world.aboard, b = world.ball, g = gravityOf(world.hole), p = trackAt(q, w.s, _tk), e;
+        w.t += dt;
+        if (w.s < q.crest && w.v > 0 && w.v * w.v * p.k + g * p.uy * q.hold < 0) {
+            // Off the hill and into the air.
+            world.aboard = null;
+            world.grounded = false; world.inAir = true;
+            return;
+        }
+        w.v += (-g * p.ty - q.drag * w.v) * dt;
+        if (w.s > q.crest && w.v < q.chain) w.v = q.chain;
+        w.s += w.v * dt;
+        if (w.s <= 0) {
+            w.s = 0;
+            placeOnTrack(world);
+            b.vy = 0;
+            world.aboard = null;
+            world.grounded = true;
+            return;
+        }
+        if (w.s >= q.length) {
+            e = q.pts[q.pts.length - 1];
+            w.s = q.length;
+            placeOnTrack(world);
+            b.x += e.tx * 0.02; b.z += e.tz * 0.02; b.vy = 0;
+            world.aboard = null;
+            world.grounded = true;
+            events.wheelOff = 1;
+            return;
+        }
+        placeOnTrack(world);
+        world.grounded = true; world.inAir = false; world.moving = true;
+    }
+
     /* Molehills (`hole.mole`, courses.moleHole). Its warps are all ends of one
        burrow: a ball that goes down any of them comes up at the hill the mole
        is looking out of when it gets there, `hole.mole.every` seconds a hill
@@ -4569,10 +4632,11 @@
             rideWarp(world, dt, events);
             return;
         }
-        // …and in a car of the great wheel the car is.
-        if (world.aboard) { rideWheel(world, dt, events); return; }
+        // …and in a car of the great wheel the car is, and on a roller coaster the track.
+        if (world.aboard) { (hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
+        if (hole.coaster && boardTrack(world, events)) return;
 
         if (world.grounded) {
             var here = surfaceUnder(hole, b.x, b.z, b.y + stepUp(hole));
@@ -5431,7 +5495,7 @@
         crestAt: crestAt,
         poseBats: poseBats,
         flip: flip,
-        moleAt: moleAt, wheelCar: wheelCar, wheelTurn: wheelTurn,
+        moleAt: moleAt, wheelCar: wheelCar, wheelTurn: wheelTurn, trackAt: trackAt,
         looseCopy: looseCopy,
         brush: brush,
         flowAt: flowAt,

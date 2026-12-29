@@ -7623,6 +7623,63 @@
     // The first sits off centre so an aimed putt needs a correction for drift.
     // The Balance Beam (Clockwork Court 2).
     var BEAM = { x: 2.4, w: 2.2, l: 7.6, z: 3.4, amp: 0.2, gx: 1.0, gw: 5.8, gd: 4.4, tx: 3.5, cx: 4.6, cz: 3 };
+    /* A roller coaster's track (`hole.coaster`, physics.js "the roller
+       coaster"). `nodes` are places the track goes through, each with the way
+       it is heading there: { p: [x, y, z], d: [x, y, z] }, joined by smooth
+       curves; a node with `loop: { R, dz }` goes once round a circle that
+       faces the tee first and comes out `dz` further on. The points that come
+       out are evenly spaced and carry the track's direction (t), the way out
+       of it that the ball sits (u) and how it bends towards that (k). */
+    function coaster(nodes, o) {
+        var raw = [], i, j, n = 60, a, b, L, u, h, m, k, out = [], len = [0], total, s;
+        function unit(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+        for (i = 0; i < nodes.length - 1; i++) {
+            a = nodes[i]; b = nodes[i + 1];
+            var pa = a.p.slice(), da = unit(a.d), db = unit(b.d);
+            if (a.loop) {
+                for (j = 0; j < 160; j++) {
+                    u = j / 160; h = u * 2 * Math.PI;
+                    raw.push([pa[0] + a.d[0] * a.loop.R * Math.sin(h), pa[1] + a.loop.R * (1 - Math.cos(h)), pa[2] + a.loop.dz * (u - Math.sin(h) / (2 * Math.PI)),
+                        -a.d[0] * Math.sin(h), Math.cos(h), 0]);
+                }
+                pa[2] += a.loop.dz;
+            }
+            L = Math.hypot(b.p[0] - pa[0], b.p[1] - pa[1], b.p[2] - pa[2]);
+            for (j = 0; j < n; j++) {
+                u = j / n;
+                var c0 = 2 * u * u * u - 3 * u * u + 1, c1 = u * u * u - 2 * u * u + u, c2 = 3 * u * u - 2 * u * u * u, c3 = u * u * u - u * u;
+                raw.push([0, 1, 2].map(function (q) { return c0 * pa[q] + c1 * L * da[q] + c2 * b.p[q] + c3 * L * db[q]; }).concat([0, 1, 0]));
+            }
+        }
+        raw.push(nodes[nodes.length - 1].p.concat([0, 1, 0]));
+        for (i = 1; i < raw.length; i++) len.push(len[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1], raw[i][2] - raw[i - 1][2]));
+        total = len[len.length - 1];
+        n = Math.ceil(total / 0.08);
+        for (i = 0, j = 0; i <= n; i++) {
+            s = total * i / n;
+            while (j < raw.length - 2 && len[j + 1] < s) j++;
+            u = Math.max(0, Math.min(1, (s - len[j]) / (len[j + 1] - len[j])));
+            m = raw[j].map(function (v, q) { return v + (raw[j + 1][q] - v) * u; });
+            out.push({ x: m[0], y: m[1], z: m[2], ux: m[3], uy: m[4], uz: m[5] });
+        }
+        out.forEach(function (p, q) {
+            a = out[Math.max(0, q - 1)]; b = out[Math.min(n, q + 1)];
+            var t = unit([b.x - a.x, b.y - a.y, b.z - a.z]);
+            k = p.ux * t[0] + p.uy * t[1] + p.uz * t[2];
+            m = unit([p.ux - t[0] * k, p.uy - t[1] * k, p.uz - t[2] * k]);
+            p.tx = t[0]; p.ty = t[1]; p.tz = t[2]; p.ux = m[0]; p.uy = m[1]; p.uz = m[2];
+        });
+        out.forEach(function (p, q) {
+            a = out[Math.max(0, q - 3)]; b = out[Math.min(n, q + 3)];
+            p.k = ((b.tx - a.tx) * p.ux + (b.ty - a.ty) * p.uy + (b.tz - a.tz) * p.uz) / (Math.max(1, Math.min(n, q + 3) - Math.max(0, q - 3)) * total / n);
+        });
+        // The crest: the highest place there is before the first drop.
+        for (i = 1; i < n && out[i + 1].y >= out[i].y - 1e-9;) i++;
+        return { pts: out, length: total, crest: total * i / n, w: o.w || 0.9, drag: o.drag === undefined ? 0.04 : o.drag, chain: o.chain || 1.2, hold: o.hold || 1 };
+    }
+
+    // The Roller Coaster (apogee 3): the tee's line, the hill, the green and the loop.
+    var TRACK = { x: 7, h: 2.6, g: 2.25, R: 1.05, up: 0.6, cx: 5.7, hold: 1.7 };
     // The Great Wheel (clockwork 3): its middle, radius, seconds between cars, the most pace a car takes and the share it gives back.
     var WHEEL = { x: 4, z: 7.6, R: 1.7, every: 2, most: 4.9, keep: 1.42, cz: 6.4 };
     // Round the Clock's face (clockwork 4): its middle, the ring the hours stand on, and seconds to a tick.
@@ -8486,7 +8543,7 @@
 
          Hang Time    the carry hangs long enough to be hit: an asteroid
          Slipway      a ramp is a slide: the plank does the work
-         The Crater   a wall is a road: up the far side and back
+         The Roller Coaster   a hill, a loop, and a leap for a ball too quick
          Liftoff      the floor has to throw it: one leap or two
          Orbit        the pull bends it round on to the pin
          Apogee       a long flight, bent by a black hole
@@ -8589,35 +8646,37 @@
             };
         })()),
         build({
-            /* Light again, and the hole is the crater: one round pad sixteen
-               across, its wall 2.6 high, the tee on the crest of the rim and
-               the pin on the floor. At home a wall like that is a wall. At
-               0.45 of a g the mallet climbs it, so the wall is a road — and
-               it has to be, because two meteorites lie on the floor, one
-               between the tee and the pin and one behind it.
+            /* A roller coaster (`coaster`): one hill, a loop that faces the
+               tee and a climb on to the green, and the ball rides it on the
+               pace it was given. Too soft and it comes back off the hill to
+               the tee. Just over the hill is the weight for the pin. Hit a
+               lot harder it leaves the track on the way up, and at this
+               gravity it flies: the flag is straight ahead, so the leap is a
+               second way on, and short of the green there is only space.
 
-               The putt at the flag runs down the wall into the near stone.
-               The ace goes thirty degrees wide of it, down across the floor,
-               up the far wall past the second stone and back down off it to
-               the pin (0.13%, a skill shot, and the same either side). The
-               pin is nine tenths north of the middle rather than in it: a
-               bowl brings everything to its middle, so a pin there is holed
-               by every firm shot or by none, and the hole had no weight in
-               it either way. Anything soft finishes on the floor and leaves
-               a putt.
-
-               It was an island with a rim, twenty units off across a gap,
-               and nothing ever stayed on it. */
-            name: 'The Crater', par: 3, gravity: 0.7,
-            blurb: 'The pin is on the crater floor, between two meteorites. At this weight the far wall is a road: go up it and come back.',
-            pads: [(function () {
-                // The crest of the rim is 1.1 inside the rail: the tee's flat.
-                var p = stage(7.9, 7.9, 7.9);
-                p.bumps = [channel(7.9, 7.9, 6.8, 3.7, 2.6)];
-                return p;
-            })()],
-            extra: [meteor(7.9, 6.2, 1.0), meteor(7.9, 10.5, 1.6)],
-            tee: { x: 7.9, z: 1.1 }, cup: { x: 7.9, z: 8.8 }
+               The Crater stood here until v1.584.0 (6/10): a putt down one
+               wall of a bowl and up the other, round two meteorites. The
+               ride is Par-King's in Illinois, whose coaster takes the ball
+               through a loop and lets it out by the hole. */
+            name: 'The Roller Coaster', par: 3, gravity: 0.7,
+            blurb: 'Give your ball enough to get over the hill, and it rides the loop round to the green. Too soft and it rolls back. Far too hard and it flies.',
+            pads: [
+                pad(TRACK.x - 2.2, 0, 4.4, 4),
+                pad(5.8, 12.2, 4.4, 2.4, TRACK.g),
+                pad(3.0, 14.6, 7.2, 4.6, TRACK.g)
+            ],
+            coaster: coaster([
+                { p: [TRACK.x, 0, 3.75], d: [0, 0, 1] },
+                { p: [TRACK.x, TRACK.h * 0.47, 6.4], d: [0, TRACK.up, 1] },
+                { p: [TRACK.x, TRACK.h, 9.6], d: [0, 0, 1] },
+                { p: [5.9, 1.3, 11.0], d: [-0.65, -0.55, 0.5] },
+                { p: [4.0, 0.3, 11.6], d: [-1, 0, 0], loop: { R: TRACK.R, dz: 0.7 } },
+                { p: [1.9, 0.6, 12.7], d: [-0.8, 0.25, 0.5] },
+                { p: [1.0, 1.6, 14.5], d: [0.1, 0.4, 0.9] },
+                { p: [3.15, TRACK.g, 16.6], d: [1, 0, 0] }
+            ], { hold: TRACK.hold }),
+            gaps: [rect(TRACK.x - 0.5, 3.7, 1.0, 0.6), rect(2.7, 16.1, 0.6, 1.0), rect(5.6, 11.9, 4.8, 0.6)],
+            tee: { x: TRACK.x, z: 1.3 }, cup: { x: TRACK.cx, z: 16.6 }
         }),
         build({
             /* Two steps up with no ramp on to either, where nothing in any bag

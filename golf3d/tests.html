@@ -4161,6 +4161,33 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* The roller coaster: back to the tee, round to the flag, into
+               space or over the lot, by nothing but the weight. */
+            (function () {
+                var h = G3.courseById('apogee').holes[2], q = h.coaster, k = G3.bagFor(h)[0], share, w, stuck = 0, aces = 0;
+                function go(s, yaw) {
+                    var v = P.createWorld(h, h.tee, 0);
+                    P.launch(v, yaw || 0, k.power * s, 0, 0);
+                    P.settle(v, 30);
+                    return v;
+                }
+                w = go(0.5);
+                assert('The Roller Coaster: too soft comes back to the tee', w.grounded && !w.out && w.ball.z < 4, w.ball.z);
+                assert('…the leap off the hill reaches the green', go(0.85).ball.y > 2, go(0.85).ball.y);
+                assert('…and short of that is space', !!go(0.7).out);
+                for (share = 0.3; share <= 1; share += 0.01) {
+                    w = go(share, 0.04);
+                    if (w.aboard || w.moving && !w.sunk && !w.out) stuck++;
+                    if (w.sunk) aces++;
+                }
+                assert('…no weight leaves a ball stuck on the track', stuck === 0, stuck);
+                assert('…and a few weights ride it into the cup', aces >= 3 && aces <= 9, aces);
+                assert('…whose track is evenly spaced and never jumps', q.pts.every(function (p, i) {
+                    var o = q.pts[i - 1];
+                    return !o || (Math.abs(Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z) - q.length / (q.pts.length - 1)) < 0.01 && p.tx * o.tx + p.ty * o.ty + p.tz * o.tz > 0.97);
+                }));
+            })();
+
             /* The great wheel: any car lifts the ball, the gold one to the
                top and on to the flag's line, and too hard is through under it. */
             (function () {

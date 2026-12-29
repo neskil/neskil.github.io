@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'apogee:2': ['1.584.0', '2026-12-29T01:46Z', 'The Roller Coaster, a new hole: your ball rides a hill and a loop round to the green. Too soft and it rolls back, too hard and it flies'],
         'clockwork:2': ['1.582.0', '2026-12-29T01:26Z', 'The Great Wheel, a new hole: a Ferris wheel lifts your ball to the green. Blue cars stop at the landing, the gold one goes to the top, straight at the flag'],
         'lyngvik:1': ['1.581.0', '2026-12-28T04:42Z', 'The green stands up on the biggest dune now, with a bunker at the foot of each side, and the tee is further back.'],
         'lyngvik:3': ['1.581.0', '2026-12-28T04:42Z', 'Longer, and the water goes on round the front and the left of the green.'],
@@ -348,7 +349,6 @@
         'orbital:5': ['1.546.0', '2026-12-25T14:16Z', 'A leaning wall you climb, over the top to the pin, with a hatch that slides across. A calm camera.'],
         'apogee:3': ['1.546.0', '2026-12-25T14:16Z', 'Aim straight at the flag. A firm putt takes both steps in one leap.'],
         'apogee:5': ['1.546.0', '2026-12-25T14:16Z', 'No jump, and no rail by the black hole. It bends the putt round the crescent to the pin.'],
-        'apogee:2': ['1.546.0', '2026-12-25T14:16Z', 'Same hole. The putter reaches a quarter further, here and on all mini golf.'],
         'world-railway:0': ['1.546.0', '2026-12-25T14:16Z', 'The bumpers by the flag are gone. Only the two trains are in the way.'],
         'seaside:0': ['1.540.0', '2026-12-25T03:53Z', 'A new layout: one big round corner to ride. The box in the middle is gone.'],
         'works:4': ['1.537.1', '2026-12-25T03:03Z', 'The Dry Dock, was Turnstile. Water all round the green, and a bell that lets it out.'],

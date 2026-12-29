@@ -7021,6 +7021,7 @@
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
         }
         if (hole.wheel) DW.addWheel(g, hole);
+        if (hole.coaster) DW.addCoaster(g, hole, theme);
         if (hole.mole) DW.addBurrow(g, hole);
         else for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
         for (i = 0; i < (hole.loops || []).length; i++) DW.addLoop(g, hole, hole.loops[i], theme);
