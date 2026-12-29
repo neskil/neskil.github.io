@@ -9727,6 +9727,17 @@ above came out as mint. What changed, and what turns each part off:
   low sun was pulled down to four, which lit the trees and left the ground black.
 - **Pale sand is toned down in full sun** (`buildSurfaces`), or its rake marks
   burn out to white. A theme with a `sand` of its own keeps it.
+- **Shade keeps its colour** (`toe`, postfx.js). The grade's contrast ran as a
+  straight line through the middle, and at 1.05 that takes 0.025 of linear
+  light off everything: all a shaded spruce has. The owner marked the black
+  trees on Parkland 2 and shaded ground on two other pictures as too dark. Contrast now bends
+  into black, and `curve` stops deepening under 0.1. Worlds with a `contrast`
+  of their own keep the straight line, for the black of their nights.
+- **Turf seen along the ground** (`slant`, shaders.js). A stack of grass layers
+  is flat strips from there, and tufts painted on the ground are streaks. Low
+  over it the layers share one colour (made-up courses; `REAL_FLOOR` has its
+  own rule) and the tufts pale. The made-up rough also stands 0.11, not 0.2:
+  four layers on a phone cannot fill 0.2. `soilMap` is filtered at 8 or 16.
 - **Grass blades on the made-up long courses**: the real courses' patch round
   the ball, 4.2 times the size (`BLADE_LONG`), over blade sheets with closed
   roots, which took away the pale flakes. Mini golf keeps its felt.
@@ -9748,6 +9759,10 @@ weather's colour grade, a vignette, and a little grain to stop the sky banding.
   been squashed, and the sky, a raw `ShaderMaterial` that three.js does not
   decorate with the tone-mapping chunk, would be the one thing in frame that
   had missed the treatment.
+- **Edges are smoothed last** (`EDGE_FS`), on the full chain only. The scene has
+  four samples a pixel, but they are averaged before the tone curve, and leaves
+  and reeds are cut-outs, so both still stepped, worst on a monitor at one
+  pixel to the point.
 - **Bloom is two blurs.** One half-resolution pass gives a tight halo that reads
   as a mistake; a second at quarter resolution underneath gives the broad glow
   that reads as light.

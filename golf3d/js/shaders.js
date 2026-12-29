@@ -1320,6 +1320,14 @@
         '  float rDry = smoothstep(0.34, 0.74, turfNoise(vTurf.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + turfNoise(vTurf.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
         '  diffuseColor.rgb *= mix(vec3(1.0), mix(FWY_LUSH, FWY_DRY, rDry) * (0.95 + 0.10 * turf), fwy);',
         '#endif',
+        /* Tufts painted on the ground lie flat, and from a tee two metres up a
+           round one is a streak ten times as wide as it is high: the rough
+           ahead looked smeared (the owner on Mariestad 1: "a little bit
+           off"). They pale as the eye comes down to them; the blades and the
+           drifts carry the grass there. */
+        '  vec3 along = cameraPosition - vTurf;',
+        '  float slant = along.y / max(length(along), 1e-3);',
+        '  float lies = mix(0.5, 1.0, smoothstep(0.08, 0.42, slant));',
         '#ifdef TURF_RICH',
         // Turf is blades and tufts, not a colour: the same grass at three sizes,
         // a hand's breadth, a tussock and a drift (render-grass.js, soilMap).
@@ -1329,7 +1337,7 @@
         '  vec3 soB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vTurf.xz * 0.71).rgb - 0.5;',
         '  vec3 soC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 0.19).rgb - 0.5;',
         '  float soG = soA.r * 1.05 + soB.r * 0.35 + soB.g * 0.5 + soC.g * 0.6;',
-        '  diffuseColor.rgb *= 1.0 + soG * min(TURF_RICH, mix(1.0, 0.34, fwy));',
+        '  diffuseColor.rgb *= 1.0 + soG * lies * min(TURF_RICH, mix(1.0, 0.34, fwy));',
         '#endif',
         '#ifdef REAL_ROUGH',
         // From above and across the hole it is lush in the hollows and dry on
@@ -1339,7 +1347,7 @@
         // (BLADE_VS_COLOR).
         '  float wild = 1.0 - fwy;',
         '  if (wild > 0.0) {',
-        '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px));',
+        '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px)) * lies;',
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
         // The forest floor as render-forest.js lays it: berry shrub and two
         // growths of the course's own on needles, with straw along the edge.
@@ -1371,7 +1379,7 @@
         '#endif',
         '    }',
         '  }',
-        '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',
+        '  float nearGrass = (1.0 - smoothstep(0.009, 0.042, px)) * lies;',
         // Skip both detail noise samples where their contribution is zero.
         '  if (nearGrass > 0.0) {',
         '    vec2 lawn = vTurf.xz + vec2(3.43, 9.21);',
@@ -1464,6 +1472,12 @@
         '#endif',
         '#ifdef REAL_FLOOR',
         '  tone = max(solid, mix(TONE_MIN, 1.0, smoothstep(LOD_TONE, LOD_NEAR, px)));',
+        '#else',
+        /* Seen along the ground the stack is its layers side by side, each a
+           flat strip in its own shade with a pale line along the top (the
+           owner on Parkland 2, over the front of the tee: "some layering
+           here?"). One colour for all of them there, and it is grass. */
+        '  tone = max(tone, 1.0 - smoothstep(0.10, 0.24, slant));',
         '#endif',
         '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, tone * (1.0 - bzFloor));',
         CUP_TEST('vTurf'),

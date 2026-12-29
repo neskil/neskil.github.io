@@ -182,7 +182,7 @@
        rebuilding anything. */
     var COMP_FS = [
         'uniform sampler2D tScene, tBloomA, tBloomB, tSSAO;',
-        'uniform float bloom, rays, ssao, exposure, curve, contrast, saturation, vignette, grain, aberration, time;',
+        'uniform float bloom, rays, ssao, exposure, curve, toe, contrast, saturation, vignette, grain, aberration, time;',
         'uniform vec2 sunUv;',
         'uniform vec3 tint, lift;',
         'uniform vec4 lens[' + 4 + '];',
@@ -518,8 +518,9 @@
            (README → "Light"), so without this grass came out as mint. */
         '  c *= exposure;',
         '  if (curve != 1.0) {',
-        '    float cl = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4);',
-        '    vec3 deep = pow(max(c, vec3(1e-5)) / 0.62, vec3(curve)) * 0.62;',
+        // Shade is deepened, black is not deepened further: under 0.1 the curve is a straight line.
+        '    float cl = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.1);',
+        '    vec3 deep = c * pow(max(c, vec3(0.1)) / 0.62, vec3(curve - 1.0));',
         // Half of it by brightness alone, so a red shirt and a green lawn do not turn to neon.
         '    c = mix(c * pow(cl / 0.62, curve - 1.0), deep, 0.45);',
         '  }',
@@ -527,7 +528,14 @@
 
         '  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));',
         '  c = mix(vec3(l), c, saturation);',
-        '  c = (c - 0.5) * contrast + 0.5;',
+        /* Contrast about the middle. `toe` 1 (daylight, render.js) bends it
+           towards black instead of running straight through it: a straight
+           line at 1.05 takes 0.025 off every channel, which in linear light
+           is the whole of a shaded tree, and spruces came out as holes in
+           the picture (the owner on Parkland 2: "bit too dark?"). */
+        '  vec3 bent = min(c, 0.5);',
+        '  bent = 0.5 * pow(max(bent, vec3(0.0)) * 2.0 + 1e-5, vec3(contrast)) + (c - min(c, 0.5)) * contrast;',
+        '  c = mix((c - 0.5) * contrast + 0.5, bent, toe);',
 
         // Round rather than elliptical, and biased so that only the last
         // quarter of the way out is doing anything.
@@ -538,13 +546,45 @@
         // dirt on the lens rather than film.
         '  if (grain > 0.0001) {',
         '    float n = fract(sin(dot(vUv + fract(time), vec2(12.9898, 78.233))) * 43758.5453);',
-        '    c += (n - 0.5) * grain;',
+        // Less of it in the dark, where the same step is many times as plain.
+        '    c += (n - 0.5) * grain * clamp(l * 6.0 + 0.12, 0.0, 1.0);',
         '  }',
 
         // Linear to sRGB, which is the step renderer.outputEncoding used to do
         // for us before the picture started going through a buffer.
         '  c = max(c, vec3(0.0));',
         '  gl_FragColor = vec4(pow(c, vec3(0.4545454545)), 1.0);',
+        '}'
+    ].join('\n');
+
+    /* The last pass on the full chain: edges smoothed in the finished picture
+       (FXAA). The four samples a pixel are averaged while the light is still
+       brighter than white, and leaf and reed edges are cut-outs, so against
+       the sky and the water both still climbed in steps, on a monitor at one
+       pixel to the point worst of all (the owner: "Need some Anti
+       aliasing?"). Only where a pixel differs plainly from its neighbours;
+       everything else is passed on as it was. */
+    var EDGE_FS = [
+        'uniform sampler2D tDiffuse; uniform vec2 px;',
+        'varying vec2 vUv;',
+        'float lum(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
+        'void main(){',
+        '  vec3 m = texture2D(tDiffuse, vUv).rgb;',
+        '  float M = lum(m);',
+        '  float a = lum(texture2D(tDiffuse, vUv + px * vec2(-0.5, -0.5)).rgb);',
+        '  float b = lum(texture2D(tDiffuse, vUv + px * vec2(0.5, -0.5)).rgb);',
+        '  float c = lum(texture2D(tDiffuse, vUv + px * vec2(-0.5, 0.5)).rgb);',
+        '  float d = lum(texture2D(tDiffuse, vUv + px * vec2(0.5, 0.5)).rgb);',
+        '  float lo = min(M, min(min(a, b), min(c, d))), hi = max(M, max(max(a, b), max(c, d)));',
+        '  gl_FragColor = vec4(m, 1.0);',
+        '  if (hi - lo < max(0.045, hi * 0.11)) return;',
+        '  vec2 dir = vec2((c + d) - (a + b), (a + c) - (b + d));',
+        '  float cut = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((a + b + c + d) * 0.03, 0.008));',
+        '  dir = clamp(dir * cut, -6.0, 6.0) * px;',
+        '  vec3 near = 0.5 * (texture2D(tDiffuse, vUv - dir / 6.0).rgb + texture2D(tDiffuse, vUv + dir / 6.0).rgb);',
+        '  vec3 wide = near * 0.5 + 0.25 * (texture2D(tDiffuse, vUv - dir * 0.5).rgb + texture2D(tDiffuse, vUv + dir * 0.5).rgb);',
+        '  float w = lum(wide);',
+        '  gl_FragColor.rgb = w < lo || w > hi ? near : wide;',
         '}'
     ].join('\n');
 
@@ -659,7 +699,7 @@
             FX.uComp = {
                 tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tSSAO: { value: null },
                 bloom: { value: 0.55 }, rays: { value: 0.0 }, ssao: { value: 0.0 },
-                exposure: { value: 1.0 }, curve: { value: 1.0 }, contrast: { value: 1.04 }, saturation: { value: 1.06 },
+                exposure: { value: 1.0 }, curve: { value: 1.0 }, toe: { value: 0.0 }, contrast: { value: 1.04 }, saturation: { value: 1.06 },
                 vignette: { value: 0.34 }, grain: { value: 0.018 }, aberration: { value: 0.9 },
                 time: { value: 0 },
                 sunUv: { value: new THREE.Vector2(0.5, 0.9) },
@@ -689,6 +729,8 @@
             FX.mDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.BasicDepthPacking, side: THREE.FrontSide });
             FX.mDepth.colorWrite = false;
             FX.mComp = material(COMP_FS, FX.uComp);
+            FX.uEdge = { tDiffuse: { value: null }, px: { value: new THREE.Vector2() } };
+            FX.mEdge = material(EDGE_FS, FX.uEdge);
             FX.uBack = { tDiffuse: { value: null }, dim: { value: 0.5 }, k: { value: 0 } };
             FX.mBack = material(BACK_FS, FX.uBack);
             FX.mBack.transparent = true;
@@ -718,7 +760,8 @@
         dispose(FX.rt); dispose(FX.a1); dispose(FX.a2); dispose(FX.b1); dispose(FX.b2);
         if (FX.dRt && FX.dRt.depthTexture) FX.dRt.depthTexture.dispose();
         dispose(FX.dRt); dispose(FX.s1); dispose(FX.s2);
-        FX.dRt = FX.s1 = FX.s2 = null;
+        dispose(FX.e1);
+        FX.dRt = FX.s1 = FX.s2 = FX.e1 = null;
         FX.rt = target(w, h, true);
         var hw = Math.max(2, w >> 1), hh = Math.max(2, h >> 1);
         var qw = Math.max(2, w >> 2), qh = Math.max(2, h >> 2);
@@ -801,6 +844,7 @@
             if (g[scalars[k]] !== undefined) u[scalars[k]].value = g[scalars[k]];
         }
         u.curve.value = g.curve || 1;
+        u.toe.value = g.toe || 0;
         if (g.tint) u.tint.value.setRGB(g.tint[0], g.tint[1], g.tint[2]);
         if (g.lift) u.lift.value.setRGB(g.lift[0], g.lift[1], g.lift[2]);
         if (g.threshold !== undefined) FX.uBright.threshold.value = g.threshold;
@@ -1043,7 +1087,16 @@
         // Eight more reads of the full-size scene a pixel: not on the tier a
         // struggling phone has been put down to.
         u.blur.value = tier >= 1 ? FX.blurWant : 0;
-        draw(FX.mComp, null);
+        if (tier >= 2) {
+            if (!FX.e1) {
+                FX.e1 = new THREE.WebGLRenderTarget(FX.w, FX.h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
+                    format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false });
+            }
+            draw(FX.mComp, FX.e1);
+            FX.uEdge.tDiffuse.value = FX.e1.texture;
+            FX.uEdge.px.value.set(1 / FX.w, 1 / FX.h);
+            draw(FX.mEdge, null);
+        } else draw(FX.mComp, null);
         return true;
     }
 
@@ -1151,7 +1204,7 @@
        submit them in the same parallel warm-up batch as the hole's scene. */
     function compile(disposeFirst) {
         if (!FX.ok || !FX.renderer || !FX.renderer.compile || !FX.quad) return;
-        var mats = [FX.mBright, FX.mBlur, FX.mSSAO, FX.mSSAOBlur, FX.mDepth, FX.mComp, FX.mBack];
+        var mats = [FX.mBright, FX.mBlur, FX.mSSAO, FX.mSSAOBlur, FX.mDepth, FX.mComp, FX.mEdge, FX.mBack];
         var prev = FX.quad.material;
         for (var i = 0; i < mats.length; i++) {
             if (!mats[i]) continue;

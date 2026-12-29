@@ -141,7 +141,9 @@
         var t = new THREE.DataTexture(px, S, S, THREE.RGBAFormat);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-        t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+        // Seen along the ground from a tee, four reads smeared it into flat streaks
+        // (the owner on Mariestad 1: "do we do any anisotropic filtering?").
+        t.generateMipmaps = true; t.anisotropy = BLADE_COARSE ? 8 : 16; t.needsUpdate = true;
         return (_soil = { value: t });
     }
 
@@ -1249,7 +1251,7 @@
         // The green under a ninth of the ball: at 0.022, on a disc lifted
         // 0.012, a third of the ball was under it (the owner on Long Ling:
         // "Green swallowed the ball").
-        long: { height: { green: 0.01, fairway: 0.04, rough: 0.2 },
+        long: { height: { green: 0.01, fairway: 0.04, rough: 0.11 },
                 sway: { green: 0.004, fairway: 0.016, rough: 0.08 },
                 tile: { green: 0.45, fairway: 0.34, rough: 0.36 },
                 contrast: { green: 0.6, fairway: 0.56, rough: 0.4 },
