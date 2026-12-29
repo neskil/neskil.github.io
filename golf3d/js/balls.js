@@ -465,6 +465,19 @@ window.G3 = window.G3 || {};
             swatch: { type: 'plain', base: '#b8c2cc' }
         },
         {
+            id: 'lost-found',
+            name: 'Lost and Found',
+            cost: 34, tier: 5,
+            lock: 'finder',
+            category: 'tour',
+            badge: 'Ball Hound',
+            inspired: 'A Pocketful of Strays',
+            blurb: 'The orange of every ball you went looking for, with a dark band where somebody once wrote their name.',
+            mode: 'matte',
+            colors: ['#ff7a1a', '#2a2118', '#b34a08'],
+            swatch: { type: 'stripe', base: '#ff7a1a', accent: '#2a2118', trim: '#b34a08' }
+        },
+        {
             id: 'aurora',
             name: 'Northern Lights',
             cost: 36, tier: 5,
@@ -522,13 +535,14 @@ window.G3 = window.G3 || {};
         under:   { need: 1,  title: 'Under Par',        text: 'Finish a round under par' },
         courses: { need: 8,  title: 'Course Collector', text: 'Finish a round on eight different courses' },
         collector: { need: 200, title: 'Star Collector', text: 'Earn 200 stars' },
+        finder:  { need: 10, title: 'Ball Hound',       text: 'Find the hidden ball on ten made-up courses' },
         perfect: { need: 6,  title: 'Perfect Card',     text: 'Three stars on all six holes of one course' }
     };
     /* The order the Achievements list shows them in: roughly the order a
        player meets them, from the one a good first round can give to the
        one that takes a course learned by heart. (Aces moved down the list
        when they became five different holes, v1.201.0.) */
-    var LOCK_ORDER = ['under', 'kinds', 'tour', 'rounds', 'ace', 'courses', 'collector', 'perfect'];
+    var LOCK_ORDER = ['under', 'kinds', 'tour', 'rounds', 'ace', 'courses', 'finder', 'collector', 'perfect'];
 
     /* Club finishes: the second tab of the Pro Shop. A finish repaints every
        club in the bag at once — the lacquered `paint` panels, a tint on the

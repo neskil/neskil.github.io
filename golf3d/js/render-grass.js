@@ -712,7 +712,11 @@
                 // A theme may tint it (Île Flottante's custard: until v1.226.2
                 // its `sand` was never read, and its meringue islands were
                 // white on beige with no edge to see).
-                if (theme.sand) m.color.multiply(new THREE.Color(theme.sand));
+                if (theme.sand) {
+                    // Pale sand goes past white in full sun and its rake marks with it: the paler, the more it gives up.
+                    var tint = new THREE.Color(theme.sand), day = R.weather ? DW.sunBalance(theme, R.weather).day : 0;
+                    m.color.multiply(tint).multiplyScalar(1 - 0.16 * day * Math.max(0, Math.min(1, (tint.g - 0.6) / 0.25)));
+                }
                 // Full sun took the pale default past white, rake marks and all.
                 else m.color.multiply(new THREE.Color(0xf4e6cc)).multiplyScalar(1 - 0.24 * (R.weather ? DW.sunBalance(theme, R.weather).day : 0));
                 m.bumpMap = tex.sandBump;
@@ -1046,7 +1050,7 @@
             birchBark: new THREE.MeshLambertMaterial({ color: new THREE.Color(0xe6e2d8).multiplyScalar(1 - wet * 0.2) }),
             birchBarkVC: DW.barkify(new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.18) }), 'birch'),
             // Every other tree's trunk (render-trees.js, stemShape), its shade in the vertices.
-            trunkBark: DW.barkify(new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0x6b503a).multiplyScalar(1 - wet * 0.25) }), 'oak'),
+            trunkBark: DW.barkify(new THREE.MeshLambertMaterial({ vertexColors: true, color: new THREE.Color(0x4a3c30).multiplyScalar(1 - wet * 0.25) }), 'oak'),
             birchLeaf: new THREE.MeshLambertMaterial({ color: new THREE.Color(0x5a8238).multiplyScalar(1 - wet * 0.22) }),
             // A Scots pine (courses.tree `pine`, Svegs GK): smooth vertex-coloured
             // charcoal-grey lower bark to dusty cinnamon upper bark, tiered needle boughs.
@@ -2261,6 +2265,7 @@
                     pad = bestPad;
                     kind = pad.kind;
                     if ((kind !== 'rough' && kind !== 'fairway') || pad.mat || pad.teeGrass || (pad.oob && !pad.lawn)) continue;
+                    if (R.brickAt && R.brickAt(tx, tz)) continue;   // the yellow road (render-remix.js)
 
                     fwy = kind === 'fairway' ? 1 : 0;
                     if (fwyData) {

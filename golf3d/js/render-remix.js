@@ -1,7 +1,9 @@
-/* Things lifted out of the Portals worlds (tools/bake-remix.mjs → remix-data.js)
+/* Things lifted out of the Portals worlds (tools/bake-remix.mjs → remix/<name>.js)
    and stood on a hole drawn by the game itself. `hole.remix` is a list of
 
      { k: 'elephant', at: [[x, z, size, yaw, y], …] }          standing still
+     { strew: [[x, z, rx, rz], …], n, colours, size, keep: [[x, z, r], …] }   flowers, in ovals, off the mown grass
+     { road: [[x, z], …], w }                                yellow brick along a line
      { k: 'wildebeest', path: [[x, z], …], n, size, speed, spread, sink, gait }   a herd on the move
 
    `size` is a multiple of the model's own; `y` is worked out from the ground
@@ -17,7 +19,7 @@
     }
     function model(k) {
         if (made[k]) return made[k];
-        var M = G3.REMIX[k], p = bytes(M.p, Int16Array), c = bytes(M.c, Uint8Array), n = p.length, i;
+        var M = G3.REMIX[k].data, p = bytes(M.p, Int16Array), c = bytes(M.c, Uint8Array), n = p.length, i;
         var pos = new Float32Array(n), col = new Float32Array(n);
         for (i = 0; i < n; i++) { pos[i] = p[i] / 32767 * M.s; col[i] = Math.pow(c[i] / 255, 2); }
         var geo = new THREE.BufferGeometry();
@@ -32,6 +34,21 @@
         }
         geo.userData.shared = true;
         return (made[k] = geo);
+    }
+
+    // A model comes when the first hole asks for it: together they are over a megabyte.
+    var asked = {};
+    function fetchModel(k, then) {
+        if (G3.REMIX[k].data) { then(); return; }
+        if (asked[k]) { asked[k].push(then); return; }
+        var waiting = asked[k] = [then], el = document.createElement('script');
+        el.onload = el.onerror = function () {
+            delete asked[k];
+            if (G3.REMIX[k].data) waiting.forEach(function (f) { f(); });
+            else el.remove();       // a dropped download may be asked for again
+        };
+        el.src = 'js/remix/' + k + '.js?v=' + G3.VERSION;
+        document.head.appendChild(el);
     }
 
     /* A gallop: each leg swings about its hip and folds at the knee on the way
@@ -73,7 +90,16 @@
             var s = P.surfaceTop(hole, x, z), w = P.waterAt(hole, x, z), y = s ? s.y : 0;
             return w && w.y - (sink || 0) > y ? w.y - (sink || 0) : y;
         }
+        R.remixOf = hole;
         hole.remix.forEach(function (E, k) {
+            if (E.strew) { strew(group, hole, E, groundAt); return; }
+            if (E.road) { brick(group, E, groundAt); return; }
+            // (Gone on to another hole before it came: that hole is not to have it.)
+            fetchModel(E.k, function () { if (R.remixOf === hole) stand(group, E, k, groundAt); });
+        });
+    };
+
+    function stand(group, E, k, groundAt) {
             var geo = model(E.k), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), mesh, i;
             if (E.at) {
                 mesh = new THREE.InstancedMesh(geo, mat, E.at.length);
@@ -83,18 +109,8 @@
             } else {
                 var time = { value: 0 }, H = { E: E, time: time, len: [0], y: [], list: [], d: 0 }, seed = 77 + k;
                 var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-                var pts = [], P0 = E.path, j, t;
                 // The path in steps of about a unit, each with the height of the ground there.
-                for (j = 0; j + 1 < P0.length; j++) {
-                    var L = Math.hypot(P0[j + 1][0] - P0[j][0], P0[j + 1][1] - P0[j][1]), m = Math.max(1, Math.round(L));
-                    for (t = 0; t < m; t++) {
-                        var u = t / m, a = P0[Math.max(0, j - 1)], b = P0[j], c = P0[j + 1], d = P0[Math.min(P0.length - 1, j + 2)];
-                        pts.push([0, 1].map(function (q) {
-                            return 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u);
-                        }));
-                    }
-                }
-                pts.push(P0[P0.length - 1].slice(0, 2));
+                var pts = along(E.path, 1), j;
                 for (j = 0; j < pts.length; j++) {
                     if (j) H.len[j] = H.len[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
                     H.y[j] = groundAt(pts[j][0], pts[j][1], E.sink);
@@ -115,8 +131,125 @@
             }
             mesh.castShadow = true; mesh.receiveShadow = true;
             group.add(mesh);
+    }
+
+    /* Flowers in clumps of three: a cup of five petals on a stem, dark in the middle. Not on a green, a fairway, sand or water. */
+    function bloom() {
+        if (made.bloom) return made.bloom;
+        var p = [], c = [], put = function (x, y, z, r, g, b) { p.push(x, y, z); c.push(r, g, b); };
+        [[0, 0, 1, 0.1], [0.34, 0.2, 0.78, 0.9], [-0.2, 0.36, 0.86, 2.1]].forEach(function (F) {
+            var x = F[0], z = F[1], h = F[2], i;
+            for (i = 0; i < 2; i++) {
+                var a = F[3] + i * 1.57, dx = Math.cos(a) * 0.03, dz = Math.sin(a) * 0.03;
+                put(x - dx, 0, z - dz, 0.05, 0.16, 0.03); put(x + dx, 0, z + dz, 0.05, 0.16, 0.03); put(x, h, z, 0.1, 0.3, 0.06);
+            }
+            // Five round petals, each two faces, cupped.
+            for (i = 0; i < 5; i++) {
+                var m = F[3] + i * 1.2566, at = function (w, r, y, t) { put(x + Math.cos(m + w) * r, h + y, z + Math.sin(m + w) * r, -1, t, 0); };
+                at(0, 0.02, -0.05, 0.16); at(-0.62, 0.21, 0.05, 0.8); at(0.62, 0.21, 0.05, 0.92);
+                at(-0.62, 0.21, 0.05, 0.8); at(0, 0.33, 0.1, 1.05); at(0.62, 0.21, 0.05, 0.92);
+            }
         });
-    };
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        g.setAttribute('aTone', new THREE.Float32BufferAttribute(c, 3));
+        // Lit as the ground is, or half of a field of them is black.
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map(function (v, i) { return i % 3 === 1 ? 1 : 0; }), 3));
+        g.userData.shared = true;
+        return (made.bloom = g);
+    }
+    function strew(group, hole, E, groundAt) {
+        var seed = E.seed || 4711, spots = [], tries = 0, area = 0;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        E.strew.forEach(function (q) { area += q[2] * q[3]; });
+        while (spots.length < E.n && tries++ < E.n * 6) {
+            var pick = rnd() * area, i = 0;
+            while (pick > E.strew[i][2] * E.strew[i][3] && i + 1 < E.strew.length) { pick -= E.strew[i][2] * E.strew[i][3]; i++; }
+            // Thinner towards the edge of the oval.
+            var q = E.strew[i], a = rnd() * 6.2832, r = Math.pow(rnd(), 0.62), x = q[0] + Math.cos(a) * q[2] * r, z = q[1] + Math.sin(a) * q[3] * r;
+            var s = P.surfaceTop(hole, x, z);
+            if (!s || !s.pad || s.pad.kind !== 'rough' || P.waterAt(hole, x, z)) continue;
+            if ((E.keep || []).some(function (k) { return Math.hypot(x - k[0], z - k[1]) < k[2]; })) continue;
+            spots.push([x, s.y, z]);
+        }
+        var m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+        m.onBeforeCompile = function (o) {
+            o.vertexShader = o.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aTone; attribute vec3 aHue; varying vec3 vHue;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHue = aTone.x < 0. ? aHue * aTone.y : aTone;');
+            o.fragmentShader = o.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHue;')
+                .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vHue;');
+        };
+        m.customProgramCacheKey = function () { return 'remix-bloom'; };
+        var geo = bloom().clone(), hue = new Float32Array(spots.length * 3), mesh = new THREE.InstancedMesh(geo, m, spots.length), c = new THREE.Color();
+        spots.forEach(function (p, i) {
+            c.set(E.colours[Math.floor(rnd() * E.colours.length)]).convertSRGBToLinear().multiplyScalar(0.85 + rnd() * 0.3);
+            hue[i * 3] = c.r; hue[i * 3 + 1] = c.g; hue[i * 3 + 2] = c.b;
+            set(mesh, i, p[0], p[1] - 0.02, p[2], E.size * (0.75 + rnd() * 0.5), rnd() * 6.28);
+        });
+        geo.setAttribute('aHue', new THREE.InstancedBufferAttribute(hue, 3));
+        mesh.frustumCulled = false; mesh.receiveShadow = true;
+        group.add(mesh);
+    }
+
+    // The road: a strip on the ground, its bricks in a picture that is drawn once.
+    function brickMap() {
+        if (made.brick) return made.brick;
+        var cv = document.createElement('canvas'), g, i, j, seed = 99;
+        cv.width = cv.height = 256; g = cv.getContext('2d');
+        g.fillStyle = '#8f6f22'; g.fillRect(0, 0, 256, 256);
+        for (j = 0; j < 8; j++) for (i = -1; i < 4; i++) {
+            seed = (seed * 16807) % 2147483647;
+            var t = seed / 2147483647, x = i * 64 + (j % 2) * 32;
+            g.fillStyle = 'hsl(' + (43 + t * 7) + ',' + (58 + t * 12) + '%,' + (52 + ((seed >> 7) % 100) / 100 * 12) + '%)';
+            [x, i < 0 ? x + 256 : x].forEach(function (u) { g.fillRect(u + 2, j * 32 + 2, 60, 28); });
+        }
+        made.brick = new THREE.CanvasTexture(cv);
+        made.brick.wrapS = made.brick.wrapT = THREE.RepeatWrapping;
+        made.brick.encoding = THREE.sRGBEncoding;
+        made.brick.anisotropy = 8;
+        return made.brick;
+    }
+    function brick(group, E, groundAt) {
+        var pts = along(E.road, 2), p = [], uv = [], ix = [], n = 6, d = 0, i, k;
+        for (i = 0; i < pts.length; i++) {
+            var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+            if (i) d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+            for (k = 0; k <= n; k++) {
+                var o = (k / n - 0.5) * E.w, x = pts[i][0] + (b[1] - a[1]) / L * o, z = pts[i][1] - (b[0] - a[0]) / L * o;
+                p.push(x, groundAt(x, z) + (k === 0 || k === n ? -0.03 : 0.052), z);
+                uv.push(k / n * E.w / 0.9, d / 0.9);
+                if (i && k) { var q = i * (n + 1) + k; ix.push(q, q - 1, q - n - 2, q, q - n - 2, q - n - 1); }
+            }
+        }
+        // No grass comes up through it.
+        R.brickAt = function (x, z) {
+            for (var j = 0; j < pts.length; j++) if (Math.abs(pts[j][1] - z) < E.w / 2 && Math.hypot(pts[j][0] - x, pts[j][1] - z) < E.w / 2 - 0.02) return true;
+            return false;
+        };
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setIndex(ix); geo.computeVertexNormals();
+        var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: brickMap(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+        mesh.receiveShadow = true;
+        group.add(mesh);
+    }
+
+    // A smooth line through the points, in steps of about 1/fine of a unit.
+    function along(P0, fine) {
+        var pts = [], j, t;
+        for (j = 0; j + 1 < P0.length; j++) {
+            var L = Math.hypot(P0[j + 1][0] - P0[j][0], P0[j + 1][1] - P0[j][1]), m = Math.max(1, Math.round(L * fine));
+            for (t = 0; t < m; t++) {
+                var u = t / m, a = P0[Math.max(0, j - 1)], b = P0[j], c = P0[j + 1], d = P0[Math.min(P0.length - 1, j + 2)];
+                pts.push([0, 1].map(function (q) {
+                    return 0.5 * (2 * b[q] + (c[q] - a[q]) * u + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * u * u + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * u * u * u);
+                }));
+            }
+        }
+        pts.push(P0[P0.length - 1].slice(0, 2));
+        return pts;
+    }
 
     function step(H, dt) {
         H.d = (H.d + dt * H.E.speed) % H.total;

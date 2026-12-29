@@ -843,6 +843,52 @@
     /* `again` is a hole being restarted rather than arrived at, which is the
        one difference that matters here: the intro flyover is a first look at a
        hole, and you have already had it. */
+    /* ── the hidden ball (finder.js) ── drawn with the hole and cleared with it;
+       a tap on it, not a drag, picks it up. */
+    var stray = null;
+    function hideBall(id, hole) {
+        stray = null;
+        id = id.replace(G3.flags ? G3.flags.PRE : '', '');
+        var s = G3.finder && !demo && R.state.holeGroup ? G3.finder.on(id, hole) : null;
+        if (!s || G3.finder.has(state.save, id)) return;
+        var m = new THREE.Mesh(new THREE.SphereGeometry(s.r, 24, 16), new THREE.MeshLambertMaterial({ color: 0xff7a1a, emissive: 0x4a1c00 }));
+        m.position.set(s.x, s.y + s.r * 0.9, s.z);
+        m.castShadow = true;
+        m.raycast = function () {};           // never in the camera's way
+        R.state.holeGroup.add(m);
+        stray = { id: id, mesh: m, r: s.r };
+    }
+    // Nothing solid between the camera and it: a tap on the wall it is behind is not a find.
+    function straySeen() {
+        var from = R.state.camera.position, to = stray.mesh.position.clone().sub(from), far = to.length() - stray.r * 1.5;
+        var ray = new THREE.Raycaster(from, to.normalize(), 0.05, Math.max(0.1, far));
+        ray.camera = R.state.camera;          // sprites ask for it
+        return !ray.intersectObject(R.state.holeGroup, true).some(function (h) {
+            if (!h.face || !h.object.material || h.object.material.transparent || /^fins/.test(h.object.name)) return false;   // grass blades hide nothing
+            for (var o = h.object; o; o = o.parent) if (!o.visible) return false;
+            return true;
+        });
+    }
+    var strayTap = null;
+    function onStrayTap(e) {
+        if (e.type === 'pointerdown') {
+            strayTap = stray && e.isPrimary && (e.target === canvas || $('swipe').contains(e.target)) ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+            return;
+        }
+        var t = strayTap;
+        strayTap = null;
+        if (!t || !stray || t.id !== e.pointerId || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+        var p = stray.mesh.position, at = R.screenAt(p.x, p.y, p.z), edge = R.screenAt(p.x, p.y + stray.r, p.z), box = canvas.getBoundingClientRect();
+        if (!at || !at.ahead) return;
+        var off = Math.hypot(e.clientX - box.left - at.x, e.clientY - box.top - at.y);
+        if (off > Math.max(26, Math.abs(edge.y - at.y) * 1.3) || !straySeen()) return;
+        stray.mesh.visible = false;
+        state.save = S.save(S.recordFound(state.save, stray.id));
+        stray = null;
+        A.pop(1);
+        var n = G3.finder.found(state.save).length, need = G3.SHOP_LOCKS.finder.need;
+        toast(n === need ? 'Hidden ball found: ' + n + '. A new ball is open in the Pro Shop' : 'Hidden ball found: ' + n + ' of ' + G3.finder.TOTAL, 'good', 3500);
+    }
     function loadHole(i, again) {
         // A new hole is never mid-dive, however the last one was left.
         document.body.classList.remove('diving');
@@ -941,6 +987,7 @@
             : null;
         R.buildHole(hole, themeAt(i), state.weather, !booted);
         soundscape();
+        hideBall(ref.id, hole);
         /* A new hole is a new look at it: back to the seat behind the ball,
            and the dial straightened, whatever angle the last one was left at.
            Under the demo it is the demo's seat instead — decided here rather
@@ -5970,7 +6017,9 @@
                                 { byPar: !!(state.course.isShowcase || state.course.isChallenge || state.course.isPortals) });
             state.save = S.save(res.save);
             if (state.quest) res.quest = noteQuest(res);
-            res.hcp = S.recordHandicap(state.save, state.course, state.scores, state.course.holes);
+            res.flags = !!(G3.flags && G3.flags.has(state.course) && S.courseRecord(res.save, state.course.id).rounds === 1);
+            // The harder flags are not the course a handicap is measured on.
+            res.hcp = state.course.hardOf ? null : S.recordHandicap(state.save, state.course, state.scores, state.course.holes);
             if (res.hcp) state.save = S.save(res.hcp.save);
         }
         state.phase = 'finished';
@@ -10921,7 +10970,7 @@
         var link = document.querySelector('link[rel="canonical"]'), c = state.course;
         if (!link) return;
         if (gameCanonical === null) gameCanonical = link.href;
-        link.href = c.real && !hiddenRaw(c) && !demo ? gameCanonical + c.id + '/' : gameCanonical;
+        link.href = c.real && !hiddenRaw(c) && !demo ? gameCanonical + (c.hardOf || c.id) + '/' : gameCanonical;
     }
 
     function openRealClub(id) {
@@ -11095,6 +11144,18 @@
        hole of it as a plan you can start on, and one large button that
        plays it. A tour hole has one plan; a course has six. Back is the
        grid it came from. */
+    // The same course with harder flags (flags.js), once it has been finished.
+    function drawFlags(o, save, host, before) {
+        if (!G3.flags || !G3.flags.has(o.course)) return;
+        var open = S.courseRecord(save, o.key).rounds > 0, best = S.courseRecord(save, G3.flags.PRE + o.key).best;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'md-play md-flags';
+        b.disabled = !open;
+        b.innerHTML = '<b>Harder flags</b><span>' + (!open ? 'finish the course first' : best === null ? 'same holes, meaner pins' : 'best ' + best) + '</span>';
+        b.addEventListener('click', function () { takeCourse(G3.flags.PRE + o.key); });
+        host.insertBefore(b, before);
+    }
     function drawDetail(key) {
         var o = pickable(key), host = $('menu-detail');
         host.innerHTML = '';
@@ -11136,6 +11197,12 @@
             '<span><b>' + (o.best === null || o.best === undefined ? '—' : o.best) + '</b>best</span>' +
             '<span><b class="md-gold">★ ' + o.got + '/' + o.max + '</b>stars</span>';
         host.appendChild(stats);
+        if (G3.finder && G3.finder.where(o.key) >= 0) {
+            var lost = document.createElement('p');
+            lost.className = 'sh-label md-lost';
+            lost.textContent = G3.finder.has(save, o.key) ? 'Hidden ball found' : 'A ball is hidden here. Look round, and tap it';
+            host.appendChild(lost);
+        }
 
         // Its holes are drawn from the ground, so the page comes back for them.
         if (!G3.clubReady(o.course)) {
@@ -11153,6 +11220,7 @@
             play.innerHTML = '<b>Play</b><span>from hole 1</span>';
             play.addEventListener('click', function () { takeCourse(o.key); });
             host.insertBefore(play, wait);
+            drawFlags(o, save, host, wait);
             return play;
         }
 
@@ -11196,7 +11264,8 @@
         go.className = 'md-play';
         go.innerHTML = '<b>Play</b><span>' + (o.holes === 1 ? o.name : 'from hole 1') + '</span>';
         go.addEventListener('click', function () { takeCourse(o.key); });
-        host.insertBefore(go, o.holes > 1 ? host.querySelector('.sh-label') : strip);
+        host.insertBefore(go, o.holes > 1 ? host.querySelector('.sh-label:not(.md-lost)') : strip);
+        drawFlags(o, save, host, go.nextSibling);
         return go;
     }
 
@@ -12197,7 +12266,8 @@
              : res && res.isBest && state.course.isPortals && !state.course.single ? ' — your best tour yet, against par.'
              : res && res.isBest && state.course.isShowcase && !state.course.isMix ? ' — your best showcase yet, against par.'
              : state.course.isDaily ? ', ' + G3.daily.dateText(state.course.day) + (state.practice ? ' — practice. Your card for today stays as it was.' : '')
-             : res && res.isBest ? ' — a new personal best.' : '');
+             : res && res.isBest ? ' — a new personal best.' : '') +
+            (res && res.flags ? ' Its harder flags are open: they are on the course’s page.' : '');
         $('card-body').innerHTML =
             '<table class="card-table"><thead><tr><th></th><th>Hole</th><th>Par</th><th>Score</th></tr></thead>' +
             '<tbody>' + rows + '</tbody>' +
@@ -12312,9 +12382,9 @@
                 ? '\u223F New ground, new cups'
                 : shuffleOn
                 ? 'Surprise me'
-                : G3.nextInLine(state.course.id)
-                ? 'Next in line: ' + G3.courseById(G3.nextInLine(state.course.id)).name
-                : 'Next: ' + G3.courseById(G3.nextCourseId(state.course.id)).name;
+                : G3.nextInLine(state.course.hardOf || state.course.id)
+                ? 'Next in line: ' + G3.courseById(G3.nextInLine(state.course.hardOf || state.course.id)).name
+                : 'Next: ' + G3.courseById(G3.nextCourseId(state.course.hardOf || state.course.id)).name;
         } else {
             next.hidden = true;
         }
@@ -12853,7 +12923,7 @@
             return;
         }
         var id = shuffleOn ? G3.randomCourseId(shuffleOpts())
-                           : G3.nextCourseId(state.course.id);
+                           : G3.nextCourseId(state.course.hardOf || state.course.id);
         newRound(id);
         toast('Autoplay — ' + G3.courseById(id).name);
     }
@@ -15100,6 +15170,7 @@
         });
         $('banner-replay').addEventListener('click', playReplay);
         window.addEventListener('pointerdown', tapFlip, true);
+        ['pointerdown', 'pointerup'].forEach(function (t) { window.addEventListener(t, onStrayTap, true); });
         window.addEventListener('keydown', tapFlip, true);
         ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, leanPress, true); });
         ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, sweepRub, true); });
@@ -15526,9 +15597,9 @@
             /* Otherwise the next course in its line, started straight away
                (the main quest) — it used to open the list on it, one more
                press for the one thing the button had already named. */
-            var inLine = G3.nextInLine(state.course.id);
+            var inLine = G3.nextInLine(state.course.hardOf || state.course.id);
             if (inLine) { menuTaking = false; takeCourse(inLine); return; }
-            openMenu(G3.nextCourseId(state.course.id));
+            openMenu(G3.nextCourseId(state.course.hardOf || state.course.id));
         });
         $('shuffle-go').addEventListener('click', function () { takeRandom(); });
         $('menu-surprise').addEventListener('click', function () { maybeAutoFullscreen(); takeRandom(); });

@@ -106,7 +106,7 @@ them.
 | `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
-| `js/render-remix.js`, `js/remix-data.js` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
+| `js/render-remix.js`, `js/remix-data.js`, `js/remix/` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
 | `js/render-gristmill.js` | The windmill on Lyngvik 5 (Layout, "The windmill"). |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
@@ -6566,11 +6566,11 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Under the Leaning Stone, par 4 | a stone that leans over the way in | The gap is ten units, where the drive lands. The green is across the lake: the deeper the drive, the drier the second. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
-| Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
+| Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
-| Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
+| Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
 | Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
 | Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
@@ -6643,7 +6643,7 @@ leaves the face). Its *models* hold up. So the country is the game's own
 (Mara: `courses.redrock`, exported on `G3.authoring`), with no `PLACES` entry,
 and the things are lifted out one at a time: a line in `LIST` in
 `tools/bake-remix.mjs` runs the world's own builder and writes points and colours
-to `js/remix-data.js`; `hole.remix` stands them on the hole or runs them along
+to `js/remix/`; `hole.remix` stands them on the hole or runs them along
 a path (`js/render-remix.js`, one draw an entry, and no second engine). Builders
 that take their colour from a shader (zebra, the whales, the blue horse) come out
 blank. Good and unused: the ship of `across-the-sea-of-ice`.
@@ -6662,6 +6662,17 @@ wall. A ball in front of a big thing sees less of it than you think: the towers
 only showed from the tee once the castle was scaled to 0.58 and `pitch` was 0.08.
 On a phone the tee must be low and within two units of its edge, or the bank
 hides what is below it. The baked models keep Portals' licence (CC BY-NC-SA).
+
+Follow the Yellow Road and Round the Galleon followed (v1.604.0). A whole
+`build…` that wants a running world gets `lib.ctx(core)`, and `lib.join` takes
+its meshes, tints them (many are pale because a shader colours them) and
+*lightens* them: points in one `cell` become one, each way it faces kept, which
+took the galleon from 41,000 faces to 12,000 and the city from 73,000 to 13,000
+with nothing to see. Models are a file each (`js/remix/<name>.js`), fetched when
+a hole first asks; `js/remix-data.js` is only the list. `hole.remix` also takes
+`strew` (flowers in ovals, on rough only) and `road` (brick along a line, over a
+fairway laid to follow it; no grass blades come up through it). The galleon is
+sunk to y −2.1 because at −0.65 no club cleared her waist.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -7971,6 +7982,27 @@ its own (`worlds.js → SCENES.glowwood`: her trunk, buttress roots and a
 crown of glowing strands, a ring of fibre-optic willows, bulbs and
 fireflies), no longer the mushroom wood's. Its old baked ground stays in
 `tour-ground.js` (generated) and is no longer read.
+## Harder flags
+
+`js/flags.js`. A long or real course that has been finished has a second
+button on its page: the same holes with every cup somewhere meaner on its
+green. It is a course of its own, `hard:<id>` (`courseById`), so its best and
+its best ball are its own; it counts for no handicap, quest or star total. The
+spot is worked out from the green as it is (far from the old cup, near sand or
+water, level enough, clear of the edge), so nothing has to be kept up when a
+hole is rebuilt. On made-up courses the level top under the cup moves with it.
+A green with no such spot keeps its flag (Hoodoo Bend 3). Mini golf has none:
+those holes are built round their cups.
+
+## Hidden balls
+
+`js/finder.js`. One orange ball on each of the 25 made-up courses, listed as
+hole name and place. A tap picks it up if nothing solid is in the way
+(`game.js → onStrayTap`), and ten of them open the Lost and Found ball. **A hole
+rebuilt under a new name loses its ball**: write a new line in `SPOTS`. Choose a
+place that shows when the view is turned round the ball on the tee, and not
+before; places that were only visible from free angles could not be found.
+
 ## Endless: mini golf through every world
 
 The owner's ask (v1.181.0): the tour's worlds have a flight path, so let a
@@ -9082,7 +9114,11 @@ move only to the new tree model, it looks so much better."
   more in height than in width, which makes a blade of a square cut. The bark is
   worked out in the shader from the angle round the stem and the height, so it
   needs no texture or draw, and fades where a furrow is under a pixel. A cloned
-  material loses it (three.js does not copy `onBeforeCompile`): wrap the clone.
+  material loses it (three.js does not copy `onBeforeCompile`): wrap the clone. What lies on it is
+  `BARK_SKIN`, by kind: a birch's black scars and dashes, a pine's orange
+  flakes above grey plates. Colours there are linear and full sun is over 1, so
+  a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
+  birch was a white pole all the way down.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`

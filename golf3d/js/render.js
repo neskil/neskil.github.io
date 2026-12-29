@@ -7041,6 +7041,7 @@
         R.bgFlags = [];
         R.swings = [];
         R.steam = null;         // the train on a viaduct (render-bells.js)
+        R.brickAt = R.remixOf = null;
         R.herds = [];           // animals on the move (render-remix.js)
         R.belts = [];
         R.turntables = [];
