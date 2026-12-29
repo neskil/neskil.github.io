@@ -19,10 +19,14 @@ spec = importlib.util.spec_from_file_location('trace', f'{HERE}/{club}/make-trac
 trace = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(trace)
 photo = f'{tempfile.gettempdir()}/golf3d-auto/photo/{club}'
-R = json.load(open(photo + '.json'))['R']                    # metres a pixel
+J = json.load(open(photo + '.json'))
+R = J['R']                    # metres a pixel
+# A newer mosaic starts elsewhere than the one the club was traced in.
+OX, OY = trace.T.E0 - J['E0'], J['N1'] - trace.T.N0
 im = Image.open(photo + '.png').convert('RGB')
 out, sheet = [], []
-for x, y, a, b, deg in trace.BUNKERS:
+for x, y, a, b, deg in getattr(trace, 'OVALS', trace.BUNKERS):
+    x, y = x + OX, y + OY
     r = max(a, b) + 6
     x0, y0 = int((x - r) / R), int((y - r) / R)
     crop = im.crop((x0, y0, int((x + r) / R), int((y + r) / R)))
@@ -48,12 +52,12 @@ for x, y, a, b, deg in trace.BUNKERS:
         if 0.55 * want < m2 < 1.7 * want:
             edge = max(measure.find_contours(np.pad(nd.gaussian_filter((lab == k).astype(float), 1.5), 1), 0.5), key=len)
             p = measure.approximate_polygon(edge, 0.35 / R)[:-1]
-            ring = [(round(float((v[1] - 0.5 + x0) * R), 1), round(float((v[0] - 0.5 + y0) * R), 1)) for v in p]
+            ring = [(round(float((v[1] - 0.5 + x0) * R - OX), 1), round(float((v[0] - 0.5 + y0) * R - OY), 1)) for v in p]
     out.append(ring)
     if 'look' in opt:
         d = ImageDraw.Draw(crop)
         if ring:
-            d.polygon([(u / R - x0, v / R - y0) for u, v in ring], outline=(255, 0, 0))
+            d.polygon([((u + OX) / R - x0, (v + OY) / R - y0) for u, v in ring], outline=(255, 0, 0))
         sheet.append(crop.resize((190, 190)))
         ImageDraw.Draw(sheet[-1]).text((3, 3), str(len(sheet) - 1) + ('' if ring else ' none'), fill=(255, 255, 0))
 print('SAND = [\n    ' + ',\n    '.join(str(r) for r in out) + '\n]')
