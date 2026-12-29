@@ -10065,6 +10065,9 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   five such views did it, on every real course. The near plane is now set each
   frame from the eye's height over the drawn ground, down to 0.006, and is 0.1
   again once the eye is up; the seat also keeps `EYE_FLOOR` over the grass.
+  Over 12 units up it goes out again, to 1 at most: from the overview the
+  fairway and the ground under it shared a depth and the stripes broke into
+  pale specks (2026-12-29).
   Mini and long holes never get low enough to need it. Anything that moves the
   camera after `DW.nearPlane` in render.js has to call it again.
 - **The camera director** (js/director.js, `LONG_CAM.DIRECT`; the Default

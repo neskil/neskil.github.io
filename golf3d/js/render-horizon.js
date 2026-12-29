@@ -14,11 +14,11 @@
     DW.landRound = landRound;
     DW.addLand = addLand;
     DW.landFog = landFog;
-    /* The theme's floor, as it is worn here and by the strip of the course's own
-       ground past the stakes (render-ground.js): the plain floor is a pale
-       mint, and drew a line round the property. */
-    DW.LAND_TINT = new THREE.Color(0.58, 0.60, 0.40);
+    // The theme's floor, as it is worn here: the plain floor is a pale mint.
+    var LAND_TINT = new THREE.Color(0.58, 0.60, 0.40);
 
+    // …and by the property's edge, as dark as the rough it meets there.
+    var EDGE_TONE = new THREE.Color(0.68, 0.70, 0.68);
     var WATER = 0, WOOD = 1, FIELD = 2, GRASS = 3, TOWN = 4, HEATH = 5;
     // One number for every course: how tall the land is drawn, 1 being true.
     var LAND_HEIGHT = 1;
@@ -220,6 +220,43 @@
             .replace('#include <fog_fragment>', SH.LAND_FS_FOG);
     }
 
+    /* The course's own ground past the ragged line (render-ground.js,
+       splitCountry), in the land's shader and in the colour of the land it
+       meets. In a tint of its own it was a pale green ribbon round the whole
+       property, ruler-straight on the outside, between two woods. One mesh. */
+    var strip = null, tone = new THREE.Color(), kinds = [0, 0, 0];
+    DW.stripPart = function (geo, x, y, z) {
+        var p = geo.attributes.position, n = geo.attributes.normal, idx = geo.index.array, map = {}, i, v, k;
+        if (!strip) strip = { pos: [], nrm: [], col: [], land: [], idx: [] };
+        for (i = 0; i < idx.length; i++) {
+            v = idx[i];
+            if (map[v] === undefined) {
+                map[v] = strip.pos.length / 3;
+                R.landTone(x + p.getX(v), z + p.getZ(v), tone, kinds);
+                k = 1 - kinds[0] * 0.2;     // as the land's own first row
+                strip.pos.push(x + p.getX(v), y + p.getY(v), z + p.getZ(v));
+                strip.nrm.push(n.getX(v), n.getY(v), n.getZ(v));
+                strip.col.push(tone.r * k, tone.g * k, tone.b * k);
+                strip.land.push(kinds[0], kinds[1], kinds[2]);
+            }
+            strip.idx.push(map[v]);
+        }
+    };
+    DW.flushStrip = function (group) {
+        if (!strip) return;
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(strip.pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(strip.nrm, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(strip.col, 3));
+        g.setAttribute('land', new THREE.Float32BufferAttribute(strip.land, 3));
+        g.setIndex(strip.idx);
+        strip = null;
+        var m = new THREE.Mesh(g, material());
+        m.name = 'land-strip';
+        m.receiveShadow = true;
+        group.add(m);
+    };
+
     // As dark as the crowns on the course (render-trees.js, fillCanopy), or the
     // forest turns to meadow at its edge: conifers or leafy by its own trees.
     function woodTone(hole) {
@@ -245,7 +282,7 @@
         // (README → "Light"), and the floor's own texture halves its green.
         var C = {}, c = new THREE.Color();
         C[WATER] = new THREE.Color('#3a5a70'); C[WOOD] = woodTone(hole);
-        C[FIELD] = new THREE.Color('#8a7a3c'); C[GRASS] = new THREE.Color(theme.floor).multiply(DW.LAND_TINT);
+        C[FIELD] = new THREE.Color('#8a7a3c'); C[GRASS] = new THREE.Color(theme.floor).multiply(LAND_TINT);
         C[TOWN] = new THREE.Color('#5c5444'); C[HEATH] = new THREE.Color('#5a5a34');
         var green = C[GRASS].clone().multiplyScalar(1.2);
         var crops = hole.scenery && hole.scenery.crops || [], tones = {};
@@ -254,6 +291,15 @@
             if (!f || f.kind === 'pasture') return null;
             return tones[f.kind] || (tones[f.kind] = new THREE.Color(G3.cropTone(f.kind)).multiplyScalar(CROP_LIT));
         }
+        // What the land is at the property's edge, for the strip that meets it (landStrip).
+        var near = C[GRASS].clone().multiply(EDGE_TONE);
+        R.landTone = function (x, z, col, land) {
+            var dx = x - L.x, dz = z - L.z, r = Math.hypot(dx, dz) || 1e-6, ux = dx / r, uz = dz / r, ex = L.exit(ux, uz);
+            var q = L.put(ux, uz, ex + 0.5, ex, floor), crop = cropAt(L.x + ux * (ex - 0.8), L.z + uz * (ex - 0.8));
+            var wet = q.kind === WATER;
+            col.copy(wet ? C[WATER] : crop || near).lerp(C[WOOD], wet ? 0 : q.wood * 0.95);
+            land[0] = wet ? 0 : q.wood; land[1] = wet ? 1 : 0; land[2] = 1 - Math.exp(-r / sight(weather));
+        };
         var S1 = SECT + 1, N = rows * S1;
         var pos = new Float32Array(N * 3), tru = new Float32Array(N * 3), col = new Float32Array(N * 3), land = new Float32Array(N * 3);
         var v0 = sight(weather), sunk = new Uint8Array(N);
@@ -277,7 +323,7 @@
                 // Which crop grows in a field is a slow noise's to say.
                 c.copy(C[q.kind]);
                 if (q.kind === FIELD && DW.surNoise((L.x + ux * q.dist) * 0.021, (L.z + uz * q.dist) * 0.021) > 0.45) c.copy(green);
-                if (q.kind !== WOOD && q.kind !== WATER) c.lerp(C[GRASS], 1 - smooth(q.gap / 30));
+                if (q.kind !== WOOD && q.kind !== WATER) c.lerp(C[GRASS], 1 - smooth(q.gap / 30)).lerp(near, 1 - smooth(q.gap / 60));
                 if (crop && q.kind !== WATER) c.lerp(crop, 1 - smooth((q.gap - (q.kind === FIELD ? 40 : 14)) / 16));
                 c.lerp(C[WOOD], q.kind === WATER ? 0 : q.wood * 0.95);
                 col[v] = c.r; col[v + 1] = c.g; col[v + 2] = c.b;

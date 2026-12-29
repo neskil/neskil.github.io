@@ -2010,7 +2010,8 @@
        green: the turf there was cut away and the pond, the bunkers and the
        backs of the banks showed through (the owner, 2026-12-23: "still able
        to see underneath something"). So it stops short of where the picture's
-       lowest corner would meet the ground. 0.1 again once the eye is up. */
+       lowest corner would meet the ground. 0.1 again once the eye is up, and
+       further out high over a real course. */
     var NEAR = 0.1, NEAR_LEAST = 0.006, EYE_FLOOR = 0.015;
     function nearPlane(hole) {
         var cam = R.camera, e = cam.position, m = cam.matrixWorld.elements, want = NEAR;
@@ -2019,6 +2020,13 @@
             var t = Math.tan(cam.fov * Math.PI / 360);
             var down = m[9] + t * Math.abs(m[5]) + t * cam.aspect * Math.abs(m[1]);
             if (down > 0) want = Math.max(NEAR_LEAST, Math.min(NEAR, 0.7 * (e.y - turf) / down));
+            /* High over a real course it goes out instead, to 1 at 40 units
+               up. Depth is coarse that far off: seen from the overview, the
+               fairways and the ground under them shared a depth, and the
+               ground came through in pale specks. No crown reaches within a
+               unit of an eye 12 up. */
+            var up = e.y - turf;
+            if (up > 12 && G3.realHole(hole)) want = Math.min(1, NEAR + (up - 12) * 0.032);
         }
         if (Math.abs(cam.near - want) > 0.02 * cam.near || (want === NEAR && cam.near !== NEAR)) {
             cam.near = want;

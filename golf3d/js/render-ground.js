@@ -1688,15 +1688,10 @@
 
     /* Bare country, as one material a hole. It used to be a new one per pad,
        and pads are batched by material (flushPadBatch), so Sveg's surround was
-       twenty-nine draws of the same rock. `land` is the real land's tint. */
-    function bareGround(theme, land) {
-        var key = land ? 'land' : 'bare', S = R.surf;
-        if (!S.bareGround) S.bareGround = {};
-        if (!S.bareGround[key]) {
-            S.bareGround[key] = DW.groundMaterial(theme);
-            if (land) S.bareGround[key].color.copy(DW.LAND_TINT);
-        }
-        return S.bareGround[key];
+       twenty-nine draws of the same rock. */
+    function bareGround(theme) {
+        var S = R.surf;
+        return S.bareGround || (S.bareGround = DW.groundMaterial(theme));
     }
 
     function addTerrain(group, pad, theme, cup, pads) {
@@ -1837,8 +1832,9 @@
             }
         }
 
-        if (wild) {
-            var landMat = bareGround(theme, R.country.horizon);
+        if (wild && R.country.horizon && R.landTone) DW.stripPart(wild, cx, cy + lift, cz);
+        else if (wild) {
+            var landMat = bareGround(theme);
             if (R.padBatch && !holed && (pad.field || pad.bumps) && !pad.hover && !pad.ghost &&
                 wild.attributes.position && wild.attributes.normal && wild.attributes.uv && !wild.attributes.color) {
                 // Few triangles, so in large pieces: a draw call saved is worth more.
