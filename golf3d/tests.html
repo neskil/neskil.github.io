@@ -9454,6 +9454,15 @@
             c2.crossed(0, was);
             assert('a hole that rides through its portal sends the next hole to another world', c2.holes[1].place.world !== was &&
                 c2.worlds[0] === was && c2.holes[0].place.next === c2.holes[1].place.world);
+            // The run: strokes spent, par paid back, less as it goes on; and the same holes again from what is stored.
+            var lie = [{ par: 3 }, { par: 4 }, { par: 2 }], K = E.RUN;
+            assert('a run spends a stroke a shot and is paid par for a holed ball, nothing for one picked up',
+                E.purse([], lie, 4) === K.START - 4 && E.purse([2], lie, 0) === K.START + 1 && E.purse([3, 6], lie, 1) === K.START - 3 &&
+                E.purse([3 + C.PICKUP], lie, 0) === K.START - 3 - C.PICKUP && E.cleared([2, 4 + C.PICKUP, 2], lie) === 2);
+            assert('…and one less every few holes, never nothing', E.pays(4, 0) === 4 && E.pays(4, K.STEP - 1) === 4 && E.pays(4, K.STEP) === 3 && E.pays(2, 40 * K.STEP) === 1);
+            var c3 = E.course(77); c3.ensure(3); c3.crossed(3, c3.holes[4].place.world); c3.ensure(6);
+            var c4 = E.course(77, null, null, JSON.parse(JSON.stringify(c3.made))); c4.ensure(6);
+            assert('a run is laid again from its seed and worlds', c4.holes.length === c3.holes.length && c3.holes.every(function (h, i) { return h.par === c4.holes[i].par && JSON.stringify(h.pads) === JSON.stringify(c4.holes[i].pads); }));
             assert('courseById answers to endless', G3.courseById('endless').isEndless);
 
             // The holes themselves, across the round's climb.

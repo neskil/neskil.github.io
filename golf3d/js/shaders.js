@@ -1113,7 +1113,7 @@
             '    scCol *= 0.88 + 0.24 * scLn;',
             '    scCol = mix(scCol, vec3(0.20, 0.175, 0.10), (1.0 - smoothstep(0.50, 0.66, scFm.b + (scMix - 0.5) * 0.12)) * 0.62);',
             '    scCol *= 1.0 + 0.24 * smoothstep(0.62, 0.70, scFm.b) * (1.0 - smoothstep(0.78, 0.86, scFm.b));',
-            '    scCol *= 1.0 - 0.17 * smoothstep(0.80, 1.0, scFm.b) * (0.5 + scLn) * smoothstep(0.35, 0.5, scGv);',
+            '    scCol *= 1.0 - 0.10 * smoothstep(0.72, 0.90, scFm.b) * (0.5 + scLn) * smoothstep(0.35, 0.5, scGv);',
             '  }',
             // Bare rock: grey granite, darker in its hollows, moss in the damp ones.
             '  float scRk = smoothstep(0.12, 0.2, scFm.a) * (1.0 - smoothstep(0.3, 0.4, scFm.a));',
