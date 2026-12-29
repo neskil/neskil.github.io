@@ -6881,6 +6881,7 @@
             }
         }
         R.joins = null;
+        DW.addRemix(g, hole);
         if (R.outcrops && R.outcrops.length) G3.scenery.outcrops(g, R.outcrops, theme);
         standAll(g);
         DW.castTrees(g);
@@ -6972,6 +6973,7 @@
         R.bgFlags = [];
         R.swings = [];
         R.steam = null;         // the train on a viaduct (render-bells.js)
+        R.herds = [];           // animals on the move (render-remix.js)
         R.belts = [];
         R.turntables = [];
         R.rafts = [];

@@ -16612,6 +16612,7 @@
         decor: decor,
         chalet: chalet, cairn: cairn, lift: lift, waterfall: waterfall, blocks: blocks, cart: cart, torii: torii, toro: toro, pagoda: pagoda, azalea: azalea, shrine: shrine,
         hill: hill, ring: ring, pond: pond, burn: burn, mere: mere, carve: carve, gully: gully, clearOf: clearOf, widen: widen, ridge: ridge, whorl: whorl, ravine: ravine,
+        butte: butte, ledge: ledge, temple: temple, rock: rock, lay: lay, tourGreen: tourGreen, redrock: redrock, knob: knob, terrace: terrace,
         shape: shape, dunes: dunes, ground: ground, circle: circle, inlay: inlay, dress: dress,
         keep: keep,
         shapeDisc: shapeDisc,

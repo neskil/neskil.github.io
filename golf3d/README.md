@@ -106,6 +106,7 @@ them.
 | `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
+| `js/render-remix.js`, `js/remix-data.js` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
@@ -6316,7 +6317,7 @@ is the place.
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
-| Mara Crossing | Crossing the Mara | A par three over the Mara where the wildebeest swim it. |
+| Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
@@ -6552,7 +6553,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
-| Mara Crossing, par 3 | the river the herd swims, and the orange cliff behind it | A full driver reaches the flag on the cliff. Anything less is in the Mara. |
+| Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
 | Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
@@ -6618,11 +6619,21 @@ the safe side. Then ask three things of the course, after MacKenzie's
 principles: is the approach seen, is there a second way round for a weaker
 player, and is each hole unlike its neighbours? (There was one par three.)
 
-**A world has an event; lay the hole across it.** Mara Crossing was a par five
-along a plain bank, well away from the crossing the world is about. The plan from
-`world-plan.mjs` shows where the thing happens. Animals drawn as cards (`iL`,
-`iD`, `iP`) are not instanced meshes: `sculpt` in backdrop.mjs takes the grazing
-ones out of `clear`, and the running ones keep to lanes, so keep a green off those.
+**Remixed worlds** (v1.600.0). The owner on Mara Crossing, its cliff, bank and
+green ringed in red: "This looks bad", and then "Perhaps we remix them instead
+of reusing? They must have some cool assets". A world is made to be flown past:
+up close its ground is a blur, and `sculpt` tears a cliff (it moves the top and
+leaves the face). Its *models* hold up. So the country is the game's own
+(Mara: `courses.redrock`, exported on `G3.authoring`), with no `PLACES` entry,
+and the things are lifted out one at a time: a line in `LIST` in
+`tools/bake-remix.mjs` runs the world's own builder and writes points and colours
+to `js/remix-data.js`; `hole.remix` stands them on the hole or runs them along
+a path (`js/render-remix.js`, one draw an entry, and no second engine). Builders
+that take their colour from a shader (zebra, the whales, the blue horse) come out
+blank. Good and unused: the windmill, the knight and the castle of
+`plain-with-two-sides`, the mammoth, the ship of `across-the-sea-of-ice`.
+On a phone the tee must be low and within two units of its edge, or the bank
+hides what is below it. The baked models keep Portals' licence (CC BY-NC-SA).
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees

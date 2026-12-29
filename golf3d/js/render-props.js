@@ -1727,6 +1727,7 @@
             b.g.rotation.z = b.ang;
         }
         if (R.steam) DW.stepSteam(dt || 0);
+        if (R.herds && R.herds.length) DW.stepRemix(dt || 0);
         var sw = R.swings;
         if (sw && sw.length) {
             var phT = R.swayPhase || t;

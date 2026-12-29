@@ -951,7 +951,7 @@ function onThread(task) {
 }
 
 const T0 = Date.now();
-const tourWorlds = new Set(G3.portals.WORLDS.map((w) => w.place.world));
+const tourWorlds = new Set(G3.portals.WORLDS.filter((w) => w.place).map((w) => w.place.world));
 let pool = G3.PORTAL_INDEX.filter((row) => !tourWorlds.has(row[0]) && !/\bspace\b/.test(row[5]));
 const R = rng(SEED);
 pool = pool.map((row) => [R(), row]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);

@@ -30,6 +30,7 @@
     <script src="js/courses.js"></script>
     <script src="js/tour-ground.js"></script>
     <script src="js/clubs.js"></script>
+    <script src="js/remix-data.js"></script>
     <script src="js/portals.js"></script>
     <script src="js/portal-worlds.js"></script>
     <script src="js/endless.js"></script>
@@ -9147,14 +9148,16 @@
             assert('every hole has a name, a caption, a shelf, a palette — and a world it is played in',
                 PW.WORLDS.every(function (w) {
                     return w.title && w.caption && PW.KINDS[w.kind] && G3.THEMES[w.theme] &&
-                        w.world && w.place && w.place.world && w.hole.place === w.place && w.hole.inWorld === w.world &&
+                        w.world && w.hole.inWorld === w.world &&
+                        // …or, remixed, by the game itself with things lifted out of it.
+                        (w.remix ? !w.place && w.hole.remix === w.remix : w.place && w.place.world && w.hole.place === w.place) &&
                         G3.THEMES[w.theme].sky.length === 2 && G3.THEMES[w.theme].grass.length === 2;
                 }));
             var themes = {}, lives = {};
             /* A world may hold more than one hole since the Iron River: a
                hole sculpted to a spot (`place.at`) is somewhere of its own in
                it. What must not happen is two holes in the same place. */
-            PW.WORLDS.forEach(function (w) { themes[w.theme] = true; lives[w.place.world + '|' + JSON.stringify(w.place.at || null)] = true; });
+            PW.WORLDS.forEach(function (w) { themes[w.theme] = true; lives[w.remix ? w.id : w.place.world + '|' + JSON.stringify(w.place.at || null)] = true; });
             assert('no two holes share a palette, or a place in a world', Object.keys(themes).length === PW.WORLDS.length &&
                 Object.keys(lives).length === PW.WORLDS.length);
             assert('none of them borrows a course\'s', PW.WORLDS.every(function (w) {
@@ -9167,7 +9170,7 @@
                 var tee = P.surfaceTop(h, h.tee.x, h.tee.z), cup = P.surfaceTop(h, h.cup.x, h.cup.z);
                 assert(w.id + ': the tee and the cup are on the ground', !!tee && !!cup);
                 assert(w.id + ': the cup is in bounds and the hole is a portal',
-                    !P.outOfBounds(h, h.cup.x, h.cup.z) && h.portal === true && h.scene === w.id);
+                    !P.outOfBounds(h, h.cup.x, h.cup.z) && (h.portal === true || !!h.remix) && h.scene === w.id);
                 var g = { x: 0, z: 0 };
                 var flat = cup && Math.abs(P.padHeight(cup.pad, h.cup.x + 0.3, h.cup.z) - P.padHeight(cup.pad, h.cup.x - 0.3, h.cup.z)) < 0.02 &&
                     Math.abs(P.padHeight(cup.pad, h.cup.x, h.cup.z + 0.3) - P.padHeight(cup.pad, h.cup.x, h.cup.z - 0.3)) < 0.02;
@@ -9347,7 +9350,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'mara', 'galleon', 'sundial', 'chess', 'tower'];
+                var ids = ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'galleon', 'sundial', 'chess', 'tower'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9373,9 +9376,14 @@
                     G3.lab.shoot(mill, iron, 0, iron.power).splash && G3.lab.shoot(mill, d, 0, d.power).ball.z > 48);
                 var mAim = Math.atan2(mara.cup.x - mara.tee.x, mara.cup.z - mara.tee.z);
                 var over = G3.lab.shoot(mara, d, mAim, d.power), short = G3.lab.shoot(mara, iron, mAim, iron.power);
-                assert('Mara Crossing: the driver carries the river to the top of the cliff, a five iron is wet',
-                    !over.splash && over.ball.y > 3.5 && over.ball.z > 33 && short.splash && P.waterAt(mara, 1, 24),
+                assert('Mara Crossing: a full driver carries the river to the top of the cliff, a five iron does not',
+                    !over.splash && over.ball.y > -1 && over.ball.z > 33 && short.ball.y < -1.5,
                     [over.ball.x, over.ball.y, over.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                var toRock = G3.lab.shoot(mara, iron, Math.atan2(-12 - mara.tee.x, 20.5 - mara.tee.z), iron.power);
+                assert('…and a five iron at the rock in the river stays on it', !toRock.splash && Math.abs(toRock.ball.y + 2.35) < 0.4,
+                    [toRock.ball.x, toRock.ball.y, toRock.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                assert('Remixed: everything Mara Crossing asks for has been lifted out of its world', !mara.place && mara.remix.length > 3 &&
+                    mara.remix.every(function (e) { return G3.REMIX[e.k] && (e.at ? e.at.length : e.path.length > 2 && G3.REMIX[e.k].l); }));
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
@@ -9506,7 +9514,7 @@
             W.forEach(function (w) { if (ids[w.id]) dup = true; ids[w.id] = true; });
             assert('endless deals from every vendored Portals world — hundreds, each once', W.length >= 400 && !dup &&
                 W.length === (G3.PORTAL_INDEX || []).length, W.length + ' worlds');
-            assert('…every tour world among them', G3.portals.WORLDS.every(function (w) { return ids[w.place.world]; }));
+            assert('…every tour world among them', G3.portals.WORLDS.every(function (w) { return w.remix || ids[w.place.world]; }));
             assert('…and every one has a palette and a stand-in set piece to fall back on', W.every(function (w) {
                 return w.name && G3.THEMES[w.theme] && G3.THEMES[w.theme].sky.length === 2 && w.scene;
             }));

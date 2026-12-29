@@ -199,6 +199,8 @@
         if (q) { w.place = { world: q[0] };
             if (q[1]) for (var k in q[1]) w.place[k] = q[1][k]; w.hole.place = w.place; }
         w.hole.inWorld = w.world;
+        if (w.remix) w.hole.remix = w.remix;
+        if (w.pitch) w.hole.teePitch = w.pitch;
         WORLDS.push(w);
     }
 
@@ -1843,7 +1845,6 @@
     });
 
     PLACES.millpond = ['hill-of-round-doors', { u: 0.35 }];
-    PLACES.mara = ['mara-crossing', { u: 0.5 }];
 
     add({
         id: insideAt('millpond'), title: 'Mill Meadow', world: 'The Hill of Round Doors', kind: 'wild', tier: 2,
@@ -1856,15 +1857,48 @@
         })
     });
 
+    /* Remixed (v1.600.0): the first Mara Crossing lay on the Mara world's own
+       ground, and the owner sent its picture back with the cliff and the bank
+       ringed in red: "This looks bad". A world is built to be flown past. Up
+       close its ground is a blur, and pressing it to a hole tore the cliff. So
+       the country is the game's own now (courses.js → redrock, as on Redstone)
+       and what came out of the world is what holds up: the animals and trees
+       (render-remix.js). The herd runs along the river under the drive. */
     add({
-        id: insideAt('mara'), title: 'Mara Crossing', world: 'Crossing the Mara', kind: 'wild', tier: 3,
-        caption: 'The wildebeest swim the Mara right in front of you. The flag is up on the orange cliff on the far side.',
+        id: 'mara', title: 'Mara Crossing', world: 'Crossing the Mara', kind: 'wild', tier: 3,
+        caption: 'The wildebeest are crossing the Mara far below the tee. The flag is on the red cliff on the other side.',
         theme: 'mara',
-        hole: inside('mara', {
-            name: 'Mara Crossing', par: 3, tee: { x: -10, z: 4 }, cup: { x: 12, z: 39 }, teePitch: 0.06, clear: [[-13, -7, -6, 20, 5], [4, 37, 20, 41, 9]],
-            green: [6, 34.5, 18, 44],
-            blurb: 'One full drive over the river and the swimming herd, up on to the orange cliff. Anything short is in the Mara.'
-        })
+        hole: (function () {
+            // The tee is low and close to its edge, or the bank hides the river; the cliff across is as high as a full drive clears.
+            var near = A.butte(1, -7, 13, 10.5, -2.2, { wild: 0.06 });
+            var far = A.butte(3, 42, 17, 13.5, -0.6, { wild: 0.08, bays: [[-13, 32, 0.12, 0.3], [18, 35, 0.09, 0.3]] });
+            var rock = A.butte(-12, 20.5, 6.2, 5.6, -2.6, { wild: 0.08 });
+            var plain = A.rock(A.butte(4, 74, 36, 17, 1.2, { wild: 0.1 }));
+            return A.redrock({
+                name: 'Mara Crossing', par: 4,
+                blurb: 'Over the river and the herd to the top of the red cliff. Or play short to the rock in the river, and pitch up from there.',
+                pads: [near, far, rock, plain, A.ledge(far, 1.5, 1.8, 2)].concat(
+                    A.temple(33, 36, 6, 7.4, { seed: 3, lean: 0.6 }), A.temple(-33, 50, 7, 6.2, { seed: 8 }), [
+                    A.lay(near, 0, -2.5, 4, 5, 'fairway'),
+                    A.lay(rock, -12, 20.5, 4.4, 3.9, 'fairway'),
+                    A.lay(far, 2, 39.5, 10, 7.5, 'fairway'),
+                    A.lay(far, -4.5, 36, 1.9, 1.5, 'sand', { wild: 0.05 }),
+                    A.tourGreen([far], 3.4, 40.5, 5.4, 4.8, { seed: 9301, wild: 0.06, host: far, bumps: [A.terrace(1.4, 41.4, 1.5, 3.6, 0.26), A.knob(7.4, 43.6, 2.4, 0.16)] })
+                ]),
+                fence: { x: -22, z: -10, w: 46, d: 64 },
+                river: { pts: [[36, 6], [20, 13], [5, 16], [-7, 13], [-21, 14], [-36, 24]], r: 4.8, depth: 0.7, seed: 9303 },
+                extra: [],
+                tee: { x: 0, z: 2 }, cup: { x: 4.2, z: 40.6 }
+            });
+        }()),
+        pitch: 0.24,
+        remix: [
+            { k: 'wildebeest', path: [[44, -6], [30, 3], [17, 10], [6, 17], [-3, 22], [-5, 26], [-17, 28], [-30, 34], [-44, 40]], n: 76, size: 0.72, speed: 1.9, spread: 2.0, sink: 0.55 },
+            { k: 'wildebeest', at: [[-5, 60, 0.75, 1.2], [-1, 62, 0.8, 2], [3.5, 60.5, 0.7, 0.4], [9, 61, 0.8, 4], [12, 63, 0.75, 1], [15, 60, 0.8, 5.2], [19, 64, 0.8, 0.8], [-10, 63, 0.8, 3]] },
+            { k: 'elephant', at: [[-13, 60, 0.7, 1.9], [-17.5, 62, 0.56, 1.6], [-15.4, 58.6, 0.34, 1.8]] },
+            { k: 'giraffe', at: [[17, 66, 0.7, -1.2], [20.5, 64, 0.6, -0.7]] },
+            { k: 'baobab', at: [[-23, 68, 0.52, 0.4], [11, 72, 0.6, 2], [29, 62, 0.45, 4], [-9.5, 50, 0.3, 1]] }
+        ]
     });
 
     /* Lake Natron is level at world y = 0. The lake draws the water,
@@ -2094,12 +2128,15 @@
             surroundY: -7, surround: 'floor', floor: '#699447',
             water: 0x44787b, side: '#766344'
         },
+        // Remixed: Redstone's red rock over a dry gold plain, late in the day, with low tablelands far off.
         mara: {
-            sky: [0x799bc0, 0xffd398], fog: 0xefc796,
-            sun: 0xffdc9a, sunPos: [10, 8, -4], ambient: 0xd3beb4, ambientI: 0.75,
-            grass: ['#cca557', '#bf994c'], rail: 0x865134, birds: false,
-            surroundY: -7, surround: 'floor', floor: '#b18946',
-            water: 0x916b47, side: '#874827'
+            base: 'canyon',
+            sky: [0x4f86c4, 0xffdba4], fog: 0xf3d3a2,
+            sun: 0xffdf9e, sunPos: [10, 10, -6], ambient: 0xd0b8a0, ambientI: 0.62,
+            grass: ['#78a24a', '#6c9642'], ground: '#a8814a', water: 0x5f8a86,
+            range: { peak: 15, depth: 120, gap: 34, rise: 26, terrace: 4, scale: 1.2, snowline: 9, treeline: 0,
+                bands: [[0, '#a8814a'], [0.4, '#b98a55'], [0.7, '#a9653f'], [0.85, '#c99a62']] },
+            ridge: { colour: '#a9744a', cap: '#c08a58', peak: 5, rough: 0.4 }
         },
         tower: {
             sky: [0x141a3a, 0x5a4a5e], fog: 0x40384e,
@@ -2369,7 +2406,8 @@
     Object.keys(THEMES.breakfast).forEach(function (k) { THEMES.table[k] = THEMES.breakfast[k]; });
     THEMES.table.grass = ['#8fa9d6', '#829dcc'];
     G3.THEMES = G3.THEMES || {};
-    Object.keys(THEMES).forEach(function (k) { G3.THEMES[k] = THEMES[k]; });
+    // `base` is a course's palette it starts from.
+    Object.keys(THEMES).forEach(function (k) { G3.THEMES[k] = Object.assign({}, G3.THEMES[THEMES[k].base], THEMES[k]); });
     /* No weather in a world that has none: a clear sky and a fair one, the
        way the moon has it (weather.js, BY_THEME). */
     G3.PORTAL_SKIES = {};
