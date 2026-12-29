@@ -106,20 +106,11 @@
             // `fround`: read back out of the array it must equal itself, or every texel counts as rim.
             var i, j, k, n, FAR = Math.fround(WIDE * WIDE), dist = new Float32Array(nx * nz), inside = new Uint8Array(nx * nz);
             dist.fill(FAR);           // squared
+            // What is inside first: a line with the patch on both sides of it is
+            // the way in to a hole, or where two pieces meet, and no edge.
             rings.forEach(function (f) {
                 var m = f.length / 2, lo = Infinity, hi = -Infinity;
-                for (k = 0; k < m; k++) {
-                    var q = (k + 1) % m, ax = f[k * 2], az = f[k * 2 + 1], dx = f[q * 2] - ax, dz = f[q * 2 + 1] - az, L2 = dx * dx + dz * dz || 1e-6;
-                    lo = Math.min(lo, az); hi = Math.max(hi, az);
-                    var i0 = Math.max(0, Math.ceil((Math.min(ax, ax + dx) - WIDE - x0) / cx)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, ax + dx) + WIDE - x0) / cx));
-                    var j0 = Math.max(0, Math.ceil((Math.min(az, az + dz) - WIDE - z0) / cz)), j1 = Math.min(nz - 1, Math.floor((Math.max(az, az + dz) + WIDE - z0) / cz));
-                    for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
-                        var px = x0 + i * cx - ax, pz = z0 + j * cz - az, t = Math.max(0, Math.min(1, (px * dx + pz * dz) / L2));
-                        px -= dx * t; pz -= dz * t;
-                        var e = px * px + pz * pz;
-                        if (e < dist[j * nx + i]) dist[j * nx + i] = e;
-                    }
-                }
+                for (k = 0; k < m; k++) { lo = Math.min(lo, f[k * 2 + 1]); hi = Math.max(hi, f[k * 2 + 1]); }
                 for (j = Math.max(0, Math.ceil((lo - z0) / cz)); j < nz && z0 + j * cz <= hi; j++) {
                     var z = z0 + j * cz, xs = [];
                     for (k = 0; k < m; k++) {
@@ -129,6 +120,27 @@
                     xs.sort(function (u, v) { return u - v; });
                     for (k = 0; k + 1 < xs.length; k += 2) {
                         for (i = Math.max(0, Math.ceil((xs[k] - x0) / cx)); i < nx && x0 + i * cx <= xs[k + 1]; i++) inside[j * nx + i] = 1;
+                    }
+                }
+            });
+            function within(x, z) {
+                var i = Math.round((x - x0) / cx), j = Math.round((z - z0) / cz);
+                return i >= 0 && j >= 0 && i < nx && j < nz && inside[j * nx + i];
+            }
+            rings.forEach(function (f) {
+                var m = f.length / 2;
+                for (k = 0; k < m; k++) {
+                    var q = (k + 1) % m, ax = f[k * 2], az = f[k * 2 + 1], dx = f[q * 2] - ax, dz = f[q * 2 + 1] - az, L2 = dx * dx + dz * dz || 1e-6;
+                    var w = 0.4 / Math.sqrt(L2), inner = 0;
+                    for (i = 1; i < 6; i += 2) if (within(ax + dx * i / 6 - dz * w, az + dz * i / 6 + dx * w) && within(ax + dx * i / 6 + dz * w, az + dz * i / 6 - dx * w)) inner++;
+                    if (inner === 3) continue;
+                    var i0 = Math.max(0, Math.ceil((Math.min(ax, ax + dx) - WIDE - x0) / cx)), i1 = Math.min(nx - 1, Math.floor((Math.max(ax, ax + dx) + WIDE - x0) / cx));
+                    var j0 = Math.max(0, Math.ceil((Math.min(az, az + dz) - WIDE - z0) / cz)), j1 = Math.min(nz - 1, Math.floor((Math.max(az, az + dz) + WIDE - z0) / cz));
+                    for (j = j0; j <= j1; j++) for (i = i0; i <= i1; i++) {
+                        var px = x0 + i * cx - ax, pz = z0 + j * cz - az, t = Math.max(0, Math.min(1, (px * dx + pz * dz) / L2));
+                        px -= dx * t; pz -= dz * t;
+                        var e = px * px + pz * pz;
+                        if (e < dist[j * nx + i]) dist[j * nx + i] = e;
                     }
                 }
             });

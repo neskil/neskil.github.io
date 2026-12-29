@@ -13742,7 +13742,13 @@
             var cut = !!TG.cutBanks && qi < TG.pondY.length;
             // …or, with `pondDrop` in the recipe, lies nearly level with the grass (Sönnertorp 10).
             var soft = TG.scenery && TG.scenery.pondDrop;
-            var lb = q.map(function (l) { return [l[0], l[1], l[2], cut && !soft ? 0.5 : 0.22]; });
+            /* Only what lies on the course's own ground: a pond that runs off
+               it is closed there. The rest was a bare blue oblong out on the
+               land round the course (Landeryd 11, Landeryd Classic 14). */
+            var lb = q.filter(function (l) {
+                return l[0] - l[2] > 0.4 && l[1] - l[2] > 0.4 && l[0] + l[2] < x1 - 0.4 && l[1] + l[2] < z1 - 0.4;
+            }).map(function (l) { return [l[0], l[1], l[2], cut && !soft ? 0.5 : 0.22]; });
+            if (!lb.length) return;
             lb.cut = cut;
             lb.drop = soft || 0.09;
             // Its level is the bake's, which raised the banks to hold it. One

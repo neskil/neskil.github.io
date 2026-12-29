@@ -6669,6 +6669,7 @@
         R.estateEdges = R.mownAt = R.sandIn = null;
         if (batchLong) {
             flushPadBatch(g);
+            DW.flushStrip(g);
             flushShellBatch(g);
             farBlocks(g);
         }
@@ -10569,6 +10570,7 @@
         state: R,
         updateLOD: DW.updateLOD,
         overFog: overFog,
+        nearPlane: function (hole) { DW.nearPlane(hole); },        // turntable.html
         THEMES: G3.THEMES,
         // What the HUD needs to name the sky it is standing under.
         get weather() { return R.weather; },

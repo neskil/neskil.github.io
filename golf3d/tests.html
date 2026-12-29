@@ -66,6 +66,7 @@
     <script src="js/club-drottningholm.js"></script>
     <script src="js/club-knistad.js"></script>
     <script src="js/quest.js"></script>
+    <script src="js/daily.js"></script>
     <script src="js/update.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
@@ -2083,6 +2084,31 @@
                 assert('a held round is only dealt on a course it fits',
                     U.fits({ hole: 2, scores: [[3, 2]] }, 6) && !U.fits({ hole: 6, scores: [[3]] }, 6) && !U.fits({ hole: 0 }, 6) &&
                     !U.fits(null, 6) && !U.fits({ hole: 0, scores: [[1, 2, 3]] }, 2));
+            })();
+
+            // Round of the Day (daily.js): the same for everybody, one card a day.
+            (function () {
+                var D = G3.daily, a = D.deal('2027-01-05'), key = function (r) { return r.join(':'); }, seen = {}, close = 0, twice = 0;
+                assert('a day deals six holes, all different, and the same ones each time it is asked',
+                    a.length === 6 && a.map(key).join() === D.deal('2027-01-05').map(key).join() && a.map(key).join() !== D.deal('2027-01-06').map(key).join());
+                for (var n = 0; n < 400; n++) {
+                    var today = D.deal(D.dayOf(new Date(2027, 0, 1 + n))).map(key);
+                    today.forEach(function (k, i) {
+                        if (today.indexOf(k) !== i) twice++;
+                        if (seen[k] !== undefined && n - seen[k] < 7) close++;
+                        seen[k] = n;
+                    });
+                }
+                assert('and in 400 days no hole comes twice in a day or back within a week', !twice && !close, twice + ', ' + close);
+                var c = D.build('2027-01-05', a);
+                assert('its holes are the ones named, at home where they live',
+                    c.holes.length === 6 && c.holes.every(function (h, i) { return h === G3.courseById(a[i][0]).holes[a[i][1]] || /^world-/.test(a[i][0]); }));
+                var one = D.record(null, '2027-01-05', a, [3]), full = D.record(one, '2027-01-05', a, [3, 2, 4, 3, 2, 3]);
+                var nxt = D.record(full, '2027-01-06', a, [1, 1, 1, 1, 1, 1]), late = D.record(full, '2027-01-08', a, [1, 1, 1, 1, 1, 1]);
+                assert('a card goes on at its first empty hole, and is final once full',
+                    !one.done && D.next(one) === 1 && full.done && D.record(full, '2027-01-05', a, [1, 1, 1, 1, 1, 1]) === full);
+                assert('days running count up, and a missed day ends them',
+                    full.streak === 1 && nxt.streak === 2 && late.streak === 1 && D.streak(nxt, '2027-01-07') === 2 && D.streak(nxt, '2027-01-08') === 0);
             })();
 
             /* The road of the main quest (quest.js): everything, one stage of
@@ -9038,6 +9064,14 @@
                 var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z);
                 assert('The Shadow Stair: a wood carries the dial, a nine iron is down in it',
                     G3.lab.shoot(dial, wood, line, wood.power * 0.85).ball.y > 7.5 && G3.lab.shoot(dial, G3.lab.clubById('iron9'), line, G3.lab.clubById('iron9').power).ball.y < 7);
+                var leaning = PW.byId('spires').hole, longOne = G3.lab.shoot(leaning, d, Math.atan2(leaning.aim.x - leaning.tee.x, leaning.aim.z - leaning.tee.z), d.power);
+                assert('Under the Leaning Stone: the drive down the gap is dry, and the lake lies between it and the green',
+                    !longOne.splash && longOne.ball.z > 50 && P.waterAt(leaning, -5, 66), longOne.ball.x.toFixed(1) + ', ' + longOne.ball.z.toFixed(1));
+                assert('Flamingo Point: the shore goes in under the water, with a bay in front of the pin',
+                    P.padHeight(lake.pads[1], 2.5, 46.4) < 0.05 && !P.padContains(lake.pads[1], -7.5, 23.5) && P.surfaceTop(lake, lake.cup.x, lake.cup.z).y > 0.3);
+                var walk = G3.TOUR_GROUND.tower;
+                assert('Under the Iron Tower: the promenade is level, with no ridge where the crowd stands',
+                    [4, 5, 6, 7, 8].every(function (x) { return walk.h[(75 - walk.z0) * walk.nx + x - walk.x0] < 0.5; }));
                 var yard = PW.byId('castle').hole;
                 assert('Storm the Castle: beside the walls is out, the yard and the field in front are not',
                     P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 98));
