@@ -380,7 +380,7 @@
        sixty degrees down; the owner, v1.221.0: "why does the starting camera
        look into the ground?"). A bank behind the ball is above it; level
        ground, or ground falling away behind the tee, is not. */
-    var SIGHT_CLEAR = 1.1;
+    var SIGHT_CLEAR = 1.1, THING_LIFT = 0.3;
     function sightLift(hole, ball, tx, ty, tz, px, py, pz) {
         var lift = 0, i, s, g, need;
         // Scale the clearance to the short seat. A rise of a few centimetres
@@ -697,7 +697,7 @@
             /* Flatter is lower, and lower is into whatever stands behind the
                ball: a bunker's face, a dune. Once the eye or its line to the
                ball would be in the ground, it goes no flatter. */
-            if (!fitClear(hole, _fitSeat, tapIn ? 0.4 : 1)) break;
+            if (!fitClear(hole, _fitSeat, tapIn ? 0.4 : hole.bakedThings ? 0.3 : 1)) break;
             best = p;
             _fitCam.position.set(_fitSeat.px, _fitSeat.py, _fitSeat.pz);
             _fitCam.lookAt(_fitSeat.tx, _fitSeat.ty, _fitSeat.tz);
@@ -1075,7 +1075,20 @@
             py = ball.y + dist * Math.sin(pitch);
             pz = ball.z - Math.cos(yaw) * back;
             // The ball has to be seen over a bank behind it: the line to it, not to the lead.
-            py += easedLift(Math.max(sightLift(hole, ball, ball.x, by, ball.z, px, py, pz), wallLift(hole, ball, px, py, pz)));
+            var up = Math.max(sightLift(hole, ball, ball.x, by, ball.z, px, py, pz), wallLift(hole, ball, px, py, pz));
+            /* Among things baked into the ground (portals.js → inside) that bank is a cake eighteen high or a hedge
+               alongside, and the seat stood on its head: straight down at the ball, no flag. There it comes in closer
+               instead, until the line is clear, and rises THING_LIFT of its distance at the most. */
+            if (hole.bakedThings && hole.longGame && !real) {
+                var in1 = 1, most = THING_LIFT * dist, sy = Math.sin(pitch) * dist;
+                while (up > most * in1 && in1 > 0.6) {
+                    in1 -= 0.05;
+                    px = ball.x - Math.sin(yaw) * back * in1; pz = ball.z - Math.cos(yaw) * back * in1; py = ball.y + sy * in1;
+                    up = sightLift(hole, ball, ball.x, by, ball.z, px, py, pz);
+                }
+                up = Math.min(up, most * in1);
+            }
+            py += easedLift(up);
             /* A long hole's look is never higher than the eye. At the foot of a
                climb the rise ahead (AIM_RISE) tipped the seat back until the
                picture was sky and the ball was under it: the far bank of Mara

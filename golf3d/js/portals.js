@@ -1771,7 +1771,7 @@
             var sg = h.solidGrid || (h.solidGrid = { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, on: {}, n: 0 });
             for (i in G.top) { sg.on[i] = -0.1; sg.n++; }
         }
-        h.paint = h.turf = true;
+        h.paint = h.turf = h.bakedThings = true;   // bakedThings: the seat comes in closer beside one (render-camera.js)
         if (o.aim) h.aim = o.aim;
         if (o.teePitch) h.teePitch = o.teePitch;
         if (o.clear) h.clearings = o.clear;   // …and not drawn (render.js → place.clear)
@@ -1803,9 +1803,9 @@
         caption: 'A par four on a salt flat under three suns. The stone has been about to fall for a million years.',
         theme: 'spires',
         hole: inside('spires', {
-            name: 'Under the Leaning Stone', par: 4, tee: { x: 10, z: 36 }, cup: { x: -17, z: 100 }, teePitch: 0.2, green: [-22, 95, -12, 105],
-            aim: { x: 6, z: 74 },
-            blurb: 'Drive between the lake and the foot of the stone, then turn right for the flag. Or cut the corner, over the water.'
+            name: 'Under the Leaning Stone', par: 4, tee: { x: 9, z: 18 }, cup: { x: -11, z: 76 }, teePitch: 0.2, green: [-17, 72, -5, 82],
+            aim: { x: 8, z: 58 }, clear: [[9, 18, 8, 60, 3]],
+            blurb: 'Drive through the gap between the lake and the foot of the stone. The deeper you get, the less water there is on the way to the green on the far shore.'
         })
     });
     add({
@@ -1877,9 +1877,21 @@
         caption: 'An island green in the pink salt water of Lake Natron, with flamingos on the flats.',
         theme: 'natron',
         hole: (function () {
-            var bank = circle(2.5, 34, 12, 'fairway', 0.55, 9);
-            bank.inlay = false;
-            bank.bumps = [hill(8, 32, 4, 0.35), hill(-2, 39, 3.5, 0.24), hill(0, 34, 3.2, 0.13)];
+            /* Each shore runs down in grass and on under the salt water, and has
+               a coast with bays in it (v1.586.0; the point was a round slab).
+               The bay on the right bites in towards the bunker, so a shot at
+               the pin that is short is wet. */
+            function shore(x, z, r, y, rz, wave) {
+                var p = circle(x, z, r, 'fairway', y, rz);
+                p.inlay = false;
+                p.bumps = [A.channel(x, z, Math.min(r, rz), 4.2, -y - 0.25)];
+                if (wave) p.wave = wave;
+                return p;
+            }
+            var bank = shore(2.5, 34.5, 14, 0.55, 12.5, { bite: 0.12, terms: [[2, 0.05, 1], [3, 0.05, 2.2], [5, 0.02, 0.7]],
+                bays: [[Math.atan2(-9, -8), 0.2, 0.4], [Math.atan2(8, 9), 0.16, 0.35]] });
+            bank.rIn = 7;
+            bank.bumps.push(hill(8, 32, 4, 0.35), hill(-2, 39, 3.5, 0.24), hill(0, 34, 3.2, 0.13));
             var green = A.inlay([bank], -1, 35, 5.6, 'green', 4.3);
             green.bumps = bank.bumps;
             green.y = bank.y;
@@ -1887,9 +1899,9 @@
             lake.ghost = true;
             return world({
                 name: 'Flamingo Point', par: 3, long: true, grounded: true, plinth: 1,
-                blurb: 'Carry the bunker to the right pin, or use the wide left bank and chip across the ridge.',
+                blurb: 'The pin is on the right, behind a bay and a bunker. Or use the wide left bank and chip across the ridge.',
                 pads: [
-                    rounded(0, 0, 7, 9, 0.8, 'fairway'), bank, green,
+                    shore(0, -1, 8, 0.8, 9), bank, green,
                     A.inlay([bank], -3.6, 29.8, 2.7, 'sand', 1.25),
                     A.inlay([bank], 5.5, 37.8, 1.5, 'sand', 1.9)
                 ],

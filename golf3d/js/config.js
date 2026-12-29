@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.586.0';
+G3.VERSION = '1.586.2';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1696,6 +1696,8 @@ G3.CONFIG = {
     SHUFFLE_SKIP_KEY: 'loftLinks.shuffleSkip',
     // The main quest's road: which stages are done and how (quest.js).
     QUEST_KEY: 'loftLinks.quest.v1',
+    // Round of the Day: its card and the days running (daily.js).
+    DAILY_KEY: 'loftLinks.daily.v1',
     // The round in play, one of them, as it stood after the last hole (game.js, holdRound).
     ROUND_KEY: 'loftLinks.round.v1',
     /* How the bot plays when a player is watching rather than when a test
