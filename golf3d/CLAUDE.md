@@ -355,14 +355,14 @@ PLAN.md §0a item 4. The moves, all `field` bumps added with `shape` (or a
 
 **Classic greens to borrow** (researched v1.585.0). What the famous holes
 share: the ground does something the player can use, and the safe side costs
-the next shot. The first two are used once each, so pick another next.
+the next shot. All four are used once each now, so the next one needs a new idea.
 
 | Green | Shape | Why it is fun | Here |
 | --- | --- | --- | --- |
 | Redan (North Berwick 15) | leans away from a bank on the near corner, bunker on the pin's side | aim away from the pin and watch it roll round | Kindling: a `hill` on the corner and a sunk `terrace` round the pin; the feed was checked by launching balls at it with `G3.physics.launch` and `advance` |
 | Biarritz | deeper than wide, a trench the whole way across | the distance matters, and a short ball must climb out | The Dell: a `spine` of r 4.6, a −0.4 |
-| Road Hole (St Andrews 17) | shallow, on the slant, a pot bunker in front | only one side of the fairway opens the green | free |
-| Double plateau | two raised parts over a low front | three small greens in one | free |
+| Road Hole (St Andrews 17) | shallow, on the slant, a pot bunker in front | only one side of the fairway opens the green | Twin Lakes: `slantGreen`, which turns and pinches the outline. The green alone did nothing; it took moving pot and pin until shots scattered from both sides came out different |
+| Double plateau | two raised parts over a low front | three small greens in one | The Slide: two `terrace`s of r 4.3, a 0.375, 9 apart |
 
 Sources: golfmonthly.com "Redan green, what is it", linksmagazine.com on North
 Berwick's fifteenth, golf.com "Five template golf hole designs".
