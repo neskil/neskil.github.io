@@ -5059,7 +5059,7 @@ climbs like every other one here:
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
 
-**The glacier** (Two Fords, Alpenglow 3, v1.597.0). `courses.glacier` stands a
+**The glacier** (Two Fords, Alpenglow 3, v1.598.0). `courses.glacier` stands a
 glacier's snout on the left of the second leg, its face turned to the tee, with
 three towers of ice in play. The landmark that changes the shot: the inlay of `ice`
 at its foot lies where a full drive comes down, and on a slope of 0.065 a ball on
@@ -5843,7 +5843,7 @@ ball rolls or a swing is in hand) and a row in the menu that stays. It never
 reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
 scores, the hole and the quest in sessionStorage, and the boot deals the round
 again from that hole's tee. A Multiverse tour is kept by the worlds it was dealt.
-The other dealt rounds (showcase, challenge, endless) cannot be kept, so there
+The other dealt rounds (showcase, challenge) cannot be kept, so there
 the plate waits for the menu.
 
 ### Going on with a closed round
@@ -6316,9 +6316,9 @@ is the place.
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
-| Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
+| Mara Crossing | Crossing the Mara | A par three over the Mara where the wildebeest swim it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
-| The Shadow Stair | The Sundial Stair | Inside the worlds. A par three over a hollow dial. |
+| The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
@@ -6552,9 +6552,9 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
-| Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
+| Mara Crossing, par 3 | the river the herd swims, and the orange cliff behind it | A full driver reaches the flag on the cliff. Anything less is in the Mara. |
 | Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
-| The Shadow Stair, par 3 | a hollow dial, the foot of a stair | All carry over the dial, seven deep: only a full swing gets out. The miss is left, under the stair. |
+| The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
 | Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
 | Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
 
@@ -6599,7 +6599,7 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   it floor with `level`.
 - **Stand on it, or look up at it.** A tee may be on top of a baked thing: three
   units from the edge, so the seat sees over it, and between what decorates the
-  rim. Elsewhere a `teePitch` of 0.08 to 0.2 puts all of a tower in a phone's
+  rim. On a stair, play straight down it, or its side wall hides the flag. Elsewhere a `teePitch` of 0.08 to 0.2 puts all of a tower in a phone's
   frame, where 0.3 cut it off at the first floor (v1.590.0).
 - From the tee, the big thing has to be in the frame of a phone, 390 wide:
   Storm the Castle was played from a tee that showed no castle.
@@ -6617,6 +6617,12 @@ a blind approach, not a hard one: the galleon's flag stood behind the ship from
 the safe side. Then ask three things of the course, after MacKenzie's
 principles: is the approach seen, is there a second way round for a weaker
 player, and is each hole unlike its neighbours? (There was one par three.)
+
+**A world has an event; lay the hole across it.** Mara Crossing was a par five
+along a plain bank, well away from the crossing the world is about. The plan from
+`world-plan.mjs` shows where the thing happens. Animals drawn as cards (`iL`,
+`iD`, `iP`) are not instanced meshes: `sculpt` in backdrop.mjs takes the grazing
+ones out of `clear`, and the running ones keep to lanes, so keep a green off those.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -8078,8 +8084,20 @@ nothing under it at all, how fast Portals flies it.
 - *Holed:* the dive into the cup, like a tour hole, into the next hole
   in the next world.
 
-Nothing is recorded but `golf3d.endless` (holes played, worlds seen), which
-the picker's line reads. A world that fails to build is dealt round. The
+**The run** (`endless.js → RUN, purse, pays`). A run starts with ten strokes.
+Every stroke and penalty spends one, a holed ball pays the hole's par back (one
+less after every six holes, never under one) and a pick-up pays nothing; out of
+strokes with the ball not holed, it is over. `game.js → atStake, spentOut`. The
+bar reads **Pays 3** and **7 left** in place of par and strokes, and Restart is
+off. The numbers come from dealing it to made-up players, not from real ones:
+five holes for a weak one, ten for one who mostly makes par, twenty for a good
+one. The card's **Ride on** goes on with nothing at stake, the way Endless was
+before; pass and play and the caddie's rounds are always that way. A run is held
+like any other round (above) by its seed and `made`, the worlds its holes were
+built for, with the strokes already spent on the hole.
+
+`golf3d.endless` keeps the longest run (`best`), holes played and worlds seen,
+which the picker's line reads. A world that fails to build is dealt round. The
 intro flyover does not use the world's line for a riding hole (`line()`
 returns null), since the line moves.
 
@@ -9075,6 +9093,16 @@ with `near`: nine tiers of sagging boughs. The old crossed boughs hung like rags
 shows bare soil under it. Wider or smoother than that, it read as a rubber ring;
 the blade ribbons over the roll are what make it grass. Looks only: the ball meets
 the same ground as before.
+
+**The `mass` cell is tufts, not a spread of leaves** (2026-12-29). It is on every
+crown of few cards: woods some way off, bushes. Evenly covered, each card was a flat
+sheet and a wood looked like crumpled felt. Small domes, pale in the middle and dark
+between, with bays in the outline, give a crown its depth for no triangle. Keep it
+clear of the cell's edge, or cards are cut off straight. The cards also lie on the
+clump's round (`stand` in `foliageClump`): sticking out of it they made jagged stars
+of crowns seen from above. The leaf spray is dark at its twig and pale at its tips,
+which is all that is left of it from afar. Reed beds have a card of
+their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
 edge. The path's distance field already says how far in from the edge a place is, so

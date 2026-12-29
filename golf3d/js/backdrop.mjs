@@ -570,6 +570,23 @@ function sculpt(W, place) {
             if (n) { ib.needsUpdate = true; undo.push(() => { ib.array.set(was); ib.needsUpdate = true; }); }
             return;
         }
+        /* The Mara's grazing herd: a card for each animal, those that stand
+           still (`iL.w` 0) at `iP`, with their size in `iD.y`. One left on a
+           green is drawn half sunk into it. */
+        const gA = o.geometry.attributes, card = gA.iP && gA.iL && gA.iD;
+        if (card) {
+            const was = gA.iD.array.slice();
+            let n = 0;
+            for (let i = 0; i < gA.iP.count; i++) {
+                if (gA.iL.getW(i) !== 0) continue;
+                _p.set(gA.iP.getX(i), gA.iP.getY(i), gA.iP.getZ(i)).applyMatrix4(o.matrixWorld);
+                const g = toGolf(_p.x, _p.z);
+                if (!inStrip(g[0], g[1])) continue;
+                gA.iD.setY(i, 0); n++; cleared++;
+            }
+            if (n) { gA.iD.needsUpdate = true; undo.push(() => { gA.iD.array.set(was); gA.iD.needsUpdate = true; }); }
+            return;
+        }
         if (!m || m.side === THREE.BackSide || (m.transparent && m.depthWrite === false)) return;
         if (o.isInstancedMesh) {
             let any = false;

@@ -11088,7 +11088,7 @@
             });
         })(),
         (function () {
-            /* Down the valley beside a glacier (v1.597.0): its snout stands
+            /* Down the valley beside a glacier (v1.598.0): its snout stands
                on the left and it has spread a sheet of ice over the middle,
                right where a full drive comes down. A ball that lands on the
                ice slides on down the hill, past or into the towers of ice on

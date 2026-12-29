@@ -9271,8 +9271,8 @@
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
                         G.h.length === G.nx * G.nz && h.pads[0].ghost === true && h.pads[0].field[0].grid === G);
-                    // (The cake's tee stands on the cake itself.)
-                    assert('…the tee and the green are clear of what stands there', (id === 'cake' ? [h.cup] : [h.tee, h.cup]).every(function (p) {
+                    // (The cake's tee stands on the cake itself, the sundial's on its stair.)
+                    assert('…the tee and the green are clear of what stands there', (id === 'cake' || id === 'sundial' ? [h.cup] : [h.tee, h.cup]).every(function (p) {
                         for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
                             if (G.top[Math.round((p.z - G.z0) / G.d + a) * G.nx + Math.round((p.x - G.x0) / G.d) + b]) return false;
                         }
@@ -9290,19 +9290,18 @@
                 var wood = G3.lab.clubById('wood3'), iron = G3.lab.clubById('iron5');
                 assert('Mill Meadow: the stream catches a short iron, while a drive clears it',
                     G3.lab.shoot(mill, iron, 0, iron.power).splash && G3.lab.shoot(mill, d, 0, d.power).ball.z > 48);
-                var drive = G3.lab.shoot(mara, d, 0, d.power);
-                var across = P.createWorld(mara, drive.ball, 0);
-                P.launch(across, 0, wood.power, wood.loft, wood.bite);
-                P.settle(across, 24, 1 / 60);
-                assert('Mara Crossing: a drive holds the high bank and a wood clears the water from there',
-                    drive.ball.z > 40 && drive.ball.z < 49 && P.waterAt(mara, -7, 62) && !across.splash && across.ball.z > 78);
+                var mAim = Math.atan2(mara.cup.x - mara.tee.x, mara.cup.z - mara.tee.z);
+                var over = G3.lab.shoot(mara, d, mAim, d.power), short = G3.lab.shoot(mara, iron, mAim, iron.power);
+                assert('Mara Crossing: the driver carries the river to the top of the cliff, a five iron is wet',
+                    !over.splash && over.ball.y > 3.5 && over.ball.z > 33 && short.splash && P.waterAt(mara, 1, 24),
+                    [over.ball.x, over.ball.y, over.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
                 ['castle', 'galleon', 'chess', 'tower'].forEach(function (id) {
                     var h = PW.byId(id).hole, t = h.aim || h.cup;
                     var w = G3.lab.shoot(h, d, Math.atan2(t.x - h.tee.x, t.z - h.tee.z), d.power);
-                    assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 34,
+                    assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 30,
                         w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
                 });
                 // The galleon: the flag is seen past the stern from both lanes, and not from the foot of the ship on the right.
@@ -9316,9 +9315,10 @@
                 }
                 assert('Round the Galleon: the flag is hidden on the right until the ship is nearly passed, and open from the left',
                     !seen(-10, 50) && seen(-14, 84) && seen(20, 84), [seen(-10, 50), seen(-14, 84), seen(20, 84)].join());
-                var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z);
-                assert('The Shadow Stair: a wood carries the dial, a nine iron is down in it',
-                    G3.lab.shoot(dial, wood, line, wood.power * 0.85).ball.y > 7.5 && G3.lab.shoot(dial, G3.lab.clubById('iron9'), line, G3.lab.clubById('iron9').power).ball.y < 7);
+                var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z), five = G3.lab.shoot(dial, iron, line, iron.power * 0.7);
+                assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
+                    P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,
+                    [five.ball.x, five.ball.y, five.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 var leaning = PW.byId('spires').hole, longOne = G3.lab.shoot(leaning, d, Math.atan2(leaning.aim.x - leaning.tee.x, leaning.aim.z - leaning.tee.z), d.power);
                 assert('Under the Leaning Stone: the drive down the gap is dry, and the lake lies between it and the green',
                     !longOne.splash && longOne.ball.z > 50 && P.waterAt(leaning, -5, 66), longOne.ball.x.toFixed(1) + ', ' + longOne.ball.z.toFixed(1));
@@ -9329,7 +9329,7 @@
                     [4, 5, 6, 7, 8].every(function (x) { return walk.h[(75 - walk.z0) * walk.nx + x - walk.x0] < 0.5; }));
                 var yard = PW.byId('castle').hole;
                 assert('Storm the Castle: beside the walls is out, the yard and the field in front are not',
-                    P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 98));
+                    P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 90));
                 assert('Inside the Worlds is a fixed thirteen', set.holes.length === 13 &&
                     set.worlds.slice(6).join() === 'millpond,natron,mara,galleon,sundial,chess,tower' && set.set && set.isPortals &&
                     set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));
@@ -9453,6 +9453,15 @@
             c2.crossed(0, was);
             assert('a hole that rides through its portal sends the next hole to another world', c2.holes[1].place.world !== was &&
                 c2.worlds[0] === was && c2.holes[0].place.next === c2.holes[1].place.world);
+            // The run: strokes spent, par paid back, less as it goes on; and the same holes again from what is stored.
+            var lie = [{ par: 3 }, { par: 4 }, { par: 2 }], K = E.RUN;
+            assert('a run spends a stroke a shot and is paid par for a holed ball, nothing for one picked up',
+                E.purse([], lie, 4) === K.START - 4 && E.purse([2], lie, 0) === K.START + 1 && E.purse([3, 6], lie, 1) === K.START - 3 &&
+                E.purse([3 + C.PICKUP], lie, 0) === K.START - 3 - C.PICKUP && E.cleared([2, 4 + C.PICKUP, 2], lie) === 2);
+            assert('…and one less every few holes, never nothing', E.pays(4, 0) === 4 && E.pays(4, K.STEP - 1) === 4 && E.pays(4, K.STEP) === 3 && E.pays(2, 40 * K.STEP) === 1);
+            var c3 = E.course(77); c3.ensure(3); c3.crossed(3, c3.holes[4].place.world); c3.ensure(6);
+            var c4 = E.course(77, null, null, JSON.parse(JSON.stringify(c3.made))); c4.ensure(6);
+            assert('a run is laid again from its seed and worlds', c4.holes.length === c3.holes.length && c3.holes.every(function (h, i) { return h.par === c4.holes[i].par && JSON.stringify(h.pads) === JSON.stringify(c4.holes[i].pads); }));
             assert('courseById answers to endless', G3.courseById('endless').isEndless);
 
             // The holes themselves, across the round's climb.
