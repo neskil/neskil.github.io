@@ -7752,7 +7752,7 @@
                 pad(WHEEL.x - 0.95, WHEEL.z - 2.6, 1.9, 3.05),
                 pad(WHEEL.x - 0.95, WHEEL.z + 1.5, 1.9, 3.3, 2 * WHEEL.R),
                 pad(WHEEL.x - 3.4, WHEEL.z + 1.5, 2.45, 1.5, 1.5 * WHEEL.R),
-                pad(WHEEL.x - 3.4, WHEEL.z + 3.0, 2.45, 1.8, 1.75 * WHEEL.R, 'green', 0, 0.5 * WHEEL.R / 1.8),
+                pad(WHEEL.x - 3.4, WHEEL.z + 3.0, 2.45, 1.8, 1.5 * WHEEL.R, 'green', 0, 0.5 * WHEEL.R / 1.8),
                 pad(WHEEL.x - 3.4, WHEEL.z + 4.8, 5.4, 4.6, 2 * WHEEL.R)
             ],
             wheel: { x: WHEEL.x, z: WHEEL.z, y: 0, R: WHEEL.R, w: 1.6, side: -1, cars: 5, every: WHEEL.every, off: 1 / 3, most: WHEEL.most, least: 1.2, keep: WHEEL.keep, reach: 1.9 },
