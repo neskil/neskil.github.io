@@ -935,6 +935,21 @@
         });
     }
 
+    /* Rows of creatures that march and can be knocked out: bricks with a
+       `move`. `breed` is which of the three drawings it is (render-machines
+       "the horde"). */
+    function invaders(H) {
+        return H.rows.reduce(function (out, z, r) {
+            for (var i = 0, w; i < H.n; i++) {
+                w = wall(H.w / 2 + (i - (H.n - 1) / 2) * H.pitch - H.size / 2, z - 0.16, H.size, 0.32, 0.72,
+                    { base: 0, kind: 'alien', move: { axis: 'x', amp: r % 2 ? -H.amp : H.amp, speed: H.speed, phase: 0 } });
+                w.toll = H.toll; w.brick = r * H.n + i; w.breed = r % 3;
+                out.push(w);
+            }
+            return out;
+        }, []);
+    }
+
     /* Loose balls (physics.js, "loose balls"), for a hole's `loose` list. A
        bowl is bigger than the cup, so it lies in the way and never drops in,
        and heavier than the player's ball; a pool ball is about the player's
@@ -8839,23 +8854,22 @@
          2. over a hump that leans both ways,
          3. two fans that blow the ball round a hatch and back (no fold),
          4. a helix: a ramp winding up round a mast (no fold at all),
-         5. inside out — up the room, across its ceiling, round the lip and
-            on to the roof,
-         6. a leaning wall climbed in two pitches, a hatch sliding across the
-            second.
+         5. a flying saucer that carries the ball (no fold),
+         6. a marching horde to blast through (no fold).
 
-       Every one has a `view` (render.js → viewCamera): a crane shot that
+       Every fold has a `view` (render.js → viewCamera): a crane shot that
        glides along beside the ball and never rolls, cuts or closes in.
 
        Putter and mallet only (CONFIG.MINI_BAG): a lofted ball would fly
        straight across a fold. */
-    // Bulkhead's wall, beacon and pin, and Overhang's rack and pin (orbital 1 and 6).
+    // Bulkhead's wall, beacon and pin (orbital 1).
     var HATCH = { z: 5, d: 5.8, lip: 1.4, tx: 2.2, px: 3.1, pz: 6.3, qx: 5.2, qz: 7.0, cx: 4.0, cz: 8.8 };
-    // Inside Out's radar arm (its hub, length and rate) and pin (orbital 5).
-    var RADAR = { x: 3.5, z: 13, len: 6.2, spin: 1.35, cx: 2.4, cz: 19.8, open: 21.5 };
+    // Beam Me Up (orbital 5): the deck, the circle on it, and the green it is a map of.
+    var ABDUCT = { w: 5.6, d: 11.6, x: 2.8, z: 8.6, r: 1.9, mark: 0.45, scale: 1.8, gx: 4.6, gz: 21, gR: 4.6, gy: 0.9, cx: 3.2, cz: 22.7, R: 1.3, gf: 1.3, dish: 0.12 };
     // Wind Tunnel (orbital 3): the floor in five strips, the two fans, the hatch and the pin.
     var WIND = { w: 5.6, tx: 2.4, z1: 5, d1: 2.8, a1: 11, v: 9, m: 3.2, hx: 2.6, hz: 1.7, hr: 0.9, d2: 2.8, a2: 10, g: 3.8, cx: 2.8, cz: 1.9 };
-    var RACK = { cx: 2.9, cz: 14.0 };
+    // Invaders (orbital 6): the floor, the rows (z of each), what one costs the ball, how they march, the tee and the pin.
+    var HORDE = { w: 6.6, d: 15.4, rows: [5.4, 7.4, 9.4], n: 4, pitch: 1.4, size: 0.86, toll: 20, amp: 0.72, speed: 1.25, tx: 3.3, cx: 2.7, cz: 13.2 };
     var HUMP = 0.61;
 
     /* The Helix (orbital 4): a road up a spiral (physics → field `helix`),
@@ -9001,69 +9015,50 @@
             tee: { x: 0, z: HELIX.tz }, cup: HELIX.cup()
         }),
         build({
-            /* Inside out. Up the back of the room, across its ceiling towards
-               the open front, round the ceiling's lip (a half turn, so the
-               ball comes over on to the roof) and back along the roof to the
-               pin.
+            /* A flying saucer hangs over the end of the tee's deck, and there
+               is nothing between there and the green but space. A ball that
+               stops in the circle under it is beamed up, flown over and let
+               go (physics.js, "a flying saucer"): and the circle is a map of
+               the green, a flag on it and all, so where the ball stopped is
+               where it comes down, ABDUCT.scale times as far out. The whole
+               hole is one putt of the right weight on the right line, and how
+               far that one missed by is how long the next one is.
 
-               A radar arm (RADAR) turns under the ceiling round a beacon,
-               nearly as wide as the room, where the tee can see it: so the
-               hole is a line and a moment. Behind the arm the way is open
-               on either side; into it and the ball is batted aside, home
-               down the wall or away over the lip. The roof has no rail at
-               its far end, so too firm runs off into space.
+               Short of the circle is another go. Past it there is no rail.
 
-               The arm hangs here and not on the roof by the pin, where it
-               was tried first: nobody on the tee could see it to time it. To
-               v1.532.1 there was only the beacon, and one full stroke along
-               the right-hand rail went round to the pin every time (the bot
-               with hands ten rounds in twenty). */
-            name: 'Inside Out', par: 3,
-            blurb: 'Up the room, across the ceiling and round the lip to the pin on the roof. Time it past the radar arm, and mind the open end.',
-            pads: [
-                pad(0, 0, 7, 6),
-                pad(0, 6, 7, 4, 0, 'wood'),
-                pad(0, 10, 7, 6, 0, 'wood'),
-                pad(0, 16, 7, 6)
-            ],
-            // The camera stands out in front and goes up like a crane: under the
-            // ceiling while the ball comes out along it, over the roof as it goes back.
-            faces: { x0: -1, x1: 8, hinges: [
-                { z: 6, angle: Math.PI / 2 }, { z: 10, angle: Math.PI / 2 },
-                { z: 16, angle: -Math.PI, r: 0.45 }
-            ], view: [{ z: 2, el: 14, d: 9.5, up: 1.4 }, { z: 6, el: 4, d: 9 }, { z: 11, el: -14, d: 9.5 }, { z: 14.5, el: -10, d: 9.5 }, { z: 18.5, el: 36, d: 9.5 }] },
-            gaps: [rect(-0.6, RADAR.open, 8.2, 1)],
-            extra: [
-                bumper(RADAR.x, RADAR.z, 0.9),
-                spinner(RADAR.x, RADAR.z, RADAR.len, 0.24, { spin: RADAR.spin })
-            ],
-            tee: { x: 3.5, z: 1.6 }, cup: { x: RADAR.cx, z: RADAR.cz }
+               To v1.592 it was Inside Out, up a wall, over a ceiling and on
+               to the roof (the owner, 4/10: "Camera bad"). */
+            name: 'Beam Me Up', par: 3,
+            blurb: 'Stop your ball in the beam and the saucer takes it across. The circle is a map of the green: stop on the little flag and it drops in the hole.',
+            pads: (function () {
+                var B = ABDUCT, g = pad(B.gx - B.gR, B.gz - B.gR, 2 * B.gR, 2 * B.gR, B.gy);
+                g.r = g.rIn = B.gR;
+                g.res = 0.3;
+                g.bumps = [mesa(B.cx, B.cz, B.R, B.gf, -B.dish)];
+                return [rounded(pad(0, 0, B.w, B.d), { sw: 1.6, se: 1.6 }), g];
+            })(),
+            saucer: { x: ABDUCT.x, y: 0, z: ABDUCT.z, r: ABDUCT.r, mark: ABDUCT.mark, scale: ABDUCT.scale, gx: ABDUCT.gx, gz: ABDUCT.gz },
+            gaps: [rect(-0.5, ABDUCT.d - 0.4, ABDUCT.w + 1, 0.9)],
+            tee: { x: ABDUCT.x, z: 1.5 }, cup: { x: ABDUCT.cx, z: ABDUCT.cz }
         }),
         build({
-            /* The closer, and a climbing wall: the bulkhead leans out at 30°,
-               then further, until the ball is rolling back towards you over
-               your head. Nothing stands at the sides of the overhang nor at
-               the end of it, and a hatch slides to and fro across the way. So:
-               the weight that stops by the pin, at the moment the hatch is
-               away.
+            /* Three rows of little creatures out of an old arcade machine,
+               marching from side to side across the way to the pin, each row
+               against the next. They are bricks that walk (`invaders`,
+               physics.js "bricks"): one that is hit hard enough goes to bits
+               and takes pace off the ball, and stays gone. So the weight goes
+               with the moment: through the gaps it is one weight, through two
+               of them another, and past the pin the floor ends.
 
-               To v1.545.0 it went up a wall, across a shelf and round its lip
-               to a pin underneath (the owner, 3/10: "Camera bad"): the whole
-               way is in one picture now, and the one thing that moves is the
-               hatch. */
-            name: 'Overhang', par: 3,
-            blurb: 'The wall leans out over you, further and further. Roll up it past the sliding hatch and stop before the end: there is nothing past it.',
-            pads: [
-                pad(0, 0, 7, 5),
-                pad(0, 5, 7, 4.5, 0, 'wood'),
-                pad(0, 9.5, 7, 6.6)
-            ],
-            faces: { x0: -1.5, x1: 8.5, r: 1.8, field: true, hinges: [
-                { z: 5, angle: 1.05 }, { z: 9.5, angle: 1.05 }
-            ], view: [{ z: 2, el: 14, d: 10.5, up: 2.4 }, { z: 8, el: 2, d: 10.5, up: 1 }, { z: 13, el: -4, d: 10 }] },
-            gaps: [rect(-1, 10.6, 9, 7)],
-            extra: [slider(1.6, 11.6, 3.8, 0.4, { amp: 2.2, speed: 1.3 })],
-            tee: { x: 3.5, z: 1.6 }, cup: { x: RACK.cx, z: RACK.cz }
+               To v1.592 it was Overhang, a climb up a leaning wall (the owner,
+               3/10: "Camera bad"). */
+            name: 'Invaders', par: 3,
+            blurb: 'Blast through the marching rows or slip between them. Every one you hit slows the ball, and there is no rail behind the pin.',
+            pads: [rounded(pad(0, 0, HORDE.w, HORDE.d), { sw: 1.4, se: 1.4 })],
+            bricks: true, horde: true,
+            extra: invaders(HORDE),
+            gaps: [rect(-0.5, HORDE.d - 0.4, HORDE.w + 1, 0.9)],
+            tee: { x: HORDE.tx, z: 1.4 }, cup: { x: HORDE.cx, z: HORDE.cz }
         })
     ]; };
 
@@ -15221,7 +15216,7 @@
             id: 'orbital',
             group: 'adventure',
             name: 'Every Way Up',
-            blurb: 'Six holes on a station in orbit, where every face is a floor. Up the walls, across the ceilings and round the outside of things.',
+            blurb: 'Six holes on a station in orbit. Putt up a wall, over a hump and through the fans, ride a flying saucer and blast through the invaders.',
             theme: 'station',
             par: 18
         }, orbital),

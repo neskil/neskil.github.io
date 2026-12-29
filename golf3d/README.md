@@ -1818,7 +1818,7 @@ being the three machine courses now first on the adventure shelf.
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
 | Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a vent that throws the ball over a lava lake, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
-| Every Way Up | adventure | `station` | Six holes on a space station: up walls, over a hump, across a ceiling and up a helix. |
+| Every Way Up | adventure | `station` | Six holes on a space station: up walls, over a hump, up a helix, through the fans, and with a flying saucer. |
 | Curio Hall | adventure | `stage` · `prism` · `dream` | The three Freeform courses folded into one (v1.354.0), and the one course whose scenery changes as you play: the music room (a record turning on its deck, a xylophone with the mallet across it), the hall of light (a prism that disperses the ball, a lighthouse beam in a mirrored room) and the water garden (a pipe beside an open edge, a bridge that halves its width twice). A bold line and a safe one on every hole. [Curio Hall](#curio-hall-three-halls-v13540). |
 | Ashdown Park | long | `parkland` | The long game, on a hillside: bluffs, a crest, a cross-fall into a lake, and two round greens. No fence — the park carries on past the stakes. |
 | Whinstone Links | long | `links` | No flat lies and no straight edges. The ground is the hazard, and on one hole it is a sandhill. |
@@ -2448,6 +2448,8 @@ next.
 | **The great wheel** | A Ferris wheel that lifts the ball: `hole.wheel` | `physics.boardWheel`, `rideWheel`, `wheelCar`; `render-machines.addWheel`, `stepWheel` | A ball at the end of the dock no faster than `most` waits for the next car, all off `world.time`. Car 0 is gold and lets it off at the top; the others at `off` of a turn. It comes out on the line it went in on, at `keep` of its pace, lifted over the deck's rail. While `world.aboard` is set the wheel is the whole of the step, as a loop or a pipe is. The Great Wheel (`clockwork` 3), v1.582.0. |
 | **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
 | **Rings** | A raised ring of ground that keeps a ball in: a `channel` bump with a positive height, and `hole.hoops` for the painted band on top | the ground itself; `render-machines.addHoops` | Smooth, so a ball with pace rolls over it and a slow one stays in. Skee-Ball (`parlour` 3), v1.586.0. |
+| **Flying saucer** | A circle that is a map of the green: `hole.saucer = { x, y, z, r, mark, scale, gx, gz }` (Beam Me Up, `orbital` 5) | `physics` → "a flying saucer" (`saucerMark`, `boardSaucer`, `rideSaucer`, `saucerAt`); `render-machines.addSaucer`, `stepSaucer` | Only a ball come to rest is taken. It is set down `scale` times as far from the green's middle as it lay from the circle's, and within `mark` of the pin's own place it is let go over the cup. v1.593.0. |
+| **The horde** | Bricks that march: `invaders(H)` in `extra`, with `bricks: true, horde: true` (Invaders, `orbital` 6) | `physics` → "bricks" (a brick may have a `move`); `render-machines.addHorde`, `stepHorde` | Each costs `toll` in speed squared. Three breeds, two steps each, drawn in blocks that fly when one is hit. v1.593.0. |
 | **Dragon** | Jaws on a beat, and a ride through the body: `hole.dragon` with a `coaster` path (The Dragon, `cinder` 4) | `physics` → "a dragon" (`dragonJaw`, `meetDragon`, `rideDragon`); `render-machines.addDragon`, `stepDragon` | Shut jaws knock the ball back. Swallowed, it is carried at `gulp` and leaves the tail with `keep` of its pace, turned by `lean` for every unit it was off the middle of the mouth. v1.592.0. |
 | **Geyser** | A vent that blows on a beat: `hole.geyser` (Eruption, `cinder` 1) | `physics` → "the geyser" (`geyserBlows`, `geyserHeat`); `render-machines.addGeyser`, `stepGeyser` | A ball on the vent never rests; when it blows it is thrown `up`, `x`, `z` on top of `keep` of its own pace, so from rest it always comes down in one place and still rolling it goes further. The plug is the lava shader with its seams opened by the heat. The volcano behind the whole course is `life.volcanoCone`. v1.590.0. |
 | **Fans** | A strip of floor with air across it: `breeze(x, z, w, d, way, a, v)`, which sets `pad.wind` | `physics` → "a fan"; `render-machines.addFan`, `stepFans`, `addHatches` | Pushes at `a`, less as the ball nears the air's own speed `v`, and always a little up the hole, so nothing hangs against a kerb. No ball rests in it. `addHatches` gives a hole's `voids` a striped collar and a dark shaft. Wind Tunnel (`orbital` 3), v1.587.0. |
@@ -3000,8 +3002,8 @@ The owner: "build some cool maps!" (v1.337.0). Six holes on a space station
 (`faces`): physics plays the flat net and `render.js` folds it, so the ball
 rolls up walls, across ceilings and round the outside of blocks. The other
 gravity holes only ever turned up and over; these are the folds nobody had
-built: a pin on a wall, a hump that leans both ways, a staircase, a helix,
-round a ceiling's lip on to the roof, and a leaning wall in two pitches.
+built: a pin on a wall and a hump that leans both ways. The other four have
+no folds any more: fans, a helix, a flying saucer and a horde.
 
 | # | Hole | Profile | Ace (coarse lab) | What it does |
 | --- | --- | --- | --- | --- |
@@ -3009,10 +3011,10 @@ round a ceiling's lip on to the roof, and a leaning wall in two pitches.
 | 2 | Over the Hump | +35 −35 −35 +35 | 5 in 14 | Over a hump whose faces lean at 35° (`HUMP`), the pin behind it and off to one side; the top has open sides. To v1.545.0 a block with sheer sides. |
 | 3 | Wind Tunnel | none | 4 in 100 | Two fans (`breeze`) steer the ball round an open hatch and back to the pin (`WIND`, v1.587.0). A firmer putt is moved less, so each weight has its own line. To v1.586 it was Giant Steps, up two risers. |
 | 4 | The Helix | none | 3 in 14 | A ramp winds up round a mast to a pin on top (`HELIX`, the ground field `helix`), a door sliding across it halfway. Deck plate, so the climb is one stroke. To v1.545.0 it was Blast Doors, up the wall and across the ceiling. |
-| 5 | Inside Out | +90 +90 −180 | 0.30% skill | Up, across the ceiling past a turning radar arm (`RADAR`, seen and timed from the tee), round its lip on to the roof, which is open at its far end (v1.533.0). |
-| 6 | Overhang | +60 +60 | 8 in 14 | Up a wall that leans out over you in two pitches, a hatch sliding across the second, and stop before its open end. To v1.545.0 it went over a shelf and round on to the underside. |
+| 5 | Beam Me Up | none | 1.2 in 100 | A flying saucer's beam (`ABDUCT`, `hole.saucer`). A ball that stops in the circle is lifted across to a green out in space, and where it lay in the circle is where it lands by the pin; on the little flag it drops in (v1.593.0). To v1.592 it was Inside Out, over a ceiling and on to the roof. |
+| 6 | Invaders | none | 3 in 100 | Three rows of creatures march across the way (`HORDE`); each one hit costs pace and is gone for the hole, and past the pin the floor ends (v1.593.0). To v1.592 it was Overhang, up a leaning wall. |
 
-The ace column of holes 2, 4 and 6 is the bot with hands. `FOLD_MAX` is 20
+The ace column of holes 2 and 4 is the bot with hands. `FOLD_MAX` is 20
 segments, so a hole may have up to nine hinges.
 
 **The steady camera** (`faces.view`, or `hole.view` on a hole with no folds;
@@ -9428,6 +9430,11 @@ rolling underside once the deck closes. Thin high cloud lies over the fine days.
 - Low quality, and a computer without a graphics chip, get a quarter of the
   map. `G3.draw.fullSky = true` before the first hole gives this box the full
   one for a picture; then wait for `cloudState.fresh` to go false.
+  Do not call `stepClouds` before the game's own first frame (`R.clock` above
+  0): the shader is still compiling, and those strips stay empty.
+- **An evening has more than one colour** (`dusk`, `golden` only): gold along
+  the horizon under the sun, rose opposite, blue kept overhead. One tint over
+  all of it turned the real courses' evening sky a grey beige.
 - `noClouds` on a theme (themes.js) is for rooms and places with no air.
 
 **How far up the horizon haze reaches is the weather's business**: a clear day

@@ -1993,6 +1993,65 @@
         world.grounded = true; world.inAir = false; world.moving = true;
     }
 
+    /* A flying saucer (`hole.saucer`, Beam Me Up on Every Way Up). A ball that
+       comes to rest in the circle under it (`x`, `z`, `r`) is drawn up the beam,
+       flown over the gap and let go over the green, `scale` times as far from
+       the middle of the circle on the green (`gx`, `gz`) as it lay from the
+       middle of its own. So the circle is a small map of the green, and the
+       mark in it (saucerMark) is where the pin is: a ball that stops on the
+       mark, `mark` across the middle, is let go right over the cup. */
+    var SAUCER = { up: 1.5, fly: 2, hover: 0.35, high: 3.4, drop: 1.1 };
+    function saucerMark(hole) {
+        var q = hole.saucer;
+        return { x: q.x + (hole.cup.x - q.gx) / q.scale, z: q.z + (hole.cup.z - q.gz) / q.scale };
+    }
+    function inBeam(q, b) { return (b.x - q.x) * (b.x - q.x) + (b.z - q.z) * (b.z - q.z) < q.r * q.r; }
+    function boardSaucer(world, events) {
+        var q = world.hole.saucer, b = world.ball;
+        var m = saucerMark(world.hole), c = world.hole.cup, on = (b.x - m.x) * (b.x - m.x) + (b.z - m.z) * (b.z - m.z) < q.mark * q.mark;
+        world.aboard = { t: 0, x0: b.x, y0: b.y, z0: b.z, dx: b.x - q.x, dz: b.z - q.z,
+            ex: on ? c.x - q.gx : (b.x - q.x) * q.scale, ez: on ? c.z - q.gz : (b.z - q.z) * q.scale };
+        b.vx = b.vy = b.vz = 0;
+        events.beam = true;
+    }
+    // Where the saucer's middle is `t` seconds into a trip, and home again after (`t` past the drop).
+    function saucerAt(hole, t, out) {
+        var q = hole.saucer, u = Math.max(0, Math.min(1, (t - SAUCER.up) / SAUCER.fly)), s = u * u * (3 - 2 * u);
+        out = out || {};
+        out.x = q.x + (q.gx - q.x) * s;
+        out.z = q.z + (q.gz - q.z) * s;
+        out.y = q.y + SAUCER.high + 1.2 * Math.sin(Math.PI * s);
+        return out;
+    }
+    var _sa = {};
+    function rideSaucer(world, dt, events) {
+        var q = world.hole.saucer, w = world.aboard, b = world.ball, r = G3.ballR(world.hole), u, k, e;
+        w.t += dt;
+        saucerAt(world.hole, w.t, _sa);
+        if (w.t < SAUCER.up) {
+            u = w.t / SAUCER.up; u = u * u * (3 - 2 * u);
+            b.x = w.x0; b.z = w.z0; b.y = w.y0 + (_sa.y - 0.5 - w.y0) * u;
+        } else {
+            u = Math.min(1, (w.t - SAUCER.up) / SAUCER.fly);
+            k = u * u * (3 - 2 * u);
+            b.x = _sa.x + w.dx + (w.ex - w.dx) * k; b.z = _sa.z + w.dz + (w.ez - w.dz) * k; b.y = _sa.y - 0.5;
+            u = (w.t - SAUCER.up - SAUCER.fly) / SAUCER.hover;
+            if (u > 0) {
+                e = surfaceTop(world.hole, b.x, b.z);
+                e = (e ? e.y : q.y) + r + SAUCER.drop;
+                u = Math.min(1, u);
+                b.y += (e - b.y) * u * u * (3 - 2 * u);
+            }
+        }
+        b.vx = b.vy = b.vz = 0;
+        world.grounded = true; world.inAir = false; world.moving = true;
+        if (w.t < SAUCER.up + SAUCER.fly + SAUCER.hover) return;
+        world.aboard = null;
+        world.grounded = false;
+        world.dropped = world.time;
+        events.wheelOff = 1;
+    }
+
     /* A dragon (`hole.dragon`, The Dragon on Cinder Cone): its jaws open and
        shut on the world's clock, open for the first `open` of every `every`
        seconds. A ball that rolls between them is swallowed and carried along
@@ -4711,7 +4770,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5236,6 +5295,8 @@
             if (settled && world.looseLive) settled = false;
             // On one of the clock's hours it is waiting for the cup to come round.
             if (settled && hole.hours && world.grounded && onHour(hole, b)) settled = false;
+            // Come to rest in a saucer's beam, it is picked up.
+            if (settled && hole.saucer && world.grounded && inBeam(hole.saucer, b)) { settled = false; boardSaucer(world, events); return; }
             // On a geyser's vent it is waiting for the next eruption.
             if (settled && hole.geyser && world.grounded && onGeyser(hole.geyser, b)) settled = false;
             // In a firing bat's path it is not at rest, it is waiting to be hit.
@@ -5684,6 +5745,7 @@
         loopPoint: loopPoint,
         loopBase: loopBase,
         springKick: springKick,
+        saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
         holePadsAt: holePadsAt,

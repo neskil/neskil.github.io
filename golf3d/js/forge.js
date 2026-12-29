@@ -277,6 +277,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'orbital:5': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Invaders: blast through the marching rows or slip between them'],
+        'orbital:4': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Beam Me Up: stop the ball in a flying saucer’s beam and it is set down on the green'],
         'cinder:3': ['1.592.0', '2026-12-29T14:39Z', 'The Dragon, a new hole: putt into its mouth while the jaws are open, and the ball comes out of the tail towards the flag'],
         'cinder:0': ['1.590.0', '2026-12-29T14:11Z', 'Eruption, a new hole: putt into the crater, and when it blows it throws your ball over a lava lake to the green'],
         'orbital:2': ['1.587.0', '2026-12-29T03:45Z', 'Wind Tunnel, a new hole: two big fans blow your ball round an open hatch and back to the pin. The camera is the normal one'],
@@ -346,8 +348,6 @@
         'orbital:0': ['1.546.0', '2026-12-25T14:16Z', 'A calm camera, and the ball rolls longer up the wall.'],
         'orbital:1': ['1.546.0', '2026-12-25T14:16Z', 'A hump you roll over, instead of a block. The camera glides along and never cuts or zooms in.'],
         'orbital:3': ['1.546.0', '2026-12-25T14:16Z', 'A new hole, The Helix: a ramp winds up round a mast to the pin. Time the door.'],
-        'orbital:4': ['1.546.0', '2026-12-25T14:16Z', 'Same hole. A calm camera that never rolls or zooms in.'],
-        'orbital:5': ['1.546.0', '2026-12-25T14:16Z', 'A leaning wall you climb, over the top to the pin, with a hatch that slides across. A calm camera.'],
         'apogee:3': ['1.546.0', '2026-12-25T14:16Z', 'Aim straight at the flag. A firm putt takes both steps in one leap.'],
         'apogee:5': ['1.546.0', '2026-12-25T14:16Z', 'No jump, and no rail by the black hole. It bends the putt round the crescent to the pin.'],
         'world-railway:0': ['1.546.0', '2026-12-25T14:16Z', 'The bumpers by the flag are gone. Only the two trains are in the way.'],

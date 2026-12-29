@@ -2910,10 +2910,13 @@
     }
 
     function skyDome(theme, weather) {
+        // How much of an evening's gold and rose is in the sky (SKY_FS). Its top keeps its blue.
+        var dusk = weather.id === 'golden' && sunBalance(theme, weather).day ? (weather.lift ? 0.85 : 0.5) : 0;
+        var over = dusk ? Object.assign({}, weather, { tintAmt: weather.tintAmt * 0.35 }) : weather;
         var mat = new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
             uniforms: {
-                top: { value: DW.deepSky(DW.skyTint(theme.sky[0], weather, true), theme, weather, 0.55) },
+                top: { value: DW.deepSky(DW.skyTint(theme.sky[0], over, true), theme, weather, 0.55) },
                 bottom: { value: DW.deepSky(DW.skyTint(theme.sky[1], weather, true), theme, weather, 0.9) },
                 /* Not converted, unlike everything else in here. This is the
                    colour the horizon has to *match*, and what it is matching
@@ -2939,6 +2942,7 @@
                 starI: { value: (theme.stars || 0) * (1 - weather.cloud * 0.85) },
                 cloudA: { value: null }, cloudB: { value: null },
                 byA: { value: new THREE.Vector2() }, byB: { value: new THREE.Vector2() },
+                dusk: { value: dusk },
                 cloudK: { value: 0 }, cloudMix: { value: 0 }
             },
             vertexShader: SH.SKY_VS,
@@ -6976,12 +6980,14 @@
         R.wheel = null;
         R.geyser = null;
         R.dragon = null;
+        R.saucer = null;
         R.fans = [];
         R.loose = null;
         R.broom = null;
         R.river = null;
         R.hours = null;
         R.bricks = null;
+        R.horde = null;
         R.posts = [];
         R.seaPlane = null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
@@ -7124,6 +7130,7 @@
         }
         if (hole.wheel) DW.addWheel(g, hole);
         if (hole.dragon) DW.addDragon(g, hole);
+        if (hole.saucer) DW.addSaucer(g, hole);
         if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
@@ -7157,7 +7164,8 @@
         if (hole.loose) DW.addLoose(g, hole.loose);
         if (hole.sheet) DW.addHouse(g, hole);
         if (hole.river) DW.addRiver(g, hole.river);
-        if (hole.bricks) DW.addBricks(g, hole);
+        if (hole.horde) DW.addHorde(g, hole);
+        else if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
         var afloat = (hole.rafts || []).filter(function (p) { return p.raft && p.raft.cup; })[0];
         // …and one that goes round a clock has a group to go round in.
@@ -9369,10 +9377,12 @@
         if (R.river) DW.stepRiver(world, dt);
         if (R.hours) DW.stepHours(world, dt);
         if (R.bricks) DW.stepBricks(world, dt);
+        if (R.horde) DW.stepHorde(world, dt);
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
         if (R.geyser) DW.stepGeyser(world);
         if (R.dragon) DW.stepDragon(world);
+        if (R.saucer) DW.stepSaucer(world);
         if (R.fans && R.fans.length) DW.stepFans(world);
 
         R.worldT = world.time;
@@ -9718,7 +9728,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 

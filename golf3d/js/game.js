@@ -4439,6 +4439,7 @@
         var mole = !!state.world.hole.mole;      // a burrow is earth, not a black hole
         if (ev.aboard && A.thump) A.thump();
         if (ev.bite && A.thump) A.thump();
+        if (ev.beam && A.warpIn) A.warpIn();
         if (ev.erupt) { if (A.thump) A.thump(); if (A.pop) A.pop(P.speedOf(b)); }
         if (ev.wheelOff) { if (ev.wheelOff > 1 && A.bell) A.bell(2, 3); else if (A.thump) A.thump(); }
         if (ev.warp && A.warpIn) { if (mole) A.thump(); else A.warpIn(); }
