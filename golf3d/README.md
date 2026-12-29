@@ -1879,9 +1879,9 @@ ball, which is what the classic shelf promises.
 | Sea Legs | a deck that turns left round one big round corner (rebuilt v1.540.0: it was a straight lane with a plain block on the line) | up into the corner, then across | up the lane, riding the round rail to the pin (0.35%; the bot with hands 1.57, was 1.21) |
 | The Whale | an L of quay round a corner of the harbour, and a whale asleep across it, on the line to the pin: her back is a hump with a shallow groove along it (`WHALE`, rebuilt v1.563.0; she was flat and dived) | round the two legs | up over her back, straight, at the weight that stops in the hollow round the pin (13 of 104 round that line) |
 | The Hairpin | a divider up the middle and a semicircular end: one curved rail | up, round with a putt short of the curve, then down | the mallet up the left rail, riding the whole curve and back down to the pin (0.26%) |
-| The Lighthouse | a striped tower on its own base in the lane, low rails from the base to the edges, its one door left of the middle (1.02 wide), and a round corner behind it (reworked v1.372.0: the base was a white slab right across the lane) | through the door, then back across | through the door and round the curve, which turns it right along the top to the pin (0.04%; the bot with hands 1.79) |
+| The Lighthouse | a high striker in a lighthouse (`LAMP`, `hole.striker`, v1.600.0; it was a door through the foot of the tower): the harder the ball goes in at the door the higher it climbs, and the gold band is the weight that wins | round the tower on the right, then back across; or a soft one that falls out of the window on to the green | in at the door at about 0.68 of a swing (0.65 to 0.72): the lamp comes on and the slide takes it to the cup. Harder is out through the roof |
 | The Quay Lift | the tee up on the quay, the pin down on the pontoon, and a deck on cables between them that goes down with the ball and leans it off (v1.565.0, in place of Island Green) | on to the deck, then a putt from where it let you off | off the yellow bar and back, so the ball lies at the back of the deck and runs all the way to the flag |
-| The Jetty | three railless planks with two turns, a bollard across each (each turned 0.12 rad off 45° so a centred ball leaves square, v1.382.0), and a round stage with no backboard | a putt along each plank, par four | off both bollards in one with a firm mallet through their middles; a degree off still holes, three off is in the sea (0.11%) |
+| The Jetty | a drawbridge going up and down on its own clock, a near stage, a plank and a round stage with no backboard (`JT`, `pad.leaf`, v1.600.0; it was three planks and two bollards) | over the bridge while it lies flat, along the plank, par four | off the leaf on its way up, or down, at about 0.8 of a swing: over the near stage and down by the pin. There is about a second in every five for it |
 
 **The lighthouse** is the seaside course's windmill: `courses.lighthouse` is an
 `aperture` of white stone (kind `lighthouse`), and the striped tower is
@@ -1898,8 +1898,8 @@ the pin. Three of the six had a tilted floor, which a player cannot read from
 the tee.
 
 Seaside and Quarry are where the plan does the work rather than the furniture.
-**The Jetty** is railless planks over the shallows with turns in them, and
-**The Ledge** was the same idea in a quarry — two metres of road with two
+**The Jetty** was railless planks over the shallows with turns in them (a
+drawbridge since v1.600.0), and **The Ledge** was the same idea in a quarry — two metres of road with two
 right angles in it, every edge a brink but the outside of the first corner —
 and the hole lab found no ace on it at all. Since v1.126.0 it is a `road`: a
 straight up the hole and a quarter-turn round to the left with no corner
@@ -2447,6 +2447,8 @@ next.
 | **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
 | **Rings** | A raised ring of ground that keeps a ball in: a `channel` bump with a positive height, and `hole.hoops` for the painted band on top | the ground itself; `render-machines.addHoops` | Smooth, so a ball with pace rolls over it and a slow one stays in. Skee-Ball (`parlour` 3), v1.586.0. |
 | **Multiball** | A speed tile that makes three balls of one: `split` (radians to either side) on a `rollover` (Multiball, `parlour` 6) | `physics` → "multiball" (`world.twins`, `swapTwin`); `render-machines.addTwins`, `stepTwins`; `replay` → `trade` | Each of the other two is a world of its own on the same hole. One dropped changes places with the player's and is holed; otherwise the nearest is played on. The replay takes the winner's past with it, so the film has no jump. v1.594.0. |
+| **High striker** | A shaft the ball climbs by its own pace: `hole.striker` (The Lighthouse, `seaside` 4) | `physics` → "a high striker" (`meetStriker`, `rideStriker`; the slide is a `coaster` path); `render-machines.addStriker`, `stepStriker` | The height is `high` times the square of its pace over `pace`. `lo` to `hi` lights the lamp (`world.litAt`) and is let go down the slide; over is out of the roof, thrown `over` to the side; from `mid` it falls out of the back window; under that it comes out at the door again. v1.600.0. |
+| **Drawbridge** | A pad that leans on the clock: `drawbridge(x, z, w, d, y, { amp, every, down })` (The Jetty, `seaside` 6) | `physics` → "a drawbridge" (`leafLean`, set in `poseRafts`); `render-machines.addDrawbridge`, `stepDrawbridge` | It is one of `hole.rafts`, hinged at its near edge. Nothing comes to rest on it. The lamps are green while it is flat. v1.600.0. |
 | **Cannon** | A swinging gun the player fires with a tap: `hole.cannon = { x, y, z, r, len, up, v, arc, rate, bite, ship }` (Fire!, `tidewater` 5) | `physics` → "a ship's cannon" (`cannonYaw`, `cannonShot`, `loadCannon`, `rideCannon`; the tap is `flip`, as for the flippers); `render-machines.addCannon`, `stepCannon` | A ball within `r` of the breech is loaded whatever its pace, and always flies the same distance, so the only question is when. The ring on the deck is where a ball fired now comes down. Nobody tapping, the fuse fires it after `CANNON.fuse` seconds, or `quick` for the bot and the demo. v1.599.0. |
 | **Flying saucer** | A circle that is a map of the green: `hole.saucer = { x, y, z, r, mark, scale, gx, gz }` (Beam Me Up, `orbital` 5) | `physics` → "a flying saucer" (`saucerMark`, `boardSaucer`, `rideSaucer`, `saucerAt`); `render-machines.addSaucer`, `stepSaucer` | Only a ball come to rest is taken. It is set down `scale` times as far from the green's middle as it lay from the circle's, and within `mark` of the pin's own place it is let go over the cup. v1.593.0. |
 | **The horde** | Bricks that march: `invaders(H)` in `extra`, with `bricks: true, horde: true` (Invaders, `orbital` 6) | `physics` → "bricks" (a brick may have a `move`); `render-machines.addHorde`, `stepHorde` | Each costs `toll` in speed squared. Three breeds, two steps each, drawn in blocks that fly when one is hit. v1.593.0. |
@@ -9112,7 +9114,18 @@ between, with bays in the outline, give a crown its depth for no triangle. Keep 
 clear of the cell's edge, or cards are cut off straight. The cards also lie on the
 clump's round (`stand` in `foliageClump`): sticking out of it they made jagged stars
 of crowns seen from above. The leaf spray is dark at its twig and pale at its tips,
-which is all that is left of it from afar. Reed beds have a card of
+which is all that is left of it from afar.
+
+  **A real stream has tussocks, not spikes.** `dressBurn` stands crossed cards
+  (`bank-tufts`, `bankCard` in scenery.js) along the banks of a scanned course's
+  streams, in the rough only, thick where `reedy` is high. The three-sided cones
+  are for the made-up courses: at life size they read as pale teeth. Tyresö's
+  creek keeps its own `sedge`.
+
+  **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to
+  Phong, Standard and shader materials). `PATH_GLSL` runs in both, so it takes
+  the depth from `gl_FragCoord.w`. Before that, the stones in the gravel and
+  anything else meant for close to never showed. Reed beds have a card of
 their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
@@ -9817,6 +9830,11 @@ above came out as mint. What changed, and what turns each part off:
   smooth, and gullies too small for it are a height in the shader, bright
   towards the sun and dark away from it. They run down the fall of the slope;
   `rgCarve` says how deeply. Crags get a finer grid for the skyline.
+- **Crags are carved the same way** (`theme.crag`, `strataOn`). The ball meets a
+  few big planes, so the shape stays and the clefts are light only. Snow lies
+  where a face is gentle; a steep one keeps the rock below it.
+- **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
+  not by the orange horizon. A course with a low sun of its own gets more of it.
 - **Turf seen along the ground** (`slant`, shaders.js). A stack of grass layers
   is flat strips from there, and tufts painted on the ground are streaks. Low
   over it the layers share one colour (made-up courses; `REAL_FLOOR` has its

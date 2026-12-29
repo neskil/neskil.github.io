@@ -1221,6 +1221,11 @@
         return _treeCache[key] || (_treeCache[key] = v[0] === 'conifer' ? coniferTree(v[1] * 7 + 3, false, true, true)
             : broadleafTree(v[1] * 5 + 1, false, true, true));
     }
+    // A tree of the closed wood, stem and all, as it is in the sun's map.
+    function castWood(key) {
+        var v = +key.slice(3), k = 'castwood' + key;
+        return _treeCache[k] || (_treeCache[k] = /^con/.test(key) ? coniferTree(v * 7 + 3, false, false, true) : broadleafTree(v * 5 + 1, false, false, true));
+    }
     function castTrees(group) {
         var lots = R.castTrees, kind;
         R.castTrees = null;
@@ -1815,8 +1820,12 @@
             // Far surround woods (> 14 u past the boundary) stay out of the
             // shadow pass so mobile GPUs aren't burning alpha-tested depth
             // draws on distant backdrop trees.
+            // Their shade is cast by the same tree with fewer and larger leaf
+            // cards. Then one out of the picture is not drawn in it either.
+            var lite = card && !lowQ && /^(bro|con)\d$/.test(key) && !(spec.pine && /^con/.test(key));
+            if (lite) DW.castInstanced(castOnly(group, castWood(key), entries.length, true), entries, { yOff: 2.5, yRad: 5, padR: 4 });
             DW.buildInstancedChunks(group, shapes[key], mat, entries, 'woods-' + key, {
-                castShadow: !/F\d$/.test(key), receiveShadow: true,
+                castShadow: !lite && !/F\d$/.test(key), receiveShadow: true,
                 depth: card ? leafDepth() : null, cell: 52, yOff: 2.5, yRad: 5, padR: 4
             });
         }
@@ -2624,6 +2633,8 @@
 
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
         DW.updateInstCull(cx, cz, over || !!prof.film, hasFrust, sb);
+
+        if (cam) DW.packBunkers(cam, over || !!prof.film, hasFrust);
 
         // 3. Grass shell distance LOD on multi-pad long courses: disabled at
         //    top performance tiers and during non-Low flyovers (sNear = 1e6),

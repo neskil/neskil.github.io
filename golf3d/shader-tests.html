@@ -3069,6 +3069,24 @@
                 finRan.ok && F.parkland === 0);
             assert('nor does the property line out in the woods (' + F.woods + ')', finRan.ok && F.woods < 200);
 
+            // The bunkers' edges are packed by distance (packBunkers): whole up close, and the buffer is really made.
+            (function () {
+                var c = G3.courseById('blossom'), h = c.holes[4], D = G3.draw, T = window.THREE, was;
+                R.buildHole(h, c.theme, null);
+                var lots = D.R.bunkerLod || [], cam = D.R.camera, at = cam.position.clone(), q = cam.quaternion.clone(), L = lots[0], p = L && L.parts[0];
+                assert('Blossom 5 has bunkers to pack', lots.length === 2 && L.parts.length > 1, lots.length);
+                if (!p) return;
+                cam.position.set(p.x, p.y + 2, p.z + p.r + 2); cam.lookAt(p.x, p.y, p.z);
+                D.updateLOD(cam.position, true);
+                assert('…the one before the camera has its whole edge', L.was[0] === '2', L.was);
+                was = L.geo.drawRange.count;
+                cam.position.set(p.x, p.y + 2, p.z + p.r + 45); cam.lookAt(p.x, p.y, p.z);
+                D.updateLOD(cam.position, true);
+                assert('…and a light one from afar', L.was[0] === '1' && L.geo.drawRange.count > 0, L.was + ' ' + was);
+                assert('…in a buffer the card accepts', lots.every(function (l) { return l.geo.index.usage === T.DynamicDrawUsage; }));
+                cam.position.copy(at); cam.quaternion.copy(q);
+            })();
+
             /* No turf lies over a bunker. One of Lyngvik's was all but buried
                until v1.525.0 (render-ground.js, cutRound). */
             var buried = [], sandSeen = 0, dammed = 0, burnSeen = 0;

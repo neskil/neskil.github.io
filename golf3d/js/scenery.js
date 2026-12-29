@@ -478,6 +478,7 @@
     var REEDS = { near: 30, step: 0.4, most: 6000, w: 0.44, h: 0.3 };
     // A whole bed of them, in summer: this year's green leaves among last year's straw.
     var REED_BED = { near: 30, step: 0.36, most: 6000, w: 0.5, h: 0.34, card: reedCard }, reedTex = null;
+    var bankTex = null;
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125 }, hayTex = null;
     // Wild grass in July: waist high at its best, plumes nodding all one way (Sönnertorp).
     var GOLD = { near: 26, step: 0.29, most: 7000, w: 0.46, h: 0.175, card: goldCard, one: true }, goldTex = null;
@@ -560,18 +561,62 @@
         reedTex.userData = { keep: true };
         return reedTex;
     }
-    function hayCard() {
-        if (hayTex) return hayTex;
-        var W = 256, H = 128, cv = document.createElement('canvas'), g, i, rnd = seeded(211), tones = ['#b39a62', '#a48b52', '#c4ae7a', '#8f8248', '#777b40'];
+    /* What stands along a ditch or a stream in July: long blades arching both
+       ways out of one tussock, dark at the foot, last year's straw between and
+       a few brown heads above it. */
+    function bankCard() {
+        if (bankTex) return bankTex;
+        var W = 256, H = 128, cv = document.createElement('canvas'), g, i, k, rnd = seeded(631);
+        var tones = ['#66763a', '#586a30', '#768344', '#4b5b2a', '#83864a'], straw = ['#a3925c', '#8f7f4c'];
         cv.width = W; cv.height = H;
         g = G3.paper(cv);
-        for (i = 0; i < 210; i++) {
-            var x = W * (0.06 + 0.88 * rnd()), mid = 1 - Math.pow(Math.abs(x / W - 0.5) * 2, 3), top = H * (1 - (0.45 + 0.52 * rnd()) * (0.45 + 0.55 * mid)), lean = (rnd() - 0.5) * 34;
-            g.strokeStyle = g.fillStyle = tones[Math.floor(rnd() * (i < 60 ? 5 : 3))];
-            g.lineWidth = 1 + rnd() * 1.1;
+        g.lineCap = 'round';
+        for (i = 0; i < 230; i++) {
+            var u = rnd() * 2 - 1, x = W * (0.5 + 0.36 * u), back = i < 70, tall = (0.4 + 0.45 * rnd()) * (1 - 0.45 * u * u);
+            var top = H * (1 - tall), lean = u * 16 + (rnd() - 0.5) * 34;
+            g.strokeStyle = back ? '#36421f' : rnd() < 0.12 ? straw[i % 2] : tones[Math.floor(rnd() * 5)];
+            g.lineWidth = 1.4 + rnd() * 1.5;
+            g.beginPath(); g.moveTo(x, H); g.bezierCurveTo(x, H - (H - top) * 0.7, x + lean * 0.5, top - 5, x + lean, top + 4 + rnd() * 12); g.stroke();
+        }
+        for (i = 0; i < 9; i++) {
+            var sx = W * (0.24 + 0.52 * rnd()), st = H * (0.05 + 0.24 * rnd()), sl = (rnd() - 0.5) * 22;
+            g.strokeStyle = '#7d7a45'; g.lineWidth = 1.3;
+            g.beginPath(); g.moveTo(sx, H); g.quadraticCurveTo(sx, (st + H) / 2, sx + sl, st); g.stroke();
+            g.fillStyle = i % 3 ? '#7a6341' : '#93815a';
+            for (k = 0; k < 5; k++) { g.beginPath(); g.ellipse(sx + sl + (k - 1) * 0.9, st + k * 2.6, 2.1, 3.6, 0.3, 0, 7); g.fill(); }
+        }
+        bankTex = G3.paperTex(cv);
+        bankTex.anisotropy = 4;
+        bankTex.userData = { keep: true };
+        return bankTex;
+    }
+    G3.bankCard = bankCard;
+    /* Drawn at twice the size of its neighbours, or a stalk was as thick as a
+       finger close to: fine stems leaning every way out of a green foot, narrow
+       loose heads, and gaps up between them. */
+    function hayCard() {
+        if (hayTex) return hayTex;
+        var W = 512, H = 256, cv = document.createElement('canvas'), g, i, k, rnd = seeded(211);
+        var tones = ['#b39a62', '#a48b52', '#bda873', '#8f8248', '#777b40'], foot = ['#5f6433', '#6f6c3a', '#7a7340'];
+        cv.width = W; cv.height = H;
+        g = G3.paper(cv);
+        g.lineCap = 'round';
+        // Blades low down, green and brown, which is what one sees between the stems.
+        for (i = 0; i < 260; i++) {
+            var bx = W * (0.05 + 0.9 * rnd()), bh = H * (0.16 + 0.3 * rnd()) * (1 - Math.pow(Math.abs(bx / W - 0.5) * 2, 4)), bl = (rnd() - 0.5) * 60;
+            g.strokeStyle = foot[Math.floor(rnd() * 3)];
+            g.lineWidth = 1.8 + rnd() * 1.4;
+            g.beginPath(); g.moveTo(bx, H); g.quadraticCurveTo(bx + bl * 0.2, H - bh, bx + bl, H - bh * (0.75 + 0.25 * rnd())); g.stroke();
+        }
+        for (i = 0; i < 300; i++) {
+            var x = W * (0.06 + 0.88 * rnd()), mid = 1 - Math.pow(Math.abs(x / W - 0.5) * 2, 3), top = H * (1 - (0.42 + 0.54 * rnd()) * (0.45 + 0.55 * mid)), lean = (rnd() - 0.5) * 76;
+            g.strokeStyle = g.fillStyle = tones[Math.floor(rnd() * (i < 110 ? 5 : 3))];
+            g.lineWidth = 1.3 + rnd() * 0.9;
             g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x, (top + H) / 2, x + lean, top); g.stroke();
-            // A loose seed head on the tall ones.
-            if (rnd() < 0.5) { g.beginPath(); g.ellipse(x + lean, top + 7, 1.9, 8, lean * 0.012, 0, 7); g.fill(); }
+            // A loose, narrow seed head on the tall ones, nodding the way the stem leans.
+            if (rnd() < 0.5) for (k = 0; k < 5; k++) {
+                g.beginPath(); g.ellipse(x + lean * (1 - k * 0.022) + (k % 2 ? 1.2 : -1.2), top + k * 4.2, 1.9, 4.2, lean * 0.009, 0, 7); g.fill();
+            }
         }
         hayTex = G3.paperTex(cv);
         hayTex.anisotropy = 4;
@@ -1588,7 +1633,7 @@
        handrail. The game's ditch is wider than the real one, so the deck goes
        on until it lies on the bank. */
     var DECK = {
-        wood: { planks: [0x8a6a55, 0x94745e, 0x7f614d, 0x9b7c66], kerb: 0x6b4f3e },
+        wood: { planks: [0x837465, 0x8e7f70, 0x77695b, 0x978979], kerb: 0x5f5145 },
         grey: { planks: [0xa09d94, 0xaba89f, 0x94918a, 0xb3b0a6] },
         dark: { flat: 0x4a4b4c, kerb: 0x8a867c },
         road: { flat: 0x3a3c40, kerb: 0xa9a698 },

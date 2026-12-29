@@ -4495,6 +4495,8 @@
             if (A.thump) A.thump();
             if (!demo && !sim && !R.replay && !fireTold) { toast('Tap the screen to fire!', '', 2600); fireTold = true; }
         }
+        if (ev.lamp && A.bell) A.bell(2, 4);
+        if (ev.roof && A.pop) A.pop(10);
         if (ev.fired) { if (A.thump) A.thump(); if (A.pop) A.pop(12); }
         if (ev.erupt) { if (A.thump) A.thump(); if (A.pop) A.pop(P.speedOf(b)); }
         if (ev.wheelOff) { if (ev.wheelOff > 1 && A.bell) A.bell(2, 3); else if (A.thump) A.thump(); }
@@ -5878,6 +5880,7 @@
         r.world.broom = s.broom || null;
         r.world.afloat = !!s.afloat;
         r.world.flipAt = s.flipAt;
+        r.world.litAt = s.litAt;
         r.world.cupAt = s.cupAt;
         r.world.pinLift = s.pinLift;
         r.world.down = s.down;
