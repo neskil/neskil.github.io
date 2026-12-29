@@ -742,6 +742,9 @@
             if (top[k]) top[k].defines = Object.assign({}, top[k].defines, { SAND_CUT: '' });
         });
 
+        // The earth under long grass, in the shade of the grass (`mean`, below). It shows
+        // where the blades run down into a pond, and was pale chips along the far bank.
+        if (DW.grassStyle.patches && !R.place && top.rough.color) top.rough.color.multiplyScalar(0.48);
         /* Box material order is +x, -x, +y, -y, +z, -z; an extruded slab has
            just two groups, caps then walls. Both arrays point at the same two
            materials, so a pad picks a shape rather than a look. */
@@ -1258,7 +1261,7 @@
                 // How strongly the ground varies in broad patches, lush to
                 // dry (shaders.js, turfBiome under a half). Not in a tour
                 // world, which has colours of its own.
-                patches: { fairway: 0.16, rough: 0.28 } }
+                patches: { fairway: 0.16, rough: 0.2 } }
     };
     /* How far the tips lean, per unit of wind. Each is about 40% of that kind's
        height, so a full gale bends the mat over by half its own height and no

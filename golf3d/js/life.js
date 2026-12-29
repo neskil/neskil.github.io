@@ -1005,21 +1005,49 @@ window.G3 = window.G3 || {};
         return g;
     }
 
-    /* How much of a pond's box a figure of eight may use on a real course,
-       where the water is a traced shape and the box round it is half lawn:
-       the widest that stays afloat all the way round, or 0 for none. */
-    function afloat(hole, p) {
-        var tries = [1, 0.75, 0.5, 0.3], ax = Math.max(0.4, p.w / 2 - 0.9), az = Math.max(0.4, p.d / 2 - 0.9), i, j, a, g;
-        for (i = 0; i < tries.length; i++) {
-            for (j = 0; j < 24; j++) {
-                a = j / 24 * Math.PI * 2;
-                g = groundAt(hole, p.x + p.w / 2 + Math.sin(a) * ax * tries[i],
-                    p.z + p.d / 2 + Math.sin(a * 2) * az * 0.6 * tries[i]);
-                if (g && g.y > p.y - 0.03) break;
-            }
-            if (j === 24) return tries[i];
+    /* Where in a pond a figure of eight stays afloat all the way round: { x, z,
+       ax, az }, the largest there is, or null. A pond's box is not its water:
+       an island green stands in the middle of one (the owner on Over the
+       Water: "the duck swam into the island"), and a traced shape is half
+       lawn. The box is felt out on a grid once, and every point of the path
+       has to have water a duck's length either side of it. */
+    function swim(hole, p, size) {
+        var N = 36, dx = p.w / N, dz = p.d / N, wet = [], i, k, m, g, spots = [];
+        for (k = 0; k < N; k++) for (i = 0; i < N; i++) {
+            g = groundAt(hole, p.x + (i + 0.5) * dx, p.z + (k + 0.5) * dz);
+            wet.push(!g || g.y < p.y - 0.05);
         }
-        return 0;
+        function open(x, z) {
+            var ci = Math.floor((x - p.x) / dx), ck = Math.floor((z - p.z) / dz);
+            return ci >= 0 && ck >= 0 && ci < N && ck < N && wet[ck * N + ci];
+        }
+        var room = 0.42 * size;
+        function clear(x, z) {
+            return open(x, z) && open(x - room, z) && open(x + room, z) && open(x, z - room) && open(x, z + room);
+        }
+        function round(cx, cz, ax, az) {
+            for (var j = 0; j < 40; j++) {
+                var a = j / 40 * Math.PI * 2;
+                if (!clear(cx + Math.sin(a) * ax, cz + Math.sin(a * 2) * az * 0.6)) return false;
+            }
+            return true;
+        }
+        for (k = 1; k < 12; k++) for (i = 1; i < 12; i++) {
+            var x = p.x + p.w * i / 12, z = p.z + p.d * k / 12;
+            if (clear(x, z)) spots.push({ x: x, z: z, off: Math.hypot(i - 6, k - 6) });
+        }
+        spots.sort(function (a, b) { return a.off - b.off; });      // the middle first
+        var W = Math.max(0.4, p.w / 2 - 0.9), D = Math.max(0.4, p.d / 2 - 0.9), sq = Math.min(W, D);
+        var sizes = [1, 0.75, 0.5, 0.35, 0.25, 0.16, 0.1];
+        for (m = 0; m < sizes.length; m++) {
+            var ways = [[W, D], [sq, sq], [W, sq * 0.4], [sq * 0.4, D]];
+            for (i = 0; i < spots.length; i++) for (k = 0; k < ways.length; k++) {
+                var ax = ways[k][0] * sizes[m], az = ways[k][1] * sizes[m];
+                if (Math.max(ax, az) < 0.6 * size) continue;        // turning on the spot
+                if (round(spots[i].x, spots[i].z, ax, az)) return { x: spots[i].x, z: spots[i].z, ax: ax, az: az };
+            }
+        }
+        return null;
     }
 
     function ducks(group, hole, sea) {
@@ -1029,10 +1057,8 @@ window.G3 = window.G3 || {};
         for (i = 0; i < w.length; i++) {
             var p = w[i];
             if (p.w < 3 || p.d < 3 || p.grid || p.hot) continue;
-            var room = size < 1 ? afloat(hole, p) : 1;
-            if (room) ponds.push({ p: p, idx: i, room: room });
+            ponds.push({ p: p, idx: i });
         }
-        if (!ponds.length) return;
         if (ponds.length > 6) {
             var refX = hole.tee && hole.cup ? (hole.tee.x + hole.cup.x) * 0.5 : (hole.tee ? hole.tee.x : 0);
             var refZ = hole.tee && hole.cup ? (hole.tee.z + hole.cup.z) * 0.5 : (hole.tee ? hole.tee.z : 0);
@@ -1041,13 +1067,18 @@ window.G3 = window.G3 || {};
                 var db = Math.hypot(b.p.x + b.p.w / 2 - refX, b.p.z + b.p.d / 2 - refZ);
                 return da - db;
             });
-            ponds = ponds.slice(0, 6);
         }
+        // The six nearest that have room, felt out in that order: it is not free.
+        ponds = ponds.reduce(function (out, o) {
+            if (out.length < 6 && (o.way = swim(hole, o.p, size))) out.push(o);
+            return out;
+        }, []);
+        if (!ponds.length) return;
         var duckMat = new THREE.MeshLambertMaterial({ vertexColors: true });
         var drakeTpl = duckGeo(true), henTpl = duckGeo(false);
         for (i = 0; i < ponds.length; i++) {
             var p = ponds[i].p, pi = ponds[i].idx;
-            var ax = Math.max(0.4, p.w / 2 - 0.9) * ponds[i].room, az = Math.max(0.4, p.d / 2 - 0.9) * ponds[i].room;
+            var way = ponds[i].way, ax = way.ax, az = way.az;
             // A life-size duck paddles at 0.7 m/s at most.
             var slow = size < 1 ? Math.min(1, 0.7 * size / (0.09 * Math.hypot(ax, az * 1.2))) : 1;
             for (k = 0; k < 2; k++) {
@@ -1056,7 +1087,7 @@ window.G3 = window.G3 || {};
                 d.scale.setScalar(size);
                 group.add(d);
                 live.ducks.push({
-                    g: d, cx: p.x + p.w / 2, cz: p.z + p.d / 2, y: p.y,
+                    g: d, cx: way.x, cz: way.z, y: p.y,
                     ax: ax, az: az, size: size,
                     w: (0.09 + k * 0.012) * slow, ph: k * 0.9 + pi, lx: 0, lz: 0
                 });
@@ -3762,6 +3793,7 @@ window.G3 = window.G3 || {};
         for (i = 0; i < rigs.length; i++) rigs[i].step(t);
     };
 
+    L.swim = swim;      // for the tests
     // One bird, for the tests to watch move.
     L.peek = function () {
         return {

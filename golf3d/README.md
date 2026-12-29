@@ -8512,8 +8512,9 @@ periods that do not divide into each other — and everything answers to it:
   air is doing. It streams downwind, ripples faster and deeper in a gust, and
   on a still day the whole sheet sags towards the ground. The readout under the
   hole name is the same number the cloth is answering to.
-- **the rain**, which slants with it, and the **motes** — pollen over a summer
-  green, grit over the quarry — which drift with it.
+- **the rain**, which slants with it, and the volcano's sparks. (Pollen and
+  grit drifted over the bright courses until v1.595.0; the owner did not love
+  "the floating white dots".)
 - **the sea**, which gets choppier as it gets up, and the **clouds**, which
   ride it a good deal faster because they are a long way off the ground.
 - **the sound bed**: one looping second of brown noise through two filters, a
@@ -8946,7 +8947,9 @@ draw calls long before it pays for triangles.
 
 **The life** moves: a flock circles the hole, banked into the turn and gliding
 a beat every so often (gulls on the links, slower and paler); a pair of ducks
-paddles a figure of eight on any pond that is not the sea; butterflies wander
+paddles a figure of eight on any pond that is not the sea, laid where there is
+water all the way round it (`swim`, life.js: a pond's box is not its water, and
+an island green stands in the middle of one); butterflies wander
 over the flower patches; and every tree leans with the wind and rocks with the
 gusts, its crown pivoting at the top of its trunk rather than wobbling about
 its own middle. All of it runs off the same clock and wind as the grass and

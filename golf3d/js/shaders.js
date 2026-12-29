@@ -1567,12 +1567,12 @@
         // dry in broad patches. The strength is in the uniform, so that no
         // layer needs a program of its own. Bent sines rather than another
         // noise, and after the cut-out, so only standing blades pay for it.
-        // Lush is darker and cooler; dry gives its colour up towards straw
-        // rather than turning a brighter green.
+        // Lush is darker and cooler; dry gives its colour up towards a
+        // yellow green. (Straw proper was brown beside a mown lawn.)
         '  if (turfBiome > 0.05 && turfBiome < 0.5) {',
         '    float drift = sin(vTurf.x * 0.23 + 1.7 * sin(vTurf.z * 0.13 + 1.0)) + sin(vTurf.z * 0.19 + 1.5 * sin(vTurf.x * 0.11 + 4.0));',
         '    float dry = smoothstep(0.28, 0.74, (drift * 0.25 + 0.5) * 0.72 + turf * 0.28);',
-        '    vec3 straw = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(1.12, 1.03, 0.62);',
+        '    vec3 straw = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.98, 1.09, 0.60);',
         '    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.88, 0.88, 0.92), straw, dry * 0.6), turfBiome * 2.0);',
         '  }'
     ].join('\n');

@@ -6696,11 +6696,10 @@
                 [{ d: 3.5, y: 4.2 },    [3, rgh], [9, fwy], [14, rgh]],
                 [{ d: 2.5, sz: -1.1 },  [26, rgh]],
                 [7.5,                   [20, rgh], [6, fwy]],
-                /* The foregreen: a strip of fairway on the island's near
-                   shore, mown in under the front of the green — the one bit
-                   of short grass between the water and the putting surface. */
+                // (A square of fairway at the front of the island showed its corners
+                // until v1.595.0. The rows stay: one deep one is a coarser bank.)
                 [3.1,                   [20, rgh], [6, fwy]],
-                [1.4,                   [7, rgh], [4.5, fwy], [8.5, rgh], [6, fwy]],
+                [1.4,                   [20, rgh], [6, fwy]],
                 [9.5,                   [20, rgh], [6, fwy]],
                 [6,                     [26, rgh]]
             ], { w: 22, ruled: true });   // scored 7 or more as it was

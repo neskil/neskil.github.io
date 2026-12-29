@@ -3,7 +3,7 @@
    A course used to be a fixed set of colours: the same noon, the same flat
    sky, every hole, every round. This file gives each hole a sky of its own and
    a wind that everything else answers to — the flag, the rain, the clouds, the
-   sea, the motes of pollen going past the camera — so that two rounds on the
+   sea, the sparks over a volcano — so that two rounds on the
    same six holes do not look like the same afternoon twice.
 
    **None of it is in the simulation**, with one exception. Rain does not slow
@@ -53,7 +53,7 @@
             id: 'clear', label: 'Clear', icon: '☀',
             cloud: 0.13, cloudTop: '#ffffff', cloudBase: '#c3d0dc',
             fog: 1.75, sun: 1.22, amb: 0.92, wind: 0.30, sunSharp: 1.0,
-            motes: 'pollen',
+            motes: null,
             grade: {
                 exposure: 0.69, contrast: 1.05, saturation: 1.17, bloom: 0.30,
                 rays: 0.16, vignette: 0.30, grain: 0.012, aberration: 0.8,
@@ -64,7 +64,7 @@
             id: 'fair', label: 'Fair', icon: '⛅',
             cloud: 0.44, cloudTop: '#ffffff', cloudBase: '#b9c6d4',
             fog: 1.30, sun: 1.05, amb: 1.02, wind: 0.50, sunSharp: 0.9,
-            motes: 'pollen',
+            motes: null,
             grade: {
                 exposure: 0.69, contrast: 1.04, saturation: 1.13, bloom: 0.32,
                 rays: 0.14, vignette: 0.33, grain: 0.014, aberration: 0.8,
@@ -112,7 +112,7 @@
             cloud: 0.55, cloudTop: '#e2e7ec', cloudBase: '#b3bcc6',
             tintSky: '#dfe6ea', tintAmt: 0.55,
             fog: 0.42, sun: 0.52, amb: 1.22, wind: 0.18, sunSharp: 0.4,
-            haze: 1, motes: 'pollen',
+            haze: 1, motes: null,
             grade: {
                 exposure: 0.71, contrast: 0.97, saturation: 0.95, bloom: 0.46,
                 rays: 0.30, vignette: 0.28, grain: 0.016, aberration: 0.6,
@@ -124,7 +124,7 @@
             cloud: 0.42, cloudTop: '#ffe4c0', cloudBase: '#b98a72',
             tintSky: '#ffa552', tintAmt: 0.48,
             fog: 1.10, sun: 1.05, amb: 0.86, wind: 0.34, sunSharp: 1.0,
-            low: 1, warm: '#ffb562', motes: 'pollen',
+            low: 1, warm: '#ffb562', motes: null,
             grade: {
                 exposure: 0.71, contrast: 1.06, saturation: 1.08, bloom: 0.42,
                 rays: 0.36, vignette: 0.38, grain: 0.014, aberration: 1.0,
@@ -136,7 +136,7 @@
             cloud: 0.38, cloudTop: '#f0dcbc', cloudBase: '#bfa47f',
             tintSky: '#e0bd88', tintAmt: 0.50,
             fog: 0.50, sun: 0.78, amb: 1.06, wind: 1.15, sunSharp: 0.5,
-            haze: 0.7, warm: '#ffcf8e', motes: 'dust',
+            haze: 0.7, warm: '#ffcf8e', motes: null,
             grade: {
                 exposure: 0.69, contrast: 1.02, saturation: 0.99, bloom: 0.32,
                 rays: 0.24, vignette: 0.44, grain: 0.028, aberration: 1.0,
@@ -284,8 +284,9 @@
     var BRIGHT = ['clear', 'fair', 'golden'];
 
     var MOTES = {
-        pollen: { colour: 0xfff2c0, size: 0.045, count: 190, rise: 0.10, opacity: 0.30 },
-        dust: { colour: 0xd8c19a, size: 0.065, count: 260, rise: 0.02, opacity: 0.26 },
+        /* Pollen and grit drifted over every bright course until v1.595.0: pale
+           dots in front of the lens (the owner: "the floating white dots I
+           don't really love"). Only the volcano's sparks are left. */
         /* Sparks off the mountain, rising: the owner found The Springboard's
            background "a bit boring" (v1.277.0), and the one thing a volcano's
            air has that no other course's does is that it glows. */
@@ -584,9 +585,8 @@
         W.rain = mesh;
     }
 
-    /* Whatever is hanging in the air: pollen over a summer green, grit over the
-       quarry. Small, slow, and lit by nothing — they are meant to be noticed
-       out of the corner of the eye and never looked at. */
+    /* Whatever is hanging in the air (MOTES). Small, slow, and lit by nothing:
+       meant to be noticed out of the corner of the eye, never looked at. */
     function buildMotes(group, spec, dot) {
         var n = spec.count;
         var geo = new THREE.BufferGeometry();

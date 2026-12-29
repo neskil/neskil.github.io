@@ -2394,6 +2394,21 @@
                 var census = G3.life.census();
                 assert('a flock circles the long game', census.birds >= 5, census.birds + ' birds');
                 assert('ducks paddle on its pond', census.ducks >= 2, census.ducks + ' ducks');
+                /* A pond's box is not its water: the duck on the island hole
+                   swam through the island (the owner, v1.594.1). */
+                var ashore = [];
+                (G3.courseById('parkland') || { holes: [] }).holes.forEach(function (h) {
+                    (h.water || []).forEach(function (w) {
+                        if (w.w < 3 || w.d < 3 || w.grid || w.hot) return;
+                        var s = G3.life.swim(h, w, 1), n, a, g;
+                        for (n = 0; s && n < 200; n++) {
+                            a = n / 200 * Math.PI * 2;
+                            g = G3.physics.surfaceTop(h, s.x + Math.sin(a) * s.ax, s.z + Math.sin(a * 2) * s.az * 0.6);
+                            if (g && g.y > w.y) { ashore.push(h.name); break; }
+                        }
+                    });
+                });
+                assert('…and never swim ashore', ashore.length === 0, ashore.join(', '));
                 assert('butterflies over its flowers', census.butterflies >= 1, census.butterflies + ' butterflies');
                 // Batched crowns lean in the vertex shader, off one clock.
                 var swaying = 0;
