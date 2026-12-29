@@ -241,6 +241,10 @@
             state.devSwing = kept.devSwing;
             state.held = true;
         }
+        if (course.isEndless) {
+            state.riding = !!(kept && kept.riding);
+            state.wasBest = kept ? kept.wasBest || 0 : endlessStats().best || 0;
+        }
         setTurn(kept && kept.turn < n ? kept.turn : 0);
         stopSim(null);
         closeMenu();
@@ -254,6 +258,8 @@
         });
         if (booted) maybeShowFsPrompt();
         if (course.isDaily && booted && !demo) toast(practice ? 'Practice: your card for today is in.' : autoUsed ? 'The caddie has played this visit, so this will not count. Reload the page to play it for real.' : 'One try today', '', autoUsed ? 6000 : 0);
+        if (kept && kept.spent) { state.strokes = kept.spent; syncHud(); }
+        if (booted && atStake()) toast(strokesLeft() + ' strokes. A shot costs one, a holed ball pays par', '', 5000);
         // Closed on the last hole's score: nothing left to play, so the card.
         if (kept && kept.done) { state.phase = 'holed'; finishRound(); }
     }
@@ -437,6 +443,48 @@
         st.worlds = st.worlds || {};
         if (world) st.worlds[world] = 1;
         try { localStorage.setItem(ENDLESS_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+    }
+    /* The run (endless.js, RUN): strokes to spend, and an end when they are
+       gone. Not in pass and play or once the caddie has played, and not when
+       the player rides on after it. */
+    function atStake() {
+        return !!(state && state.course && state.course.isEndless && !demo && !autoUsed && !multi() && !state.riding && !state.devSwing);
+    }
+    function strokesLeft() {
+        var on = typeof state.scores[state.holeIndex] === 'number' ? 0 : state.strokes;
+        return Math.max(0, G3.endless.purse(state.scores, state.course.holes, on));
+    }
+    function noteRun() {
+        var st = endlessStats(), n = G3.endless.cleared(state.scores, state.course.holes);
+        if (n <= (st.best || 0)) return n;
+        st.best = n;
+        try { localStorage.setItem(ENDLESS_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+        return n;
+    }
+    // After a stroke: true when that was the last of them, and the run is over.
+    function spentOut() {
+        if (!atStake()) return false;
+        if (strokesLeft() > 0) { if (state.held) holdRound(); return false; }
+        G3.update.drop();
+        state.held = false;
+        endWait = 0;
+        hideBanner();
+        state.phase = 'finished';
+        syncSwing();
+        syncHud();
+        A.out();
+        var over = state, res = { run: true, holes: noteRun(), totals: S.totals(state.scores, state.course.holes), save: state.save };
+        res.isBest = res.holes > (state.wasBest || 0);
+        toast('Out of strokes', 'bad');
+        setTimeout(function () { if (state === over && state.phase === 'finished') openCard(res); }, 1100);
+        return true;
+    }
+    // The same round on from the hole it ended on, with nothing at stake.
+    function rideOn() {
+        $('scorecard').className = 'modal';
+        state.riding = true;
+        loadHole(state.holeIndex, true);
+        toast('Riding on: no strokes to run out of');
     }
     function endlessWorldName(id) {
         var w = G3.endless && G3.endless.world(id);
@@ -923,6 +971,7 @@
         syncSchool();
         syncMonitor();
         state.flyPending = !again;
+        if (booted && !again && i && atStake() && i % G3.endless.RUN.STEP === 0) toast('Holes pay one less from here', '', 3500);
         // Start the introduction and its timers only once the shaders are ready.
         if (booted) introduceHole();
     }
@@ -1496,6 +1545,7 @@
         hideHoleCard();
         state.aim.power = 0;
         syncHud();
+        if (spentOut()) return;
         if (!state.course.isRange && state.strokes >= state.course.holes[state.holeIndex].par + C.PICKUP) holeComplete(true);
     }
 
@@ -4539,6 +4589,7 @@
     }
 
     function afterShot(w) {
+        if (spentOut()) return;
         /* Five over par and still out: the hole is picked up. It scores
            par + PICKUP whatever the penalties made of the count, and the
            round moves on — a hole you cannot finish is a hole that has stopped
@@ -4767,7 +4818,7 @@
         var w = pen.world;
         $('pen-skip').hidden = true;
         // Already at the pick-up: nothing to choose.
-        if (state.strokes >= state.course.holes[state.holeIndex].par + C.PICKUP) { penaltyPick('again'); return; }
+        if ((atStake() && !strokesLeft()) || state.strokes >= state.course.holes[state.holeIndex].par + C.PICKUP) { penaltyPick('again'); return; }
         // Out of bounds: stroke and distance, never a drop (Rule 18.2).
         if (pen.kind === 'out') { penaltyPick('again'); return; }
         if (pen.spot === undefined) findDrop();
@@ -4937,6 +4988,7 @@
         state.strokes += C.WATER_PENALTY;
         toast('Stuck — one stroke penalty, dropped where you played from', 'bad');
         dropBack(J.world);
+        if (spentOut()) return;
         if (state.strokes >= state.course.holes[state.holeIndex].par + C.PICKUP) { holeComplete(true); return; }
         turnToCup();
         syncLie();
@@ -5391,6 +5443,7 @@
         if (pickedUp) state.strokes = hole.par + C.PICKUP;
         state.scores[state.holeIndex] = state.strokes;
         if (state.course.isEndless && !demo && !autoUsed) noteEndless(hole.place && hole.place.world);
+        if (atStake()) noteRun();
         logPlayHere(hole, pickedUp);
         state.phase = 'holed';
         holdRound();
@@ -5846,6 +5899,8 @@
 
     function nextHole() {
         endWait = 0;
+        // A hole picked up can have taken the last of a run's strokes.
+        if (spentOut()) return;
         // A forge map is not left without a verdict (dev mode; forge.js).
         // …nor, with "ask after every hole" on, a released one (dev mode).
         var rt = !auto && !multi() && G3.forge ? rateTarget() : null;
@@ -5989,6 +6044,10 @@
         var t = S.totals(state.scores, holes);
         $('hs-total').textContent = t.played < 2 ? '' : t.vsPar === 0 ? 'Level after ' + t.played
             : Math.abs(t.vsPar) + (t.vsPar < 0 ? ' under' : ' over') + ' after ' + t.played;
+        if (atStake()) {
+            var n = strokesLeft(), was = state.scores[at], got = was < hole.par + C.PICKUP ? G3.endless.pays(hole.par, at) : 0;
+            $('hs-total').textContent = (got ? 'Pays ' + got + ', ' : 'Pays nothing, ') + n + ' left';
+        }
         $('hole-score').setAttribute('data-card', cardKind());
     }
 
@@ -5998,6 +6057,7 @@
         closeGate();
         if (state.phase === 'finished') return;
         if (state.course.isDaily && !state.practice) { toast('One try at each hole today'); return; }
+        if (atStake() && state.strokes) { toast('Strokes spent stay spent on a run'); return; }
         loadHole(state.holeIndex, true);
         toast('Hole restarted');
     }
@@ -6045,8 +6105,10 @@
                 : rec.best + ' (' + S.formatVsPar(rec.bestVsPar) + ')';
 
             $('shud-hole').textContent = (state.holeIndex + 1) + '/' + (state.course.isEndless ? '\u221E' : state.course.holes.length);
-            $('shud-par').textContent = 'Par ' + hole.par;
-            $('shud-strokes').textContent = state.strokes + (state.strokes === 1 ? ' stroke' : ' strokes');
+            var run = atStake(), left = run ? strokesLeft() : 0;
+            $('shud-par').textContent = run ? 'Pays ' + G3.endless.pays(hole.par, state.holeIndex) : 'Par ' + hole.par;
+            $('shud-strokes').textContent = run ? left + ' left' : state.strokes + (state.strokes === 1 ? ' stroke' : ' strokes');
+            $('shud-strokes').classList.toggle('low', run && left <= 3);
             $('shud-name').textContent = hole.name;
             $('shud-blurb').textContent = hole.blurb;
             syncTurn(multi() ? state.players[state.turn] : null);
@@ -8846,15 +8908,15 @@
        hole. In the menu it is a row that stays. Pressing it keeps the card:
        the round is dealt again from the hole it was on, that hole from its
        tee. A round whose holes are not the same next time (a showcase, a
-       challenge, an endless walk) cannot be, so on those the plate waits for
+       challenge) cannot be, so on those the plate waits for
        the menu unless nothing has been played yet. */
     var UPDATE_SHOWS = 12;
     var updateLeft = 0, updateHole = '', updateLater = false;
     function keepable() {
         var c = state && state.course;
         return !!(c && state.world && !demo && state.phase !== 'finished' &&
-            (!c.isShowcase || c.set) && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
-            G3.courseById(c.id) === c && (!c.isPortals || c.single || c.set || c.id === 'portals'));
+            (!c.isShowcase || c.set) && !c.isChallenge && !c.isForge && !c.isRange &&
+            G3.courseById(c.id) === c && (!c.isPortals || c.single || c.set || c.isEndless || c.id === 'portals'));
     }
     function roundToKeep() {
         if (!keepable()) return null;
@@ -8865,16 +8927,34 @@
         };
         // A tour is dealt, so it goes by the worlds it was dealt.
         if (state.course.id === 'portals') r.worlds = state.course.worlds;
+        // An endless one by its seed and the worlds its holes were made for; what is spent on this hole is spent.
+        if (state.course.isEndless) {
+            r.endless = { seed: state.course.seed, made: state.course.made };
+            r.riding = state.riding;
+            r.wasBest = state.wasBest;
+            r.spent = state.phase === 'holed' ? 0 : state.strokes;
+        }
         return state.phase === 'holed' ? G3.update.onward(r, state.course.holes.length) : r;
     }
     /* The course a stored round is on, or null when this build cannot deal it.
        Looking does not put a stored tour in play; keptCourse(r, true) does. */
     function keptCourse(r, play) {
         if (!r) return null;
-        var c = r.worlds ? G3.portals.leg(r.worlds) : G3.courseById(r.course);
+        var c = r.endless ? keptEndless(r) : r.worlds ? G3.portals.leg(r.worlds) : G3.courseById(r.course);
         if (c.id !== r.course || (r.worlds && c.worlds.join() !== r.worlds.join()) || !G3.update.fits(r, G3.holeCount(c))) return null;
         if (play && r.worlds) G3.JOURNEY = c;
+        if (play && r.endless) G3.ENDLESS = c;
         return c;
+    }
+    // Its holes are laid again, once however often the menu asks.
+    var laid = { key: '', course: null };
+    function keptEndless(r) {
+        var key = r.endless.seed + ':' + r.endless.made.join();
+        if (laid.key !== key) {
+            laid = { key: key, course: G3.endless.course(r.endless.seed, null, endlessStats().worlds, r.endless.made) };
+            laid.course.ensure(Math.max(0, r.hole));
+        }
+        return laid.course;
     }
     /* Saved after every hole: a phone closes a page it needs the memory of,
        and does not say so first. One round is held, and another replaces it
@@ -8905,6 +8985,11 @@
         // A real course is not laid out until it is fetched, so only a course at hand can say its score.
         var t = r.scores.length === 1 && (!c.real || G3.courseBuilt(c)) ? S.totals(r.scores[0], c.holes) : null;
         $('menu-held-name').textContent = c.name;
+        if (r.endless) {
+            $('menu-held-at').textContent = 'Hole ' + (r.hole + 1) + (r.riding || r.scores.length > 1 ? ''
+                : ' · ' + G3.endless.purse(r.scores[0], c.holes, r.spent) + ' strokes left');
+            return;
+        }
         $('menu-held-at').textContent = (r.done ? 'Last hole played' : 'Hole ' + (r.hole + 1) + ' of ' + G3.holeCount(c)) +
             (t && t.played ? ' · ' + vsPar(t.strokes, t.par) : '') + (r.scores.length > 1 ? ' · ' + r.scores.length + ' players' : '');
     }
@@ -10246,7 +10331,7 @@
             var eTotal = G3.PORTAL_INDEX ? G3.PORTAL_INDEX.length : 0;
             $('ms-endless').textContent = '\u221E Endless \u00b7 ' +
                 (eHoles
-                    ? eHoles + (eHoles === 1 ? ' hole' : ' holes') + ' played \u00b7 ' + eSeen + ' / ' + eTotal + ' worlds seen'
+                    ? (est.best ? 'longest run ' + est.best + ' \u00b7 ' : '') + eHoles + (eHoles === 1 ? ' hole' : ' holes') + ' played \u00b7 ' + eSeen + ' / ' + eTotal + ' worlds seen'
                     : eTotal + ' Portals worlds to ride');
         }
         if ($('ms-shop-sub')) {
@@ -11128,8 +11213,8 @@
         var n = G3.PORTAL_INDEX ? G3.PORTAL_INDEX.length : 0, st = endlessStats(), seen = st.worlds ? Object.keys(st.worlds).length : 0;
         // Kept to the Multiverse card's three lines beside it (the owner, v1.355.0).
         el.textContent = seen
-            ? 'Made-up mini golf riding through every Portals world. ' + seen + '\u00a0of\u00a0' + n + ' seen.'
-            : 'Made-up mini golf riding through all ' + n + ' Portals worlds, for ever.';
+            ? (st.best ? 'Longest run ' + st.best + (st.best === 1 ? ' hole. ' : ' holes. ') : 'Make ' + G3.endless.RUN.START + ' strokes last. ') + seen + '\u00a0of\u00a0' + n + ' worlds seen.'
+            : 'Made-up mini golf through ' + n + ' worlds. Make ' + G3.endless.RUN.START + ' strokes last.';
     }
 
     function takeJourney() {
@@ -12065,6 +12150,7 @@
             return;
         }
         var holes = state.course.holes;
+        if (state.course.isEndless) holes = holes.slice(0, state.holeIndex + 1);
         var rows = '', i, sc;
         if (multi()) {
             sharedCard(res);
@@ -12085,12 +12171,15 @@
                 '<td class="' + scoreClass(sc, holes[i].par) + '">' + scoreMark(sc, holes[i].par) + '</td></tr>';
         }
         var tot = res ? res.totals : S.totals(state.scores, holes);
-        var par = S.coursePar(holes);
-        $('card-title').textContent = res ? 'Round complete' : 'Scorecard';
+        var par = state.course.isEndless ? tot.par : S.coursePar(holes);
+        $('card-title').textContent = res && res.run ? 'Run over' : res ? 'Round complete' : 'Scorecard';
         /* Three things the subtitle can be, and the third is the one worth
            having: a card that says nothing about *not* being kept is a card
            that has quietly lost somebody a record they thought they set. */
-        $('card-sub').textContent = state.course.name +
+        $('card-sub').textContent = res && res.run
+            ? res.holes + (res.holes === 1 ? ' hole' : ' holes') + ' cleared. ' +
+              (res.isBest ? 'Your longest run yet.' : state.wasBest ? 'Your longest is ' + state.wasBest + '.' : '')
+            : state.course.name +
             (res && res.unrecorded ? (res.why === 'dev' ? ' — not recorded. You used a dev swing.'
                 : res.why === 'shared' ? ' — not recorded. Pass and play rounds are not kept.'
                 : ' — not recorded. The caddie played this session.')
@@ -12185,6 +12274,7 @@
            is over, and the card used to leave you standing on it. Its third
            button is the course list instead (closeCard opens it). */
         $('card-close').textContent = res ? 'Choose a course' : 'Close';
+        $('card-again').textContent = res && res.run ? 'Ride on' : 'Play again';
         cardShop(res);
         var sent = dailyDone();
         $('card-daily').hidden = !(res && state.course.isDaily && sent);
@@ -12201,7 +12291,7 @@
             next.textContent = qn
                 ? (qn.mastery ? '\u2691 Mastery: ' : '\u2691 ' + G3.quest.label(qn.stage) + ': ') + qn.stage.name
                 : state.course.isEndless
-                ? '\u221E A new endless round'
+                ? '\u221E A new run'
                 : state.course.single && shuffleOn
                 ? 'Surprise me'
                 : state.course.isPortals
@@ -15393,7 +15483,7 @@
         window.addEventListener('resize', onPageResize);
         $('card-close').addEventListener('click', closeCard);
         if ($('card-shop')) $('card-shop').addEventListener('click', function () { openShop(); });
-        $('card-again').addEventListener('click', function () { if (state.course.isEndless) newEndless(); else newRound(state.course.id); });
+        $('card-again').addEventListener('click', function () { if (atStake() && state.phase === 'finished') rideOn(); else if (state.course.isEndless) newEndless(); else newRound(state.course.id); });
         $('card-next').addEventListener('click', function () {
             $('scorecard').className = 'modal';
             // A quest round: on down the road.
@@ -15597,7 +15687,7 @@
         if (q.world && G3.portals.byId(q.world)) q.course = 'world-' + q.world;
         if (q.course === 'random') q.course = G3.randomCourseId(shuffleOpts());
         // ?course=endless&seed=<n>&from=<portals world id>: a reproducible endless round.
-        if (q.course === 'endless' && G3.endless) G3.ENDLESS = G3.endless.course(q.seed ? parseInt(q.seed, 10) : undefined, q.from || null);
+        if (q.course === 'endless' && G3.endless && !pendingKept) G3.ENDLESS = G3.endless.course(q.seed ? parseInt(q.seed, 10) : undefined, q.from || null);
         if (q.course) {
             var course = G3.courseById(q.course);
             showWip($('ld-wip'), course);
