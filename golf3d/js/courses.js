@@ -364,6 +364,24 @@
         return out;
     }
 
+    /* A windmill as big as a hole (The Long Strip), and its sails stop a ball
+       in the air. `x` is the hub, `z` the disc the sails turn in, `y` the
+       ground; the mill stands behind the disc. The ball meets two boxes, one
+       turned an eighth, and with `turning` the four sails (physics.airSail).
+       Without, the sails are only drawn: a hole that has the mill on its
+       skyline is not one of moving parts. The first box carries the shape for
+       render-gristmill.js. */
+    function gristmill(x, z, y, opts) {
+        var o = opts || {}, hub = o.hub || 5.3, len = o.len || 4.1, r = 1.75, cz = z + 2.15, top = hub + 1.5;
+        var sails = { hx: x, hy: y + hub, len: len, speed: o.speed || 0.7, phase: o.phase || 0, width: 1.2, air: true };
+        var out = [0, Math.PI / 4].map(function (yaw) {
+            return wall(x - r * 0.88, cz - r * 0.88, r * 1.76, r * 1.76, top + 1, { base: y - 1, kind: 'gristmill', yaw: yaw });
+        });
+        out[0].gristmill = { x: x, z: cz, y: y, r: r, hub: hub, disc: z, sails: sails };
+        if (o.turning) out.push(wall(x - len, z - 0.12, 2 * len, 0.24, 2 * len, { base: y + hub - len, kind: 'sails', sails: sails }));
+        return out;
+    }
+
     /* A glacier's snout beside a long hole (Two Fords): a wall of ice across the
        bottom of an icefall. `x, z` is the middle of the face at the ground `y`,
        `half` half its width and `a` the way it comes from, off the +z axis
@@ -12313,7 +12331,7 @@
             { name: 'The Long Strip', par: 5, tee: { x: 55, z: 20 }, cup: { x: 56.7, z: 107.0 },
               green: [57.5, 104.6, 5.6, 4.7],
               bumps: [knob(54.9, 103.4, 2.5, 0.18), spine(61.7, 99.9, 53.6, 103.7, 2.9, -0.19), knob(60.6, 106.4, 2.5, 0.18)],
-              blurb: 'All the way up the third strip. The burn crosses at the end of the drive, and one huge bunker lies across the second.' },
+              blurb: 'Past the windmill. Time the drive between its sails or go round, but the burn waits on the left. One huge bunker lies across the second.' },
             { name: 'Manor Home', par: 4, tee: { x: 80, z: 108 }, cup: { x: 79.4, z: 43.6 },
               green: [77.2, 43.4, 5.3, 4.5],
               bays: [[80.0, 48.9, 0.2, 0.5]], bumps: [spine(74.2, 38.4, 75.2, 48.6, 2.8, 0.22), knob(80.2, 38.4, 3.8, -0.28)],
@@ -12330,6 +12348,8 @@
             [50, 62, 28, 48], [48, 59, 60, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5, the same burn
             [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
         ],
+        // The windmill, [hub x, the sails' z]: a drive on the fifth flies through its sails or round them.
+        mill: [53.2, 46.5],
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
             [18.2, 36, 1.5, 1.3, 0], [4.6, 53.8, 1.4, 1.1, 0],
@@ -12337,7 +12357,7 @@
             [30.4, 72.6, 1.4, 1.2, 1], [33.6, 82.6, 1.5, 1.1, 1], [36.4, 67.4, 1.7, 1.0, 1], [44.4, 80.2, 1.3, 1.3, 1],
             [42.0, 39.0, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
             [58.4, 15.6, 1.5, 1.1, 3],
-            [54, 74, 1.6, 1.0, 4], [56.6, 91.0, 3.6, 2.3, 4], [61.0, 98.2, 1.3, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
+            [60.0, 63.6, 1.4, 1.2, 4], [54, 74, 1.6, 1.0, 4], [56.6, 91.0, 3.6, 2.3, 4], [61.0, 98.2, 1.3, 1.1, 4], [50.8, 99.4, 1.3, 1.1, 4],
             [86.5, 82, 1.4, 1.2, 5], [75.4, 67.0, 1.5, 1.2, 5], [80.4, 64.0, 1.5, 1.2, 5], [80.0, 48.9, 1.6, 1.3, 5]
         ],
         // [cx, cz, rx, rz, depth, seed]: one between the first and third,
@@ -12438,12 +12458,15 @@
             forest(28, -4, 6, 2, 4, 9119, { gap: 2.6, clear: dry }),
             forest(45, 26, 1.6, 2.2, 3, 9121, { gap: 2.2, clear: dry }),
             forest(67, 36, 1.6, 2, 3, 9123, { gap: 2.2, clear: dry }),
+            // Pines between the fifth and the sixth, so the way past the mill is on its own hole.
+            forest(66.4, 46, 1.8, 6.5, 11, 9129, { gap: 1.9, clear: dry }),
             forest(69, 102, 2, 3, 4, 9125, { gap: 2.2, clear: dry })
         );
         /* Lips round every bunker, laid once for the whole property (see
            `lips`): the stand-in hole carries every tee and cup to keep flat. */
         lips({ pads: all, water: water, estate: { keeps: keeps } });
-        lyngMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: L.fence };
+        var under = G3.physics.surfaceTop({ pads: all }, L.mill[0], L.mill[1] + 2.15);
+        lyngMemo = { pads: all, water: water, trees: trees, keeps: keeps, fence: L.fence, millY: under.y };
         return lyngMemo;
     }
 
@@ -12520,7 +12543,7 @@
             // own (they are seeded off the hole's name) and lips laid once.
             calm: true, estate: { keeps: G.keeps, course: 'lyngvik' },
             blurb: s.blurb,
-            pads: G.pads, water: G.water, extra: G.trees,
+            pads: G.pads, water: G.water, extra: G.trees.concat(gristmill(L.mill[0], L.mill[1], G.millY, { turning: i === 4 })),
             fence: G.fence,
             tee: { x: s.tee.x, z: s.tee.z }, cup: { x: s.cup.x, z: s.cup.z },
             decor: [manor(L.manor.x, L.manor.z, { yaw: 0 })].concat(

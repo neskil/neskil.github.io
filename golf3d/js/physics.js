@@ -3135,6 +3135,28 @@
         B.top = B.base + 1;
     }
 
+    /* The sails of a full-sized mill (courses.gristmill), which a ball meets
+       in the air: any of the four, anywhere along its length. The arm at
+       angle θ off straight down lies along (sin θ, −cos θ), as the renderer
+       turns it. A ball that hits one loses most of its pace, comes back off
+       the side it came from and takes the sail's own motion there with it. */
+    function airSail(sl, w, t, b, br, events) {
+        var hz = w.z + w.d / 2, dz = b.z - hz, dx = b.x - sl.hx, dy = b.y - sl.hy, reach = w.d / 2 + br;
+        if (Math.abs(dz) >= reach || dx * dx + dy * dy > (sl.len + br) * (sl.len + br)) return;
+        for (var k = 0; k < 4; k++) {
+            var th = t * sl.speed + (sl.phase || 0) + k * Math.PI / 2, s = Math.sin(th), c = Math.cos(th);
+            var along = dx * s - dy * c;
+            if (along < 0.2 * sl.len || Math.abs(dx * c + dy * s) > sl.width / 2 + br) continue;
+            var side = Math.abs(b.vz) > 0.05 ? (b.vz > 0 ? -1 : 1) : (dz < 0 ? -1 : 1);
+            b.z = hz + side * reach;
+            b.vz = side * Math.abs(b.vz) * 0.22;
+            b.vx = b.vx * 0.4 + sl.speed * along * c;
+            b.vy = b.vy * 0.4 + sl.speed * along * s;
+            events.bounce = events.struck = true;
+            return;
+        }
+    }
+
     /* Circle vs (possibly rotated) box, in the xz plane. Returns the outward
        normal in world space and the penetration depth, or null.
 
@@ -3987,6 +4009,7 @@
             if (isPost(w)) { popBumper(b, w, dx, dz, events, br); continue; }
             if (isTrunk(w)) { popBumper(b, w, dx, dz, events, br, w.w / 2 * TRUNK); continue; }
 
+            if (w.sails && w.sails.air) { airSail(w.sails, w, world.time, b, br, events); continue; }
             B = wallBox(w, world.time, SCRATCH);
             // A sail's own height is in the box rather than on the wall: the
             // wall is the whole disc the sails turn in, and the box is the one

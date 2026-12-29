@@ -1857,7 +1857,7 @@
         })
     });
 
-    /* Remixed (v1.600.0): the first Mara Crossing lay on the Mara world's own
+    /* Remixed (v1.602.0): the first Mara Crossing lay on the Mara world's own
        ground, and the owner sent its picture back with the cliff and the bank
        ringed in red: "This looks bad". A world is built to be flown past. Up
        close its ground is a blur, and pressing it to a hole tore the cliff. So
