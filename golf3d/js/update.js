@@ -9,12 +9,14 @@
 
    What to do about it is game.js's (`syncUpdate`): a button, never a reload
    of its own accord. The round in hand crosses the reload in sessionStorage
-   (`keep`, `take`). No DOM in here, so tests.html can run it. */
+   (`go`, `take`). The same round, saved after every hole for a page the phone
+   closes, is `hold`, `held` and `drop`, in localStorage. No DOM in here, so tests.html can run it. */
 (function (G3) {
     'use strict';
 
     var KEEP_KEY = 'loftLinks.updateRound', TRIED_KEY = 'loftLinks.updateTried';
     var EVERY = 15 * 60 * 1000, GAP = 60 * 1000, KEEP_FOR = 10 * 60 * 1000;
+    var HOLD_FOR = 30 * 24 * 3600 * 1000;
     var found = null, lastAsk = -Infinity, told = null;
 
     function newer(a, b) {
@@ -76,6 +78,35 @@
             var k = read(KEEP_KEY);
             try { sessionStorage.removeItem(KEEP_KEY); } catch (e) { /* no storage */ }
             return k && Date.now() - k.at < KEEP_FOR ? k : null;
+        },
+        /* Where a round goes on once the hole it stands on is scored: the next
+           player on the same hole, the next hole, or `done`, when only its card
+           is left to show. Changes `r` and returns it. */
+        onward: function (r, holes) {
+            for (var k = 1; k < r.scores.length; k++) {
+                var j = (r.turn + k) % r.scores.length;
+                if (typeof r.scores[j][r.hole] !== 'number') { r.turn = j; return r; }
+            }
+            r.turn = 0;
+            if (r.hole < holes - 1) r.hole++; else r.done = true;
+            return r;
+        },
+        // Can a stored round be dealt on a course of `holes` holes?
+        fits: function (r, holes) {
+            return !!r && Array.isArray(r.scores) && r.scores.length > 0 && r.hole >= 0 && r.hole < holes &&
+                r.scores.every(function (s) { return Array.isArray(s) && s.length <= holes; });
+        },
+        hold: function (round) {
+            try { localStorage.setItem(G3.CONFIG.ROUND_KEY, JSON.stringify({ at: Date.now(), round: round })); } catch (e) { /* no storage */ }
+        },
+        held: function () {
+            try {
+                var k = JSON.parse(localStorage.getItem(G3.CONFIG.ROUND_KEY) || 'null');
+                return k && Date.now() - k.at < HOLD_FOR ? k.round : null;
+            } catch (e) { return null; }
+        },
+        drop: function () {
+            try { localStorage.removeItem(G3.CONFIG.ROUND_KEY); } catch (e) { /* no storage */ }
         }
     };
 })(window.G3);

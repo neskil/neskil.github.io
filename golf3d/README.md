@@ -5785,8 +5785,20 @@ while it is looked at; a higher `G3.VERSION` there is offered as a small
 ball rolls or a swing is in hand) and a row in the menu that stays. It never
 reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
 scores, the hole and the quest in sessionStorage, and the boot deals the round
-again from that hole's tee. Rounds dealt afresh each time (showcase, challenge,
-endless) cannot be kept, so there the plate waits for the menu.
+again from that hole's tee. A Multiverse tour is kept by the worlds it was dealt.
+The other dealt rounds (showcase, challenge, endless) cannot be kept, so there
+the plate waits for the menu.
+
+### Going on with a closed round
+
+A phone closes a page without warning, so the same record is also written to
+`loftLinks.round.v1` after every hole (`holdRound`, from `holeComplete`), already
+pointing at what comes next (`G3.update.onward`). The menu then has a
+**Continue** row under its title (`drawHeld`), for 30 days. One round is held;
+another takes its place once a hole of it is scored. The card of a finished
+round drops it, and the caddie's rounds never write one. A half-played hole
+starts again from its tee: the machines and the ball are not saved. What cannot
+be kept over an update cannot be held either.
 
 ### The view dial
 
@@ -6222,8 +6234,8 @@ is the place.
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
 | Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
-| Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par four round a ship aground in the jungle. |
-| The Shadow Stair | The Sundial Stair | Inside the worlds. A par four between a stair and a hollow dial. |
+| Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
+| The Shadow Stair | The Sundial Stair | Inside the worlds. A par three over a hollow dial. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
@@ -6441,7 +6453,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 
 | Hole | The thing | The question |
 | --- | --- | --- |
-| Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. |
+| Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. Beside and behind the walls is `out`. |
 | Under the Leaning Stone, par 4 | a stone that leans over the way in | Drive between lake and stone and turn right, or cut the corner over the water. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
@@ -6449,8 +6461,8 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
 | Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
-| Round the Galleon, par 4 | a ship 25 units long and its rocks | Right is wide and leaves the ship in the way. Left is a lane four units each side, and opens the green. |
-| The Shadow Stair, par 4 | the foot of a stair, a hollow dial | Eleven units between them for the drive. The dial is seven deep: only a full swing gets out. |
+| Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
+| The Shadow Stair, par 3 | a hollow dial, the foot of a stair | All carry over the dial, seven deep: only a full swing gets out. The miss is left, under the stair. |
 | Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
 | Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
 
@@ -6476,6 +6488,8 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   a hidden water rectangle over the world's level lake.
 - `smooth`, `flat`, `level`: the ground between.
 - `bare`: the height of ground the rays miss (a plane drawn by a shader).
+- In portals.js, `out` marks boxes out of bounds: a place a ball can reach and
+  no club gets away from (beside the castle, under walls eleven high).
 - In portals.js, `clear` takes the undergrowth out of a strip, drawn and
   hard, where a big fern would stand in the camera. `teePitch` (radians,
   0.46 is usual) looks flatter from the tee, so a tall thing is in the frame.
@@ -6491,6 +6505,14 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - `hole.turf` paints the green as real turf, at a lightness it keeps in a
   shadow. The forge's paint leans on the world's own colour, and in a castle's
   shade, on a tablecloth or on yellow grass that green could not be found.
+
+**Finding the weak ones.** `tools/human-check.mjs world-<id> --rounds 6` on all
+thirteen says more than looking (v1.582.0). An UNFINISHED round is a trap: half
+of them at the castle ended beside a wall. More than a stroke over par is often
+a blind approach, not a hard one: the galleon's flag stood behind the ship from
+the safe side. Then ask three things of the course, after MacKenzie's
+principles: is the approach seen, is there a second way round for a weaker
+player, and is each hole unlike its neighbours? (There was one par three.)
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -10008,6 +10030,15 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   none at the far end. Judge it at the zoom a real hole starts at, 16.5
   (`startZoom`), not at the dial's 9. The golfer's lie-down read needs the eye
   at least 3.5 m back on putts over 2 m.
+- **Closer from the tee** (`CONFIG.START_SEAT`, `startIn` in
+  js/render-camera.js; the owner, 2026-12-28: "For real golf should we start
+  the camera closer?", "And long game I guess as well", and of three pictures
+  "Middle is good perhaps? Lets go"). Off the green the seat is 0.75 as far
+  back (7.1 m instead of 9.5 on a real tee) and lower, with the flag a little
+  further down the frame. Greens, `hole.back` tees and the zoom's far end are as they
+  were. Closer than this cuts the golfer off and hides a green below the tee.
+  The lift for a climb is scaled too, or the ball leaves the foot of the
+  frame (Alpine 2).
 - **Never stuck in a tree** (`peekTrees` in js/render.js, `peek` in
   js/render-trees.js). The owner's 3 wood from the rough had the camera inside a
   crown, the ball and the golfer hidden by leaves ("Can you turn the tree see
@@ -11323,6 +11354,16 @@ own focus drop it to nothing over a tenth of a second (a hard cut clicks) and
 then suspend the whole context, which stops the bed's loop, the band's clock
 and the audio thread with it. Alt-tabbing counts: the tab is still visible, and
 it is still the same "I am not here".
+
+**A strike sounds like its club.** `A.putt(power, club, lie)` has five voices
+(woods, irons, wedges, putter, mallet), and sand and rough dull the click. The
+replay tape carries the club, so an ace shown again sounds the same.
+
+**Birds and running water.** Songbirds or gulls (`life.js` `sings`, by theme)
+sing one short phrase every 7 to 18 seconds, less in drizzle and never in rain,
+indoors or on bare rock. Creeks (`water.line`), rivers and waterfalls are heard
+near the ball (`game.js` `syncBrook`); ponds and the sea are not. Keep both
+under the strike: a bed that never stops is what the owner turned down before.
 
 **There is a band.** `music.js` is a smooth jazz quartet with no audio files in
 it: a Rhodes comping two or three chords a bar and never on the beat, an

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.582.0';
+G3.VERSION = '1.583.1';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1696,6 +1696,8 @@ G3.CONFIG = {
     SHUFFLE_SKIP_KEY: 'loftLinks.shuffleSkip',
     // The main quest's road: which stages are done and how (quest.js).
     QUEST_KEY: 'loftLinks.quest.v1',
+    // The round in play, one of them, as it stood after the last hole (game.js, holdRound).
+    ROUND_KEY: 'loftLinks.round.v1',
     /* How the bot plays when a player is watching rather than when a test
        suite is counting. The fan is narrower than the suite's because every
        candidate is a whole shot simulated inside one frame and the game is
@@ -2256,6 +2258,13 @@ G3.CONFIG.REAL_PIN = { FOOT_R: 0.0127, FOOT_H: 0.032, START: 2.4, CLEAR: 0.35, L
    from OUT metres, where the slope and the hole need the room. LEAD is how
    far up the line it looks, as a share of its own distance from the ball. */
 G3.CONFIG.GREEN_SEAT = { NEAR: 0.5, MID: 0.68, OUT: 25, LEAD: 0.17 };
+/* The view a shot starts from, off the green (the owner, 2026-12-28, on real
+   courses: "should we start the camera closer?", "and long game I guess as
+   well"; of three pictures the middle one). SHARE is how far back it sits of
+   what it was, TILT the steepest a shot on a real course is set up at (Sveg
+   0.85 of it), and LOW how much lower in the frame the flag goes (fitPitch):
+   closer without lower is only a bigger golfer. render-camera.js, `startIn`. */
+G3.CONFIG.START_SEAT = { SHARE: 0.75, TILT: 0.39, LOW: 0.08 };
 /* Home Turf's 15 cm mouth is 1/12 of Long Game's. At the same share
    of a full putt (22 m vs 44 m), a given angle misses by six times as
    many cups. Scale fine aim and the stroke's lateral error together.
