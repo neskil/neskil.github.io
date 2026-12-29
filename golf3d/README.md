@@ -9101,7 +9101,18 @@ between, with bays in the outline, give a crown its depth for no triangle. Keep 
 clear of the cell's edge, or cards are cut off straight. The cards also lie on the
 clump's round (`stand` in `foliageClump`): sticking out of it they made jagged stars
 of crowns seen from above. The leaf spray is dark at its twig and pale at its tips,
-which is all that is left of it from afar. Reed beds have a card of
+which is all that is left of it from afar.
+
+  **A real stream has tussocks, not spikes.** `dressBurn` stands crossed cards
+  (`bank-tufts`, `bankCard` in scenery.js) along the banks of a scanned course's
+  streams, in the rough only, thick where `reedy` is high. The three-sided cones
+  are for the made-up courses: at life size they read as pale teeth. Tyresö's
+  creek keeps its own `sedge`.
+
+  **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to
+  Phong, Standard and shader materials). `PATH_GLSL` runs in both, so it takes
+  the depth from `gl_FragCoord.w`. Before that, the stones in the gravel and
+  anything else meant for close to never showed. Reed beds have a card of
 their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean

@@ -1093,9 +1093,21 @@
             '#endif',
             '  vec2 scC = ' + pos + '.xz * 5.0, scCi = floor(scC), scCf = scC - scCi; scCf *= scCf * (3.0 - 2.0 * scCf);',
             '  float scN = SC_NOISE(scC, scCi, scCf);',
+            /* Between the stalks one sees last year's grass lying every way and
+               the green coming up through it, not a smooth floor. Close to only:
+               from afar the paint is the stalks. */
+            '  float scLit = scHay * (1.0 - smoothstep(5.0, 19.0, 1.0 / gl_FragCoord.w));',
+            '  if (scLit > 0.0) {',
+            '    vec2 scH1 = ' + pos + '.xz * vec2(19.0, 74.0) + 2.0 * scN, scH2 = ' + pos + '.xz * mat2(0.5, 0.86, -0.86, 0.5) * vec2(83.0, 17.0) - 2.0 * scN;',
+            '    vec2 scI1 = floor(scH1), scI2 = floor(scH2), scF1 = scH1 - scI1, scF2 = scH2 - scI2;',
+            '    float scMt = max(SC_NOISE(scH1, scI1, scF1), SC_NOISE(scH2, scI2, scF2));',
+            '    vec3 scBed = mix(vec3(0.085, 0.10, 0.038), mix(vec3(0.30, 0.27, 0.14), vec3(0.18, 0.225, 0.08), max(scGr, 0.7 * scN)), smoothstep(0.32, 0.92, scMt));',
+            '    scStraw = mix(scStraw, scBed, 0.85 * scLit);',
+            '  }',
             // The verge is not cut with a knife: grass and gravel run into each other.
             '  scPath = smoothstep(0.44, 0.56, scFm.b + (scN - 0.5) * 0.15);',
-            '  float scPx = distance(cameraPosition, ' + pos + ') * 0.0014, scGv = clamp(scFm.a * 2.0, 0.0, 1.0);',
+            // The depth off the fragment: r128 never gives a Lambert material its `cameraPosition`, and by it everything was far off.
+            '  float scPx = 0.0014 / gl_FragCoord.w, scGv = clamp(scFm.a * 2.0, 0.0, 1.0);',
             '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), scGv) * (0.92 + 0.16 * scN);',
             '  if (scPath > 0.0 && scPx < 0.012) {',
             '    vec2 scS = ' + pos + '.xz * mat2(0.8, 0.6, -0.6, 0.8) * 150.0, scSi = floor(scS), scSf = scS - scSi; scSf *= scSf * (3.0 - 2.0 * scSf);',
