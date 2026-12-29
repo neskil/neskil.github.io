@@ -1736,8 +1736,9 @@
                 G3.CONFIG.LONG_CAM.RIDE = ['driver', 'iron5', 'iron', 'iron9', 'pitch', 'wedge'];
                 try {
                     R.buildHole(lh, longCourse.theme, null);
-                    assert('non-real long holes stay on shells only (no 3D grass blades)',
-                        R.state.grassBlades === null && R.state.bladeZone.value.w === 0);
+                    assert('a made-up long hole has the blade patch too, at its own size',
+                        !!R.state.grassBlades && R.state.bladeState.S > 1 && R.state.bladeState.outerR > 2,
+                        R.state.bladeState && R.state.bladeState.S + ' × ' + R.state.bladeState.outerR);
                     rr.render = function () {};
                     if (realFx) G3.postfx.render = function () { return true; };
                     var startX = cup.x, startZ = cup.z - 15 / scale;
