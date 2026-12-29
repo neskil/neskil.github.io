@@ -6300,12 +6300,12 @@
 
     /* The Dell, in numbers: the green's middle and radii, the dell's floor
        (the row after the bluff's drop), the cup, the bunker, and the tiers. */
-    var DELL = { gz: 27, rx: 9, rz: 7.6, floor: 10, cx: 14.6, cz: 31.4, bx: 17.0, bz: 21.4,
+    var DELL = { gz: 31, rx: 6.8, rz: 9.4, floor: 11, cx: 10.8, cz: 36.4,
         bumps: function (D) { return [
-            terrace(14.8, 31.6, 2.4, 5.9, 0.5),
-            terrace(5.0, 30.6, 2.6, 4.6, 0.24),
-            spine(3.5, D.gz - D.rz + 0.9, 16.5, D.gz - D.rz + 0.7, 3.0, -0.24),
-            knob(14.5, D.gz + D.rz + 4.4, 4.0, -0.55)
+            spine(0.5, 28.5, 19.5, 30.5, 4.6, -0.4),                                // the trench
+            knob(15.6, 38.6, 3.4, 0.2), knob(6.6, 34.8, 2.4, -0.12),                // the back plateau's roll
+            spine(3.5, D.gz - D.rz + 0.7, 16.5, D.gz - D.rz + 0.5, 2.6, -0.2),     // false front
+            knob(10, D.gz + D.rz + 3.4, 4.0, -0.5)                                  // and off the back
         ]; } };
     var parkland = function () { return [
         (function () {
@@ -6629,28 +6629,22 @@
             });
         })(),
         (function () {
-            /* The Dell — Ashdown Park's long par 3, and the first of its six
-               tour greens (PLAN.md §0, courses.js → sculptGreen).
-               Off a bluff, down a long dell between two hills, onto a huge
-               green (`coast`, bayed for a bunker front right) in three tiers:
-                 - the front tier, low and broad, where a 9 iron's run or a
-                   short 7 iron finishes: two putts up the steps from there,
-                 - a middle tier back left (`terrace`, 0.24 up), the big
-                   target to bail out to,
-                 - and the top tier back right (`terrace`, 0.5 up, its flat
-                   top 2.4 across) with the pin on it, past the bunker front
-                   right, and a hollow behind it (`knob`, a < 0) for the one
-                   struck too far.
-               A false front (`spine`, a < 0) along the front lip still turns
-               a short ball back off on to the foregreen.
+            /* The Dell — Ashdown Park's long par 3, off a bluff, down a dell
+               between two hills. The green is the third at Biarritz as it was
+               copied all over America (v1.582.0): twice as deep as it is wide,
+               cut in two by a trench the whole way across, with a long
+               bunker down either side. The pin is on the back plateau. So the
+               number to hit is a number, not a side: short of the trench is
+               a putt down and up again, and the ball that lands on the front
+               and runs has to have the pace to climb out.
 
-               It was a short hole with eight even mounds round its green (the
-               owner, rated 2: "uninspiring design for the equally spaced
-               bumps … have a huge green with different plateaus so that is
-               the hard part. And make the distance bigger so you have to use
-               iron 5 or 7"). The ring is gone, the dell seven units longer and
-               the pin back on the top tier: thirty units, a full 7 iron or a
-               soft 5 (a full 9 iron off the bluff runs twenty-five). */
+               The owner on the first of it (rated 2: "uninspiring design for
+               the equally spaced bumps … have a huge green with different
+               plateaus so that is the hard part. And make the distance bigger
+               so you have to use iron 5 or 7"). It had three tiers after that
+               (v1.366.0), and stayed the easiest hole in the long game: the
+               bot with hands was on the top one with a 5 iron and down in
+               2.06. */
             var D = DELL;
             var field = [].concat(massif(-12, D.gz, 12, 2.4, 5), massif(32, D.gz, 12, 2.4, 5));
             var park = commons(0, [
@@ -6661,27 +6655,24 @@
                    the green (PLAN.md §0.6), where the false front drops a
                    short ball. */
                 [7,                     [6.5, rgh], [7, fwy], [6.5, rgh]],
-                [18,                    [20, rgh]]
+                [24,                    [20, rgh]]
             ], { m: 18 });
             var ground = shape(park.pads, field);
-            var green = coast(inlay(ground, 10, D.gz, D.rx, grn, D.rz), 0.07, 5519, [
-                [D.bx, D.bz, 0.12, 0.70],
-                [10 - D.rx, D.gz + 2.5, 0.08, 0.60]
-            ]);
+            var green = coast(inlay(ground, 10, D.gz, D.rx, grn, D.rz), 0.05, 5519);
             sculptGreen(ground, green, D.bumps(D));
-            var trap = inlay(ground, D.bx, D.bz, 1.7, snd, 1.3);
+            var traps = [coast(inlay(ground, 1.5, 30.6, 1.35, snd, 5.0), 0.08, 5521),
+                coast(inlay(ground, 18.7, 32.4, 1.35, snd, 4.4), 0.08, 5523)];
             return build({
                 name: 'The Dell', par: 3, long: true, shaped: true, open: true,
-                blurb: 'Off a bluff into a dell between two hills, onto a huge green in three tiers. The pin is on the top one.',
-                pads: ground.concat([green, trap]),
+                blurb: 'Off a bluff to a green in two halves with a deep trench between them. The pin is on the far one: come up short and you putt down into it and out again.',
+                pads: ground.concat([green], traps),
                 fence: widen(park.fence, 5, 5),
                 extra: [].concat(
-                    forest(1.4, D.gz - 4, 0.7, 8.5, 5, 5501, { gap: 2.2, clear: [keep(1.2, 15, 3.6), keep(10, D.gz, Math.hypot(D.rx, D.rz) + 0.6)] }),
-                    forest(18.6, D.gz - 4, 0.7, 8.5, 5, 5503, { gap: 2.2, clear: [keep(19.6, 16.5, 3.6), keep(10, D.gz, Math.hypot(D.rx, D.rz) + 0.6), keep(D.bx, D.bz, 3)] }),
-                    forest(-2.5, D.gz - 3, 2, 10, 7, 5507, { gap: 2.4, clear: [keep(1.2, 15, 4.6)] }),
-                    forest(22.5, D.gz - 3, 2, 10, 7, 5509, { gap: 2.4, clear: [keep(19.6, 16.5, 4.4), keep(D.bx, D.bz, 3)] }),
-                    crags(1.2, 15, 3, 5, 7127, { s: 1.3, h: 1.0 }),
-                    crags(19.6, 16.5, 3, 4, 7131, { s: 1.2, h: 0.95 })
+                    forest(-2.6, D.gz - 6, 2, 13, 9, 5507, { gap: 2.4, clear: [keep(-1.2, 15, 4)] }),
+                    forest(22.8, D.gz - 6, 2, 13, 9, 5509, { gap: 2.4, clear: [keep(21.4, 16.5, 4)] }),
+                    forest(10, D.gz + 16, 9, 1.6, 6, 5503, { gap: 2.4 }),
+                    crags(-1.2, 15, 3, 5, 7127, { s: 1.3, h: 1.0 }),
+                    crags(21.4, 16.5, 3, 4, 7131, { s: 1.2, h: 0.95 })
                 ),
                 tee: { x: 10, z: 2 }, cup: { x: D.cx, z: D.cz }
             });
@@ -11202,7 +11193,7 @@
                 [16,                   [5.5, rgh], [5.5, fwy], [5, rgh], [8, fwy], [2, rgh]],
                 [8,                    [6, rgh], [17, fwy], [3, rgh]],
                 [{ d: 4, sz: 0.25 },   [4, rgh], [16, fwy], [6, rgh]],
-                [12,                   [3, rgh], [13, fwy], [10, rgh]],
+                [15,                   [3, rgh], [13, fwy], [10, rgh]],
                 [4,                    [26, rgh]]
             ]);
             /* v1.333.0 (the owner: "A bit symmetrical and the trees are
@@ -11229,27 +11220,33 @@
             var lake = pond(ground, lobes);
             return ember({
                 name: 'Kindling', par: 4,
-                blurb: 'Two fairways round a spinney of oaks: the narrow one is the straight line in, between the pond and the sand. The wide one is longer.',
+                blurb: 'Two fairways round a spinney of oaks: the narrow one is the straight line in, between the pond and the sand. It ends at a bank that rolls the ball round to the pin. The wide one is safer, but leaves a shot over the bunker.',
                 pads: ground.concat([
-                    // A swale runs across it on the slant, and the pin is over it.
-                    tourGreen(ground, 8.2, 60.4, 5.6, 4.8, { seed: 8111, wild: 0.06, bumps: [knob(5.1, 57.7, 3.5, -0.23), spine(1.6, 61.4, 15.0, 57.6, 3.0, -0.25)] }),
-                    inlay(ground, 15.4, 56.8, 1.5, snd, 1.3),
-                    inlay(ground, 7.0, 52.4, 1.6, snd, 1.3),
+                    /* The Redan (North Berwick's fifteenth, the most copied
+                       green there is), v1.582.0. The bank on the near corner
+                       leans the whole green away from the drive that dared
+                       the pond, so an approach landed there runs round
+                       behind the sand to the pin. From the wide fairway the
+                       same pin is straight over the bunker. */
+                    tourGreen(ground, 8.4, 61.6, 6.8, 5.4, { seed: 8111, wild: 0.05, bumps: [
+                        hill(2.0, 60.2, 7.9, 0.64), terrace(12.4, 62.4, 1.6, 3.6, -0.17)] }),
+                    coast(inlay(ground, 14.2, 56.1, 2.9, snd, 1.3), 0.06, 8113),
                     // Under the knoll, where the drive on the straight line stops.
                     inlay(ground, 8.0, 41.8, 2.0, snd, 1.5)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [lake],
                 extra: [].concat(
-                    thicket([[13, 33, 2.1, 6.5, 14], [13, 39.5, 1.6, 2.2, 3]], 8103, { gap: 1.5,
+                    // Kept off the line from the tee to the pin: the flag shows down the narrow way.
+                    thicket([[13.8, 33, 1.8, 6.5, 13], [14, 39.5, 1.3, 2.2, 3]], 8103, { gap: 1.5,
                         clear: [keep(6.5, 34, 3.4), keep(20, 34, 3.6)] }),
                     forest(-4, 14, 2.4, 9, 7, 8105, { gap: 2.4 }),
                     forest(30, 30, 2.4, 22, 11, 8107, { gap: 2.4 }),
                     forest(-4, 52, 2.4, 9, 6, 8109, { gap: 2.4, clear: clearOf(lobes) }),
-                    [tree(2.5, 67), tree(16, 67.5), tree(19.5, 31.5), tree(6.6, 47.5)]
+                    [tree(1.5, 70.5), tree(16, 71), tree(19.5, 31.5), tree(15.9, 48.1)]
                 ),
-                tee: { x: 12.5, z: 2.5 }, cup: { x: 9.4, z: 64.0 },
-                decor: [sign(10, 2.6, { yaw: 0.2 }), bench(15.4, 4.2, { yaw: -0.3 })]
+                tee: { x: 9.4, z: 2.5 }, cup: { x: 12.4, z: 62.4 },
+                decor: [sign(13.2, 2.6, { yaw: 0.2 }), bench(15.4, 4.2, { yaw: -0.3 })]
             });
         })(),
         (function () {

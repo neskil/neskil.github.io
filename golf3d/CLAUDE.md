@@ -353,6 +353,20 @@ PLAN.md §0a item 4. The moves, all `field` bumps added with `shape` (or a
 | Knoll / spur | `hill` or a short `trough` where the drive finishes | the full drive ends on a sidehill shoulder; hold back or pick the flat side (Kindling, The Punchbowl) |
 | Dug bunkers | automatic (`courses.pits`) | — |
 
+**Classic greens to borrow** (researched v1.582.0). What the famous holes
+share: the ground does something the player can use, and the safe side costs
+the next shot. The first two are used once each, so pick another next.
+
+| Green | Shape | Why it is fun | Here |
+| --- | --- | --- | --- |
+| Redan (North Berwick 15) | leans away from a bank on the near corner, bunker on the pin's side | aim away from the pin and watch it roll round | Kindling: a `hill` on the corner and a sunk `terrace` round the pin; the feed was checked by launching balls at it with `G3.physics.launch` and `advance` |
+| Biarritz | deeper than wide, a trench the whole way across | the distance matters, and a short ball must climb out | The Dell: a `spine` of r 4.6, a −0.4 |
+| Road Hole (St Andrews 17) | shallow, on the slant, a pot bunker in front | only one side of the fairway opens the green | free |
+| Double plateau | two raised parts over a low front | three small greens in one | free |
+
+Sources: golfmonthly.com "Redan green, what is it", linksmagazine.com on North
+Berwick's fifteenth, golf.com "Five template golf hole designs".
+
 The loop that keeps it cheap and honest, per hole:
 
 1. `node golf3d/tools/human-check.mjs <course> --hole N --rounds 16 --landings`
