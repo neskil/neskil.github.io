@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'parlour:2': ['1.586.0', '2026-12-29T03:18Z', 'Skee-Ball, a new hole: roll it up the hump and it flies on to the board. A yellow ring keeps it by the pin'],
         'apogee:2': ['1.584.0', '2026-12-29T01:46Z', 'The Roller Coaster, a new hole: your ball rides a hill and a loop round to the green. Too soft and it rolls back, too hard and it flies'],
         'clockwork:2': ['1.582.0', '2026-12-29T01:26Z', 'The Great Wheel, a new hole: a Ferris wheel lifts your ball to the green. Blue cars stop at the landing, the gold one goes to the top, straight at the flag'],
         'lyngvik:1': ['1.581.0', '2026-12-28T04:42Z', 'The green stands up on the biggest dune now, with a bunker at the foot of each side, and the tee is further back.'],
@@ -333,7 +334,6 @@
         'halfmoon:1': ['1.552.0', '2026-12-25T23:22Z', 'Now The Ferry: roll on to a boat, and it carries your ball over the lake to the green.'],
         'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],
         'world-pins:0': ['1.550.0', '2026-12-25T20:10Z', 'A new hole: a giant hand pressed up through the pins. Roll between the fingers into the palm.'],
-        'parlour:2': ['1.547.0', '2026-12-25T14:45Z', 'Three targets slide across the pin. Go as a gap comes round: straight at the flag is an ace.'],
         'parlour:3': ['1.547.0', '2026-12-25T14:45Z', 'The magnet lets go nearer the pin, so an ace is twice as easy to find.'],
         'parlour:0': ['1.556.0', '2026-12-26T02:40Z', 'A new hole, Eight Ball: a pool table with a rack to break. The pin is in the corner pocket, behind the eight.'],
         'curio:1': ['1.547.0', '2026-12-25T14:45Z', 'A new hole: every bar is sprung and plays a note, so the ball hops up the scale to the pin.'],

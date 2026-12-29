@@ -4161,6 +4161,30 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* Skee-Ball: over the hump on to the board, and no lie on the hole
+               that a putt cannot leave for somewhere nearer the pin. */
+            (function () {
+                var h = G3.courseById('parlour').holes[2], k = G3.bagFor(h)[0], line = Math.atan2(h.cup.x - h.tee.x, h.cup.z - h.tee.z), bad = [];
+                function go(from, yaw, s) {
+                    var w = P.createWorld(h, from, 0);
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    P.settle(w, 20);
+                    return w;
+                }
+                assert('Skee-Ball: a firm putt at the flag is an ace', go(h.tee, line, 0.8).sunk);
+                assert('…and full power off the line goes over the end', !!go(h.tee, 0, 0.95).out);
+                [[1, 7.5], [3.7, 7.7], [6.4, 7.7], [1.6, 11.9], [0.9, 14.2], [6.6, 10.6], [6.6, 14.2]].forEach(function (q) {
+                    var top = P.surfaceTop(h, q[0], q[1]), from = { x: q[0], y: top.y, z: q[1] }, to = Math.atan2(h.cup.x - q[0], h.cup.z - q[1]), d, s, w, ok = false;
+                    var far = Math.hypot(h.cup.x - q[0], h.cup.z - q[1]);
+                    for (d = -4; d <= 4 && !ok; d++) for (s = 0.15; s <= 0.9 && !ok; s += 0.05) {
+                        w = go(from, to + d * 0.12, s);
+                        ok = w.sunk || !w.out && !w.splash && Math.hypot(h.cup.x - w.ball.x, h.cup.z - w.ball.z) < Math.min(far - 1, 2.5);
+                    }
+                    if (!ok) bad.push(q.join());
+                });
+                assert('…and every lie has a putt to the pin', bad.length === 0, bad.join(' / '));
+            })();
+
             /* The roller coaster: back to the tee, round to the flag, into
                space or over the lot, by nothing but the weight. */
             (function () {
@@ -6798,7 +6822,7 @@
             G3.COURSES.forEach(function (c) {
                 if (c.id !== 'bellwater' && c.id !== 'chain') c.holes.forEach(function (h) { if (h.bells) { mini.push(h); by[h.name] = h; } });
             });
-            assert('two mini holes have them too', mini.length === 2 && by['The Dry Dock'] && by['Drop Targets'],
+            assert('a mini hole has one too', mini.length === 1 && by['The Dry Dock'],
                 mini.map(function (h) { return h.name; }).join());
 
             // The caddie's shot at the next bell, played out in the real physics.
@@ -6835,12 +6859,6 @@
             assert('Full Peal asks for its bells one at a time, and only the last opens the gate',
                 due.slice().sort().join() === '0,1,2' && gates[0] === gates[2] && done.walls.length < gates[2] && P.bellDue(done) === null, due.join());
             assert('…and with them all rung the caddie is back to the cup', P.bellGoal(done) === done);
-
-            var drop = by['Drop Targets'];
-            assert('Drop Targets: each one goes down by itself', [1, 2, 4].every(function (m) {
-                var s = P.bellState(drop, m);
-                return s.walls.length === drop.walls.length - 1 && !s.walls.some(function (w) { return w.gate && w.gate.bells === m; });
-            }));
 
             var sleep = by['Let It Sleep'];
             assert('Let It Sleep: the bell shuts the gate instead',
