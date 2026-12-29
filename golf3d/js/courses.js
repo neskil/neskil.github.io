@@ -4816,7 +4816,7 @@
             name: 'The Lighthouse', par: 3,
             blurb: 'Putt in at the door. The harder you hit, the higher the ball climbs. Reach the lamp and it slides down to the flag. Too hard and it is out through the roof.',
             pads: [rounded(pad(0, 0, LAMP.w, LAMP.d), { sw: 1.7, se: 1.7, ne: 2.4, nw: 2.4 })],
-            extra: arc(LAMP.x, LAMP.z, LAMP.r, -Math.PI / 2 + 0.44, 1.5 * Math.PI - 0.44, { t: 0.2, h: 2, kind: 'unseen' }).concat([
+            extra: arc(LAMP.x, LAMP.z, LAMP.r, -Math.PI / 2 + 0.44, 1.5 * Math.PI - 0.44, { t: 0.24, h: 2, kind: 'unseen' }).concat([
                 wall(LAMP.x + LAMP.r - 0.05, LAMP.z - 0.15, LAMP.w - LAMP.x - LAMP.r + 0.05, 0.3, 0.55, { base: -0.1 })
             ]),
             striker: { x: LAMP.x, z: LAMP.z - LAMP.r + 0.12, half: LAMP.door, in: 0.32, high: LAMP.high, pace: LAMP.pace, lo: LAMP.lo, hi: LAMP.hi, mid: LAMP.mid,
