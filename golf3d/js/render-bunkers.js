@@ -103,7 +103,12 @@
                 lipH = lipHBase * (0.8 + 0.4 * Math.min(1, rise * 2.0 + (pitK - 0.85) * 0.5)) * wob;
                 aoW = aoBase * (0.65 + 0.55 * shadeK);
                 fwyW = useFringe ? fwyAt(bx + cs * (rr + probe * 0.7), bz + sn * (rr + probe * 0.7)) : 0;
-                rimData.push({ a: a, cs: cs, sn: sn, rr: rr, lipH: lipH, shadeK: shadeK, wob: wob, fwyW: fwyW });
+                /* A real bunker is cut into the turf, which stands a hand's
+                   breadth proud of the sand and is rolled over at the edge.
+                   Flush, it was a pale sticker on the lawn. Higher where the
+                   ground climbs out of the sand, lower on a mown side. */
+                var roll = real ? SZ.roll * Math.min(1.5, 0.8 + rise * 1.6) * (1 - 0.35 * fwyW) * (0.7 + 0.35 * wob) : 0;
+                rimData.push({ roll: roll, a: a, cs: cs, sn: sn, rr: rr, lipH: lipH, shadeK: shadeK, wob: wob, fwyW: fwyW });
 
                 // 5 rings tucked strictly inside the grass edge:
                 // crisp dark earthy turf-cut edge → tight shadow crease → smooth sand AO
@@ -111,8 +116,8 @@
                     var r2, y2, cr, cg, cb, al;
                     if (k === 0) {
                         // Tucked right under the overhanging grass rim — never a mud berm outside
-                        r2 = rr + SZ.rim;
-                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift + lipH;
+                        r2 = real ? rr - 0.0085 : rr + SZ.rim;
+                        y2 = P.padHeight(b, bx + cs * r2, bz + sn * r2) + sandLift + (real ? 0 : lipH) + roll * 0.6;
                         cr = 0.22; cg = 0.17; cb = 0.12; al = 0.92;
                     } else if (k === 1) {
                         // Foot of the undercut lip on the sand — crisp earthy shadow line
@@ -153,6 +158,10 @@
                     // Secondary staggered blade layer for fuller clumpy texture on rough banks
                     { rOff: real ? 0.013 : 0.038, leanIn: real ? 0.028 : 0.090, y0Lift: real ? 0.007 : 0.008, y1Lift: real ? 0.004 : 0.004, v0: real ? 0.28 : 0.04, fwyTrim: 0.62, uShift: 0.43 }
                 ];
+                // Blades up the outside of the roll and over it, so the bank is grass from this side too.
+                if (real) [0.066, 0.045, 0.026, 0.012].forEach(function (o, n) {
+                    ribbons.push({ rOff: o, tipOff: o - 0.034, y0Lift: 0, y0Roll: [0, 0.2, 0.7, 0.97][n], y1Lift: 0.016, y1Roll: 1.05, v0: 0.10, fwyTrim: 0.4, uShift: 0.21 + n * 0.29 });
+                });
                 ribbons.forEach(function (rb) {
                     var run = 0, px0 = 0, pz0 = 0;
                     for (i = 0; i <= seg; i++) {
@@ -168,14 +177,15 @@
                             0.24 * Math.sin(d.a * 19 - seed * 0.8);
                         clump = Math.max(0.32, Math.min(1.28, clump));
                         var overhang = Math.min(b.r * 0.16, rb.leanIn * (1 - rb.fwyTrim * fw) * clump);
-                        var r1 = Math.max(0.05, d.rr - overhang);
+                        var r1 = Math.max(0.05, rb.tipOff === undefined ? d.rr - overhang : d.rr + rb.tipOff);
                         var x1 = bx + d.cs * r1, z1 = bz + d.sn * r1;
                         var yGround0 = P.padHeight(b, x0, z0) + sandLift;
                         var yGround1 = P.padHeight(b, x1, z1) + sandLift;
                         // Tightly grounded to terrain so the fringe never floats above the turf
                         // and always slopes gently skyward & inward (y1 <= y0).
-                        var y0 = yGround0 + rb.y0Lift;
-                        var y1 = Math.min(y0 - SZ.sink, yGround1 + d.lipH + rb.y1Lift);
+                        var y0 = yGround0 + rb.y0Lift + d.roll * (rb.y0Roll === undefined ? 0.95 : rb.y0Roll);
+                        var y1 = Math.min(y0 - SZ.sink, yGround1 + d.lipH + rb.y1Lift + d.roll * 0.3);
+                        if (rb.tipOff !== undefined) y1 = yGround1 + d.roll * rb.y1Roll + rb.y1Lift * clump;
                         var u = run / fringeTile + rb.uShift;
 
                         // Smooth sky-facing normal so blades match surrounding sunlit turf
@@ -186,8 +196,8 @@
                         var rr0 = (roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * fw) * 0.86;
                         var rg0 = (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * fw) * 0.86;
                         var rb0 = (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * fw) * 0.86;
-                        var tr0 = (roughS.tip.r + (fwyS.tip.r - roughS.tip.r) * fw) * 0.95;
-                        var tg0 = (roughS.tip.g + (fwyS.tip.g - roughS.tip.g) * fw) * 0.95;
+                        var tr0 = (roughS.tip.r + (fwyS.tip.r - roughS.tip.r) * fw) * (real ? 1.12 : 0.95);
+                        var tg0 = (roughS.tip.g + (fwyS.tip.g - roughS.tip.g) * fw) * (real ? 1.03 : 0.95);
                         var tb0 = (roughS.tip.b + (fwyS.tip.b - roughS.tip.b) * fw) * 0.95;
 
                         fPos.push(x0, y0, z0, x1, y1, z1);
@@ -209,23 +219,28 @@
                    strip of solid turf, off the blades' roots, runs from the rim
                    out under the ground. */
                 if (real) {
+                    // From under the ground outside, up over the roll and in to the rim.
+                    var ROLL = [[0.09, -0.02, 0, 0.7], [0.055, -0.002, 0, 0.72], [0.03, 0.001, 0.6, 0.78], [0.012, 0.0015, 0.97, 0.9], [0.001, 0.0015, 0.9, 0.8], [-0.01, 0.001, 0.62, 0.58]], RN = ROLL.length;
                     for (i = 0; i <= seg; i++) {
-                        var e = rimData[i % seg], shade = 0.8;
-                        [[0.15, -0.02], [-0.005, 0.0015]].forEach(function (q) {
-                            var ex = bx + e.cs * (e.rr + q[0]), ez = bz + e.sn * (e.rr + q[0]);
-                            fPos.push(ex, P.padHeight(b, ex, ez) + sandLift + q[1], ez);
-                            fNor.push(0, 1, 0);
-                            fUv.push(i * 0.1, 0.02);
-                            fCol.push((roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * e.fwyW) * shade,
-                                (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * e.fwyW) * shade,
-                                (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * e.fwyW) * shade);
+                        var e = rimData[i % seg];
+                        ROLL.forEach(function (q, k) {
+                            var er = e.rr + q[0], ex = bx + e.cs * er, ez = bz + e.sn * er;
+                            // The light sees the roll: it leans out on the far side of its top and in on this one.
+                            var lean = k === 2 || k === 1 ? 0.2 : k >= 4 ? -0.45 : 0, speck = 0.93 + 0.14 * Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453 % 1);
+                            var tone = q[3] * speck * 1.08;
+                            fPos.push(ex, P.padHeight(b, ex, ez) + sandLift + q[1] + q[2] * e.roll, ez);
+                            fNor.push(e.cs * lean, 1, e.sn * lean);
+                            fUv.push(0.35, 0.02);
+                            fCol.push((roughS.mean.r + (fwyS.mean.r - roughS.mean.r) * e.fwyW) * tone * 1.12,
+                                (roughS.mean.g + (fwyS.mean.g - roughS.mean.g) * e.fwyW) * tone,
+                                (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * e.fwyW) * tone);
                         });
                     }
-                    for (i = 0; i < seg; i++) {
-                        var u0 = fBase + i * 2;
-                        fIdx.push(u0, u0 + 3, u0 + 2, u0, u0 + 1, u0 + 3);
+                    for (i = 0; i < seg; i++) for (k = 0; k < RN - 1; k++) {
+                        var u0 = fBase + i * RN + k, u1 = u0 + RN;
+                        fIdx.push(u0, u1 + 1, u1, u0, u0 + 1, u1 + 1);
                     }
-                    fBase += (seg + 1) * 2;
+                    fBase += (seg + 1) * RN;
                 }
             }
         });

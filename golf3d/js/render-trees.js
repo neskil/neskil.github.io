@@ -70,8 +70,10 @@
        `aLeaf` — 1 for foliage, which the instance colour tints, 0 for bark,
        which keeps its own brown — so a whole tree, trunk and all, is one
        instanced draw. Sizes are a tree one unit tall standing on y = 0. */
-    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625],
-        pad: [0, 0, 0.25, 0.5], rosette: [0.25, 0, 0.5, 0.5], mass: [0.75, 0, 1, 0.5] };
+    var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625],
+        pad: [0, 0, 0.25, 0.5], rosette: [0.25, 0, 0.5, 0.5], mass: [0.75, 0, 1, 0.5],
+        leafyA: [0.752, 0.504, 0.875, 0.998], leafyB: [0.875, 0.504, 0.998, 0.998],
+        spruceA: [0.502, 0.004, 0.625, 0.498], spruceB: [0.625, 0.004, 0.748, 0.498] };
     var _atlas = null;
     function leafAtlas() {
         if (_atlas) return _atlas;
@@ -84,8 +86,10 @@
         function shade(v, nx, nz) { return 'rgb(' + Math.round(255 * v) + ',' + Math.round(127.5 + 127 * (nx || 0)) + ',' + Math.round(127.5 + 127 * (nz || 0)) + ')'; }
         /* A spray of leaves: a forked twig up through the cell with its leaves
            along it, and daylight between them. A card is two or three metres
-           across on a grown tree, so a leaf is a fourteenth of the cell. */
+           across on a grown tree, so a leaf is a twentieth of the cell: at a
+           fourteenth they were as long as a hand and an oak read as a pot plant. */
         g.save();
+        g.beginPath(); g.rect(1, 1, S - 2, S - 2); g.clip();
         g.translate(S / 2, S / 2);
         g.lineCap = 'round';
         var lv = [], shoots = [];
@@ -103,14 +107,20 @@
                 if (Math.abs(qx) > S * 0.45 || qy < -S * 0.45) break;
                 g.strokeStyle = shade(0.4); g.lineWidth = 2.4 * (1 - t) + 0.8;
                 g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke();
-                if (t > 0.12) lv.push({ x: qx, y: qy, a: an + (i % 2 ? 1 : -1) * (0.7 + rnd() * 0.5), t: t });
+                if (t > 0.12) {
+                    // A side twig at every other joint, with its own few leaves.
+                    var side = i % 2 ? 1 : -1, sa = an + side * (0.7 + rnd() * 0.5), sl = S * (0.03 + rnd() * 0.04);
+                    var ex = qx + Math.cos(sa) * sl, ey = qy + Math.sin(sa) * sl;
+                    g.lineWidth = 0.8; g.beginPath(); g.moveTo(qx, qy); g.lineTo(ex, ey); g.stroke();
+                    lv.push({ x: qx, y: qy, a: an - side * (0.8 + rnd() * 0.4) }, { x: ex, y: ey, a: sa + 0.7 }, { x: ex, y: ey, a: sa - 0.6 });
+                }
                 px = qx; py = qy;
             }
         });
         lv.sort(function () { return rnd() - 0.5; });
         lv.forEach(function (q, n) {
             var deep = n / lv.length;       // the first drawn lie under the rest
-            len = S * (0.036 + rnd() * 0.02); wd = len * (0.62 + rnd() * 0.3);
+            len = S * (0.024 + rnd() * 0.013); wd = len * (0.7 + rnd() * 0.35);
             var ta = rnd() * Math.PI * 2, tl = 0.35 + rnd() * 0.6;
             v = 0.5 + 0.42 * deep + (rnd() - 0.5) * 0.16;
             g.save();
@@ -159,35 +169,12 @@
         twigs.forEach(function (q) { sprig(0, q[0], q[1], q[2], S * 0.026, 0.3 + 0.12 * q[3], 0.55); });
         sprig(0, 0, 0, -S * 0.95, S * 0.03, 0.3, 0.5);
         g.restore();
-        // A Scots pine spray occupies the last atlas cell. Forks and groups
-        // of needles leave daylight between the tufts on a mature crown.
-        g.save();
-        g.translate(S * 3.5, S);
-        g.lineCap = 'round';
         function twig(x0, y0, x1, y1, w, light) {
             var tl = Math.hypot(x1 - x0, y1 - y0) || 1;
             g.strokeStyle = shade(Math.min(1, light), (x1 - x0) / tl * 0.7, (y1 - y0) / tl * 0.7);
             g.lineWidth = w;
             g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
         }
-        twig(0, -2, 2, -S * 0.88, 3.5, 0.52);
-        for (k = 0; k < 17; k++) {
-            var f = k / 17, dir = k % 2 ? -1 : 1;
-            var rootY = -S * (0.07 + f * 0.7);
-            var endX = dir * (0.23 + rnd() * 0.14) * S * (1 - f * 0.62);
-            var endY = rootY - S * (0.07 + rnd() * 0.12);
-            twig(0, rootY, endX, endY, 1.8, 0.55);
-            for (i = 0; i < 6; i++) {
-                var u = 0.15 + 0.8 * rnd(), ox = endX * u, oy = rootY + (endY - rootY) * u;
-                var light = 0.59 + 0.16 * f + 0.25 * rnd();
-                for (var j = 0; j < 10; j++) {
-                    var angle = (rnd() - 0.5) * 2.6 + 0.42;
-                    var size = (0.045 + rnd() * 0.105) * S;
-                    twig(ox, oy, ox + dir * size * Math.sin(angle), Math.max(-S + 3, oy - size * Math.cos(angle)), 1.1 + rnd() * 1.8, light);
-                }
-            }
-        }
-        g.restore();
         /* Scots pine needle clusters (v1.413, from the owner's Sveg photos):
            two rounded needle-tuft clouds in the bottom row (`pad` and
            `rosette`). Each is a dense, bushy mass of chunky radiating pine
@@ -249,11 +236,75 @@
             g.save();
             g.translate(S * 3.5 + Math.cos(a) * r, S * 1.5 + Math.sin(a) * r * 0.95);
             g.rotate(a + Math.PI / 2 + (rnd() - 0.5));
-            g.scale(0.36 * (k % 2 ? -1 : 1), 0.36);
+            g.scale(0.44 * (k % 2 ? -1 : 1), 0.44);
             g.drawImage(cv, 0, 0, S, S, -S / 2, -S * 0.7, S, S);
             g.restore();
         }
         g.restore();
+        /* Two whole spruces side by side, for the closed wood (spruceFill): tier
+           over tier of boughs seen from the side and head on, each dark at the
+           stem and pale at its tip, over the shade it throws on the tier below.
+           Each fills half a cell and stands on its lower edge. */
+        function wholeSpruce(cx, W, tiers) {
+            var H = S - 6, y0 = 2 * S - 3, q, m, pass;
+            g.save();
+            g.beginPath(); g.rect(cx - W / 2 + 1, S + 1, W - 2, S - 2); g.clip();
+            g.lineCap = 'round';
+            twig(cx, y0, cx, y0 - H * 0.9, 5, 0.2);
+            for (q = 0; q < tiers; q++) {
+                var t = q / tiers, y = y0 - H * (0.09 + 0.87 * Math.pow(t, 0.9)), half = W * (0.05 + 0.43 * Math.pow(1 - t, 0.85)) * (0.86 + rnd() * 0.22);
+                var n = 4 + Math.round(5 * (1 - t)), bs = [];
+                for (m = 0; m < n; m++) bs.push(Math.sin((m / (n - 1) * 2 - 1 + (rnd() - 0.5) * 0.22) * 1.45));
+                bs.sort(function (p, o) { return Math.abs(o) - Math.abs(p); });    // the ones facing you last
+                for (pass = 0; pass < 2; pass++) bs.forEach(function (x) {
+                    var face = 1 - Math.abs(x), ex = cx + half * x * (0.88 + rnd() * 0.2), ey = y + H * (0.035 + 0.055 * face) * (1.25 - 0.7 * t) + (rnd() - 0.5) * 5;
+                    var st = 10, wd = half * (0.2 + 0.08 * face) + 2, dark = pass ? 0 : 1;
+                    for (i = 0; i <= st; i++) {
+                        var f = i / st, bx = cx + (ex - cx) * f, by = y - H * 0.025 + (ey - y + H * 0.025) * (0.35 * f + 0.65 * f * f) - Math.max(0, f - 0.75) * 14 * (1 - face);
+                        var w = wd * Math.sin(Math.PI * (0.22 + 0.62 * f)), lt = dark ? 0.13 : 0.22 + 0.62 * f * f + 0.1 * t + (rnd() - 0.5) * 0.16;
+                        by += dark * H * 0.028;
+                        // Twigs either side of the bough, sagging with their own weight.
+                        for (var e = -1; e <= 1; e++) {
+                            var sx = (e || rnd() - 0.5) * w * (0.45 + 0.55 * face) + x * w * 0.7, sy = w * (0.5 + rnd() * 0.5);
+                            twig(bx, by, bx + sx, by + sy, dark ? 3 : 1.7, lt * (e ? 1 : 1.12));
+                        }
+                    }
+                });
+            }
+            twig(cx, y0 - H * 0.9, cx, y0 - H, 2, 0.6);
+            for (i = 0; i < 6; i++) twig(cx, y0 - H * (0.93 + i * 0.01), cx + (i % 2 ? 1 : -1) * (6 - i * 0.7), y0 - H * (0.94 + i * 0.01), 1.6, 0.65);
+            g.restore();
+        }
+        wholeSpruce(S * 2.25, S / 2, 13);
+        wholeSpruce(S * 2.75, S / 2, 11);
+        /* …and two leafy trees, down to the ground as they are at a wood's edge:
+           heads of leaves one before the other, each pale on top and dark where
+           it sits on the next. */
+        function wholeLeafy(cx, W, heads) {
+            var H = S - 6, y0 = S - 3, hs = [], q, m;
+            for (q = 0; q < heads; q++) {
+                var t = (q + 0.5) / heads, wide = Math.sin(Math.PI * (0.16 + 0.74 * t)) * 0.36, u = (q * 0.618 % 1) * 2 - 1;
+                hs.push({ x: cx + u * wide * W * (0.8 + rnd() * 0.3), y: y0 - H * (0.09 + 0.78 * t), r: W * (0.17 + 0.05 * rnd()) * (1.1 - 0.35 * t), t: t, d: Math.abs(u) });
+            }
+            g.save();
+            g.beginPath(); g.rect(cx - W / 2 + 1, 1, W - 2, S - 2); g.clip();
+            g.lineCap = 'round';
+            hs.sort(function (p, o) { return (o.d - p.d) + (p.t - o.t) * 0.5; });
+            hs.forEach(function (h) {
+                g.fillStyle = shade(0.2);
+                g.beginPath(); g.ellipse(h.x, h.y + h.r * 0.28, h.r * 0.95, h.r * 0.85, 0, 0, 7); g.fill();
+                for (m = 0; m < 300; m++) {
+                    var up = m / 300, an = rnd() * 6.283, rr = Math.sqrt(rnd()) * h.r * 1.22, lx = Math.cos(an) * rr, ly = Math.sin(an) * rr * 0.9;
+                    if (ly / h.r > 1.1 - up * 1.7) continue;       // the last and palest only on top
+                    var v = 0.24 + 0.5 * up * (0.75 - 0.35 * ly / h.r) + 0.12 * h.t + (rnd() - 0.5) * 0.18;
+                    g.fillStyle = shade(Math.max(0.12, Math.min(1, v)), (rnd() - 0.5) * 1.4, (rnd() - 0.5) * 1.4);
+                    g.beginPath(); g.ellipse(h.x + lx, h.y + ly, 2.2 + rnd() * 1.1, 1.1 + rnd() * 0.6, rnd() * 3.14, 0, 7); g.fill();
+                }
+            });
+            g.restore();
+        }
+        wholeLeafy(S * 3.25, S / 2, 17);
+        wholeLeafy(S * 3.75, S / 2, 14);
         // Solid white, for the bark and the core.
         g.fillStyle = shade(1);
         g.fillRect(S * 2, 0, S, S);
@@ -472,6 +523,72 @@
         G.quad(lt, lt + 1, lt + 2, lt + 3);
         return G.geometry();
     }
+    /* A tree of the closed wood, some 36 triangles: the painted tree on three
+       upright cards for its outline, and for its body and the look down on it
+       from the flyover three sagging skirts of boughs (a spruce) or a dome of
+       leaf cards. `far` is the same outline in 14 to 16 triangles, for a stand
+       past CANOPY.far: there are 25 000 of them on the densest courses. `variant` 0 and 1 are spruces, 2 and 3 leafy. */
+    function fillTree(variant, near, far) {
+        var key = 'fill' + variant + (near ? 'n' : far ? 'f' : '');
+        if (_treeCache[key]) return _treeCache[key];
+        var G = new TreeBuilder(), rnd = tseed(variant * 31 + 9), k, j, leafy = variant > 1;
+        var cells = leafy ? [ATLAS_CELL.leafyA, ATLAS_CELL.leafyB] : [ATLAS_CELL.spruceA, ATLAS_CELL.spruceB], B = ATLAS_CELL.bough;
+        for (k = 0; k < 3; k++) {
+            var a = k / 3 * Math.PI + 0.2, c = Math.cos(a), s = Math.sin(a), flip = k === 2, cell = cells[(k + variant) % 2];    // two pictures by turns: one crossed with itself is a mirror image
+            var v = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].map(function (p) {
+                // The light turns round the tree with the card's own edge, and lifts to its top.
+                var f = 0.62 + 0.42 * p[1];
+                return G.v([c * p[0], p[1], s * p[0]], [c * p[0] * 1.3, 0.45, s * p[0] * 1.3], [f, f, f], [(p[0] > 0) !== !!flip ? cell[2] : cell[0], p[1] ? cell[3] : cell[1]], 1);
+            });
+            G.quad(v[0], v[1], v[2], v[3]);
+        }
+        if (leafy) {
+            // Cards lying on the crown's own round, so each hides the straight edge of the next.
+            var many2 = far ? 4 : 14;
+            for (k = 0; k < many2; k++) {
+                var yy = far ? 0.9 - k * 0.16 : 1 - (k + 0.5) / 14 * 1.35, ring = Math.sqrt(1 - yy * yy), th = k * 2.39996;
+                var d = [Math.cos(th) * ring, yy, Math.sin(th) * ring], M = ATLAS_CELL.mass, z = (far ? 0.27 : 0.2) + rnd() * 0.05;
+                var U = [-Math.sin(th), 0, Math.cos(th)], V = [-d[1] * Math.cos(th), ring, -d[1] * Math.sin(th)], roll = rnd() * 6.28, cr = Math.cos(roll), sr = Math.sin(roll);
+                var mid = [d[0] * 0.34, 0.56 + d[1] * 0.32, d[2] * 0.34];
+                var ids = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (p) {
+                    var u = p[0] * cr - p[1] * sr, w = p[0] * sr + p[1] * cr, at = [0, 1, 2].map(function (n) { return mid[n] + (U[n] * u + V[n] * w) * z; });
+                    var f = 0.66 + 0.4 * Math.max(0, Math.min(1, at[1]));
+                    return G.v(at, [d[0] + U[0] * u * 0.4, d[1] + 0.3 + V[1] * w * 0.4, d[2] + U[2] * u * 0.4], [f, f, f], [p[0] > 0 ? M[2] : M[0], p[1] > 0 ? M[3] : M[1]], 1);
+                });
+                G.quad(ids[0], ids[1], ids[2], ids[3]);
+            }
+            return (_treeCache[key] = G.geometry());
+        }
+        if (near) {
+            /* A spruce to stand beside: tiers of boughs sagging from the stem,
+               each a card a little over the next, on the same painted outline. */
+            for (k = 0; k < 9; k++) {
+                var t = k / 9, y = 0.13 + 0.8 * Math.pow(t, 0.92), R0 = 0.05 + 0.41 * Math.pow(1 - t, 0.85), many = k < 5 ? 10 : 7, turn = rnd() * 6.28;
+                for (j = 0; j < many; j++) {
+                    var az = turn + (j + (rnd() - 0.5) * 0.4) / many * 6.283, R1 = R0 * (0.85 + rnd() * 0.3), cx = Math.cos(az), cz = Math.sin(az), tilt = (rnd() - 0.5) * 0.5;
+                    var lit = (0.6 + 0.34 * t) * (0.88 + rnd() * 0.24);
+                    boughCard(G, [cx * R1 * 0.12, y + 0.02, cz * R1 * 0.12], [cx * R1, y - R1 * (0.2 + rnd() * 0.12), cz * R1],
+                        [-cz * Math.cos(tilt), Math.sin(tilt) * 0.35, cx * Math.cos(tilt)], R1 * 0.3, [cx * 0.5, 1, cz * 0.5],
+                        [lit * 0.42, lit * 0.42, lit * 0.42], [lit * 1.08, lit * 1.08, lit * 1.08], B);
+                }
+            }
+            return (_treeCache[key] = G.geometry());
+        }
+        for (k = far ? 1 : 0; k < (far ? 2 : 3); k++) {
+            var top = [0.44, 0.70, 0.95][k], low = [0.10, 0.37, 0.64][k], R0 = [0.44, 0.33, 0.2][k], off = rnd() * 6.28;
+            for (j = 0; j < 5; j++) {
+                var a0 = off + j / 5 * 6.283, a1 = off + (j + 1.12) / 5 * 6.283, r = R0 * (0.9 + rnd() * 0.2);
+                var lit = 0.6 + 0.16 * k, dim = lit * 0.55;
+                var n0 = [Math.cos(a0), 0.7, Math.sin(a0)], n1 = [Math.cos(a1), 0.7, Math.sin(a1)];
+                var i0 = G.v([n0[0] * 0.03, top, n0[2] * 0.03], n0, [dim, dim, dim], [B[0], B[1]], 1);
+                var i1 = G.v([n1[0] * 0.03, top, n1[2] * 0.03], n1, [dim, dim, dim], [B[2], B[1]], 1);
+                var i2 = G.v([n1[0] * r, low, n1[2] * r], n1, [lit, lit, lit], [B[2], B[3]], 1);
+                var i3 = G.v([n0[0] * r, low, n0[2] * r], n0, [lit, lit, lit], [B[0], B[3]], 1);
+                G.quad(i0, i1, i2, i3);
+            }
+        }
+        return (_treeCache[key] = G.geometry());
+    }
     /* Boreal Scots pine (Pinus sylvestris, Svegs GK): slender slightly crooked
        trunk bare on its lower ~45% with a smooth charcoal-grey-to-terracotta
        bark transition, lower deadwood stubs, woody upper boughs, and tall
@@ -543,12 +660,6 @@
         var crown = [lx * 0.5, y0 + span * 0.50, lz * 0.5];
         var crownR = 0.52 * span;
 
-        // The far wood's one-puff conifer draws in towards its top: round, a pine wood was a row of balls.
-        function narrow(p) {
-            if (L !== 2 || seed % 2) return p;
-            var k = 1.12 - 0.72 * Math.max(0, Math.min(1.1, p[1]));
-            return [p[0] * k, p[1], p[2] * k];
-        }
         // One 3D needle-puff lobe: lumpy shaded inner core + golden-angle
         // shingled shaggy pine-cluster cards oriented smoothly around the crown.
         function pinePuff(c, rH, rV, cards) {
@@ -565,12 +676,11 @@
                 d = dirs[k];
                 var s = lump(d) * coreScale;
                 var p = [c[0] + d[0] * rH * s, c[1] + d[1] * rV * s * (d[1] < 0 ? 0.78 : 1.0), c[2] + d[2] * rH * s];
-                p = narrow(p);
                 var qv = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(qv[0], qv[1], qv[2]) || 1;
                 var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
                 var f = (0.44 + 0.22 * (d[1] * 0.5 + 0.5)) * (0.76 + 0.24 * topK) * (0.76 + 0.24 * Math.min(1, ql / crownR));
                 G.v(p, [d[0] * 0.45 + qv[0] / ql * 0.55, d[1] * 0.45 + qv[1] / ql * 0.55 + 0.12, d[2] * 0.45 + qv[2] / ql * 0.55],
-                    [f * CORE, f * CORE, f * CORE], coreUv(L === 2 && seed % 2 ? ATLAS_CELL.mass : PAD, k), 1);
+                    [f * CORE, f * CORE, f * CORE], coreUv(PAD, k), 1);
             }
             for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
 
@@ -596,12 +706,12 @@
                 var vl = Math.hypot(V[0], V[1], V[2]) || 1;
                 V = [V[0] / vl * rH * sz, V[1] / vl * rV * sz, V[2] / vl * rH * sz];
                 var tone = 0.93 + rnd() * 0.14;
-                var cell = L === 2 && seed % 2 ? ATLAS_CELL.mass : (j & 1) ? ROS : PAD;
+                var cell = (j & 1) ? ROS : PAD;
                 var fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
                 // Shaded corner by corner, as a leafy clump's (foliageClump): a pad of
                 // needles is bright on top and dark under, so one pad stands off the next.
                 var corner = function (a, b, u, v) {
-                    var p = narrow([p2[0] + U[0] * a + V[0] * b, p2[1] + U[1] * a + V[1] * b, p2[2] + U[2] * a + V[2] * b]);
+                    var p = [p2[0] + U[0] * a + V[0] * b, p2[1] + U[1] * a + V[1] * b, p2[2] + U[2] * a + V[2] * b];
                     var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
                     var e = [(p[0] - c[0]) / rH, (p[1] - c[1]) / rV, (p[2] - c[2]) / rH], el = Math.hypot(e[0], e[1], e[2]) || 1;
                     var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
@@ -614,11 +724,6 @@
             }
         }
 
-        if (L === 2) {
-            // One puff to a crown, for the closed wood past the trees that count (fillCanopy).
-            pinePuff([0, 0.5, 0], 0.5, 0.52, 7);
-            return G.geometry();
-        }
         if (L >= 1) {
             // LOD 1 (~124 tris): 4 overlapping 3D puffs matching LOD 0's exact
             // tall narrow Scots pine silhouette & brightness for seamless cross-fade.
@@ -1499,6 +1604,7 @@
         var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30, land = DW.landRound(hole);
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
         var buildings = (hole.decor || []).filter(function (d) { return d.kind === 'farmhouse'; });
+        var via = null; (hole.walls || []).forEach(function (w) { if (w.viaduct) via = w.viaduct; });
         var mix = woodsMix(hole);
         var density = (spec.density || 0.6) * mix.amount;
         var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
@@ -1534,6 +1640,7 @@
                 if (d < DW.countryLine(x, z) + WOODS_IN + LEAN_REACH + ((hole.woods && hole.woods.back) || 0)) continue;
                 if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE + LEAN_REACH) continue;
                 if (P.waterAt(hole, x, z)) continue;
+                if (via && Math.abs(z - via.z - via.d / 2) < via.d / 2 + 2.2) continue;
                 if (hole.scenery && hole.scenery.lake && G3.lakeOff(hole.scenery.lake, x, z) > -6) continue;
                 if (hole.outFields && P.inField(hole.outFields, x, z)) continue;
                 if (R.creekAt && R.creekAt(x, z, 1.4)) continue;
@@ -1736,7 +1843,7 @@
        They start CANOPY.from units off the line of play, and are drawn in
        squares of CANOPY.cell: at 40 an iPad had 54 draws of them on Åda 1, at
        60 it has 28; at 80 a phone draws too many it cannot see. */
-    var CANOPY = { from: 9, cell: 60 };
+    var CANOPY = { from: 9, cell: 60, far: 14 };
     // physics.waterAt answers for the whole box round a lake, its wooded slopes too: under water is below its level.
     function drowned(hole, x, z, y) { var w = P.waterAt(hole, x, z); return !!w && y < w.y + 0.04; }
     // Whether something keeps the wood open at a point: a path, a house, a power line.
@@ -1771,12 +1878,12 @@
     }
     function fillCanopy(hole, group, cells, firs) {
         if (!group || !cells.length) return;
-        var geo = [treeShape('scots', 1, 2, true), treeShape('scots', 0, 2, true)], mat = leafify(woodsMaterial(true, 8));
+        var geo = [0, 1, 2, 3].map(function (v) { return fillTree(v); }), far = [0, 1, 2, 3].map(function (v) { return fillTree(v, false, true); }), mat = leafify(woodsMaterial(true, 8));
         var lots = {}, c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
         cells.forEach(function (f) {
             var x = f[0], z = f[1], g = P.surfaceTop(hole, x, z);
             if (!g || g.pad.kind !== 'rough' || drowned(hole, x, z, g.y)) return;
-            var kind = treeHash(z, x) < firs(x, z) ? 0 : 1, key = kind + ':' + Math.floor(x / CANOPY.cell) + ',' + Math.floor(z / CANOPY.cell);
+            var kind = (treeHash(z, x) < firs(x, z) ? 0 : 2) + (Math.floor(x / CANOPY.cell) + Math.floor(z / CANOPY.cell) & 1), key = kind + ':' + Math.floor(x / CANOPY.cell) + ',' + Math.floor(z / CANOPY.cell);
             var lot = lots[key] || (lots[key] = { kind: kind, at: [], lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] });
             lot.at.push([x, g.y, z, f[2], f[3]]);
             [x, g.y, z].forEach(function (v, k) { lot.lo[k] = Math.min(lot.lo[k], v); lot.hi[k] = Math.max(lot.hi[k], v); });
@@ -1784,18 +1891,18 @@
         Object.keys(lots).forEach(function (key) {
             var lot = lots[key], mesh = new THREE.InstancedMesh(geo[lot.kind], mat, lot.at.length);
             lot.at.forEach(function (t, i) {
-                var h = 1.8 + 0.8 * t[4], w = (lot.kind ? 2 : 1.7) * (0.85 + 0.35 * t[3]);
-                m.compose(at.set(t[0], t[1] + 0.12 * h, t[2]), q.setFromAxisAngle(up, t[3] * 6.283), size.set(w, h, w));
+                var h = lot.kind > 1 ? 2 + 0.9 * t[4] : 2.5 + 1.5 * t[4], w = lot.kind > 1 ? 2 * (0.85 + 0.35 * t[3]) : h * (0.42 + 0.12 * t[3]);
+                m.compose(at.set(t[0], t[1], t[2]), q.setFromAxisAngle(up, t[3] * 6.283), size.set(w, h, w));
                 mesh.setMatrixAt(i, m);
-                var leaf = lot.kind ? (t[3] > 0.5 ? R.surf.birchLeaf : R.surf.leaf[0]) : R.surf.pineLeaves[Math.floor(t[3] * 3) % 3];
-                mesh.setColorAt(i, c.copy(leaf.color).multiplyScalar((lot.kind ? 0.8 : 0.68) + 0.3 * t[4]));
+                var leaf = lot.kind > 1 ? (t[3] > 0.5 ? R.surf.birchLeaf : R.surf.leaf[0]) : R.surf.pineLeaves[Math.floor(t[3] * 3) % 3];
+                mesh.setColorAt(i, c.copy(leaf.color).multiplyScalar((lot.kind > 1 ? 0.8 : 0.68) + 0.3 * t[4]));
             });
             mesh.name = 'canopy';
             mesh.castShadow = false; mesh.receiveShadow = false;
             mesh.frustumCulled = false;
             group.add(mesh);
             var a = lot.lo, b = lot.hi;
-            DW.registerCull(mesh, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.5, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + 3, { shadow: false, maxDist: 0 });
+            DW.registerCull(mesh, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.5, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + 3, { shadow: false, maxDist: 0, lod: CANOPY.far, near: geo[lot.kind], far: far[lot.kind] });
         });
     }
 
@@ -1969,8 +2076,9 @@
             if (wall.spruce) {
                 // Green down to the grass, and slimmer the taller it is.
                 var skirt = wall.crown || Math.min(h * ((wall.young ? 0.62 : 0.5) + b * 0.12), 1.7);
-                mesh.scale.set(skirt, h * 1.04, skirt);
-                mesh.position.y = B.base - crownAt.position.y + (wall.seat || 0) * 0.5 + h * 0.06;
+                mesh.geometry = fillTree(Math.floor(b * 7) & 1, !lo);
+                mesh.scale.set(skirt * 0.86, h * 1.08, skirt * 0.86);
+                mesh.position.y = B.base - crownAt.position.y + (wall.seat || 0) * 0.5 - h * 0.02;
             }
         } else {
             /* A broadleaf. A third of them in the theme's warm green (the

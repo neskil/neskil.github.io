@@ -1855,7 +1855,7 @@
     function bladeScale(hole) {
         if (!hole) return 0;
         if (G3.realHole(hole)) return 1;
-        return DW.grassStyle === GRASS.long && !R.place ? BLADE_LONG : 0;
+        return DW.grassStyle === GRASS.long && !hole.place ? BLADE_LONG : 0;   // R.place is the last hole's until setPlace, after the ground
     }
 
     var BLADE_COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);

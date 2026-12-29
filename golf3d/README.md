@@ -1815,7 +1815,7 @@ being the three machine courses now first on the adventure shelf.
 | Pinball Parlour | adventure | `arcade` | A table, not a course, and a room round every table. Round pop bumpers that fire and rubber posts that do not, a plunger chute, slingshots that kick, ramps, flippers that fire and a hole in the table — one more piece on each hole than the last. Drop Targets is a bank of three that go down when they are hit; Jackpot is a vault you get into through the floor. |
 | Clockwork Court | adventure | `clockwork` | The moment. One bar over a plank, two counter-rotating turntables, a double gate with a bell for each half, a clock face whose cup moves on with every tick (Round the Clock, v1.558.0, The Weir before it), and a clock lane with two weights to finish. The best six of the old Clockwork Court, The Belfry and The Millrace (v1.122.0). |
 | Icehouse Yard | adventure | `icehouse` | Nothing stops. A putter runs eight and a half units on grass and thirty-two on ice. |
-| Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a launch pad over a wall, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
+| Cinder Cone | adventure | `volcano` | Machinery on a mountainside: a vent that throws the ball over a lava lake, a belt running back at you, a pipe under the lake, a loop-the-loop, a vent in the floor of a hollow, and Caldera, which asks for all of it. The best six of the old Helter Skelter and Cinder Cone (v1.122.0). |
 | Apogee Yard | adventure | `lunar` | The floor sits still and the ball does not: six holes at six gravities. Light takes distance away as a defence; heavy takes the air. |
 | Every Way Up | adventure | `station` | Six holes on a space station: up walls, over a hump, across a ceiling and up a helix. |
 | Curio Hall | adventure | `stage` · `prism` · `dream` | The three Freeform courses folded into one (v1.354.0), and the one course whose scenery changes as you play: the music room (a record turning on its deck, a xylophone with the mallet across it), the hall of light (a prism that disperses the ball, a lighthouse beam in a mirrored room) and the water garden (a pipe beside an open edge, a bridge that halves its width twice). A bold line and a safe one on every hole. [Curio Hall](#curio-hall-three-halls-v13540). |
@@ -1852,7 +1852,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
 | Clockwork Court | Pendulum, The Balance Beam, The Great Wheel, Round the Clock, Upside Down, Midnight | The Weir, Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
-| Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
+| Cinder Cone | Eruption (v1.590.0, where The Springboard stood), The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
 record set there before is a record for a different six holes, the same as
@@ -2447,6 +2447,7 @@ next.
 | **The great wheel** | A Ferris wheel that lifts the ball: `hole.wheel` | `physics.boardWheel`, `rideWheel`, `wheelCar`; `render-machines.addWheel`, `stepWheel` | A ball at the end of the dock no faster than `most` waits for the next car, all off `world.time`. Car 0 is gold and lets it off at the top; the others at `off` of a turn. It comes out on the line it went in on, at `keep` of its pace, lifted over the deck's rail. While `world.aboard` is set the wheel is the whole of the step, as a loop or a pipe is. The Great Wheel (`clockwork` 3), v1.582.0. |
 | **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
 | **Rings** | A raised ring of ground that keeps a ball in: a `channel` bump with a positive height, and `hole.hoops` for the painted band on top | the ground itself; `render-machines.addHoops` | Smooth, so a ball with pace rolls over it and a slow one stays in. Skee-Ball (`parlour` 3), v1.586.0. |
+| **Geyser** | A vent that blows on a beat: `hole.geyser` (Eruption, `cinder` 1) | `physics` → "the geyser" (`geyserBlows`, `geyserHeat`); `render-machines.addGeyser`, `stepGeyser` | A ball on the vent never rests; when it blows it is thrown `up`, `x`, `z` on top of `keep` of its own pace, so from rest it always comes down in one place and still rolling it goes further. The plug is the lava shader with its seams opened by the heat. The volcano behind the whole course is `life.volcanoCone`. v1.590.0. |
 | **Fans** | A strip of floor with air across it: `breeze(x, z, w, d, way, a, v)`, which sets `pad.wind` | `physics` → "a fan"; `render-machines.addFan`, `stepFans`, `addHatches` | Pushes at `a`, less as the ball nears the air's own speed `v`, and always a little up the hole, so nothing hangs against a kerb. No ball rests in it. `addHatches` gives a hole's `voids` a striped collar and a dark shaft. Wind Tunnel (`orbital` 3), v1.587.0. |
 | **River** | Water that carries the ball: `river({ x, z, w, v }, pieces)`, a `road` with a kerb on both sides, listed as `hole.river`; `isle()` and `duck()` for what is in it | `physics.flowAt`; `render.addRiver`, `stepRiver`, `addDuck` | The ball is brought to the current's speed (`RIVER.grip`), and the current runs along the road and round each island as water goes round a post, so a ball keeps its place across the stream: the line into it is the line out of it. Round a bend the current presses inwards by as much as the ball would run wide. Nothing settles in it. The replay keeps `afloat` per frame, for the rubber ring. |
 | **Sweeping** | Ice the player sweeps while the ball rolls: `sheet(x, z, w, d)`, listed as `hole.sheet`; `stone()` for the loose curling stones | `physics.brush`, `swept`; `game.sweepRub`; `render.addHouse`, `stepBroom` | Rubbing the course fills `world.broom` (k, side), which dies away by itself. The ice's friction goes from the power `SWEEP.drag` unswept to `SWEEP.ease` swept, and `side` turns the ball. The bot, the lab and the demo do not rub: `world.autoSweep` sweeps a ball that would stop short of the cup. The replay keeps `broom` per frame. |
@@ -5038,12 +5039,27 @@ climbs like every other one here:
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. |
+| 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. Since v1.591.0 the drive goes under a railway viaduct. |
 | 2 | Gorse Corner | 4 | A real dogleg right off a knoll. Round the corner (three quarters of a drive — a full one runs into the bunker at the top) and an approach down the length of a wide, shallow green; or a full drive over the burn and the gorse on to the strip of fairway inside the corner, which only a full one carries, and an approach across the green's shallow side. The hillside falls away to the left. |
 | 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**The viaduct** (Bell Heather, v1.591.0; the owner: "Shoot for for sky!").
+`courses.viaduct` stands thirty units off the tee, its arches 5.2 wide on the
+line to the flag, and runs out of the property into the fells both ways; a
+steam train crosses it about once a minute. To the ball it is piers and strips cut to
+the arch (kind `viaduct`), only as far as a ball can go; the first of them
+carries the whole length for `render-bells.addViaduct`. The train is two draws
+and its smoke one (`R.steam`, stepped with the chairlift). `addWoods` plants
+nothing under it. The crown is set by the camera, not the ball: the follow
+camera came through at 4.4 to 6.6 up, so an arch lower than about 6.8 puts the
+eye in the stone. Three to five per cent more draws, and the bridge alone
+left the bot's score where it was (3.27 → 3.23). The tee went eleven units back
+with it, so the whole bridge is in the picture before the swing; that made it
+3.63. A landmark needs about three times its own height in front of it on a
+phone, or the tee view cuts its top off.
 
 **After the owner's scores (v1.537.0).** Gorse Corner's and The Beacon's greens
 are about twice the area, with a pond along the back of the first; Bell Heather
@@ -5805,6 +5821,18 @@ round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
 be kept over an update cannot be held either.
 
+### The best ball
+
+`js/pacer.js` keeps the shots of your best round on each hole (fewest strokes,
+from the replay's tapes, thinned to a few dozen points a shot) in
+`loftLinks.pace.v1`, for the last 150 holes it was set on. `game.js` `stepPacer` plays
+its n-th stroke on the clock of your n-th, and `render-camera.js` draws it: a
+faint brass ball with a short tail, faded out where it would lie on your own.
+It is there wherever a hole earns stars. Each round is kept with a print of the
+hole, so a rebuilt hole starts afresh. Not in pass and play, Endless, the range
+or under the caddie, whose rounds are not kept either. Options → **Best ball**
+turns it off.
+
 ### Round of the Day
 
 `js/daily.js`: six holes by date, the same on every phone, with no server. The
@@ -6248,7 +6276,7 @@ is the place.
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds). A par five over a stream and past a windmill to a flag in the castle yard. |
 | Under the Leaning Stone | Three Shadows Each | Inside the worlds. A par four between a lake and the foot of a leaning stone. |
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
-| Round the Cake | Which One Is the Dog | Inside the worlds. A par four dogleg round a three-storey cake. |
+| Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
@@ -6475,7 +6503,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. Beside and behind the walls is `out`. |
 | Under the Leaning Stone, par 4 | a stone that leans over the way in | The gap is ten units, where the drive lands. The green is across the lake: the deeper the drive, the drier the second. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
-| Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
+| Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
@@ -6524,6 +6552,10 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - People and other small things can be baked as a ridge a unit high that
   nobody sees, but which pulls the ball: the promenade under the tower. Make
   it floor with `level`.
+- **Stand on it, or look up at it.** A tee may be on top of a baked thing: three
+  units from the edge, so the seat sees over it, and between what decorates the
+  rim. Elsewhere a `teePitch` of 0.08 to 0.2 puts all of a tower in a phone's
+  frame, where 0.3 cut it off at the first floor (v1.590.0).
 - From the tee, the big thing has to be in the frame of a phone, 390 wide:
   Storm the Castle was played from a tee that showed no castle.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
@@ -8976,9 +9008,29 @@ a dark blade), and a near broadleaf has 1.35 times the cards, each smaller, for
 **Pines are flat pads, not balls** (2026-12-28). `pinePuff` had one tone to a card
 and puffs as high as they were wide, so a pine was a stack of balls. The pads are
 wider and lower now, shaded corner by corner, and their cards lie on the pad
-instead of standing out from it. The closed wood's one-puff conifer (`fillCanopy`)
-draws in towards its top (`narrow`). No triangle more. The crown is still as tall
+instead of standing out from it. No triangle more. The crown is still as tall
 and narrow as the owner's Sveg photos have it.
+
+**A closed wood is painted trees, and a spruce has boughs** (2026-12-29).
+`fillTree` draws a whole spruce or leafy tree on the atlas (two of each) and
+stands it on three crossed cards, two pictures by turns: one picture crossed with
+itself is a mirror image, and reads as a totem pole. Skirts of boughs, or a dome
+of leaf cards, give it a body from the flyover. A cell of wood past `CANOPY.far`
+swaps to the same outline in a third of the triangles (`lod` in `registerCull`),
+since a dense course has 25 000 of them. A spruce in play is the same function
+with `near`: nine tiers of sagging boughs. The old crossed boughs hung like rags.
+
+**A bunker is cut into the turf** (2026-12-29). On the real courses the turf stands
+`sand.roll` proud of the sand, rolls over the edge (`ROLL`, render-bunkers.js) and
+shows bare soil under it. Wider or smoother than that, it read as a rubber ring;
+the blade ribbons over the roll are what make it grass. Looks only: the ball meets
+the same ground as before.
+
+**A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
+edge. The path's distance field already says how far in from the edge a place is, so
+it carries the wear as well: soil along the verge, two pale wheel tracks, and grass
+down the middle of a gravel one. A yard fills the field to 1.0, and so has none.
+A new `hay` mark goes in `GROWN` too, or its paths get a dark saw's edge.
 
 **Leaves on twigs, and what turf is made of** (2026-12-29). The owner, of the
 pictures: "Looks better, perhaps have this as part of the graphics settings?" So
@@ -9331,7 +9383,7 @@ Fords' stand and chute are built that way.
 
 ### The sky
 
-**The clouds have depth (v1.590.0).** They were flat noise on a sheet, and read
+**The clouds have depth (v1.592.0).** They were flat noise on a sheet, and read
 as smears. After "Shoot for the sky! … improve the graphics" they are a layer of
 real thickness: `CLOUD_FS` (shaders.js) marches the view ray through it and,
 wherever there is cloud, marches on towards the sun to see how much light gets

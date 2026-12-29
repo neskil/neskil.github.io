@@ -323,6 +323,29 @@
         return out;
     }
 
+    /* A railway viaduct across a long hole (Bell Heather), and you drive under
+       it. `at` is the middle of the arch on the line, `span` an arch's width
+       and `pier` a pier's; the arch springs at `spring` and is a half circle,
+       and `deck` is the top. To the ball it is piers and strips cut to the
+       arch, as a porthole's are, from `lo` to `hi`; the first of them carries
+       the whole length, `x0` to `x1`, for the renderer (render-bells.js →
+       addViaduct), which runs it on out of the property into the hills and
+       puts a steam train on it. */
+    function viaduct(z, d, o) {
+        var step = o.span + o.pier, r = o.span / 2, out = [], k, i, n = 6, top = o.deck + 1.5;
+        function solid(x, w, b) { out.push(wall(x, z, w, d, top - b, { base: b, kind: 'viaduct' })); }
+        for (k = Math.ceil((o.lo - o.at) / step); o.at + k * step <= o.hi; k++) {
+            var c = o.at + k * step;
+            solid(c + r, o.pier, -1);
+            for (i = 0; i < n; i++) {
+                var u = -1 + (i + 0.5) * 2 / n;
+                solid(c - r + i * o.span / n, o.span / n, o.spring + r * Math.sqrt(1 - u * u));
+            }
+        }
+        out[0].viaduct = { x0: o.x0, x1: o.x1, z: z, d: d, at: o.at, span: o.span, pier: o.pier, spring: o.spring, deck: o.deck };
+        return out;
+    }
+
     /* A flipper: a bat that sweeps between two angles and **stops at each of
        them**, which is the whole of what separates it from a blade. A spinner
        is always coming round again, so the shot at one is a gap in a cycle; a
@@ -8153,8 +8176,8 @@
        Gravitron, Fumarole) and three were lanes with no ace at all
        (Crosstown, Lava Tube, The Scree).
 
-       Each machine is met on its own before they are combined: the pad over a
-       wall (The Springboard), a hill with the pin on top of it (The Cone), the
+       Each machine is met on its own before they are combined: a vent that
+       throws the ball over the lava (Eruption), a hill with the pin on top of it (The Cone), the
        pipe and the crust (Through the Pipe), the loop (Loop the Loop), and a
        wave of crust across a lava lake (Cooling Lake, which replaced
        Blowhole's vent in a hollow in v1.226.0). Then Caldera asks for most of
@@ -8199,57 +8222,44 @@
     // Loop the Loop's two loops: the deck's height, the run under them, their radius and distance, and the pin (cinder 4).
     var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
 
-    // The Springboard's second bounce: the stone in the lava, its pad and kick, the shelf before it and the table after (cinder 1).
-    var HOPS = { x: 2.9, z: 15.9, R: 2.6, r: 2.3, v: 17, shelf: 3, g: 20.6, d: 5, h: 1.5, cr: 1.35, flank: 1.4, deep: 0.22, cx: 1.4, cz: 23.1 };
+    // Eruption's crater, its vent, the lake and the island (cinder 1).
+    var BLAST = { w: 6, sx: 3, z0: 10.8, vx: 3, vz: 7.2, r: 1.6, flat: 0.8, flank: 3.6, deep: 0.8, every: 4.2, blow: 0.42, up: 18.5, tx: 0, tz: 4.4, keep: 0.8,
+        gx: -1.5, gz: 14.8, gw: 9, gd: 14, gy: 0, cx: 3, cz: 25.4, R: 1.3, gf: 1.2, dish: 0.12 };
 
     var cinder = function () { return [
         build({
-            /* Launch pads, introduced the only honest way: a wall with no way
-               round it, a pad in front of the wall, and a bag with no loft in
-               it at all. The ball goes over because the floor throws it over,
-               and then it does it again.
+            /* The tee is on the rim of a crater and the green is an island
+               across a lake of lava, and the way over is up: the vent in the
+               crater's floor blows every BLAST.every seconds and throws the
+               ball the height of a house (physics.js, "the geyser").
 
-               A pad throws a ball up and leaves its pace and heading alone,
-               so how hard it was putted is how far it flies. Behind the wall
-               is a lake of lava with a second pad on a stone in the middle
-               (HOPS): from two thirds to three quarters of a full putt comes down
-               on it, and is thrown again up on to a table with the pin in a
-               hollow. Softer drops on to the shelf behind the wall, which has
-               a rail, and goes up the ramp on the right in a stroke or two
-               more. Harder flies the stone and is lost.
+               The crater gathers, so any putt ends on the vent and is thrown
+               on to the front of the island: that is the safe way, two more
+               from there. The throw is on top of the pace the ball has, and
+               the pin is further on, so the ace is a ball still rolling
+               through as the vent blows. The crust on the vent cracks and
+               glows for BLAST.warn seconds first, which is the beat to putt
+               to.
 
-               The stone was a quarter smaller and further left until v1.560.0,
-               when the bot with hands lost five rounds in fourteen here. The putt at
-               the flag misses it, and the hollow brings a ball that came up
-               over it back across to the pin.
-
-               To v1.532.1 one bounce over the wall came down on a wide green
-               with a round corner that turned it to the pin (the bot with
-               hands aced it nine rounds in twenty). */
-            name: 'The Springboard', par: 3,
-            blurb: 'The pad throws you over the wall. Bounce again off the one in the lava and up to the pin, or drop in short and take the ramp.',
+               To v1.586 it was The Springboard: a launch pad over a wall and
+               a second one in the lava (the owner, 3/10: "Uninspiring design
+               for a level. Where is my lava or timing challsnge"). */
+            name: 'Eruption', par: 3,
+            blurb: 'Roll into the crater and wait: when it blows, it throws your ball over the lava. Still rolling when it blows, and it flies all the way to the flag.',
             pads: (function () {
-                var H = HOPS;
-                var stone = pad(H.x - H.R, H.z - H.R, 2 * H.R, 2 * H.R);
-                stone.r = stone.rIn = H.R;
-                var table = rounded(pad(-2.2, H.g, 9, H.d, H.h), { nw: 2.4, ne: 2.4 });
-                table.bumps = [mesa(H.cx, H.cz, H.cr, H.flank, -H.deep)];
-                return [
-                    pad(0, 0, 3.6, 10.2),
-                    sprung(2.3, 8.4, 1.2, 10.2),
-                    pad(-2.2, 10.2, 5.8, H.shelf),
-                    pad(-2.2, 10.2 + H.shelf, 2.2, H.g - 10.2 - H.shelf, 0, 'wood', 0, H.h / (H.g - 10.2 - H.shelf)),
-                    stone,
-                    sprung(H.x, H.z, H.r, H.v),
-                    table
-                ];
+                var B = BLAST;
+                var a = rounded(pad(0, 0, B.w, B.z0), { sw: 1.6, se: 1.6, nw: 2.5, ne: 2.5 });
+                a.res = 0.25;
+                a.bumps = [mesa(B.vx, B.vz, B.flat, B.flank, -B.deep)];
+                var g = rounded(pad(B.gx, B.gz, B.gw, B.gd, B.gy), { nw: 3.6, ne: 3.6, sw: 3, se: 3 });
+                g.res = 0.3;
+                g.bumps = [mesa(B.cx, B.cz, B.R, B.gf, -B.dish)];
+                return [a, g];
             })(),
-            extra: [
-                wall(-0.2, 10.2, 4, 0.4, 1.35, { base: -0.1 })
-            ],
-            water: [lavaRect(0, 10.2 + HOPS.shelf, 8.6, HOPS.g - 10.2 - HOPS.shelf, -0.8)],
-            gaps: [rect(-0.3, 10.9 + HOPS.shelf, 9, HOPS.g - 10.4 - HOPS.shelf)],
-            tee: { x: 1.8, z: 1.6 }, cup: { x: HOPS.cx, z: HOPS.cz }
+            geyser: { cx: BLAST.vx, cz: BLAST.vz, r: BLAST.r, every: BLAST.every, blow: BLAST.blow, warn: 2.2, up: BLAST.up, x: BLAST.tx, z: BLAST.tz, keep: BLAST.keep },
+            water: [lavaRect(-11, BLAST.z0 - 5, 28, 24, -1.2)],
+            gaps: [rect(BLAST.gx - 0.5, BLAST.gz - 0.5, BLAST.gw + 1, 4)],
+            tee: { x: BLAST.sx, z: 1.5 }, cup: { x: BLAST.cx, z: BLAST.cz }
         }),
         build({
             /* The volcano the course is named for: a big cone behind a moat
@@ -9070,8 +9080,8 @@
             var field = ridge(5, 17, 17, 17, 6, 0.6, 3)
                 .concat(massif(-3.5, 15, 11, 2.5, 5))
                 .concat([hill(20.5, 55, 3, -0.6), hill(19, 22, 3, -0.5)]);
-            var heath = commons(0, [
-                [6,                     [7, rgh], [8, fwy], [7, rgh]],
+            var heath = commons(-12, [
+                [18,                    [7, rgh], [8, fwy], [7, rgh]],
                 [18,                    [7, rgh], [8, fwy], [7, rgh]],
                 [16,                    [5, rgh], [12, fwy], [5, rgh]],
                 [{ d: 3, sz: 0.5 },     [22, rgh]],
@@ -9086,7 +9096,7 @@
             ] });
             return build({
                 name: 'Bell Heather', par: 4, long: true, shaped: true, open: true,
-                blurb: 'Over the ridge and between the bells — or short of them. Then a climb to a green in two tiers, the pin on the top one.',
+                blurb: 'Drive under the railway viaduct, and between the bells or short of them. Then a climb to a green in two tiers, the pin on the top one.',
                 pads: ground.concat([
                     inlay(ground, 8.3, 32.5, 1.9, snd, 3.6),
                     inlay(ground, 13.9, 33.5, 1.9, snd, 3.6),
@@ -9095,14 +9105,15 @@
                 fence: widen(heath.fence, 5, 5),
                 extra: [].concat(
                     forest(2, 12, 0.6, 5, 3, 8103, { gap: 2.2, clear: [keep(1.5, 19, 4.4)] }),
-                    forest(-3, 38, 1.8, 16, 7, 8105, { gap: 2.6, clear: [keep(1.5, 19, 5)] }),
+                    viaduct(21.8, 1.9, { at: 12.2, span: 5.2, pier: 1.3, spring: 4.2, deck: 8.2, lo: -10, hi: 32, x0: -84, x1: 108 }),
+                    forest(-3, 38, 1.8, 16, 7, 8105, { gap: 2.6, clear: [keep(1.5, 19, 5), keep(-3, 22.7, 4)] }),
                     forest(25, 40, 1.8, 15, 7, 8107, { gap: 2.6, clear: [keep(20.5, 16, 4.5)] }),
-                    crags(1.5, 19, 3.4, 5, 8101, { s: 1.3, h: 1.0 }),
+                    crags(0.6, 15.6, 3.4, 5, 8101, { s: 1.3, h: 1.0 }),
                     crags(20.5, 16, 3, 4, 8117, { s: 1.15, h: 0.9 }),
                     // Closer in round the green, and two on the right of the climb.
                     [tree(2.2, 55), tree(4, 58), tree(4.6, 51.2), tree(18.6, 50.4), tree(19.8, 53.4), tree(18.9, 63), tree(7.2, 64), tree(18.2, 44)]
                 ),
-                tee: { x: 11, z: 2 }, cup: { x: 14.7, z: 57.7 }
+                tee: { x: 11, z: -9 }, cup: { x: 14.7, z: 57.7 }
             });
         })(),
         (function () {

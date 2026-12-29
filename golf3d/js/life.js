@@ -1881,6 +1881,66 @@ window.G3 = window.G3 || {};
 
     // ── the recipes: one little world per theme ──
 
+    /* The mountain behind Cinder Cone: a flank that steepens to the rim and
+       is cut by gullies, ash-grey at the top and dark at the foot, with three
+       streams of lava coming down it from a glowing crater. */
+    function volcanoCone(x, y, z, seed) {
+        var RIM = 3.4, FOOT = 19, H = 16.5, SEG = 96, N = 26, pos = [], col = [], idx = [], i, j, a, q, o, k;
+        function high(q, a) {               // q: 0 at the rim, 1 at the foot
+            var cut = Math.sin(a * 9 + seed) * 0.5 + Math.sin(a * 17 + seed * 2.3) * 0.3 + Math.sin(a * 31 + q * 3) * 0.2;
+            return H * Math.pow(1 - q, 1.75) + cut * 1.1 * Math.sin(Math.PI * Math.min(1, q * 1.15 + 0.08)) + (q < 0.02 ? Math.sin(a * 5 + seed) * 0.5 : 0);
+        }
+        function at(q, a, lift) {
+            var r = RIM + (FOOT - RIM) * q;
+            return [Math.cos(a) * r, high(q, a) + lift, Math.sin(a) * r];
+        }
+        var top = new THREE.Color(0x6a4d49), foot = new THREE.Color(0x2b2024), c = new THREE.Color();
+        for (i = -1; i <= N; i++) for (j = 0; j <= SEG; j++) {
+            a = j / SEG * Math.PI * 2; q = Math.max(0, i / N);
+            o = i < 0 ? [Math.cos(a) * RIM * 0.72, H - 1.6, Math.sin(a) * RIM * 0.72] : at(q, a, 0);
+            pos.push(o[0], o[1], o[2]);
+            c.copy(top).lerp(foot, Math.min(1, q * 1.7));
+            if (i < 0) c.setHex(0xa8401c);
+            col.push(c.r, c.g, c.b);
+            if (i >= 0 && j) { k = (i + 1) * (SEG + 1) + j; idx.push(k, k - 1, k - SEG - 2, k, k - SEG - 2, k - SEG - 1); }
+        }
+        var g = new THREE.BufferGeometry(), own = new THREE.Group(), m;
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(idx); g.computeVertexNormals();
+        // Big and dark enough to stand out of the haze: it takes two thirds of the fog.
+        var stone = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        stone.onBeforeCompile = function (sh) {
+            sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>',
+                THREE.ShaderChunk.fog_fragment.replace('fogColor, fogFactor', 'fogColor, fogFactor * 0.62'));
+        };
+        stone.customProgramCacheKey = function () { return 'volcano'; };
+        own.add(new THREE.Mesh(g, stone));
+        // The streams, and the lake they run out of, in one unlit mesh.
+        pos = []; col = []; idx = [];
+        var hot = new THREE.Color(0xffc05a), cool = new THREE.Color(0xc22a08);
+        for (k = 0; k < 5; k++) {
+            var a0 = -Math.PI / 2 + (k - 2) * 0.62 + Math.sin(seed + k * 2) * 0.16, end = 0.5 + 0.35 * Math.abs(Math.sin(seed * 3 + k * 1.9)), base = pos.length / 3;
+            for (i = 0; i <= 40; i++) {
+                q = i / 40 * end;
+                a = a0 + 0.1 * Math.sin(q * 15 + k * 2) + 0.05 * Math.sin(q * 34 + k);
+                var wide = (0.34 + 0.22 * Math.sin(q * 21 + k)) * (1 - 0.75 * i / 40) / (RIM + (FOOT - RIM) * q);
+                c.copy(hot).lerp(cool, Math.min(1, i / 28));
+                for (j = -1; j <= 1; j++) { o = at(q, a + j * wide, 0.14); pos.push(o[0], o[1], o[2]); col.push(c.r, c.g, c.b); }
+                if (i) { o = base + i * 3; idx.push(o, o + 1, o - 3, o + 1, o - 2, o - 3, o + 1, o + 2, o - 2, o + 2, o - 1, o - 2); }
+            }
+        }
+        g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(idx);
+        own.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })));
+        m = new THREE.Mesh(new THREE.CircleGeometry(RIM * 0.95, 48), new THREE.MeshBasicMaterial({ color: 0xff7a24 }));
+        m.rotation.x = -Math.PI / 2; m.position.y = H - 0.9; own.add(m);
+        own.position.set(x, y, z);
+        return own;
+    }
+
     var WORLD = {
         seaside: function (w) {
             var s = w.ahead(36 + w.rnd() * 6, 8 + w.rnd() * 3);
@@ -2371,8 +2431,7 @@ window.G3 = window.G3 || {};
             if (p) {
                 var y = w.ground(p.x, p.z) - 1;
                 // A cone with its top off, and the crater glowing in the hole.
-                w.b.add(T.frustum, 0x3a2b2c, p.x, y + 8, p.z, 14, 16, 14);
-                w.glow.add(T.disc, 0xff6a1f, p.x, y + 15.95, p.z, 2.5, 0.12, 2.5);
+                w.group.add(volcanoCone(p.x, y - 0.8, p.z, w.rnd() * 6));
                 smoke(w.group, p.x, y + 15.5, p.z, { colour: 0x55504c, period: 9, rise: 18, n: 9, size: 4, alpha: 0.45, spread: 2.5 });
                 smoke(w.group, p.x, y + 15.5, p.z, { colour: 0xffa040, period: 3.5, rise: 9, n: 10, ember: true, spread: 1.6 });
             }

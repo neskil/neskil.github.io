@@ -1943,7 +1943,8 @@
         R.cullChunks.push({
             mesh: obj, cx: cx, cy: cy, cz: cz, r: r,
             shadow: o.shadow !== undefined ? !!o.shadow : !!obj.castShadow,
-            maxDist: o.maxDist || 0
+            maxDist: o.maxDist || 0,
+            lod: o.lod || 0, near: o.near, far: o.far      // the `far` geometry once all of it is `lod` away
         });
     }
 
@@ -2076,6 +2077,11 @@
             _cullSph.radius = c.r + 3.5;
             vis = _cullFrust.intersectsSphere(_cullSph);
             c.mesh.visible = vis;
+            if (vis && c.lod) {
+                var d = Math.hypot(c.cx - cx, c.cy - cam.position.y, c.cz - cz) - c.r, lite = c.mesh.geometry === c.far;
+                // A unit of slack either way, so a camera on the line does not swap back and forth.
+                if (lite ? d < c.lod - 1 : d > c.lod + 1) c.mesh.geometry = lite ? c.near : c.far;
+            }
         }
     }
 
@@ -6960,12 +6966,14 @@
         R.rotors = [];
         R.bgFlags = [];
         R.swings = [];
+        R.steam = null;         // the train on a viaduct (render-bells.js)
         R.belts = [];
         R.turntables = [];
         R.rafts = [];
         R.surfs = [];
         R.mole = null;
         R.wheel = null;
+        R.geyser = null;
         R.fans = [];
         R.loose = null;
         R.broom = null;
@@ -7113,6 +7121,7 @@
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
         }
         if (hole.wheel) DW.addWheel(g, hole);
+        if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
         if (hole.coaster) DW.addCoaster(g, hole, theme);
@@ -7318,6 +7327,7 @@
         DW.updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
         DW.makeGhost();
         DW.makeRing();
+        DW.makePacer();
         if (!deferWarm) warmPrograms();
         R.waterCapture = reuse ? { at: null, face: 0, mix: 0 } : null;
         R.waterEnvDirty = true;
@@ -7348,6 +7358,7 @@
         for (i = 0; i < (R.rotors || []).length; i++) if (R.rotors[i].g) dyn.add(R.rotors[i].g);
         for (i = 0; i < (R.bgFlags || []).length; i++) if (R.bgFlags[i].m) dyn.add(R.bgFlags[i].m);
         for (i = 0; i < (R.swings || []).length; i++) if (R.swings[i].g) dyn.add(R.swings[i].g);
+        if (R.steam) { dyn.add(R.steam.g); dyn.add(R.steam.smoke); }
         for (i = 0; i < (R.turntables || []).length; i++) if (R.turntables[i].pivot) dyn.add(R.turntables[i].pivot);
         for (i = 0; i < (R.springs || []).length; i++) {
             if (R.springs[i].g) dyn.add(R.springs[i].g);
@@ -8616,29 +8627,32 @@
         } else if (d >= 1) R.grip = 1;
         R.lastBall.set(pos.x, pos.y, pos.z);
         R.ball.scale.setScalar(s);
-        R.ball.position.set(pos.x, pos.y, pos.z);
-        // The grass overlays sit above the collision surface to stop z-fighting.
-        // On Home Turf that gap is a whole ball radius. Carry the *drawn* ball
-        // and the club up to the turf or deck and ease off as it leaves the lie.
-        if (G3.realHole(R.hole)) {
-            R.ball.position.y += C.BALL_R * s - G3.ballR(R.hole);
-            var lie = P.surfaceTop(R.hole, pos.x, pos.z);
-            if (lie && lie.pad.kind === 'cup') {
-                // The surface lookup changes to the floor at the lip. The
-                // whole cup is drawn up by the green's lift (addCup), so the
-                // ball keeps it all the way down.
-                var above = pos.y - G3.ballR(R.hole) - R.hole.cup.y;
-                var lift = R.cupTop - R.hole.cup.y;
-                R.ball.position.y += lift * Math.max(0, 1 - Math.max(0, above) / 0.12);
-            } else if (lie) {
-                var gap = Math.abs(pos.y - G3.ballR(R.hole) - lie.y);
-                if (gap < 0.12) R.ball.position.y += turfLift(lie, pos.x, pos.z) * (1 - gap / 0.12);
-            }
-        }
+        R.ball.position.set(pos.x, pos.y + ballLift(pos, s), pos.z);
         teePeg(pos);
         nestBall(pos);
         trackBall(pos, d >= 1);
     }
+    // How far over where it is a ball is drawn, at `s` its drawn size.
+    function ballLift(pos, s) {
+        // The grass overlays sit above the collision surface to stop z-fighting.
+        // On Home Turf that gap is a whole ball radius. Carry the *drawn* ball
+        // and the club up to the turf or deck and ease off as it leaves the lie.
+        if (!G3.realHole(R.hole)) return 0;
+        var up = C.BALL_R * s - G3.ballR(R.hole);
+        var lie = P.surfaceTop(R.hole, pos.x, pos.z);
+        if (lie && lie.pad.kind === 'cup') {
+            // The surface lookup changes to the floor at the lip. The
+            // whole cup is drawn up by the green's lift (addCup), so the
+            // ball keeps it all the way down.
+            var above = pos.y - G3.ballR(R.hole) - R.hole.cup.y;
+            up += (R.cupTop - R.hole.cup.y) * Math.max(0, 1 - Math.max(0, above) / 0.12);
+        } else if (lie) {
+            var gap = Math.abs(pos.y - G3.ballR(R.hole) - lie.y);
+            if (gap < 0.12) up += turfLift(lie, pos.x, pos.z) * (1 - gap / 0.12);
+        }
+        return up;
+    }
+    DW.ballLift = ballLift;
 
     /* How far the turf is drawn over the ground the ball rolls on, on a real
        course. A green or a mat stands a set height over it. On fairway and
@@ -9354,6 +9368,7 @@
         if (R.bricks) DW.stepBricks(world, dt);
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
+        if (R.geyser) DW.stepGeyser(world);
         if (R.fans && R.fans.length) DW.stepFans(world);
 
         R.worldT = world.time;
@@ -9699,7 +9714,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 
