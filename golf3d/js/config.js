@@ -2198,11 +2198,11 @@ G3.CONFIG.LONG_SEAT = { LEAD: 0, DROP: 0, NEAR: 10, FAR: 24, GREEN_LIFT: 0.16 };
    radii, held between PX_MIN and PX_MAX pixels and never past MAX_W units;
    where it would be thinner it goes fainter instead, down to FAR. Faded out
    inside NEAR units of the camera; held HOLD seconds after the ball stops,
-   then gone over FADE.
+   then gone over FADE. It fades in from the ball, whole CLEAR ball radii off.
    SHORT is a putt, or a shot from inside FROM metres of the flag: held
    longer, and a putt's is only seen once it has stopped, coming in over IN
    seconds. */
-G3.CONFIG.TRACER = { MAX: 900, STEP: 0.04, ROLL: 0.012, FINE: 8, WIDE: 0.4, PX_MIN: 0.5, PX_MAX: 1.4, FAR: 0.55, MAX_W: 0.22,
+G3.CONFIG.TRACER = { MAX: 900, STEP: 0.04, ROLL: 0.012, FINE: 8, WIDE: 0.4, PX_MIN: 0.5, PX_MAX: 1.4, FAR: 0.55, MAX_W: 0.22, CLEAR: 9,
     NEAR: 2.5, REAL_NEAR: 0.6, ALPHA: 0.8, HOLD: 0.8, FADE: 1.2, COLOR: 0xfff1d0,
     SHORT: { FROM: 50, NEAR: 0.1, HOLD: 7, IN: 0.5 } };
 

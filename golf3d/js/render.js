@@ -933,20 +933,24 @@
         for (i = 0; i < n - 1; i++) { a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
         g.setIndex(idx);
         R.tracer = new THREE.Mesh(g, new THREE.ShaderMaterial({
-            uniforms: { col: { value: new THREE.Color(C.TRACER.COLOR) }, fade: { value: 0 } },
+            uniforms: { col: { value: new THREE.Color(C.TRACER.COLOR) }, fade: { value: 0 },
+                uBall: { value: new THREE.Vector3() }, uR: { value: 0 }, uClear: { value: C.TRACER.CLEAR } },
             vertexShader: [
-                'attribute float alpha; attribute float side; attribute float wide; attribute float lit;',
-                'varying float vA; varying float vS; varying float vW; varying float vL;',
-                'void main() { vA = alpha; vS = side; vW = wide; vL = lit; vec4 v = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * v;',
+                'attribute float alpha; attribute float side; attribute float wide; attribute float lit; uniform vec3 uBall;',
+                'varying float vA; varying float vS; varying float vW; varying float vL; varying vec3 vP;',
+                'void main() { vP = position - uBall; vA = alpha; vS = side; vW = wide; vL = lit; vec4 v = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * v;',
                 // Tested a little nearer than it is, or the blades of a fairway cut a line lying on it to pieces.
                 '  if (v.z < -0.1) { v.xyz *= 1.0 - min(0.03 / -v.z, 0.3); vec4 n = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; } }'
             ].join('\n'),
             fragmentShader: [
-                'uniform vec3 col; uniform float fade; varying float vA; varying float vS; varying float vW; varying float vL;',
+                'uniform vec3 col, uBall; uniform float fade, uR, uClear; varying float vA; varying float vS; varying float vW; varying float vL; varying vec3 vP;',
+                // It comes in over uClear radii from the ball, and nothing of it is drawn across the ball, from any side.
+                'float clearOfBall() { if (uR <= 0.0) return 1.0; vec3 eye = cameraPosition - uBall, to = normalize(vP - eye);',
+                '  return smoothstep(1.0, uClear, length(vP) / uR) * smoothstep(1.0, 1.25, length(eye - to * dot(eye, to)) / uR); }',
                 // The edge pixel is a soft one: a line two pixels wide with hard edges is one here and three there.
                 // Round: lit on the side towards the sun, in shade on the other.
                 'void main() { float up = 0.55 * vL + 0.83 * sqrt(max(0.0, 1.0 - vS * vS));',
-                '  gl_FragColor = vec4(col * mix(0.50, 1.0, clamp(up, 0.0, 1.0)), vA * fade * clamp((1.0 - abs(vS)) * vW, 0.0, 1.0)); }'
+                '  gl_FragColor = vec4(col * mix(0.50, 1.0, clamp(up, 0.0, 1.0)), vA * fade * clearOfBall() * clamp((1.0 - abs(vS)) * vW, 0.0, 1.0)); }'
             ].join('\n'),
             transparent: true, depthWrite: false, side: THREE.DoubleSide
         }));
@@ -1058,6 +1062,9 @@
         }
         // A putt's line is not seen till it has stopped.
         R.tracerRoll = !short || !R.tracerPutt ? 1 : world.moving ? 0 : DW.smooth01(R.tracerHold / T.SHORT.IN);
+        // In the bay the ball is in the room and the line on the screen.
+        var tu = R.tracer.material.uniforms;
+        tu.uBall.value.copy(R.ball.position); tu.uR.value = bay ? 0 : C.BALL_R * (R.look || 1);
         drawTracer(head);
     }
 
@@ -1108,14 +1115,12 @@
            ball, and 2.5–5 units of fade (14–28 m) hid the whole line from it
            (v1.423.0); there it fades inside REAL_NEAR. */
         var near = R.tracerShort ? T.SHORT.NEAR : G3.sizes(R.hole).tracerNear;
-        // A little over the ball's middle: at it the turf cut gaps in the line.
-        var ballR = C.BALL_R * (R.look || 1), over = R.tracerShort ? ballR * 0.5 : 0, lit = geo.attributes.lit.array;
+        var ballR = C.BALL_R * (R.look || 1), lit = geo.attributes.lit.array;
         // Where the light comes from across the picture, mostly from above.
         _trL.copy(R.sunDir || cam.up).transformDirection(cam.matrixWorldInverse);
         _trL.set(_trL.x, Math.abs(_trL.y) + 0.6, 0).normalize();
         for (i = 0; i < n; i++) {
             if (i >= pts.length / 3) _trP.copy(head); else _trP.set(pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]);
-            _trP.y += over;
             q = _trS[m] || (_trS[m] = {});
             q.x = _trP.x; q.y = _trP.y; q.z = _trP.z;
             var dist = _trP.distanceTo(cam.position), s = i / (n - 1);
@@ -1134,7 +1139,7 @@
             var px = T.WIDE * ballR / (perPx * Math.max(q.d, TR_DEEP)), fit = Math.max(T.PX_MIN, Math.min(T.PX_MAX, px));
             q.w = fit + 0.5;
             // Behind a bought trail the line starts where the trail ends, not down the middle of it.
-            if (R.trailLen) q.a *= DW.smooth01((Math.hypot(q.x - R.ball.position.x, q.y - over - R.ball.position.y, q.z - R.ball.position.z) / R.trailLen - 0.6) / 0.5);
+            if (R.trailLen) q.a *= DW.smooth01((Math.hypot(q.x - R.ball.position.x, q.y - R.ball.position.y, q.z - R.ball.position.z) / R.trailLen - 0.6) / 0.5);
             q.a *= Math.max(T.FAR, Math.min(1, Math.sqrt(px / fit)));
             if (m && !q.cut && !_trS[m - 1].cut && Math.hypot(q.sx - _trS[m - 1].sx, q.sy - _trS[m - 1].sy) < TR_MIN_PX) {
                 if (i < n - 1 || m < 2) continue;
@@ -9184,7 +9189,9 @@
 
         // The ground arrow only shows the aim line before a shot is loaded;
         // once the preview path is active, hide it so the two never overlap.
-        R.arrow.visible = !R.pathLine.visible;
+        // Mini golf's only: on a long hole it was chevrons across the ball
+        // (the owner, 2026-12-29: "the small arrows is not needed here").
+        R.arrow.visible = !R.pathLine.visible && !G3.longHole(world.hole);
 
         if (R.arrow.visible) {
             // The strip: two triangles, written straight into the buffer so

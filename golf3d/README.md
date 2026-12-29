@@ -9931,6 +9931,10 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   radii at each point's own distance, held between `PX_MIN` and `PX_MAX`, and
   fainter where it would be thinner still; it is lit on the side towards the
   sun. It is tested a little nearer than it is so fairway grass does not cut it.
+  **Under the ball** (the owner, 2026-12-29: "it should always be drawn under
+  it and from the center"). It runs through the ball's middle, comes in over
+  `CLEAR` radii from it, and the shader leaves out whatever would cross the
+  ball: the pull towards the eye had put the last of it on top.
   **A putt's line is only seen once the ball has stopped** (`TRACER.SHORT`):
   the owner did not like a white line running after a putt (v1.302.0). A putt
   or a shot from inside 50 m keeps its line for 7 seconds, others under one.
