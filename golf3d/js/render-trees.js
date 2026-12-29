@@ -212,29 +212,44 @@
             nd.sort(function (p1, p2) { return p1.v - p2.v; });
             nd.forEach(function (p) { twig(p.x0, p.y0, p.x1, p.y1, p.w, p.v); });
         }
+        /* A shoot: a dark twig end with fine needles all round it, long and pale
+           above where the light gets at them, short and dark below. */
+        function shoot(cx, cy, rr, tone) {
+            var nd = [], q;
+            for (q = 0; q < 58; q++) {
+                var th = rnd() * Math.PI * 2, uy = -Math.sin(th), ln = rr * (0.72 + rnd() * 0.5) * (0.86 + 0.22 * uy);
+                nd.push([th, ln, (0.33 + 0.37 * (0.5 + 0.5 * uy) + (rnd() - 0.5) * 0.24) * tone, uy]);
+            }
+            nd.sort(function (p1, p2) { return p1[2] - p2[2]; });
+            g.fillStyle = shade(0.13);
+            g.beginPath(); g.arc(cx, cy + rr * 0.12, rr * 0.5, 0, Math.PI * 2); g.fill();
+            nd.forEach(function (p) {
+                var c = Math.cos(p[0]), sn = Math.sin(p[0]), r0 = rr * 0.1, rm = p[1] * 0.55;
+                // Dark in at the twig, pale out at the tip: that is what draws the shoot.
+                twig(cx + c * r0, cy + sn * r0, cx + c * rm, cy + sn * rm, 1.5, Math.max(0.1, p[2] * 0.62));
+                twig(cx + c * rm, cy + sn * rm, cx + c * p[1], cy + sn * p[1], 1.25, Math.min(1, p[2] * 1.45));
+            });
+        }
         function drawPineCluster(ox) {
             g.save();
             g.beginPath(); g.rect(ox + 2, S + 2, S - 4, S - 4); g.clip();
             g.translate(ox + S * 0.5, S * 1.5);
             g.lineCap = 'round';
-            // Dark needles behind, and small tufts of new shoots standing out
-            // on them, each lit on top: seven big pale ones read as a cloud.
+            /* Shade in the middle, and shoots standing out on it with the dark
+               between them and bays of sky in the outline. Thick pale strokes
+               filled the whole cell before, and near by a pad was felt. */
             var tufts = [];
-            for (k = 0; k < 9; k++) {
-                var ra = k / 9 * Math.PI * 2 + (rnd() - 0.5) * 0.4, rd = S * (0.20 + rnd() * 0.07);
-                brush(Math.cos(ra) * rd, Math.sin(ra) * rd * 0.86, S * (0.13 + rnd() * 0.04), 60, 0.32, 0.48);
+            for (k = 0; k < 7; k++) {
+                var ra = k / 7 * Math.PI * 2 + rnd() * 0.5, rd = S * (0.12 + rnd() * 0.06);
+                brush(Math.cos(ra) * rd, Math.sin(ra) * rd * 0.86, S * (0.12 + rnd() * 0.03), 60, 0.13, 0.26);
             }
-            brush(0, 0, S * 0.22, 90, 0.32, 0.46);
-            for (k = 0; k < 24; k++) {
-                var ta = k * 2.39996 + rnd() * 0.4, td = S * 0.34 * Math.sqrt((k + 0.5) / 24);
-                tufts.push({ x: Math.cos(ta) * td, y: Math.sin(ta) * td * 0.88, r: S * (0.075 + rnd() * 0.035) });
+            for (k = 0; k < 40; k++) {
+                var ta = k * 2.39996 + rnd() * 0.5, td = S * 0.385 * Math.sqrt((k + 0.5) / 40) * (0.92 + rnd() * 0.16);
+                tufts.push([Math.cos(ta) * td, Math.sin(ta) * td * 0.9, S * (0.058 + rnd() * 0.026)]);
             }
-            // Lower tufts first so upper sunlit shoots sit cleanly in front.
-            tufts.sort(function (p1, p2) { return p2.y - p1.y; });
-            tufts.forEach(function (t2) {
-                var lift = 0.5 - t2.y / S;
-                brush(t2.x, t2.y, t2.r, 42, 0.38 + 0.14 * lift, 0.84 + 0.2 * lift);
-            });
+            // The lower first, so the upper stand clear in front.
+            tufts.sort(function (p1, p2) { return p2[1] - p1[1]; });
+            tufts.forEach(function (t2) { shoot(t2[0], t2[1], t2[2], 0.95 + 0.35 * (0.5 - t2[1] / S)); });
             g.restore();
         }
         drawPineCluster(0);

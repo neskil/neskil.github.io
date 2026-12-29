@@ -9158,7 +9158,9 @@ which is all that is left of it from afar.
 
   **A near spruce is boughs, not its painted cards.** The cards of `fillTree` are
   128 pixels wide: close to they are smooth green paper, so on a near one they are
-  narrow and dark and only the shade by the stem. Reed beds have a card of
+  narrow and dark and only the shade by the stem. A pine's pads (`drawPineCluster`)
+  are some forty separate shoots, each dark at its twig, on a dark middle: thick
+  pale strokes to the edge of the cell ran together into felt. Reed beds have a card of
 their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
