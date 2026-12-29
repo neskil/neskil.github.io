@@ -668,6 +668,10 @@
         // A flagstick this close can fill the frame even at the lowest pitch,
         // so on a short putt it is the hole that has to be in the picture.
         var real = G3.realHole(hole);
+        // The nearer start seat (START_SEAT) is a lower one as well.
+        var start = startIn(hole, ball);
+        if (real && start) most = Math.min(most, C.START_SEAT.TILT * (hole.estate.course === 'sveg' ? 0.85 : 1));
+        ndc = (ndc || F.NDC) - C.START_SEAT.LOW * start;
         var tapIn = real && Math.hypot(ball.x - hole.cup.x, ball.z - hole.cup.z) * C.LONG_M < 12;
         if (tapIn && !onGreen(hole, ball)) return most;
         /* Everything seatFor reads that is not the seat itself is set aside
@@ -699,7 +703,7 @@
             _fitCam.lookAt(_fitSeat.tx, _fitSeat.ty, _fitSeat.tz);
             _fitCam.updateMatrixWorld();
             _fitP.set(hole.cup.x, top, hole.cup.z).project(_fitCam);
-            if (_fitP.z < 1 && _fitP.y <= (ndc || F.NDC)) { fits = true; break; }
+            if (_fitP.z < 1 && _fitP.y <= ndc) { fits = true; break; }
         }
         c.yaw = keep.yaw; c.pitch = keep.pitch; c.kick = keep.kick; c.speedPull = keep.pull;
         if (R.chase) R.chase.w = keep.chase;
@@ -813,6 +817,13 @@
     function greenZoom(metres, blend) {
         var G = C.GREEN_SEAT, far = Math.min(1, Math.max(0, (metres - 12) / (G.OUT - 12)));
         return G.NEAR + (G.MID - G.NEAR) * blend + (1 - G.MID) * far;
+    }
+
+    /* How much of CONFIG.START_SEAT this lie gets: all of it on a long or a
+       real hole, none on the green, which has the seat it had, nor where the
+       tee asks for its own distance (`hole.back`). */
+    function startIn(hole, ball) {
+        return G3.longHole(hole) && !hole.back && !onGreen(hole, ball) ? 1 : 0;
     }
 
     // Whether what is under a point is a thing in the baked ground: a post a hair under its own top,
@@ -964,7 +975,7 @@
                the ball is struck, and it drifts back as the ball gets quick, so
                a hard shot feels quick rather than merely distant. */
             var look = seatLook(hole);
-            var real = G3.realHole(hole);
+            var real = G3.realHole(hole), start = startIn(hole, ball);
             if (real) {
                 // Bring the smaller ball into view at address. Ease out from
                 // a tap-in over 2–12 m and keep the full manual zoom-out.
@@ -987,7 +998,11 @@
                    where the player has already come in to 9 or closer. */
                 if (green) look *= Math.pow(greenZoom(metres, blend), c.dist > 16.5 ? Math.max(0, (24 - c.dist) / 7.5) :
                     0.45 + 0.55 * Math.max(0, (c.dist - 9) / 7.5));
-            }
+                // Off it, all of START_SEAT there too, and none at 9 (no golfer) or at the tower.
+                else start *= Math.max(0, 1 - Math.abs(c.dist - 16.5) / 7.5);
+            } else if (c.dist > 9) start *= Math.max(0, (24 - c.dist) / 15);
+            var nearer = Math.pow(C.START_SEAT.SHARE, start);
+            look *= nearer;
             dist = (c.dist + c.speedPull - c.kick * C.KICK * 4 * punchOf(hole)) * look;
             /* Lifted by the hill in front of it, if there is one. See
                CONFIG.AIM_LOOK for why: a seat that looks a little over the
@@ -1035,7 +1050,8 @@
             var pitch = Math.min(1.25, c.pitch * (1 - drop * lead) + greenLift);
             // Leave room down the line, but never aim past the ball on a
             // steep bank (Sveg 5) or at the closest manual zoom.
-            var tilt = Math.min(rise, C.AIM_RISE) * C.AIM_TILT;
+            // The nearer seat takes its share of it, or the ball goes off the foot of the frame (Alpine 2).
+            var tilt = Math.min(rise, C.AIM_RISE) * C.AIM_TILT * nearer;
             var by = ball.y + (real ? Math.min(dist * 0.18, dist * 0.105 + tilt) : 0.35 * look + tilt);
             /* A mini hole looks a little down the line too (CONFIG.MINI_LEAD).
                Looking straight at the ball put it mid-frame, and on a phone

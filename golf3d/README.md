@@ -5785,8 +5785,20 @@ while it is looked at; a higher `G3.VERSION` there is offered as a small
 ball rolls or a swing is in hand) and a row in the menu that stays. It never
 reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
 scores, the hole and the quest in sessionStorage, and the boot deals the round
-again from that hole's tee. Rounds dealt afresh each time (showcase, challenge,
-endless) cannot be kept, so there the plate waits for the menu.
+again from that hole's tee. A Multiverse tour is kept by the worlds it was dealt.
+The other dealt rounds (showcase, challenge, endless) cannot be kept, so there
+the plate waits for the menu.
+
+### Going on with a closed round
+
+A phone closes a page without warning, so the same record is also written to
+`loftLinks.round.v1` after every hole (`holdRound`, from `holeComplete`), already
+pointing at what comes next (`G3.update.onward`). The menu then has a
+**Continue** row under its title (`drawHeld`), for 30 days. One round is held;
+another takes its place once a hole of it is scored. The card of a finished
+round drops it, and the caddie's rounds never write one. A half-played hole
+starts again from its tee: the machines and the ball are not saved. What cannot
+be kept over an update cannot be held either.
 
 ### The view dial
 
@@ -10018,6 +10030,15 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   none at the far end. Judge it at the zoom a real hole starts at, 16.5
   (`startZoom`), not at the dial's 9. The golfer's lie-down read needs the eye
   at least 3.5 m back on putts over 2 m.
+- **Closer from the tee** (`CONFIG.START_SEAT`, `startIn` in
+  js/render-camera.js; the owner, 2026-12-28: "For real golf should we start
+  the camera closer?", "And long game I guess as well", and of three pictures
+  "Middle is good perhaps? Lets go"). Off the green the seat is 0.75 as far
+  back (7.1 m instead of 9.5 on a real tee) and lower, with the flag a little
+  further down the frame. Greens, `hole.back` tees and the zoom's far end are as they
+  were. Closer than this cuts the golfer off and hides a green below the tee.
+  The lift for a climb is scaled too, or the ball leaves the foot of the
+  frame (Alpine 2).
 - **Never stuck in a tree** (`peekTrees` in js/render.js, `peek` in
   js/render-trees.js). The owner's 3 wood from the rough had the camera inside a
   crown, the ball and the golfer hidden by leaves ("Can you turn the tree see
