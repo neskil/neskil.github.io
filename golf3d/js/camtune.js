@@ -55,6 +55,8 @@
           note: 'Three parts. At rest: the camera sits behind the ball; drag to look flatter or steeper. In flight: Planned knows the whole path the moment you hit (the game flies the shot ahead), so it can move smoothly without chasing. Ride the path rides behind the ball along that path, facing where it goes next and turning into a curve early; the lens opens in flight and closes at the landing. Glide instead holds, then glides once down a straight line. Both look at a smoothed point a little ahead of the ball. After landing: it hands back to the seat behind the ball over "Hands back". Tap Again (top) to replay your last shot with the same club, aim and power, and watch a change on the same shot.' },
         { path: 'LONG_CAM.PLAN.ON', label: 'Flight camera', real: true, pick: [['Planned', 1], ['Lag and pull back', 0]],
           says: 'Planned: knows the path, no lag. Lag and pull back: the old spring camera (its knobs are under Old flight camera).' },
+        { path: 'START_SEAT.SHARE', label: 'Start of a shot: distance', real: true, min: 0.4, max: 1, step: 0.05, unit: '×',
+          says: 'How far back the view starts off the green, on real and long courses. 1 is the older, wider view.' },
         { path: 'REAL_M.SEAT', label: 'Camera distance at rest', real: true, min: 0.15, max: 1, step: 0.01, unit: '×',
           says: 'How far behind the ball the camera sits on a real course. Higher is further back.' },
         { head: 'Real courses: planned flight', real: true },

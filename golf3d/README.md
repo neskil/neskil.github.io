@@ -10008,6 +10008,15 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   none at the far end. Judge it at the zoom a real hole starts at, 16.5
   (`startZoom`), not at the dial's 9. The golfer's lie-down read needs the eye
   at least 3.5 m back on putts over 2 m.
+- **Closer from the tee** (`CONFIG.START_SEAT`, `startIn` in
+  js/render-camera.js; the owner, 2026-12-28: "For real golf should we start
+  the camera closer?", "And long game I guess as well", and of three pictures
+  "Middle is good perhaps? Lets go"). Off the green the seat is 0.75 as far
+  back (7.1 m instead of 9.5 on a real tee) and lower, with the flag a little
+  further down the frame. Greens, `hole.back` tees and the zoom's far end are as they
+  were. Closer than this cuts the golfer off and hides a green below the tee.
+  The lift for a climb is scaled too, or the ball leaves the foot of the
+  frame (Alpine 2).
 - **Never stuck in a tree** (`peekTrees` in js/render.js, `peek` in
   js/render-trees.js). The owner's 3 wood from the rough had the camera inside a
   crown, the ball and the golfer hidden by leaves ("Can you turn the tree see
