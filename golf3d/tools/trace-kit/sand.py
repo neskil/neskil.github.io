@@ -3,7 +3,9 @@
 # prints the outlines to paste in as SAND (metres in the mosaic's frame).
 # An oval it cannot make sense of (shade, a tree over it) is printed as `None`,
 # and the trace keeps the oval.
-# usage: python3 -I sand.py <club> [look=out.jpg]     (mosaic.py <club> first)
+# `fine=1` for small lobed ones (Landeryd Classic's clover leaves): less rounding,
+# and a patch down to a third of the oval counts.
+# usage: python3 -I sand.py <club> [look=out.jpg] [fine=1]     (mosaic.py <club> first)
 import importlib.util, json, math, os, sys, tempfile
 import numpy as np
 from PIL import Image, ImageDraw
@@ -15,6 +17,7 @@ sys.path.insert(0, HERE)
 Image.MAX_IMAGE_PIXELS = None
 club = sys.argv[1]
 opt = dict(a.split('=', 1) for a in sys.argv[2:])
+FINE = 'fine' in opt
 spec = importlib.util.spec_from_file_location('trace', f'{HERE}/{club}/make-trace.py')
 trace = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(trace)
@@ -43,15 +46,15 @@ for x, y, a, b, deg in getattr(trace, 'OVALS', trace.BUNKERS):
     if core.size:
         cut = max(cut, np.median(core) - 0.32 * (np.median(core) - np.median(warm[q > 1.75])))
     on = (warm > cut) & (q < 1.75)
-    on = nd.binary_fill_holes(nd.binary_opening(on, iterations=2))
+    on = nd.binary_fill_holes(nd.binary_opening(on, iterations=1 if FINE else 2))
     lab, n = nd.label(on)
     ring = None
     if n:
         k = int(np.argmax(nd.sum(q < 1, lab, range(1, n + 1)))) + 1
         m2, want = (lab == k).sum() * R * R, math.pi * a * b
-        if 0.55 * want < m2 < 1.7 * want:
-            edge = max(measure.find_contours(np.pad(nd.gaussian_filter((lab == k).astype(float), 1.5), 1), 0.5), key=len)
-            p = measure.approximate_polygon(edge, 0.35 / R)[:-1]
+        if (0.3 if FINE else 0.55) * want < m2 < 1.7 * want:
+            edge = max(measure.find_contours(np.pad(nd.gaussian_filter((lab == k).astype(float), 1.0 if FINE else 1.5), 1), 0.5), key=len)
+            p = measure.approximate_polygon(edge, (0.2 if FINE else 0.35) / R)[:-1]
             ring = [(round(float((v[1] - 0.5 + x0) * R - OX), 1), round(float((v[0] - 0.5 + y0) * R - OY), 1)) for v in p]
     out.append(ring)
     if 'look' in opt:

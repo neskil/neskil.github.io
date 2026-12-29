@@ -784,6 +784,9 @@ bean-shaped, narrower, and up to 10 m from where the oval stood. Now:
   starts elsewhere than the trace (`trace.T`). `sandMax` lets a bunker stay on
   a bank the graded ground has too steep, for `bake-banks.py` puts the real
   ground back (Äppelgården 18).
+- Landeryd Classic's bunkers are clover leaves 6 to 9 m across: `sand.py
+  landeryd-classic fine=1`, and `sandLo: 0.18` in the recipe so their waists
+  survive. Falsterbo's and Åda's round ones are OSM's own and small: left.
 - When a green moves, `--shapes` refuses: run the full bake and all that follows
   it (`bake-wood`, `bake-young` where the club has it, `kinds.py`,
   `bake-scenery`, `bake-banks.py`, `bake-maps`).

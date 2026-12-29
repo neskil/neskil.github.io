@@ -295,7 +295,7 @@ sandOsm.forEach((s) => {
     const sh = s.w.id < 0 ? null : shiftOf(best + 1);     // a trace is off the photo already
     if (sh) { e[0] = r2(e[0] - sh[0] / LONG_M); e[1] = r2(e[1] + sh[1] / LONG_M); }
     const b = [best + 1].concat(e);
-    b.shape = outline(s.p, e, 0.32, 0.6);
+    b.shape = outline(s.p, e, R.sandLo || 0.32, 0.6);
     bunkers.push(b);
 });
 /* The mapped outlines (v1.479.0): a green or a bunker was an oval of its

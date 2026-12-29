@@ -221,6 +221,7 @@ export const CLUBS = {
         ]
     },
     'landeryd-classic': {
+        sandLo: 0.18,       // units: its clover-leaf bunkers have waists this narrow
         ditch: 0.5,
         scenery: true, stoneTees: [17],         // in the owner's photo
         crops: { 940580238: 'stubble', 940580239: 'stubble', 940580240: 'stubble' },
