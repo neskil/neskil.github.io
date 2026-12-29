@@ -77,9 +77,9 @@
     var MIXES = [
         { id: 'first-nine', name: 'First Nine', blurb: 'Nine of the best, one of each kind, easy ones first.', holes: [
             ['seaside', 0, 'Sea Legs'],                         // roll it at a flag in plain sight
-            ['world-attic', 0, 'The Marble Run'],               // aim: which side you send it down is the choice
+            ['world-railway', 0, 'The Level Crossing'],         // look first: wait for the gap between the trains
             ['halfmoon', 4, 'The Bowling Green'],               // hit it hard: things fly
-            ['works', 2, 'The Carousel'],                       // timing
+            ['works', 2, 'The Carousel'],                       // timing again: now the thing that moves is the way there
             ['parkland', 3, 'Over the Water'],                  // a full swing, over water
             ['curio', 2, 'Prism'],                              // weight: soft and hard go different ways
             ['hoodoo', 0, 'Banana'],                            // a shot that bends

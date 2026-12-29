@@ -188,6 +188,8 @@ function boot() {
     engine._prepare = function (W) {
         const fix = QUICKER[W.def.id];
         if (fix) W.scene.traverse((o) => { if (o.isMesh && o.material && o.material.isShaderMaterial) fix(o.material); });
+        if (W.def.id === 'the-toppling') W.scene.traverse((o) => { if (o.isMesh && /rug$/.test(o.name)) calmRug(o.material); });
+        if (HEARTHS.has(W.def.id)) W.scene.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) hearth(o.geometry); });
         return prepare.call(this, W);
     };
     // The engine names each step of a build as it starts it; that is what
@@ -218,6 +220,64 @@ const QUICKER = {
             '  if (cov <= 0. || (uMode > .5 && (v >= .9 || v * vLh >= 1.5 || abs(a) >= max(hwN, .05)))) discard;\n' + surf + veil);
     }
 };
+
+/* The kit's fireplace (kit/interior.js → fireplaceGeometry) lines its opening
+   with a dark box whose floor lies exactly in the hearth slab's top and whose
+   sides lie exactly in the jambs' faces. Two surfaces in one plane: which one
+   wins changes with every small move of the camera, and the whole hearth
+   blinked between soot and pale stone behind The Marble Run. The lining is
+   brought in by a hair, so it is always the one in front. It is found in the
+   built world by its shape: 24 corners of one box, 0.88 high and 0.64 deep in
+   the kit's own measure, with its faces turned inwards. */
+const HEARTHS = new Set(['the-toppling', 'still-warm', 'bells-before-breakfast']);
+function hearth(g) {
+    const pos = g && g.attributes && g.attributes.position, nor = g && g.attributes.normal;
+    if (!pos || !nor || pos.isInterleavedBufferAttribute || pos.count < 24) return 0;
+    const P = pos.array, N = nor.array, lo = [0, 0, 0], hi = [0, 0, 0];
+    let found = 0;
+    next: for (let i = 0; i + 24 <= pos.count; i++) {
+        for (let a = 0; a < 3; a++) {
+            lo[a] = Infinity; hi[a] = -Infinity;
+            for (let v = i; v < i + 24; v++) { const q = P[v * 3 + a]; if (q < lo[a]) lo[a] = q; if (q > hi[a]) hi[a] = q; }
+        }
+        const k = (hi[1] - lo[1]) / 0.88, e = 0.002 * k;
+        if (!(k > 0)) continue;
+        // The deep way is 0.64; the other is the opening's width.
+        const w = Math.abs(hi[0] - lo[0] - 0.64 * k) < e ? 2 : Math.abs(hi[2] - lo[2] - 0.64 * k) < e ? 0 : -1;
+        if (w < 0) continue;
+        for (let v = i; v < i + 24; v++) for (let a = 0; a < 3; a++) {
+            const q = P[v * 3 + a], low = q - lo[a] < e;
+            if (!low && hi[a] - q >= e) continue next;                          // not a corner
+            // Floor facing up, roof down: the inside of a box. (Up and down only: the kit turns a rotated thing's normals the wrong way about.)
+            if (a === 1 && Math.abs(N[v * 3 + 1]) > 0.9 && (N[v * 3 + 1] > 0) !== low) continue next;
+        }
+        const d = 0.008 * k, x0 = lo[w] + e, y0 = lo[1] + e;
+        for (let v = i; v < i + 24; v++) {
+            P[v * 3 + w] += P[v * 3 + w] < x0 ? d : -d;
+            if (P[v * 3 + 1] < y0) P[v * 3 + 1] += d;
+        }
+        pos.needsUpdate = true; found++; i += 23;
+    }
+    info.hearths = (info.hearths || 0) + found;
+    return found;
+}
+
+/* The Toppling's rugs are drawn knot by knot in a shader, every edge of the
+   pattern a hard step, and a world is drawn here without multisampling: a few
+   metres off, the lozenges sparkled whenever the camera moved. Four taps
+   spread over the pixel take the place of the one. */
+function calmRug(m) {
+    const one = 'vec3 rc = tr_rug(rq, rfw, rk);', was = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.customProgramCacheKey = () => key.call(m) + ':calm';
+    m.onBeforeCompile = (sh, r) => {
+        was.call(m, sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace(one, `
+            vec2 rdx = dFdx(rq), rdy = dFdy(rq); float rk1, rk2, rk3;
+            vec3 rc = 0.25 * (tr_rug(rq + 0.125 * rdx + 0.375 * rdy, rfw, rk) + tr_rug(rq - 0.375 * rdx + 0.125 * rdy, rfw, rk1)
+                + tr_rug(rq + 0.375 * rdx - 0.125 * rdy, rfw, rk2) + tr_rug(rq - 0.125 * rdx - 0.375 * rdy, rfw, rk3));
+            rk = 0.25 * (rk + rk1 + rk2 + rk3);`);
+    };
+}
 
 /* ── how far along a build is ───────────────────────────────────────────
 
