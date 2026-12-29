@@ -7963,8 +7963,6 @@
         syncShellLayers();
         if (R.camera) DW.updateLOD(R.camera.position, true);
         syncShadow();
-        DW.pickNature();
-        DW.syncTurf(R.holeGroup);
         if (R.ready) resize();
         return R.quality;
     }

@@ -8983,8 +8983,9 @@ and narrow as the owner's Sveg photos have it.
 pictures: "Looks better, perhaps have this as part of the graphics settings?" So
 it is the **Trees & grass** row of the Graphics pad (`NATURE_KEY`): Detailed,
 Simple, or Auto, which is Simple on Low and on Auto's two lightest rungs
-(`pickNature`). A level Auto moves to waits for the next hole; the row changes the
-turf at once and the crowns with the next hole. `turntable.html?nature=plain`
+(`pickNature`). A change of level, the player's or Auto's, waits for
+the next hole, since it compiles the turf again (shader-tests holds that a level
+compiles nothing); the row changes the turf at once and the crowns with the next hole. `turntable.html?nature=plain`
 shows the other one.
 - The leaf atlas holds lightness in red and the way each leaf faces in green and
   blue; `leafify` lights leaf by leaf. Never draw a plain grey on it.
