@@ -346,6 +346,24 @@
         return out;
     }
 
+    /* A natural arch: rock left standing over the line when the rest of the
+       wall wore through (The Rim). `cx` is the middle of the opening, `span`
+       its width and `rise` its height above `y`, the ground it frames; `leg`
+       is how thick a leg is and `d` how deep. `foot` is where the legs go
+       down to, so one can stand on the canyon floor. To the ball it is two
+       legs and strips cut to the curve below; the first carries the shape for
+       render-bells.js → addArch, which draws the rock round the same curve. */
+    function archCurve(u) { return Math.pow(1 - Math.pow(Math.abs(u), 2.3), 1 / 2.3); }
+    function arch(cx, z, o) {
+        var out = [], n = 10, i, r = o.span / 2, foot = o.foot === undefined ? o.y - 1 : o.foot, top = o.y + o.rise + o.crown;
+        function solid(x, w, b) { out.push(wall(x, z - o.d / 2, w, o.d, top - b, { base: b, kind: 'arch' })); }
+        solid(cx - r - o.leg, o.leg, foot);
+        solid(cx + r, o.leg, foot);
+        for (i = 0; i < n; i++) solid(cx - r + i * o.span / n, o.span / n, o.y + o.rise * archCurve(-1 + (i + 0.5) * 2 / n));
+        out[0].arch = { cx: cx, z: z, span: o.span, rise: o.rise, y: o.y, leg: o.leg, d: o.d, foot: foot, crown: o.crown, curve: archCurve };
+        return out;
+    }
+
     /* A flipper: a bat that sweeps between two angles and **stops at each of
        them**, which is the whole of what separates it from a blade. A spinner
        is always coming round again, so the shot at one is a gap in a cycle; a
@@ -9686,12 +9704,12 @@
             var point = butte(-2.6, 56.6, 9.6, 7.8, 1.4, { wild: 0.05 });
             return redrock({
                 name: 'The Rim', par: 4,
-                blurb: 'The canyon runs the length of the hole down the left, the mesa top rolls towards it, and a wide green is out on a point over the drop.',
+                blurb: 'Drive through the great arch. The canyon runs the length of the hole down the left, the mesa top rolls towards it, and a wide green is out on a point over the drop.',
                 pads: [main, point, ledge(main, 2.4, 2.4, 3), ledge(point, 1.3, 1.8, 4),
                     rock(butte(28, 28, 6.5, 30, 5.4, { wild: 0.08 }))].concat(
                     temple(-16, 32, 5, 9.8, { seed: 7 }),
                     temple(-19, 4, 6.5, 7.0, { seed: 9, lean: -0.7 }), [
-                    lay(main, 10, 17, 4.6, 19, 'fairway'),
+                    lay(main, 10.3, 15.5, 5, 20.5, 'fairway'),
                     lay(main, 8.5, 44, 4, 6, 'fairway'),
                     lay(main, 16.8, 33, 1.4, 2.4, 'sand', { wild: 0.05 }),
                     // A turtleback out on the point: it sheds towards the drop.
@@ -9700,10 +9718,11 @@
                 fence: { x: -12, z: -5, w: 38, d: 70 },
                 river: { pts: [[-6, -19], [-5, 8], [-8, 30], [-15, 52], [-15, 62], [-10, 79]], r: 1.8, depth: 0.6, seed: 9221 },
                 extra: [].concat(
+                    arch(4.4, 27.5, { span: 9.4, rise: 6.3, y: 1.8, leg: 3, d: 2.8, foot: -4, crown: 1.7 }),
                     crags(20.5, 12, 2.2, 4, 9211, { s: 1.3, h: 1.0 }),
                     crags(18.5, 46, 2.2, 3, 9217, { s: 1.2, h: 0.9 })
                 ),
-                tee: { x: 11.5, z: 3 }, cup: { x: -3.5, z: 56.3 }
+                tee: { x: 11.5, z: -1.5 }, cup: { x: -3.5, z: 56.3 }
             });
         })(),
         (function () {

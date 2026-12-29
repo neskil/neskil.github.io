@@ -23,21 +23,12 @@
        now the one genuinely expensive shader in the game, and it earns it: the
        whole of the weather that you can see without looking down is in here.
 
-       Clouds are noise, not geometry. The ray from the camera is projected
-       onto a flat sheet a long way up — divide the direction by its own height
-       and you have the point where it crosses that sheet — and five octaves of
-       value noise are sampled there. Coverage is a threshold on that noise, so
-       one uniform takes the sky from clear to solid, and drifting the sample
-       point with the wind moves the weather across the course without moving
-       a single vertex.
-
-       Two details do most of the work. The clouds are shaded by sampling the
-       *same* noise a short way towards the sun and comparing: where the field
-       is rising towards the light the cloud is lit, where it is falling it is
-       in its own shadow, which is a fair imitation of a cloud for two texture
-       reads. And the sun's own halo is added on top of the cloud rather than
-       under it, so an overcast sky still has a bright patch where the sun is
-       and a rim of silver on whatever is passing in front of it. */
+       Clouds have depth (v1.592.0). A layer of them is marched through and lit
+       by the sun, which is far too dear to do every frame, so it is done once,
+       a strip at a time, into a picture of the whole sky (CLOUD_FS here,
+       render-sky.js for when). What the dome does per frame is look that
+       picture up, colour it for the weather and lay the sun's halo on it,
+       which is less work than the flat noise it used to draw. */
 
     /* Drawn after everything solid and at the far end of the depth, so the
        clouds are only worked out where there is sky to see (render.js,
@@ -80,8 +71,9 @@
 
     var SKY_FS = [
         'uniform vec3 top, bottom, fogColour, sunColour, cloudTop, cloudBase, sunDir;',
-        'uniform float cover, sunI, sharp, hazeTop, starI;',
-        'uniform vec2 drift;',
+        'uniform float sunI, sharp, hazeTop, starI, cloudK, cloudMix;',
+        'uniform vec2 byA, byB;',
+        'uniform sampler2D cloudA, cloudB;',
         'varying vec3 vDir;',
 
         'float hash21(vec2 p){',
@@ -91,24 +83,14 @@
         '}',
         LATTICE,
         'float vnoise(vec2 p){ return latticeNoise(p); }',
-        /* Five octaves, with the fine ones faded out towards the horizon.
-           The projection below stretches the cloud sheet without limit as the
-           ray flattens, so by the horizon a single pixel spans several periods
-           of the top octave and the sky turns to static. Weighting each octave
-           by how much room it has left, and normalising by the weights so the
-           mean does not move with it, is a level-of-detail scheme in four
-           lines — and it is also, by happy accident, what distance does to a
-           real cloud: you stop seeing the small stuff first. */
-        'float fbm(vec2 p, float lod){',
-        '  float v = 0.0, a = 0.5, w = 0.0;',
-        '  for (int i = 0; i < 5; i++) {',
-        '    float k = a * clamp(lod * 4.0 - float(i) + 1.0, 0.0, 1.0);',
-        '    v += k * vnoise(p);',
-        '    w += k;',
-        '    p = p * 2.03 + vec2(1.7, 9.2);',
-        '    a *= 0.5;',
-        '  }',
-        '  return v / max(w, 1e-4);',
+        /* The baked sky moves with the wind by asking what the sheet had
+           over there: up to the cloud's own height, along by the drift, and
+           back to a direction. `m`: sunlight, skylight, thin high cloud and
+           how much of the sky it hides, all but the third already weighted
+           by the last. */
+        'vec4 cloudsAt(sampler2D map, vec3 d, float far, vec2 by){',
+        '  vec3 p = normalize(vec3(d.x * far + by.x, max(d.y, 1e-3) * far, d.z * far + by.y));',
+        '  return texture2D(map, vec2(fract(atan(p.z, p.x) / 6.2831853), sqrt(p.y)));',
         '}',
 
         /* Stars, for the course that is played after dark. A hash grid on the
@@ -139,34 +121,132 @@
         '  float glow = pow(sd, 22.0) * 0.42 + pow(sd, 4.0) * 0.11;',
         '  sky += sunColour * (disc * sharp + glow * (0.3 + 0.7 * sharp)) * sunI;',
 
-        '  if (h > 0.0) {',
+        '  if (h > 0.0 && cloudK > 0.001) {',
         /* Where the ray meets the sheet of cloud, which bends down with the
-           earth as a real one does: so far off that the last degrees above
-           the treeline still have clouds that move from row to row. Flat, it
-           had to be held at 3.7 degrees, and below that every cloud was drawn
-           out into a pale block with straight sides (Sveg, from the air). */
-        '    float far = sqrt(h * h * 13900.0 + 237.0) - h * 117.9;',
-        '    vec2 uv = d.xz * far * 1.45 + drift;',
-        '    float lod = smoothstep(0.03, 0.30, 1.0 / far);',
-        '    float f = fbm(uv, lod);',
-        '    float wisp = fbm(uv * 2.15 + vec2(f * 0.85, -f * 0.55), lod);',
-        '    float shape = mix(f, wisp, 0.34);',
-        '    float lit = fbm(uv + normalize(sunDir.xz + vec2(1e-3)) * 0.45, lod);',
-        '    float edge = mix(0.54, 0.14, cover);',
-        '    float a = smoothstep(edge, edge + 0.24, shape) * smoothstep(0.015, hazeTop * 0.65 + 0.09, h);',
-        '    float shade = clamp((shape - lit) * 2.8 + 0.56, 0.0, 1.0);',
-        '    vec3 cc = mix(cloudBase, cloudTop, shade);',
-        '    cc += sunColour * (pow(sd, 10.0) * 0.58 + pow(sd, 3.0) * 0.10) * sunI;',
-        '    sky = mix(sky, cc, a * 0.96);',
+           earth as a real one does (CLOUD_FS → reach). */
+        '    float far = sqrt(h * h * 13924.0 + 237.0) - h * 118.0;',
+        '    vec4 m = cloudsAt(cloudA, d, far, byA);',
+        '    if (cloudMix > 0.001) m = mix(m, cloudsAt(cloudB, d, far, byB), cloudMix);',
+        // The map is coarser than the screen: a little fray on the edges hides it.
+        '    float fray = 1.0 + (vnoise((d.xz * far + byA) * 46.0) - 0.5) * (1.0 - m.a) * 1.1 * smoothstep(7.0, 2.0, far);',
+        '    m.xyw = min(m.xyw * fray, vec3(1.0));',
+        '    float air = smoothstep(0.015, hazeTop * 0.40 + 0.06, h) * cloudK;',
+        '    sky = mix(sky, cloudTop, m.b * 0.55 * air);',
+        // The sun comes through where it is thin: a silver edge in front of it.
+        '    vec3 sunlit = cloudTop + cloudTop * sunColour * (pow(sd, 8.0) * 0.9 + pow(sd, 3.0) * 0.25) * (1.0 - 0.6 * m.a) * sunI;',
+        '    vec3 cc = cloudBase * (0.95 * m.g) + sunlit * m.r;',
+        // Far off, the air in front takes them towards the sky's own colour.
+        '    cc = mix(bottom * m.a, cc, clamp(h * 7.0 + 0.15, 0.0, 1.0));',
+        '    sky = mix(sky, sky * (1.0 - m.a) + cc, air);',
         '  }',
 
         /* Meet the fog at the horizon, so the ground plane and the sky end in
            the same colour and the join is a haze rather than a seam — kept
            tight to the horizon so tee-level cameras still see blue sky and
            clouds directly above the treeline. */
-        '  sky = mix(sky, fogColour, smoothstep(hazeTop * 0.65, -0.03, h));',
+        '  float haze = smoothstep(hazeTop * 0.65, -0.03, h);',
+        '  sky = mix(sky, fogColour, haze);',
+        // Haze towards the sun is lit by it, most of all in the evening.
+        '  sky += sunColour * (haze * sharp * sunI * (1.0 - smoothstep(0.25, 0.75, sunDir.y)) * (pow(sd, 5.0) * 0.20 + pow(sd, 40.0) * 0.25));',
 
         '  gl_FragColor = vec4(sky, 1.0);',
+        '}'
+    ].join('\n');
+
+    /* ── the clouds, once ───────────────────────────────────────────────
+
+       One layer of cloud a unit up and `thick` deep, over an earth of RE of
+       those units, marched 56 steps with five more towards the sun wherever
+       there is cloud. The map holds the upper half of the sky: round it
+       across, and the square root of the height up it, so the band over the
+       treeline that a golfer looks at gets most of the rows. It keeps light
+       and not colour (r: sun, g: sky, b: thin high cloud, a: cover), so the
+       weather can tint it and one map does for any time a hole is drawn.
+       Noise in whole numbers only, for the reason given at LATTICE. */
+    var CLOUD_FS = [
+        'uniform vec3 sunDir; uniform float cover, thick, cirrus; uniform vec2 drift;',
+        'uniform vec4 part; varying vec2 vUv;',
+        'const float RE = 118.0;',
+        'float lat3(vec3 p){',
+        '  vec3 i = floor(p), f = p - i; f = f*f*f*(f*(f*6.0-15.0)+10.0);',
+        '  i -= 151.0*floor((i+0.5)/151.0);',
+        '  vec2 x = vec2(i.x, i.x+1.0); x *= 18.0*x+70.0; x -= 151.0*floor((x+0.5)/151.0);',
+        '  vec4 h = x.xyxy + vec4(i.y,i.y,i.y+1.0,i.y+1.0); h *= 11.0*h+2.0; h -= 151.0*floor((h+0.5)/151.0);',
+        '  vec4 a = h + i.z, b = a + 1.0;',
+        '  a *= 34.0*a+1.0; a -= 151.0*floor((a+0.5)/151.0);',
+        '  b *= 34.0*b+1.0; b -= 151.0*floor((b+0.5)/151.0);',
+        '  vec4 c = mix(a,b,f.z); vec2 e = mix(c.xz,c.yw,f.x); return mix(e.x,e.y,f.y)/150.0;',
+        '}',
+        LATTICE,
+        'float billow(float n){ return abs(2.0*n-1.0); }',
+        'float reach(float h, float y){ return sqrt(h*h*RE*RE + 2.0*RE*y + y*y) - h*RE; }',
+        // where it is cloud at all: 0 at the edge, up to 1 in the middle of a big one
+        'const mat2 M1 = mat2(0.80,0.60,-0.60,0.80); const mat2 M2 = mat2(0.28,0.96,-0.96,0.28); const mat2 M3 = mat2(-0.60,0.80,-0.80,-0.60);',
+        'float bed(vec2 q){',
+        '  q *= 0.72;',
+        '  vec2 k = q + (vec2(latticeNoise(M2*q*1.9), latticeNoise(M1*q*1.9+17.0))-0.5)*0.35;',
+        '  float n = latticeNoise(M1*k*1.75)*0.42 + latticeNoise(M2*k*3.7+7.3)*0.27 + latticeNoise(M3*q*0.55+31.7)*0.36 + latticeNoise(M1*k*7.9+3.0)*0.12;',
+        '  n = (n-0.585)*1.55+0.5;',
+        '  return n - (0.84 - cover*0.60 - 0.22*smoothstep(0.55,0.95,cover));',
+        '}',
+        'float dens(vec3 p, float lod){',
+        '  float y = (p.y-1.0)/thick;',
+        '  if (y<0.0||y>1.0) return 0.0;',
+        '  float d = bed(p.xz);',
+        '  if (d <= 0.0) return 0.0;',
+        '  float deck = smoothstep(0.6,0.95,cover);',
+        // A closed deck has a rolling underside, or it is one flat grey.
+        '  float roll = deck*(latticeNoise(M2*p.xz*1.3+5.0)*0.45+latticeNoise(M1*p.xz*3.1)*0.3);',
+        '  if (y < roll) return 0.0;',
+        '  float q = min(d*2.3, 1.0) - y*0.75 - y*y*0.25 + 0.06;',
+        '  if (q <= -0.05) return 0.0;',
+        '  vec3 s = vec3(M1*p.xz, p.y*1.1), u = vec3(M2*p.xz, p.y*1.1+4.0), w = vec3(M3*p.xz, p.y*1.1+9.0);',
+        '  float e = (1.0-billow(lat3(s.xzy*5.2)))*0.46;',
+        '  if (lod>0.2) e += (1.0-billow(lat3(u.xzy*11.3)))*0.31*min(1.0,lod*3.0-0.6);',
+        '  if (lod>0.4) e += (1.0-billow(lat3(w.xzy*24.0)))*0.23*min(1.0,lod*3.0-1.2);',
+        '  q -= e*mix(0.45,0.75,y)*(1.0-0.45*deck);',
+        '  return clamp(q*6.0,0.0,1.0)*smoothstep(0.0,0.10,y-roll);',
+        '}',
+        'void main(){',
+        '  vec2 uv = part.xy + vUv*part.zw;',
+        '  float az = uv.x*6.2831853, h = uv.y*uv.y, c = sqrt(max(0.0,1.0-h*h));',
+        '  vec3 d = vec3(cos(az)*c, h, sin(az)*c);',
+        '  float t0 = reach(h,1.0), t1 = reach(h,1.0+thick);',
+        '  t1 = min(t1, t0+4.0);',
+        '  float lod = clamp(6.0/(t0+0.6),0.0,1.0);',
+        '  float T = 1.0, sun = 0.0, amb = 0.0;',
+        '  const int N = 56;',
+        '  float dt = (t1-t0)/float(N);',
+        '  float j = fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))));',
+        '  float t = t0 + dt*(0.3+0.4*j);',
+        '  float ext = 15.0;',
+        '  for(int i=0;i<N;i++){',
+        '    float yy = 1.0 + (t-t0)/(t1-t0)*thick*min(1.0,(t1-t0)/max(1e-3,reach(h,1.0+thick)-t0));',
+        '    vec3 p = vec3(d.x*t+drift.x, yy, d.z*t+drift.y);',
+        '    float a = dens(p,lod);',
+        '    if (a>0.003){',
+        '      float od = 0.0, s = 0.035;',
+        '      vec3 q = p;',
+        '      for(int k=0;k<5;k++){ q += sunDir*s; od += dens(q,lod*0.6)*s; s *= 1.7; }',
+        '      od *= ext;',
+        '      float y01 = (yy-1.0)/thick;',
+        '      float e = 0.62*exp(-od)+0.26*exp(-od*0.32)+0.12*exp(-od*0.09);',
+        '      float g = mix(0.50+0.50*y01, 0.35+1.4*y01, smoothstep(0.6,0.95,cover));',
+        '      float step = exp(-a*dt*ext);',
+        '      sun += T*(1.0-step)*e; amb += T*(1.0-step)*g;',
+        '      T *= step;',
+        '      if (T<0.015){T=0.0;break;}',
+        '    }',
+        '    t += dt;',
+        '  }',
+        // high thin cloud, over the rest
+        '  vec2 cq = d.xz*reach(h,2.6)*0.36+drift*0.4+13.0;',
+        '  vec2 w = vec2(latticeNoise(cq*1.3),latticeNoise(cq*1.3+5.2))-0.5;',
+        '  vec2 r = vec2(cq.x*0.86+cq.y*0.5, cq.y*0.86-cq.x*0.5)+w*0.9;',
+        '  float ci = latticeNoise(r*vec2(0.9,2.4))*0.42+latticeNoise(M1*r*vec2(1.2,3.2)+3.0)*0.20+latticeNoise(r*vec2(3.1,11.0)+8.0)*0.22*lod+latticeNoise(r*vec2(6.0,27.0)+2.0)*0.16*lod;',
+        '  float ma = latticeNoise(M2*cq*0.8+40.0)*0.6+latticeNoise(M3*cq*1.7+20.0)*0.4;',
+        '  ci = smoothstep(0.42,0.95,ci+ (ma-0.5)*0.9)*cirrus;',
+        '  gl_FragColor = vec4(sun, amb, ci, 1.0-T);',
         '}'
     ].join('\n');
 
@@ -633,6 +713,25 @@
         '  float spec = max(dot(n, hv), 0.0);',
         '  col += sunColour * pow(spec, 64.0) * 0.28 * gloss;',
         '  col += sunColour * pow(spec, 360.0) * 1.25 * gloss;',
+        '#if defined(PRETTY) && !defined(SHORE)',
+        /* The sun's road over a sea. The waves too small to draw are still
+           there, each a small mirror at a tilt of its own, so the sun comes
+           back from everywhere a wave could be leaning the right way: a wide
+           path of sparks towards it, longest when it is low. `lean` is how
+           far a wave would have to tilt here. The sparks are cut from noise
+           that is stretched as the view stretches it, so they stay sparks. */
+        '  vec3 hs = normalize(sunDir + v);',
+        '  float lean = dot(hs.xz, hs.xz) / max(hs.y * hs.y, 1e-3);',
+        '  float road = exp(-lean / (0.006 + 0.022 * min(chop, 1.4)));',
+        '  if (road > 0.004) {',
+        '    float cs = max(fp * 2.2, 0.10);',
+        '    float lv = floor(log2(cs)), kf = fract(log2(cs));',
+        '    vec2 sp1 = (p + g * 0.6) / exp2(lv), sp2 = sp1 * 0.5;',
+        '    float gl = mix(vnoise2(sp1 + w * t * 1.7) * vnoise2(sp1 * 1.31 - wp * t * 1.3 + 7.0),',
+        '                   vnoise2(sp2 + w * t * 1.7) * vnoise2(sp2 * 1.31 - wp * t * 1.3 + 7.0), kf);',
+        '    col += sunColour * (road * (0.10 + 5.0 * smoothstep(0.34, 0.72, gl)) * (0.25 + 0.75 * fres) * gloss * 0.6);',
+        '  }',
+        '#endif',
 
         '  float foam = 0.0;',
         '#if defined(PRETTY) && !defined(CALM)',
@@ -986,13 +1085,27 @@
             '  vec2 scC = ' + pos + '.xz * 5.0, scCi = floor(scC), scCf = scC - scCi; scCf *= scCf * (3.0 - 2.0 * scCf);',
             '  float scN = SC_NOISE(scC, scCi, scCf);',
             // The verge is not cut with a knife: grass and gravel run into each other.
-            '  scPath = smoothstep(0.44, 0.56, scFm.b + (scN - 0.5) * 0.05);',
+            '  scPath = smoothstep(0.44, 0.56, scFm.b + (scN - 0.5) * 0.15);',
             '  float scPx = distance(cameraPosition, ' + pos + ') * 0.0014, scGv = clamp(scFm.a * 2.0, 0.0, 1.0);',
             '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), scGv) * (0.92 + 0.16 * scN);',
             '  if (scPath > 0.0 && scPx < 0.012) {',
             '    vec2 scS = ' + pos + '.xz * mat2(0.8, 0.6, -0.6, 0.8) * 150.0, scSi = floor(scS), scSf = scS - scSi; scSf *= scSf * (3.0 - 2.0 * scSf);',
             '    float scSt = SC_NOISE(scS, scSi, scSf);',
             '    scCol *= 1.0 + (scSt - 0.5) * mix(0.3, 0.6, scGv) * (1.0 - smoothstep(0.0, 0.011, scPx));',
+            '  }',
+            /* Wear. The distance field says how far in from the edge a place is:
+               grass and dirt washed in along the verge, two packed pale wheel
+               tracks, and on gravel a crown between them where grass gets a hold.
+               A yard is 1.0 all over and wider roads get there too, so neither
+               has a crown. Asphalt is patched, and pale where it is worn. */
+            '  if (scPath > 0.0 && scFm.a < 0.56) {',
+            '    vec2 scL = ' + pos + '.xz * 0.9, scLi = floor(scL), scLf = scL - scLi; scLf *= scLf * (3.0 - 2.0 * scLf);',
+            '    float scLn = SC_NOISE(scL, scLi, scLf), scMix = 0.5 * (scLn + scN);',
+            '    scCol *= 0.88 + 0.24 * scLn;',
+            '    scCol = mix(scCol, vec3(0.20, 0.175, 0.10), (1.0 - smoothstep(0.50, 0.66, scFm.b + (scMix - 0.5) * 0.12)) * 0.62);',
+            '    scCol *= 1.0 + 0.13 * smoothstep(0.62, 0.70, scFm.b) * (1.0 - smoothstep(0.78, 0.86, scFm.b));',
+            '    float scCr = smoothstep(0.84, 0.90, scFm.b) * (1.0 - smoothstep(0.965, 0.99, scFm.b)) * smoothstep(0.35, 0.5, scGv);',
+            '    scCol = mix(scCol, vec3(0.17, 0.20, 0.075) * (0.8 + 0.4 * scN), scCr * smoothstep(0.46, 0.62, scMix) * 0.8);',
             '  }',
             // Bare rock: grey granite, darker in its hollows, moss in the damp ones.
             '  float scRk = smoothstep(0.12, 0.2, scFm.a) * (1.0 - smoothstep(0.3, 0.4, scFm.a));',
@@ -3110,6 +3223,7 @@
         LATTICE: LATTICE,
         SKY_VS: SKY_VS,
         SKY_FS: SKY_FS,
+        CLOUD_FS: CLOUD_FS,
         WATER_VS: WATER_VS,
         WATER_FS: WATER_FS,
         LAVA_FS: LAVA_FS,

@@ -526,6 +526,8 @@
         return mat;
     }
 
+    DW.strataOn = strataOn;
+
     /* The fins: a pad's open edge seen side-on (addFins). Lit like the
        shells, coloured root to tip by the vertex (the stack's own darkest and
        lightest layer, `shells`), double-sided because an edge is looked at
@@ -669,6 +671,8 @@
                 // its `sand` was never read, and its meringue islands were
                 // white on beige with no edge to see).
                 if (theme.sand) m.color.multiply(new THREE.Color(theme.sand));
+                // Full sun took the pale default past white, rake marks and all.
+                else m.color.multiply(new THREE.Color(0xf4e6cc)).multiplyScalar(1 - 0.24 * (R.weather ? DW.sunBalance(theme, R.weather).day : 0));
                 m.bumpMap = tex.sandBump;
                 m.bumpScale = 0.028 * (1 - wet * 0.55);
                 return m;

@@ -99,6 +99,7 @@ them.
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
+| `js/render-sky.js` | When the clouds are drawn, a strip at a time, and how the wind moves them ("The sky"). |
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
 | `js/render-roots.js` | The foot of near trees on a real course: flared roots, bare soil or straw, twigs and nettles. |
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
@@ -3830,7 +3831,7 @@ and a half to two.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | First Cut | 4 | A gorge nine units across where the drive comes down, its far side a unit and a half over the tee — so the first thing on the hole is six units of red wall square across the line, with the river at its foot. Only a struck driver is still high enough to land on top. Lay up and climb it with the second. |
-| 2 | The Rim | 4 | A ledge: the drop and the river down one side, a band of rock three units high down the other, sand where the drive comes down. The green is out on a point below the rim with the void on three sides of it. Since v1.542.0 the mesa top rolls and the point and its green are bigger. |
+| 2 | The Rim | 4 | A ledge: the drop and the river down one side, a band of rock three units high down the other, sand where the drive comes down. The green is out on a point below the rim with the void on three sides of it. Since v1.542.0 the mesa top rolls and the point and its green are bigger; since v1.592.0 the drive goes under a natural arch. |
 | 3 | Stone Bridge | 3 | Off a rim seven units up, down on to a mesa five below across the river — a full iron's carry with the fall adding a quarter. Or out to a bench a short iron away and across the arch of rock to the green, two small steps down. |
 | 4 | Long Way Round | 4 | Off a pinnacle eight units up, with the hole laid out below: carry the side canyon at the flag (a struck drive from up here goes forty), or go round by the west lane, a bench the fairway steps down on to and off again. |
 | 5 | Switchback | 5 | Up four benches of a cliff band, east, west and east again, each a unit and four tenths over the last and a slot clear of it. Every shot is a full one; a ball that comes back off a face goes down the slot. |
@@ -3839,6 +3840,15 @@ and a half to two.
 **Long Way Round's tops roll (v1.537.0).** `shape([butte(…)], …)` puts ridges
 and knobs on a mesa before `lay` copies its ground to the fairway; each has to
 die out inside the rim, which stays level.
+
+**The arch** (The Rim, v1.592.0). `courses.arch` stands a natural arch twenty-nine
+units off the tee, one leg on the fairway's edge and the other down on the canyon
+floor. The ball meets two legs and strips cut to `archCurve`;
+`render-bells.addArch` sweeps the rock along the same curve, so the inside of
+the opening is where it looks. It wears its own red beds (`RED`): the canyon's
+pale band by height made it read as bleached wood. Opening 9.4 wide and 6.3 high:
+at 8.6 high the top was cut off in the phone's tee view. The bot goes from 3.38
+to 3.83, part of it the tee standing 4.5 units further back.
 
 **Sculpted greens (v1.509.0, PLAN.md §0).** First Cut has a dry wash across it, The Rim a turtleback out on the point, Stone Bridge a saddle, Long Way Round a sunken pocket at the front, Switchback a ridge up the middle and Redstone a small top tier. Every contour dies out inside the mesa's rim (`tourGreen`'s `host`). The human bot went from 22.2 to 23.1 against par 25.
 
@@ -9026,6 +9036,12 @@ shows bare soil under it. Wider or smoother than that, it read as a rubber ring;
 the blade ribbons over the roll are what make it grass. Looks only: the ball meets
 the same ground as before.
 
+**A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
+edge. The path's distance field already says how far in from the edge a place is, so
+it carries the wear as well: soil along the verge, two pale wheel tracks, and grass
+down the middle of a gravel one. A yard fills the field to 1.0, and so has none.
+A new `hay` mark goes in `GROWN` too, or its paths get a dark saw's edge.
+
 **Leaves on twigs, and what turf is made of** (2026-12-29). The owner, of the
 pictures: "Looks better, perhaps have this as part of the graphics settings?" So
 it is the **Trees & grass** row of the Graphics pad (`NATURE_KEY`): Detailed,
@@ -9377,30 +9393,34 @@ Fords' stand and chute are built that way.
 
 ### The sky
 
-A two-stop gradient, which was fine until you looked up. It is now the one
-genuinely expensive shader in the game and it earns it, because everything the
-weather does above the horizon happens in there.
+**The clouds have depth (v1.592.0).** They were flat noise on a sheet, and read
+as smears. After "Shoot for the sky! … improve the graphics" they are a layer of
+real thickness: `CLOUD_FS` (shaders.js) marches the view ray through it and,
+wherever there is cloud, marches on towards the sun to see how much light gets
+in. Flat bases, billowing sunlit tops, a silver edge in front of the sun, and a
+rolling underside once the deck closes. Thin high cloud lies over the fine days.
 
-**Clouds are noise, not geometry.** The view ray is dropped onto a flat sheet a
-long way overhead — divide the direction by its own height and you have where
-it crosses — and five octaves of value noise are sampled at that point.
-Coverage is a threshold on the noise, so one uniform takes the sky from clear
-to solid, and drifting the sample point with the wind moves the weather across
-the course without moving a vertex. They are shaded by sampling the *same*
-noise a short way towards the sun and comparing: where the field rises towards
-the light the cloud is lit, where it falls it is in its own shadow. Two texture
-reads, and it looks like a cloud.
+- **It is drawn once, not every frame** (render-sky.js). The marching goes into
+  a 4096×512 map of the upper sky in 512 strips, eight a frame under a new sky
+  and one a frame after that. The dome looks the map up, which is less work than the old
+  noise was. The map keeps light and not colour, so the weather still tints it.
+- **It is kept** while the weather and the sun stay the same, from hole to hole.
+- **The wind slides it.** Past `SLID` the clouds would start to look stretched,
+  so the next map is drawn behind, from where they have got to, and faded in.
+- **The square root of the height goes up the map**, because a golfer sees the
+  sky from the treeline to about fifteen degrees. Tune cloud shapes in that
+  band; overhead is the overview's and the reflections'.
+- **Reflections wait for it** (`stepWaterEnv`, `DW.cloudsBusy`), so ponds and
+  the sea show the same clouds.
+- Low quality, and a computer without a graphics chip, get a quarter of the
+  map. `G3.draw.fullSky = true` before the first hole gives this box the full
+  one for a picture; then wait for `cloudState.fresh` to go false.
+- `noClouds` on a theme (themes.js) is for rooms and places with no air.
 
-Two details are load-bearing. The **fine octaves fade out towards the horizon**,
-weighted by how much room they have left and renormalised so the mean does not
-move: the projection stretches without limit as the ray flattens, and by the
-horizon one pixel would span several periods of the top octave and the sky
-would turn to static. It is a level-of-detail scheme in four lines and it is
-also, by happy accident, what distance does to a real cloud — you stop seeing
-the small stuff first. And **how far up the horizon haze reaches is the
-weather's business**: a clear day gets the last few degrees, a sea fog gets a
-third of the sky. Without that, thick fog swallows the water and then stops
-dead at a horizon with a hard-edged cloud deck sitting on it.
+**How far up the horizon haze reaches is the weather's business**: a clear day
+gets the last few degrees, a sea fog gets a third of the sky. Without that,
+thick fog swallows the water and then stops dead at a horizon with a hard-edged
+cloud deck sitting on it.
 
 The night course gets **stars**: a hash grid on the sphere's own angles, one
 cell in twenty holding one, each twinkling on a period of its own — and its
@@ -9694,6 +9714,10 @@ above came out as mint. What changed, and what turns each part off:
 - **The air** (`airTint`, `deepSky`, `RANGE_FS_FOG`): fog nearer its picked
   colour, a deeper sky, and hills that go blue before they go pale. Anything
   that has to meet the horizon must ask `airTint`, never `skyTint(theme.fog…)`.
+- **An evening sun is never under about twelve degrees** (`sunUp`). Dunmore's
+  low sun was pulled down to four, which lit the trees and left the ground black.
+- **Pale sand is toned down in full sun** (`buildSurfaces`), or its rake marks
+  burn out to white. A theme with a `sand` of its own keeps it.
 - **Grass blades on the made-up long courses**: the real courses' patch round
   the ball, 4.2 times the size (`BLADE_LONG`), over blade sheets with closed
   roots, which took away the pale flakes. Mini golf keeps its felt.

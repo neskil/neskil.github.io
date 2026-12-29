@@ -86,8 +86,10 @@
         function shade(v, nx, nz) { return 'rgb(' + Math.round(255 * v) + ',' + Math.round(127.5 + 127 * (nx || 0)) + ',' + Math.round(127.5 + 127 * (nz || 0)) + ')'; }
         /* A spray of leaves: a forked twig up through the cell with its leaves
            along it, and daylight between them. A card is two or three metres
-           across on a grown tree, so a leaf is a fourteenth of the cell. */
+           across on a grown tree, so a leaf is a twentieth of the cell: at a
+           fourteenth they were as long as a hand and an oak read as a pot plant. */
         g.save();
+        g.beginPath(); g.rect(1, 1, S - 2, S - 2); g.clip();
         g.translate(S / 2, S / 2);
         g.lineCap = 'round';
         var lv = [], shoots = [];
@@ -105,14 +107,20 @@
                 if (Math.abs(qx) > S * 0.45 || qy < -S * 0.45) break;
                 g.strokeStyle = shade(0.4); g.lineWidth = 2.4 * (1 - t) + 0.8;
                 g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke();
-                if (t > 0.12) lv.push({ x: qx, y: qy, a: an + (i % 2 ? 1 : -1) * (0.7 + rnd() * 0.5), t: t });
+                if (t > 0.12) {
+                    // A side twig at every other joint, with its own few leaves.
+                    var side = i % 2 ? 1 : -1, sa = an + side * (0.7 + rnd() * 0.5), sl = S * (0.03 + rnd() * 0.04);
+                    var ex = qx + Math.cos(sa) * sl, ey = qy + Math.sin(sa) * sl;
+                    g.lineWidth = 0.8; g.beginPath(); g.moveTo(qx, qy); g.lineTo(ex, ey); g.stroke();
+                    lv.push({ x: qx, y: qy, a: an - side * (0.8 + rnd() * 0.4) }, { x: ex, y: ey, a: sa + 0.7 }, { x: ex, y: ey, a: sa - 0.6 });
+                }
                 px = qx; py = qy;
             }
         });
         lv.sort(function () { return rnd() - 0.5; });
         lv.forEach(function (q, n) {
             var deep = n / lv.length;       // the first drawn lie under the rest
-            len = S * (0.036 + rnd() * 0.02); wd = len * (0.62 + rnd() * 0.3);
+            len = S * (0.024 + rnd() * 0.013); wd = len * (0.7 + rnd() * 0.35);
             var ta = rnd() * Math.PI * 2, tl = 0.35 + rnd() * 0.6;
             v = 0.5 + 0.42 * deep + (rnd() - 0.5) * 0.16;
             g.save();
@@ -228,7 +236,7 @@
             g.save();
             g.translate(S * 3.5 + Math.cos(a) * r, S * 1.5 + Math.sin(a) * r * 0.95);
             g.rotate(a + Math.PI / 2 + (rnd() - 0.5));
-            g.scale(0.36 * (k % 2 ? -1 : 1), 0.36);
+            g.scale(0.44 * (k % 2 ? -1 : 1), 0.44);
             g.drawImage(cv, 0, 0, S, S, -S / 2, -S * 0.7, S, S);
             g.restore();
         }

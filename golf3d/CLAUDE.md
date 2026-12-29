@@ -368,7 +368,8 @@ the next shot. All four are used once each now, so the next one needs a new idea
 big built or natural thing on the line does more than another bump. It must be
 solid only where a ball goes, stand a drive's flight away so it fits the phone
 picture whole, and leave the bot's score to the ground. Used: a viaduct with a
-train (Bell Heather; README, "The viaduct").
+train (Bell Heather; README, "The viaduct") and a rock arch (The Rim; README,
+"The arch").
 
 Sources: golfmonthly.com "Redan green, what is it", linksmagazine.com on North
 Berwick's fifteenth, golf.com "Five template golf hole designs".
