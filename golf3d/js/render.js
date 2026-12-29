@@ -1943,7 +1943,8 @@
         R.cullChunks.push({
             mesh: obj, cx: cx, cy: cy, cz: cz, r: r,
             shadow: o.shadow !== undefined ? !!o.shadow : !!obj.castShadow,
-            maxDist: o.maxDist || 0
+            maxDist: o.maxDist || 0,
+            lod: o.lod || 0, near: o.near, far: o.far      // the `far` geometry once all of it is `lod` away
         });
     }
 
@@ -2076,6 +2077,11 @@
             _cullSph.radius = c.r + 3.5;
             vis = _cullFrust.intersectsSphere(_cullSph);
             c.mesh.visible = vis;
+            if (vis && c.lod) {
+                var d = Math.hypot(c.cx - cx, c.cy - cam.position.y, c.cz - cz) - c.r, lite = c.mesh.geometry === c.far;
+                // A unit of slack either way, so a camera on the line does not swap back and forth.
+                if (lite ? d < c.lod - 1 : d > c.lod + 1) c.mesh.geometry = lite ? c.near : c.far;
+            }
         }
     }
 

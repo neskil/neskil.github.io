@@ -286,21 +286,29 @@
     var TRAM = 4.36, cropTex = {};      // tramlines 24 m apart
     function cropTops(kind) {
         if (cropTex[kind]) return cropTex[kind];
-        var K = CROPS[kind], W = 512, cv = document.createElement('canvas'), g, i, rnd = seeded(97), rows = K.rows ? Math.round(TRAM * K.rows / 2) : 0;
+        var K = CROPS[kind], W = 1024, cv = document.createElement('canvas'), g, i, rnd = seeded(97), rows = K.rows ? Math.round(TRAM * K.rows / 2) : 0;
         cv.width = cv.height = W;
         g = G3.paper(cv);
         g.fillStyle = K.gap;
         g.fillRect(0, 0, W, W);
-        for (i = 0; i < (rows ? 9000 : 14000); i++) {
-            g.fillStyle = K.stalk[Math.floor(rnd() * 3)];
-            g.globalAlpha = 0.55 + rnd() * 0.45;
+        // Ears and leaves seen from above, fine and lying every way about the
+        // drill: as short upright bars a field was a brick wall close to.
+        var fine = K.leafy ? 1 : 0.34;
+        g.lineCap = 'round';
+        for (i = 0; i < (rows ? 12000 : 15000); i++) {
+            g.strokeStyle = i % 4 ? K.stalk[Math.floor(rnd() * 3)] : K.gap;
+            g.globalAlpha = 0.35 + rnd() * 0.65;
             var x = rows ? (Math.floor(rnd() * rows) + 0.5 + (rnd() - 0.5) * (K.leafy ? 0.95 : 0.55)) * W / rows : rnd() * W;
-            g.fillRect(x, rnd() * W, (K.leafy ? 5 : 2) + rnd() * 2, 4 + rnd() * 7);
+            var yy = rnd() * W, ln = 4 + rnd() * 9, an = 1.57 + (rnd() - 0.5) * 1.1;
+            g.lineWidth = (2.4 + rnd() * 2) * fine + 0.3;
+            for (var wy = -W; wy <= W; wy += W) if (yy + wy > -12 && yy + wy < W + 12) {
+                g.beginPath(); g.moveTo(x, yy + wy); g.lineTo(x + Math.cos(an) * ln, yy + wy + Math.sin(an) * ln); g.stroke();
+            }
         }
         g.globalAlpha = 0.75;
         g.fillStyle = K.wheel;
         // A pair of wheelings 1.9 m apart, 0.45 m wide.
-        [-1, 1].forEach(function (s) { g.fillRect(W / 2 + s * W * 0.04 - 5, 0, 10, W); });
+        [-1, 1].forEach(function (s) { g.fillRect(W / 2 + s * W * 0.04 - W * 0.01, 0, W * 0.02, W); });
         var t = G3.paperTex(cv);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.anisotropy = 8;

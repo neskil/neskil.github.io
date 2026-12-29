@@ -8975,9 +8975,23 @@ a dark blade), and a near broadleaf has 1.35 times the cards, each smaller, for
 **Pines are flat pads, not balls** (2026-12-28). `pinePuff` had one tone to a card
 and puffs as high as they were wide, so a pine was a stack of balls. The pads are
 wider and lower now, shaded corner by corner, and their cards lie on the pad
-instead of standing out from it. The closed wood's one-puff conifer (`fillCanopy`)
-draws in towards its top (`narrow`). No triangle more. The crown is still as tall
+instead of standing out from it. No triangle more. The crown is still as tall
 and narrow as the owner's Sveg photos have it.
+
+**A closed wood is painted trees, and a spruce has boughs** (2026-12-29).
+`fillTree` draws a whole spruce or leafy tree on the atlas (two of each) and
+stands it on three crossed cards, two pictures by turns: one picture crossed with
+itself is a mirror image, and reads as a totem pole. Skirts of boughs, or a dome
+of leaf cards, give it a body from the flyover. A cell of wood past `CANOPY.far`
+swaps to the same outline in a third of the triangles (`lod` in `registerCull`),
+since a dense course has 25 000 of them. A spruce in play is the same function
+with `near`: nine tiers of sagging boughs. The old crossed boughs hung like rags.
+
+**A bunker is cut into the turf** (2026-12-29). On the real courses the turf stands
+`sand.roll` proud of the sand, rolls over the edge (`ROLL`, render-bunkers.js) and
+shows bare soil under it. Wider or smoother than that, it read as a rubber ring;
+the blade ribbons over the roll are what make it grass. Looks only: the ball meets
+the same ground as before.
 
 **Leaves on twigs, and what turf is made of** (2026-12-29). The owner, of the
 pictures: "Looks better, perhaps have this as part of the graphics settings?" So

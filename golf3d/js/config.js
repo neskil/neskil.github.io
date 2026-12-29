@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.589.1';
+G3.VERSION = '1.590.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -2374,7 +2374,7 @@ G3.SIZES = (function (C) {
             shoreStone: 0,                            // its stones are the bake's (scenery.js, `edging`)
             fitClear: 0.18,
             sand: { fringe: 0.042, tile: 0.14, seg: 0.06, pit: 0.14, lift: 0.0012, probe: 0.08, cut: 0.022,
-                    lip: 0.004, ao: 0.24, rim: 0.002, sink: 0.0008 }
+                    lip: 0.004, ao: 0.24, rim: 0.002, sink: 0.0008, roll: 0.022 }
         })
     };
 })(G3.CONFIG);
