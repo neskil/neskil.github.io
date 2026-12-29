@@ -155,7 +155,7 @@
         var d = Math.max(0, Math.min(1, (weather.sun - 0.2) / 0.85));
         // A low sun only grazes the ground, which then lives on the sky's light.
         if (weather.low) d *= 0.4;
-        return { sun: 1 + 0.42 * d, sky: 1 - 0.34 * d, day: d };
+        return { sun: 1 + 0.42 * d, sky: 1 - 0.28 * d, day: d };
     }
     function syncClouds(theme, weather) {
         var day = sunBalance(theme, weather).day, c = weather.cloud || 0;
