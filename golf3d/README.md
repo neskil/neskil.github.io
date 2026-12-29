@@ -5804,6 +5804,18 @@ round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
 be kept over an update cannot be held either.
 
+### The best ball
+
+`js/pacer.js` keeps the shots of your best round on each hole (fewest strokes,
+from the replay's tapes, thinned to a few dozen points a shot) in
+`loftLinks.pace.v1`, for the last 150 holes it was set on. `game.js` `stepPacer` plays
+its n-th stroke on the clock of your n-th, and `render-camera.js` draws it: a
+faint brass ball with a short tail, faded out where it would lie on your own.
+It is there wherever a hole earns stars. Each round is kept with a print of the
+hole, so a rebuilt hole starts afresh. Not in pass and play, Endless, the range
+or under the caddie, whose rounds are not kept either. Options → **Best ball**
+turns it off.
+
 ### Round of the Day
 
 `js/daily.js`: six holes by date, the same on every phone, with no server. The

@@ -7304,6 +7304,7 @@
         DW.updateLOD(hole.tee || { x: 0, z: 0 }, true, true);
         DW.makeGhost();
         DW.makeRing();
+        DW.makePacer();
         if (!deferWarm) warmPrograms();
         R.waterCapture = reuse ? { at: null, face: 0, mix: 0 } : null;
         R.waterEnvDirty = true;
@@ -8602,29 +8603,32 @@
         } else if (d >= 1) R.grip = 1;
         R.lastBall.set(pos.x, pos.y, pos.z);
         R.ball.scale.setScalar(s);
-        R.ball.position.set(pos.x, pos.y, pos.z);
-        // The grass overlays sit above the collision surface to stop z-fighting.
-        // On Home Turf that gap is a whole ball radius. Carry the *drawn* ball
-        // and the club up to the turf or deck and ease off as it leaves the lie.
-        if (G3.realHole(R.hole)) {
-            R.ball.position.y += C.BALL_R * s - G3.ballR(R.hole);
-            var lie = P.surfaceTop(R.hole, pos.x, pos.z);
-            if (lie && lie.pad.kind === 'cup') {
-                // The surface lookup changes to the floor at the lip. The
-                // whole cup is drawn up by the green's lift (addCup), so the
-                // ball keeps it all the way down.
-                var above = pos.y - G3.ballR(R.hole) - R.hole.cup.y;
-                var lift = R.cupTop - R.hole.cup.y;
-                R.ball.position.y += lift * Math.max(0, 1 - Math.max(0, above) / 0.12);
-            } else if (lie) {
-                var gap = Math.abs(pos.y - G3.ballR(R.hole) - lie.y);
-                if (gap < 0.12) R.ball.position.y += turfLift(lie, pos.x, pos.z) * (1 - gap / 0.12);
-            }
-        }
+        R.ball.position.set(pos.x, pos.y + ballLift(pos, s), pos.z);
         teePeg(pos);
         nestBall(pos);
         trackBall(pos, d >= 1);
     }
+    // How far over where it is a ball is drawn, at `s` its drawn size.
+    function ballLift(pos, s) {
+        // The grass overlays sit above the collision surface to stop z-fighting.
+        // On Home Turf that gap is a whole ball radius. Carry the *drawn* ball
+        // and the club up to the turf or deck and ease off as it leaves the lie.
+        if (!G3.realHole(R.hole)) return 0;
+        var up = C.BALL_R * s - G3.ballR(R.hole);
+        var lie = P.surfaceTop(R.hole, pos.x, pos.z);
+        if (lie && lie.pad.kind === 'cup') {
+            // The surface lookup changes to the floor at the lip. The
+            // whole cup is drawn up by the green's lift (addCup), so the
+            // ball keeps it all the way down.
+            var above = pos.y - G3.ballR(R.hole) - R.hole.cup.y;
+            up += (R.cupTop - R.hole.cup.y) * Math.max(0, 1 - Math.max(0, above) / 0.12);
+        } else if (lie) {
+            var gap = Math.abs(pos.y - G3.ballR(R.hole) - lie.y);
+            if (gap < 0.12) up += turfLift(lie, pos.x, pos.z) * (1 - gap / 0.12);
+        }
+        return up;
+    }
+    DW.ballLift = ballLift;
 
     /* How far the turf is drawn over the ground the ball rolls on, on a real
        course. A green or a mat stands a set height over it. On fairway and

@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.590.0';
+G3.VERSION = '1.590.1';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1644,6 +1644,9 @@ G3.CONFIG = {
     /* Green slope/incline lines: on by default so players can read breaks on
        greens, remembered in localStorage when toggled off ('0') or on ('1'). */
     GRID_KEY: 'loftLinks.greenGrid',
+    // The best ball (pacer.js): its switch, and the rounds it plays.
+    PACER_KEY: 'loftLinks.bestBall',
+    PACE_KEY: 'loftLinks.pace.v1',
     /* The swing style on the long game, while the styles are on trial:
        'meter', 'swipe', 'arc' or 'needle' (game.js "swing styles"). SWIPE_KEY
        is the touch swing's old on/off, read once so a player who had turned

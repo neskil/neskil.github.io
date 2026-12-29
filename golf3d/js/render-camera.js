@@ -565,6 +565,47 @@
         g.scale.setScalar(r * near);
         g.quaternion.copy(cam.quaternion);
     }
+    /* The best ball (pacer.js): the round to beat, as a faint ball in brass
+       with a short tail. `R.pacer` is where game.js has it, `tail` the places
+       it was just before, or null. It fades out where it would lie on your own
+       ball, and is never drawn smaller than a few pixels: it is there to be
+       chased down a fairway. */
+    var PACER = { A: 0.5, PX: 3.2, TAIL: 7, COL: 0xffd98a };
+    function makePacer() {
+        if (R.pacerG) return R.pacerG;
+        var g = R.pacerG = new THREE.Group(), geo = new THREE.SphereGeometry(C.BALL_R, 20, 14);
+        g.userData.mat = new THREE.MeshLambertMaterial({ color: PACER.COL, emissive: PACER.COL, emissiveIntensity: 0.45, transparent: true, opacity: 0, depthWrite: false });
+        DW.foldMats([g.userData.mat]);
+        for (var i = 0; i <= PACER.TAIL; i++) {
+            var m = new THREE.Mesh(geo, g.userData.mat);
+            m.renderOrder = 8;
+            m.frustumCulled = false;
+            g.add(m);
+        }
+        g.visible = false;
+        R.scene.add(g);
+        return g;
+    }
+    function stepPacer(ball, dt) {
+        var g = makePacer(), p = R.pacer, m = g.userData.mat, cam = R.camera, s = lookFor(R.hole), i, q, o;
+        var on = !!p && !R.fly && !R.dive && !R.lap && !R.replay;
+        var off = on ? Math.hypot(p.x - ball.x, p.y - ball.y, p.z - ball.z) / (C.BALL_R * s) : 0;
+        var want = on ? PACER.A * Math.max(0, Math.min(1, (off - 1.5) / 3)) : 0;
+        m.opacity = R.pacerWas === !!p ? m.opacity + (want - m.opacity) * (1 - Math.exp(-dt * 9)) : 0;
+        R.pacerWas = !!p;
+        g.visible = !!p && m.opacity > 0.02;
+        if (!g.visible) return;
+        for (i = 0; i < g.children.length; i++) {
+            o = g.children[i];
+            q = i ? p.tail && p.tail[i - 1] : p;
+            o.visible = !!q;
+            if (!q) continue;
+            o.position.set(q.x, q.y + DW.ballLift(q, s), q.z);
+            var px = 2 * Math.tan(cam.fov * Math.PI / 360) * o.position.distanceTo(cam.position) / (R.cssH || 700);
+            o.scale.setScalar(Math.max(s, PACER.PX * px / C.BALL_R) * (i ? 0.75 * (1 - i / (PACER.TAIL + 1)) : 1));
+        }
+    }
+    DW.makePacer = makePacer;
     DW.stepRing = stepRing;
     DW.makeRing = makeRing;
     function stepScreens(ball, dt) {
@@ -2067,6 +2108,7 @@
         }
         stepScreens(ball, dt);
         stepGhost(hole, ball, dt);
+        stepPacer(ball, dt);
         var top = worldCeiling();
         R.ceilCut = 0;
         if (top !== null && R.camera.position.y > top - CEIL_SOFT) {
