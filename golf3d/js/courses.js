@@ -9093,8 +9093,8 @@
             var field = ridge(5, 17, 17, 17, 6, 0.6, 3)
                 .concat(massif(-3.5, 15, 11, 2.5, 5))
                 .concat([hill(20.5, 55, 3, -0.6), hill(19, 22, 3, -0.5)]);
-            var heath = commons(0, [
-                [6,                     [7, rgh], [8, fwy], [7, rgh]],
+            var heath = commons(-12, [
+                [18,                    [7, rgh], [8, fwy], [7, rgh]],
                 [18,                    [7, rgh], [8, fwy], [7, rgh]],
                 [16,                    [5, rgh], [12, fwy], [5, rgh]],
                 [{ d: 3, sz: 0.5 },     [22, rgh]],
@@ -9126,7 +9126,7 @@
                     // Closer in round the green, and two on the right of the climb.
                     [tree(2.2, 55), tree(4, 58), tree(4.6, 51.2), tree(18.6, 50.4), tree(19.8, 53.4), tree(18.9, 63), tree(7.2, 64), tree(18.2, 44)]
                 ),
-                tee: { x: 11, z: 2 }, cup: { x: 14.7, z: 57.7 }
+                tee: { x: 11, z: -9 }, cup: { x: 14.7, z: 57.7 }
             });
         })(),
         (function () {

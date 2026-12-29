@@ -5045,7 +5045,7 @@ climbs like every other one here:
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
 
 **The viaduct** (Bell Heather, v1.591.0; the owner: "Shoot for for sky!").
-`courses.viaduct` stands twenty units off the tee, its arches 5.2 wide on the
+`courses.viaduct` stands thirty units off the tee, its arches 5.2 wide on the
 line to the flag, and runs out of the property into the fells both ways; a
 steam train crosses it about once a minute. To the ball it is piers and strips cut to
 the arch (kind `viaduct`), only as far as a ball can go; the first of them
@@ -5053,8 +5053,11 @@ carries the whole length for `render-bells.addViaduct`. The train is two draws
 and its smoke one (`R.steam`, stepped with the chairlift). `addWoods` plants
 nothing under it. The crown is set by the camera, not the ball: the follow
 camera came through at 4.4 to 6.6 up, so an arch lower than about 6.8 puts the
-eye in the stone. Three to five per cent more draws, and the bot scores what it
-did (3.27 → 3.23): it is a sight to drive through, not a harder hole.
+eye in the stone. Three to five per cent more draws, and the bridge alone
+left the bot's score where it was (3.27 → 3.23). The tee went eleven units back
+with it, so the whole bridge is in the picture before the swing; that made it
+3.63. A landmark needs about three times its own height in front of it on a
+phone, or the tee view cuts its top off.
 
 **After the owner's scores (v1.537.0).** Gorse Corner's and The Beacon's greens
 are about twice the area, with a pond along the back of the first; Bell Heather
