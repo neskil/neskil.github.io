@@ -7144,6 +7144,9 @@ body.lane-swing .swipe-hint {
 .md-play span { font-size: 0.85rem; }
 .md-play:hover { background: #e8d29f; }
 .md-play:active { transform: translateY(1px); }
+.md-play.md-flags { background: none; color: var(--ink); border: 1px solid currentColor; box-shadow: none; }
+.md-play.md-flags b { font-size: 1.1rem; }
+.md-play.md-flags:disabled { opacity: 0.55; cursor: default; }
 .md-play:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .menu-detail .cc-holes { padding: 0; gap: 5px; }
 .menu-detail .cc-holes.one { grid-template-columns: 1fr; }

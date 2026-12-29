@@ -67,6 +67,8 @@
     <script src="js/club-knistad.js"></script>
     <script src="js/quest.js"></script>
     <script src="js/daily.js"></script>
+    <script src="js/flags.js"></script>
+    <script src="js/finder.js"></script>
     <script src="js/update.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
@@ -9496,6 +9498,32 @@
             assert('bot and demo settle wait after a tour curtain is positive',
                 typeof C.BOT_SETTLE === 'number' && C.BOT_SETTLE > 0 &&
                 typeof C.DEMO_HOLD === 'number' && C.DEMO_HOLD > 0);
+        })();
+
+        section('FLAGS AND HIDDEN BALLS', 3) && (function () {
+            var F = G3.flags, moved = 0, count = 0, badFlag = [];
+            G3.COURSES.filter(function (c) { return F.has(c) && !c.real; }).concat([G3.courseById('sveg')]).forEach(function (c) {
+                var hard = G3.courseById(F.PRE + c.id);
+                hard.holes.forEach(function (h, i) {
+                    var o = c.holes[i], x = h.cup.x, z = h.cup.z, k, s, real = G3.realHole(h);
+                    count++;
+                    if (h === o) return;
+                    moved++;
+                    for (k = 0; k < 8; k++) {
+                        s = P.surfaceTop(h, x + Math.cos(k * Math.PI / 4) * (real ? 0.4 : 1), z + Math.sin(k * Math.PI / 4) * (real ? 0.4 : 1));
+                        if (!s || s.pad.kind !== 'green') { badFlag.push(c.id + ' ' + (i + 1)); break; }
+                    }
+                });
+            });
+            assert('nearly every long hole has a harder flag', moved >= count * 0.9, moved + ' of ' + count);
+            assert('…and it stands on its green', !badFlag.length, badFlag.join(', '));
+            var pk = G3.courseById('parkland'), hp = G3.courseById('hard:parkland');
+            assert('the course at home keeps its cups, and the other is one course however often it is asked for',
+                pk.holes[0].cup.x !== hp.holes[0].cup.x && hp === G3.courseById('hard:parkland') && hp.hardOf === 'parkland');
+            assert('mini golf has none', !F.has(G3.courseById('seaside')));
+            var N = G3.finder, e = N.SPOTS.seaside, sv = S.recordFound(S.recordFound(S.emptySave(), 'seaside'), 'seaside');
+            assert('a hidden ball is on the hole it names and no other', N.on('seaside', { name: e[0] }).x === e[1] && !N.on('seaside', { name: 'x' }) && !N.on('toString', { name: 'x' }));
+            assert('one picked up is counted once', N.found(sv).length === 1 && N.has(sv, 'seaside') && S.lockProgress(sv, 'finder') === 1);
         })();
 
         /* ── endless ───────────────────────────────────────────────────── */
