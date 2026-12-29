@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'halfmoon:0': ['1.596.0', '2026-12-29T19:28Z', 'A new hole, The Half-Pipe: drop in, ride up the other side and roll out by the flag'],
         'tidewater:4': ['1.596.0', '2026-12-29T19:02Z', 'A new hole, Fire!: putt into a ship’s cannon, and tap to fire it on to a pirate ship'],
         'world-attic:0': ['1.594.2', '2026-12-29T16:41Z', 'The run stands right beside the dominoes, and the fireplace and rug no longer flicker.'],
         'parlour:5': ['1.594.0', '2026-12-29T15:56Z', 'A new table, Multiball: roll over the lamp and your ball becomes three, and any of them can drop'],
@@ -419,7 +420,6 @@
         'world-savanna:0': ['1.474.0', '2026-12-22T18:38Z', 'It is about twice as long. The rain has filled the whole hollow with brown water, and the edge follows the land.'],
         'world-nave:0': ['1.473.0', '2026-12-22T18:17Z', 'The camera looks down the hole from the tee, and the kelp in front of it is cleared.'],
         'world-abyss:0': ['1.473.0', '2026-12-22T18:17Z', 'It stands on the seabed now, so it no longer slides over the world as the camera moves.'],
-        'halfmoon:0': ['1.370.0', '2026-12-08T13:57Z', 'The cup is up on the moon, on a landing the ball is fed back down to.'],
         'halfmoon:4': ['1.556.0', '2026-12-26T02:40Z', 'A new hole, The Bowling Green: heavy bowls round the pin to knock out of the way. Hit the white one hard and follow it in.'],
         'works:0': ['1.558.0', '2026-12-26T02:45Z', 'A new hole, Knock It Through: two brick walls you can smash. Hit it hard, or open a gap first.'],
         'works:1': ['1.374.0', '2026-12-08T16:12Z', 'Flat, less fog, and the pin straight through the door past the sails.'],

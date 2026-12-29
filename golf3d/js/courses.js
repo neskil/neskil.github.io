@@ -4921,8 +4921,8 @@
 
        The card climbs:
 
-       1. **Half Moon** — the shot, plain: a straight lane and one moon,
-          the cup on a landing part of the way up it, fed from above.
+       1. **The Half-Pipe** — no moon at all: a skatepark's pipe with the
+          pin on the platform across it (until v1.596.0 Half Moon, the shot plain).
        2. **The Bay** — the moon is a bay off the side of the lane, split
           by a divider into a way in and a way out, and the pond past the
           cup for the ball that comes round too fast.
@@ -4977,15 +4977,9 @@
     // 1.3 and a rise of 0.9 the first hole gave away 1.7% of the sweep.)
     var MOON = { w: 5.4, flat: 6.4, deep: 3.6, rise: 0.8, back: 1.7 };
 
-    /* Half Moon's, in numbers: the lane `flat` long, a short flight `foot`
-       deep at the moon's own gradient up to a level landing `ledge` deep,
-       and the moon (`deep`, rising `rise`) on from the top of it. The cup is
-       on the landing `cz` in from its foot and `cx` across, half a unit to
-       the player's right of the middle, inside a horseshoe open up the hill
-       over `gap`. */
-    var PERCH = { w: 5.4, flat: 5.6, foot: 1.2, ledge: 1.8, deep: 4.0, rise: 1.3, cx: 2.2, cz: 0.9, gap: 1.5 };
-    PERCH.y = PERCH.foot * 0.222;             // the landing's height: the flight is as steep as the old moon
-    PERCH.z = PERCH.flat + PERCH.foot;        // the landing's foot
+    /* The Half-Pipe (Half Moon Park 1), in numbers: the pipe `w` across, `d` long and `h` deep; the
+       platform it is dropped into from on the right (tee), and the one across it with the pin. */
+    var HALF = { w: 7.6, d: 15.5, h: 1.9, tw: 3.2, td: 4.2, tx: -1.5, tz: 2.2, gz: 6.6, gw: 4.6, gd: 6.4, cx: 9.7, cz: 10.4 };
 
     /* The Bay, in numbers. The lane runs north from the tee; the bay opens
        off the top of its east side, its moon climbing east, split down the
@@ -5026,39 +5020,35 @@
     var RAFT_RIM = [[RAFT.in0, RAFT.out0], [RAFT.out1, RAFT.in1 + 2 * Math.PI]];
     var halfmoon = function () { return [
         build({
-            /* The cup on the incline (the owner, v1.347: "Almost. But the
-               total course has too many similar styled holes … The hole
-               should be on the incline"). Until v1.370.0 this was the lane,
-               the moon and a crescent round the cup on the flat below it —
-               the same plan as The Gateway without the wall.
+            /* A half-pipe, as in a skatepark. The ball is dropped in off one
+               platform, runs down into the pipe and up the other side, and
+               the pin is on the platform up there. Too soft and it swings
+               back down and weaves along the pipe until it lies on the floor
+               of it, from where the way up is a putt of its own. The sides bend every line that
+               crosses them, so the putt is not at the flag. The pipe is planks
+               and the platforms are grass: quick across, and it holds up there.
 
-               Now the moon starts with a short flight, levels out on a
-               landing, and climbs on from there to its round top; the cup is
-               on the landing, half a unit to the right of the middle, in a
-               horseshoe open only up the hill. So the cup is fed from above:
-               up past it at an angle, either side of the brick (the wider
-               window is up the right, off the side rail), round the curve at
-               the top, and back down into the mouth. The putt at the flag
-               hits the brick; a ball that comes down off line runs past the
-               horseshoe and down the flight to the lane, which hands it back
-               for another go. Too soft never reaches the
-               top and comes back down to the lane the same way. Hole lab
-               0.65% of the mallet's sweep, an opener's share; the bot with
-               hands 1.88 (it was 2.02 with the cup on the flat). */
-            name: 'Half Moon', par: 3,
-            blurb: 'The cup is up on the half moon, open only from above. Past it, round the top, and back down into it.',
+               To v1.596 it was Half Moon, a cup in a brick horseshoe on a
+               ramp (the owner, 3/10: "the total course has too many similar
+               styled holes … The hole should be on the incline"). */
+            name: 'The Half-Pipe', par: 3,
+            blurb: 'Drop in, ride up the other side and roll out on to the platform with the flag. Too soft and you swing back down into the pipe.',
             pads: [
-                rounded(pad(0, 0, PERCH.w, PERCH.flat), { sw: 1.5, se: 1.5 }),
-                stairs(0, PERCH.flat, PERCH.w, PERCH.foot, PERCH.y),
-                (function () { var p = pad(0, PERCH.z, PERCH.w, PERCH.ledge, PERCH.y); p.kerbs = 'follow'; return p; })(),
-                (function () { var p = moon(0, PERCH.z + PERCH.ledge, PERCH.w, PERCH.deep, PERCH.rise, 'n'); p.y += PERCH.y; return p; })()
+                (function () {
+                    var p = pad(0, 0, HALF.w, HALF.d, HALF.h, 'wood');
+                    p.bumps = [trough(HALF.w / 2, -9, HALF.w / 2, HALF.d + 9, HALF.w / 2, -HALF.h)];
+                    p.kerbs = 'follow';
+                    return p;
+                })(),
+                rounded(pad(-HALF.tw, 0, HALF.tw, HALF.td, HALF.h), { sw: 1, nw: 1 }),
+                rounded(pad(HALF.w, HALF.gz, HALF.gw, HALF.gd, HALF.h), { se: 1.6, ne: 1.6 })
             ],
-            extra: guard(PERCH.cx, PERCH.z + PERCH.cz, Math.PI / 2, PERCH.gap, 0.9),
-            tee: { x: PERCH.w / 2, z: 1.0 }, cup: { x: PERCH.cx, z: PERCH.z + PERCH.cz },
+            skate: { w: HALF.w, d: HALF.d, y: HALF.h, lips: [[0, 0, HALF.td], [HALF.w, HALF.gz, HALF.gz + HALF.gd]], moon: { x: HALF.w / 2, z: 9.2, r: 2.5 }, board: { x: -1.7, z: 6.1, yaw: 0.5 } },
+            tee: { x: HALF.tx, z: HALF.tz }, cup: { x: HALF.cx, z: HALF.cz },
             decor: [
-                bench(-1.6, 3.0, { yaw: Math.PI / 2 }),
-                bin(-1.5, 5.2),
-                sign(7.0, 0.4, { yaw: -0.5 })
+                bench(-2.8, 9.0, { yaw: Math.PI / 2 }),
+                bin(-2.6, 11.2),
+                sign(11.0, 2.4, { yaw: 0.5 })
             ]
         }),
         build({

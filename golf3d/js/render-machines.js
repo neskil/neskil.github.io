@@ -46,6 +46,7 @@
     DW.addHatches = addHatches;
     DW.addGeyser = addGeyser;
     DW.addDragon = addDragon;
+    DW.addSkate = addSkate;
     DW.addCannon = addCannon;
     DW.stepCannon = stepCannon;
     DW.addSaucer = addSaucer;
@@ -2546,6 +2547,50 @@
             m.material.opacity = 0.2 * Math.sin(u * Math.PI);
         }
     }
+    /* The Half-Pipe's dressing (`hole.skate`): steel along the lips the ball
+       goes over, a half moon painted on the planks, and a board on the lawn. */
+    function addSkate(group, hole) {
+        var S = hole.skate, m, c = document.createElement('canvas'), g = c.getContext('2d'), i, a, k;
+        var steel = new THREE.MeshPhongMaterial({ color: 0xaab4bd, specular: 0x3c444c, shininess: 18 });
+        S.lips.forEach(function (l) {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, l[2] - l[1], 18), steel);
+            m.rotation.x = Math.PI / 2; m.position.set(l[0], S.y + 0.02, (l[1] + l[2]) / 2);
+            m.castShadow = m.receiveShadow = true; group.add(m);
+        });
+        c.width = c.height = 512;
+        g.fillStyle = '#23335c'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill();
+        g.strokeStyle = '#f2c14e'; g.lineWidth = 12; g.beginPath(); g.arc(256, 256, 232, 0, 7); g.stroke();
+        g.fillStyle = '#f7dc8c'; g.beginPath(); g.arc(256, 256, 150, 0, 7); g.fill();
+        g.fillStyle = '#23335c'; g.beginPath(); g.arc(318, 226, 132, 0, 7); g.fill();
+        [[340, 180, 26], [390, 270, 17], [300, 290, 14], [330, 370, 12]].forEach(function (p) {
+            g.fillStyle = '#f7dc8c'; g.beginPath();
+            for (i = 0; i < 10; i++) { a = i * Math.PI / 5 - Math.PI / 2; k = i % 2 ? p[2] * 0.42 : p[2]; g.lineTo(p[0] + Math.cos(a) * k, p[1] + Math.sin(a) * k); }
+            g.closePath(); g.fill();
+        });
+        var tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+        m = new THREE.Mesh(laid(hole, S.moon.x, S.moon.z, S.moon.r, 0.014), new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.92, depthWrite: false }));
+        m.receiveShadow = true; m.renderOrder = 1; group.add(m);
+        // The skateboard: a deck turned up at both ends, on four wheels.
+        var b = new THREE.Group(), pos = [], idx = [], u, v, w, y, o, N = 28, n = 8, geo = new THREE.BufferGeometry();
+        for (i = 0; i <= N; i++) for (k = 0; k <= n; k++) {
+            u = i / N * 2 - 1; v = k / n * 2 - 1;
+            w = 0.27 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u), 7)));
+            y = 0.24 + 0.3 * Math.pow(Math.max(0, Math.abs(u) - 0.66), 1.4) + 0.03 * v * v;
+            pos.push(v * w, y, u * 1.05);
+            if (i && k) { o = i * (n + 1) + k; idx.push(o, o - 1, o - n - 2, o, o - n - 2, o - n - 1); }
+        }
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+        m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0xc9452f, side: THREE.DoubleSide })); m.castShadow = true; b.add(m);
+        var rubber = new THREE.MeshLambertMaterial({ color: 0xf0e2b6 });
+        [-0.62, 0.62].forEach(function (z) {
+            m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.09), steel); m.position.set(0, 0.17, z); b.add(m);
+            [-0.19, 0.19].forEach(function (x) { m = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 20), rubber); m.rotation.z = Math.PI / 2; m.position.set(x, 0.095, z); m.castShadow = true; b.add(m); });
+        });
+        DW.fuse(b);
+        b.position.set(S.board.x, R.groundAt ? R.groundAt(S.board.x, S.board.z) : -0.9, S.board.z); b.rotation.y = S.board.yaw;
+        group.add(b);
+    }
+
     /* ── Fire! (physics.js, "a ship's cannon") ───────────────────────────────
        The cannon on the dock and the ship it is aimed at. The hull is one
        skin over ribs: `half` is how far out it is at each place along it, so
@@ -2609,7 +2654,11 @@
         });
         // The stern's flat end, and the deck from side to side.
         skin(4, 8, function (u, v) { var f = 0.8 + 0.2 * Math.sqrt(v); return [x0, y0 + (top(0) - y0) * v, zc + (u * 2 - 1) * half(0) * f, u * 0.2, v]; }, side);
-        skin(6, 60, function (u, v) { return [along(u), top(u) - 0.42, zc + (v * 2 - 1) * half(u), u * 9, v * 5]; }, deck);
+        // (Under the green it drops out of the way: the cup goes down through it.)
+        skin(30, 72, function (u, v) {
+            var x = along(u), z = zc + (v * 2 - 1) * half(u), under = x > sh.x + 0.5 && x < sh.x + sh.w - 0.5 && z > sh.z + 0.5 && z < sh.z + sh.d - 0.5;
+            return [x, under ? y0 : top(u) - 0.42, z, u * 9, v * 5];
+        }, deck);
         // Bowsprit, masts, yards and sails, all behind the green.
         m = mesh(new THREE.CylinderGeometry(0.07, 0.15, 4.2, 14), spar, x1 + 1.2, top(1) + 0.45, zc); m.rotation.z = -1.15;
         var cloth = new THREE.MeshLambertMaterial({ color: 0xf3e6c8, side: THREE.DoubleSide }), red = new THREE.MeshLambertMaterial({ color: 0xb8392f, side: THREE.DoubleSide });

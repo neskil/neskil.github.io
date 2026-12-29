@@ -4188,6 +4188,27 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* The Half-Pipe: up the other side is the shot, there is an ace, and
+               nowhere in it is a dead end. */
+            (function () {
+                var h = G3.courseById('halfmoon').holes[0], k = G3.bagFor(h)[0], c = h.cup, W = h.skate.w, A = Math.atan2(c.x - h.tee.x, c.z - h.tee.z), aces = 0, n = 0, up = 0, bad = [], slow = 0, s, d, w;
+                function go(x, z, yaw, s) { var w = P.createWorld(h, { x: x, z: z }, 0); P.launch(w, yaw, k.power * s, 0, 0); P.settle(w, 30); if (!P.done(w)) slow++; return w; }
+                for (s = 0.4; s <= 1.001; s += 0.05) for (d = -12; d <= 12; d += 1.5) {
+                    w = go(h.tee.x, h.tee.z, A + d / 57.3, s); n++;
+                    if (w.sunk) aces++;
+                    if (s < 0.5 && w.ball.x > W) up++;
+                }
+                assert('The Half-Pipe: there is an ace, and it is no gift', aces >= 4 && aces <= n * 0.12, aces + ' of ' + n);
+                assert('…a soft putt does not get up the other side', up === 0, up);
+                [[3.8, 1], [3.8, 5], [3.8, 9], [3.8, 14.6], [8.3, 7.3], [11.4, 8], [11.3, 12.2], [-2.4, 0.9], [-0.5, 3]].forEach(function (p) {
+                    var a = Math.atan2(c.x - p[0], c.z - p[1]), ok = false, s, d;
+                    for (s = 0.2; s <= 1 && !ok; s += 0.05) for (d = -12; d <= 12 && !ok; d += 1.5) ok = go(p[0], p[1], a + d / 57.3, s).ball.x > W;
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…from every lie there is a putt up to the pin', bad.length === 0, bad.join(' '));
+                assert('…and every ball comes to rest', slow === 0, slow);
+            })();
+
             /* Fire!: every putt up the dock is loaded, the tap decides, and the
                ring on the deck tells the truth. */
             (function () {

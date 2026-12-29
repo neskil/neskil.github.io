@@ -7134,6 +7134,7 @@
         if (hole.dragon) DW.addDragon(g, hole);
         if (hole.saucer) DW.addSaucer(g, hole);
         if (hole.cannon) DW.addCannon(g, hole);
+        if (hole.skate) DW.addSkate(g, hole);
         if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
