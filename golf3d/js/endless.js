@@ -1240,7 +1240,11 @@
     /* `seen`, a map of world ids (the save's golf3d.endless.worlds), puts
        the worlds this player has not ridden yet at the front of the first
        bag, so a new round goes somewhere new until every world has been seen. */
-    function course(seed, first, seen) {
+    /* `made` is the worlds a round's holes were built for, in order (`c.made`):
+       with the seed they are the same holes again, which is how a round the
+       phone closed is gone on with. */
+    function course(seed, first, seen, made) {
+        made = (made || []).filter(worldById);
         seed = (seed === undefined || seed === null || isNaN(seed) ? Math.floor(Math.random() * 4294967296) : seed) >>> 0;
         var r = rng(mix(seed, 0x51ed270b)), bag = [], last = null, lap = 0;
         function shuffle(a) {
@@ -1249,6 +1253,7 @@
         }
         function nextWorld() {
             var L = worlds(), B = G3.backdrop, tries = 0, id;
+            if (made.length) { last = made.shift(); return worldById(last); }
             if (first && worldById(first)) { id = first; first = null; last = id; return worldById(id); }
             do {
                 if (!bag.length) {
@@ -1268,13 +1273,13 @@
             id: 'endless', group: 'portals', name: 'Endless',
             blurb: 'Mini golf made up as you go, riding through every world.',
             isPortals: true, isEndless: true, seed: seed,
-            holes: [], worlds: [], themes: [], from: []
+            holes: [], worlds: [], themes: [], from: [], made: []
         };
         c.theme = null;
         function add() {
             var k = c.holes.length, w = nextWorld(), was = c.holes[k - 1];
             var h = generate(mix(seed, k + 1), k, w, was && was.endless.shape);
-            c.holes.push(h); c.worlds.push(w.id); c.themes.push(w.theme); c.from.push({ id: 'endless', index: k });
+            c.holes.push(h); c.made.push(w.id); c.worlds.push(w.id); c.themes.push(w.theme); c.from.push({ id: 'endless', index: k });
             if (k === 0) c.theme = w.theme;
         }
         // Holes up to and including i + 1.
@@ -1285,7 +1290,7 @@
             last = to;
             var nx = c.holes[i + 1];
             if (nx && nx.place.world === to) {
-                c.holes.length = c.worlds.length = c.themes.length = c.from.length = i + 1;
+                c.holes.length = c.made.length = c.worlds.length = c.themes.length = c.from.length = i + 1;
                 add();
             }
             c.holes[i].place.next = c.holes[i + 1].place.world;
@@ -1295,7 +1300,30 @@
         return c;
     }
 
+    /* What a run costs. It starts with START strokes and every stroke spends
+       one, penalties too; a holed ball pays the hole's par back, one less after
+       every STEP holes (never under one), and a picked-up one pays nothing.
+       Out of strokes with the ball not holed, the run is over. Dealt out to
+       made-up players: about five holes for a weak one, ten for one who mostly
+       makes par, twenty for a good one, and nobody goes on for ever. */
+    var RUN = { START: 10, STEP: 6 };
+    function pays(par, n) { return Math.max(1, par - Math.floor(n / RUN.STEP)); }
+    // Strokes left: `scores` the holes behind, `spent` on the hole in hand.
+    function purse(scores, holes, spent) {
+        var left = RUN.START - (spent || 0);
+        for (var i = 0; i < scores.length; i++) {
+            if (typeof scores[i] !== 'number') continue;
+            left += (scores[i] < holes[i].par + C.PICKUP ? pays(holes[i].par, i) : 0) - scores[i];
+        }
+        return left;
+    }
+    // Holes holed.
+    function cleared(scores, holes) {
+        return scores.filter(function (s, i) { return typeof s === 'number' && s < holes[i].par + C.PICKUP; }).length;
+    }
+
     G3.endless = {
+        RUN: RUN, pays: pays, purse: purse, cleared: cleared,
         worlds: worlds, world: worldById, generate: generate, course: course, rng: rng, mix: mix,
         THINGS: THINGS, SHAPES: SHAPES, ROOMS: ROOMS, S: S
     };
