@@ -308,7 +308,7 @@ later copy, and its new score moves it in the queue.
 | 93 | The Bamboo Sea (`world-bamboo:0`) | 7 | "Cool" | everything | — |
 | 94 | The Elbow (`parkland:2`) | 8 | "Great! All around" | everything | — |
 | 95 | Sea Legs (`seaside:0`) | 8 | good starter | — | **reworked v1.540.0**: a new layout: one big round corner to ride. The box in the middle is gone. |
-| 96 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | **dominoes: fixed again v1.386.1**. v1.356.0 moved the event's gate on to the tray, a later merge put the first turn's gate back, and tests.html holds it to the tray now. Still open: the flicker is in the world's own textures (Portals' drawing, not the hole) |
+| 96 | The Marble Run (`world-attic:0`) | 8 | dominoes should fall when you land on the green; texture flicker | the design | **dominoes: fixed again v1.386.1**. v1.356.0 moved the event's gate on to the tray, a later merge put the first turn's gate back, and tests.html holds it to the tray now. The flicker was found and fixed after v1.594 (the owner again, 2026-12-29: "some flickering in the background … place the mini map thing a bit better closer to the Domino's"): the hearth's lining lay in the same plane as the stone round it, and the rug's pattern had hard edges (README → "Flicker inside a world"). The run now stands right beside the domino row, with the row ahead of the tee and behind the flag |
 | 97 | The Level Crossing (`world-railway:0`) | 8 | great but easy | — | **reworked v1.387.0**: once both gaps came round, the putt was straight up the middle between the bollards at any weight (bot with hands 20 aces in 40, avg 1.6). The bollards stand right of the flag's line now, so the ace is a half-degree sliver or a full mallet banked off a kerb between the tracks (0.21% of aim, weight and moment), and the back board is gone. Bot with hands 2.1, no aces |
 | 98 | Across the Shell (`world-turtle:0`) | 8 | longer intro from further away; longer hole | — | intro longer v1.356.0 (forged/ridden holes only) |
 | 99 | The Glowwood (`world-glowwood:0`) | 8 | a bit easy; fairway paint bad, all fairway | — | **rebuilt by hand v1.351.0** (another session: up the Mother-Tree's roots); green-only paint v1.356.0 |
@@ -889,3 +889,7 @@ Those were written before this file and hold the notes but not every score.
   the bounce. It feels a bit too low bouncy currently now on the chipping"):
   `LANDING_LONG.green` 0.12/0.62 → 0.20/0.70, about halfway to the old
   0.34/0.86.
+- **The Marble Run, moved to its dominoes** (2026-12-29). The hole's one
+  event ran 15 m behind the player's left shoulder: from the tee they saw a
+  fireplace. When a world has something that happens, stand the hole so the
+  tee looks at it and the last putt runs towards it.

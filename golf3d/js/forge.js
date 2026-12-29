@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'world-attic:0': ['1.594.2', '2026-12-29T16:41Z', 'The run stands right beside the dominoes, and the fireplace and rug no longer flicker.'],
         'parlour:5': ['1.594.0', '2026-12-29T15:56Z', 'A new table, Multiball: roll over the lamp and your ball becomes three, and any of them can drop'],
         'orbital:5': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Invaders: blast through the marching rows or slip between them'],
         'orbital:4': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Beam Me Up: stop the ball in a flying saucer’s beam and it is set down on the green'],
@@ -441,7 +442,6 @@
         'world-pyramid:0': ['1.383.0', '2026-12-08T20:33Z', 'The flag is at the back of the cap with nothing behind it.'],
         'world-ironriver:0': ['1.385.1', '2026-12-08T21:46Z', 'The glass by the cup is solid now.'],
         'world-maelstrom:0': ['1.473.0', '2026-12-22T18:17Z', 'The deck stands in the whirlpool now, so it no longer slides as the camera moves. The rail behind the flag is open.'],
-        'world-attic:0': ['1.386.1', '2026-12-08T22:00Z', 'The dominoes fall when you land on the green.'],
         'world-glowwood:0': ['1.351.0', '2026-12-07T03:27Z', 'Rebuilt, up the Mother-Tree’s roots, and no painted fairway.'],
         'world-threebody:0': ['1.388.0', '2026-12-08T23:02Z', 'The well flares and swells as it swallows the ball.'],
         'world-rapids:0': ['1.389.0', '2026-12-08T23:02Z', 'One clear putt across the river to a bigger pool.'],

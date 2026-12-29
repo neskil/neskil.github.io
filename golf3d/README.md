@@ -6466,6 +6466,15 @@ of the first rope (0.62), so the launch starts the moment the ball drops; ten
 seconds for 0.22 of the flight is close to the world's own pace (43 s a
 flight), so the ropes whip and the planks fall as Portals timed them.
 
+**Flicker inside a world.** To tell the causes apart, hold the world still
+(`G3.backdrop.frame` with `dt` 0) and draw the same view twice: with the near
+plane moved a few percent, only surfaces lying in one plane change; with the
+camera turned a hair, hard-edged patterns sparkle too. `vendor/portals/` is
+not edited, so the cures are applied to the built world in `backdrop.mjs`
+before its shaders are compiled: `hearth` brings the lining of the kit's
+fireplace in by a hair (its floor and sides lay exactly in the stone's
+faces), and `calmRug` takes four samples a pixel of The Toppling's rugs.
+
 **A world's own vehicle can be put away** (v1.162.2). Some worlds fly a ship
 or ride a boat with their camera, and from the tee it is a hull across the
 bottom of the picture: `place.hide` names the world's objects to hide
