@@ -1945,7 +1945,7 @@
     }
     var _tk = {};
     function placeOnTrack(world) {
-        var q = world.hole.coaster || world.hole.dragon.path, w = world.aboard, b = world.ball, p = trackAt(q, w.s, _tk), r = G3.ballR(world.hole);
+        var q = world.hole.coaster || (world.hole.dragon || world.hole.striker).path, w = world.aboard, b = world.ball, p = trackAt(q, w.s, _tk), r = G3.ballR(world.hole);
         b.x = p.x + p.ux * r; b.y = p.y + p.uy * r; b.z = p.z + p.uz * r;
         b.vx = p.tx * w.v; b.vy = p.ty * w.v; b.vz = p.tz * w.v;
     }
@@ -2049,6 +2049,66 @@
         world.aboard = null;
         world.grounded = false;
         world.dropped = world.time;
+        events.wheelOff = 1;
+    }
+
+    /* A high striker, the fairground's test of strength (`hole.striker`, The
+       Lighthouse on Seaside Green). A ball that rolls in at the door at `x`,
+       `z` goes up the shaft as high as its pace takes it: `high` for `pace`,
+       and by the square of it, as a thrown ball would. Within `lo` to `hi`
+       of `high` it is caught in the lantern room, the lamp comes on
+       (`world.litAt`) and it goes down the slide (`path`) to leave at `let`.
+       Past `hi` it is out through the roof, thrown `over` to the side. From
+       `mid` up it falls back as far as the window there and out behind the
+       tower; short of that all the way, and out at the door again. */
+    var STRIKER = { g: 9, slide: 5.2, rest: 0.45 };
+    function meetStriker(world, events) {
+        var q = world.hole.striker, b = world.ball, sp;
+        if (!world.grounded || b.vz <= 0 || b.z < q.z || b.z > q.z + 0.6 || Math.abs(b.x - q.x) > q.half) return false;
+        sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+        world.aboard = { t: 0, h: q.high * sp * sp / (q.pace * q.pace), sp: sp, x0: b.x, y0: b.y, z0: b.z, s: null, v: 0 };
+        world.litAt = null;
+        b.vx = b.vy = b.vz = 0;
+        events.aboard = true;
+        return true;
+    }
+    function leaveStriker(world, events, x, y, z, vx, vy, vz) {
+        var b = world.ball;
+        b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz;
+        world.aboard = null;
+        world.grounded = false; world.inAir = true;
+        events.wheelOff = 1;
+    }
+    function rideStriker(world, dt, events) {
+        var q = world.hole.striker, w = world.aboard, b = world.ball, g = STRIKER.g, k = w.h / q.high, v0 = Math.sqrt(2 * g * w.h), y, e, up;
+        w.t += dt;
+        world.grounded = true; world.inAir = false; world.moving = true;
+        if (w.s !== null) {
+            // In the lantern room a moment, then down the slide.
+            if (w.t < STRIKER.rest) return;
+            w.v = Math.min(STRIKER.slide, w.v + 6 * dt);
+            w.s = Math.min(q.path.length, w.s + w.v * dt);
+            placeOnTrack(world);
+            if (w.s < q.path.length) return;
+            e = q.path.pts[q.path.pts.length - 1];
+            b.vx = e.tx * q.let; b.vz = e.tz * q.let; b.vy = 0;
+            b.x += e.tx * 0.02; b.z += e.tz * 0.02;
+            world.aboard = null;
+            events.wheelOff = 1;
+            return;
+        }
+        y = v0 * w.t - g * w.t * w.t / 2; up = w.t < v0 / g;
+        b.x = w.x0 + (q.x - w.x0) * Math.min(1, w.t * 6);
+        b.z = w.z0 + (q.z + q.in - w.z0) * Math.min(1, w.t * 6);
+        b.y = w.y0 + Math.max(0, y);
+        if (k > q.hi && y >= q.high) { leaveStriker(world, events, q.x, b.y + 0.9, q.z + q.in, q.over, Math.max(3.5, v0 - g * w.t), 0.6); events.roof = true; return; }
+        if (up) return;
+        if (k >= q.lo && k <= q.hi) { w.s = 0; w.t = 0; world.litAt = world.time; events.lamp = true; return; }
+        if (k >= q.mid && y <= q.mid * q.high) { leaveStriker(world, events, q.x, b.y, q.z + q.deep, 0, 0.5, 1.7); return; }
+        if (y > 0) return;
+        world.aboard = null;
+        b.x = q.x; b.y = w.y0; b.z = q.z - 0.02;
+        b.vx = 0; b.vy = 0; b.vz = -Math.min(3, w.sp * 0.45);
         events.wheelOff = 1;
     }
 
@@ -3164,6 +3224,7 @@
             split: 0,           // three balls this stroke, and the other two: see "multiball"
             twins: null,
             waits: false,
+            litAt: null,        // when the lighthouse's lamp came on
             flipAt: null,       // when the flippers were last tapped
             autoFlip: 0.45,     // …and where they fire by themselves: see `autoFlip`
             lean: null,         // how a labyrinth's board leans, and who leans it: see "a tilting board"
@@ -4483,6 +4544,7 @@
         for (i = 0; i < rafts.length; i++) {
             p = rafts[i];
             r = p.raft;
+            if (p.leaf) { p.sz = leafLean(p.leaf, world.time); continue; }
             if (p.saw) {                      // a see-saw: see "a see-saw"
                 p.sz = -p.saw.amp * (world.saw ? world.saw.k : -1);
                 p.y = p.saw.y - p.sz * (p.saw.cz - p.z);
@@ -4596,6 +4658,15 @@
         b.vx = vx * c + b.vz * s;
         b.vz = b.vz * c - vx * s;
         return SWEEP.drag + (SWEEP.ease - SWEEP.drag) * q.k;
+    }
+
+    /* A drawbridge (`pad.leaf`, courses.drawbridge): one leaf on a hinge at
+       its near end, going up and down on the world's clock whatever is on it.
+       It lies flat for `down` seconds of every `every`, and is `amp` steep at
+       the top. Flat it is a bridge, and on its way up or down it is a ramp. */
+    function leafLean(q, t) {
+        var u = t - Math.floor(t / q.every) * q.every - q.down;
+        return u <= 0 ? 0 : q.amp * (0.5 - 0.5 * Math.cos(2 * Math.PI * u / (q.every - q.down)));
     }
 
     /* ── a see-saw ──────────────────────────────────────────────────────
@@ -4825,13 +4896,14 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
         if (hole.geyser) blowBall(world, events);
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
+        if (hole.striker && meetStriker(world, events)) return;
 
         if (world.grounded) {
             var here = surfaceUnder(hole, b.x, b.z, b.y + stepUp(hole));
@@ -5347,7 +5419,7 @@
             // On a beach it is waiting for the next wave.
             if (settled && lie && (lie.pad.surf || lie.pad.river)) settled = false;
             // A see-saw is on its way one way or the other.
-            if (settled && lie && lie.pad.saw) settled = false;
+            if (settled && lie && (lie.pad.saw || lie.pad.leaf)) settled = false;
             // …nor on a table where something is still rolling.
             if (settled && world.looseLive) settled = false;
             // On one of the clock's hours it is waiting for the cup to come round.
@@ -5881,6 +5953,7 @@
         loopPoint: loopPoint,
         loopBase: loopBase,
         springKick: springKick,
+        STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,

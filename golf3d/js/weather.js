@@ -192,7 +192,8 @@
     /* What each course can plausibly do. A quarry does not get sea mist and the
        works, which is already after dark, does not get a golden hour. */
     var BY_THEME = {
-        seaside: ['clear', 'fair', 'golden', 'mist', 'drizzle', 'rain'],
+        // (No sea mist: over a hole of open water it hid the stage the shot is at. Out in v1.600.0.)
+        seaside: ['clear', 'fair', 'golden', 'fair', 'drizzle', 'rain'],
         quarry: ['clear', 'fair', 'golden', 'dust', 'overcast', 'drizzle'],
         // A town park in summer: a fine afternoon, a gold evening, a shower.
         park: ['clear', 'fair', 'golden', 'overcast', 'drizzle'],

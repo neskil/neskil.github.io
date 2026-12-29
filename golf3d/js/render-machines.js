@@ -47,6 +47,9 @@
     DW.addGeyser = addGeyser;
     DW.addDragon = addDragon;
     DW.addSkate = addSkate;
+    DW.addDrawbridge = addDrawbridge;
+    DW.addStriker = addStriker;
+    DW.stepStriker = stepStriker;
     DW.addCannon = addCannon;
     DW.stepCannon = stepCannon;
     DW.addSaucer = addSaucer;
@@ -970,6 +973,61 @@
         a.weight.position.y = r.y + 0.5 - dy;
     }
 
+    /* A drawbridge (`pad.leaf`): the leaf is the pad, leant in its group by
+       stepRafts, with steel along its edges and chevrons up the middle. The
+       two towers it hangs from stand on the pier's corners, a wheel on each
+       turning as the chains come in, and the lamps on top are green while it
+       lies flat and red while it moves. */
+    var BRIDGE_TOP = 3.1;
+    function addDrawbridge(group, pad) {
+        var g = raftGroup(group, pad), own = new THREE.Group(), x = pad.x + pad.w / 2, m, wheels = [], chains = [];
+        var red = new THREE.MeshLambertMaterial({ color: 0xb23a2e }), iron = new THREE.MeshPhongMaterial({ color: 0x37424d, specular: 0x333b44, shininess: 14 });
+        var stone = new THREE.MeshLambertMaterial({ color: 0xe9e2d0 }), lamp = new THREE.MeshBasicMaterial({ color: 0x4bd66b });
+        function add(geo, mat, X, Y, Z, to) { m = new THREE.Mesh(geo, mat); m.position.set(X, Y, Z); m.castShadow = m.receiveShadow = true; (to || own).add(m); return m; }
+        [-1, 1].forEach(function (s) {
+            // On the leaf: a beam along the edge, under the planks' level.
+            add(new THREE.BoxGeometry(0.1, 0.22, pad.d), red, x + s * (pad.w / 2 + 0.05), pad.y - 0.1, pad.z + pad.d / 2, g);
+            var X = x + s * (pad.w / 2 + 0.42), Z = pad.z + 0.1;
+            add(new THREE.BoxGeometry(0.62, 2.0, 0.62), stone, X, -0.4, Z);
+            add(new THREE.BoxGeometry(0.74, 0.12, 0.74), stone, X, 0.64, Z);
+            add(new THREE.CylinderGeometry(0.13, 0.2, BRIDGE_TOP - 0.6, 18), red, X, (BRIDGE_TOP + 0.6) / 2, Z);
+            add(new THREE.CylinderGeometry(0.24, 0.24, 0.1, 24), stone, X, BRIDGE_TOP + 0.03, Z);
+            m = add(new THREE.SphereGeometry(0.17, 22, 14), lamp, X, BRIDGE_TOP + 0.22, Z); m.castShadow = false;
+            var w = new THREE.Group();
+            add(new THREE.TorusGeometry(0.3, 0.05, 10, 36), iron, 0, 0, 0, w);
+            for (var k = 0; k < 3; k++) add(new THREE.BoxGeometry(0.05, 0.6, 0.05), iron, 0, 0, 0, w).rotation.z = k * Math.PI / 3;
+            DW.fuse(w);
+            w.rotation.order = 'YXZ'; w.rotation.y = Math.PI / 2; w.position.set(X - s * 0.27, BRIDGE_TOP - 0.45, Z);
+            w.traverse(function (o) { o.userData.moves = true; });
+            group.add(w); wheels.push(w);
+            m = add(new THREE.CylinderGeometry(0.028, 0.028, 1, 8), iron, 0, 0, 0, group); m.userData.moves = true;
+            chains.push({ m: m, a: new THREE.Vector3(X - s * 0.27, BRIDGE_TOP - 0.15, Z), x: x + s * (pad.w / 2 + 0.05) });
+        });
+        // Chevrons: this way, up the middle.
+        for (var i = 0; i < 3; i++) [-1, 1].forEach(function (s) {
+            m = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.62), markMat(0xf4c43a, 0.95));
+            m.rotation.set(-Math.PI / 2, 0, -s * 0.85); m.position.set(x + s * 0.21, pad.y + 0.014, pad.z + 0.75 + i * 0.95); m.renderOrder = 1;
+            g.add(m);
+        });
+        DW.fuse(own);
+        group.add(own);
+        R.bridge = { wheels: wheels, chains: chains, lamp: lamp };
+        stepDrawbridge(pad, 0);
+    }
+    var _br = new THREE.Vector3(), _brUp = new THREE.Vector3(0, 1, 0);
+    function stepDrawbridge(pad, t) {
+        var B = R.bridge, lean = P.leafLean(pad.leaf, t);
+        B.lamp.color.setHex(lean > 0 ? 0xf0483a : 0x4bd66b);
+        B.wheels.forEach(function (w) { w.rotation.z = lean * 7; });
+        B.chains.forEach(function (c) {
+            _br.set(c.x, pad.y + lean * (pad.d - 0.2), pad.z + pad.d - 0.2).sub(c.a);
+            var l = _br.length();
+            c.m.position.copy(c.a).addScaledVector(_br, 0.5);
+            c.m.scale.y = l;
+            c.m.quaternion.setFromUnitVectors(_brUp, _br.divideScalar(l));
+        });
+    }
+
     /* A see-saw (`pad.saw`): the plank is the pad, in the group stepRafts
        leans, with a brass band round each end and a line across the pivot.
        What it turns on stands still: a brass wheel between two legs. */
@@ -1074,7 +1132,10 @@
         P.poseRafts(world);
         for (var i = 0; i < R.rafts.length; i++) {
             var p = R.rafts[i].pad, r = p.raft, g = R.rafts[i].g;
-            if (p.saw) {
+            if (p.leaf) {
+                g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.z, 0, 0, 1, 0, 0, 0, 0, 1);
+                if (R.bridge) stepDrawbridge(p, world.time);
+            } else if (p.saw) {
                 g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.saw.cz, 0, 0, 1, 0, 0, 0, 0, 1);
                 g.matrixWorldNeedsUpdate = true;
                 continue;
@@ -2547,6 +2608,93 @@
             m.material.opacity = 0.2 * Math.sin(u * Math.PI);
         }
     }
+    /* The Lighthouse (physics.js, "a high striker"). The tower is open down
+       the front, from the door to the lantern room, so the ball is seen all
+       the way up and back; the gold band beside the slot is the heights that
+       win. The slide goes round it on the same path the ball does. The lamp's
+       two beams turn once it is lit. */
+    function addStriker(group, hole) {
+        var q = hole.striker, H = q.high, x = q.tx, z = q.tz, i, j, m, own = new THREE.Group(), GAP = 0.44, TAPER = 0.2, HEAD = 1.35, y0 = -0.1;
+        var white = new THREE.MeshLambertMaterial({ color: 0xf4efe2, side: THREE.DoubleSide }), red = new THREE.MeshLambertMaterial({ color: 0xc73a2c, side: THREE.DoubleSide });
+        var inside = new THREE.MeshLambertMaterial({ color: 0x3c5a78, emissive: 0x16222e, side: THREE.DoubleSide }), gold = new THREE.MeshLambertMaterial({ color: 0xffc83a, emissive: 0x6a4a08 });
+        var iron = new THREE.MeshPhongMaterial({ color: 0x2f3a46, specular: 0x333b44, shininess: 14 });
+        function add(geo, mat, X, Y, Z, to) { m = new THREE.Mesh(geo, mat); m.position.set(X, Y, Z); m.castShadow = m.receiveShadow = true; (to || own).add(m); return m; }
+        function rad(y) { return q.r + 0.1 - TAPER * y / H; }
+        // Six bands of paint, each a shell with the slot left out of the front.
+        for (i = 0; i < 6; i++) {
+            var a = i * H / 6, b = (i + 1) * H / 6;
+            add(new THREE.CylinderGeometry(rad(b), rad(a), b - a, 60, 1, true, Math.PI + GAP, 2 * Math.PI - 2 * GAP), i % 2 ? white : red, x, y0 + (a + b) / 2, z);
+        }
+        // The shaft behind the slot, its cheeks, and a frame round it.
+        add(new THREE.PlaneGeometry(1.3, H), inside, x, y0 + H / 2, z - 0.42).rotation.y = Math.PI;
+        [-1, 1].forEach(function (s) {
+            var p0 = rad(0), sx = Math.sin(GAP) * p0, sz = Math.cos(GAP) * p0, tilt = Math.atan2(TAPER * Math.cos(GAP), H);
+            add(new THREE.BoxGeometry(0.05, H, 0.75), inside, x + s * (sx - 0.02), y0 + H / 2, z - 0.72);
+            m = add(new THREE.CylinderGeometry(0.065, 0.065, H, 12), white, x + s * (sx - 0.04), y0 + H / 2, z - sz + TAPER / 2 * Math.cos(GAP)); m.rotation.x = tilt;
+        });
+        // The scale: a rung for every tenth, and the gold one at the top.
+        for (i = 1; i < 10; i++) if (i / 10 < q.lo - 0.05) add(new THREE.BoxGeometry(i % 5 ? 0.34 : 0.62, 0.04, 0.02), white, x, y0 + H * i / 10, z - 0.44).castShadow = false;
+        add(new THREE.BoxGeometry(1.04, H * (1 - q.lo), 0.03), gold, x, y0 + H * (1 + q.lo) / 2, z - 0.45).castShadow = false;
+        // The gallery, the lantern room and its roof.
+        var top = y0 + H, g = new THREE.Shape(); g.absarc(0, 0, 1.5, 0, Math.PI * 2);
+        var hatch = new THREE.Path(); hatch.absarc(0, -(z - (q.z + q.in)), 0.3, 0, Math.PI * 2, true); g.holes.push(hatch);
+        m = add(new THREE.ExtrudeGeometry(g, { depth: 0.12, bevelEnabled: false, curveSegments: 48 }), iron, x, top, z); m.rotation.x = Math.PI / 2; m.position.y = top + 0.12;
+        [0.34, 0.6].forEach(function (y) { add(new THREE.TorusGeometry(1.44, 0.025, 8, 64), iron, x, top + y, z).rotation.x = Math.PI / 2; });
+        for (i = 0; i < 16; i++) add(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 8), iron, x + Math.cos((i + 0.5) * Math.PI / 8) * 1.44, top + 0.35, z + Math.sin((i + 0.5) * Math.PI / 8) * 1.44);
+        for (i = 0; i < 8; i++) add(new THREE.CylinderGeometry(0.035, 0.035, HEAD, 8), white, x + Math.cos((i + 0.5) * Math.PI / 4) * 0.92, top + 0.12 + HEAD / 2, z + Math.sin((i + 0.5) * Math.PI / 4) * 0.92);
+        add(new THREE.LatheGeometry([[1.12, 0], [1.1, 0.08], [0.86, 0.36], [0.5, 0.66], [0.16, 0.86], [0.1, 0.98], [0, 1.0]].map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 56), red, x, top + 0.12 + HEAD, z);
+        add(new THREE.SphereGeometry(0.13, 18, 14), gold, x, top + HEAD + 1.2, z);
+        // The slide: a trough swept along the ball's own path.
+        var pts = q.path.pts, n = pts.length, N = 14, rr = 0.36, pos = [], idx = [], rows = 0, p, e, k, lip = [[], []];
+        for (i = 0; i < n; i += 2, rows++) {
+            p = pts[i]; e = [p.uy * p.tz - p.uz * p.ty, p.uz * p.tx - p.ux * p.tz, p.ux * p.ty - p.uy * p.tx];
+            for (j = 0; j <= N; j++) {
+                a = -Math.PI * (0.08 + 0.84 * j / N);
+                var cx = Math.cos(a) * rr, cy = Math.sin(a) * rr + rr - 0.03;
+                pos.push(p.x + e[0] * cx + p.ux * cy, p.y + e[1] * cx + p.uy * cy, p.z + e[2] * cx + p.uz * cy);
+                if (rows && j) { k = rows * (N + 1) + j; idx.push(k, k - 1, k - N - 2, k, k - N - 2, k - N - 1); }
+                if (j === 0 || j === N) lip[j ? 1 : 0].push(new THREE.Vector3(pos[pos.length - 3], pos[pos.length - 2], pos[pos.length - 1]));
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+        add(geo, new THREE.MeshLambertMaterial({ color: 0xf0b83c, side: THREE.DoubleSide }), 0, 0, 0);
+        lip.forEach(function (l) { add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l), 220, 0.045, 8), red, 0, 0, 0); });
+        // Brackets from the tower to the slide.
+        for (i = Math.round(n * 0.06); i < n * 0.8; i += Math.round(n / 14)) {
+            p = pts[i]; a = Math.atan2(p.z - z, p.x - x);
+            if (Math.abs(Math.sin(a) + 1) < 0.12) continue;            // not across the slot
+            m = add(new THREE.CylinderGeometry(0.035, 0.035, 0.75, 8), iron, x + Math.cos(a) * 1.5, p.y - 0.08, z + Math.sin(a) * 1.5);
+            m.rotation.set(0, -a, Math.PI / 2, 'YXZ');
+        }
+        DW.fuse(own);
+        group.add(own);
+        // The lamp and its beams.
+        var lamp = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 18), new THREE.MeshBasicMaterial({ color: 0x8a8f86 }));
+        lamp.position.set(x, top + 0.12 + HEAD * 0.55, z); lamp.userData.moves = true; group.add(lamp);
+        var c = document.createElement('canvas'), gg = c.getContext('2d'), f;
+        c.width = 4; c.height = 128; f = gg.createLinearGradient(0, 0, 0, 128);
+        f.addColorStop(0, 'rgba(255,226,140,0)'); f.addColorStop(0.55, 'rgba(255,222,130,0.4)'); f.addColorStop(1, 'rgba(255,232,160,0.95)');
+        gg.fillStyle = f; gg.fillRect(0, 0, 4, 128);
+        var beams = new THREE.Group(), glow = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0 });
+        [-1, 1].forEach(function (s) {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 0.3, 11, 40, 1, true), glow);
+            m.rotation.z = -s * Math.PI / 2; m.position.x = s * 5.7; m.scale.z = 0.8; m.renderOrder = 4; m.userData.moves = true; beams.add(m);
+        });
+        beams.position.copy(lamp.position); beams.userData.moves = true; group.add(beams);
+        R.striker = { q: q, lamp: lamp, beams: beams, glow: glow };
+        stepStriker({ time: 0, litAt: null });
+    }
+    var LAMP_COLD = new THREE.Color(0x8a8f86), LAMP_HOT = new THREE.Color(0xfff3c0);
+    function stepStriker(world) {
+        var G = R.striker, on = world.litAt === null || world.litAt === undefined ? 0 : Math.min(1, Math.max(0, (world.time - world.litAt) * 4));
+        G.lamp.material.color.copy(LAMP_COLD).lerp(LAMP_HOT, on);
+        G.lamp.scale.setScalar(1 + 0.18 * on);
+        G.beams.visible = on > 0;
+        G.glow.opacity = 0.42 * on;
+        G.beams.rotation.y = world.time * 1.7;
+    }
+
     /* The Half-Pipe's dressing (`hole.skate`): steel along the lips the ball
        goes over, a half moon painted on the planks, and a board on the lawn. */
     function addSkate(group, hole) {
