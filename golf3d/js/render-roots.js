@@ -37,7 +37,7 @@
     var FURROWS = 0.2;          // how much stem the bark tile goes across
     // Colours are over the bark tile's own average, which is about 0.68.
     var KIND = {
-        oak: { tint: [0.50, 0.38, 0.28], spread: 4.6, room: 0.22, tile: 0 },
+        oak: { tint: [0.42, 0.34, 0.27], spread: 4.6, room: 0.22, tile: 0 },
         pine: { tint: [0.40, 0.31, 0.25], spread: 4.4, room: 0.3, tile: 1 },
         birch: { tint: [0.36, 0.34, 0.32], spread: 4, room: 0.26, tile: 0 }
     };

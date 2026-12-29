@@ -1166,7 +1166,7 @@
         }
     });
     // Landeryd Masters: crushed white marble in every bunker.
-    G3.THEMES.landeryd = from('ostgota', { sand: '#ece8dc' });
+    G3.THEMES.landeryd = from('ostgota', { sand: '#ece8dc', rakedSand: true });
     // The other clubs' sand, off the aerials with Landeryd's marble as white
     // (REAL-COURSES.md → "Sand"). `kin` is whose flowers and scrub they grow.
     [
@@ -1182,7 +1182,7 @@
         ['umea', 'norrland', '#c08c68'],
         ['appelgarden', 'skane', '#c9c2ac'],
         ['bastad', 'skane', '#c8beae']
-    ].forEach(function (t) { G3.THEMES[t[0]] = from(t[1], { sand: t[2], kin: t[1] }); });
+    ].forEach(function (t) { G3.THEMES[t[0]] = from(t[1], { sand: t[2], kin: t[1], rakedSand: true }); });
     // The clay under both shows in their ponds: brown on every aerial, not blue.
     G3.THEMES.drottningholm.water = 0x55564a;
     G3.THEMES.knistad.water = 0x4a4438;

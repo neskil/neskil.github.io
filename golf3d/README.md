@@ -9082,7 +9082,11 @@ move only to the new tree model, it looks so much better."
   more in height than in width, which makes a blade of a square cut. The bark is
   worked out in the shader from the angle round the stem and the height, so it
   needs no texture or draw, and fades where a furrow is under a pixel. A cloned
-  material loses it (three.js does not copy `onBeforeCompile`): wrap the clone.
+  material loses it (three.js does not copy `onBeforeCompile`): wrap the clone. What lies on it is
+  `BARK_SKIN`, by kind: a birch's black scars and dashes, a pine's orange
+  flakes above grey plates. Colours there are linear and full sun is over 1, so
+  a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
+  birch was a white pole all the way down.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
