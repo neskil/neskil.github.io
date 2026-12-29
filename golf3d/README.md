@@ -8245,10 +8245,11 @@ lands in the extras by itself. When a copy of scores lifts a course, move its
 id into `MAIN`; the comment over it says what earns a place. It opens on two
 mixes, **First Nine** and **Second Nine** (`MIXES`), each nine of the best holes
 from nine courses. The first is the tutorial, by what each hole asks rather
-than by text: roll it, aim, hit it hard, time it, swing over water, weigh it,
+than by text: roll it, wait for a gap, hit it hard, ride what moves, swing over water, weigh it,
 bend it, a real hole, then the showpiece. The first hole is a plain one with
 its flag in sight (the owner, of The Bowling Green in that place: "The absolute
-first one could be Abit simpler"). Keep that order of lessons when a hole in it
+first one could be Abit simpler"). The second was The Marble Run until
+v1.594.3, when the owner asked for another World Tour hole there. Keep that order of lessons when a hole in it
 is swapped, and swap one that is scored down. Each hole is named beside its
 number and the suite holds them to it, so a hole replaced at home has to be
 chosen again; a Challenge hole is taken from `challenge-library`, because a
