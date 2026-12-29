@@ -9022,8 +9022,9 @@ and narrow as the owner's Sveg photos have it.
 **A closed wood is painted trees, and a spruce has boughs** (2026-12-29).
 `fillTree` draws a whole spruce or leafy tree on the atlas (two of each) and
 stands it on three crossed cards, two pictures by turns: one picture crossed with
-itself is a mirror image, and reads as a totem pole. Skirts of boughs, or a dome
-of leaf cards, give it a body from the flyover. A cell of wood past `CANOPY.far`
+itself is a mirror image, and reads as a totem pole. Skirts of boughs, or
+leaf cards on top, give it a body from the flyover. Near by the leafy one is three
+bush clumps instead (`foliageClump`, `finer` over 2), since painted cards fold. A cell of wood past `CANOPY.far`
 swaps to the same outline in a third of the triangles (`lod` in `registerCull`),
 since a dense course has 25 000 of them. A spruce in play is the same function
 with `near`: nine tiers of sagging boughs. The old crossed boughs hung like rags.
@@ -9036,8 +9037,9 @@ the same ground as before.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
 edge. The path's distance field already says how far in from the edge a place is, so
-it carries the wear as well: soil along the verge, two pale wheel tracks, and grass
-down the middle of a gravel one. A yard fills the field to 1.0, and so has none.
+it carries the wear as well: soil along the verge, two pale wheel tracks and darker
+gravel between them. Grass down the middle came out in blocks: the map's texels are
+too coarse for a line that thin.
 A new `hay` mark goes in `GROWN` too, or its paths get a dark saw's edge.
 
 **Leaves on twigs, and what turf is made of** (2026-12-29). The owner, of the
