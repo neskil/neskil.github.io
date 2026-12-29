@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'orbital:2': ['1.587.0', '2026-12-29T03:45Z', 'Wind Tunnel, a new hole: two big fans blow your ball round an open hatch and back to the pin. The camera is the normal one'],
         'parlour:2': ['1.586.0', '2026-12-29T03:18Z', 'Skee-Ball, a new hole: roll it up the hump and it flies on to the board. A yellow ring keeps it by the pin'],
         'apogee:2': ['1.584.0', '2026-12-29T01:46Z', 'The Roller Coaster, a new hole: your ball rides a hill and a loop round to the green. Too soft and it rolls back, too hard and it flies'],
         'clockwork:2': ['1.582.0', '2026-12-29T01:26Z', 'The Great Wheel, a new hole: a Ferris wheel lifts your ball to the green. Blue cars stop at the landing, the gold one goes to the top, straight at the flag'],
@@ -343,7 +344,6 @@
         'world-fjord:0': ['1.547.0', '2026-12-25T14:45Z', 'The ice meets the greens smoothly, and the kerbs are curves.'],
         'orbital:0': ['1.546.0', '2026-12-25T14:16Z', 'A calm camera, and the ball rolls longer up the wall.'],
         'orbital:1': ['1.546.0', '2026-12-25T14:16Z', 'A hump you roll over, instead of a block. The camera glides along and never cuts or zooms in.'],
-        'orbital:2': ['1.546.0', '2026-12-25T14:16Z', 'Same hole. A calm camera shows both steps and the pin the whole way.'],
         'orbital:3': ['1.546.0', '2026-12-25T14:16Z', 'A new hole, The Helix: a ramp winds up round a mast to the pin. Time the door.'],
         'orbital:4': ['1.546.0', '2026-12-25T14:16Z', 'Same hole. A calm camera that never rolls or zooms in.'],
         'orbital:5': ['1.546.0', '2026-12-25T14:16Z', 'A leaning wall you climb, over the top to the pin, with a hatch that slides across. A calm camera.'],

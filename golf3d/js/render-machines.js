@@ -41,6 +41,9 @@
     DW.stepWheel = stepWheel;
     DW.addCoaster = addCoaster;
     DW.addHoops = addHoops;
+    DW.addFan = addFan;
+    DW.stepFans = stepFans;
+    DW.addHatches = addHatches;
     DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
@@ -2110,6 +2113,97 @@
         portal.visible = false;
         group.add(portal);
         R.mouths.push({ w: w, disc: disc, portal: portal, gulp: 0, open: 0, after: 9, at: null });
+    }
+
+    /* A fan (`pad.wind`, physics.js): the machine stands outside the floor and
+       blows across it. A round shroud on a foot, five blades, and the air
+       itself as pale streaks that cross the strip at its own speed. */
+    var STREAKS = 16;
+    function addFan(group, pad) {
+        var w = pad.wind, way = w.x > 0 ? 1 : -1, r = Math.min(1.25, pad.d / 2 - 0.1), i, m;
+        var x = way > 0 ? pad.x - 0.6 : pad.x + pad.w + 0.6, z = pad.z + pad.d / 2, y = pad.y + r + 0.45;
+        var shell = new THREE.MeshLambertMaterial({ color: 0xffb52e }), dark = new THREE.MeshLambertMaterial({ color: 0x3a4256 }), pale = new THREE.MeshLambertMaterial({ color: 0xeef3fa, side: THREE.DoubleSide });
+        var still = new THREE.Group(), blades = new THREE.Group();
+        // Built facing +z, then turned to blow up the wind.
+        [-0.24, 0.24].forEach(function (d) {
+            m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.09, 14, 64), shell); m.position.z = d; m.castShadow = true; still.add(m);
+        });
+        m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.48, 64, 1, true), new THREE.MeshLambertMaterial({ color: 0xffb52e, side: THREE.DoubleSide }));
+        m.rotation.x = Math.PI / 2; still.add(m);
+        for (i = 0; i < 4; i++) {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2 * r, 8), dark); m.position.z = -0.24; m.rotation.z = i * Math.PI / 4; still.add(m);
+        }
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 1.6, 20), dark); m.position.set(0, -r - 0.8, 0); still.add(m);
+        DW.fuse(still);
+        for (i = 0; i < 5; i++) {
+            var arm = new THREE.Group();
+            m = new THREE.Mesh(new THREE.CircleGeometry(r * 0.42, 28), pale);
+            m.scale.set(0.55, 1, 1); m.position.y = r * 0.5; m.rotation.y = 0.55; m.castShadow = true;
+            arm.add(m); arm.rotation.z = i * Math.PI * 2 / 5;
+            blades.add(arm);
+        }
+        m = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), dark); blades.add(m);
+        DW.fuse(blades);
+        var own = new THREE.Group();
+        own.add(still); own.add(blades);
+        own.position.set(x, y, z);
+        own.rotation.y = Math.atan2(w.x, w.z);
+        blades.userData.moves = own.userData.moves = true;
+        group.add(own);
+
+        var geo = new THREE.BufferGeometry(), idx = [];
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(STREAKS * 12), 3));
+        for (i = 0; i < STREAKS; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+        geo.setIndex(idx);
+        m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xdfeefc, side: THREE.DoubleSide }));
+        m.frustumCulled = false;
+        m.userData.moves = true;
+        group.add(m);
+        R.fans.push({ pad: pad, blades: blades, geo: geo });
+        stepFans({ time: 0 });
+    }
+    /* An open hatch: the holes in a wind tunnel's floor, each a dark shaft
+       with a striped collar, so it is not taken for a mark on the floor. */
+    function addHatches(group, hole) {
+        hole.pads.forEach(function (p) {
+            (p.voids || []).forEach(function (v) {
+                var N = 24, k, m, dark = new THREE.MeshBasicMaterial({ color: 0x0b0f1a, side: THREE.DoubleSide }), mats = [markMat(0xffc21e, 1), markMat(0x20242e, 1)], y = markY(p, v.x + v.r + 0.1, v.z);
+                m = new THREE.Mesh(new THREE.CylinderGeometry(v.r + 0.02, v.r + 0.02, 1.5, 48, 1, true), dark);
+                m.position.set(v.x, p.y - 0.8, v.z); group.add(m);
+                m = new THREE.Mesh(new THREE.CircleGeometry(v.r + 0.02, 48), dark);
+                m.rotation.x = -Math.PI / 2; m.position.set(v.x, p.y - 1.5, v.z); group.add(m);
+                mats.forEach(function (mat, c) {
+                    var own = new THREE.Group();
+                    for (k = c; k < N; k += 2) {
+                        m = new THREE.Mesh(new THREE.RingGeometry(v.r + 0.03, v.r + 0.2, 4, 1, k / N * Math.PI * 2, Math.PI * 2 / N), mat);
+                        m.rotation.x = -Math.PI / 2; m.position.set(v.x, y + 0.003, v.z); own.add(m);
+                    }
+                    DW.fuse(own);
+                    group.add(own);
+                });
+            });
+        });
+    }
+    function stepFans(world) {
+        R.fans.forEach(function (f) {
+            var p = f.pad, w = p.wind, a = f.geo.attributes.position.array, i, k = 0, u, x, y, z, l, h = 0.07, run = p.w / Math.abs(w.x);
+            f.blades.rotation.z = world.time * 14;
+            for (i = 0; i < STREAKS; i++) {
+                u = world.time * w.v * 0.6 / run + i * 0.618;
+                u -= Math.floor(u);
+                // Longest in the middle of the crossing, nothing at either end.
+                l = 0.55 * Math.sin(u * Math.PI);
+                x = (w.x > 0 ? p.x : p.x + p.w) + w.x * u * run;
+                z = p.z + ((i + 0.5) / STREAKS) * (p.d - 0.3) + 0.15 + w.z * (u - 0.5) * run * 0.25;
+                y = p.y + 0.1 + 0.55 * ((i * 7) % STREAKS) / STREAKS + 0.05 * Math.sin(u * 9 + i);
+                // A dart: a point at the tail, widest near the head.
+                a[k++] = x - w.x * l; a[k++] = y; a[k++] = z - w.z * l;
+                a[k++] = x + w.x * l * 0.55; a[k++] = y; a[k++] = z + w.z * l * 0.55 - h * Math.min(1, l * 4);
+                a[k++] = x + w.x * l; a[k++] = y; a[k++] = z + w.z * l;
+                a[k++] = x + w.x * l * 0.55; a[k++] = y; a[k++] = z + w.z * l * 0.55 + h * Math.min(1, l * 4);
+            }
+            f.geo.attributes.position.needsUpdate = true;
+        });
     }
 
     /* Skee-Ball's rings (`hole.hoops`): a painted band along the top of a
