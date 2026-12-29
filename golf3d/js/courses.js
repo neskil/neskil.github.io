@@ -6631,7 +6631,7 @@
         (function () {
             /* The Dell — Ashdown Park's long par 3, off a bluff, down a dell
                between two hills. The green is the third at Biarritz as it was
-               copied all over America (v1.582.0): twice as deep as it is wide,
+               copied all over America (v1.585.0): twice as deep as it is wide,
                cut in two by a trench the whole way across, with a long
                bunker down either side. The pin is on the back plateau. So the
                number to hit is a number, not a side: short of the trench is
@@ -11289,7 +11289,7 @@
                 blurb: 'Two fairways round a spinney of oaks: the narrow one is the straight line in, between the pond and the sand. It ends at a bank that rolls the ball round to the pin. The wide one is safer, but leaves a shot over the bunker.',
                 pads: ground.concat([
                     /* The Redan (North Berwick's fifteenth, the most copied
-                       green there is), v1.582.0. The bank on the near corner
+                       green there is), v1.585.0. The bank on the near corner
                        leans the whole green away from the drive that dared
                        the pond, so an approach landed there runs round
                        behind the sand to the pin. From the wide fairway the

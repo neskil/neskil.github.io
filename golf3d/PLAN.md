@@ -405,7 +405,7 @@ The owner, next: *"See if you can improve of the template. Think about the tour.
 | 2 Long Meadow | central spine; pin in the right-hand hollow | 6.2×5.0 | 0.133 | 0.32 |
 | 3 The Elbow | amphitheatre bank back-left; pin front-right by the bunker | 5.8×4.6 | 0.128 | 0.36 |
 | 4 Over the Water | turtleback island; pin on the flat crown | 4.6 round | 0.126 | 0.31 |
-| 5 The Dell | Biarritz (v1.582.0): two plateaus, a trench across between them, pin on the back one; false front; hollow behind | 6.8×9.4 | 0.137 | 0.55 |
+| 5 The Dell | Biarritz (v1.585.0): two plateaus, a trench across between them, pin on the back one; false front; hollow behind | 6.8×9.4 | 0.137 | 0.55 |
 | 6 Homeward | twin-knob saddle, on level ground since v1.578.0 | 6.6×4.8 | 0.137 | 0.30 |
 
 The human bot (`human-check.mjs parkland --rounds 12`): 17.8 against par 23, where the flat greens scored 17.7 — the bigger targets and the harder putts come out about even.

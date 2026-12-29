@@ -353,7 +353,7 @@ PLAN.md §0a item 4. The moves, all `field` bumps added with `shape` (or a
 | Knoll / spur | `hill` or a short `trough` where the drive finishes | the full drive ends on a sidehill shoulder; hold back or pick the flat side (Kindling, The Punchbowl) |
 | Dug bunkers | automatic (`courses.pits`) | — |
 
-**Classic greens to borrow** (researched v1.582.0). What the famous holes
+**Classic greens to borrow** (researched v1.585.0). What the famous holes
 share: the ground does something the player can use, and the safe side costs
 the next shot. The first two are used once each, so pick another next.
 
