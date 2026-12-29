@@ -6247,7 +6247,7 @@ is the place.
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds). A par five over a stream and past a windmill to a flag in the castle yard. |
 | Under the Leaning Stone | Three Shadows Each | Inside the worlds. A par four between a lake and the foot of a leaning stone. |
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
-| Round the Cake | Which One Is the Dog | Inside the worlds. A par four dogleg round a three-storey cake. |
+| Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
@@ -6474,7 +6474,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. Beside and behind the walls is `out`. |
 | Under the Leaning Stone, par 4 | a stone that leans over the way in | The gap is ten units, where the drive lands. The green is across the lake: the deeper the drive, the drier the second. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
-| Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
+| Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
@@ -6523,6 +6523,10 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - People and other small things can be baked as a ridge a unit high that
   nobody sees, but which pulls the ball: the promenade under the tower. Make
   it floor with `level`.
+- **Stand on it, or look up at it.** A tee may be on top of a baked thing: three
+  units from the edge, so the seat sees over it, and between what decorates the
+  rim. Elsewhere a `teePitch` of 0.08 to 0.2 puts all of a tower in a phone's
+  frame, where 0.3 cut it off at the first floor (v1.590.0).
 - From the tee, the big thing has to be in the frame of a phone, 390 wide:
   Storm the Castle was played from a tee that showed no castle.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
