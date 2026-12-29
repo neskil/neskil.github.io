@@ -6877,6 +6877,7 @@
         R.surfs = [];
         R.mole = null;
         R.wheel = null;
+        R.fans = [];
         R.loose = null;
         R.broom = null;
         R.river = null;
@@ -7017,12 +7018,14 @@
             if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : hole.pads[i].raft.tilt ? DW.addMaze : DW.addRaft)(g, hole.pads[i], hole);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);
+            if (hole.pads[i].wind) DW.addFan(g, hole.pads[i]);
             if (hole.pads[i].surf) DW.addSurf(g, hole, hole.pads[i]);
             if (hole.pads[i].boost) DW.addRollover(g, hole.pads[i], theme);
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
         }
         if (hole.wheel) DW.addWheel(g, hole);
         if (hole.hoops) DW.addHoops(g, hole);
+        if (R.fans && R.fans.length) DW.addHatches(g, hole);
         if (hole.coaster) DW.addCoaster(g, hole, theme);
         if (hole.mole) DW.addBurrow(g, hole);
         else for (i = 0; i < (hole.warps || []).length; i++) DW.addMouth(g, hole, hole.warps[i], theme);
@@ -9252,6 +9255,7 @@
         if (R.bricks) DW.stepBricks(world, dt);
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
+        if (R.fans && R.fans.length) DW.stepFans(world);
 
         R.worldT = world.time;
         if (world.hole.taps) P.poseBats(world);
@@ -9595,7 +9599,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 

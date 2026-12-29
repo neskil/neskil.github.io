@@ -4187,6 +4187,38 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* Wind Tunnel: the fans steer, a ball never comes to rest in the
+               air or hangs in it, and every lie has a putt to the pin. */
+            (function () {
+                var h = G3.courseById('orbital').holes[2], k = G3.bagFor(h)[0], bad = [], aces = 0, hatch = 0, stuck = 0, s, d;
+                function go(from, yaw, s) {
+                    var w = P.createWorld(h, from, 0);
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    P.settle(w, 20);
+                    return w;
+                }
+                var fan = h.pads.filter(function (p) { return p.wind; });
+                assert('Wind Tunnel: two fans, blowing opposite ways', fan.length === 2 && fan[0].wind.x * fan[1].wind.x < 0);
+                for (s = 0.4; s <= 1; s += 0.05) for (d = -4; d <= 10; d++) {
+                    var w = go(h.tee, d * 0.035, s), b = w.ball;
+                    if (w.sunk) aces++;
+                    else if (w.out) hatch++;
+                    else if (w.moving || fan.some(function (p) { return b.z > p.z + 0.1 && b.z < p.z + p.d - 0.1; })) stuck++;
+                }
+                assert('…an ace for more than one weight, and a hatch to miss', aces >= 4 && hatch >= 20, aces + ' / ' + hatch);
+                assert('…and no ball stays in the wind', stuck === 0, stuck);
+                [[2.6, 8.05], [0.4, 9], [5.2, 9], [0.4, 10.7], [5.2, 10.7], [2.6, 10.75], [0.5, 17], [5.1, 14]].forEach(function (q) {
+                    var top = P.surfaceTop(h, q[0], q[1]), to = Math.atan2(h.cup.x - q[0], h.cup.z - q[1]), far = Math.hypot(h.cup.x - q[0], h.cup.z - q[1]), ok = false, a, w;
+                    if (!top) { bad.push('no floor at ' + q.join()); return; }
+                    for (a = -8; a <= 8 && !ok; a++) for (s = 0.1; s <= 0.9 && !ok; s += 0.05) {
+                        w = go({ x: q[0], y: top.y, z: q[1] }, to + a * 0.1, s);
+                        ok = w.sunk || !w.out && Math.hypot(h.cup.x - w.ball.x, h.cup.z - w.ball.z) < Math.min(far - 0.5, 2.5);
+                    }
+                    if (!ok) bad.push(q.join());
+                });
+                assert('…and every lie has a putt to the pin', bad.length === 0, bad.join(' / '));
+            })();
+
             /* Skee-Ball: over the hump on to the board, and no lie on the hole
                that a putt cannot leave for somewhere nearer the pin. */
             (function () {

@@ -73,6 +73,15 @@
 
     /* ── authoring helpers ──────────────────────────────────────────────── */
 
+    // A strip of floor with a fan at one side of it: `way` 1 blows towards +x, -1 the other way,
+    // and always a little up the hole, so a ball held against a kerb slides out of the air;
+    // `a` is how hard and `v` how fast the air is (physics.js "a fan").
+    function breeze(x, z, w, d, way, a, v) {
+        var p = pad(x, z, w, d);
+        p.wind = { x: way * 0.94, z: 0.34, a: a, v: v };
+        return p;
+    }
+
     function pad(x, z, w, d, y, kind, sx, sz) {
         return { x: x, z: z, w: w, d: d, y: y || 0, kind: kind || 'green', sx: sx || 0, sz: sz || 0 };
     }
@@ -8751,7 +8760,7 @@
 
          1. a cup in a wall,
          2. over a hump that leans both ways,
-         3. a staircase whose risers are played on,
+         3. two fans that blow the ball round a hatch and back (no fold),
          4. a helix: a ramp winding up round a mast (no fold at all),
          5. inside out — up the room, across its ceiling, round the lip and
             on to the roof,
@@ -8767,7 +8776,8 @@
     var HATCH = { z: 5, d: 5.8, lip: 1.4, tx: 2.2, px: 3.1, pz: 6.3, qx: 5.2, qz: 7.0, cx: 4.0, cz: 8.8 };
     // Inside Out's radar arm (its hub, length and rate) and pin (orbital 5).
     var RADAR = { x: 3.5, z: 13, len: 6.2, spin: 1.35, cx: 2.4, cz: 19.8, open: 21.5 };
-    var STEPS = { x: 4, tx: 1.5, cx: 5.4, cz: 16.4, end: 18.1 };
+    // Wind Tunnel (orbital 3): the floor in five strips, the two fans, the hatch and the pin.
+    var WIND = { w: 5.6, tx: 2.4, z1: 5, d1: 2.8, a1: 11, v: 9, m: 3.2, hx: 2.6, hz: 1.7, hr: 0.9, d2: 2.8, a2: 10, g: 3.8, cx: 2.8, cz: 1.9 };
     var RACK = { cx: 2.9, cz: 14.0 };
     var HUMP = 0.61;
 
@@ -8865,26 +8875,32 @@
             tee: { x: 3, z: 1.6 }, cup: { x: 4.3, z: 18.6 }
         }),
         build({
-            /* Two giant steps, and the risers are played on: up the first,
-               across the tread, up the second to the top. The top step is
-               the east part only, so the second riser is narrower than the
-               first: miss it and the tread ends in open space, and so does the
-               far end of the top, behind the pin. */
-            name: 'Giant Steps', par: 3,
-            blurb: 'Walk up the risers. The top step is off to one side. Miss it, or run past the pin, and you are in open space.',
+            /* The fans do the steering (`breeze`, physics.js "a fan"). There
+               is a hatch open in the middle of the floor, on the line to the
+               flag. The first fan blows the ball round one side of it and the
+               second blows it back to the pin, and how far each of them moves
+               it is how long it is in the air. So there is a weight for every
+               line a little left of the flag: a firm putt goes straighter. On
+               the line itself most weights are down the hatch, and a soft
+               putt stops beside it.
+
+               Giant Steps stood here until v1.587.0, up two risers with the
+               gravity turned (2/10: "Camera Soo bad"). Fans that blow the
+               ball are in Mini Golf Resort. */
+            name: 'Wind Tunnel', par: 3,
+            blurb: 'Putt into the wind and let the fans steer. The first blows you round the open hatch, the second back towards the pin. The harder you putt, the less they move you.',
             pads: [
-                pad(0, 0, 7, 5),
-                pad(0, 5, 7, 2.5, 0, 'wood'),
-                pad(0, 7.5, 7, 3.5),
-                pad(STEPS.x, 11, 7 - STEPS.x, 2.5, 0, 'wood'),
-                pad(STEPS.x, 13.5, 7 - STEPS.x, 5)
+                pad(0, 0, WIND.w, WIND.z1),
+                breeze(0, WIND.z1, WIND.w, WIND.d1, 1, WIND.a1, WIND.v),
+                (function () {
+                    var p = pad(0, WIND.z1 + WIND.d1, WIND.w, WIND.m);
+                    p.voids = [{ x: WIND.hx, z: WIND.z1 + WIND.d1 + WIND.hz, r: WIND.hr }];
+                    return p;
+                })(),
+                breeze(0, WIND.z1 + WIND.d1 + WIND.m, WIND.w, WIND.d2, -1, WIND.a2, WIND.v),
+                pad(0, WIND.z1 + WIND.d1 + WIND.m + WIND.d2, WIND.w, WIND.g)
             ],
-            faces: { x0: -1, x1: 8, r: 0.7, hinges: [
-                { z: 5, angle: Math.PI / 2 }, { z: 7.5, angle: -Math.PI / 2 },
-                { z: 11, angle: Math.PI / 2 }, { z: 13.5, angle: -Math.PI / 2 }
-            ], view: [{ z: 2, el: 32, d: 11, up: 2.2 }, { z: 8, el: 36, d: 10, up: 0.8 }, { z: 13, el: 40, d: 9.5 }] },
-            gaps: [rect(STEPS.x - 0.5, STEPS.end, 8, 1), rect(-0.4, 10.6, STEPS.x + 0.25, 0.8)],
-            tee: { x: STEPS.tx, z: 1.6 }, cup: { x: STEPS.cx, z: STEPS.cz }
+            tee: { x: WIND.tx, z: 1.4 }, cup: { x: WIND.cx, z: WIND.z1 + WIND.d1 + WIND.m + WIND.d2 + WIND.cz }
         }),
         build({
             /* The owner on Blast Doors, which stood here (up a wall and along a
