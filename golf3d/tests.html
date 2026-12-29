@@ -4188,6 +4188,70 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* Beam Me Up: a ball that stops in the circle is carried over, one
+               on the little flag drops in the hole, and no lie is a dead end. */
+            (function () {
+                var h = G3.courseById('orbital').holes[4], q = h.saucer, k = G3.bagFor(h)[0], m = P.saucerMark(h), bad = [], i, a, s, d, ok, w;
+                function go(from, yaw, s) {
+                    var w = P.createWorld(h, from, 0);
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    P.settle(w, 25);
+                    return w;
+                }
+                function near(from, to, r) {
+                    var yaw = Math.atan2(to.x - from.x, to.z - from.z), s, d, w;
+                    for (s = 0.08; s <= 0.9; s += 0.02) for (d = -0.04; d <= 0.05; d += 0.04) { w = go(from, yaw + d, s); if (r(w)) return w; }
+                    return null;
+                }
+                assert('Beam Me Up: there is an ace, on the little flag', !!near(h.tee, m, function (w) { return w.sunk; }));
+                assert('…elsewhere in the circle sets the ball on the green', !!near(h.tee, { x: q.x, z: q.z - 1 }, function (w) { return !w.out && !w.sunk && !w.aboard && w.ball.z > 15; }));
+                assert('…short of it stays on the deck, and too hard goes off the end', go(h.tee, 0, 0.2).ball.z < q.z - q.r && go(h.tee, 0, 0.95).out);
+                [[0.6, 1], [5, 1], [0.5, 5], [5.1, 5], [0.4, 8.6], [5.2, 8.6], [0.5, 11], [5.1, 11], [2.8, 11.2]].forEach(function (p) {
+                    if (!near({ x: p[0], y: 0, z: p[1] }, q, function (w) { return w.sunk || !w.out && w.ball.z > 15; })) bad.push(p.join());
+                });
+                assert('…from anywhere on the deck the beam can be reached', bad.length === 0, bad.join(' / '));
+                bad = [];
+                for (i = 0; i < 8; i++) {
+                    a = i / 8 * Math.PI * 2;
+                    d = { x: q.gx + Math.cos(a) * 4, y: 0.9, z: q.gz + Math.sin(a) * 4 };
+                    if (!near(d, h.cup, function (w) { return w.sunk; })) bad.push(i);
+                }
+                assert('…and from round the green a putt goes in', bad.length === 0, bad.join());
+            })();
+
+            /* Invaders: bricks that march. One hit hard enough is gone for the
+               hole, a soft ball is knocked back, there is an ace at every
+               moment of the march, and nobody can be shut in among them. */
+            (function () {
+                var h = G3.courseById('orbital').holes[5], k = G3.bagFor(h)[0], bad = [], t, s, d, aces, w, per = Math.PI * 2 / h.walls.filter(function (w) { return w.kind === 'alien'; })[0].move.speed;
+                function go(from, yaw, s, t) {
+                    var w = P.createWorld(h, from, 0);
+                    w.time = t;
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    P.settle(w, 25);
+                    return w;
+                }
+                for (t = 0; t < per; t += per / 6) {
+                    aces = 0;
+                    for (s = 0.8; s <= 1; s += 0.04) for (d = -5; d <= -2; d++) if (go(h.tee, d / 57.3, s, t).sunk) aces++;
+                    if (!aces) bad.push(t.toFixed(1));
+                }
+                assert('Invaders: an ace is there at every moment of the march', bad.length === 0, bad.join());
+                w = go(h.tee, 0, 0.9, 0);
+                assert('…a firm putt knocks some out, and they stay out', (w.hole.down || []).length > 0 &&
+                    w.hole.walls.filter(function (o) { return o.kind === 'alien'; }).length === 12 - w.hole.down.length);
+                bad = [];
+                [[0.6, 5.4], [3.3, 5.4], [6, 5.4], [0.6, 6.4], [6, 6.4], [3.3, 7.4], [0.6, 8.4], [3.3, 9.4], [6, 9.4], [0.6, 10.6], [6, 12], [5.8, 14.6], [0.8, 14.6]].forEach(function (p) {
+                    var c = h.cup, yaw = Math.atan2(c.x - p[0], c.z - p[1]), ok = false;
+                    for (t = 0; t < per && !ok; t += per / 6) for (s = 0.1; s <= 1 && !ok; s += 0.05) for (d = -0.05; d <= 0.06 && !ok; d += 0.05) {
+                        w = go({ x: p[0], y: 0, z: p[1] }, yaw + d, s, t);
+                        ok = w.sunk || !w.out && !w.moving && Math.hypot(w.ball.x - c.x, w.ball.z - c.z) < 1.5;
+                    }
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…and from anywhere on the floor a putt gets to the pin', bad.length === 0, bad.join(' / '));
+            })();
+
             /* The Dragon: shut jaws knock a ball back, open ones swallow it, it
                comes out of the tail by the pace and the line it went in on,
                and the ace needs the time and the weight. */

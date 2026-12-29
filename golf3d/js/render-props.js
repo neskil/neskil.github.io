@@ -2012,7 +2012,7 @@
         // An unseen wall is the solid part of something drawn as
         // something else: a fir's needles (portals.js → fir), a cairn (courses.js).
         if (wall.porthole) { addPorthole(group, wall); return; }
-        if (wall.kind === 'slingback' || wall.kind === 'unseen' || wall.kind === 'brick' || wall.kind === 'maze') return;    // a brick: render-machines.addBricks
+        if (wall.kind === 'slingback' || wall.kind === 'unseen' || wall.kind === 'brick' || wall.kind === 'alien' || wall.kind === 'maze') return;    // a brick: render-machines.addBricks
         if (wall.tri) { addSling(group, wall); return; }
         if (wall.sails) { DW.addSails(group, wall); return; }
         if (wall.kind === 'duck') { DW.addDuck(group, wall); return; }
