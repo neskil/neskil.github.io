@@ -277,6 +277,8 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'seaside:5': ['1.600.0', '2026-12-29T20:06Z', 'A drawbridge that goes up and down: roll over it flat, or fly off it to the flag'],
+        'seaside:3': ['1.600.0', '2026-12-29T20:06Z', 'The harder you putt in at the door, the higher the ball climbs. Reach the lamp and it slides down to the flag'],
         'halfmoon:0': ['1.599.0', '2026-12-29T19:28Z', 'A new hole, The Half-Pipe: drop in, ride up the other side and roll out by the flag'],
         'tidewater:4': ['1.599.0', '2026-12-29T19:02Z', 'A new hole, Fire!: putt into a ship’s cannon, and tap to fire it on to a pirate ship'],
         'world-attic:0': ['1.594.2', '2026-12-29T16:41Z', 'The run stands right beside the dominoes, and the fireplace and rug no longer flicker.'],
@@ -430,8 +432,6 @@
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
         'parkland:4': ['1.585.0', '2026-12-29T01:53Z', 'The green is two plateaus with a deep trench between them, and the pin is on the far one.'],
         'parkland:5': ['1.578.0', '2026-12-28T04:14Z', 'One big lake with an island of fairway in it: drive on to the island, or stay dry and be left with a long second.'],
-        'seaside:3': ['1.540.0', '2026-12-25T03:53Z', 'A round corner behind the lighthouse instead of an angled board, and a slightly wider door.'],
-        'seaside:5': ['1.382.0', '2026-12-08T20:21Z', 'A clean hit off the middle of each 45 clears; an off-centre one is wet.'],
         'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
         'quarry:0': ['1.392.0', '2026-12-09T03:22Z', 'Starts with the mallet.'],
         'quarry:3': ['1.392.0', '2026-12-09T03:22Z', 'The putter comes to hand on the top.'],
