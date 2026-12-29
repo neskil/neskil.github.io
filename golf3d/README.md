@@ -5802,6 +5802,20 @@ round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
 be kept over an update cannot be held either.
 
+### Round of the Day
+
+`js/daily.js`: six holes by date, the same on every phone, with no server. The
+holes of the main quest's made-up courses and worlds lie in a fixed scrambled
+order and a day takes the next ones, so nothing repeats inside a week. The date
+is the player's own. `?course=daily` opens it, and that is the link it sends.
+
+One card a day, in `loftLinks.daily.v1`: written after each hole, resumed at the
+first empty one, final when full. Restart is off, a second go is practice, and
+the caddie's or a dev swing's holes never count. A hole left half-played starts
+again from its tee, so the one try is a gentleman's agreement. The finished card
+is drawn on a canvas (`drawDailyPic`) and goes to the phone's share sheet with a
+line of text; where pictures or sharing are refused, the line is copied.
+
 ### The view dial
 
 The camera used to have exactly one place to be: behind the ball, on the aim
