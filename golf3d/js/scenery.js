@@ -642,16 +642,21 @@
                     'float cdPu = fwidth(cdU), cdPv = fwidth(cdV);',                 // how much of each a pixel spans
                     'if (vClad > 0.1) {',
                     '  float cdK = 1.0;',
+                    // Weather, in blotches of a few metres drawn out down the slope: seen
+                    // from far off too, where the boards and tiles have faded to one tone.
+                    '  float cdZ = 0.5 + 0.25 * (sin(cdU * 3.1 + 1.7 * sin(cdV * 1.9 + cdU)) + sin(cdU * 9.7 + 2.0 * sin(cdV * 3.3)) * (0.6 + 0.4 * sin(cdV * 5.0)));',
                     '  if (vClad < 1.5) {',
                     // Broad boards, each its own shade, with a lath and its shadow over the joint.
                     '    float cdB = cdU / 0.062, cdF = fract(cdB);',
                     '    float cdG = 0.24 * fract(sin(floor(cdB) * 12.99) * 437.58) - 0.06 - 0.5 * smoothstep(0.70, 0.76, cdF) * (1.0 - smoothstep(0.84, 0.90, cdF)) + 0.16 * smoothstep(0.88, 0.92, cdF);',
-                    '    cdK += cdG * vClad * (1.0 - smoothstep(0.007, 0.024, cdPu));',
+                    '    cdK += cdG * vClad * (1.0 - smoothstep(0.007, 0.024, cdPu)) - 0.26 * cdZ * vClad + 0.08;',
                     '  } else if (vClad < 2.5) {',
                     // Rows of tiles, bowed across, a shadow under each row's edge.
                     '    float cdR = cdV / 0.085, cdC = cdU / 0.06, cdS = fract(cdR);',
                     '    float cdH = fract(sin(dot(floor(vec2(cdR, cdC)), vec2(12.99, 78.23))) * 437.58);',
                     '    cdK += (0.26 * (cdH - 0.5) - 0.36 * (1.0 - smoothstep(0.08, 0.30, cdS)) + 0.08) * (1.0 - smoothstep(0.014, 0.045, cdPv));',
+                    // Old clay: soot and lichen over it, and a lot less orange than new.
+                    '    diffuseColor.rgb = mix(diffuseColor.rgb * 0.80, vec3(0.105, 0.075, 0.052), 0.22 + 0.42 * cdZ);',
                     '    cdK += 0.18 * cos(cdC * 6.2832) * (1.0 - smoothstep(0.012, 0.030, cdPu));',
                     '  } else if (vClad > 3.5) {',
                     /* Glass: the sky over a dark line of trees, stronger the more

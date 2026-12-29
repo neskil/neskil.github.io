@@ -232,7 +232,7 @@
         g.save();
         g.beginPath(); g.rect(S * 3 + 2, S + 2, S - 4, S - 4); g.clip();
         for (k = 0; k < 22; k++) {
-            a = k * 2.39996; r = S * 0.36 * Math.sqrt(1 - (k + 0.5) / 22);
+            a = k * 2.39996; r = S * 0.27 * Math.sqrt(1 - (k + 0.5) / 22);      // clear of the cell's edge, which would cut it straight
             g.save();
             g.translate(S * 3.5 + Math.cos(a) * r, S * 1.5 + Math.sin(a) * r * 0.95);
             g.rotate(a + Math.PI / 2 + (rnd() - 0.5));
@@ -533,6 +533,34 @@
         if (_treeCache[key]) return _treeCache[key];
         var G = new TreeBuilder(), rnd = tseed(variant * 31 + 9), k, j, leafy = variant > 1;
         var cells = leafy ? [ATLAS_CELL.leafyA, ATLAS_CELL.leafyB] : [ATLAS_CELL.spruceA, ATLAS_CELL.spruceB], B = ATLAS_CELL.bough;
+        /* A leafy one near by has no painted card: seen at an angle each folded
+           back on the next. It is heads of leaf cards, one over the other. */
+        if (leafy && !far) {
+            (variant > 2 ? [[0, 0.3, 0, 0.36, 13], [0.1, 0.6, -0.07, 0.28, 9], [-0.06, 0.82, 0.06, 0.17, 5]]
+                : [[0.05, 0.28, -0.04, 0.34, 12], [-0.12, 0.56, 0.06, 0.25, 8], [0.11, 0.72, 0.02, 0.24, 8]]).forEach(function (h) {
+                foliageClump(G, rnd, h, h[3], h[4], [0, 0.45, 0], 0.55, ATLAS_CELL.leaf, 0, 2.01);
+            });
+            // Down to the grass, and dark there.
+            for (k = 0; k < G.count; k++) {
+                var hy = G.p[k * 3 + 1] = Math.max(0.005, G.p[k * 3 + 1]), foot = 0.5 + 0.6 * Math.min(1, hy * 1.6);
+                for (j = 0; j < 3; j++) G.c[k * 3 + j] *= foot;
+            }
+            return (_treeCache[key] = G.geometry());
+        }
+        // One card lying on a head's round, shaded for where it is on it and in the tree.
+        function leafCard(d, h, z) {
+            var th = Math.atan2(d[2], d[0]), ring = Math.hypot(d[0], d[2]), M = ATLAS_CELL.mass, roll = rnd() * 6.28, cr = Math.cos(roll), sr = Math.sin(roll);
+            var U = [-Math.sin(th), 0, Math.cos(th)], V = [-d[1] * Math.cos(th), ring, -d[1] * Math.sin(th)], tone = 0.92 + rnd() * 0.16;
+            var ids = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (p) {
+                var u = p[0] * cr - p[1] * sr, w = p[0] * sr + p[1] * cr;
+                // Its corners fall away with the round, so no card stands off as a sheet.
+                var at = [0, 1, 2].map(function (n) { return h[n] + d[n] * h[3] * 0.62 * (n === 1 ? 0.9 : 1) + (U[n] * u + V[n] * w) * z; });
+                at[1] = Math.max(0.01, at[1]);
+                var f = (0.42 + 0.34 * Math.min(1, at[1]) + 0.26 * Math.max(-0.7, Math.min(1, d[1] + V[1] * w * 0.5))) * tone;
+                return G.v(at, [d[0] + U[0] * u * 0.5, d[1] + 0.35 + V[1] * w * 0.5, d[2] + U[2] * u * 0.5], [f, f, f], [p[0] > 0 ? M[2] : M[0], p[1] > 0 ? M[3] : M[1]], 1);
+            });
+            G.quad(ids[0], ids[1], ids[2], ids[3]);
+        }
         for (k = 0; k < 3; k++) {
             var a = k / 3 * Math.PI + 0.2, c = Math.cos(a), s = Math.sin(a), flip = k === 2, cell = cells[(k + variant) % 2];    // two pictures by turns: one crossed with itself is a mirror image
             var v = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].map(function (p) {
@@ -543,19 +571,10 @@
             G.quad(v[0], v[1], v[2], v[3]);
         }
         if (leafy) {
-            // Cards lying on the crown's own round, so each hides the straight edge of the next.
-            var many2 = far ? 4 : 14;
-            for (k = 0; k < many2; k++) {
-                var yy = far ? 0.9 - k * 0.16 : 1 - (k + 0.5) / 14 * 1.35, ring = Math.sqrt(1 - yy * yy), th = k * 2.39996;
-                var d = [Math.cos(th) * ring, yy, Math.sin(th) * ring], M = ATLAS_CELL.mass, z = (far ? 0.27 : 0.2) + rnd() * 0.05;
-                var U = [-Math.sin(th), 0, Math.cos(th)], V = [-d[1] * Math.cos(th), ring, -d[1] * Math.sin(th)], roll = rnd() * 6.28, cr = Math.cos(roll), sr = Math.sin(roll);
-                var mid = [d[0] * 0.34, 0.56 + d[1] * 0.32, d[2] * 0.34];
-                var ids = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (p) {
-                    var u = p[0] * cr - p[1] * sr, w = p[0] * sr + p[1] * cr, at = [0, 1, 2].map(function (n) { return mid[n] + (U[n] * u + V[n] * w) * z; });
-                    var f = 0.66 + 0.4 * Math.max(0, Math.min(1, at[1]));
-                    return G.v(at, [d[0] + U[0] * u * 0.4, d[1] + 0.3 + V[1] * w * 0.4, d[2] + U[2] * u * 0.4], [f, f, f], [p[0] > 0 ? M[2] : M[0], p[1] > 0 ? M[3] : M[1]], 1);
-                });
-                G.quad(ids[0], ids[1], ids[2], ids[3]);
+            // Four cards on top, for the look down on it from the flyover.
+            for (k = 0; k < 4; k++) {
+                var yf = 0.9 - k * 0.16, rf = Math.sqrt(1 - yf * yf), tf = k * 2.39996;
+                leafCard([Math.cos(tf) * rf, yf, Math.sin(tf) * rf], [0, 0.56, 0, 0.5], 0.3);
             }
             return (_treeCache[key] = G.geometry());
         }
@@ -1843,7 +1862,7 @@
        They start CANOPY.from units off the line of play, and are drawn in
        squares of CANOPY.cell: at 40 an iPad had 54 draws of them on Åda 1, at
        60 it has 28; at 80 a phone draws too many it cannot see. */
-    var CANOPY = { from: 9, cell: 60, far: 14 };
+    var CANOPY = { from: 9, cell: 40, far: 12 };
     // physics.waterAt answers for the whole box round a lake, its wooded slopes too: under water is below its level.
     function drowned(hole, x, z, y) { var w = P.waterAt(hole, x, z); return !!w && y < w.y + 0.04; }
     // Whether something keeps the wood open at a point: a path, a house, a power line.
