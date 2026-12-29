@@ -1325,9 +1325,10 @@
            ahead looked smeared (the owner on Mariestad 1: "a little bit
            off"). They pale as the eye comes down to them; the blades and the
            drifts carry the grass there. */
-        '  vec3 along = cameraPosition - vTurf;',
+        // The grass is Lambert, where three.js r128 leaves cameraPosition at nought: the eye off the view matrix.
+        '  vec3 along = -(viewMatrix[3].xyz * mat3(viewMatrix)) - vTurf;',
         '  float slant = along.y / max(length(along), 1e-3);',
-        '  float lies = mix(0.5, 1.0, smoothstep(0.08, 0.42, slant));',
+        '  float lies = mix(0.5, 0.72, smoothstep(0.08, 0.42, slant));',
         '#ifdef TURF_RICH',
         // Turf is blades and tufts, not a colour: the same grass at three sizes,
         // a hand's breadth, a tussock and a drift (render-grass.js, soilMap).
@@ -1477,7 +1478,7 @@
            flat strip in its own shade with a pale line along the top (the
            owner on Parkland 2, over the front of the tee: "some layering
            here?"). One colour for all of them there, and it is grass. */
-        '  tone = max(tone, 1.0 - smoothstep(0.10, 0.24, slant));',
+        '  tone = max(tone, 1.0 - 0.4 * smoothstep(0.10, 0.24, slant));',
         '#endif',
         '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, tone * (1.0 - bzFloor));',
         CUP_TEST('vTurf'),

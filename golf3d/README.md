@@ -9807,6 +9807,11 @@ above came out as mint. What changed, and what turns each part off:
   smooth, and gullies too small for it are a height in the shader, bright
   towards the sun and dark away from it. They run down the fall of the slope;
   `rgCarve` says how deeply. Crags get a finer grid for the skyline.
+- **Crags are carved the same way** (`theme.crag`, `strataOn`). The ball meets a
+  few big planes, so the shape stays and the clefts are light only. Snow lies
+  where a face is gentle; a steep one keeps the rock below it.
+- **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
+  not by the orange horizon. A course with a low sun of its own gets more of it.
 - **Turf seen along the ground** (`slant`, shaders.js). A stack of grass layers
   is flat strips from there, and tufts painted on the ground are streaks. Low
   over it the layers share one colour (made-up courses; `REAL_FLOOR` has its

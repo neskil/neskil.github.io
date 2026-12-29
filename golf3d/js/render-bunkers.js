@@ -72,7 +72,7 @@
         var roughS = useFringe ? R.surf.shells.rough : null;
         var fwyS = useFringe ? (R.surf.shells.fairway || roughS) : null;
         var hRough = DW.SHELL_HEIGHT.rough || SZ.fringe;
-        var fringeTile = SZ.tile;
+        var fringeTile = SZ.tile, lodShade = [], lodFringe = [];
 
         bunkers.forEach(function (b, bIdx) {
             var bx = b.x + b.w / 2, bz = b.z + b.d / 2;
@@ -138,13 +138,17 @@
                     col.push(cr, cg, cb, al);
                 }
             }
-            for (i = 0; i < seg; i++) {
-                var j = (i + 1) % seg;
-                for (k = 0; k < BAND; k++) {
+            // `step` 2 is the bunker from afar: every other point round the rim.
+            function shadeRing(out, step) {
+                for (var i = 0; i < seg; i += step) for (var j = Math.min(seg, i + step) % seg, k = 0; k < BAND; k++) {
                     var a0 = base + i * (BAND + 1) + k, b0 = base + j * (BAND + 1) + k;
-                    idx.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0);
+                    out.push(a0, a0 + 1, b0 + 1, a0, b0 + 1, b0);
                 }
+                return out;
             }
+            var ball = { x: bx, y: P.padHeight(b, bx, bz), z: bz, r: b.r * 1.3 };
+            lodShade.push(Object.assign({ near: shadeRing([], 1), far: shadeRing([], 2) }, ball));
+            idx.push.apply(idx, lodShade[lodShade.length - 1].near);
             base += seg * (BAND + 1);
 
             // Overhanging 3D grass blade fringe along the bunker rim (2 staggered ribbons).
@@ -152,6 +156,7 @@
             // and tips drape gently inward & flush over the sand lip (y1 <= y0), wound
             // sky-facing (+Y FrontFace) with v mapped 0.18..1.0 for pure feathery blades.
             if (useFringe) {
+                var fNear = [], fFar = [];
                 var ribbons = [
                     // Primary feathery grass overhang draping organically onto the white sand
                     { rOff: real ? 0.008 : 0.024, leanIn: real ? 0.048 : 0.150, y0Lift: real ? 0.004 : 0.005, y1Lift: real ? 0.002 : 0.002, v0: 0.20, fwyTrim: 0.56, uShift: 0.0 },
@@ -162,7 +167,7 @@
                 if (real) [0.066, 0.045, 0.026, 0.012].forEach(function (o, n) {
                     ribbons.push({ rOff: o, tipOff: o - 0.034, y0Lift: 0, y0Roll: [0, 0.2, 0.7, 0.97][n], y1Lift: 0.016, y1Roll: 1.05, v0: 0.10, fwyTrim: 0.4, uShift: 0.21 + n * 0.29 });
                 });
-                ribbons.forEach(function (rb) {
+                ribbons.forEach(function (rb, n) {
                     var run = 0, px0 = 0, pz0 = 0;
                     for (i = 0; i <= seg; i++) {
                         var d = rimData[i % seg];
@@ -205,10 +210,15 @@
                         fUv.push(u, rb.v0, u, 1);
                         fCol.push(rr0, rg0, rb0, tr0, tg0, tb0);
                     }
+                    // Front face upward (+Y) & inward along clockwise XZ perimeter
                     for (i = 0; i < seg; i++) {
                         var v0 = fBase + i * 2;
-                        // Front face upward (+Y) & inward along clockwise XZ perimeter
-                        fIdx.push(v0, v0 + 3, v0 + 2, v0, v0 + 1, v0 + 3);
+                        fNear.push(v0, v0 + 3, v0 + 2, v0, v0 + 1, v0 + 3);
+                    }
+                    // From afar the overhang alone: the blades on the roll are under a pixel.
+                    if (n < (real ? 1 : 2)) for (i = 0; i < seg; i += 2) {
+                        var f0 = fBase + i * 2, f1 = fBase + Math.min(seg, i + 2) * 2;
+                        fFar.push(f0, f1 + 1, f1, f0, f0 + 1, f1 + 1);
                     }
                     fBase += (seg + 1) * 2;
                 });
@@ -236,19 +246,24 @@
                                 (roughS.mean.b + (fwyS.mean.b - roughS.mean.b) * e.fwyW) * tone);
                         });
                     }
-                    for (i = 0; i < seg; i++) for (k = 0; k < RN - 1; k++) {
-                        var u0 = fBase + i * RN + k, u1 = u0 + RN;
-                        fIdx.push(u0, u1 + 1, u1, u0, u0 + 1, u1 + 1);
-                    }
+                    [fNear, fFar].forEach(function (out, far) {
+                        for (var i = 0, step = far + 1; i < seg; i += step) for (var k = 0; k < RN - 1; k++) {
+                            var u0 = fBase + i * RN + k, u1 = fBase + Math.min(seg, i + step) * RN + k;
+                            out.push(u0, u1 + 1, u1, u0, u0 + 1, u1 + 1);
+                        }
+                    });
                     fBase += (seg + 1) * RN;
                 }
+                lodFringe.push(Object.assign({ near: fNear, far: fFar }, ball));
+                fIdx.push.apply(fIdx, fNear);
             }
         });
 
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+        geo.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(col.map(function (v) { return Math.round(v * 255); })), 4, true));
         geo.setIndex(idx);
+        bunkerLod(geo, lodShade);
         var tintCol = new THREE.Color(litScale, litScale, litScale);
         var mat = new THREE.ShaderMaterial({
             uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tint: { value: tintCol } }]),
@@ -288,10 +303,11 @@
         if (useFringe && fIdx.length) {
             var fGeo = new THREE.BufferGeometry();
             fGeo.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
-            fGeo.setAttribute('normal', new THREE.Float32BufferAttribute(fNor, 3));
+            fGeo.setAttribute('normal', new THREE.BufferAttribute(DW.smallNormals(fNor), 4, true));
             fGeo.setAttribute('uv', new THREE.Float32BufferAttribute(fUv, 2));
             fGeo.setAttribute('color', new THREE.Float32BufferAttribute(fCol, 3));
             fGeo.setIndex(fIdx);
+            bunkerLod(fGeo, lodFringe);
             var fMesh = new THREE.Mesh(fGeo, R.surf.fins.rough);
             fMesh.name = 'bunker-fringe';
             fMesh.receiveShadow = true;
@@ -300,6 +316,40 @@
             R.shells.push({ mesh: fMesh, x: 0, z: 0, layer: 0, k: 0, phase: 0 });
         }
     }
+
+    /* Båstad 7 has sixty bunkers in one mesh, most of them behind the camera
+       or far off, and their edges were 240,000 triangles. The mesh stays one
+       draw, and its index is packed anew as the camera moves: the bunkers in
+       view, the far ones with every other point and no blades on the roll. */
+    var BUNKER_FAR = 20;
+    function bunkerLod(geo, parts) {
+        parts.forEach(function (p) { p.near = new Uint32Array(p.near); p.far = new Uint32Array(p.far); });
+        geo.index.setUsage(THREE.DynamicDrawUsage);
+        (R.bunkerLod || (R.bunkerLod = [])).push({ geo: geo, parts: parts, was: '' });
+    }
+    function packBunkers(cam, over, hasFrust) {
+        (R.bunkerLod || []).forEach(function (L) {
+            var key = '', pick = L.parts.map(function (p) {
+                var c = cam.position, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - p.r, out = p.near;
+                if (hasFrust && !over) {
+                    _ball.center.set(p.x, p.y, p.z); _ball.radius = p.r + 5;
+                    if (!DW._cullFrust.intersectsSphere(_ball)) out = null;
+                }
+                if (out && d > BUNKER_FAR) out = p.far;
+                key += !out ? 0 : out === p.far ? 1 : 2;
+                return out;
+            });
+            if (key === L.was) return;
+            L.was = key;
+            var index = L.geo.index, at = 0;
+            pick.forEach(function (a) { if (a) { index.array.set(a, at); at += a.length; } });
+            index.updateRange.offset = 0; index.updateRange.count = at;
+            if (at) index.needsUpdate = true;
+            L.geo.setDrawRange(0, at);
+        });
+    }
+    var _ball = new THREE.Sphere();
+    DW.packBunkers = packBunkers;
 
     /* Soft baked ground-contact shadow pools under long-game buildings,
        footbridge abutments, and heavy decor (1 draw call for the whole hole).
