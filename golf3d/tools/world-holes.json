@@ -14,10 +14,6 @@
     "things": { "open": 9, "over": 1.5 }, "trunks": "low", "smooth": 1,
     "solidColour": [[120, 90, 0, 255, 190, 95, 0.8]]
   },
-  "road": {
-    "world": "green-gate-past-the-poppies", "tee": [-345, -480], "cup": [0, -45], "scale": 4, "W": 80, "past": 14,
-    "things": { "open": 9, "over": 1.2 }, "trunks": "low", "smooth": 3, "flat": [[0, 0, 2, 5], [0, 138.8, 4, 8]]
-  },
   "millpond": {
     "world": "hill-of-round-doors", "tee": [22, 254], "cup": [22, 63], "scale": 2.3, "W": 72, "past": 24,
     "things": { "open": 7, "over": 1.2 }, "trunks": "stood", "smooth": 3,
@@ -38,10 +34,5 @@
     "world": "country-in-squares", "tee": [0, 130], "cup": [-45, -400], "scale": 5, "W": 56, "past": 16,
     "things": { "open": 16, "over": 6 }, "trunks": "low", "smooth": 2,
     "wetWorld": [{ "line": [-250, -3, 200, -3], "r": 8 }, { "line": [-250, -108, 200, -108], "r": 8 }, { "line": [-250, -213, 200, -213], "r": 8 }, { "line": [-250, -318, 200, -318], "r": 8 }]
-  },
-  "galleon": {
-    "world": "galleon-in-the-flowers", "tee": [28, 150], "cup": [-16, -128], "scale": 2.5, "W": 60, "past": 14, "from": 200,
-    "things": { "open": 9, "over": 1.2 }, "trunks": "low", "smooth": 2,
-    "flat": [[-8, 6, 12, 18], [13, 108, 2, 8]]
   }
 }

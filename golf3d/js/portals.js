@@ -1787,7 +1787,6 @@
     PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
     PLACES.zip = ['the-valley-unzips', { u: 0.3 }];
     PLACES.spires = ['three-shadows-each', { u: 0.5 }];
-    PLACES.road = ['green-gate-past-the-poppies', { u: 0.5 }];
 
     add({
         id: insideAt('cake'), title: 'Off the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
@@ -1893,16 +1892,49 @@
         ]
     });
 
+    /* Remixed: the green city, whose own road was a smear beside the ball. The
+       road is brick laid on the game's ground (render-remix.js → road), with
+       the mown grass following it, and the poppies are standing flowers. */
     add({
-        id: insideAt('road'), title: 'Follow the Yellow Road', world: 'The Road Through the Poppies', kind: 'after', tier: 2,
-        caption: 'A par five on yellow brick: past the wood, over the poppies, to the gate of the green city.',
+        id: 'road', title: 'Follow the Yellow Road', world: 'The Road Through the Poppies', kind: 'after', tier: 2,
+        caption: 'A par five on yellow brick, winding through the poppies to the gate of the green city.',
         theme: 'road',
-        hole: inside('road', {
-            name: 'Follow the Yellow Road', par: 5, tee: { x: -20, z: 4 }, cup: { x: 0, z: 138.8 }, teePitch: 0.2, green: [-5, 134, 5, 143],
-            deep: [[-5, 10, -5, 11, 12], [2, 73, -14, 80, 16], [-14, 80, -8, 98, 20], [-8, 98, 7, 117, 13]],
-            fair: [[4, 65], [-5, 71], [-8, 80], [-7, 95], [0, 106], [7, 116], [8, 125]], fairW: 3,
-            blurb: 'The poppies are deep rough, and only the brick runs through them. Drive up beside the wood, then carry the red to the gate, or lay up on the road.'
-        })
+        hole: (function () {
+            var way = [[15, -8], [15, 6], [18, 18], [24, 31], [23, 45], [13, 56], [6, 68], [9, 81], [15, 92], [15, 104], [15, 114]];
+            var field = [].concat(A.massif(-20, 40, 14, 3.4, 5), A.massif(54, 62, 15, 3.8, 5), A.massif(52, 8, 11, 2.2, 5),
+                [hill(6, 34, 7, 0.55), hill(30, 54, 7, 0.5), hill(20, 70, 6, 0.45), hill(-4, 72, 7, 0.6), hill(16, 42, 5, 0.25), hill(10, 62, 4, 0.2)]);
+            var park = A.commons(-3, [
+                [{ d: 11, y: 2.4 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 8, sz: -0.3, reach: [0.8, 2.2] }, [30, 'rough']],
+                [70, [30, 'rough']],
+                [36, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 34, mow: 14001 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 43 }), field);
+            var water = A.pond(ground, A.burn([[-24, 80], [-14, 84], [-4, 86.5], [6, 87.4], [15, 87], [24, 88], [34, 86.5], [44, 88.5], [54, 92]], 1.9, 0.7, 9511));
+            var lawn = [[19.5, 24, 4.4, 5.6], [23.5, 34, 5.2, 6.4], [23, 44, 5.6, 5.6], [17, 52.5, 5.4, 4.8], [9.5, 61, 5, 5.4], [6.5, 70, 5, 5.6], [8.5, 78.5, 4.8, 4.6]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.06, 9513 + i);
+            });
+            var green = A.coast(A.inlay(ground, 15, 101, 7.4, 'green', 5.6), 0.06, 9531);
+            A.sculptGreen(ground, green, [A.knob(9.6, 103.4, 3.6, 0.26), A.knob(20.4, 98.6, 3.4, 0.22), A.terrace(15, 104.6, 1.8, 3.6, 0.2)]);
+            return A.build({
+                name: 'Follow the Yellow Road', par: 5, long: true, shaped: true, open: true,
+                blurb: 'The mown grass follows the road, and the poppies fill the bends. Stay on the brick, or cut the corners over the red.',
+                pads: ground.concat(lawn, [green, pad(13.4, 84.6, 3.2, 5, 0.1, 'wood'),
+                    A.coast(A.inlay(ground, 7.4, 96.6, 2.2, 'sand', 1.6), 0.09, 9541), A.coast(A.inlay(ground, 23.4, 103, 1.8, 'sand', 2.2), 0.09, 9543),
+                    A.coast(A.inlay(ground, 16.6, 38, 2, 'sand', 2.8), 0.09, 9545)]),
+                fence: A.widen(park.fence, 14, 14), water: [water],
+                extra: [wall(-27, 116.2, 84, 2, 9, { base: -0.5, kind: 'unseen' }), wall(5.6, 115, 18.8, 2, 10, { base: -0.5, kind: 'unseen' })].map(function (w) { w.of = 'city'; return w; }).concat(
+                    A.forest(34, 24, 4, 10, 11, 9551, { gap: 2.4 }), A.forest(-6, 50, 4, 9, 10, 9553, { gap: 2.4 }), A.forest(36, 74, 5, 7, 9, 9555, { gap: 2.4 })),
+                tee: { x: 15, z: 6.2 }, cup: { x: 16.4, z: 100.4 }, aim: { x: 22, z: 40 }
+            });
+        }()),
+        pitch: 0.08,
+        remix: [
+            { k: 'city', at: [[15, 120, 0.16, 0, -0.1]] },
+            { road: [[15, -9], [15, 6], [18, 18], [24, 31], [23, 45], [13, 56], [6, 68], [9, 78], [15, 85], [15, 90], [11, 94], [6.6, 101], [9.6, 108], [15, 112], [15, 116.4]], w: 2.4 },
+            { strew: [[8, 30, 9, 13], [33, 40, 8, 14], [28, 62, 14, 9], [-6, 66, 9, 14], [18, 76, 8, 7], [2, 48, 9, 8], [30, 80, 12, 5]], n: 1800, size: 0.3,
+                colours: ['#e3261b', '#d81f1a', '#f0402a', '#c81516'], keep: [[15, 6, 7]] }
+        ]
     });
 
     PLACES.millpond = ['hill-of-round-doors', { u: 0.35 }];
@@ -2006,7 +2038,6 @@
 
     PLACES.tower = ['iron-tower-first-night', { u: 0.3 }];
     PLACES.sundial = ['stair-that-points-at-the-pole', { u: 0.3 }];
-    PLACES.galleon = ['galleon-in-the-flowers', { u: 0.3 }];
     PLACES.chess = ['country-in-squares', { u: 0.3 }];
 
     add({
@@ -2029,17 +2060,60 @@
         })
     });
 
+    /* Remixed: the galleon's own hull, masts and rags, on a flowery jungle
+       floor of the game's own. She lies across the line, so it is round her
+       either way, or over her waist between the masts. */
+    var HULK = { x: 14, z: 65, s: 0.15, yaw: 1.28, y: -2.1 };
+    // In the ship's own metres, stern to stem: [from, to, half her beam, top of the rail], then the masts [where, how high].
+    function shipWalls(H) {
+        var c = Math.cos(H.yaw), n = Math.sin(H.yaw), s = H.s;
+        function box(z0, z1, half, y0, y1) {
+            var m = (z0 + z1) / 2, w = 2 * half * s, d = (z1 - z0) * s, b = y0 ? H.y + y0 * s : -0.6;
+            var q = wall(H.x + n * m * s - w / 2, H.z + c * m * s - d / 2, w, d, H.y + y1 * s - b, { base: b, yaw: H.yaw, kind: 'unseen' });
+            q.of = 'galleon';
+            return q;
+        }
+        return [[-99, -80, 11, 55], [-80, -63, 14, 51], [-63, -46, 16.5, 42.5], [-46, -29, 18.5, 42.5], [-29, -8, 19.5, 34.5], [-8, 14, 19.5, 34.5], [14, 34.8, 19, 34.5], [34.8, 47, 16, 41.5], [47, 57, 11.5, 41.5], [57, 65, 6, 39]].map(function (q) {
+            return box(q[0], q[1], q[2], 0, q[3]);
+        }).concat([[50, 128], [8, 160], [-50, 112]].map(function (q) { return box(q[0] - 1.6, q[0] + 1.6, 1.6, 34, q[1]); }));
+    }
     add({
-        id: insideAt('galleon'), title: 'Round the Galleon', world: 'The Galleon Among the Flowers', kind: 'wild', tier: 3,
+        id: 'galleon', title: 'Round the Galleon', world: 'The Galleon Among the Flowers', kind: 'wild', tier: 3,
         caption: 'A Spanish galleon lies in a jungle clearing, miles from the sea, square between tee and flag.',
         theme: 'galleon',
-        hole: inside('galleon', {
-            name: 'Round the Galleon', par: 5, tee: { x: -11, z: 8 }, cup: { x: 0, z: 115 }, teePitch: 0.1, green: [-6, 109, 7, 120],
-            aim: { x: -9, z: 46 },
-            clear: [[-11, 0, -10, 46, 6], [-10, 46, -14, 84, 6], [-14, 84, 0, 115, 6],
-                [-11, 8, 16, 46, 4], [16, 46, 20, 84, 5], [20, 84, 0, 115, 9]],
-            blurb: 'The flag is behind the stern. Right is wide, but the ship hides the green until you are nearly past it. Left is a narrow lane through the ferns, and you see the flag sooner.'
-        })
+        hole: (function () {
+            var field = [].concat(A.massif(-22, 60, 14, 3.6, 5), A.massif(54, 52, 13, 3.2, 5), A.massif(50, 104, 14, 3.4, 5),
+                [hill(8, 36, 6, 0.4), hill(22, 46, 6, 0.4), hill(33, 72, 6, 0.4), hill(-3, 82, 6, 0.45), hill(16, 84, 5, 0.3)]);
+            var park = A.commons(-3, [
+                [{ d: 11, y: 2.6 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 8, sz: -0.325, reach: [0.8, 2.2] }, [30, 'rough']],
+                [104, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 24, mow: 14101 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 47 }), field);
+            var water = A.pond(ground, A.mere(28.5, 88, 6, 6, 1.6, 9611));
+            // One fairway to the ship, and two past her: wide on the right, a lane on the left.
+            var lawn = [[15, 34, 8, 9], [15, 45, 9.5, 7], [2, 51, 7, 7.5], [-3.5, 63, 6, 9], [-1, 76, 6.6, 8], [5, 86, 7, 6], [28, 51, 5, 7], [32.4, 62, 3.8, 8], [30, 74, 4.2, 6.6]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.06, 9613 + i);
+            });
+            var green = A.coast(A.inlay(ground, 16, 95, 6.6, 'green', 5.2), 0.07, 9631);
+            A.sculptGreen(ground, green, [A.knob(11.2, 97.6, 3.4, 0.26), A.knob(20.6, 92.4, 3.2, 0.2), A.terrace(17.4, 98.6, 1.8, 3.4, 0.2)]);
+            return A.build({
+                name: 'Round the Galleon', par: 5, long: true, shaped: true, open: true,
+                blurb: 'She lies right across the line. Go round her on the right, squeeze past the bow on the left, or fly her deck between the masts.',
+                pads: ground.concat(lawn, [green,
+                    A.coast(A.inlay(ground, 8.4, 91, 1.9, 'sand', 2.2), 0.09, 9641), A.coast(A.inlay(ground, 6.6, 42, 2, 'sand', 1.6), 0.09, 9643)]),
+                fence: A.widen(park.fence, 14, 14), water: [water],
+                extra: shipWalls(HULK).concat(A.forest(-16, 28, 4, 12, 9, 9651, { gap: 2.6 }), A.forest(45, 26, 4, 12, 9, 9653, { gap: 2.6 }), A.forest(14, 112, 16, 3.5, 14, 9655, { gap: 2.4 })),
+                tee: { x: 15, z: 6.4 }, cup: { x: 17.6, z: 94.6 }, aim: { x: 15, z: 46 }
+            });
+        }()),
+        pitch: 0.1,
+        remix: [
+            { k: 'galleon', at: [[HULK.x, HULK.z, HULK.s, HULK.yaw, HULK.y]] },
+            { k: 'palm', at: [[-9, 47, 0.62, 0.3], [-11, 71, 0.7, 2.1], [38, 45, 0.6, 1.2], [39.5, 69, 0.74, 4], [37, 84, 0.6, 5], [25, 105, 0.7, 2.7], [6, 104, 0.62, 0.9], [-8, 92, 0.66, 3.3], [1, 26, 0.5, 5.4], [30, 24, 0.56, 2.4]] },
+            { strew: [[14, 62, 17, 7], [14, 70, 17, 6], [-10, 38, 6, 12], [38, 36, 6, 12], [26, 100, 6, 5], [15, 24, 13, 4]], n: 1900, size: 0.28,
+                colours: ['#f4c51f', '#fff2dc', '#e05ab8', '#c8203a', '#f08a1c', '#7a4fd0', '#f2a0c0'], keep: [[15, 6, 7]] }
+        ]
     });
 
     add({
@@ -2214,11 +2288,12 @@
             water: 0x4a86a0, side: '#b87c48'
         },
         galleon: {
-            sky: [0x7db7c8, 0xf4eeb0], fog: 0xd8dc9a,
-            sun: 0xffefb0, sunPos: [8, 12, -5], ambient: 0xb4c49a, ambientI: 0.75,
-            grass: ['#a8a63a', '#9f9d36'], rail: 0x7a5230,
-            surroundY: -7, surround: 'floor', floor: '#3f6a34',
-            water: 0x3f7a74, side: '#5f5230'
+            // Remixed: a jungle clearing, warm and hazy.
+            base: 'parkland',
+            sky: [0x4f9fc4, 0xf2f0c0], fog: 0xdfe6b4,
+            sun: 0xffefb4, sunPos: [9, 13, -6], ambient: 0xb4cfae, ambientI: 0.62,
+            grass: ['#62a83e', '#579b38'], rail: 0x7a5230, water: 0x3f8a80,
+            woods: { density: 1, conifer: 0, h: [3.6, 6.4], reach: 62, leaf: [0x2f7a2c, 0x46912f, 0x5fa336, 0x2a6a36] }
         },
         chess: {
             sky: [0xa9cbe2, 0xf2ead8], fog: 0xe0e6e4,
@@ -2265,11 +2340,12 @@
             grass: ['#6fa64a', '#649a43'], rail: 0x8d8c98
         },
         road: {
-            sky: [0x7fb0dc, 0xf6ecc8], fog: 0xeae4c4,
-            sun: 0xfff0c8, sunPos: [-8, 12, -7], ambient: 0xb8b890, ambientI: 0.7,
-            grass: ['#7a8f3e', '#708538'], rail: 0x3f9a6a,
-            surroundY: -7, surround: 'floor', floor: '#8a7f3a',
-            water: 0x3f7f8a, side: '#6f6530'
+            // Remixed: farmland on a bright morning.
+            base: 'parkland',
+            sky: [0x4a94da, 0xf4f0d4], fog: 0xe6ecd4,
+            sun: 0xfff0c8, sunPos: [-9, 13, -7], ambient: 0xb4d0c8, ambientI: 0.6,
+            grass: ['#6cb04a', '#61a443'], rail: 0x3f9a6a,
+            woods: { density: 0.4, conifer: 0.2, h: [3.2, 5.6], reach: 54, leaf: [0x2f6a2a, 0x3f7a30, 0x54903a] }
         },
         abyss: {
             sky: [0x021420, 0x0b4f66], fog: 0x0a4358,

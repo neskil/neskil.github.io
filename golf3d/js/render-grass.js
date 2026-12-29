@@ -2265,6 +2265,7 @@
                     pad = bestPad;
                     kind = pad.kind;
                     if ((kind !== 'rough' && kind !== 'fairway') || pad.mat || pad.teeGrass || (pad.oob && !pad.lawn)) continue;
+                    if (R.brickAt && R.brickAt(tx, tz)) continue;   // the yellow road (render-remix.js)
 
                     fwy = kind === 'fairway' ? 1 : 0;
                     if (fwyData) {
