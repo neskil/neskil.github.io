@@ -1755,7 +1755,12 @@
         pads.push(on(pad(g[0], g[1], g[2] - g[0], g[3] - g[1], 0, 'green'), true));
         var h = world({ name: o.name, par: o.par, long: true, blurb: o.blurb, pads: pads, tee: o.tee, cup: o.cup, flight: o.flight });
         if (G) {
-            marks(h, { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, wet: G.wet,
+            // `out`: [x0, z0, x1, z1] boxes out of bounds, where a ball could lie but never be played from.
+            var outs = [];
+            (o.out || []).forEach(function (r) {
+                for (var z = r[1]; z <= r[3]; z++) for (var x = r[0]; x <= r[2]; x++) outs.push((z - G.z0) / G.d * G.nx + (x - G.x0) / G.d);
+            });
+            marks(h, { x0: G.x0, z0: G.z0, d: G.d, nx: G.nx, nz: G.nz, h: G.h, wet: G.wet, outs: outs,
                 // Nothing stands on the tee or the green: the world is cleared there (render.js → place.clear).
                 solid: G.solid.filter(function (c) {
                     var x = G.x0 + c[0] % G.nx * G.d, z = G.z0 + Math.floor(c[0] / G.nx) * G.d;
@@ -1821,7 +1826,8 @@
         hole: inside('castle', {
             name: 'Storm the Castle', par: 5, tee: { x: 5, z: 0 }, cup: { x: -1, z: 113.5 }, teePitch: 0.22, green: [-5.5, 106.5, 3, 119.5],
             aim: { x: -1, z: 40 },
-            blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in.'
+            out: [[-28, 103, -8, 129], [7, 103, 28, 129], [-28, 125, 28, 129]],
+            blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in. Beside and behind the walls is out of bounds.'
         })
     });
 
@@ -1909,12 +1915,11 @@
 
     add({
         id: insideAt('sundial'), title: 'The Shadow Stair', world: 'The Sundial Stair', kind: 'bizarre', tier: 3,
-        caption: 'A sundial the size of a town, and its pointer is a stair that walls the hole in two.',
+        caption: 'A sundial the size of a town, and its pointer is a stair up into the sky.',
         theme: 'sundial',
         hole: inside('sundial', {
-            name: 'The Shadow Stair', par: 4, tee: { x: -8, z: -3 }, cup: { x: -9, z: 76 }, teePitch: 0.3, green: [-15, 70, -4, 82],
-            aim: { x: -17.5, z: 42 },
-            blurb: 'Drive the gap between the foot of the stair and the hollow dial. Too wide and you are down in the bowl, and it takes a full swing to get out.'
+            name: 'The Shadow Stair', par: 3, tee: { x: -29, z: 18 }, cup: { x: -23, z: 50 }, teePitch: 0.3, green: [-30, 45, -17, 56],
+            blurb: 'Over the hollow dial to the green on its far rim. Short is down in the bowl, and it takes a full swing to get out. There is room to miss on the left, under the stair.'
         })
     });
 
@@ -1923,11 +1928,11 @@
         caption: 'A Spanish galleon lies in a jungle clearing, miles from the sea, square between tee and flag.',
         theme: 'galleon',
         hole: inside('galleon', {
-            name: 'Round the Galleon', par: 4, tee: { x: -8, z: 8 }, cup: { x: 13, z: 108 }, teePitch: 0.22, green: [9, 102, 19, 114],
+            name: 'Round the Galleon', par: 5, tee: { x: -8, z: 8 }, cup: { x: 0, z: 115 }, teePitch: 0.22, green: [-6, 109, 7, 120],
             aim: { x: -10, z: 46 },
-            clear: [[-8, 0, -10, 46, 6], [-10, 46, -14, 84, 6], [-14, 84, -6, 106, 6], [-6, 106, 13, 108, 6],
-                [-8, 8, 16, 46, 4], [16, 46, 20, 84, 4], [20, 84, 15, 106, 4]],
-            blurb: 'Right is wide and leaves the ship between you and the flag. Left is a narrow lane through the ferns, and it opens up the green.'
+            clear: [[-8, 0, -10, 46, 6], [-10, 46, -14, 84, 6], [-14, 84, 0, 115, 6],
+                [-8, 8, 16, 46, 4], [16, 46, 20, 84, 5], [20, 84, 0, 115, 9]],
+            blurb: 'The flag is behind the stern. Right is wide, but the ship hides the green until you are nearly past it. Left is a narrow lane through the ferns, and you see the flag sooner.'
         })
     });
 

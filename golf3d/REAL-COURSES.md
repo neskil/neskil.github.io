@@ -764,12 +764,32 @@ the lowest of the first three at −3.6, bakes the same as before. A club by
 a ridge also takes Båstad's `exag` of 1.5, not 2.
 
 Two more came from tracing small greens. The game's smallest green is 1.7
-units (9.35 m) across its radius. Its edge waves in to 0.85 of that, while
+units (9.35 m) across its radius (unless `greenLo` says less). Its edge waves in to 0.85 of that, while
 the cup is cut up to 0.32 units off centre with a flat 1.25 units round it.
 On a minimum-size green that flat ring reaches the rough, and
 `tests.html`'s "the ground a cup stands on is flat" fails (Äppelgården 16).
-So `make-trace.py` makes every green at least 23 m across. It also pushes
-greenside bunkers out until they and their grass lip clear that green.
+`make-trace.py` therefore made every green at least 23 m across, and pushed
+the bunkers out to clear it, until v1.582.0.
+
+**Trace greens as outlines, never as ovals.** A symmetry test over
+`raw.shapes.greens` (radius i against i + 20) found 46 plain ovals at
+Sönnertorp, Äppelgården, Loftahammar and Åtvidaberg. The real ones are tilted,
+bean-shaped, narrower, and up to 10 m from where the oval stood. Now:
+- `GREENS` in `make-trace.py` holds each ring in the trace's metres. Draw it on
+  the aerial crop before believing it; a hole's line ends in its middle.
+- `greenLo: 1.45` in the recipe lets a green be as narrow as 8 m each way from
+  the middle. The outline is widened to that, never below 1.2 units.
+  "Course data" in `tests.html` still holds for the cup.
+- Bunkers are `sand.py` rings, in their real place. It handles a mosaic that
+  starts elsewhere than the trace (`trace.T`). `sandMax` lets a bunker stay on
+  a bank the graded ground has too steep, for `bake-banks.py` puts the real
+  ground back (Äppelgården 18).
+- Landeryd Classic's bunkers are clover leaves 6 to 9 m across: `sand.py
+  landeryd-classic fine=1`, and `sandLo: 0.18` in the recipe so their waists
+  survive. Falsterbo's and Åda's round ones are OSM's own and small: left.
+- When a green moves, `--shapes` refuses: run the full bake and all that follows
+  it (`bake-wood`, `bake-young` where the club has it, `kinds.py`,
+  `bake-scenery`, `bake-banks.py`, `bake-maps`).
 
 The bigger greens brought out two more faults, and their fixes hold for every
 club to come:

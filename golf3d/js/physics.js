@@ -1842,6 +1842,132 @@
        the replay carry it as numbers (`cloneWarp`). The renderer draws the
        ball where this says and both black holes round it (render.js, "the
        black hole"). */
+    /* The great wheel (`hole.wheel`, The Great Wheel on Clockwork Court): a
+       Ferris wheel facing the tee, its cars going past the end of a dock. A
+       ball that comes to the dock's end no faster than `most` waits there for
+       the next car, rides it, and is tipped out over the rail on to a deck:
+       from the gold car (number 0) at the top, from any other at `off` of a
+       turn. It keeps the line it came in on (how far off the middle) and the
+       pace, so both still count. Faster than `most` it runs on between the
+       cars. Everything is a function of the world's clock, so the caddie, the
+       replay and the picture agree on which car is where. */
+    var WHEEL_TIP = 0.62;                            // how high the ball is lifted over the rail
+    function wheelTurn(q, k, t) {                    // car k's turn from the bottom, 0..1
+        var f = (t / q.every - k) / q.cars;
+        return f - Math.floor(f);
+    }
+    function wheelCar(q, k, t, out) {
+        var a = wheelTurn(q, k, t) * 2 * Math.PI;
+        out = out || {};
+        out.x = q.x + q.side * q.R * Math.sin(a);
+        out.y = q.y + q.R * (1 - Math.cos(a));
+        return out;
+    }
+    function boardWheel(world, events) {
+        var q = world.hole.wheel, b = world.ball, k;
+        if (!world.grounded || b.z < q.z - 0.3 || b.z > q.z + 0.45 || Math.abs(b.x - q.x) > q.w / 2 || b.y > q.y + 0.5) return false;
+        var sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+        if (sp > q.most) return false;
+        // The next car to come to the bottom.
+        k = Math.ceil(world.time / q.every - 1e-6);
+        world.aboard = { car: ((k % q.cars) + q.cars) % q.cars, at: k * q.every, dx: b.x - q.x, sp: Math.max(q.least, sp * q.keep), out: 0 };
+        b.vx = b.vy = b.vz = 0;
+        events.aboard = true;
+        return true;
+    }
+    var _wc = {};
+    function rideWheel(world, dt, events) {
+        var q = world.hole.wheel, w = world.aboard, b = world.ball, br = G3.ballR(world.hole), was = { x: b.x, y: b.y, z: b.z };
+        var gold = w.car === 0, off = w.at + (gold ? 0.5 : q.off) * q.cars * q.every, u;
+        if (world.time < w.at) {
+            u = 1 - Math.exp(-dt * 6);               // waiting, eased to where the car will take it
+            b.z += (q.z - b.z) * u;
+        } else if (world.time < off) {
+            wheelCar(q, w.car, world.time, _wc);
+            b.x = _wc.x + w.dx; b.y = _wc.y + br;
+            b.z += (q.z - b.z) * (1 - Math.exp(-dt * 6));
+        } else {
+            // Tipped out over the rail, on to the deck.
+            wheelCar(q, w.car, off, _wc);
+            w.out += dt * Math.max(w.sp, 1.6);
+            u = Math.min(1, w.out / q.reach);
+            b.x = _wc.x + w.dx; b.y = _wc.y + br + WHEEL_TIP * 4 * u * (1 - u); b.z = q.z + q.reach * u;
+            if (u >= 1) {
+                b.y = _wc.y + br;
+                b.vx = b.vy = 0; b.vz = w.sp;
+                world.aboard = null;
+                world.grounded = true;
+                events.wheelOff = gold ? 2 : 1;
+                return;
+            }
+        }
+        b.vx = (b.x - was.x) / dt; b.vy = (b.y - was.y) / dt; b.vz = (b.z - was.z) / dt;
+        world.grounded = true; world.inAir = false; world.moving = true;
+    }
+
+    /* The roller coaster (`hole.coaster`, courses.coaster): a track through
+       the air that the ball rides on its own pace. Climbs cost it and drops
+       give it back, so the putt has to be worth the highest hill: too soft
+       and it runs back out on to the tee. Up to `crest` the rails hold it only
+       a little (`hold`, in weights), so a ball too quick for the bend of the
+       hill leaves the track there and is an ordinary ball in the air. Past the crest the rails hold it, and
+       on the last climb a chain (`chain`, a speed) sees that it arrives. */
+    function trackAt(q, s, out) {
+        var n = q.pts.length - 1, f = Math.max(0, Math.min(n - 1e-6, s / q.length * n)), i = Math.floor(f), u = f - i, a = q.pts[i], b = q.pts[i + 1], k;
+        out = out || {};
+        for (k in a) out[k] = a[k] + (b[k] - a[k]) * u;
+        return out;
+    }
+    var _tk = {};
+    function placeOnTrack(world) {
+        var q = world.hole.coaster, w = world.aboard, b = world.ball, p = trackAt(q, w.s, _tk), r = G3.ballR(world.hole);
+        b.x = p.x + p.ux * r; b.y = p.y + p.uy * r; b.z = p.z + p.uz * r;
+        b.vx = p.tx * w.v; b.vy = p.ty * w.v; b.vz = p.tz * w.v;
+    }
+    function boardTrack(world, events) {
+        var q = world.hole.coaster, b = world.ball, a = q.pts[0];
+        if (!world.grounded || b.y > a.y + 0.5) return false;
+        var on = (b.x - a.x) * a.tx + (b.z - a.z) * a.tz, off = (b.x - a.x) * a.tz - (b.z - a.z) * a.tx, v = b.vx * a.tx + b.vz * a.tz;
+        if (on < 0 || on > 0.5 || Math.abs(off) > q.w / 2 || v <= 0.05) return false;
+        world.aboard = { s: on, v: v, t: 0 };
+        placeOnTrack(world);
+        events.aboard = true;
+        return true;
+    }
+    function rideTrack(world, dt, events) {
+        var q = world.hole.coaster, w = world.aboard, b = world.ball, g = gravityOf(world.hole), p = trackAt(q, w.s, _tk), e;
+        w.t += dt;
+        if (w.s < q.crest && w.v > 0 && w.v * w.v * p.k + g * p.uy * q.hold < 0) {
+            // Off the hill and into the air.
+            world.aboard = null;
+            world.grounded = false; world.inAir = true;
+            return;
+        }
+        w.v += (-g * p.ty - q.drag * w.v) * dt;
+        if (w.s > q.crest && w.v < q.chain) w.v = q.chain;
+        w.s += w.v * dt;
+        if (w.s <= 0) {
+            w.s = 0;
+            placeOnTrack(world);
+            b.vy = 0;
+            world.aboard = null;
+            world.grounded = true;
+            return;
+        }
+        if (w.s >= q.length) {
+            e = q.pts[q.pts.length - 1];
+            w.s = q.length;
+            placeOnTrack(world);
+            b.x += e.tx * 0.02; b.z += e.tz * 0.02; b.vy = 0;
+            world.aboard = null;
+            world.grounded = true;
+            events.wheelOff = 1;
+            return;
+        }
+        placeOnTrack(world);
+        world.grounded = true; world.inAir = false; world.moving = true;
+    }
+
     /* Molehills (`hole.mole`, courses.moleHole). Its warps are all ends of one
        burrow: a ball that goes down any of them comes up at the hill the mole
        is looking out of when it gets there, `hole.mole.every` seconds a hill
@@ -3233,6 +3359,7 @@
         world.warpFor = 0;
         world.warping = null;
         world.ride = null;
+        world.aboard = null;
         world.fall = null;
         world.loopFor = 0;
         world.age = 0;
@@ -4505,7 +4632,11 @@
             rideWarp(world, dt, events);
             return;
         }
+        // …and in a car of the great wheel the car is, and on a roller coaster the track.
+        if (world.aboard) { (hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
+        if (hole.wheel && boardWheel(world, events)) return;
+        if (hole.coaster && boardTrack(world, events)) return;
 
         if (world.grounded) {
             var here = surfaceUnder(hole, b.x, b.z, b.y + stepUp(hole));
@@ -5364,7 +5495,7 @@
         crestAt: crestAt,
         poseBats: poseBats,
         flip: flip,
-        moleAt: moleAt,
+        moleAt: moleAt, wheelCar: wheelCar, wheelTurn: wheelTurn, trackAt: trackAt,
         looseCopy: looseCopy,
         brush: brush,
         flowAt: flowAt,

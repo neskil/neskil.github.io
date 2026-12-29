@@ -125,6 +125,8 @@ export const CLUBS = {
         ]
     },
     appelgarden: {
+        sandMax: 0.7,       // the crescent between 18's green and its moat; the real ground goes back under it after
+        greenLo: 1.45,      // units: greens traced to their real edge may be this narrow (auto-course.mjs)
         ditch: 0.5,
         name: 'Äppelgårdens GK',
         short: 'Äppelgården',
@@ -151,6 +153,7 @@ export const CLUBS = {
         ]
     },
     sonnertorp: {
+        greenLo: 1.45,      // units: greens traced to their real edge may be this narrow (auto-course.mjs)
         ditch: 0.5,
         scenery: true,
         name: 'Sönnertorps GK',
@@ -218,6 +221,7 @@ export const CLUBS = {
         ]
     },
     'landeryd-classic': {
+        sandLo: 0.18,       // units: its clover-leaf bunkers have waists this narrow
         ditch: 0.5,
         scenery: true, stoneTees: [17],         // in the owner's photo
         crops: { 940580238: 'stubble', 940580239: 'stubble', 940580240: 'stubble' },
@@ -483,6 +487,7 @@ export const CLUBS = {
         ]
     },
     loftahammar: {
+        greenLo: 1.45,      // units: greens traced to their real edge may be this narrow (auto-course.mjs)
         ditch: 0.6,         // at 0.5 the face of 7's narrow bunker beside one is too steep for sand
         scenery: true,
         horizon: true,
@@ -506,6 +511,7 @@ export const CLUBS = {
         ]
     },
     atvidaberg: {
+        greenLo: 1.45,      // units: greens traced to their real edge may be this narrow (auto-course.mjs)
         ditch: 0.5,
         scenery: true,
         horizon: true,

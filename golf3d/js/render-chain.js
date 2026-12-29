@@ -244,7 +244,7 @@
             f = t < 0 ? -1 : Math.min(t, run);
             if (f !== q.drawn) { layRow(q, f); q.drawn = f; busy = true; }
             while (t > 0 && t < run && q.click < q.walls.length - q.link && t > q.click * P.LINK + TOPPLE * 0.5) {
-                if (G3.audio && G3.audio.clack) G3.audio.clack(q.click);
+                if (G3.audio && G3.audio.domino) G3.audio.domino(q.click);
                 q.click++;
             }
         }

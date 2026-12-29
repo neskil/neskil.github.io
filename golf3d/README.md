@@ -1850,7 +1850,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | Course now | Kept | Gone |
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
-| Clockwork Court | Pendulum, The Balance Beam, Change Ringing, Round the Clock, Upside Down, Midnight | The Weir, Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
+| Clockwork Court | Pendulum, The Balance Beam, The Great Wheel, Round the Clock, Upside Down, Midnight | The Weir, Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
 | Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
@@ -2010,7 +2010,7 @@ clubs taken away (see [Tests](#tests)).
 The crazy courses each own one mechanism and the difference between them
 is what the mechanism is *for*. (There were five until v1.122.0. The Millrace
 and The Belfry below are holes on Clockwork Court now — Three Against Two
-and Change Ringing — and the rest of their holes, The Weir, Full Flow, Two
+and Change Ringing, both gone since — and the rest of their holes, The Weir, Full Flow, Two
 Planks, The Undershot and Rounds among them, are gone.) Windmill Works asks you to find the gap;
 Clockwork Court asks you to find the moment. Pinball Parlour asks for neither —
 the obstacles there are not between you and the cup, they *are* the route, which
@@ -2443,6 +2443,8 @@ next.
 | **Bricks** | A wall that a ball can go through: `brickwork()`, and `bricks: true` on the hole | `physics.smash`; `render-machines.addBricks`, `stepBricks`; `audio.smash` | Each brick takes `toll` off the square of the ball's speed; a ball without that much comes back as off a rail. Yellow ones cost little, red ones a lot. A brick that is down stays down for the hole: `world.hole` becomes one without it, and `hole.down` lists them. Knock It Through (`works` 1), v1.558.0. |
 | **Surf** | A beach that waves run up: `pad.surf`, `beach()` in courses.js | `physics.crestAt`, `ridden`; `render-machines.addSurf`, `stepSurf` | Sand (which stops any putt) with a crest going up it at `v`, a new one every `every` seconds, all off `world.time`. A ball from just ahead of the crest to a little behind it is brought up to `v` and set down past the top of the pad, so the wave is the weight and the player has the line. Nothing rests on it. Catch the Wave (`tidewater` 2), v1.561.0. |
 | **Molehills** | A burrow with many ends: `burrow()` for each in `hole.warps`, and `hole.mole = { every }` | `physics.moleAt`, `takeWarp`; `render-machines.addBurrow`, `stepMole` | A pipe whose way out is wherever the mole is when the ball gets there, one hill after another in the list's order. The ball hops out along that hill's yaw at the pace it went in. The camera glides (no pipe seat). The Mole Hole (`halfmoon` 4), v1.561.0. |
+| **The great wheel** | A Ferris wheel that lifts the ball: `hole.wheel` | `physics.boardWheel`, `rideWheel`, `wheelCar`; `render-machines.addWheel`, `stepWheel` | A ball at the end of the dock no faster than `most` waits for the next car, all off `world.time`. Car 0 is gold and lets it off at the top; the others at `off` of a turn. It comes out on the line it went in on, at `keep` of its pace, lifted over the deck's rail. While `world.aboard` is set the wheel is the whole of the step, as a loop or a pipe is. The Great Wheel (`clockwork` 3), v1.582.0. |
+| **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
 | **River** | Water that carries the ball: `river({ x, z, w, v }, pieces)`, a `road` with a kerb on both sides, listed as `hole.river`; `isle()` and `duck()` for what is in it | `physics.flowAt`; `render.addRiver`, `stepRiver`, `addDuck` | The ball is brought to the current's speed (`RIVER.grip`), and the current runs along the road and round each island as water goes round a post, so a ball keeps its place across the stream: the line into it is the line out of it. Round a bend the current presses inwards by as much as the ball would run wide. Nothing settles in it. The replay keeps `afloat` per frame, for the rubber ring. |
 | **Sweeping** | Ice the player sweeps while the ball rolls: `sheet(x, z, w, d)`, listed as `hole.sheet`; `stone()` for the loose curling stones | `physics.brush`, `swept`; `game.sweepRub`; `render.addHouse`, `stepBroom` | Rubbing the course fills `world.broom` (k, side), which dies away by itself. The ice's friction goes from the power `SWEEP.drag` unswept to `SWEEP.ease` swept, and `side` turns the ball. The bot, the lab and the demo do not rub: `world.autoSweep` sweeps a ball that would stop short of the cup. The replay keeps `broom` per frame. |
 | **Tap to flip** | Bats the player fires while the ball rolls: `flipper(…, { tap: {} })`, listed in `hole.taps` | `physics.flip`, `tapAt`, `poseBats`; `game.tapFlip`; `render.addFlipper` | Any press on the course, or space, stores `world.flipAt`, and the bats' angle is a function of the time since: up, held, back down. The bot, the lab and the demo do not tap, so there `world.autoFlip` fires them as the ball lies that far out along a bat; `game.js` sets it to 0 for a player's stroke. The replay keeps `flipAt` per frame. While the ball rolls the eye stands at `hole.stand`, so the bats are in the picture |
@@ -2940,7 +2942,7 @@ carry ratio and the fact the slope does not budge.
 | --- | --- | --- | --- | --- |
 | 1 | Hang Time | 0.7 | 3 | Three round stones in the dust: the tee, a big one half left, and the green, further than anything carries at home. An asteroid (a `meteor` with a `move`, `ROID`) drifts across the straight line at the height the ball flies, so the carry is timed; the step across goes round it (v1.532.0). |
 | 2 | Slipway | 0.7 | 3 | A slide that snakes down to the green (`SLIDE`), with a rail on the outside of each bend only: rolled in gently it is handed from rail to rail, hit hard it comes off the first over the open side (v1.532.0; it was a straight plank with a 45° kicker at the foot). |
-| 3 | The Crater | 0.7 | 3 | One round pad sixteen across with a wall 2.6 high, the tee on the rim, the pin on the floor between two meteorites. At this weight the mallet climbs the wall: thirty degrees wide, up the far side and back down to the flag. |
+| 3 | The Roller Coaster | 0.7 | 3 | A track off the tee: over a hill, round a loop that faces the tee and up on to the green. Under 57% of the putter it rolls back, about 60 to 65% rides it into the cup, up to 73% it leaves the hill and drops into space, and over that it clears the gap to the green. (The Crater to v1.583.) |
 | 4 | Liftoff | 0.7 | 3 | Straight at the flag. Two steps of one point two and no ramps, putter and mallet only: the first pad is rated at 10.8, so two thirds of the mallet clears both steps in one leap and stops by the pin; less goes a step at a time, more goes over the open back (v1.546.0; the top green leaned round a glass column). |
 | 5 | Orbit | 0.7 | 3 | A round table, a gravity well in the middle (`wells`) and the cup straight behind it. Ten degrees wide, either side, and the pull bends it round the back on to the pin. |
 | 6 | Apogee | 0.7 | 3 | A lane on to a crescent round a black hole, no rail on its side (`APO`). The crescent leans out a little, so a soft putt waits on it instead of being drawn in; the pace that reaches the pin is three quarters of the mallet (v1.546.0; a pad used to throw the ball over a gap). |
@@ -2970,7 +2972,7 @@ the way are worth keeping:
 | --- | --- | --- | --- |
 | Hang Time | none | 0.39% tutorial (wedge) | 2 → 1 |
 | Dead Weight | none | 0.34% tutorial | 2 → 2 |
-| The Crater | none | 0.10% skill | 3 → 2 |
+| The Crater (gone since v1.584.0) | none | 0.10% skill | 3 → 2 |
 | Deadlift | none | 0.11% skill | 3 → 1 |
 | Orbit | none | 0.26% skill | 2 → 2 |
 | Apogee | 0.01% fluke, the putt at the flag | 0.04% closer, never | 1 → 2 |
@@ -3695,11 +3697,11 @@ its hole.
 #### Bells on mini golf
 
 The owner, the same day: "More! Improvement". Three mini holes reworked round a
-bell. Two of them the bot with hands was acing every other round or more.
+bell (two are left). Two of them the bot with hands was acing every other round or more.
 
 | Hole | Was | The bell | Bot with hands |
 | --- | --- | --- | --- |
-| Change Ringing (`clockwork:2`) | two doors, a clock behind each | One bell for each leaf of a double gate. Squeeze through half, or ring both. | 2.19 → 2.88 |
+| Change Ringing (`clockwork:2`, gone since v1.582.0) | two doors, a clock behind each | One bell for each leaf of a double gate. Squeeze through half, or ring both. | 2.19 → 2.88 |
 | The Dry Dock (`works:4`) | Turnstile | Lets the water out of the ring round the green, and the ring is then a ditch to putt through. | 1.50 → 2.25 |
 | Drop Targets (`parlour:2`) | Bumper City | Three targets slide across the pin with a gap between each pair (`TARGETS`, a `target` with a `move`). Each is a bell and its own gate: hit, it goes down for good. | 1.56 → 2.50 |
 
@@ -5785,8 +5787,20 @@ while it is looked at; a higher `G3.VERSION` there is offered as a small
 ball rolls or a swing is in hand) and a row in the menu that stays. It never
 reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
 scores, the hole and the quest in sessionStorage, and the boot deals the round
-again from that hole's tee. Rounds dealt afresh each time (showcase, challenge,
-endless) cannot be kept, so there the plate waits for the menu.
+again from that hole's tee. A Multiverse tour is kept by the worlds it was dealt.
+The other dealt rounds (showcase, challenge, endless) cannot be kept, so there
+the plate waits for the menu.
+
+### Going on with a closed round
+
+A phone closes a page without warning, so the same record is also written to
+`loftLinks.round.v1` after every hole (`holdRound`, from `holeComplete`), already
+pointing at what comes next (`G3.update.onward`). The menu then has a
+**Continue** row under its title (`drawHeld`), for 30 days. One round is held;
+another takes its place once a hole of it is scored. The card of a finished
+round drops it, and the caddie's rounds never write one. A half-played hole
+starts again from its tee: the machines and the ball are not saved. What cannot
+be kept over an update cannot be held either.
 
 ### The view dial
 
@@ -6222,8 +6236,8 @@ is the place.
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
 | Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
-| Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par four round a ship aground in the jungle. |
-| The Shadow Stair | The Sundial Stair | Inside the worlds. A par four between a stair and a hollow dial. |
+| Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
+| The Shadow Stair | The Sundial Stair | Inside the worlds. A par three over a hollow dial. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
@@ -6441,7 +6455,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 
 | Hole | The thing | The question |
 | --- | --- | --- |
-| Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. |
+| Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. Beside and behind the walls is `out`. |
 | Under the Leaning Stone, par 4 | a stone that leans over the way in | Drive between lake and stone and turn right, or cut the corner over the water. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
@@ -6449,8 +6463,8 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
 | Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
-| Round the Galleon, par 4 | a ship 25 units long and its rocks | Right is wide and leaves the ship in the way. Left is a lane four units each side, and opens the green. |
-| The Shadow Stair, par 4 | the foot of a stair, a hollow dial | Eleven units between them for the drive. The dial is seven deep: only a full swing gets out. |
+| Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
+| The Shadow Stair, par 3 | a hollow dial, the foot of a stair | All carry over the dial, seven deep: only a full swing gets out. The miss is left, under the stair. |
 | Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
 | Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
 
@@ -6476,6 +6490,8 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   a hidden water rectangle over the world's level lake.
 - `smooth`, `flat`, `level`: the ground between.
 - `bare`: the height of ground the rays miss (a plane drawn by a shader).
+- In portals.js, `out` marks boxes out of bounds: a place a ball can reach and
+  no club gets away from (beside the castle, under walls eleven high).
 - In portals.js, `clear` takes the undergrowth out of a strip, drawn and
   hard, where a big fern would stand in the camera. `teePitch` (radians,
   0.46 is usual) looks flatter from the tee, so a tall thing is in the frame.
@@ -6491,6 +6507,14 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - `hole.turf` paints the green as real turf, at a lightness it keeps in a
   shadow. The forge's paint leans on the world's own colour, and in a castle's
   shade, on a tablecloth or on yellow grass that green could not be found.
+
+**Finding the weak ones.** `tools/human-check.mjs world-<id> --rounds 6` on all
+thirteen says more than looking (v1.582.0). An UNFINISHED round is a trap: half
+of them at the castle ended beside a wall. More than a stroke over par is often
+a blind approach, not a hard one: the galleon's flag stood behind the ship from
+the safe side. Then ask three things of the course, after MacKenzie's
+principles: is the approach seen, is there a second way round for a weaker
+player, and is each hole unlike its neighbours? (There was one par three.)
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -10008,6 +10032,15 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   none at the far end. Judge it at the zoom a real hole starts at, 16.5
   (`startZoom`), not at the dial's 9. The golfer's lie-down read needs the eye
   at least 3.5 m back on putts over 2 m.
+- **Closer from the tee** (`CONFIG.START_SEAT`, `startIn` in
+  js/render-camera.js; the owner, 2026-12-28: "For real golf should we start
+  the camera closer?", "And long game I guess as well", and of three pictures
+  "Middle is good perhaps? Lets go"). Off the green the seat is 0.75 as far
+  back (7.1 m instead of 9.5 on a real tee) and lower, with the flag a little
+  further down the frame. Greens, `hole.back` tees and the zoom's far end are as they
+  were. Closer than this cuts the golfer off and hides a green below the tee.
+  The lift for a climb is scaled too, or the ball leaves the foot of the
+  frame (Alpine 2).
 - **Never stuck in a tree** (`peekTrees` in js/render.js, `peek` in
   js/render-trees.js). The owner's 3 wood from the rough had the camera inside a
   crown, the ball and the golfer hidden by leaves ("Can you turn the tree see
@@ -11323,6 +11356,16 @@ own focus drop it to nothing over a tenth of a second (a hard cut clicks) and
 then suspend the whole context, which stops the bed's loop, the band's clock
 and the audio thread with it. Alt-tabbing counts: the tab is still visible, and
 it is still the same "I am not here".
+
+**A strike sounds like its club.** `A.putt(power, club, lie)` has five voices
+(woods, irons, wedges, putter, mallet), and sand and rough dull the click. The
+replay tape carries the club, so an ace shown again sounds the same.
+
+**Birds and running water.** Songbirds or gulls (`life.js` `sings`, by theme)
+sing one short phrase every 7 to 18 seconds, less in drizzle and never in rain,
+indoors or on bare rock. Creeks (`water.line`), rivers and waterfalls are heard
+near the ball (`game.js` `syncBrook`); ponds and the sea are not. Keep both
+under the strike: a bed that never stops is what the owner turned down before.
 
 **There is a band.** `music.js` is a smooth jazz quartet with no audio files in
 it: a Rhodes comping two or three chords a bar and never on the beat, an

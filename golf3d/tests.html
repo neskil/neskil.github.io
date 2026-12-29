@@ -2076,6 +2076,13 @@
                 assert('the version is found where config.js writes it, and nothing is made of a page without one',
                     U.versionIn("window.G3 = {};\n\nG3.VERSION = '1.505.10';\n") === '1.505.10' &&
                     U.versionIn('<html>404</html>') === null && U.versionIn('') === null);
+                var on = function (hole, turn, scores) { return U.onward({ hole: hole, turn: turn, scores: scores }, 6); };
+                var a = on(1, 0, [[3, 2]]), b = on(1, 0, [[3, 2], [4]]), c = on(1, 1, [[3, 2], [4, 4]]), d = on(5, 0, [[1, 2, 3, 4, 5, 6]]);
+                assert('a held round goes on at the next hole, the next player, or its card',
+                    a.hole === 2 && !a.done && b.hole === 1 && b.turn === 1 && c.hole === 2 && c.turn === 0 && d.hole === 5 && d.done === true);
+                assert('a held round is only dealt on a course it fits',
+                    U.fits({ hole: 2, scores: [[3, 2]] }, 6) && !U.fits({ hole: 6, scores: [[3]] }, 6) && !U.fits({ hole: 0 }, 6) &&
+                    !U.fits(null, 6) && !U.fits({ hole: 0, scores: [[1, 2, 3]] }, 2));
             })();
 
             /* The road of the main quest (quest.js): everything, one stage of
@@ -4154,6 +4161,55 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* The roller coaster: back to the tee, round to the flag, into
+               space or over the lot, by nothing but the weight. */
+            (function () {
+                var h = G3.courseById('apogee').holes[2], q = h.coaster, k = G3.bagFor(h)[0], share, w, stuck = 0, aces = 0;
+                function go(s, yaw) {
+                    var v = P.createWorld(h, h.tee, 0);
+                    P.launch(v, yaw || 0, k.power * s, 0, 0);
+                    P.settle(v, 30);
+                    return v;
+                }
+                w = go(0.5);
+                assert('The Roller Coaster: too soft comes back to the tee', w.grounded && !w.out && w.ball.z < 4, w.ball.z);
+                assert('…the leap off the hill reaches the green', go(0.85).ball.y > 2, go(0.85).ball.y);
+                assert('…and short of that is space', !!go(0.7).out);
+                for (share = 0.3; share <= 1; share += 0.01) {
+                    w = go(share, 0.04);
+                    if (w.aboard || w.moving && !w.sunk && !w.out) stuck++;
+                    if (w.sunk) aces++;
+                }
+                assert('…no weight leaves a ball stuck on the track', stuck === 0, stuck);
+                assert('…and a few weights ride it into the cup', aces >= 3 && aces <= 9, aces);
+                assert('…whose track is evenly spaced and never jumps', q.pts.every(function (p, i) {
+                    var o = q.pts[i - 1];
+                    return !o || (Math.abs(Math.hypot(p.x - o.x, p.y - o.y, p.z - o.z) - q.length / (q.pts.length - 1)) < 0.01 && p.tx * o.tx + p.ty * o.ty + p.tz * o.tz > 0.97);
+                }));
+            })();
+
+            /* The great wheel: any car lifts the ball, the gold one to the
+               top and on to the flag's line, and too hard is through under it. */
+            (function () {
+                var h = G3.courseById('clockwork').holes[2], q = h.wheel, k = G3.bagFor(h)[0];
+                function go(share, t) {
+                    var w = P.createWorld(h, h.tee, t);
+                    P.launch(w, 0, k.power * share, 0, 0);
+                    P.settle(w, 30);
+                    return w;
+                }
+                var turn = q.cars * q.every, i, w, top = 0, landing = 0, aces = 0;
+                for (i = 0; i < 20; i++) {
+                    w = go(0.5, turn * i / 20);
+                    if (w.ball.y > q.R * 2) top++; else if (w.ball.y > q.R * 1.4) landing++;
+                    if (go(0.61, turn * i / 20).sunk) aces++;
+                }
+                assert('The Great Wheel: one car in five goes to the top, and the rest let off at the landing',
+                    top >= 3 && top <= 5 && top + landing === 20, top + ' / ' + landing);
+                assert('…a firm putt into the gold car is an ace', aces >= 3 && aces <= 5, aces);
+                assert('…and too hard is in the water', !!go(0.8, 0).splash);
+            })();
+
             /* Water that carries the ball (`pad.river`): a slow ball and a
                fast one both arrive, on the side of the island they went in
                on, and nothing is ever left lying in it. */
@@ -6735,7 +6791,7 @@
             G3.COURSES.forEach(function (c) {
                 if (c.id !== 'bellwater' && c.id !== 'chain') c.holes.forEach(function (h) { if (h.bells) { mini.push(h); by[h.name] = h; } });
             });
-            assert('three mini holes have them too', mini.length === 3 && by['Change Ringing'] && by['The Dry Dock'] && by['Drop Targets'],
+            assert('two mini holes have them too', mini.length === 2 && by['The Dry Dock'] && by['Drop Targets'],
                 mini.map(function (h) { return h.name; }).join());
 
             // The caddie's shot at the next bell, played out in the real physics.
@@ -6773,9 +6829,7 @@
                 due.slice().sort().join() === '0,1,2' && gates[0] === gates[2] && done.walls.length < gates[2] && P.bellDue(done) === null, due.join());
             assert('…and with them all rung the caddie is back to the cup', P.bellGoal(done) === done);
 
-            var ring1 = P.bellState(by['Change Ringing'], 1), drop = by['Drop Targets'];
-            assert('Change Ringing: one bell opens half the gate, and that is enough for the caddie',
-                ring1.walls.length === by['Change Ringing'].walls.length - 1 && P.bellDue(ring1) === null);
+            var drop = by['Drop Targets'];
             assert('Drop Targets: each one goes down by itself', [1, 2, 4].every(function (m) {
                 var s = P.bellState(drop, m);
                 return s.walls.length === drop.walls.length - 1 && !s.walls.some(function (w) { return w.gate && w.gate.bells === m; });
@@ -8939,12 +8993,29 @@
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
-                ['castle', 'galleon', 'sundial', 'chess', 'tower'].forEach(function (id) {
+                ['castle', 'galleon', 'chess', 'tower'].forEach(function (id) {
                     var h = PW.byId(id).hole, t = h.aim || h.cup;
                     var w = G3.lab.shoot(h, d, Math.atan2(t.x - h.tee.x, t.z - h.tee.z), d.power);
                     assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 34,
                         w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
                 });
+                // The galleon: the flag is seen past the stern from both lanes, and not from the foot of the ship on the right.
+                var ship = PW.byId('galleon').hole, SG = G3.TOUR_GROUND.galleon;
+                function seen(x, z) {
+                    for (var k = 0; k < 1; k += 0.01) {
+                        var gx = Math.round(x + (ship.cup.x - x) * k - SG.x0), gz = Math.round(z + (ship.cup.z - z) * k - SG.z0);
+                        if (SG.top[gz * SG.nx + gx] && SG.h[gz * SG.nx + gx] > 5) return false;
+                    }
+                    return true;
+                }
+                assert('Round the Galleon: the flag is hidden on the right until the ship is nearly passed, and open from the left',
+                    !seen(-10, 50) && seen(-14, 84) && seen(20, 84), [seen(-10, 50), seen(-14, 84), seen(20, 84)].join());
+                var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z);
+                assert('The Shadow Stair: a wood carries the dial, a nine iron is down in it',
+                    G3.lab.shoot(dial, wood, line, wood.power * 0.85).ball.y > 7.5 && G3.lab.shoot(dial, G3.lab.clubById('iron9'), line, G3.lab.clubById('iron9').power).ball.y < 7);
+                var yard = PW.byId('castle').hole;
+                assert('Storm the Castle: beside the walls is out, the yard and the field in front are not',
+                    P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 98));
                 assert('Inside the Worlds is a fixed thirteen', set.holes.length === 13 &&
                     set.worlds.slice(6).join() === 'millpond,natron,mara,galleon,sundial,chess,tower' && set.set && set.isPortals &&
                     set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));

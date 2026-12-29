@@ -169,7 +169,7 @@
        you walk in halfway through. It is there so the picker can drop you on
        the hole you came back for. */
     var pendingQuest = null;
-    // The round an update carried over the reload (takeKept), for the newRound that deals it again.
+    // A round to go on with (takeKept after an update, takeHeld from the menu), for the newRound that deals it again.
     var pendingKept = null;
     /* A real course whose ground is not here yet (courses.js → loadClub): what
        is on screen stays until it is, then the round starts. A round asked for
@@ -188,6 +188,7 @@
                 return;
             }
             pendingQuest = null;
+            pendingKept = null;
             menuTaking = false;
             if (auto) auto.wait = C.DEMO_HOLD;
             if (demo) demo.wait = C.DEMO_HOLD;
@@ -223,13 +224,14 @@
         tutorWake();
         // A card each (pass and play, below) — one, on the range and under
         // the demo, whatever the chip says.
-        var n = course.isRange || demo ? 1 : playerCount;
+        var n = course.isRange || demo ? 1 : kept ? Math.min(C.PLAYERS.length, kept.scores.length) : playerCount;
         state.players = C.PLAYERS.slice(0, n).map(function (p, i) {
             return { name: p.name, ball: p.ball, css: p.css, scores: kept && kept.scores[i] ? kept.scores[i] : [] };
         });
         if (kept) {
             state.quest = kept.quest;
             state.devSwing = kept.devSwing;
+            state.held = true;
         }
         setTurn(kept && kept.turn < n ? kept.turn : 0);
         stopSim(null);
@@ -243,6 +245,8 @@
             requestAnimationFrame(function () { if (ask === roundAsk) { portal.close(); sayWip(); } });
         });
         if (booted) maybeShowFsPrompt();
+        // Closed on the last hole's score: nothing left to play, so the card.
+        if (kept && kept.done) { state.phase = 'holed'; finishRound(); }
     }
 
     /* Where a hole of this round comes from, and which world it is drawn in.
@@ -878,7 +882,7 @@
             ? G3.weather.pick(ref.id, hole.estate ? 0 : ref.index, themeAt(i))
             : null;
         R.buildHole(hole, themeAt(i), state.weather, !booted);
-        A.ambience(state.weather);
+        soundscape();
         /* A new hole is a new look at it: back to the seat behind the ball,
            and the dial straightened, whatever angle the last one was left at.
            Under the demo it is the demo's seat instead — decided here rather
@@ -1462,8 +1466,8 @@
         R.punch(feel);
         // Every shot is taped, because nobody knows which one is the ace
         // until it has gone in.
-        tape = G3.replay ? G3.replay.begin(state.world, { yaw: shot.yaw, feel: feel, kind: lie && lie.pad.kind }) : null;
-        A.putt(feel);
+        tape = G3.replay ? G3.replay.begin(state.world, { yaw: shot.yaw, feel: feel, kind: lie && lie.pad.kind, club: state.club.id }) : null;
+        A.putt(feel, state.club.id, lie && lie.pad.kind);
         state.aim.power = 0;
         syncHud();
     }
@@ -4422,6 +4426,8 @@
         // A pipe (physics.js, "the wormhole"): swallowed, the sky opening,
         // and the landing on the far side, which is a landing like any other.
         var mole = !!state.world.hole.mole;      // a burrow is earth, not a black hole
+        if (ev.aboard && A.thump) A.thump();
+        if (ev.wheelOff) { if (ev.wheelOff > 1 && A.bell) A.bell(2, 3); else if (A.thump) A.thump(); }
         if (ev.warp && A.warpIn) { if (mole) A.thump(); else A.warpIn(); }
         if (ev.warpOpen && A.warpOpen) { if (mole) A.squeak(); else A.warpOpen(); }
         if (ev.warpOut) {
@@ -5373,6 +5379,7 @@
         if (state.course.isEndless && !demo && !autoUsed) noteEndless(hole.place && hole.place.world);
         logPlayHere(hole, pickedUp);
         state.phase = 'holed';
+        holdRound();
         syncSwing();
         /* The victory lap: the camera leaves the seat and goes round the cup
            while the score is up (render.js → startLap). Not for a ball picked
@@ -5718,7 +5725,7 @@
         if (r.t >= 0 && !r.struck) {
             r.struck = true;
             R.divot(s.x, s.y - G3.ballR(state.world.hole), s.z, r.tape.yaw, r.tape.feel, r.tape.kind);
-            A.putt(r.tape.feel);
+            A.putt(r.tape.feel, r.tape.club, r.tape.kind);
         }
         // What the ball ran into on the way, once each, as it passes.
         var f = r.tape.frames, k, ev, spd;
@@ -5830,6 +5837,7 @@
        rounds have always been thrown away. */
     function finishRound() {
         var res;
+        if (state.held) G3.update.drop();
         if (autoUsed || multi() || state.devSwing || state.course.isForge) {
             res = {
                 save: state.save, isBest: false, unrecorded: true, shared: multi() && !autoUsed,
@@ -6592,6 +6600,34 @@
 
     var lastWind = null;
 
+    // What is heard round a hole: its weather, its birds and its running water.
+    function soundscape() {
+        A.ambience(state.weather, state.course.isRange || !G3.life ? null : G3.life.sings(themeAt(state.holeIndex)));
+        brookAt = 0;
+        syncBrook(performance.now());
+    }
+    /* Running water is a creek laid along a line, a river the ball rides or a
+       waterfall; a pond and the sea are quiet. Loudest at the bank and gone
+       NEAR units off, twice that for a fall. */
+    var NEAR = 9, brookAt = 0;
+    function syncBrook(now) {
+        if (now < brookAt) return;
+        brookAt = now + 400;
+        var b = state.world.ball, hole = state.world.hole, best = 0;
+        function hear(x, z, r, reach) {
+            var d = Math.max(0, Math.hypot(b.x - x, b.z - z) - r);
+            if (d < reach) best = Math.max(best, (1 - d / reach) * (1 - d / reach));
+        }
+        (hole.water || []).forEach(function (w) {
+            if (w.line && !w.lava) w.line.forEach(function (q) { hear(q[0], q[1], w.lineR || 1.5, NEAR); });
+        });
+        hole.pads.forEach(function (p) {
+            if (p.river) hear(Math.max(p.x, Math.min(p.x + p.w, b.x)), Math.max(p.z, Math.min(p.z + p.d, b.z)), 0, NEAR);
+        });
+        (hole.decor || []).forEach(function (q) { if (q.kind === 'waterfall') hear(q.x, q.z, 0, NEAR * 2); });
+        A.brook(best);
+    }
+
     function syncWind() {
         var W = G3.weather;
         if (!W || !state.weather) return;
@@ -6613,7 +6649,7 @@
         W.cycle(theme);
         state.weather = W.pick(ref.id, ref.index, theme);
         R.buildHole(state.course.holes[state.holeIndex], theme, state.weather);
-        A.ambience(state.weather);
+        soundscape();
         syncWeather();
         if ($('hole-card').classList.contains('show')) showHoleCard(true);
         toast(state.weather.label);
@@ -8759,15 +8795,60 @@
         var c = state && state.course;
         return !!(c && state.world && !demo && state.phase !== 'finished' &&
             (!c.isShowcase || c.set) && !c.isChallenge && !c.isEndless && !c.isForge && !c.isRange &&
-            G3.courseById(c.id) === c && (!c.isPortals || c.single || c.set));
+            G3.courseById(c.id) === c && (!c.isPortals || c.single || c.set || c.id === 'portals'));
     }
     function roundToKeep() {
         if (!keepable()) return null;
-        return {
+        var r = {
             course: state.course.id, hole: state.holeIndex, turn: state.turn,
             scores: state.players.map(function (p) { return p.scores; }),
             quest: state.quest, devSwing: !!state.devSwing, auto: autoUsed
         };
+        // A tour is dealt, so it goes by the worlds it was dealt.
+        if (state.course.id === 'portals') r.worlds = state.course.worlds;
+        return state.phase === 'holed' ? G3.update.onward(r, state.course.holes.length) : r;
+    }
+    /* The course a stored round is on, or null when this build cannot deal it.
+       Looking does not put a stored tour in play; keptCourse(r, true) does. */
+    function keptCourse(r, play) {
+        if (!r) return null;
+        var c = r.worlds ? G3.portals.leg(r.worlds) : G3.courseById(r.course);
+        if (c.id !== r.course || (r.worlds && c.worlds.join() !== r.worlds.join()) || !G3.update.fits(r, G3.holeCount(c))) return null;
+        if (play && r.worlds) G3.JOURNEY = c;
+        return c;
+    }
+    /* Saved after every hole: a phone closes a page it needs the memory of,
+       and does not say so first. One round is held, and another replaces it
+       only once a hole of that one is scored. A caddie's round never does. */
+    function holdRound() {
+        var r = autoUsed || state.course.holes.length < 2 ? null : roundToKeep();
+        if (!r) return;
+        state.held = true;
+        G3.update.hold(r);
+    }
+    // The held round, when it is not the one behind the menu.
+    function heldRound() {
+        if (state && state.held && !demo && state.phase !== 'finished') return null;
+        var r = G3.update.held();
+        return keptCourse(r) ? r : null;
+    }
+    function drawHeld() {
+        var r = heldRound(), c = r && keptCourse(r);
+        $('menu-held').hidden = !r;
+        if (!r) return;
+        // A real course is not laid out until it is fetched, so only a course at hand can say its score.
+        var t = r.scores.length === 1 && (!c.real || G3.courseBuilt(c)) ? S.totals(r.scores[0], c.holes) : null;
+        $('menu-held-name').textContent = c.name;
+        $('menu-held-at').textContent = (r.done ? 'Last hole played' : 'Hole ' + (r.hole + 1) + ' of ' + G3.holeCount(c)) +
+            (t && t.played ? ' · ' + vsPar(t.strokes, t.par) : '') + (r.scores.length > 1 ? ' · ' + r.scores.length + ' players' : '');
+    }
+    function takeHeld() {
+        var r = heldRound();
+        if (!r || menuTaking) return;
+        keptCourse(r, true);
+        pendingQuest = null;
+        pendingKept = r;
+        takeCourse(r.course, r.hole);
     }
     function takeUpdate() { if (G3.update.found) G3.update.go(roundToKeep()); }
     // Every second once there is something to offer.
@@ -8801,9 +8882,9 @@
     }
     // The boot after an update: the course and hole to open on, and the card for newRound to deal.
     function takeKept(q) {
-        var k = G3.update && G3.update.take(), r = k && k.round, c = r && G3.courseById(r.course);
+        var k = G3.update && G3.update.take(), r = k && k.round;
         if (!k) return null;
-        if (c && c.id === r.course && Array.isArray(r.scores) && r.hole < G3.holeCount(c)) {
+        if (keptCourse(r, true)) {
             q.course = r.course;
             q.hole = r.hole + 1;
             pendingKept = r;
@@ -9381,7 +9462,7 @@
        how this person likes to play, not how far they have got. A reload
        rather than resetting each module's state in place, so nothing holding
        the old save in memory can write it back. */
-    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY, C.QUEST_KEY];
+    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY, C.QUEST_KEY, C.ROUND_KEY];
 
     function openResetConfirm() {
         if (!$('reset-confirm')) return;
@@ -9811,6 +9892,7 @@
        have a size (drawPlans). */
     function drawMenu() {
         drawHome();
+        drawHeld();
         drawShowcase();
         drawQuest();
         drawQuestMain();
@@ -12877,6 +12959,7 @@
         // The wind gusts whether or not anything is happening, so the readout
         // under the hole name is refreshed on the frame rather than the shot.
         syncWind();
+        syncBrook(now);
         // The coach shows only while a shot is the player's; asked every
         // frame so it goes the moment the ball does (`syncTutor`).
         syncShaping();
@@ -15169,6 +15252,7 @@
                 $('shuffle').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             }
         });
+        $('menu-held').addEventListener('click', takeHeld);
         $('menu-portals').addEventListener('click', takeJourney);
         $('menu-endless').addEventListener('click', takeEndless);
         if ($('menu-real-door')) $('menu-real-door').addEventListener('click', openRealMap);

@@ -137,6 +137,17 @@ window.G3 = window.G3 || {};
 
     function lookFor(name) { return LOOK[name] || LOOK[(G3.THEMES[name] || {}).kin] || LOOK.parkland; }
 
+    /* Who is heard in a theme (audio.js → sing): gulls by the sea, songbirds
+       where there is grass and daylight, nobody indoors or on bare rock. */
+    var SEA = { seaside: 1, lagoon: 1, galleon: 1 };
+    var SILENT = { quarry: 1, volcano: 1, arcade: 1, clockwork: 1, belfry: 1, fairground: 1, icehouse: 1, canyon: 1, hoodoo: 1,
+        dream: 1, lunar: 1, midnight: 1, chess: 1, clouds: 1 };
+    L.sings = function (name) {
+        var t = G3.THEMES[name];
+        if (!t || t.birds === false || SILENT[name]) return null;
+        return SEA[name] || lookFor(name).gull ? 'gull' : 'song';
+    };
+
     // A small seeded generator, so a patch of flowers is the same patch on
     // every load. Same shape as the one courses.js uses.
     function seeded(seed) {

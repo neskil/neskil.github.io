@@ -1328,7 +1328,7 @@
         }
         if (world) {
             var b = world.ball;
-            if (world.moving && !world.ride && !world.warping) {
+            if (world.moving && !world.aboard && !world.ride && !world.warping) {
                 S.vx = b.vx; S.vy = b.vy; S.vz = b.vz;
                 if (!world.grounded) { S.air += dt; breakTrack(); }
                 else {

@@ -7598,7 +7598,8 @@
        - **Pendulum** — two pendulums off one clock, and a jump between them.
        - **The Balance Beam** — a see-saw the ball tips over with its own weight.
          The weight decides how far each one carries the ball.
-       - **Change Ringing** — a double gate, and a bell for each half of it.
+       - **The Great Wheel** — a Ferris wheel lifts the ball; the gold car lets it
+         off in front of the flag.
        - **Round the Clock** — the cup is an hour on a clock face and moves on
          at every tick, so the shot is at where it will be.
        - **Midnight** — two weights at two rates, or the long way round.
@@ -7613,6 +7614,65 @@
     // The first sits off centre so an aimed putt needs a correction for drift.
     // The Balance Beam (Clockwork Court 2).
     var BEAM = { x: 2.4, w: 2.2, l: 7.6, z: 3.4, amp: 0.2, gx: 1.0, gw: 5.8, gd: 4.4, tx: 3.5, cx: 4.6, cz: 3 };
+    /* A roller coaster's track (`hole.coaster`, physics.js "the roller
+       coaster"). `nodes` are places the track goes through, each with the way
+       it is heading there: { p: [x, y, z], d: [x, y, z] }, joined by smooth
+       curves; a node with `loop: { R, dz }` goes once round a circle that
+       faces the tee first and comes out `dz` further on. The points that come
+       out are evenly spaced and carry the track's direction (t), the way out
+       of it that the ball sits (u) and how it bends towards that (k). */
+    function coaster(nodes, o) {
+        var raw = [], i, j, n = 60, a, b, L, u, h, m, k, out = [], len = [0], total, s;
+        function unit(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+        for (i = 0; i < nodes.length - 1; i++) {
+            a = nodes[i]; b = nodes[i + 1];
+            var pa = a.p.slice(), da = unit(a.d), db = unit(b.d);
+            if (a.loop) {
+                for (j = 0; j < 160; j++) {
+                    u = j / 160; h = u * 2 * Math.PI;
+                    raw.push([pa[0] + a.d[0] * a.loop.R * Math.sin(h), pa[1] + a.loop.R * (1 - Math.cos(h)), pa[2] + a.loop.dz * (u - Math.sin(h) / (2 * Math.PI)),
+                        -a.d[0] * Math.sin(h), Math.cos(h), 0]);
+                }
+                pa[2] += a.loop.dz;
+            }
+            L = Math.hypot(b.p[0] - pa[0], b.p[1] - pa[1], b.p[2] - pa[2]);
+            for (j = 0; j < n; j++) {
+                u = j / n;
+                var c0 = 2 * u * u * u - 3 * u * u + 1, c1 = u * u * u - 2 * u * u + u, c2 = 3 * u * u - 2 * u * u * u, c3 = u * u * u - u * u;
+                raw.push([0, 1, 2].map(function (q) { return c0 * pa[q] + c1 * L * da[q] + c2 * b.p[q] + c3 * L * db[q]; }).concat([0, 1, 0]));
+            }
+        }
+        raw.push(nodes[nodes.length - 1].p.concat([0, 1, 0]));
+        for (i = 1; i < raw.length; i++) len.push(len[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1], raw[i][2] - raw[i - 1][2]));
+        total = len[len.length - 1];
+        n = Math.ceil(total / 0.08);
+        for (i = 0, j = 0; i <= n; i++) {
+            s = total * i / n;
+            while (j < raw.length - 2 && len[j + 1] < s) j++;
+            u = Math.max(0, Math.min(1, (s - len[j]) / (len[j + 1] - len[j])));
+            m = raw[j].map(function (v, q) { return v + (raw[j + 1][q] - v) * u; });
+            out.push({ x: m[0], y: m[1], z: m[2], ux: m[3], uy: m[4], uz: m[5] });
+        }
+        out.forEach(function (p, q) {
+            a = out[Math.max(0, q - 1)]; b = out[Math.min(n, q + 1)];
+            var t = unit([b.x - a.x, b.y - a.y, b.z - a.z]);
+            k = p.ux * t[0] + p.uy * t[1] + p.uz * t[2];
+            m = unit([p.ux - t[0] * k, p.uy - t[1] * k, p.uz - t[2] * k]);
+            p.tx = t[0]; p.ty = t[1]; p.tz = t[2]; p.ux = m[0]; p.uy = m[1]; p.uz = m[2];
+        });
+        out.forEach(function (p, q) {
+            a = out[Math.max(0, q - 3)]; b = out[Math.min(n, q + 3)];
+            p.k = ((b.tx - a.tx) * p.ux + (b.ty - a.ty) * p.uy + (b.tz - a.tz) * p.uz) / (Math.max(1, Math.min(n, q + 3) - Math.max(0, q - 3)) * total / n);
+        });
+        // The crest: the highest place there is before the first drop.
+        for (i = 1; i < n && out[i + 1].y >= out[i].y - 1e-9;) i++;
+        return { pts: out, length: total, crest: total * i / n, w: o.w || 0.9, drag: o.drag === undefined ? 0.04 : o.drag, chain: o.chain || 1.2, hold: o.hold || 1 };
+    }
+
+    // The Roller Coaster (apogee 3): the tee's line, the hill, the green and the loop.
+    var TRACK = { x: 7, h: 2.6, g: 2.25, R: 1.05, up: 0.6, cx: 5.7, hold: 1.7 };
+    // The Great Wheel (clockwork 3): its middle, radius, seconds between cars, the most pace a car takes and the share it gives back.
+    var WHEEL = { x: 4, z: 7.6, R: 1.7, every: 2, most: 4.9, keep: 1.42, cz: 6.4 };
     // Round the Clock's face (clockwork 4): its middle, the ring the hours stand on, and seconds to a tick.
     var FACE = { x: 5.2, z: 9.2, R: 3.3, every: 1.5 };
     var clockwork = function () { return [
@@ -7670,32 +7730,36 @@
             gaps: [rect(BEAM.x - 0.4, BEAM.z - 0.3, BEAM.w + 0.8, BEAM.l + 0.6), rect(BEAM.gx + 0.2, BEAM.z + BEAM.l + BEAM.gd - 0.3, BEAM.gw - 0.4, 0.6)],
             tee: { x: BEAM.tx, z: 1.2 }, cup: { x: BEAM.cx, z: BEAM.z + BEAM.l + BEAM.cz }
         }),
-        (function () {
-            /* Change Ringing, with bells in it (the owner on the doors and
-               clocks that stood here, 2/10: "Werid hole with no clear goal").
-               The pin is in sight past a double gate, and each leaf of the
-               gate has its own bell, out to its own side. Ring one and there
-               is half a gate to squeeze through, off the line of the flag;
-               ring both and it is a plain putt. So the question is whether
-               the second bell is worth a stroke, or whether one shot can
-               ring the pair of them. The dip round the pin is kept. */
-            var p = pad(0, 0, 8, 13.4);
-            p.bumps = [mesa(4, 10.4, 1.3, 1.4, -0.12)];
-            p.round = { sw: 2, se: 2, nw: 1.6, ne: 1.6 };
-            var h = {
-                name: 'Change Ringing', par: 3,
-                blurb: 'Each bell opens its half of the gate. Squeeze through one half, or ring them both.',
-                pads: [p],
-                extra: aperture(-0.2, 6.4, 8.4, 0.4, { gap: 1.6, at: 4.2, h: 1.7, head: 1.15 }).concat([
-                    leaf(3.2, 6.46, 0.8, 0.28, 1.15, 1), leaf(4.0, 6.46, 0.8, 0.28, 1.15, 2),
-                    handbell(2.2, 3.6, 0), handbell(5.8, 4.4, 2)
-                ]),
-                tee: { x: 4, z: 1.6 }, cup: { x: 4, z: 10.4 },
-                needs: [0, 1], any: true, look: { x: 4, z: 10.4 },
-                says: [null, 'Half the gate is open', 'The whole gate is open']
-            };
-            return ringUp(build(h), h);
-        })(),
+        build({
+            /* A Ferris wheel facing the tee (`wheel`, physics.js "the great
+               wheel"), and the green is up on top of the clock house behind
+               it. Every car lifts a ball that comes to the end of the dock.
+               The blue ones let it off at the landing, a ramp short of the
+               green. The gold one goes on to the top and lets it off on a
+               lane straight at the flag, with the line and the pace it came
+               in with: so the ace is the gold car, down the middle, at a
+               weight that would do for the putt up there. Too hard and it is
+               through under the cars and in the race.
+
+               Change Ringing stood here until v1.582.0: two bells and a
+               double gate (2/10 before that: "Werid hole with no clear
+               goal"). Lifts that carry the ball come from real mini golf:
+               Par-King in Illinois has a tower with a ball elevator. */
+            name: 'The Great Wheel', par: 3,
+            blurb: 'Roll gently to the end of the dock and a car takes your ball up. Blue lets you off at the landing. Gold goes to the top, straight at the flag.',
+            pads: [
+                pad(WHEEL.x - 1.5, 0, 3, WHEEL.z - 2.6),
+                pad(WHEEL.x - 0.95, WHEEL.z - 2.6, 1.9, 3.05),
+                pad(WHEEL.x - 0.95, WHEEL.z + 1.5, 1.9, 3.3, 2 * WHEEL.R),
+                pad(WHEEL.x - 3.4, WHEEL.z + 1.5, 2.45, 1.5, 1.5 * WHEEL.R),
+                pad(WHEEL.x - 3.4, WHEEL.z + 3.0, 2.45, 1.8, 1.75 * WHEEL.R, 'green', 0, 0.5 * WHEEL.R / 1.8),
+                pad(WHEEL.x - 3.4, WHEEL.z + 4.8, 5.4, 4.6, 2 * WHEEL.R)
+            ],
+            wheel: { x: WHEEL.x, z: WHEEL.z, y: 0, R: WHEEL.R, w: 1.6, side: -1, cars: 5, every: WHEEL.every, off: 1 / 3, most: WHEEL.most, least: 1.2, keep: WHEEL.keep, reach: 1.9 },
+            water: [rect(WHEEL.x - 6, WHEEL.z - 2.4, 12, 13, -0.8)],
+            gaps: [rect(WHEEL.x - 0.95, WHEEL.z + 0.2, 1.9, 0.6)],
+            tee: { x: WHEEL.x, z: 1.4 }, cup: { x: WHEEL.x, z: WHEEL.z + WHEEL.cz }
+        }),
         build({
             /* A clock face laid flat, and the cup is an hour on it: every
                tick it is at the next, and the hand points at it (`hours`,
@@ -8470,7 +8534,7 @@
 
          Hang Time    the carry hangs long enough to be hit: an asteroid
          Slipway      a ramp is a slide: the plank does the work
-         The Crater   a wall is a road: up the far side and back
+         The Roller Coaster   a hill, a loop, and a leap for a ball too quick
          Liftoff      the floor has to throw it: one leap or two
          Orbit        the pull bends it round on to the pin
          Apogee       a long flight, bent by a black hole
@@ -8573,35 +8637,37 @@
             };
         })()),
         build({
-            /* Light again, and the hole is the crater: one round pad sixteen
-               across, its wall 2.6 high, the tee on the crest of the rim and
-               the pin on the floor. At home a wall like that is a wall. At
-               0.45 of a g the mallet climbs it, so the wall is a road — and
-               it has to be, because two meteorites lie on the floor, one
-               between the tee and the pin and one behind it.
+            /* A roller coaster (`coaster`): one hill, a loop that faces the
+               tee and a climb on to the green, and the ball rides it on the
+               pace it was given. Too soft and it comes back off the hill to
+               the tee. Just over the hill is the weight for the pin. Hit a
+               lot harder it leaves the track on the way up, and at this
+               gravity it flies: the flag is straight ahead, so the leap is a
+               second way on, and short of the green there is only space.
 
-               The putt at the flag runs down the wall into the near stone.
-               The ace goes thirty degrees wide of it, down across the floor,
-               up the far wall past the second stone and back down off it to
-               the pin (0.13%, a skill shot, and the same either side). The
-               pin is nine tenths north of the middle rather than in it: a
-               bowl brings everything to its middle, so a pin there is holed
-               by every firm shot or by none, and the hole had no weight in
-               it either way. Anything soft finishes on the floor and leaves
-               a putt.
-
-               It was an island with a rim, twenty units off across a gap,
-               and nothing ever stayed on it. */
-            name: 'The Crater', par: 3, gravity: 0.7,
-            blurb: 'The pin is on the crater floor, between two meteorites. At this weight the far wall is a road: go up it and come back.',
-            pads: [(function () {
-                // The crest of the rim is 1.1 inside the rail: the tee's flat.
-                var p = stage(7.9, 7.9, 7.9);
-                p.bumps = [channel(7.9, 7.9, 6.8, 3.7, 2.6)];
-                return p;
-            })()],
-            extra: [meteor(7.9, 6.2, 1.0), meteor(7.9, 10.5, 1.6)],
-            tee: { x: 7.9, z: 1.1 }, cup: { x: 7.9, z: 8.8 }
+               The Crater stood here until v1.584.0 (6/10): a putt down one
+               wall of a bowl and up the other, round two meteorites. The
+               ride is Par-King's in Illinois, whose coaster takes the ball
+               through a loop and lets it out by the hole. */
+            name: 'The Roller Coaster', par: 3, gravity: 0.7,
+            blurb: 'Give your ball enough to get over the hill, and it rides the loop round to the green. Too soft and it rolls back. Far too hard and it flies.',
+            pads: [
+                pad(TRACK.x - 2.2, 0, 4.4, 4),
+                pad(5.8, 12.2, 4.4, 2.4, TRACK.g),
+                pad(3.0, 14.6, 7.2, 4.6, TRACK.g)
+            ],
+            coaster: coaster([
+                { p: [TRACK.x, 0, 3.75], d: [0, 0, 1] },
+                { p: [TRACK.x, TRACK.h * 0.47, 6.4], d: [0, TRACK.up, 1] },
+                { p: [TRACK.x, TRACK.h, 9.6], d: [0, 0, 1] },
+                { p: [5.9, 1.3, 11.0], d: [-0.65, -0.55, 0.5] },
+                { p: [4.0, 0.3, 11.6], d: [-1, 0, 0], loop: { R: TRACK.R, dz: 0.7 } },
+                { p: [1.9, 0.6, 12.7], d: [-0.8, 0.25, 0.5] },
+                { p: [1.0, 1.6, 14.5], d: [0.1, 0.4, 0.9] },
+                { p: [3.15, TRACK.g, 16.6], d: [1, 0, 0] }
+            ], { hold: TRACK.hold }),
+            gaps: [rect(TRACK.x - 0.5, 3.7, 1.0, 0.6), rect(2.7, 16.1, 0.6, 1.0), rect(5.6, 11.9, 4.8, 0.6)],
+            tee: { x: TRACK.x, z: 1.3 }, cup: { x: TRACK.cx, z: 16.6 }
         }),
         build({
             /* Two steps up with no ramp on to either, where nothing in any bag
