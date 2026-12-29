@@ -398,7 +398,7 @@
         'redstone:3': ['1.537.0', '2026-12-25T02:33Z', 'The tops of the mesas roll now, with a ridge down the first and a knob short of the green.'],
         'redstone:4': ['1.517.0', '2026-12-23T22:29Z', 'A ridge up the middle of the green, with the pin on the left of it. The green has a hollow on the right as well.'],
         'redstone:5': ['1.509.0', '2026-12-23T18:54Z', 'The pin is on a small top tier at the back right, with a hollow at the front left.'],
-        'dunmore:0': ['1.590.0', '2026-12-29T14:18Z', 'A stone railway viaduct crosses the hole now, with a steam train on it. Drive through an arch.'],
+        'dunmore:0': ['1.591.0', '2026-12-29T14:18Z', 'A stone railway viaduct crosses the hole now, with a steam train on it. Drive through an arch.'],
         'dunmore:1': ['1.537.0', '2026-12-25T02:33Z', 'The green is about twice as big, with water all along behind it.'],
         'dunmore:2': ['1.537.0', '2026-12-25T02:33Z', 'The green is about twice as big.'],
         'dunmore:4': ['1.508.0', '2026-12-23T18:51Z', 'The burn slants across where a big second shot comes down, so you lay up or go for it. The green is a turtle shell.'],
