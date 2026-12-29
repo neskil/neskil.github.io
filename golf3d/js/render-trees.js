@@ -142,7 +142,7 @@
         g.save();
         g.translate(S * 1.5, S);
         g.lineCap = 'round';
-        function sprig(x0, y0, x1, y1, hw, lo, rise) {
+        function sprig(x0, y0, x1, y1, hw, lo, rise, wide) {
             var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, n = Math.ceil(L / 1.7), q, e, w;
             dx /= L; dy /= L;
             for (q = 0; q <= n; q++) {
@@ -150,26 +150,37 @@
                 w = hw * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75))) * (0.8 + rnd() * 0.4);
                 for (e = -1; e <= 1; e += 2) {
                     g.strokeStyle = shade(Math.max(0.1, Math.min(1, lo + rise * t * t + (rnd() - 0.5) * 0.16)), e * 0.6 + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 1.2);
-                    g.lineWidth = 1.9;
+                    g.lineWidth = wide || 1.9;
                     g.beginPath(); g.moveTo(bx, by);
                     g.lineTo(bx + (dx * 0.75 - dy * e) * w, Math.max(-S + 3, by + (dy * 0.75 + dx * e) * w));
                     g.stroke();
                 }
             }
         }
-        // The shade between the twigs is needles too, dark ones: open gaps
-        // would show the core, and one even tone reads as a fern.
-        var twigs = [];
-        for (i = 0; i < 11; i++) {
-            var up = i / 11, reach = S * 0.43 * Math.pow(1 - up, 0.75) * Math.min(1, 0.62 + up * 2.6) + S * 0.03;
+        /* The shade between the twigs is needles too, dark ones, but only in by
+           the stem: out at the tips there is daylight between one twig and the
+           next, and each has small twigs of its own. Filled to its edge the
+           bough had a leaf's outline, and a spruce looked cut out of plastic. */
+        var twigs = [], subs = [];
+        for (i = 0; i < 10; i++) {
+            var up = i / 10, reach = S * 0.45 * Math.pow(1 - up, 0.7) * Math.min(1, 0.66 + up * 2.4) + S * 0.03;
             for (k = -1; k <= 1; k += 2) {
-                len = Math.min(S * 0.46, reach * (0.8 + rnd() * 0.38)); y = -S * (0.02 + up * 0.86 + (k > 0 ? 0.035 : 0));
-                twigs.push([y, k * len, Math.max(-S * 0.96, y - len * (0.42 + rnd() * 0.2)), up]);
+                len = Math.min(S * 0.465, reach * (0.66 + rnd() * 0.5)); y = -S * (0.02 + up * 0.86 + (k > 0 ? 0.045 : 0));
+                twigs.push([y, k * len, Math.max(-S * 0.96, y - len * (0.40 + rnd() * 0.34)), up]);
             }
         }
-        twigs.forEach(function (q) { sprig(0, q[0], q[1] * 0.86, q[0] + (q[2] - q[0]) * 0.86, S * 0.055, 0.12, 0.1); });
-        twigs.forEach(function (q) { sprig(0, q[0], q[1], q[2], S * 0.026, 0.3 + 0.12 * q[3], 0.55); });
-        sprig(0, 0, 0, -S * 0.95, S * 0.03, 0.3, 0.5);
+        twigs.forEach(function (q) { sprig(0, q[0], q[1] * 0.52, q[0] + (q[2] - q[0]) * 0.52, S * 0.05, 0.12, 0.1, 1.9); });
+        twigs.forEach(function (q) {
+            var L = Math.hypot(q[1], q[2] - q[0]), m = Math.round(L / (S * 0.075)), f, e;
+            for (f = 1; f < m; f++) for (e = -1; e <= 1; e += 2) {
+                var t = (f + (e > 0 ? 0.45 : 0)) / m, x0 = q[1] * t, y0 = q[0] + (q[2] - q[0]) * t, an = Math.atan2(q[2] - q[0], q[1]) + e * (0.62 + rnd() * 0.3);
+                var l = S * (0.075 - 0.035 * t) * (0.7 + rnd() * 0.6), x1 = x0 + Math.cos(an) * l, y1 = y0 + Math.sin(an) * l;
+                if (Math.abs(x1) < S * 0.475 && y1 < -3 && y1 > -S * 0.97 && x1 * q[1] > 0) subs.push([x0, y0, x1, y1, t]);
+            }
+        });
+        subs.forEach(function (q) { sprig(q[0], q[1], q[2], q[3], S * 0.013, 0.2 + 0.2 * q[4], 0.3, 1.1); });
+        twigs.forEach(function (q) { sprig(0, q[0], q[1], q[2], S * 0.017, 0.3 + 0.12 * q[3], 0.55, 1.2); });
+        sprig(0, 0, 0, -S * 0.95, S * 0.022, 0.3, 0.5, 1.4);
         g.restore();
         function twig(x0, y0, x1, y1, w, light) {
             var tl = Math.hypot(x1 - x0, y1 - y0) || 1;
@@ -325,7 +336,8 @@
         g.fillRect(0, 0, cv.width, cv.height);
         g.globalCompositeOperation = 'source-over';
         _atlas = G3.paperTex(cv);
-        _atlas.anisotropy = 2;
+        // A bough lies near edge on to the eye: at 2 its needles ran together into a smooth green blade.
+        _atlas.anisotropy = DW.rich() ? 8 : 2;
         return _atlas;
     }
 
@@ -585,8 +597,8 @@
             var a = k / 3 * Math.PI + 0.2, c = Math.cos(a), s = Math.sin(a), flip = k === 2, cell = cells[(k + variant) % 2];    // two pictures by turns: one crossed with itself is a mirror image
             var v = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]].map(function (p) {
                 // The light turns round the tree with the card's own edge, and lifts to its top.
-                var f = 0.62 + 0.42 * p[1];
-                return G.v([c * p[0], p[1], s * p[0]], [c * p[0] * 1.3, 0.45, s * p[0] * 1.3], [f, f, f], [(p[0] > 0) !== !!flip ? cell[2] : cell[0], p[1] ? cell[3] : cell[1]], 1);
+                var f = (0.62 + 0.42 * p[1]) * (near ? 0.42 : 1), w = near ? 0.36 : 1;
+                return G.v([c * p[0] * w, p[1] * (near ? 0.97 : 1), s * p[0] * w], [c * p[0] * 1.3, 0.45, s * p[0] * 1.3], [f, f, f], [(p[0] > 0) !== !!flip ? cell[2] : cell[0], p[1] ? cell[3] : cell[1]], 1);
             });
             G.quad(v[0], v[1], v[2], v[3]);
         }
@@ -600,14 +612,16 @@
         }
         if (near) {
             /* A spruce to stand beside: tiers of boughs sagging from the stem,
-               each a card a little over the next, on the same painted outline. */
+               each a card a little over the next. The painted cards are drawn in
+               and dark, the shade by the stem: at their full width they covered
+               the boughs, and close to they are smooth green paper. */
             for (k = 0; k < 9; k++) {
-                var t = k / 9, y = 0.13 + 0.8 * Math.pow(t, 0.92), R0 = 0.05 + 0.41 * Math.pow(1 - t, 0.85), many = k < 5 ? 10 : 7, turn = rnd() * 6.28;
+                var t = k / 9, y = 0.13 + 0.8 * Math.pow(t, 0.92), R0 = 0.05 + 0.41 * Math.pow(1 - t, 0.85), many = k < 3 ? 10 : 8, turn = rnd() * 6.28;
                 for (j = 0; j < many; j++) {
                     var az = turn + (j + (rnd() - 0.5) * 0.4) / many * 6.283, R1 = R0 * (0.85 + rnd() * 0.3), cx = Math.cos(az), cz = Math.sin(az), tilt = (rnd() - 0.5) * 0.5;
                     var lit = (0.6 + 0.34 * t) * (0.88 + rnd() * 0.24);
                     boughCard(G, [cx * R1 * 0.12, y + 0.02, cz * R1 * 0.12], [cx * R1, y - R1 * (0.2 + rnd() * 0.12), cz * R1],
-                        [-cz * Math.cos(tilt), Math.sin(tilt) * 0.35, cx * Math.cos(tilt)], R1 * 0.3, [cx * 0.5, 1, cz * 0.5],
+                        [-cz * Math.cos(tilt), Math.sin(tilt) * 0.35, cx * Math.cos(tilt)], R1 * 0.4, [cx * 0.5, 1, cz * 0.5],
                         [lit * 0.42, lit * 0.42, lit * 0.42], [lit * 1.08, lit * 1.08, lit * 1.08], B);
                 }
             }
@@ -1027,11 +1041,19 @@
                     'lWp = instanceMatrix * lWp;',
                     '#endif',
                     'lWp = modelMatrix * lWp;',
-                    'float lBack = pow(clamp(dot(normalize(cameraPosition - lWp.xyz), -uLeafSunDir), 0.0, 1.0), 3.0);',
+                    // From the eye to the leaf, against the way to the sun. r128 gives a Lambert no cameraPosition.
+                    'float lDot = clamp(dot(normalize(lWp.xyz + viewMatrix[3].xyz * mat3(viewMatrix)), uLeafSunDir), 0.0, 1.0), lBack = lDot * lDot * lDot;',
                     'vec3 lTrans = uLeafSunCol * ((0.06 + 0.34 * lBack) * aLeaf);',
                     'vLightFront += lTrans;',
+                    /* With the sun behind it a crown is not black: light comes
+                       through leaf after leaf, yellow green, most round the rim,
+                       where they are few. It goes with the sky's light, for the crown's own
+                       shadow is what it has come through. */
+                    'vec3 lGlow = uLeafSunCol * vec3(1.20, 1.15, 0.46) * (smoothstep(0.15, 0.9, lDot) * (1.0 - 0.75 * abs(normalize(transformedNormal).z)) * aLeaf);',
+                    'vIndirectFront += lGlow;',
                     '#ifdef DOUBLE_SIDED',
                     'vLightBack += lTrans;',
+                    'vIndirectBack += lGlow;',
                     // A card seen from behind is still leaves in the same light: turned
                     // over, its normal points into the crown, and it was a dark blade.
                     'vLightBack = mix(vLightBack, vLightFront, 0.85 * aLeaf);',
@@ -1058,7 +1080,7 @@
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard6'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard7'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
