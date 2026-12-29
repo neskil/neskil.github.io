@@ -9062,6 +9062,13 @@ shows bare soil under it. Wider or smoother than that, it read as a rubber ring;
 the blade ribbons over the roll are what make it grass. Looks only: the ball meets
 the same ground as before.
 
+**The `mass` cell is tufts, not a spread of leaves** (2026-12-29). It is on every
+crown of few cards: woods some way off, bushes. Evenly covered, each card was a flat
+sheet and a wood looked like crumpled felt. Small domes, pale in the middle and dark
+between, with bays in the outline, give a crown its depth for no triangle. Keep it
+clear of the cell's edge, or cards are cut off straight. Reed beds have a card of
+their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
+
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
 edge. The path's distance field already says how far in from the edge a place is, so
 it carries the wear as well: soil along the verge, two pale wheel tracks and darker

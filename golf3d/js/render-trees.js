@@ -226,20 +226,28 @@
         }
         drawPineCluster(0);
         drawPineCluster(S);
-        /* The same spray many times over at under half the size, for a crown of
-           few and large cards: a tree far off, a bush. With the one spray on
-           them their leaves were as long as an arm. */
+        /* Leaves in tufts, for a crown of few and large cards: a tree some way
+           off, a bush. Each tuft is a small dome, pale in its middle, facing out
+           round its rim and dark where it dips behind the next, with bays of sky
+           in the outline. As one even spread of leaves a card was a sheet of
+           crumpled felt, and so was the crown. */
         g.save();
         g.beginPath(); g.rect(S * 3 + 2, S + 2, S - 4, S - 4); g.clip();
-        for (k = 0; k < 22; k++) {
-            a = k * 2.39996; r = S * 0.27 * Math.sqrt(1 - (k + 0.5) / 22);      // clear of the cell's edge, which would cut it straight
-            g.save();
-            g.translate(S * 3.5 + Math.cos(a) * r, S * 1.5 + Math.sin(a) * r * 0.95);
-            g.rotate(a + Math.PI / 2 + (rnd() - 0.5));
-            g.scale(0.44 * (k % 2 ? -1 : 1), 0.44);
-            g.drawImage(cv, 0, 0, S, S, -S / 2, -S * 0.7, S, S);
-            g.restore();
+        var tuft = [];
+        for (k = 0; k < 19; k++) {
+            a = k * 2.39996 + rnd() * 0.5; r = S * 0.37 * Math.sqrt((k + 0.6) / 19);
+            tuft.push({ x: S * 3.5 + Math.cos(a) * r, y: S * 1.5 + Math.sin(a) * r, r: S * (0.075 + 0.035 * rnd()) * (r > S * 0.27 ? 0.86 : 1.12), v: 0.9 + 0.2 * rnd() });
         }
+        tuft.sort(function () { return rnd() - 0.5; });
+        tuft.forEach(function (q) {
+            for (i = 0; i < 190; i++) {
+                // From the rim in, so the palest lie on top.
+                var f = 1 - i / 190, rho = Math.sqrt(f) * (0.85 + rnd() * 0.4), an = rnd() * 6.283, cx = Math.cos(an) * rho, cy = Math.sin(an) * rho;
+                v = (0.31 + 0.52 * Math.pow(Math.max(0, 1 - rho * 0.8), 0.7) + (rnd() - 0.5) * 0.3) * q.v;
+                g.fillStyle = shade(Math.max(0.14, Math.min(1, v)), cx * 0.55 + (rnd() - 0.5) * 0.7, cy * 0.55 + (rnd() - 0.5) * 0.7);
+                g.beginPath(); g.ellipse(q.x + cx * q.r, q.y + cy * q.r, 3 + rnd() * 1.6, 1.5 + rnd() * 0.8, rnd() * 3.14, 0, 7); g.fill();
+            }
+        });
         g.restore();
         /* Two whole spruces side by side, for the closed wood (spruceFill): tier
            over tier of boughs seen from the side and head on, each dark at the
