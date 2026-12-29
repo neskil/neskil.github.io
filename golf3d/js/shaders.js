@@ -1113,7 +1113,7 @@
             '    scCol *= 0.88 + 0.24 * scLn;',
             '    scCol = mix(scCol, vec3(0.20, 0.175, 0.10), (1.0 - smoothstep(0.50, 0.66, scFm.b + (scMix - 0.5) * 0.12)) * 0.62);',
             '    scCol *= 1.0 + 0.24 * smoothstep(0.62, 0.70, scFm.b) * (1.0 - smoothstep(0.78, 0.86, scFm.b));',
-            '    scCol *= 1.0 - 0.17 * smoothstep(0.80, 1.0, scFm.b) * (0.5 + scLn) * smoothstep(0.35, 0.5, scGv);',
+            '    scCol *= 1.0 - 0.10 * smoothstep(0.72, 0.90, scFm.b) * (0.5 + scLn) * smoothstep(0.35, 0.5, scGv);',
             '  }',
             // Bare rock: grey granite, darker in its hollows, moss in the damp ones.
             '  float scRk = smoothstep(0.12, 0.2, scFm.a) * (1.0 - smoothstep(0.3, 0.4, scFm.a));',
@@ -1649,13 +1649,17 @@
         'uniform vec3 rgRock, rgSnow, rgWood, rgSand;',
         'uniform vec4 rgBands[6];',
         'uniform vec4 rgLine;',
-        'uniform float rgDay;',
+        'uniform float rgDay, rgCarve;',
+        'uniform vec3 rgSun;',
         LATTICE,
+        // Gullies and spurs too small for the mesh, as a height.
+        'float rgFold(vec2 p){ return 1.0 - abs(2.0 * latticeNoise(p) - 1.0); }',
+        'float rgRelief(vec2 p){ return rgFold(p * 0.11) * 3.2 + rgFold(p * 0.27 + 3.7) * 1.5 + rgFold(p * 0.71 - 8.2) * 0.55; }',
         ''
     ].join('\n');
     var RANGE_FS_BODY = [
         '{',
-        '  vec2 rp = vRange.xz + vRange.y * vec2(0.7, -0.4);',
+        '  vec2 rp = vRange.xz + vRange.y * vec2(0.34, -0.22);',
         '  float broad = latticeNoise(rp * 0.07) - 0.5;',
         '  float mid = latticeNoise(rp * 0.31 + 9.1) - 0.5;',
         '  float fine = latticeNoise(rp * 1.3 - 4.7) - 0.5;',
@@ -1684,6 +1688,12 @@
         '    hill = mix(hill, rgSnow * (0.98 + fine * 0.05), snow);',
         '    hill = mix(hill, rgSand * (1.0 + fine * 0.08), 1.0 - smoothstep(-0.15, 0.15, y - rgLine.z - broad * 1.2 - mid * 0.6));',
         '  }',
+        // The slope of that height along the light: the side towards the sun is bright, the other in shade.
+        '  vec2 sunward = rgSun.xz / max(length(rgSun.xz), 0.2);',
+        // Hardly any height in it, so on a steep face the gullies run down the fall.
+        '  vec2 gp = vRange.xz + vRange.y * vec2(0.24, -0.20) + vec2(broad, -broad) * 3.0 + vec2(-mid, mid) * 1.8;',
+        '  float carved = (rgRelief(gp) - rgRelief(gp + sunward * 0.9)) * (0.35 + 0.65 * (1.0 - smoothstep(0.75, 0.97, vRange.w)));',
+        '  hill *= 1.0 + rgCarve * clamp(carved * 0.62, -0.42, 0.34);',
         '  diffuseColor.rgb *= hill;',
         '}'
     ].join('\n');

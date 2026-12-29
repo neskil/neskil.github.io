@@ -150,9 +150,6 @@
             fog: 0xd7ecf6,
             sun: 0xfff2d6, sunPos: [10, 18, 8], ambient: 0xa8d4ea, ambientI: 0.56,
             grass: ['#57ae52', '#4a9f49'],
-            // The same green, longer: the default is a colder, darker one, and next to
-            // this lawn it was brown (the owner on Over the Water).
-            rough: '#47893f',
             rail: 0x8a7355,
             surroundY: -0.9, surround: 'floor', floor: '#33582f',
             ridge: { colour: '#3f5c42', cap: '#7a9670', peak: 9, rough: 0.40 },
@@ -765,6 +762,7 @@
                slopes (render.addWoods). */
             range: { peak: 52, depth: 120, gap: 0, rise: 16, snowline: 0.5, treeline: 0.3,
                 rock: '#5c6067', snow: '#f2f6fa', forest: '#2a4430' },
+            ice: 0x9fd4ee,
             // A glacier stream over grey shingle.
             creek: { w: 1.5, mud: 0x8a8a86, stone: 0xb4b5b4, reeds: 0x5f7a3a },
             water: 0x4cc4c4,

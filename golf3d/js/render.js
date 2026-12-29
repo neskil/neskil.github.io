@@ -155,7 +155,7 @@
         var d = Math.max(0, Math.min(1, (weather.sun - 0.2) / 0.85));
         // A low sun only grazes the ground, which then lives on the sky's light:
         // more of it, but on the real courses, whose evenings have their own (`lift`).
-        if (weather.low) return { sun: 1 + 0.17 * d, sky: weather.lift ? 1 : 1.25, day: d * 0.4 };
+        if (weather.low) return { sun: 1 + 0.17 * d, sky: weather.lift ? 1 : 1.5, day: d * 0.4 };
         return { sun: 1 + 0.42 * d, sky: 1 - 0.18 * d, day: d };
     }
     function syncClouds(theme, weather) {

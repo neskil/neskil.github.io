@@ -33,9 +33,9 @@
     "flat": [[6, 17, 2, 4], [4, 91, 3, 8]]
   },
   "mara": {
-    "world": "mara-crossing", "tee": [-214, 103], "cup": [88, 115], "scale": 2.6, "W": 58, "past": 14,
+    "world": "mara-crossing", "tee": [20, 108], "cup": [78, -18], "scale": 3.2, "W": 58, "past": 14,
     "things": { "open": 7, "over": 1.5 }, "trunks": "stood", "smooth": 2,
-    "flat": [[-7, 5, 2, 5], [-8, 116, 2, 6]], "waterLevel": 0
+    "flat": [], "waterLevel": 0
   },
   "tower": {
     "world": "iron-tower-first-night", "tee": [0, 440], "cup": [0, 4], "scale": 4, "W": 60, "past": 16,

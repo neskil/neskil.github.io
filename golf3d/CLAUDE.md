@@ -369,8 +369,9 @@ big built or natural thing on the line does more than another bump. It must be
 solid only where a ball goes, stand a drive's flight away so it fits the phone
 picture whole, and leave the bot's score to the ground. Used: a viaduct with a
 train (Bell Heather; README, "The viaduct") and a rock arch (The Rim; README,
-"The arch") and a broken ship (The Atoll; README, "The wreck"). All three frame
-the flag, so the next one should ask something else.
+"The arch") and a broken ship (The Atoll; README, "The wreck"), which all frame
+the flag; and a glacier (Two Fords; README, "The glacier"), which moves the
+ball instead: more of that kind before a fifth frame.
 
 Sources: golfmonthly.com "Redan green, what is it", linksmagazine.com on North
 Berwick's fifteenth, golf.com "Five template golf hole designs".
