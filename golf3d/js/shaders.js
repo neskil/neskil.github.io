@@ -144,7 +144,10 @@
            the same colour and the join is a haze rather than a seam — kept
            tight to the horizon so tee-level cameras still see blue sky and
            clouds directly above the treeline. */
-        '  sky = mix(sky, fogColour, smoothstep(hazeTop * 0.65, -0.03, h));',
+        '  float haze = smoothstep(hazeTop * 0.65, -0.03, h);',
+        '  sky = mix(sky, fogColour, haze);',
+        // Haze towards the sun is lit by it, most of all in the evening.
+        '  sky += sunColour * (haze * sharp * sunI * (1.0 - smoothstep(0.25, 0.75, sunDir.y)) * (pow(sd, 5.0) * 0.20 + pow(sd, 40.0) * 0.25));',
 
         '  gl_FragColor = vec4(sky, 1.0);',
         '}'

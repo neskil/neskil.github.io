@@ -2872,7 +2872,7 @@
             assert('the next hole under the same sky keeps its clouds', CS.at < 0 && !CS.fresh);
             var off0 = G3.weather.cloudOffset.x, was = CS.front;
             G3.weather.cloudOffset.x += 1;
-            for (var ci = 0; ci < 70; ci++) DW.stepClouds(1 / 60);
+            for (var ci = 0; ci < 520; ci++) DW.stepClouds(1 / 60);
             assert('clouds the wind has carried off are drawn again behind', CS.mix > 0 && CS.front === was, 'mix ' + CS.mix);
             for (ci = 0; ci < 80; ci++) DW.stepClouds(0.1);
             assert('…and faded in', CS.mix === 0 && CS.front === 1 - was);

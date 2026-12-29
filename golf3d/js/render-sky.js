@@ -13,7 +13,9 @@
     var R = DW.R;
     var SH = G3.shaders;
 
-    var STRIPS = 64;
+    /* Thin strips: a phone's chip may need a second or two for a whole map.
+       FIRST a frame under a new sky, one a frame while the old map still shows. */
+    var STRIPS = 512, FIRST = 8;
     var PACE = 2.2;         // how fast the clouds go, against weather.js's cloudOffset
     var SLID = 0.6;         // in cloud heights: further than this and a new map is wanted
     var FADE = 7;           // seconds from one map to the next
@@ -94,18 +96,23 @@
         map(i).off.copy(windNow());
     }
 
-    function strip() {
+    // `n` of them in one go: each go makes the chip fetch the map and put it back.
+    function strip(n) {
+        n = Math.min(n, STRIPS - C.at);
         var m = map(C.next), r = R.renderer, rt = m.rt, w = rt.width / STRIPS;
         var was = r.getRenderTarget(), auto = r.autoClear;
         C.uni.drift.value.copy(m.off);
-        C.uni.part.value.set(C.at / STRIPS, 0, 1 / STRIPS, 1);
-        rt.viewport.set(C.at * w, 0, w, rt.height);
+        C.uni.part.value.set(C.at / STRIPS, 0, n / STRIPS, 1);
+        rt.viewport.set(C.at * w, 0, n * w, rt.height);
+        rt.scissor.copy(rt.viewport);
+        rt.scissorTest = true;
         r.autoClear = false;
         r.setRenderTarget(rt);
         r.render(C.scene, C.cam);
         r.setRenderTarget(was);
         r.autoClear = auto;
-        if (++C.at < STRIPS) return;
+        C.at += n;
+        if (C.at < STRIPS) return;
         C.at = -1;
         if (C.fresh) C.fresh = false;
         else C.mix = 1e-4;
@@ -113,8 +120,8 @@
 
     function stepClouds(dt, still) {
         if (!R.sky || !C.quad || !R.renderer || !C.key || R.place) return;
-        var n = still ? STRIPS : C.fresh ? 2 : 1, u = R.sky.uniforms, a, b, now;
-        while (C.at >= 0 && n-- > 0) strip();
+        var n = still ? STRIPS / 8 : C.fresh ? FIRST : 1, u = R.sky.uniforms, a, b, now;
+        if (C.at >= 0) do strip(n); while (still && C.at >= 0);
         if (!C.fresh) C.k = still ? 1 : Math.min(1, C.k + dt / 0.6);
         if (C.mix > 0) {
             C.mix += dt / FADE;

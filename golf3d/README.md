@@ -9391,8 +9391,8 @@ in. Flat bases, billowing sunlit tops, a silver edge in front of the sun, and a
 rolling underside once the deck closes. Thin high cloud lies over the fine days.
 
 - **It is drawn once, not every frame** (render-sky.js). The marching goes into
-  a 4096×512 map of the upper sky, a sixty-fourth at a time, two strips a frame
-  under a new sky. The dome looks the map up, which is less work than the old
+  a 4096×512 map of the upper sky in 512 strips, eight a frame under a new sky
+  and one a frame after that. The dome looks the map up, which is less work than the old
   noise was. The map keeps light and not colour, so the weather still tints it.
 - **It is kept** while the weather and the sun stay the same, from hole to hole.
 - **The wind slides it.** Past `SLID` the clouds would start to look stretched,
