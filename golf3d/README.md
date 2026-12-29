@@ -106,6 +106,7 @@ them.
 | `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
+| `js/render-gristmill.js` | The windmill on Lyngvik 5 (Layout, "The windmill"). |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
@@ -4078,7 +4079,7 @@ short holes crossing at the ends.
 | 2 | Over the Top | 3 | 28 — up on to the biggest dune, a bunker at the foot of each side (v1.581.0) |
 | 3 | Back Down | 4 | 67 — down the second strip towards the clubhouse, over the burn |
 | 4 | The Mere | 3 | 25 — all over the pond, which goes on round the front and left of the green (v1.581.0); OB lawn past it |
-| 5 | The Long Strip | 5 | 84 — up the third strip, over the burn, then round one huge bunker |
+| 5 | The Long Strip | 5 | 84 — up the third strip, between the windmill's turning sails or round them, over the burn, then round one huge bunker |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
 
 **Sculpted greens (v1.514.0, PLAN.md §0).** Each hole in `LYNG` carries its own `bumps` (and `bays`), laid once on the shared ground: Neighbours a false front, Over the Top a ridge with the pin over it, Back Down a hump, The Mere a plateau, The Long Strip two knobs behind a front bunker, Manor Home a kidney. A low knoll or hogback lies where each long drive finishes. The human bot went from 17.7 to 18.6 against par 23; Back Down is the one that did not get harder.
@@ -5058,6 +5059,19 @@ climbs like every other one here:
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**The windmill** (The Long Strip, Lyngvik 5, v1.601.0). `courses.gristmill` stands a
+whitewashed mill twenty-six units off the tee, where a full drive passes at the
+height of the hub, its sails turning over the line to the flag. The sails are
+solid in the air (`physics.airSail`, any of the four along its length; `millSail`
+is the mini golf mill, where only the foot of one is): a ball that hits one loses
+most of its pace and is carried a little the way the sail goes. Over a turn of
+the sails, a dead straight full drive at the flag is stopped about one time in
+three. One aimed four to six units left of it clears the sails and finishes in the
+burn, and pines between the fifth and sixth narrow the way round beyond
+that. Every hole on the property draws the mill, but only the fifth has the
+sails in its physics (`turning`), so the others are not holes of moving parts.
+The bot: 4.47, 4.20 before; no ball of 8,400 stops on it.
 
 **The glacier** (Two Fords, Alpenglow 3, v1.598.0). `courses.glacier` stands a
 glacier's snout on the left of the second leg, its face turned to the tee, with
