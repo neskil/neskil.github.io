@@ -9013,6 +9013,14 @@
                 var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z);
                 assert('The Shadow Stair: a wood carries the dial, a nine iron is down in it',
                     G3.lab.shoot(dial, wood, line, wood.power * 0.85).ball.y > 7.5 && G3.lab.shoot(dial, G3.lab.clubById('iron9'), line, G3.lab.clubById('iron9').power).ball.y < 7);
+                var leaning = PW.byId('spires').hole, longOne = G3.lab.shoot(leaning, d, Math.atan2(leaning.aim.x - leaning.tee.x, leaning.aim.z - leaning.tee.z), d.power);
+                assert('Under the Leaning Stone: the drive down the gap is dry, and the lake lies between it and the green',
+                    !longOne.splash && longOne.ball.z > 50 && P.waterAt(leaning, -5, 66), longOne.ball.x.toFixed(1) + ', ' + longOne.ball.z.toFixed(1));
+                assert('Flamingo Point: the shore goes in under the water, with a bay in front of the pin',
+                    P.padHeight(lake.pads[1], 2.5, 46.4) < 0.05 && !P.padContains(lake.pads[1], -7.5, 23.5) && P.surfaceTop(lake, lake.cup.x, lake.cup.z).y > 0.3);
+                var walk = G3.TOUR_GROUND.tower;
+                assert('Under the Iron Tower: the promenade is level, with no ridge where the crowd stands',
+                    [4, 5, 6, 7, 8].every(function (x) { return walk.h[(75 - walk.z0) * walk.nx + x - walk.x0] < 0.5; }));
                 var yard = PW.byId('castle').hole;
                 assert('Storm the Castle: beside the walls is out, the yard and the field in front are not',
                     P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 98));
