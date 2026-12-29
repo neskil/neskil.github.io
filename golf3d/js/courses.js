@@ -5050,7 +5050,7 @@
                crosses them, so the putt is not at the flag. The pipe is planks
                and the platforms are grass: quick across, and it holds up there.
 
-               To v1.596 it was Half Moon, a cup in a brick horseshoe on a
+               To v1.598 it was Half Moon, a cup in a brick horseshoe on a
                ramp (the owner, 3/10: "the total course has too many similar
                styled holes … The hole should be on the incline"). */
             name: 'The Half-Pipe', par: 3,
@@ -5809,7 +5809,7 @@
                early is one side of the flag, late the other, and past the ends
                of the deck is the sea.
 
-               To v1.595 it was Under the Boardwalk, three waves of ground
+               To v1.598 it was Under the Boardwalk, three waves of ground
                across a lane (the owner, 3/10: "Unclear"). */
             name: 'Fire!', par: 3,
             blurb: 'Putt your ball into the cannon, then tap the screen to fire. It swings from side to side, so wait until it points at the flag on the ship.',
