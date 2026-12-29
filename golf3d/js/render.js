@@ -6794,13 +6794,13 @@
         R.sandIn = hole.open && !R.estateEdges ? DW.sandIn(hole.pads) : null;
         R.mownAt = hole.open && !R.estateEdges ? DW.mownSteps(hole.pads) : null;
         // A see-saw is built level, and stepRafts leans it.
-        (hole.rafts || []).forEach(function (p) { if (p.saw) { p.sz = 0; p.y = p.saw.y; } else if (p.raft && p.raft.sink) { p.sz = p.raft.dy = 0; p.y = p.raft.y; } });
+        (hole.rafts || []).forEach(function (p) { if (p.leaf) p.sz = 0; else if (p.saw) { p.sz = 0; p.y = p.saw.y; } else if (p.raft && p.raft.sink) { p.sz = p.raft.dy = 0; p.y = p.raft.y; } });
         R.padBatch = batchLong ? {} : null;
         R.shellBatch = batchLong ? {} : null;
         R.farTurf = batchLong && !R.place ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
             n0 = g.children.length;
-            DW.addPad(hole.pads[i].raft || hole.pads[i].ferry || hole.pads[i].saw ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
+            DW.addPad(hole.pads[i].raft || hole.pads[i].ferry || hole.pads[i].saw || hole.pads[i].leaf ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
             if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
             else if (sculpted && hole.pads[i].inlay) {
                 while (n0 < g.children.length) R.veils.push(liveHidden(g.children[n0++]));
@@ -7025,6 +7025,8 @@
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
+        R.striker = null;
+        R.bridge = null;
         R.fans = [];
         R.loose = null;
         R.broom = null;
@@ -7168,6 +7170,7 @@
             if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : hole.pads[i].raft.tilt ? DW.addMaze : DW.addRaft)(g, hole.pads[i], hole);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);
             if (hole.pads[i].saw) DW.addSeesaw(g, hole.pads[i]);
+            if (hole.pads[i].leaf) DW.addDrawbridge(g, hole.pads[i]);
             if (hole.pads[i].wind) DW.addFan(g, hole.pads[i]);
             if (hole.pads[i].surf) DW.addSurf(g, hole, hole.pads[i]);
             if (hole.pads[i].boost) DW.addRollover(g, hole.pads[i], theme);
@@ -7178,6 +7181,7 @@
         if (hole.saucer) DW.addSaucer(g, hole);
         if (hole.cannon) DW.addCannon(g, hole);
         if (hole.skate) DW.addSkate(g, hole);
+        if (hole.striker) DW.addStriker(g, hole);
         if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
@@ -9435,6 +9439,7 @@
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);
         if (R.cannon) DW.stepCannon(world);
+        if (R.striker) DW.stepStriker(world);
         if (R.fans && R.fans.length) DW.stepFans(world);
 
         R.worldT = world.time;
@@ -9781,7 +9786,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.cannon || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.cannon || R.striker || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 

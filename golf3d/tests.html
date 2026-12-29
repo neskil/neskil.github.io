@@ -4188,6 +4188,59 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* The Lighthouse: the weight decides how high, and high decides what. */
+            (function () {
+                var h = G3.courseById('seaside').holes[3], q = h.striker, k = G3.bagFor(h)[0], c = h.cup, s, d, w, ev, i, res = {}, slow = 0, aces = 0, n = 0, order = [], bad = [];
+                function go(x, z, yaw, s, seen) {
+                    var w = P.createWorld(h, { x: x, z: z }, 0), i, ev;
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    for (i = 0; i < 9000 && !P.done(w); i++) { ev = P.advance(w, C.SIM_DT, {}); if (seen) { if (ev.lamp) seen.lamp = true; if (ev.roof) seen.roof = true; } }
+                    if (!P.done(w)) slow++;
+                    return w;
+                }
+                for (s = 0.3; s <= 1.001; s += 0.01) {
+                    var seen = {};
+                    w = go(h.tee.x, h.tee.z, 0, s, seen);
+                    order.push(seen.roof ? 'R' : seen.lamp ? (w.sunk ? 'L' : '?') : w.ball.z > h.striker.tz ? 'w' : '.');
+                }
+                assert('The Lighthouse: soft falls back, then the window, the lamp, and the roof', /^\.+w+L+R+$/.test(order.join('')), order.join(''));
+                res = order.filter(function (o) { return o === 'L'; }).length;
+                assert('…and the weights that light the lamp are a fair few and no gift', res >= 5 && res <= 13, res);
+                [[3.3, 1.4], [1, 2], [6, 2], [6.6, 5.8], [1, 6.6], [3.3, 8.6], [1, 10], [6.6, 7.6], [3.3, 13.4], [6.4, 13]].forEach(function (p) {
+                    // Somewhere useful: past the tower from in front of it, in the cup from behind.
+                    var ok = false, a, s;
+                    for (s = 0.2; s <= 1 && !ok; s += 0.05) for (a = -180; a < 180 && !ok; a += 3) {
+                        w = go(p[0], p[1], a / 57.3, s);
+                        ok = w.sunk || (p[1] < 6 && !w.out && !w.splash && (w.ball.z > 7.5 || Math.abs(w.ball.x - q.x) < 0.8 && w.ball.z < 5));
+                    }
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…and no lie is a dead end', bad.length === 0, bad.join(' '));
+                assert('…every ball comes to rest', slow === 0, slow);
+            })();
+
+            /* The Jetty: a bridge while it is flat, a ramp while it moves. */
+            (function () {
+                var h = G3.courseById('seaside').holes[5], q = h.pads[1].leaf, k = G3.bagFor(h)[0], c = h.cup, near = h.pads[2], t, s, d, w, aces = 0, when = {}, over = 0, flat = 0, slow = 0, bad = [];
+                function go(x, z, yaw, s, t) { var w = P.createWorld(h, { x: x, z: z }, 0); w.time = t || 0; P.launch(w, yaw, k.power * s, 0, 0); P.settle(w, 40); if (!P.done(w)) slow++; return w; }
+                assert('The Jetty: the bridge lies flat, then stands, then lies flat', P.leafLean(q, q.down * 0.5) === 0 && Math.abs(P.leafLean(q, (q.down + q.every) / 2) - q.amp) < 1e-9 && P.leafLean(q, q.every + 0.1) === 0);
+                for (t = 0; t < q.every; t += 0.1) for (s = 0.72; s < 0.9; s += 0.04) { w = go(h.tee.x, h.tee.z, 0, s, t); if (w.sunk) { aces++; when[t.toFixed(1)] = 1; } }
+                assert('…a firm putt off the moving leaf can be an ace', aces >= 12 && aces <= 60 && Object.keys(when).length >= 6, aces + ' at ' + Object.keys(when).length + ' moments');
+                for (s = 0.36; s <= 0.46; s += 0.02) { w = go(h.tee.x, h.tee.z, 0, s, 0); if (!w.out && !w.splash && w.ball.z > near.z) flat++; }
+                assert('…a gentle one goes over it flat to the near stage', flat >= 5, flat + ' of 6');
+                for (t = 0; t < q.every; t += 0.5) { w = go(h.tee.x, h.tee.z, 0, 0.26, t); if (w.moving || w.ball.z > h.pads[1].z && w.ball.z < near.z && !w.out && !w.splash) bad.push(t); }
+                assert('…nothing stays lying on the leaf', bad.length === 0, bad.join());
+                bad = [];
+                [[near.x + 0.5, near.z + 0.5], [near.x + 1.7, near.z + 1.5], [near.x + 2.9, near.z + 2.3], [1, h.pads[4].z + 0.8], [5, h.pads[4].z + 0.8], [3, h.pads[4].z + 6.2], [h.pads[3].x + 0.45, h.pads[3].z + 0.9]].forEach(function (p) {
+                    // Across the plank or the gap to the far stage, or in the cup from there.
+                    var ok = false, a, s, b = Math.atan2(c.x - p[0], c.z - p[1]) * 57.3;
+                    for (s = 0.15; s <= 1 && !ok; s += 0.05) for (a = -40; a <= 40 && !ok; a += 2) { w = go(p[0], p[1], (b + a) / 57.3, s); ok = w.sunk || (p[1] < h.pads[4].z && !w.out && !w.splash && w.ball.z > h.pads[4].z); }
+                    if (!ok) bad.push(p.map(function (v) { return v.toFixed(1); }).join());
+                });
+                assert('…and from every lie there is a way on', bad.length === 0, bad.join(' '));
+                assert('…every ball comes to rest', slow === 0, slow);
+            })();
+
             /* The Half-Pipe: up the other side is the shot, there is an ace, and
                nowhere in it is a dead end. */
             (function () {
@@ -9242,6 +9295,8 @@
                         })) return;
                         // A dragon's cheeks (addDragon): either side of the mouth its path starts in.
                         if (h.dragon && Math.abs(Math.abs(cx - h.dragon.path.pts[0].x) - 0.9) < 0.05 && Math.abs(cz - h.dragon.path.pts[0].z) < 1.2) return;
+                        // A lighthouse's wall (addStriker): round the tower.
+                        if (h.striker && Math.abs(Math.hypot(cx - h.striker.tx, cz - h.striker.tz) - h.striker.r) < 0.05) return;
                         var on = h.walls.some(function (t) {
                             return (t.kind === 'tree' || t.kind === 'sun') && Math.hypot(t.x + t.w / 2 - cx, t.z + t.d / 2 - cz) < 0.05;
                         }) || (h.decor || []).some(function (d) {
