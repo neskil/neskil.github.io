@@ -9417,6 +9417,11 @@ rolling underside once the deck closes. Thin high cloud lies over the fine days.
 - Low quality, and a computer without a graphics chip, get a quarter of the
   map. `G3.draw.fullSky = true` before the first hole gives this box the full
   one for a picture; then wait for `cloudState.fresh` to go false.
+  Do not call `stepClouds` before the game's own first frame (`R.clock` above
+  0): the shader is still compiling, and those strips stay empty.
+- **An evening has more than one colour** (`dusk`, `golden` only): gold along
+  the horizon under the sun, rose opposite, blue kept overhead. One tint over
+  all of it turned the real courses' evening sky a grey beige.
 - `noClouds` on a theme (themes.js) is for rooms and places with no air.
 
 **How far up the horizon haze reaches is the weather's business**: a clear day

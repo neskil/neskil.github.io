@@ -71,7 +71,7 @@
 
     var SKY_FS = [
         'uniform vec3 top, bottom, fogColour, sunColour, cloudTop, cloudBase, sunDir;',
-        'uniform float sunI, sharp, hazeTop, starI, cloudK, cloudMix;',
+        'uniform float sunI, sharp, hazeTop, starI, cloudK, cloudMix, dusk;',
         'uniform vec2 byA, byB;',
         'uniform sampler2D cloudA, cloudB;',
         'varying vec3 vDir;',
@@ -111,6 +111,15 @@
         '  vec3 d = normalize(vDir);',
         '  float h = d.y;',
         '  vec3 sky = mix(bottom, top, smoothstep(-0.08, 0.46, h));',
+        '  vec3 air0 = fogColour;',
+        /* An evening is not one colour. Gold lies along the horizon under the
+           sun, rose opposite it, and overhead it is still blue. */
+        '  if (dusk > 0.001) {',
+        '    float to = 0.5 + 0.5 * dot(normalize(d.xz + vec2(1e-4)), normalize(sunDir.xz + vec2(1e-4)));',
+        '    vec3 belt = mix(vec3(0.62, 0.38, 0.42), vec3(0.95, 0.50, 0.20), smoothstep(0.1, 0.9, to));',
+        '    sky = mix(sky, belt, dusk * exp(-max(h, 0.0) * 5.5));',
+        '    air0 = mix(fogColour, belt, dusk * 0.8);',
+        '  }',
         '  if (starI > 0.001) sky += vec3(0.85, 0.90, 1.0) * stars(d) * starI * smoothstep(0.0, 0.28, h);',
 
         '  float sd = max(dot(d, sunDir), 0.0);',
@@ -136,7 +145,7 @@
         '    vec3 sunlit = cloudTop + cloudTop * sunColour * (pow(sd, 8.0) * 0.9 + pow(sd, 3.0) * 0.25) * (1.0 - 0.6 * m.a) * sunI;',
         '    vec3 cc = cloudBase * (0.95 * m.g) + sunlit * m.r;',
         // Far off, the air in front takes them towards the sky's own colour.
-        '    cc = mix(bottom * m.a, cc, clamp(h * 7.0 + 0.15, 0.0, 1.0));',
+        '    cc = mix(mix(bottom, air0, dusk) * m.a, cc, clamp(h * 7.0 + 0.15, 0.0, 1.0));',
         '    sky = mix(sky, sky * (1.0 - m.a) + cc, air);',
         '  }',
 
@@ -145,7 +154,7 @@
            tight to the horizon so tee-level cameras still see blue sky and
            clouds directly above the treeline. */
         '  float haze = smoothstep(hazeTop * 0.65, -0.03, h);',
-        '  sky = mix(sky, fogColour, haze);',
+        '  sky = mix(sky, air0, haze);',
         // Haze towards the sun is lit by it, most of all in the evening.
         '  sky += sunColour * (haze * sharp * sunI * (1.0 - smoothstep(0.25, 0.75, sunDir.y)) * (pow(sd, 5.0) * 0.20 + pow(sd, 40.0) * 0.25));',
 

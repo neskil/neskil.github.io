@@ -2910,10 +2910,13 @@
     }
 
     function skyDome(theme, weather) {
+        // How much of an evening's gold and rose is in the sky (SKY_FS). Its top keeps its blue.
+        var dusk = weather.id === 'golden' && sunBalance(theme, weather).day ? (weather.lift ? 0.85 : 0.5) : 0;
+        var over = dusk ? Object.assign({}, weather, { tintAmt: weather.tintAmt * 0.35 }) : weather;
         var mat = new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
             uniforms: {
-                top: { value: DW.deepSky(DW.skyTint(theme.sky[0], weather, true), theme, weather, 0.55) },
+                top: { value: DW.deepSky(DW.skyTint(theme.sky[0], over, true), theme, weather, 0.55) },
                 bottom: { value: DW.deepSky(DW.skyTint(theme.sky[1], weather, true), theme, weather, 0.9) },
                 /* Not converted, unlike everything else in here. This is the
                    colour the horizon has to *match*, and what it is matching
@@ -2939,6 +2942,7 @@
                 starI: { value: (theme.stars || 0) * (1 - weather.cloud * 0.85) },
                 cloudA: { value: null }, cloudB: { value: null },
                 byA: { value: new THREE.Vector2() }, byB: { value: new THREE.Vector2() },
+                dusk: { value: dusk },
                 cloudK: { value: 0 }, cloudMix: { value: 0 }
             },
             vertexShader: SH.SKY_VS,

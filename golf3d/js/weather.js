@@ -121,12 +121,12 @@
         },
         golden: {
             id: 'golden', label: 'Golden hour', icon: '🌇',
-            cloud: 0.34, cloudTop: '#ffe4c0', cloudBase: '#b98a72',
+            cloud: 0.42, cloudTop: '#ffe4c0', cloudBase: '#b98a72',
             tintSky: '#ffa552', tintAmt: 0.48,
             fog: 1.10, sun: 1.05, amb: 0.86, wind: 0.34, sunSharp: 1.0,
             low: 1, warm: '#ffb562', motes: 'pollen',
             grade: {
-                exposure: 0.71, contrast: 1.06, saturation: 1.21, bloom: 0.42,
+                exposure: 0.71, contrast: 1.06, saturation: 1.08, bloom: 0.42,
                 rays: 0.36, vignette: 0.38, grain: 0.014, aberration: 1.0,
                 tint: [1.13, 1.00, 0.84], lift: [0.008, 0.003, 0], threshold: 0.80
             }
