@@ -3830,7 +3830,7 @@ and a half to two.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | First Cut | 4 | A gorge nine units across where the drive comes down, its far side a unit and a half over the tee — so the first thing on the hole is six units of red wall square across the line, with the river at its foot. Only a struck driver is still high enough to land on top. Lay up and climb it with the second. |
-| 2 | The Rim | 4 | A ledge: the drop and the river down one side, a band of rock three units high down the other, sand where the drive comes down. The green is out on a point below the rim with the void on three sides of it. Since v1.542.0 the mesa top rolls and the point and its green are bigger. |
+| 2 | The Rim | 4 | A ledge: the drop and the river down one side, a band of rock three units high down the other, sand where the drive comes down. The green is out on a point below the rim with the void on three sides of it. Since v1.542.0 the mesa top rolls and the point and its green are bigger; since v1.592.0 the drive goes under a natural arch. |
 | 3 | Stone Bridge | 3 | Off a rim seven units up, down on to a mesa five below across the river — a full iron's carry with the fall adding a quarter. Or out to a bench a short iron away and across the arch of rock to the green, two small steps down. |
 | 4 | Long Way Round | 4 | Off a pinnacle eight units up, with the hole laid out below: carry the side canyon at the flag (a struck drive from up here goes forty), or go round by the west lane, a bench the fairway steps down on to and off again. |
 | 5 | Switchback | 5 | Up four benches of a cliff band, east, west and east again, each a unit and four tenths over the last and a slot clear of it. Every shot is a full one; a ball that comes back off a face goes down the slot. |
@@ -3839,6 +3839,15 @@ and a half to two.
 **Long Way Round's tops roll (v1.537.0).** `shape([butte(…)], …)` puts ridges
 and knobs on a mesa before `lay` copies its ground to the fairway; each has to
 die out inside the rim, which stays level.
+
+**The arch** (The Rim, v1.592.0). `courses.arch` stands a natural arch twenty-nine
+units off the tee, one leg on the fairway's edge and the other down on the canyon
+floor. The ball meets two legs and strips cut to `archCurve`;
+`render-bells.addArch` sweeps the rock along the same curve, so the inside of
+the opening is where it looks. It wears its own red beds (`RED`): the canyon's
+pale band by height made it read as bleached wood. Opening 9.4 wide and 6.3 high:
+at 8.6 high the top was cut off in the phone's tee view. The bot goes from 3.38
+to 3.83, part of it the tee standing 4.5 units further back.
 
 **Sculpted greens (v1.509.0, PLAN.md §0).** First Cut has a dry wash across it, The Rim a turtleback out on the point, Stone Bridge a saddle, Long Way Round a sunken pocket at the front, Switchback a ridge up the middle and Redstone a small top tier. Every contour dies out inside the mesa's rim (`tourGreen`'s `host`). The human bot went from 22.2 to 23.1 against par 25.
 
