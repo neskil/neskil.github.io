@@ -105,6 +105,7 @@ them.
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
 | `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
+| `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
 | `js/render-machines.js`, `render-bunkers.js` | What moves or glows; and the baked shade of bunkers, rails and buildings. |
 | `js/minimap.js` | The hole from above, drawn per pixel out of `physics.surfaceUnder` — the course picker's plans, and the one on the hole card. The map you play on is not this: it is the hole itself from above ("The three cameras" → Map). |
@@ -3941,7 +3942,7 @@ What is new to draw:
 | --- | --- | --- | --- |
 | 1 | The Perch | 3 | Off a granite crag seven and a half units up, down on to a meadow green twenty-eight away, with the glacier stream across its front and sand behind it. The fall adds a third to every club; short is wet. |
 | 2 | High Pasture | 4 | Up a rolling meadow with three glacier boulders where the drive stops (v1.559.0), the biggest over two units high: pick a side, or stop short and fly them. Then over the brook and up a bank to a shelf under a snow-capped cliff band. Bot with hands 3.38 → 3.56. |
-| 3 | Two Fords | 5 | Down a valley from six units up, with the stream across it twice: carry the first ford off the tee and the second is in reach; lay up and it is three shots with a ford in front of two of them. A stand of firs splits the fairway between the fords and a chute of firs lines the second (v1.232.0). |
+| 3 | Two Fords | 5 | Down a valley beside a glacier: a full drive comes down on the sheet of ice at its foot and slides on between the towers; the strip of fairway on the right holds, further back. The stream crosses short of the ice and beyond it, then two bunkers before the green. |
 | 4 | The Tarn | 4 | The waterfall feeds a long inlet between two fairways. Carry the lake to the narrow strip on the right for a 5-iron up the bank, or take the wide left side and fly the bunker with a 3-wood. A diagonal ridge divides the raised green, with the pin tucked behind it. |
 | 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
@@ -5057,6 +5058,19 @@ climbs like every other one here:
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**The glacier** (Two Fords, Alpenglow 3, v1.597.0). `courses.glacier` stands a
+glacier's snout on the left of the second leg, its face turned to the tee, with
+three towers of ice in play. The landmark that changes the shot: the inlay of `ice`
+at its foot lies where a full drive comes down, and on a slope of 0.065 a ball on
+it slides on. The ice must start past z 37, where the slope does (it floats
+half a unit off the ground before that), and has to be under x 12 at z 41 or a dead straight
+drive stops short of it. The ball meets twenty boxes stepped up the icefall
+(kind `serac`) and one a tower; `render-glacier.js` draws the fall, its sides
+and face in one mesh, and the towers in a second, one-sided, so a camera close
+behind a ball at a tower's foot sees through it. `DW.onGlacier` keeps the woods
+off it. The theme's `ice` tints the sheet. The slide made the hole half a stroke
+easier, so the green went twenty-two units on: 4.47 by the bot, 4.54 before.
 
 **The wreck** (The Atoll, Coral Keys 3, v1.594.0). `courses.wreck` puts an old
 sailing ship aground twenty-seven units off the tee, broken in two, the flag

@@ -386,7 +386,7 @@
         'emberwood:3': ['1.517.0', '2026-12-23T22:29Z', 'A bigger pond in the second corner, a knoll at each crossing, and the pin tucked behind the sand on a ridged green. The green has a hollow on the left as well.'],
         'emberwood:4': ['1.542.0', '2026-12-25T06:16Z', 'Three staggered bunkers across the landing: stop short, find a gap or carry them.'],
         'alpine:0': ['1.511.0', '2026-12-23T19:12Z', 'The pin is on a small plateau: short of it runs back towards a stream that now bends round the green.'],
-        'alpine:2': ['1.517.0', '2026-12-23T22:29Z', 'Both streams bend. The far one loops up under the pin, and a ridge splits the green. The green has a hollow on the right as well.'],
+        'alpine:2': ['1.597.0', '2026-12-29T19:40Z', 'A glacier comes down beside the hole. Land on its ice and the ball slides on down the valley, past towers of ice. The green is further away.'],
         'alpine:4': ['1.542.0', '2026-12-25T06:16Z', 'A much bigger green with more shape, sand on the safe side and firs up the right.'],
         'alpine:5': ['1.517.0', '2026-12-23T22:29Z', 'The stream slants across the landing, and the green bends round a bunker with the pin behind the sand. The green has a dip at the front right as well.'],
         'keys:1': ['1.517.0', '2026-12-23T22:29Z', 'A dip across the middle of a longer green, and a dune across the low road. The green has a hollow at the front as well.'],

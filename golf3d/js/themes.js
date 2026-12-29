@@ -765,6 +765,7 @@
                slopes (render.addWoods). */
             range: { peak: 52, depth: 120, gap: 0, rise: 16, snowline: 0.5, treeline: 0.3,
                 rock: '#5c6067', snow: '#f2f6fa', forest: '#2a4430' },
+            ice: 0x9fd4ee,
             // A glacier stream over grey shingle.
             creek: { w: 1.5, mud: 0x8a8a86, stone: 0xb4b5b4, reeds: 0x5f7a3a },
             water: 0x4cc4c4,

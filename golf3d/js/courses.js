@@ -364,6 +364,28 @@
         return out;
     }
 
+    /* A glacier's snout beside a long hole (Two Fords): a wall of ice across the
+       bottom of an icefall. `x, z` is the middle of the face at the ground `y`,
+       `half` half its width and `a` the way it comes from, off the +z axis
+       towards +x. `seracs` are the towers it has dropped in play: [x, z, size,
+       height, yaw, ground]. The ball meets boxes, stepped up the ice; the
+       first carries the shape for render-glacier.js. */
+    function glacier(x, z, y, half, a, seracs) {
+        var out = [], c = Math.cos(a), s = Math.sin(a), n = 5, i, k, w = 2 * half / n, L = 15;
+        for (k = 0; k < 4; k++) for (i = 0; i < n; i++) {
+            var t = -half + (i + 0.5) * w, f = k * L + L / 2 + (k ? 0 : glacierFace(t) + 0.4), h = 7 + 0.17 * k * L - (i % (n - 1) ? 0 : 1.6);
+            t *= 1 + 0.012 * k * L;
+            var cx = x + c * t + s * f, cz = z - s * t + c * f;
+            out.push(Object.assign(wall(cx - w * 0.6, cz - L / 2, w * 1.2, L, h + 4, { base: y - 4, kind: 'serac' }), { yaw: a }));
+        }
+        seracs.forEach(function (S) {
+            out.push(Object.assign(wall(S[0] - S[2] / 2, S[1] - S[2] / 2, S[2], S[2], S[3] + 1, { base: S[5] - 1, kind: 'serac' }), { yaw: S[4] }));
+        });
+        out[0].glacier = { x: x, z: z, y: y, half: half, a: a, face: glacierFace, seracs: seracs };
+        return out;
+    }
+    function glacierFace(t) { return 0.9 * Math.sin(t * 0.55 + 0.4) + 0.5 * Math.sin(t * 1.3 + 2); }
+
     /* A wreck: an old sailing ship aground across the line and broken in two,
        and the shot goes between the halves (The Atoll). `x, z` is the middle of
        the break and `gap` its width; each half lies from the break outwards
@@ -11066,60 +11088,55 @@
             });
         })(),
         (function () {
-            /* Down the valley, and the glacier stream across it twice. The
-               tee is at the top, six units over the green, and the fairway
-               falls a tenth of a unit for every one along, with two flat
-               rows where the stream crosses. The first is where a struck
-               drive comes down — over it and the second can carry the other
-               ford to the green; lay up short of it and the hole is three
-               shots with a ford in front of the second and the third. Firs on
-               both sides of the valley, and the mountain falls away beyond. */
+            /* Down the valley beside a glacier (v1.597.0): its snout stands
+               on the left and it has spread a sheet of ice over the middle,
+               right where a full drive comes down. A ball that lands on the
+               ice slides on down the hill, past or into the towers of ice on
+               it; the strip of fairway on the right holds, and leaves
+               a longer second. The stream crosses twice, short of the ice
+               and beyond it, and the last bunkers lie where a second hit from
+               the slide lands. */
             var land = commons(0, [
                 [{ d: 6, y: 6 },      [6, rgh], [10, fwy], [10, rgh]],
                 [{ d: 16, sz: -0.1 }, [6, rgh], [11, fwy], [9, rgh]],
                 [{ d: 5, sz: -0.1 },  [7, rgh], [12, fwy], [7, rgh]],
                 [10,                   [26, rgh]],
-                [{ d: 15, sz: -0.1 }, [9, rgh], [12, fwy], [5, rgh]],
-                [8,                   [9, rgh], [12, fwy], [5, rgh]],
+                [{ d: 23, sz: -0.065 }, [1, rgh], [8, fwy], [17, rgh]],
                 [9,                   [26, rgh]],
+                [22,                  [6, rgh], [11, fwy], [9, rgh]],
                 [{ d: 16, sz: 0.02 }, [4, rgh], [14, fwy], [8, rgh]],
                 [4,                   [26, rgh]]
             ], { m: 12 });
-            var field = massif(-7, 50, 5, 1.5, 5).concat(massif(33, 42, 5, 1.6, 5), massif(-6, 12, 5, 1.4, 5),
-                [hill(23, 80, 3, 0.4), hill(3, 46, 2.6, 0.35)]);
+            var field = massif(-7, 50, 5, 1.5, 5).concat(massif(-6, 12, 5, 1.4, 5),
+                [hill(23, 102, 3, 0.4), hill(3, 46, 2.6, 0.35)]);
             var g = shape(land.pads, field);
             var ford1 = pond(g, burn([[-10, 29.4], [1, 29.6], [8, 30.8], [13, 33.6], [19, 35.0], [36, 35.2]], 1.3, 0.55, 9721));
-            var loop = burn([[-10, 62.2], [2, 62.4], [8, 63.8], [12.5, 66.8], [17.5, 67.0], [22, 64.6], [28, 62.4], [36, 62.3]], 1.3, 0.55, 9723);
+            var loop = burn([[-10, 62.2], [2, 62.4], [7, 63.0], [11, 61.9], [15, 61.5], [19, 61.6], [24, 62.2], [36, 62.3]], 1.3, 0.55, 9723);
             var ford2 = pond(g, loop);
             // A ridge up the middle, and the pin on the left, over the far bend of the ford.
-            var green = tourGreen(g, 10.5, 76, 5.7, 4.7, { seed: 9731, bumps: [knob(5.0, 76.6, 2.8, -0.19),
-                spine(8.7, 72.4, 10.5, 80.2, 3.0, 0.22)
+            var green = tourGreen(g, 10.5, 98, 5.7, 4.7, { seed: 9731, bumps: [knob(5.0, 98.6, 2.8, -0.19),
+                spine(8.7, 94.4, 10.5, 102.2, 3.0, 0.22)
             ] });
             return alp({
                 name: 'Two Fords', par: 5,
-                blurb: 'Down a valley with the glacier stream across it twice and a stand of firs between. Carry the first ford, pick a side of the trees, and come in down the chute.',
+                blurb: 'A glacier comes down into this one. Land on the ice and the ball slides on down the valley; keep right and you stop on grass, further back. Then over the second ford.',
                 pads: g.concat([
-                    inlay(g, 18.2, 76.4, 1.3, snd, 1.5),
+                    coast(inlay(g, 17.6, 48.5, 10.2, 'ice', 11.0), 0.12, 9734),
+                    inlay(g, 18.2, 98.4, 1.3, snd, 1.5),
+                    inlay(g, 8.4, 87.2, 1.9, snd, 1.4),
+                    inlay(g, 14.4, 83.6, 1.5, snd, 1.9),
                     green
                 ]),
                 fence: land.fence,
                 water: [ford1, ford2],
                 extra: [].concat(
                     forest(-6, 24, 4, 7, 8, 9725, { fir: true }),
-                    forest(32, 56, 4, 7, 8, 9727, { fir: true }),
-                    forest(-6, 76, 4, 6, 7, 9729, { fir: true }),
-                    /* A stand of firs left in the middle of the valley
-                       (v1.232.0), where the second shot comes down: the
-                       fairway goes either side of it, and the side is the
-                       choice — the near one is shorter and the far one sees
-                       the green. Then a chute of firs either side of the
-                       second ford, so the approach is played down a lane
-                       of trunks. */
-                    thicket([[15, 48.5, 1.9, 3.6, 10], [14.2, 53.6, 1.4, 1.9, 4]], 9741, { gap: 1.25, fir: true, still: true }),
-                    thicket([[1.6, 66, 2.2, 6.5, 12], [21.5, 66.5, 2.6, 6, 13]], 9747, { gap: 1.35, fir: true, still: true,
-                        clear: [keep(10.7, 76, 7.4)].concat(clearOf(loop, 0.4)) })
+                    glacier(29, 53, 2.6, 10.5, 0.37, [[12.6, 45.6, 1.5, 2.6, 0.4, 3.3], [17.4, 50.0, 1.8, 3.4, 0.9, 3.0], [12.0, 54.8, 1.2, 2.0, 0.2, 2.7]]),
+                    forest(-6, 96, 4, 6, 7, 9729, { fir: true }),
+                    thicket([[1.6, 66, 2.2, 6.5, 12]], 9747, { gap: 1.35, fir: true, still: true,
+                        clear: [keep(10.7, 98, 7.4)].concat(clearOf(loop, 0.4)) })
                 ),
-                tee: { x: 11, z: 2 }, cup: { x: 14.2, z: 75.4 }
+                tee: { x: 11, z: 2 }, cup: { x: 14.2, z: 97.4 }
             });
         })(),
         (function () {

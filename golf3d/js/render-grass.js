@@ -697,7 +697,11 @@
                water on ice is still ice — so unlike every other surface here
                the wet term only takes it a little further the way it already
                was. */
-            ice: tops(tex.ice, 90 + wet * 40, 0xdff0ff, 0xffffff),
+            ice: (function () {
+                var m = tops(tex.ice, 90 + wet * 40, 0xdff0ff, 0xffffff);
+                if (theme.ice) m.color.multiply(new THREE.Color(theme.ice));   // glacier ice, bluer than a rink
+                return m;
+            }()),
             /* Glass, for the grid world: dark, glossy and faintly lit from
                inside, with no texture and no blades — and the grid is part of
                it (gridGlass), so the lines lie exactly on the surface. */
