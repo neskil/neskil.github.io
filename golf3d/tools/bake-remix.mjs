@@ -5,13 +5,13 @@
    A world is made to be flown past, so its ground falls apart when a hole is
    laid on it; the animals and buildings in it are modelled, and hold up close.
    This runs the worlds' own builders (vendor/portals/, not touched) in a page
-   and writes each one's points, colours and faces to js/remix-data.js, which
+   and writes each one's points, colours and faces to js/remix/<name>.js, which
    js/render-remix.js draws. Add a line to LIST and run it again.
 
    The output is made from Portals by Ethan Mollick and keeps its licence,
    CC BY-NC-SA 4.0 (vendor/portals/LICENSE). */
 import http from 'node:http';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, normalize, extname } from 'node:path';
@@ -53,7 +53,31 @@ const LIST = {
         for (let i = 0; i < c.count; i++) if (c.getX(i) > 0.99 && c.getZ(i) > 0.99) c.setXYZ(i, 1, 0.6, 0.18);
         return q;
     })()`],
+    /* A Spanish galleon: hull, deck, spars and carving (material ids in aM.x),
+       without the ribs inside her, the ironwork and the stones she lies on. */
+    galleon: ['parts/galleon-in-the-flowers.js', `(async () => {
+        const { object } = await m.buildHero(lib.ctx(core)), mesh = (n) => object.getObjectByName(n).geometry;
+        const K = m.K, tint = { [K.HULL]: [0.62, 0.36, 0.2], [K.DECK]: [0.78, 0.58, 0.36], [K.SPAR]: [0.5, 0.34, 0.22], [K.CARVE]: [1, 0.62, 0.16], [K.GLASS]: [1, 0.75, 0.3] };
+        return lib.join([
+            { g: mesh('galleon-timber'), cell: 1.5, tint: (i, a) => tint[Math.round(a.aM.getX(i))] },
+            { g: mesh('galleon-rags'), cell: 1.5, tint: () => [0.86, 0.78, 0.62] }
+        ]);
+    })()`],
+    // The middle of the green city: its gate, the wall either side, and the domes and towers behind.
+    city: ['parts/green-gate-past-the-poppies-city.js', `(async () => {
+        const root = new T.Group(), u = { value: 0 };
+        await m.buildCity(lib.ctx(core), root, { brick: new T.DataTexture(new Uint8Array(4), 1, 1), shade: { tone: u, time: u, cloud: u } });
+        const part = (n) => root.children.find((q) => q.name === 'gate-city-' + n).geometry, near = (i, a) => a.position.getZ(i) < 260;
+        const jade = (k) => (i, a) => near(i, a) && [0.07 * k, 0.5 * k, 0.27 * k];
+        return lib.join([
+            { g: part('stone'), cell: 1.6, wide: 260, tint: jade(0.8) }, { g: part('copper'), cell: 1.6, wide: 260, tint: (i, a) => near(i, a) && [0.95, 0.72, 0.22] },
+            { g: part('city-stone'), cell: 3.4, wide: 260, tint: jade(1.15) }, { g: part('city-copper'), cell: 3.4, wide: 260, tint: (i, a) => near(i, a) && [0.62, 0.78, 0.3] },
+            { g: part('city-tile'), cell: 3.4, wide: 260, tint: (i, a) => near(i, a) && [0.2, 0.75, 0.5] },
+            { g: part('gems'), cell: 0.7, wide: 260, tint: (i, a) => near(i, a) && [0.5, 1, 0.6] }
+        ]);
+    })()`],
     knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
+    palm: ['kit/flora.js', "m.palmGeometry({ rng: core.makeRng(3), height: 12, detail: 'mid' })"],
     mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']
 };
 
@@ -75,9 +99,39 @@ await page.goto('http://127.0.0.1:' + server.address().port + '/');
 const out = await page.evaluate(async (LIST) => {
     const S = '/vendor/portals/src/', core = await import(S + 'kit/core.js'), res = {};
     const b64 = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
+    const T = await import('three');
+    const lib = {
+        ctx: (core) => ({ core, seed: 7, yield: async () => {}, noise: core.makeNoise && core.makeNoise(7), quality: { detail: 1 } }),
+        /* Parts made one, each lightened: points in the same `cell` become one, and faces that vanish go. A point keeps
+           a copy for each way it faces, so an edge stays an edge. `wide` cuts a part off that far either side. `tint(i, attributes)` colours a point, or drops it. */
+        join(parts) {
+            const pos = [], col = [], idx = [];
+            for (const { g, cell, tint, wide = Infinity } of parts) {
+                const a = g.attributes, P0 = a.position, N = a.normal, C = a.color, at = new Map(), pt = new Map(), n = g.index ? g.index.count : P0.count;
+                const P = { count: P0.count, getX: (i) => Math.max(-wide, Math.min(wide, P0.getX(i))), getY: (i) => P0.getY(i), getZ: (i) => P0.getZ(i) };
+                const key = (i) => Math.round(P.getX(i) / cell) + ',' + Math.round(P.getY(i) / cell) + ',' + Math.round(P.getZ(i) / cell);
+                for (let i = 0; i < P.count; i++) { const k = key(i), q = at.get(k) || [0, 0, 0, 0]; q[0] += P.getX(i); q[1] += P.getY(i); q[2] += P.getZ(i); q[3]++; at.set(k, q); }
+                for (let f = 0; f < n; f += 3) {
+                    const v = [0, 1, 2].map((k) => (g.index ? g.index.getX(f + k) : f + k)), t = v.map((i) => tint(i, a));
+                    if (!t.every(Boolean) || v.every((i) => Math.abs(P0.getX(i)) >= wide)) continue;
+                    const ks = v.map(key);
+                    if (ks[0] === ks[1] || ks[1] === ks[2] || ks[0] === ks[2]) continue;
+                    v.forEach((i, j) => {
+                        const c = C ? [C.getX(i), C.getY(i), C.getZ(i)].map((x, e) => x * t[j][e]) : t[j];
+                        const id = ks[j] + '|' + [N.getX(i), N.getY(i), N.getZ(i)].map((x) => Math.round(x * 1.4)) + '|' + c.map((x) => Math.round(x * 6));
+                        if (!pt.has(id)) { const q = at.get(ks[j]); pt.set(id, pos.length / 3); pos.push(q[0] / q[3], q[1] / q[3], q[2] / q[3]); col.push(...c); }
+                        idx.push(pt.get(id));
+                    });
+                }
+            }
+            const g = new T.BufferGeometry();
+            g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+            return g;
+        }
+    };
     for (const name in LIST) {
         const m = await import(S + LIST[name][0]);
-        const g = await new Function('m', 'core', 'return ' + LIST[name][1])(m, core);
+        const g = await new Function('m', 'core', 'lib', 'T', 'return ' + LIST[name][1])(m, core, lib, T);
         const P = g.attributes.position, C = g.attributes.color, n = P.count;
         let size = 0, i;
         for (i = 0; i < n * 3; i++) size = Math.max(size, Math.abs(P.array[i]));
@@ -103,7 +157,10 @@ const out = await page.evaluate(async (LIST) => {
 }, LIST);
 await browser.close(); server.close();
 
-let js = '/* Written by tools/bake-remix.mjs; do not edit. Models taken from Portals by\n   Ethan Mollick (vendor/portals/), CC BY-NC-SA 4.0. */\nwindow.G3 = window.G3 || {};\nwindow.G3.REMIX = {\n';
-js += Object.keys(out).map((k) => '    ' + k + ': ' + JSON.stringify(out[k])).join(',\n') + '\n};\n';
-await writeFile(join(GAME, 'js/remix-data.js'), js);
+const head = '/* Written by tools/bake-remix.mjs; do not edit. Models taken from Portals by\n   Ethan Mollick (vendor/portals/), CC BY-NC-SA 4.0. */\nwindow.G3 = window.G3 || {};\n';
+await mkdir(join(GAME, 'js/remix'), { recursive: true });
+for (const k in out) await writeFile(join(GAME, 'js/remix', k + '.js'), head + 'window.G3.REMIX.' + k + '.data = ' + JSON.stringify(out[k]) + ';\n');
+// The list of them, with how far each reaches from its middle: the models themselves are fetched by the hole that wants one.
+await writeFile(join(GAME, 'js/remix-data.js'), head + 'window.G3.REMIX = {\n' +
+    Object.keys(out).map((k) => '    ' + k + ': ' + JSON.stringify({ s: out[k].s, tris: out[k].tris, runs: !!out[k].l })).join(',\n') + '\n};\n');
 for (const k in out) console.log(k, out[k].tris, 'triangles', Math.round(JSON.stringify(out[k]).length / 1024) + ' KB');
