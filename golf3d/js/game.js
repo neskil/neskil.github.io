@@ -5812,6 +5812,7 @@
         // size of the ball; the tape carries it (replay.js `frame`).
         r.world.warping = r.t >= 0 ? s.warping : null;
         r.world.loose = s.loose;
+        r.world.twins = s.twins;
         r.world.saw = s.saw;
         r.world.rocks = s.rocks;
         r.world.lean = s.lean;
@@ -13102,6 +13103,8 @@
                 simAcc -= SIM_STEP;
                 prevBall.path = [];
                 ev = P.advance(state.world, SIM_STEP, { path: prevBall.path });
+                // Another of three balls is the player's now (physics.js "multiball").
+                if (ev.swapped) prevBall.on = false;
                 if (!sim && lm.rec) lmTrack(SIM_STEP);
                 if (tape) G3.replay.record(tape, state.world, ev);
                 handleEvents(ev);

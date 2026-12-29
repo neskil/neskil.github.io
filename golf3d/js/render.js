@@ -6988,6 +6988,7 @@
         R.hours = null;
         R.bricks = null;
         R.horde = null;
+        R.twins = null;
         R.posts = [];
         R.seaPlane = null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
@@ -7164,6 +7165,7 @@
         if (hole.loose) DW.addLoose(g, hole.loose);
         if (hole.sheet) DW.addHouse(g, hole);
         if (hole.river) DW.addRiver(g, hole.river);
+        if (hole.pads.some(function (p) { return p.split; })) DW.addTwins(g);
         if (hole.horde) DW.addHorde(g, hole);
         else if (hole.bricks) DW.addBricks(g, hole);
         // A cup cut in a raft goes up and down with it.
@@ -9378,6 +9380,7 @@
         if (R.hours) DW.stepHours(world, dt);
         if (R.bricks) DW.stepBricks(world, dt);
         if (R.horde) DW.stepHorde(world, dt);
+        if (R.twins) DW.stepTwins(world, dt);
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
         if (R.geyser) DW.stepGeyser(world);

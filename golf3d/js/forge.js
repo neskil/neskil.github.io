@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'parlour:5': ['1.594.0', '2026-12-29T15:56Z', 'A new table, Multiball: roll over the lamp and your ball becomes three, and any of them can drop'],
         'orbital:5': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Invaders: blast through the marching rows or slip between them'],
         'orbital:4': ['1.593.0', '2026-12-29T15:08Z', 'A new hole, Beam Me Up: stop the ball in a flying saucer’s beam and it is set down on the green'],
         'cinder:3': ['1.592.0', '2026-12-29T14:39Z', 'The Dragon, a new hole: putt into its mouth while the jaws are open, and the ball comes out of the tail towards the flag'],
@@ -409,7 +410,6 @@
         'whinstone:5': ['1.507.0', '2026-12-23T18:44Z', 'A two-tier green: the pin is up on the far tier with the water behind.'],
         'quarry:5': ['1.476.0', '2026-12-22T19:41Z', 'Arrows show the way to a hole-in-one: up the ramp at a slant and round the curved rail.'],
         'works:2': ['1.540.0', '2026-12-25T03:53Z', 'The two stubs by the door are gone, so the way into the clock is open.'],
-        'parlour:5': ['1.541.0', '2026-12-25T04:45Z', 'A new table: over the lamp, right round the snail shell and in to the pin. Or through the hole in the table.'],
         'world-custard:0': ['1.475.0', '2026-12-22T19:06Z', 'You start with the chipper. The islands are dished so they hold a chip, with a bigger one round the flag.'],
         'clockwork:5': ['1.540.0', '2026-12-25T03:53Z', 'The post by the pin is gone, and the angled board is a round corner.'],
         'world-moor:0': ['1.474.0', '2026-12-22T18:38Z', 'The see-through hill outlines over the fairway are gone. The layout is the same.'],

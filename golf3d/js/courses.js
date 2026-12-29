@@ -5528,8 +5528,8 @@
         });
     }
 
-    // Jackpot's table: the shell, its two speed lamps, the dish, the pipe and the bumpers (parlour 6).
-    var JACK = { W: 8, L: 14.4, R: 2.7, tx: 4.6, boost: 7, boost2: 11, bx: 7.25, bz: 8.6, dish: 0.35, flat: 1.3, flank: 1.15, mx: 1.2, mz: 7, px: 2.9, pz: 4.4, qx: 4.4, qz: 5.6, ex: 0, ez: 1.8, yaw: 2.2 };
+    // Multiball's table (parlour 6): the lamp that makes three of one, the dish, the bumpers and the drains.
+    var MULTI = { W: 8, L: 14.6, tx: 4, bx: 4, bz: 4.6, r: 0.4, boost: 5, split: 0.3, flat: 1.3, flank: 1.6, dish: 0.2, cz: 10.4, px: 4, pz: 7.6, qx: 2.3, qz: 8.6, drain: 0.45 };
 
     // The Quay Lift's quay, deck, pontoon and pin (seaside 5), The Slingshots' kickers, drains and pin
     // (parlour 2), The Flippers' beat, drain and pin (parlour 5).
@@ -7613,53 +7613,33 @@
             }
         })(),
         (function () {
-            /* The finisher, and the two shots a pinball machine is played for:
-               the orbit and the hole in the table.
+            /* The finisher, and what a pinball machine is really played for.
+               Roll over the lamp and the ball becomes three (`split`,
+               physics.js "multiball"): one straight on, one to either side
+               round the rails. If any of them drops it is holed, and if none
+               does the nearest one is played on. The drains along the bottom
+               take the ones that come back down.
 
-               The vault is a snail shell. A ball sent up the left rail crosses
-               the lamp (a `rollover`), which gives it the pace to go right
-               round the dome, and the shell winds it in to the middle, where
-               the floor is a dish and rolls it down to the pin. That is a line
-               anybody can see from the tee, and all of it is one curve.
-
-               The hole in the table is the other way in: a pipe, behind a pop
-               bumper, that comes out on the lip of the dish. The safe way is
-               the orbit in two.
-
-               To v1.540 the vault was a cup of wall open at the back, with six
-               posts and bumpers in front and a magnet across the pipe's mouth
-               that was there to make the ace rarer (the owner, 6/10: "hard to
-               ace?"). */
-            var J = JACK, W = J.W, L = J.L, D = W / 2, cx = D, cz = L - D;
+               To v1.593 it was Jackpot, an orbit round a shell (the owner,
+               6/10: "Hard to ace?"). */
+            var M = MULTI, W = M.W, L = M.L, D = W / 2, lamps = [], k;
             var p = pad(0, 0, W, L);
-            p.round = { nw: D, ne: D, sw: 1.8, se: 1.8 };
-            p.bumps = [mesa(cx, cz, J.flat, J.flank, -J.dish)];
-            // The shell's last turn in: a curve that leaves the rail and meets
-            // the inner wall. It starts half its thickness outside the edge, so
-            // there is no end standing out of the rail to stop the ball.
-            var O = D + 0.17, rho = (O * O + J.R * J.R) / (2 * O), sx = cx - (O - rho);
-            var end = Math.atan2(-J.R, O - rho) + 2 * Math.PI;
-            var lamps = [], k, dx = J.bx - J.tx, dz = J.bz - 1.5, t;
-            for (k = 0; k < 4; k++) {
-                lamps.push(lamp(J.tx + dx * (0.2 + k * 0.17), 1.5 + dz * (0.2 + k * 0.17), 0.006, { yaw: Math.atan2(dx, dz), variant: 1 }));
-            }
-            for (k = 0; k < 6; k++) {
-                t = k / 6 * Math.PI * 2;
-                lamps.push(lamp(J.mx + Math.cos(t) * 0.85, J.mz + Math.sin(t) * 0.85, 0.006, { variant: 6 }));
-            }
-            return build({
-                name: 'Jackpot', par: 3,
-                blurb: 'Send it up the left side over the lamp. It rides right round the shell and winds in to the pin. Or find the hole in the table behind the bumper.',
-                pads: [p, rollover(J.bx, J.bz, 0.5, J.boost), rollover(cx, cz + (D + J.R) / 2, 0.5, J.boost2)],
-                warps: [pipe(J.mx, J.mz, cx + J.ex, cz + J.ez, J.yaw, 0.45)],
-                extra: [].concat(
-                    arc(cx, cz, J.R, Math.PI * 1.5, Math.PI * 3, { h: 0.62, t: 0.3, drawn: 'rail' }),
-                    arc(sx, cz, rho, Math.PI, end, { h: 0.62, t: 0.3, drawn: 'rail' }),
-                    [bumper(J.px, J.pz), bumper(J.qx, J.qz)]
-                ),
-                decor: lamps.concat(arcadeRoom(W, L, 'JACKPOT', 2, [fruit])),
-                tee: { x: J.tx, z: 1.5 }, cup: { x: cx, z: cz }
+            p.round = { nw: D, ne: D, sw: 1.2, se: 1.2 };
+            p.bumps = [mesa(D, M.cz, M.flat, M.flank, -M.dish)];
+            p.voids = [{ x: 1.0, z: 2.2, r: M.drain }, { x: W - 1.0, z: 2.2, r: M.drain }];
+            var gate = rollover(M.bx, M.bz, M.r, M.boost);
+            gate.split = M.split;
+            for (k = 0; k < 3; k++) lamps.push(lamp(M.tx + (M.bx - M.tx) * (k + 1) / 4.4, 1.6 + (M.bz - 1.6) * (k + 1) / 4.4, 0.006, { yaw: 0, variant: 1 }));
+            var h = build({
+                name: 'Multiball', par: 3,
+                blurb: 'Roll over the lamp and your ball becomes three. If any of them drops you have holed it, and if none does you play the nearest one.',
+                pads: [p, gate],
+                extra: [bumper(M.px, M.pz), bumper(M.qx, M.qz), bumper(W - M.qx, M.qz)],
+                decor: lamps.concat(arcadeRoom(W, L, 'MULTIBALL', 2, [fruit])),
+                tee: { x: M.tx, z: 1.5 }, cup: { x: D, z: M.cz }
             });
+            h.stand = { px: W / 2, py: 14.5, pz: -8, tx: W / 2, ty: 0, tz: 6.6 };
+            return h;
         })()
     ]; };
 
