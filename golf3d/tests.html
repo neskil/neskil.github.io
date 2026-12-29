@@ -2076,6 +2076,13 @@
                 assert('the version is found where config.js writes it, and nothing is made of a page without one',
                     U.versionIn("window.G3 = {};\n\nG3.VERSION = '1.505.10';\n") === '1.505.10' &&
                     U.versionIn('<html>404</html>') === null && U.versionIn('') === null);
+                var on = function (hole, turn, scores) { return U.onward({ hole: hole, turn: turn, scores: scores }, 6); };
+                var a = on(1, 0, [[3, 2]]), b = on(1, 0, [[3, 2], [4]]), c = on(1, 1, [[3, 2], [4, 4]]), d = on(5, 0, [[1, 2, 3, 4, 5, 6]]);
+                assert('a held round goes on at the next hole, the next player, or its card',
+                    a.hole === 2 && !a.done && b.hole === 1 && b.turn === 1 && c.hole === 2 && c.turn === 0 && d.hole === 5 && d.done === true);
+                assert('a held round is only dealt on a course it fits',
+                    U.fits({ hole: 2, scores: [[3, 2]] }, 6) && !U.fits({ hole: 6, scores: [[3]] }, 6) && !U.fits({ hole: 0 }, 6) &&
+                    !U.fits(null, 6) && !U.fits({ hole: 0, scores: [[1, 2, 3]] }, 2));
             })();
 
             /* The road of the main quest (quest.js): everything, one stage of
@@ -8959,12 +8966,29 @@
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
-                ['castle', 'galleon', 'sundial', 'chess', 'tower'].forEach(function (id) {
+                ['castle', 'galleon', 'chess', 'tower'].forEach(function (id) {
                     var h = PW.byId(id).hole, t = h.aim || h.cup;
                     var w = G3.lab.shoot(h, d, Math.atan2(t.x - h.tee.x, t.z - h.tee.z), d.power);
                     assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 34,
                         w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
                 });
+                // The galleon: the flag is seen past the stern from both lanes, and not from the foot of the ship on the right.
+                var ship = PW.byId('galleon').hole, SG = G3.TOUR_GROUND.galleon;
+                function seen(x, z) {
+                    for (var k = 0; k < 1; k += 0.01) {
+                        var gx = Math.round(x + (ship.cup.x - x) * k - SG.x0), gz = Math.round(z + (ship.cup.z - z) * k - SG.z0);
+                        if (SG.top[gz * SG.nx + gx] && SG.h[gz * SG.nx + gx] > 5) return false;
+                    }
+                    return true;
+                }
+                assert('Round the Galleon: the flag is hidden on the right until the ship is nearly passed, and open from the left',
+                    !seen(-10, 50) && seen(-14, 84) && seen(20, 84), [seen(-10, 50), seen(-14, 84), seen(20, 84)].join());
+                var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z);
+                assert('The Shadow Stair: a wood carries the dial, a nine iron is down in it',
+                    G3.lab.shoot(dial, wood, line, wood.power * 0.85).ball.y > 7.5 && G3.lab.shoot(dial, G3.lab.clubById('iron9'), line, G3.lab.clubById('iron9').power).ball.y < 7);
+                var yard = PW.byId('castle').hole;
+                assert('Storm the Castle: beside the walls is out, the yard and the field in front are not',
+                    P.outCell(yard, -12, 112) && P.outCell(yard, 12, 112) && !P.outCell(yard, -1, 113) && !P.outCell(yard, -12, 98));
                 assert('Inside the Worlds is a fixed thirteen', set.holes.length === 13 &&
                     set.worlds.slice(6).join() === 'millpond,natron,mara,galleon,sundial,chess,tower' && set.set && set.isPortals &&
                     set === G3.courseById('inside') && set.holes.every(function (q) { return q.long && q.longGame; }));

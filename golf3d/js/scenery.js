@@ -1502,7 +1502,13 @@
         var dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), a = end(q[0], q[1]), b = end(q[2], q[3]), n = Math.round(L / 0.055), i, k;
         function end(x, z) { var w = P.waterAt(hole, x, z); return w ? w.y + 0.1 : y(x, z); }
         if (a === null || b === null) return;
-        var top = Math.max(a, b) + 0.03;
+        var top = Math.max(a, b);
+        // Clear of a bank that rises under it (Äppelgården 18's island).
+        for (i = 0; i <= 8; i++) for (k = -0.5; k <= 0.5; k += 0.5) {
+            var by = y(q[0] + dx * i / 8 + Math.cos(yaw) * k * q[4], q[1] + dz * i / 8 - Math.sin(yaw) * k * q[4]);
+            if (by !== null) top = Math.max(top, by);
+        }
+        top += 0.03;
         for (i = 0; i < n; i++) {
             k = (i + 0.5) / n;
             t.box(q[0] + dx * k, top, q[1] + dz * k, q[4], 0.03, L / n * 0.86, yaw, PLANK[Math.floor(hash(q[0] + i, q[1]) * 4)]);

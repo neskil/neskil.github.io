@@ -261,9 +261,9 @@ const holes = holeWays.map((w, i) => {
     for (let k = 1; k < line.length; k++) metres += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]) * LONG_M;
     const gp = greensOsm.find((g) => inPoly(end[0], end[1], g.p)) ||
         greensOsm.map((g) => ({ g, d: Math.hypot(centroid(g.p)[0] - end[0], centroid(g.p)[1] - end[1]) })).sort((a, b) => a.d - b.d).filter((q) => q.d < 8).map((q) => q.g)[0];
-    const green = gp ? ellipse(gp.p, 1.7, 4.2) : [r2(end[0]), r2(end[1]), 2.3, 2.3];
+    const green = gp ? ellipse(gp.p, R.greenLo || 1.7, 4.2) : [r2(end[0]), r2(end[1]), 2.3, 2.3];
     const tp = teesOsm.find((t) => inPoly(tee[0], tee[1], t.p)), first = tee.slice();
-    const shape = gp ? outline(gp.p, green, 1.2, 0.5) : 0;
+    const shape = gp ? outline(gp.p, green, 1.2, R.greenLo ? 0.8 : 0.5) : 0;
     const teeR = tp ? Math.max(0.8, Math.min(1.3, Math.sqrt(area(tp.p) / Math.PI))) : 1.1;
     const par = (R.par && R.par[i + 1]) || +w.tags.par || (metres < 230 ? 3 : metres < 440 ? 4 : 5);
     const ts = PHOTO.tee[i + 1], gs = gp && gp.w.id < 0 ? null : shiftOf(i + 1);
@@ -834,7 +834,7 @@ const bunkerFree = (x, z, rx, rz) =>
     holes.every((hl) => Math.hypot((x - hl.green[0]) / (hl.green[2] + rx + 0.4), (z - hl.green[1]) / (hl.green[3] + rz + 0.4)) > 1 &&
         Math.hypot(x - hl.tee[0], z - hl.tee[1]) > hl.teeR + Math.max(rx, rz) + 0.4) &&
     ponds.every((p) => p.every((l) => Math.hypot(x - l[0], z - l[1]) > l[2] + Math.max(rx, rz) + 0.3));
-const SAND_MAX = 0.42;
+const SAND_MAX = R.sandMax || 0.42;
 let slid = 0;
 const dropped = [];
 for (let n = bunkers.length - 1; n >= 0; n--) {
