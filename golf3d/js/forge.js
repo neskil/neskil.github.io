@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'orbital:2': ['1.587.0', '2026-12-29T03:45Z', 'Wind Tunnel, a new hole: two big fans blow your ball round an open hatch and back to the pin. The camera is the normal one'],
         'parlour:2': ['1.586.0', '2026-12-29T03:18Z', 'Skee-Ball, a new hole: roll it up the hump and it flies on to the board. A yellow ring keeps it by the pin'],
         'apogee:2': ['1.584.0', '2026-12-29T01:46Z', 'The Roller Coaster, a new hole: your ball rides a hill and a loop round to the green. Too soft and it rolls back, too hard and it flies'],
         'clockwork:2': ['1.582.0', '2026-12-29T01:26Z', 'The Great Wheel, a new hole: a Ferris wheel lifts your ball to the green. Blue cars stop at the landing, the gold one goes to the top, straight at the flag'],
@@ -343,7 +344,6 @@
         'world-fjord:0': ['1.547.0', '2026-12-25T14:45Z', 'The ice meets the greens smoothly, and the kerbs are curves.'],
         'orbital:0': ['1.546.0', '2026-12-25T14:16Z', 'A calm camera, and the ball rolls longer up the wall.'],
         'orbital:1': ['1.546.0', '2026-12-25T14:16Z', 'A hump you roll over, instead of a block. The camera glides along and never cuts or zooms in.'],
-        'orbital:2': ['1.546.0', '2026-12-25T14:16Z', 'Same hole. A calm camera shows both steps and the pin the whole way.'],
         'orbital:3': ['1.546.0', '2026-12-25T14:16Z', 'A new hole, The Helix: a ramp winds up round a mast to the pin. Time the door.'],
         'orbital:4': ['1.546.0', '2026-12-25T14:16Z', 'Same hole. A calm camera that never rolls or zooms in.'],
         'orbital:5': ['1.546.0', '2026-12-25T14:16Z', 'A leaning wall you climb, over the top to the pin, with a hatch that slides across. A calm camera.'],
@@ -376,8 +376,8 @@
         'hakone:5': ['1.515.0', '2026-12-23T19:34Z', 'A wider ring of mounds and a bigger, domed green with the pin on top.'],
         'blossom:0': ['1.517.0', '2026-12-23T22:29Z', 'Both brooks bend. The first slants to where the drive lands, so the carry is short on one side and long on the other, and the pin sits between two knobs. The green has a dip at the front right as well.'],
         'blossom:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross. The green has a mound at the front left as well.'],
-        'blossom:3': ['1.542.0', '2026-12-25T06:16Z', 'The pond is closer, so a full drive finds it. A pot bunker on the slope, and cherries on both sides.'],
-        'blossom:4': ['1.542.0', '2026-12-25T06:16Z', 'Both lakes reach in over the line now, and three trees stand on the hogback after them.'],
+        'blossom:3': ['1.588.0', '2026-12-29T03:34Z', 'The green on the table is bigger, with two raised corners and a low valley between them. The pin is on the far corner.'],
+        'blossom:4': ['1.588.0', '2026-12-29T03:34Z', 'A new green on the slant, wrapped round a pot bunker. Pass the trees on the sandy side and it opens up; from the other side the pin is behind the sand.'],
         'blossom:5': ['1.542.0', '2026-12-25T06:16Z', 'The ring of even mounds is gone. A bigger green under one sweeping bank, open at the front between two bunkers, and a longer hole.'],
         'emberwood:0': ['1.585.0', '2026-12-29T01:53Z', 'The green leans away from a bank now: land on it from the narrow side and the ball rolls round behind the bunker to the pin. You see the flag from the tee.'],
         'emberwood:1': ['1.517.0', '2026-12-23T22:29Z', 'The burn winds across on the slant instead of straight, and the green has a hump in front of the pin. The green has a hollow on the left as well.'],

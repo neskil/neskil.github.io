@@ -73,6 +73,15 @@
 
     /* ── authoring helpers ──────────────────────────────────────────────── */
 
+    // A strip of floor with a fan at one side of it: `way` 1 blows towards +x, -1 the other way,
+    // and always a little up the hole, so a ball held against a kerb slides out of the air;
+    // `a` is how hard and `v` how fast the air is (physics.js "a fan").
+    function breeze(x, z, w, d, way, a, v) {
+        var p = pad(x, z, w, d);
+        p.wind = { x: way * 0.94, z: 0.34, a: a, v: v };
+        return p;
+    }
+
     function pad(x, z, w, d, y, kind, sx, sz) {
         return { x: x, z: z, w: w, d: d, y: y || 0, kind: kind || 'green', sx: sx || 0, sz: sz || 0 };
     }
@@ -4189,6 +4198,19 @@
     function tourGreen(pads, cx, cz, rx, rz, o) {
         var g = coast(inlay(pads, cx, cz, rx, grn, rz), o.wild === undefined ? 0.06 : o.wild, o.seed, o.bays);
         return sculptGreen(pads, g, o.bumps, o.host);
+    }
+
+    /* A green set on the slant and pinched at the waist, as the Road Hole's
+       is at St Andrews: `ang` is the way its long axis points, `r` half its
+       length and `b` how thin it is (the waist is 1 - 2b of the length).
+       An oval cannot turn, but the outline's two-lobed wave can. `bays` as in
+       `coast`, for the bunker the waist wraps round. */
+    function slantGreen(pads, cx, cz, r, ang, b, o) {
+        var g = coast(inlay(pads, cx, cz, r, grn), 0.02, o.seed, o.bays);
+        g.wave.bite += b;
+        g.wave.terms.push([2, b, Math.PI / 2 - 2 * ang]);
+        g.rIn = Math.max(0.2, g.rIn - 2 * b * r);
+        return sculptGreen(pads, g, o.bumps);
     }
 
     /* Bigger greens on the long game (the owner, v1.392.5: "greens are too
@@ -8751,7 +8773,7 @@
 
          1. a cup in a wall,
          2. over a hump that leans both ways,
-         3. a staircase whose risers are played on,
+         3. two fans that blow the ball round a hatch and back (no fold),
          4. a helix: a ramp winding up round a mast (no fold at all),
          5. inside out — up the room, across its ceiling, round the lip and
             on to the roof,
@@ -8767,7 +8789,8 @@
     var HATCH = { z: 5, d: 5.8, lip: 1.4, tx: 2.2, px: 3.1, pz: 6.3, qx: 5.2, qz: 7.0, cx: 4.0, cz: 8.8 };
     // Inside Out's radar arm (its hub, length and rate) and pin (orbital 5).
     var RADAR = { x: 3.5, z: 13, len: 6.2, spin: 1.35, cx: 2.4, cz: 19.8, open: 21.5 };
-    var STEPS = { x: 4, tx: 1.5, cx: 5.4, cz: 16.4, end: 18.1 };
+    // Wind Tunnel (orbital 3): the floor in five strips, the two fans, the hatch and the pin.
+    var WIND = { w: 5.6, tx: 2.4, z1: 5, d1: 2.8, a1: 11, v: 9, m: 3.2, hx: 2.6, hz: 1.7, hr: 0.9, d2: 2.8, a2: 10, g: 3.8, cx: 2.8, cz: 1.9 };
     var RACK = { cx: 2.9, cz: 14.0 };
     var HUMP = 0.61;
 
@@ -8865,26 +8888,32 @@
             tee: { x: 3, z: 1.6 }, cup: { x: 4.3, z: 18.6 }
         }),
         build({
-            /* Two giant steps, and the risers are played on: up the first,
-               across the tread, up the second to the top. The top step is
-               the east part only, so the second riser is narrower than the
-               first: miss it and the tread ends in open space, and so does the
-               far end of the top, behind the pin. */
-            name: 'Giant Steps', par: 3,
-            blurb: 'Walk up the risers. The top step is off to one side. Miss it, or run past the pin, and you are in open space.',
+            /* The fans do the steering (`breeze`, physics.js "a fan"). There
+               is a hatch open in the middle of the floor, on the line to the
+               flag. The first fan blows the ball round one side of it and the
+               second blows it back to the pin, and how far each of them moves
+               it is how long it is in the air. So there is a weight for every
+               line a little left of the flag: a firm putt goes straighter. On
+               the line itself most weights are down the hatch, and a soft
+               putt stops beside it.
+
+               Giant Steps stood here until v1.587.0, up two risers with the
+               gravity turned (2/10: "Camera Soo bad"). Fans that blow the
+               ball are in Mini Golf Resort. */
+            name: 'Wind Tunnel', par: 3,
+            blurb: 'Putt into the wind and let the fans steer. The first blows you round the open hatch, the second back towards the pin. The harder you putt, the less they move you.',
             pads: [
-                pad(0, 0, 7, 5),
-                pad(0, 5, 7, 2.5, 0, 'wood'),
-                pad(0, 7.5, 7, 3.5),
-                pad(STEPS.x, 11, 7 - STEPS.x, 2.5, 0, 'wood'),
-                pad(STEPS.x, 13.5, 7 - STEPS.x, 5)
+                pad(0, 0, WIND.w, WIND.z1),
+                breeze(0, WIND.z1, WIND.w, WIND.d1, 1, WIND.a1, WIND.v),
+                (function () {
+                    var p = pad(0, WIND.z1 + WIND.d1, WIND.w, WIND.m);
+                    p.voids = [{ x: WIND.hx, z: WIND.z1 + WIND.d1 + WIND.hz, r: WIND.hr }];
+                    return p;
+                })(),
+                breeze(0, WIND.z1 + WIND.d1 + WIND.m, WIND.w, WIND.d2, -1, WIND.a2, WIND.v),
+                pad(0, WIND.z1 + WIND.d1 + WIND.m + WIND.d2, WIND.w, WIND.g)
             ],
-            faces: { x0: -1, x1: 8, r: 0.7, hinges: [
-                { z: 5, angle: Math.PI / 2 }, { z: 7.5, angle: -Math.PI / 2 },
-                { z: 11, angle: Math.PI / 2 }, { z: 13.5, angle: -Math.PI / 2 }
-            ], view: [{ z: 2, el: 32, d: 11, up: 2.2 }, { z: 8, el: 36, d: 10, up: 0.8 }, { z: 13, el: 40, d: 9.5 }] },
-            gaps: [rect(STEPS.x - 0.5, STEPS.end, 8, 1), rect(-0.4, 10.6, STEPS.x + 0.25, 0.8)],
-            tee: { x: STEPS.tx, z: 1.6 }, cup: { x: STEPS.cx, z: STEPS.cz }
+            tee: { x: WIND.tx, z: 1.4 }, cup: { x: WIND.cx, z: WIND.z1 + WIND.d1 + WIND.m + WIND.d2 + WIND.cz }
         }),
         build({
             /* The owner on Blast Doors, which stood here (up a wall and along a
@@ -12061,7 +12090,7 @@
                 [{ d: 10, sz: -0.12 }, [5, rgh], [14, fwy], [7, rgh]],
                 [{ d: 10, sz: -0.11 }, [6, rgh], [13, fwy], [7, rgh]],
                 [12,                   [26, rgh]],
-                [14,                   [5, rgh], [15, fwy], [6, rgh]],
+                [17,                   [4, rgh], [17, fwy], [5, rgh]],
                 [4,                    [26, rgh]]
             ]);
             /* v1.397.0 (landform pass): the green stands on a table behind
@@ -12069,18 +12098,22 @@
                top is a ball rolling back down the face — and on into the
                pond if it was short enough. */
             var field = [].concat(massif(-11, 30, 11, 2.4, 5), massif(37, 30, 11, 2.4, 5),
-                [mesa(12, 65.4, 6.2, 6.2, 0.9)]);
+                [mesa(12, 67.2, 8.0, 6.2, 0.9)]);
             var ground = shape(scoop(park.pads, { seed: 97 }), field);
             var lobes = mere(12.5, 49.9, 14, 4.4, 4.6, 8731);
             var lake = pond(ground, lobes);
             var wet = clearOf(lobes);
             return bloom({
                 name: 'The Slide', par: 4, long: true, shaped: true, open: true,
-                blurb: 'Downhill all the way from a high tee, and a full drive runs into the pond. Throttle it past the pot bunker, then carry the water to a green up on a table.',
+                blurb: 'Downhill all the way from a high tee, and a full drive runs into the pond. Throttle it past the pot bunker, then carry the water to a green up on a table with two raised corners. The pin is on the far one.',
                 pads: ground.concat([
-                    // A trough across the back, and the pin on the front half, over the water.
-                    tourGreen(ground, 12, 65.4, 5.4, 4.8, { seed: 8737, wild: 0.05, bumps: [knob(7.6, 62.2, 4.0, 0.28), spine(4.6, 68.0, 19.4, 67.2, 2.7, -0.23)] }),
-                    inlay(ground, 19.6, 64.0, 1.3, snd, 1.2),
+                    /* A double plateau (v1.588.0), three small greens in one:
+                       a raised corner front right, another back left with the
+                       pin on it, and the low ground between them that a ball
+                       off either one ends in. */
+                    tourGreen(ground, 12, 67.2, 7.4, 5.6, { seed: 8737, wild: 0.05, bumps: [
+                        terrace(7.4, 65.0, 0.8, 4.3, 0.375), terrace(15.9, 69.0, 1.5, 4.3, 0.375)] }),
+                    inlay(ground, 17.4, 61.0, 1.6, snd, 1.1),
                     // A pot in the slope, on the side a throttled drive likes.
                     inlay(ground, 10.6, 37.4, 1.7, snd, 1.4)
                 ]),
@@ -12090,9 +12123,9 @@
                     forest(-3.5, 25, 2.4, 22, 11, 8733, { gap: 2.4, clear: wet }),
                     forest(29.5, 25, 2.4, 22, 11, 8735, { gap: 2.4, clear: wet }),
                     // A cherry on the near shore, on the line from the right.
-                    [tree(3, 72), tree(21, 72), tree(19.2, 38.4), tree(20.6, 41.6), tree(5.6, 57.6)]
+                    [tree(2, 75.5), tree(22, 75.5), tree(19.2, 38.4), tree(20.6, 41.6), tree(5.6, 57.6)]
                 ),
-                tee: { x: 12.5, z: 2.5 }, cup: { x: 13.0, z: 63.1 },
+                tee: { x: 12.5, z: 2.5 }, cup: { x: 15.9, z: 69.0 },
                 decor: []
             });
         })(),
@@ -12112,7 +12145,7 @@
                 [8,                    [6, rgh], [18, fwy], [6, rgh]],
                 [12,                   [8, rgh], [14, fwy], [8, rgh]],
                 [{ d: 4, sz: 0.2 },    [8, rgh], [14, fwy], [8, rgh]],
-                [14,                   [8, rgh], [14, fwy], [8, rgh]],
+                [17,                   [8, rgh], [14, fwy], [8, rgh]],
                 [4,                    [30, rgh]]
             ]);
             /* v1.398.0 (landform pass): a hogback down the middle where
@@ -12128,11 +12161,16 @@
             var wet = clearOf(west).concat(clearOf(east));
             return bloom({
                 name: 'Twin Lakes', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A par five zigzagging between two lakes that reach right in over the line, with a stand of trees on the hogback after them.',
+                blurb: 'A par five zigzagging between two lakes that reach right in over the line, then trees to pass on one side or the other. The sandy side opens the green; from the easy side the pin is behind a pot bunker.',
                 pads: ground.concat([
-                    // Bent round the bunker at its front, and the pin right behind the sand.
-                    tourGreen(ground, 15.4, 99.6, 5.7, 4.8, { seed: 8753, wild: 0.04, bays: [[12.6, 94.2, 0.2, 0.5]], bumps: [knob(10.8, 103.5, 3.7, -0.27), spine(18.4, 94.6, 17.0, 105.0, 3.2, 0.25)] }),
-                    inlay(ground, 12.4, 94.2, 1.8, snd, 1.3),
+                    /* The Road Hole's green (St Andrews 17), v1.588.0: long,
+                       thin, on the slant and wrapped round a pot. Past the
+                       trees on the bunker's side it opens end on; from the
+                       easy side the pin is across the thin of it, with the
+                       pot in front and a hollow behind. */
+                    slantGreen(ground, 15.4, 99.6, 7.8, 0.92, 0.22, { seed: 8753, bays: [[20.2, 97.0, 0.14, 0.6]], bumps: [
+                        knob(20.4, 97.2, 3.6, -0.3), knob(12.2, 95.6, 3.4, 0.2), spine(7.5, 101.5, 11.8, 105.8, 3.2, -0.38)] }),
+                    inlay(ground, 20.3, 97.0, 1.9, snd, 1.6),
                     inlay(ground, 11.6, 80.8, 2.0, snd, 1.6)
                 ]),
                 fence: widen(park.fence, 5, 5),
@@ -12143,9 +12181,9 @@
                     forest(-3, 82, 2.4, 18, 9, 8749, { gap: 2.4, clear: wet }),
                     forest(33, 88, 2.4, 14, 7, 8751, { gap: 2.4, clear: wet }),
                     // Three maples on the crown of the hogback: past them on one side or the other.
-                    [tree(4, 107), tree(26, 107), tree(14.6, 71.4), tree(16.4, 73.2), tree(14.9, 75.2)]
+                    [tree(4, 110), tree(26, 110), tree(14.6, 71.4), tree(16.4, 73.2), tree(14.9, 75.2)]
                 ),
-                tee: { x: 15, z: 2.5 }, cup: { x: 12.8, z: 98.9 }
+                tee: { x: 15, z: 2.5 }, cup: { x: 19.0, z: 103.2 }
             });
         })(),
         (function () {

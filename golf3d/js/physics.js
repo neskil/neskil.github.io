@@ -4693,6 +4693,15 @@
                     b.vx += pad.push.x * dt;
                     b.vz += pad.push.z * dt;
                 }
+                /* A fan (`pad.wind`, courses.breeze): air across the floor.
+                   Unlike a belt it pushes a ball that is already moving with
+                   it less and less, up to the speed of the air. */
+                if (pad.wind) {
+                    var wd = pad.wind, along = b.vx * wd.x + b.vz * wd.z;
+                    var gust = wd.a * Math.max(0, 1 - along / wd.v);
+                    b.vx += wd.x * gust * dt;
+                    b.vz += wd.z * gust * dt;
+                }
                 /* A turntable (`pad.turn`): a belt bent into a circle. The deck
                    at (x, z) moves at ω × r, and the same drag that slows the
                    ball on any floor is drag *relative to the floor* here — so
@@ -5135,7 +5144,7 @@
                 }
                 // On a tilted table it is at rest once it lies against something.
                 if (lie && (lie.pad.tilt || lie.pad.pull)) settled = world.slowFor > 0.5;
-                else settled = (lie && !lie.pad.push && !turning(hole, lie.pad) && !lie.pad.ferry &&
+                else settled = (lie && !lie.pad.push && !lie.pad.wind && !turning(hole, lie.pad) && !lie.pad.ferry &&
                         slopeAt(lie.pad, b.x, b.z) + wellSlope <= holdOf(lie.pad.kind, hole)) ||
                     world.slowFor > C.STUCK;
             } else {
