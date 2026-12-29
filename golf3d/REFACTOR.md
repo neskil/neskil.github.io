@@ -31,6 +31,14 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Daylight and long-course grass (v1.587.0)** — Lights, fog, sky and grade
+  now scale with `DW.sunBalance`, and three.js's shadow chunks carry the cloud
+  shade (README → "A day has a bright side"). Fog colour comes from
+  `DW.airTint` only. The blade patch now also stands on made-up long courses:
+  about 90,000 to 110,000 more triangles in one draw there (Parkland 2: 364k to 475k),
+  still under half of a real course, so the budget was saved. Real courses
+  got no new geometry. Not timed on a phone or iPad.
+
 - **The Tarn green** — `render-ground.js` now trims the ground under
   sculpted round greens with the existing bunker cut. Surveyed estates
   and shot physics are unchanged. All three spots in `shader-tests.html`

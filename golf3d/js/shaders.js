@@ -1290,7 +1290,7 @@
         '    if (shellF < 0.05) {',
         '      bzFloor = 1.0 - bzKeep;',
         '      diffuseColor.a = mix(1.0, diffuseColor.a, bzKeep);',
-        '      float fwyFloor = max(clamp(fwy, 0.0, 1.0), 1.0 - smoothstep(0.010, 0.025, shellH));',
+        '      float fwyFloor = max(clamp(fwy, 0.0, 1.0), 1.0 - smoothstep(0.045, 0.10, shellH / max(turfBladeZone.z, 0.1)));',
         '      float bzClose = 1.0 - smoothstep(turfBladeZone.z * 0.08, turfBladeZone.z * 0.42, bzd);',
         '      float floorK = mix(mix(0.99, 0.84, bzClose), mix(0.97, 0.94, bzClose), fwyFloor);',
         '      diffuseColor.rgb *= mix(shellFar * floorK, vec3(1.0), bzKeep);',
@@ -1488,6 +1488,7 @@
         'uniform vec3 rgRock, rgSnow, rgWood, rgSand;',
         'uniform vec4 rgBands[6];',
         'uniform vec4 rgLine;',
+        'uniform float rgDay;',
         LATTICE,
         ''
     ].join('\n');
@@ -1524,6 +1525,15 @@
         '  }',
         '  diffuseColor.rgb *= hill;',
         '}'
+    ].join('\n');
+
+    // By day a far hill goes blue before it goes pale, as the ridges behind it do.
+    var RANGE_FS_FOG = [
+        '#ifdef USE_FOG',
+        '	float rgAir = smoothstep(fogNear, fogFar, fogDepth);',
+        '	vec3 rgBlue = mix(vec3(1.0), vec3(0.60, 0.76, 0.93), rgDay * smoothstep(max(rgLine.z, -20.0), max(rgLine.z, -20.0) + 6.0, vRange.y));',
+        '	gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * rgBlue, rgAir * (1.0 - 0.25 * rgDay));',
+        '#endif'
     ].join('\n');
 
     var SUR_VS_HEAD = 'varying vec3 vSur;\n';
@@ -2838,6 +2848,7 @@
         'attribute vec4 aRoot;',
         'attribute vec4 aSpec;',
         'attribute vec4 aKind;',
+        'uniform float uBladeS;',
         'uniform float uBladeTime;',
         'uniform vec3 uBladeWind;',
         'uniform vec4 uBladeBall;',
@@ -2884,7 +2895,7 @@
         'float bClump = aKind.w;',
         // Rotate each blade's root offset within the 4-blade tuft by the tuft yaw.
         'float bCs = cos(bYaw0), bSn = sin(bYaw0);',
-        'float bSpread = mix(1.0, 1.35, bFwy) * clamp(bWidth * 1550.0, 0.85, 3.0);',
+        'float bSpread = mix(1.0, 1.35, bFwy) * clamp(bWidth * 1550.0 / uBladeS, 0.85, 3.0) * uBladeS;',
         'vec2 bLocalOff = vec2(aBlade.x * bCs - aBlade.y * bSn, aBlade.x * bSn + aBlade.y * bCs) * bSpread;',
         'vec3 bRoot = aRoot.xyz + vec3(bLocalOff.x, 0.0, bLocalOff.y);',
         'float bH = aRoot.w * aBlade.z;',
@@ -2981,13 +2992,13 @@
         'vec2 bAimRight = dot(bRight, bCamRight) >= 0.0 ? bCamRight : -bCamRight;',
         'bRight = normalize(mix(bRight, bAimRight, bEdgeOn * 0.65));',
         'float bMinW = bCamD * 0.00110;',
-        'float bHalfW = 0.5 * max(bWidth, bMinW) * bTaper * step(0.0004, bH);',
+        'float bHalfW = 0.5 * max(bWidth, bMinW) * bTaper * step(0.0004 * uBladeS, bH);',
         'vec3 g3BladePos = bRoot + vec3(bArch.x + bWindOff.x + bRight.x * bSide * bHalfW, bY, bArch.y + bWindOff.y + bRight.y * bSide * bHalfW);',
         // How far a blade is towards plain turf. From a standing player's eye a
         // blade is under a pixel wide, so its own light and shade is only
         // noise there, and the dense middle of the patch drew as a dark
         // speckled disc under the ball.
-        'float bSoft = clamp(max(smoothstep(0.26, 1.35, bCamD), smoothstep(0.22, 0.92, bRimD / max(uBladeZone.w, 1e-4))), 0.0, 1.0);',
+        'float bSoft = clamp(max(smoothstep(0.26 * uBladeS, 1.35 * uBladeS, bCamD), smoothstep(0.22, 0.92, bRimD / max(uBladeZone.w, 1e-4))), 0.0, 1.0);',
         // Curved rounded cross-section normal for crisp per-blade spine catchlights.
         'vec3 g3BladeWorldN = normalize(vec3(',
         '  -bDir.x * (0.24 + 0.48 * bLean * g3BladeT) + bRight.x * bSide * 0.52,',
@@ -3070,6 +3081,7 @@
         BLACKHOLE_VS: BLACKHOLE_VS,
         BLACKHOLE_FS: BLACKHOLE_FS,
         TURF_LOD: TURF_LOD,
+        LATTICE: LATTICE,
         SKY_VS: SKY_VS,
         SKY_FS: SKY_FS,
         WATER_VS: WATER_VS,
@@ -3098,6 +3110,7 @@
         RANGE_VS_BODY: RANGE_VS_BODY,
         RANGE_FS_HEAD: RANGE_FS_HEAD,
         RANGE_FS_BODY: RANGE_FS_BODY,
+        RANGE_FS_FOG: RANGE_FS_FOG,
         SUR_VS_HEAD: SUR_VS_HEAD,
         SUR_VS_BODY: SUR_VS_BODY,
         SUR_FS_HEAD: SUR_FS_HEAD,

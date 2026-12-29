@@ -2052,12 +2052,12 @@ pace of its own, and it lights and rings as it does (`render.bumped`,
 back a rail's share, and it is what stands in front of the bumpers: a kick on
 the line from the tee made every glancing putt an ace at any weight. The course
 runs in order of what it adds — Eight Ball (a pool table, v1.556.0: a rack on the line to the pin, which stands in a corner pocket behind the eight; the ace goes off the side rail past the rack and pots both. The bot with hands 1.86. Rollover Lane before it), The Slingshots
-(kickers), Drop Targets (three that slide across the pin and go down when they are hit,
-[bells](#bells-on-mini-golf)), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
+(kickers), Skee-Ball (v1.586.0: up a hump, through the air and on to a board with a raised ring
+round the cup; Drop Targets before it), Magna Save (a magnet strip round a drain, v1.294.0, replacing Two Ramps),
 The Flippers (bats that fire) and Jackpot (the orbit: up the left rail over a
 speed lamp, right round the dome over a second, and wound in by a snail shell to
 a dish with the pin in it; or a pipe behind a bumper that comes out in the dish) — and every table stands in a room of its own: cabinets, claw machines,
-jukeboxes, fruit machines, a skyline behind Drop Targets, and the hole's name in
+jukeboxes, fruit machines, a skyline behind Drop Targets (until v1.586.0), and the hole's name in
 neon over the far end (`courses.arcadeRoom`).
 
 The Millrace asks a fourth question, and it is not about the machine at all —
@@ -2445,6 +2445,7 @@ next.
 | **Molehills** | A burrow with many ends: `burrow()` for each in `hole.warps`, and `hole.mole = { every }` | `physics.moleAt`, `takeWarp`; `render-machines.addBurrow`, `stepMole` | A pipe whose way out is wherever the mole is when the ball gets there, one hill after another in the list's order. The ball hops out along that hill's yaw at the pace it went in. The camera glides (no pipe seat). The Mole Hole (`halfmoon` 4), v1.561.0. |
 | **The great wheel** | A Ferris wheel that lifts the ball: `hole.wheel` | `physics.boardWheel`, `rideWheel`, `wheelCar`; `render-machines.addWheel`, `stepWheel` | A ball at the end of the dock no faster than `most` waits for the next car, all off `world.time`. Car 0 is gold and lets it off at the top; the others at `off` of a turn. It comes out on the line it went in on, at `keep` of its pace, lifted over the deck's rail. While `world.aboard` is set the wheel is the whole of the step, as a loop or a pipe is. The Great Wheel (`clockwork` 3), v1.582.0. |
 | **The roller coaster** | A track the ball rides on its own pace: `coaster(nodes, o)` in courses.js, listed as `hole.coaster` | `physics.boardTrack`, `rideTrack`, `trackAt`; `render-machines.addCoaster` | Climbs cost pace and drops give it back. Before `crest` a ball too quick for the bend of the hill (more than `hold` weights) leaves the track and is an ordinary ball in the air; after it the rails hold it, and `chain` is the least it goes at, so nothing sticks. `world.aboard` again. The Roller Coaster (`apogee` 3), v1.584.0. |
+| **Rings** | A raised ring of ground that keeps a ball in: a `channel` bump with a positive height, and `hole.hoops` for the painted band on top | the ground itself; `render-machines.addHoops` | Smooth, so a ball with pace rolls over it and a slow one stays in. Skee-Ball (`parlour` 3), v1.586.0. |
 | **River** | Water that carries the ball: `river({ x, z, w, v }, pieces)`, a `road` with a kerb on both sides, listed as `hole.river`; `isle()` and `duck()` for what is in it | `physics.flowAt`; `render.addRiver`, `stepRiver`, `addDuck` | The ball is brought to the current's speed (`RIVER.grip`), and the current runs along the road and round each island as water goes round a post, so a ball keeps its place across the stream: the line into it is the line out of it. Round a bend the current presses inwards by as much as the ball would run wide. Nothing settles in it. The replay keeps `afloat` per frame, for the rubber ring. |
 | **Sweeping** | Ice the player sweeps while the ball rolls: `sheet(x, z, w, d)`, listed as `hole.sheet`; `stone()` for the loose curling stones | `physics.brush`, `swept`; `game.sweepRub`; `render.addHouse`, `stepBroom` | Rubbing the course fills `world.broom` (k, side), which dies away by itself. The ice's friction goes from the power `SWEEP.drag` unswept to `SWEEP.ease` swept, and `side` turns the ball. The bot, the lab and the demo do not rub: `world.autoSweep` sweeps a ball that would stop short of the cup. The replay keeps `broom` per frame. |
 | **Tap to flip** | Bats the player fires while the ball rolls: `flipper(…, { tap: {} })`, listed in `hole.taps` | `physics.flip`, `tapAt`, `poseBats`; `game.tapFlip`; `render.addFlipper` | Any press on the course, or space, stores `world.flipAt`, and the bats' angle is a function of the time since: up, held, back down. The bot, the lab and the demo do not tap, so there `world.autoFlip` fires them as the ball lies that far out along a bat; `game.js` sets it to 0 for a player's stroke. The replay keeps `flipAt` per frame. While the ball rolls the eye stands at `hole.stand`, so the bats are in the picture |
@@ -3703,7 +3704,7 @@ bell (two are left). Two of them the bot with hands was acing every other round 
 | --- | --- | --- | --- |
 | Change Ringing (`clockwork:2`, gone since v1.582.0) | two doors, a clock behind each | One bell for each leaf of a double gate. Squeeze through half, or ring both. | 2.19 → 2.88 |
 | The Dry Dock (`works:4`) | Turnstile | Lets the water out of the ring round the green, and the ring is then a ditch to putt through. | 1.50 → 2.25 |
-| Drop Targets (`parlour:2`) | Bumper City | Three targets slide across the pin with a gap between each pair (`TARGETS`, a `target` with a `move`). Each is a bell and its own gate: hit, it goes down for good. | 1.56 → 2.50 |
+| Drop Targets (`parlour:2`, gone since v1.586.0) | Bumper City | Three targets slide across the pin with a gap between each pair (`TARGETS`, a `target` with a `move`). Each is a bell and its own gate: hit, it goes down for good. | 1.56 → 2.50 |
 
 Aces are 0.12 to 0.18% of a sweep, off a bell or a bumper. `courses.ringUp`
 hangs the bells on any built hole. `handbell`, `leaf` and `target` are the mini
@@ -5802,6 +5803,20 @@ round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
 be kept over an update cannot be held either.
 
+### Round of the Day
+
+`js/daily.js`: six holes by date, the same on every phone, with no server. The
+holes of the main quest's made-up courses and worlds lie in a fixed scrambled
+order and a day takes the next ones, so nothing repeats inside a week. The date
+is the player's own. `?course=daily` opens it, and that is the link it sends.
+
+One card a day, in `loftLinks.daily.v1`: written after each hole, resumed at the
+first empty one, final when full. Restart is off, a second go is practice, and
+the caddie's or a dev swing's holes never count. A hole left half-played starts
+again from its tee, so the one try is a gentleman's agreement. The finished card
+is drawn on a canvas (`drawDailyPic`) and goes to the phone's share sheet with a
+line of text; where pictures or sharing are refused, the line is copied.
+
 ### The view dial
 
 The camera used to have exactly one place to be: behind the ball, on the aim
@@ -6456,12 +6471,12 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Hole | The thing | The question |
 | --- | --- | --- |
 | Storm the Castle, par 5 | a castle, its moat and its walls | The green is the yard. Lay up in front, then drop a high one over the wall. Beside and behind the walls is `out`. |
-| Under the Leaning Stone, par 4 | a stone that leans over the way in | Drive between lake and stone and turn right, or cut the corner over the water. |
+| Under the Leaning Stone, par 4 | a stone that leans over the way in | The gap is ten units, where the drive lands. The green is across the lake: the deeper the drive, the drier the second. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Round the Cake, par 4 | a three-storey cake | How close to the icing dare you pass? |
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
-| Flamingo Point, par 3 | a pink salt lake | Carry the bunker to the pin on the right or land left and chip across a ridge. |
+| Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
 | Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
 | Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
 | The Shadow Stair, par 3 | a hollow dial, the foot of a stair | All carry over the dial, seven deep: only a full swing gets out. The miss is left, under the stair. |
@@ -6499,6 +6514,14 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
   (render-camera.js → `bakedThing`), and on a long hole it never looks up
   higher than its own eye. Check the view from the landing spot with a real
   drive all the same: at the foot of Mara's far bank it was all sky.
+- Beside a baked thing the follow seat comes in closer, to 0.6 of its distance,
+  and rises `THING_LIFT` of it at most (render-camera.js, v1.586.0). It used to
+  climb over the whole cake, and looked straight down with no flag. Put the
+  ball where the test golfer's shots stop and look for the flag in the frame
+  (`G3.render.pinScreen()`), on every hole, once the camera has settled.
+- People and other small things can be baked as a ridge a unit high that
+  nobody sees, but which pulls the ball: the promenade under the tower. Make
+  it floor with `level`.
 - From the tee, the big thing has to be in the frame of a phone, 390 wide:
   Storm the Castle was played from a tee that showed no castle.
 - In portals.js, `fair` is a fairway through rough and `deep` rough on a
@@ -8630,6 +8653,8 @@ is worth running with `--disable-webgl2` after anything that touches this.
 
 #### Home Turf's 3D blades
 
+(Since v1.587.0 the made-up long courses have them too, scaled by `bladeScale`.)
+
 On Home Turf (`G3.realHole`), the address camera sits centimetres behind a
 life-size ball and clubhead where horizontal shell slices read as flat flecks
 and cut sideways across the club crown. Within a moving patch around the ball
@@ -9584,6 +9609,33 @@ colour the sky has to *match*, and what it is matching is three.js's own fog on
 the lit materials. Convert it and the sky ends a visibly different colour from
 the ground it is meeting — a seam straight across the middle of the picture.
 
+#### A day has a bright side (v1.587.0)
+
+The owner, after looking through three.js's showcase: "We must be able to do
+much better?" The renderer was not what held the picture back. Sun and sky lit
+the ground almost evenly, so nothing had a shaded side, and the pale albedos
+above came out as mint. What changed, and what turns each part off:
+
+- **`sunBalance`** (render.js) moves light from the sky to the sun by how sunny
+  the weather is. It gives `day`, 0 to 1, which everything below scales with. It
+  is 0 under a closed sky, after dark and indoors (`stars`, `cloudLum`), and in
+  a live world, and small under a low sun, which only grazes the ground.
+- **Cloud shade** (`cloudShadeChunk`) drifts over the course with the wind. It
+  is spliced into three.js's own shadow lookup, so whatever takes a shadow
+  takes it, with no extra light, texture or pass.
+- **`curve`** in the grade (postfx.js) deepens what is under the pivot and
+  leaves sunlit sand and white rails alone. Real courses get about half.
+- **The air** (`airTint`, `deepSky`, `RANGE_FS_FOG`): fog nearer its picked
+  colour, a deeper sky, and hills that go blue before they go pale. Anything
+  that has to meet the horizon must ask `airTint`, never `skyTint(theme.fog…)`.
+- **Grass blades on the made-up long courses**: the real courses' patch round
+  the ball, 4.2 times the size (`BLADE_LONG`), over blade sheets with closed
+  roots, which took away the pale flakes. Mini golf keeps its felt.
+
+`three.js` itself stays at r128. Colour handling and light units changed in
+later releases, so an upgrade would mean picking the whole palette again, and
+none of the above needed it.
+
 ### After the course is drawn
 
 `postfx.js` renders the scene into an offscreen buffer and turns it into the
@@ -10065,6 +10117,9 @@ owner, "the fake airtime is not feeling that good on the long game map".)
   five such views did it, on every real course. The near plane is now set each
   frame from the eye's height over the drawn ground, down to 0.006, and is 0.1
   again once the eye is up; the seat also keeps `EYE_FLOOR` over the grass.
+  Over 12 units up it goes out again, to 1 at most: from the overview the
+  fairway and the ground under it shared a depth and the stripes broke into
+  pale specks (2026-12-29).
   Mini and long holes never get low enough to need it. Anything that moves the
   camera after `DW.nearPlane` in render.js has to call it again.
 - **The camera director** (js/director.js, `LONG_CAM.DIRECT`; the Default

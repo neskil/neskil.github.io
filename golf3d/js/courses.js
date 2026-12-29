@@ -5138,8 +5138,8 @@
     /* The Dry Dock (works 5): the green's middle, the ring of water round it
        (`R` to the middle of the ditch, `r` half its width, `deep`), the bell
        and the tee. */
-    // The Parlour's drop targets (parlour 3).
-    var TARGETS = { z: 7.2, w: 1, gap: 1.5, amp: 0.75, speed: 1.6, bx: 2.1, bz: 5.0, cz: 9.4, vx: 2.35, vz: 7.6 };
+    // Skee-Ball (parlour 3): the lane, the hump, the gutter, the board's slope, shelf and bank, and the ring round the cup.
+    var SKEE = { W: 7.4, lane: 5.2, run: 1.6, rise: 0.75, gap: 1.5, up: 1.8, y: 0.6, shelf: 4.9, cx: 1.25, cz: 2.45, R: 1.85, r: 0.6, lip: 0.22, bx: -2.1, bz: 1.7, bR: 0.95, tx: -0.5, back: 2, bank: 0.5 };
     var DOCK = { d: 14.2, x: 4, z: 9.8, R: 2.55, r: 0.95, deep: 0.42, bx: 6.2, bz: 4.4, tx: 3.2 };
 
     var LN = { d: 4, a: 18, gx: 3, cx: 4.5, cz: 12.5 };
@@ -7413,44 +7413,44 @@
             });
         })(),
         (function () {
-            /* Drop Targets: a shooting gallery across the pin's lane. Three
-               targets slide from side to side with a gap between each pair, so
-               the putt is straight at the flag and the question is when: go
-               as a gap comes to the line, about half the time. The one that is
-               hit goes down into the table and stays there, which leaves the
-               next ball twice the gap. Wide of them are the two drains.
+            /* Skee-ball, the arcade's other rolling game: up the hump at the
+               end of the lane and through the air on to the board. A raised
+               ring stands round the cup, so a ball that comes down inside it
+               stays, and one that comes down short or long has the ring to
+               get over. A second, bigger ring beside it catches a ball off
+               the line and leaves a putt. The bank behind sends a long one
+               back, and a much too long one goes over the end of it. A ball too soft for the gap drops in the gutter, and from
+               there the board is a plain putt up a slope.
 
-               To v1.546.0 the three stood still, shoulder to shoulder, with a
-               post in front, and the ace was off a bumper and back (the owner,
-               4: "Weird. No way to ace?"). */
-            var W = 7, L = 12.5, cx = 3.5, z = TARGETS.z, w = TARGETS.w;
-            var p = pad(0, 0, W, L);
-            p.round = { nw: W / 2, ne: W / 2, sw: 2, se: 2 };
-            p.voids = [-1, 1].map(function (sx) { return { x: cx + sx * TARGETS.vx, z: TARGETS.vz, r: 0.55 }; });
-            function duck(k) {
-                var t = target(cx + k * TARGETS.gap, z, w, k + 1);
-                t.move = { axis: 'x', amp: TARGETS.amp, speed: TARGETS.speed, phase: 0 };
-                return t;
+               Drop Targets stood here until v1.586.0: three sliding targets
+               across the pin (4/10 before that: "Weird. No way to ace?").
+               Puttshack has a hole like it, a ramp into beer pong cups. */
+            var S = SKEE, W = S.W, cx = W / 2, z1 = S.lane + S.run, zb = z1 + S.gap, zs = zb + S.up, zk = zs + S.shelf, y = S.y;
+            var shelf = pad(0, zs, W, S.shelf, y), cz = zs + S.cz, px = cx + S.cx;
+            shelf.res = 0.2;
+            shelf.bumps = [channel(px, cz, S.R, S.r, S.lip), channel(cx + S.bx, zs + S.bz, S.bR, S.r, S.lip)];
+            var lamps = [], k;
+            for (k = 0; k < 4; k++) {
+                // Along the line from the tee to the pin.
+                lamps.push(lamp(cx + S.tx + (S.cx - S.tx) * (1.2 + k * 0.7) / (cz - 1.4), 2.6 + k * 0.7, 0.006, { yaw: Math.atan2(S.cx - S.tx, cz - 1.4), variant: 1 }));
             }
-            var lamps = [];
-            [-1, 0, 1].forEach(function (k) {
-                lamps.push(lamp(cx + k * 1.06, z - 0.75, 0.006, { variant: 4 }));
-                lamps.push(lamp(cx + k * 1.06, z - 1.25, 0.006, { variant: 1 }));
-            });
-            var h = {
-                name: 'Drop Targets', par: 3,
-                blurb: 'Three targets slide across the pin. Putt straight at the flag as a gap comes round. Hit one and it drops into the table for good.',
-                pads: [p],
-                extra: [
-                    bumper(cx - TARGETS.bx, TARGETS.bz, 0.7), bumper(cx + TARGETS.bx, TARGETS.bz, 0.7),
-                    duck(-1), duck(0), duck(1)
+            var h = build({
+                name: 'Skee-Ball', par: 3,
+                blurb: 'Roll it up the hump and it flies on to the board. The yellow ring keeps it by the pin. Too soft lands in the gutter, and too hard goes over the end.',
+                pads: [
+                    pad(0, 0, W, S.lane),
+                    pad(cx - 1.3, S.lane, 2.6, S.run, 0, 'green', 0, S.rise / S.run),
+                    pad(0, z1, W, S.gap, -0.02),
+                    pad(0, zb, W, S.up, 0, 'green', 0, y / S.up),
+                    shelf,
+                    pad(0, zk, W, S.back, y, 'green', 0, S.bank / S.back)
                 ],
-                decor: lamps.concat([skyline(cx, 15.6, { w: 13 })], arcadeRoom(W, L, 'DROP TARGETS', 0)),
-                tee: { x: cx, z: 1.4 }, cup: { x: cx, z: TARGETS.cz },
-                needs: [0, 1, 2], any: true, look: { x: cx, z: TARGETS.cz },
-                says: [null, 'One down', 'Two down', 'All three down']
-            };
-            return ringUp(build(h), h);
+                decor: lamps.concat(arcadeRoom(W, zk + S.back, 'SKEE-BALL', 0)),
+                gaps: [rect(cx - 1.3, z1 - 0.3, 2.6, 0.6), rect(0, zb - 0.3, W, 0.6), rect(0.3, zk + S.back - 0.3, W - 0.6, 0.6)],
+                tee: { x: cx + S.tx, z: 1.4 }, cup: { x: px, z: cz }
+            });
+            h.hoops = [{ x: px, z: cz, r: S.R, color: 0xffd23c }, { x: cx + S.bx, z: zs + S.bz, r: S.bR, color: 0xe8483a }];
+            return h;
         })(),
         (function () {
             /* The magnet: a strip let into the table that carries a soft ball
@@ -7765,7 +7765,7 @@
                 pad(WHEEL.x - 0.95, WHEEL.z - 2.6, 1.9, 3.05),
                 pad(WHEEL.x - 0.95, WHEEL.z + 1.5, 1.9, 3.3, 2 * WHEEL.R),
                 pad(WHEEL.x - 3.4, WHEEL.z + 1.5, 2.45, 1.5, 1.5 * WHEEL.R),
-                pad(WHEEL.x - 3.4, WHEEL.z + 3.0, 2.45, 1.8, 1.75 * WHEEL.R, 'green', 0, 0.5 * WHEEL.R / 1.8),
+                pad(WHEEL.x - 3.4, WHEEL.z + 3.0, 2.45, 1.8, 1.5 * WHEEL.R, 'green', 0, 0.5 * WHEEL.R / 1.8),
                 pad(WHEEL.x - 3.4, WHEEL.z + 4.8, 5.4, 4.6, 2 * WHEEL.R)
             ],
             wheel: { x: WHEEL.x, z: WHEEL.z, y: 0, R: WHEEL.R, w: 1.6, side: -1, cars: 5, every: WHEEL.every, off: 1 / 3, most: WHEEL.most, least: 1.2, keep: WHEEL.keep, reach: 1.9 },
@@ -13764,7 +13764,13 @@
             var cut = !!TG.cutBanks && qi < TG.pondY.length;
             // …or, with `pondDrop` in the recipe, lies nearly level with the grass (Sönnertorp 10).
             var soft = TG.scenery && TG.scenery.pondDrop;
-            var lb = q.map(function (l) { return [l[0], l[1], l[2], cut && !soft ? 0.5 : 0.22]; });
+            /* Only what lies on the course's own ground: a pond that runs off
+               it is closed there. The rest was a bare blue oblong out on the
+               land round the course (Landeryd 11, Landeryd Classic 14). */
+            var lb = q.filter(function (l) {
+                return l[0] - l[2] > 0.4 && l[1] - l[2] > 0.4 && l[0] + l[2] < x1 - 0.4 && l[1] + l[2] < z1 - 0.4;
+            }).map(function (l) { return [l[0], l[1], l[2], cut && !soft ? 0.5 : 0.22]; });
+            if (!lb.length) return;
             lb.cut = cut;
             lb.drop = soft || 0.09;
             // Its level is the bake's, which raised the banks to hold it. One

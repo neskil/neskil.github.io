@@ -682,6 +682,11 @@ golden and mist.
 - The flat floor is sunk outside the property, and there is no skirt, range or
   ridge. Measured on Äppelgården 3, four ways from the tee: the same draw calls
   give or take two, up to 9% fewer triangles, and no longer to build.
+- **The strip where the course's ground ends** takes the land's own colour and
+  shader (`landTone`, `stripPart`), and the land is as dark as the rough there
+  (`EDGE_TONE`). Until 2026-12-29 it was a pale green ribbon with a ruled outer
+  edge round every course, between one wood and the next. Ponds are closed at that
+  edge: the part outside lay on the land as a blue oblong.
 - **A lake that runs off the ground** (`openWest`, Omberg's Vättern) is still
   the scenery's mirror sheet, drawn in with the land (`lakeSheet`); the land's
   own water lies just under it and the far shore stands up through it. A flat
@@ -963,6 +968,12 @@ to the edge and stopped there, against bright meadow, on 13 clubs. `addLand`
 (render-horizon.js) now asks on every bearing which crop stands just inside and
 carries its colour out some 20 to 50 units; `farmland` leaves no verge or stalks
 along that side. Trace a field right to the edge and it does the rest.
+
+**Patches must be whole, not cut into squares** (2026-12-29). `straw.py`,
+`april-hay.py` and Falsterbo's `make-land.py` cut a patch into 60 m squares, as a
+ring cannot have a hole. Every outline is softened, so each cut drew a green line and
+Falsterbo lay in a grid. Run `python3 -I golf3d/tools/trace-kit/untile.py <club>`
+after any of them, then `bake-scenery.mjs`.
 
 **Outlines are rounded when drawn, not in the trace** (`rounded` and `grow` in
 `scenery.js`, 2026-12-26). The traces step in cells of a metre or more, and the

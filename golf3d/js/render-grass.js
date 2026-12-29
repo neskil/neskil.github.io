@@ -827,7 +827,7 @@
                     SHELL_LAYERS, 0, 0, theme.tallhed ? 1 : theme.meadow ? 1.25 : 0),
                 // The same blades, darker, and striped at the width the
                 // fairway's own map is banded at so the two patterns agree.
-                fairway: shells('fairway', TX.shellFor('fairway'),
+                fairway: shells('fairway', TX.shellFor('fairway', DW.grassStyle === GRASS.long),
                     new THREE.Color(theme.grass[1]).multiplyScalar(0.84).getStyle(),
                     SHELL_LAYERS, TX.MOW_WIDE, 0, theme.tallhed ? 1 : theme.meadow ? 1.25 : 0),
                 /* Only the feathered first cut takes any stripe on the rough.
@@ -837,7 +837,7 @@
                    shape a hole is played on — the fairway's mown edge,
                    wandering through the rough (courses `mow`) — was the one
                    shape you could not see from anywhere. */
-                rough: shells('rough', TX.shellFor('rough', DW.grassStyle === GRASS.real), theme.rough || '#3c6b34',
+                rough: shells('rough', TX.shellFor('rough', DW.grassStyle !== GRASS.mini), theme.rough || '#3c6b34',
                     SHELL_LAYERS, traced ? TX.MOW_WIDE : 0, 0.6, theme.tallhed ? 2 : theme.meadow ? 3 : 0)
             },
             fins: {},
@@ -993,7 +993,7 @@
             var a = rg.mean, b = fw.mean;
             // …and at the mean shade of the two blade sheets: the rough's is
             // painted darker, which left a hard line along every fairway.
-            var sa = sheetMean(TX.shellFor('rough', DW.grassStyle === GRASS.real)), sb = sheetMean(TX.shellFor('fairway'));
+            var sa = sheetMean(TX.shellFor('rough', DW.grassStyle !== GRASS.mini)), sb = sheetMean(TX.shellFor('fairway'));
             var ratio = new THREE.Vector3(b.r / a.r * sb[0] / sa[0], b.g / a.g * sb[1] / sa[1], b.b / a.b * sb[2] / sa[2]).clampScalar(0.4, 2.5);
             var inverse = new THREE.Vector3(1, 1, 1).divide(ratio);
             rg.forEach(function (m) { m.userData.fwyTint = ratio; });
@@ -1076,6 +1076,24 @@
         return c;
     }
 
+    /* The air at the horizon: the theme's fog, which every far thing and the
+       foot of the sky fade into. It is handed over unconverted (skyDome says
+       why), and by day that is so much paler than it was picked that hills
+       two hundred metres off drew as white paper. So by day it goes part of
+       the way to its real colour. One function, because the sky, the fog, the
+       ridges and the water have to agree or the horizon shows a seam. */
+    DW.airTint = airTint;
+    DW.deepSky = deepSky;
+    function airTint(theme, weather) {
+        var c = skyTint(theme.fog, weather, false), d = DW.sunBalance(theme, weather).day;
+        return d ? c.lerp(skyTint(theme.fog, weather, true), 0.55 * d) : c;
+    }
+    // A clear sky is a deeper blue, not a darker one: each colour is pulled away from white.
+    function deepSky(c, theme, weather, k) {
+        var d = DW.sunBalance(theme, weather).day * k, m = Math.max(c.r, c.g, c.b, 1e-4), p = 1 + d;
+        return c.setRGB(m * Math.pow(c.r / m, p), m * Math.pow(c.g / m, p), m * Math.pow(c.b / m, p)).multiplyScalar(1 - 0.12 * d);
+    }
+
     /* How far the weather may move a theme's sky, 1 all the way, named per
        weather (`theme.tintScale`). The grid world takes rain and a golden
        hour, but its sky's whole job is to be dark behind the glow, and
@@ -1132,7 +1150,7 @@
         // "Green swallowed the ball").
         long: { height: { green: 0.01, fairway: 0.04, rough: 0.2 },
                 sway: { green: 0.004, fairway: 0.016, rough: 0.08 },
-                tile: { green: 0.45, fairway: 0.42, rough: 0.55 },
+                tile: { green: 0.45, fairway: 0.34, rough: 0.36 },
                 contrast: { green: 0.6, fairway: 0.56, rough: 0.4 },
                 // How strongly the ground varies in broad patches, lush to
                 // dry (shaders.js, turfBiome under a half). Not in a tour
@@ -1731,7 +1749,15 @@
        concentric rings keep micro-dense slender blades right around the ball
        and clubhead while tapering smoothly into the distant shell stack with
        no hard boundary and zero CPU work while aiming or rotating the camera.
-       Gated strictly on G3.realHole(hole). */
+       It stands on real courses and, scaled up by `bladeScale`, on the
+       made-up long ones; not in a tour world or on mini golf's felt. */
+    // A long hole's grass is drawn against a ball twelve times a real one, seen from further off.
+    var BLADE_LONG = 4.2;
+    function bladeScale(hole) {
+        if (!hole) return 0;
+        if (G3.realHole(hole)) return 1;
+        return DW.grassStyle === GRASS.long && !R.place ? BLADE_LONG : 0;
+    }
 
     var BLADE_COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     var BLADE_MAX = BLADE_COARSE ? 9000 : 13000;
@@ -1807,7 +1833,8 @@
         R.grassBlades = null;
         R.bladeState = null;
         R.bladeZone.value.set(0, 0, 0, 0);
-        if (!hole || !G3.realHole(hole) || !SH.BLADE_VS_HEAD || !instancingSupported()) return;
+        var S = bladeScale(hole);
+        if (!S || !SH.BLADE_VS_HEAD || !instancingSupported()) return;
         if (!R.surf || !R.surf.shells || !R.surf.shells.rough) return;
 
         var geo = new THREE.InstancedBufferGeometry();
@@ -1835,7 +1862,7 @@
         // Match mean colour of the actual rough and fairway blade sheets so the
         // outer rim melts invisibly into the distant shell stack on every theme.
         var smR = sheetMean(TX.shellFor('rough', true));
-        var smF = sheetMean(TX.shellFor('fairway'));
+        var smF = sheetMean(TX.shellFor('fairway', S !== 1));
         var roughS = R.surf.shells.rough;
         var fwyS = R.surf.shells.fairway || roughS;
         var colRough = roughS.mean.clone().multiply(new THREE.Color(smR[0] / 255, smR[1] / 255, smR[2] / 255)).multiplyScalar(1.01);
@@ -1843,6 +1870,7 @@
         var wet = R.weather ? (R.weather.wet || 0) : 0;
 
         var uniforms = {
+            uBladeS: { value: S },
             uBladeTime: { value: 0 },
             uBladeWind: { value: new THREE.Vector3(0.4, 0.9, 0.35) },
             uBladeBall: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -1876,7 +1904,7 @@
             sh.fragmentShader = SH.BLADE_FS_HEAD + sh.fragmentShader
                 .replace('#include <color_fragment>', SH.BLADE_FS_COLOR);
         };
-        mat.customProgramCacheKey = function () { return 'g3-grass-blades-4'; };
+        mat.customProgramCacheKey = function () { return 'g3-grass-blades-5'; };
         mat.userData.bladeUniforms = uniforms;
 
         var mesh = new THREE.Mesh(geo, mat);
@@ -1904,6 +1932,7 @@
             cx: 1e9,
             cz: 1e9,
             budget: -1,
+            S: S,
             rScale: 1,
             innerR: 0,
             outerR: 0,
@@ -1956,6 +1985,9 @@
         var ratio = Math.max(0.12, Math.min(1.4, maxN / 9500));
         var rScale = Math.pow(ratio, 0.42);
         var sScale = Math.pow(1 / ratio, 0.14);
+        var S = bs.S;
+        rScale *= S;
+        sScale *= S;
         bs.rScale = rScale;
         var outerFadeStart = 0.68 * rScale;
         var outerFadeEnd = 1.60 * rScale;
@@ -2056,6 +2088,8 @@
                     if (dist > rCore) {
                         keepP = 1 - bladeSmooth01((dist - rCore) / Math.max(1e-4, rMax - rCore));
                         if (bladeHash(ix, iz, r * 31 + 11) > keepP) continue;
+                        // Seen from further off, the last few tufts of a ring stood alone as dark ticks.
+                        if (S > 1 && r === BLADE_RINGS.length - 1 && keepP < 0.3) continue;
                     }
 
                     if (cup) {
@@ -2141,15 +2175,16 @@
                     // and crisp short manicured fairway (0.0034..0.0060 u = 1.9..3.3 cm).
                     var hRough = (0.014 + Math.pow(hRnd, 0.74) * 0.016) * clumpH * (1 - (forest ? 0.8 : 0.36) * pineZ);
                     var hFwy = 0.0034 + hRnd * 0.0026;
+                    hRough *= S; hFwy *= S;
                     var bh = (hRough + (hFwy - hRough) * fwyK) * outerTaper * bankK;
-                    if (bh < 0.0010) continue;
+                    if (bh < 0.0010 * S) continue;
 
                     // Slender real-world needle blade widths near the ball, smoothly
                     // compensating in the mid-ground as radial density tapers down.
-                    var wDistMul = 0.86 + 0.84 * bladeSmooth01(dist / Math.max(0.25, 1.25 * rScale));
+                    var wDistMul = 0.86 + 0.84 * bladeSmooth01(dist / Math.max(0.25 * S, 1.25 * rScale));
                     var wRough = (0.00046 + 0.00034 * wRnd) * wDistMul;
                     var wFwy = (0.00044 + 0.00028 * wRnd) * wDistMul;
-                    var bw = wRough + (wFwy - wRough) * fwyK;
+                    var bw = (wRough + (wFwy - wRough) * fwyK) * S;
 
                     // Upright graceful posture: rough splays naturally, fairway combs with stripes.
                     var roughYaw = yawRnd * 6.283185;
@@ -2218,7 +2253,7 @@
     var BLADE_SINK = 0.3, BLADE_GROW = 0.7;   // seconds
     // A patch laid ahead of the ball starts to grow with the camera this far off (units), and is full at NEAR.
     var BLADE_SLICE = 2;   // ms of a frame in flight spent laying it
-    var BLADE_SEEN = 4.6, BLADE_NEAR = 2.2;
+    var BLADE_SEEN = 4.6, BLADE_NEAR = 2.2;   // times the hole's bladeScale
     function updateGrassBlades(dt, world, aim, wind) {
         var bs = R.bladeState;
         if (!bs || !R.grassBlades) {
@@ -2241,7 +2276,7 @@
         }
         var aloft = !!(R.cam.mode === 'over' || (R.lift || 0) > 0.35 || (R.fly && !R.fly.arrive));
         var highCam = !!(aloft || airH > 1.2 ||
-            (R.camera && R.ball && R.camera.position.y - R.ball.position.y > 2.4));
+            (R.camera && R.ball && R.camera.position.y - R.ball.position.y > Math.max(2.4, 1.4 * bs.S)));
 
         /* The patch never moves while it can be seen. It used to follow a
            rolling ball in hops, each one a visible jump of the whole disc (the
@@ -2271,7 +2306,7 @@
            the turf that gave away where the ball would stop. */
         var want = stale || highCam ? 0 : 1;
         if (!stale && !aloft && bs.ahead && (rolling || highCam)) {
-            var close = 1 - bladeSmooth01((R.camera.position.distanceTo(bs.geo.boundingSphere.center) - BLADE_NEAR) / (BLADE_SEEN - BLADE_NEAR));
+            var close = 1 - bladeSmooth01((R.camera.position.distanceTo(bs.geo.boundingSphere.center) - BLADE_NEAR * bs.S) / ((BLADE_SEEN - BLADE_NEAR) * bs.S));
             want = rolling ? close : close > 0 ? bs.show : 0;
         }
         // Behind the flyover's cut it is simply there.

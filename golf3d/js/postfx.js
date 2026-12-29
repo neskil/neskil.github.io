@@ -182,7 +182,7 @@
        rebuilding anything. */
     var COMP_FS = [
         'uniform sampler2D tScene, tBloomA, tBloomB, tSSAO;',
-        'uniform float bloom, rays, ssao, exposure, contrast, saturation, vignette, grain, aberration, time;',
+        'uniform float bloom, rays, ssao, exposure, curve, contrast, saturation, vignette, grain, aberration, time;',
         'uniform vec2 sunUv;',
         'uniform vec3 tint, lift;',
         'uniform vec4 lens[' + 4 + '];',
@@ -512,7 +512,18 @@
         '  if (portalK > 0.001) {',
         '    c = mix(c, pVoid, pInside) + pGlow;',
         '  }',
-        '  c = aces(c * exposure) * tint + lift;',
+        /* The depth of the picture: darker shade and richer colour below the
+           pivot, sunlit ground and white rails left where they were. The
+           palette is handed to the lights paler than it was picked
+           (README → "Light"), so without this grass came out as mint. */
+        '  c *= exposure;',
+        '  if (curve != 1.0) {',
+        '    float cl = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 1e-4);',
+        '    vec3 deep = pow(max(c, vec3(1e-5)) / 0.62, vec3(curve)) * 0.62;',
+        // Half of it by brightness alone, so a red shirt and a green lawn do not turn to neon.
+        '    c = mix(c * pow(cl / 0.62, curve - 1.0), deep, 0.45);',
+        '  }',
+        '  c = aces(c) * tint + lift;',
 
         '  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));',
         '  c = mix(vec3(l), c, saturation);',
@@ -648,7 +659,7 @@
             FX.uComp = {
                 tScene: { value: null }, tBloomA: { value: null }, tBloomB: { value: null }, tSSAO: { value: null },
                 bloom: { value: 0.55 }, rays: { value: 0.0 }, ssao: { value: 0.0 },
-                exposure: { value: 1.0 }, contrast: { value: 1.04 }, saturation: { value: 1.06 },
+                exposure: { value: 1.0 }, curve: { value: 1.0 }, contrast: { value: 1.04 }, saturation: { value: 1.06 },
                 vignette: { value: 0.34 }, grain: { value: 0.018 }, aberration: { value: 0.9 },
                 time: { value: 0 },
                 sunUv: { value: new THREE.Vector2(0.5, 0.9) },
@@ -789,6 +800,7 @@
         for (k = 0; k < scalars.length; k++) {
             if (g[scalars[k]] !== undefined) u[scalars[k]].value = g[scalars[k]];
         }
+        u.curve.value = g.curve || 1;
         if (g.tint) u.tint.value.setRGB(g.tint[0], g.tint[1], g.tint[2]);
         if (g.lift) u.lift.value.setRGB(g.lift[0], g.lift[1], g.lift[2]);
         if (g.threshold !== undefined) FX.uBright.threshold.value = g.threshold;
