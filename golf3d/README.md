@@ -9139,7 +9139,14 @@ which is all that is left of it from afar.
   **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to
   Phong, Standard and shader materials). `PATH_GLSL` runs in both, so it takes
   the depth from `gl_FragCoord.w`. Before that, the stones in the gravel and
-  anything else meant for close to never showed. Reed beds have a card of
+  anything else meant for close to never showed. The leaves' light through from
+  behind (`lBack`, `lGlow` in `leafify`) had the same fault; light added by hand
+  to `vLightFront` must be some three times what you mean, for r128 divides by pi,
+  and it is shaded by the crown's own shadow, so the glow goes in `vIndirectFront`.
+
+  **A near spruce is boughs, not its painted cards.** The cards of `fillTree` are
+  128 pixels wide: close to they are smooth green paper, so on a near one they are
+  narrow and dark and only the shade by the stem. Reed beds have a card of
 their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
