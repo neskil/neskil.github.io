@@ -1726,6 +1726,7 @@
             b.ang = (b.ang + (dt || 0) * b.w * spinK) % 6.283;
             b.g.rotation.z = b.ang;
         }
+        if (R.steam) DW.stepSteam(dt || 0);
         var sw = R.swings;
         if (sw && sw.length) {
             var phT = R.swayPhase || t;
@@ -1999,6 +2000,7 @@
         if (wall.gate) return;
         if (wall.kind === 'bell') { DW.addBell(group, wall); return; }
         if (wall.kind === 'gong') { DW.addGong(group, wall); return; }
+        if (wall.kind === 'viaduct') { if (wall.viaduct) DW.addViaduct(group, wall.viaduct); return; }
         if (wall.kind === 'ashlar' || wall.kind === 'archway') { DW.addAshlar(group, wall); return; }
         if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { DW.addTree(group, wall); return; }

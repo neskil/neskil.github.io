@@ -1596,6 +1596,7 @@
         var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30, land = DW.landRound(hole);
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
         var buildings = (hole.decor || []).filter(function (d) { return d.kind === 'farmhouse'; });
+        var via = null; (hole.walls || []).forEach(function (w) { if (w.viaduct) via = w.viaduct; });
         var mix = woodsMix(hole);
         var density = (spec.density || 0.6) * mix.amount;
         var conifer = Math.max(0, Math.min(1, (spec.conifer === undefined ? 0.5 : spec.conifer) + mix.conifer));
@@ -1631,6 +1632,7 @@
                 if (d < DW.countryLine(x, z) + WOODS_IN + LEAN_REACH + ((hole.woods && hole.woods.back) || 0)) continue;
                 if (Math.hypot(x - tee.x, z - tee.z) < WOODS_TEE + LEAN_REACH) continue;
                 if (P.waterAt(hole, x, z)) continue;
+                if (via && Math.abs(z - via.z - via.d / 2) < via.d / 2 + 2.2) continue;
                 if (hole.scenery && hole.scenery.lake && G3.lakeOff(hole.scenery.lake, x, z) > -6) continue;
                 if (hole.outFields && P.inField(hole.outFields, x, z)) continue;
                 if (R.creekAt && R.creekAt(x, z, 1.4)) continue;

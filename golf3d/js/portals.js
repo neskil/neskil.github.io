@@ -1789,13 +1789,12 @@
     PLACES.road = ['green-gate-past-the-poppies', { u: 0.5 }];
 
     add({
-        id: insideAt('cake'), title: 'Round the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
-        caption: 'A dogleg on a picnic cloth, with a three-storey cake standing in the corner.',
+        id: insideAt('cake'), title: 'Off the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
+        caption: 'The tee is on top of a three-storey cake, and the hole is a street of gingerbread houses far below.',
         theme: 'cake',
         hole: inside('cake', {
-            name: 'Round the Cake', par: 4, tee: { x: 26, z: 31 }, cup: { x: 0, z: 109 }, teePitch: 0.24, green: [-5, 104.5, 5, 113.5],
-            aim: { x: 28, z: 74 },
-            blurb: 'The flag is behind the cake. Go round it; the closer you dare to pass the icing, the shorter the way home.'
+            name: 'Off the Cake', par: 4, tee: { x: 0.5, z: 68 }, cup: { x: 0, z: 152 }, teePitch: 0.5, green: [-4.5, 146.5, 4.5, 157],
+            blurb: 'Off the top of the cake and down the street. The houses stand close on both sides, so keep it straight.'
         })
     });
     add({
@@ -1803,7 +1802,7 @@
         caption: 'A par four on a salt flat under three suns. The stone has been about to fall for a million years.',
         theme: 'spires',
         hole: inside('spires', {
-            name: 'Under the Leaning Stone', par: 4, tee: { x: 9, z: 18 }, cup: { x: -11, z: 76 }, teePitch: 0.2, green: [-17, 72, -5, 82],
+            name: 'Under the Leaning Stone', par: 4, tee: { x: 9, z: 18 }, cup: { x: -11, z: 76 }, teePitch: 0.12, green: [-17, 72, -5, 82],
             aim: { x: 8, z: 58 }, clear: [[9, 18, 8, 60, 3]],
             blurb: 'Drive through the gap between the lake and the foot of the stone. The deeper you get, the less water there is on the way to the green on the far shore.'
         })
@@ -1813,7 +1812,7 @@
         caption: 'A par five up a pair of jeans, on the red lining where the zip is still open.',
         theme: 'zip',
         hole: inside('zip', {
-            name: 'Zip It', par: 5, tee: { x: 0, z: 0 }, cup: { x: 0, z: 127 }, green: [-4.5, 122, 4.5, 132],
+            name: 'Zip It', par: 5, tee: { x: 0, z: 0 }, cup: { x: 0, z: 127 }, teePitch: 0.14, green: [-4.5, 122, 4.5, 132],
             fair: [[0, 2, 34], [0, 30, 26], [0, 52, 20], [0, 72, 14], [0, 86, 12]], fairW: 12,
             blurb: 'The lining is fairway and the denim is rough, and the zip closes on you all the way up. The flag is behind the slider: over it, or round it through the denim.'
         })
@@ -1824,7 +1823,7 @@
         caption: 'A par five over the stream and past the windmill, to a flag in the castle yard.',
         theme: 'castle',
         hole: inside('castle', {
-            name: 'Storm the Castle', par: 5, tee: { x: 5, z: 0 }, cup: { x: -1, z: 113.5 }, teePitch: 0.22, green: [-5.5, 106.5, 3, 119.5],
+            name: 'Storm the Castle', par: 5, tee: { x: 5, z: 0 }, cup: { x: -1, z: 113.5 }, teePitch: 0.1, green: [-5.5, 106.5, 3, 119.5],
             aim: { x: -1, z: 40 },
             out: [[-28, 103, -8, 129], [7, 103, 28, 129], [-28, 125, 28, 129]],
             blurb: 'The green is the castle yard, with a moat round it and a wall round that. Lay up on the field in front and drop a high one in. Beside and behind the walls is out of bounds.'
@@ -1836,7 +1835,7 @@
         caption: 'A par five on yellow brick: past the wood, over the poppies, to the gate of the green city.',
         theme: 'road',
         hole: inside('road', {
-            name: 'Follow the Yellow Road', par: 5, tee: { x: -20, z: 4 }, cup: { x: 0, z: 138.8 }, green: [-5, 134, 5, 143],
+            name: 'Follow the Yellow Road', par: 5, tee: { x: -20, z: 4 }, cup: { x: 0, z: 138.8 }, teePitch: 0.2, green: [-5, 134, 5, 143],
             deep: [[-5, 10, -5, 11, 12], [2, 73, -14, 80, 16], [-14, 80, -8, 98, 20], [-8, 98, 7, 117, 13]],
             fair: [[4, 65], [-5, 71], [-8, 80], [-7, 95], [0, 106], [7, 116], [8, 125]], fairW: 3,
             blurb: 'The poppies are deep rough, and only the brick runs through them. Drive up beside the wood, then carry the red to the gate, or lay up on the road.'
@@ -1851,7 +1850,7 @@
         caption: 'A stone bridge crosses the mill stream below a village of turf roofs.',
         theme: 'millpond',
         hole: inside('millpond', {
-            name: 'Mill Meadow', par: 4, tee: { x: 6, z: 17 }, cup: { x: 5, z: 91 }, teePitch: 0.34,
+            name: 'Mill Meadow', par: 4, tee: { x: 6, z: 17 }, cup: { x: 5, z: 91 }, teePitch: 0.2,
             green: [0, 86, 10, 96],
             blurb: 'Drive across the stream beside the bridge, then climb. The green is a shelf in front of the round doors, and it falls away on the right.'
         })
@@ -1862,7 +1861,7 @@
         caption: 'Follow the wildebeest across the Mara from the high bank to the open grassland beyond.',
         theme: 'mara',
         hole: inside('mara', {
-            name: 'Mara Crossing', par: 5, tee: { x: -7, z: 5 }, cup: { x: -8, z: 116 }, teePitch: 0.3,
+            name: 'Mara Crossing', par: 5, tee: { x: -7, z: 5 }, cup: { x: -8, z: 116 }, teePitch: 0.18,
             green: [-11, 109, 0, 120],
             blurb: 'Drive to the lip of the high bank. The closer you get, the easier the carry across the Mara.'
         })
@@ -1920,7 +1919,7 @@
         caption: 'Paris in 1889: down the gaslit gardens, past two fountains, to a flag between the tower\'s feet.',
         theme: 'tower',
         hole: inside('tower', {
-            name: 'Under the Iron Tower', par: 5, tee: { x: 12, z: 2 }, cup: { x: 0, z: 109 }, teePitch: 0.26, green: [-6, 102, 6, 116],
+            name: 'Under the Iron Tower', par: 5, tee: { x: 12, z: 2 }, cup: { x: 0, z: 109 }, teePitch: 0.08, green: [-6, 102, 6, 116],
             blurb: 'The flag stands between the four feet. Keep off the fountains, then fly the last one in low under the arch.'
         })
     });
@@ -1930,7 +1929,7 @@
         caption: 'A sundial the size of a town, and its pointer is a stair up into the sky.',
         theme: 'sundial',
         hole: inside('sundial', {
-            name: 'The Shadow Stair', par: 3, tee: { x: -29, z: 18 }, cup: { x: -23, z: 50 }, teePitch: 0.3, green: [-30, 45, -17, 56],
+            name: 'The Shadow Stair', par: 3, tee: { x: -29, z: 18 }, cup: { x: -23, z: 50 }, teePitch: 0.22, green: [-30, 45, -17, 56],
             blurb: 'Over the hollow dial to the green on its far rim. Short is down in the bowl, and it takes a full swing to get out. There is room to miss on the left, under the stair.'
         })
     });
@@ -1940,10 +1939,10 @@
         caption: 'A Spanish galleon lies in a jungle clearing, miles from the sea, square between tee and flag.',
         theme: 'galleon',
         hole: inside('galleon', {
-            name: 'Round the Galleon', par: 5, tee: { x: -8, z: 8 }, cup: { x: 0, z: 115 }, teePitch: 0.22, green: [-6, 109, 7, 120],
-            aim: { x: -10, z: 46 },
-            clear: [[-8, 0, -10, 46, 6], [-10, 46, -14, 84, 6], [-14, 84, 0, 115, 6],
-                [-8, 8, 16, 46, 4], [16, 46, 20, 84, 5], [20, 84, 0, 115, 9]],
+            name: 'Round the Galleon', par: 5, tee: { x: -11, z: 8 }, cup: { x: 0, z: 115 }, teePitch: 0.1, green: [-6, 109, 7, 120],
+            aim: { x: -9, z: 46 },
+            clear: [[-11, 0, -10, 46, 6], [-10, 46, -14, 84, 6], [-14, 84, 0, 115, 6],
+                [-11, 8, 16, 46, 4], [16, 46, 20, 84, 5], [20, 84, 0, 115, 9]],
             blurb: 'The flag is behind the stern. Right is wide, but the ship hides the green until you are nearly past it. Left is a narrow lane through the ferns, and you see the flag sooner.'
         })
     });
@@ -1953,7 +1952,7 @@
         caption: 'Down from the garden hill and over the brooks, a square at a time, among the chessmen.',
         theme: 'chess',
         hole: inside('chess', {
-            name: 'Queen\'s Gambit', par: 5, tee: { x: 0, z: -2 }, cup: { x: 0, z: 106 }, green: [-6, 100, 6, 112],
+            name: 'Queen\'s Gambit', par: 5, tee: { x: 0, z: -2 }, cup: { x: 0, z: 106 }, teePitch: 0.2, green: [-6, 100, 6, 112],
             blurb: 'A brook at the end of every square. Take two at a time from the hill, and pick your square before you pick your club.'
         })
     });
