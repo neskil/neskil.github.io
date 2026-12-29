@@ -154,7 +154,7 @@
         if (theme.stars || theme.cloudLum || R.placed) return { sun: 1, sky: 1, day: 0 };
         var d = Math.max(0, Math.min(1, (weather.sun - 0.2) / 0.85));
         // A low sun only grazes the ground, which then lives on the sky's light.
-        if (weather.low) d *= 0.4;
+        if (weather.low) return { sun: 1 + 0.17 * d, sky: 1.06, day: d * 0.4 };
         return { sun: 1 + 0.42 * d, sky: 1 - 0.28 * d, day: d };
     }
     function syncClouds(theme, weather) {
@@ -2923,7 +2923,6 @@
                 cloudTop: { value: DW.lin(weather.cloudTop).multiplyScalar(theme.cloudLum || 1) },
                 cloudBase: { value: DW.lin(weather.cloudBase).multiplyScalar(theme.cloudLum || 1) },
                 sunDir: { value: new THREE.Vector3(0, 1, 0) },
-                cover: { value: weather.cloud },
                 sunI: { value: weather.sun },
                 sharp: { value: weather.sunSharp },
                 // Thick air, tall haze. Clamped so a clear sky still gets a
@@ -2931,7 +2930,9 @@
                 hazeTop: { value: Math.max(0.10, Math.min(0.34, 0.40 - 0.17 * weather.fog)) },
                 // Only after dark, and a solid overcast puts them out.
                 starI: { value: (theme.stars || 0) * (1 - weather.cloud * 0.85) },
-                drift: { value: new THREE.Vector2() }
+                cloudA: { value: null }, cloudB: { value: null },
+                byA: { value: new THREE.Vector2() }, byB: { value: new THREE.Vector2() },
+                cloudK: { value: 0 }, cloudMix: { value: 0 }
             },
             vertexShader: SH.SKY_VS,
             fragmentShader: SH.SKY_FS
@@ -3355,6 +3356,7 @@
         for (var i = 0; i < R.waterMats.length; i++) R.waterMats[i].uniforms.envMix.value = 0;
         R.waterCapture = { at: null, face: 0, mix: 0 };
         R.waterEnvDirty = true;
+        DW.forgetClouds();
         // A live world is built again behind the stand-in, and comes up when it is ready.
         if (G3.backdrop && G3.backdrop.shared) {
             G3.backdrop.reboot();
@@ -3441,6 +3443,8 @@
     // A new build replaces the job, even if the picker paused it mid-cube.
     function stepWaterEnv(dt, still) {
         if (!R.waterEnvDirty) return;
+        // The clouds are in the reflection, so they come first.
+        if (!still && R.waterCapture && DW.cloudsBusy()) return;
         var job = still ? null : R.waterCapture;
         // A portal's screen-space backdrop cannot be seen by a cube camera.
         if (!R.renderer || !R.waterMats.length || !R.holeGroup || R.place || !waterEnvTarget()) {
@@ -5169,6 +5173,13 @@
     // The tallest thing that shades a real course, and how far back to look for it.
     var SUN_TALL = 9, SUN_REACH = 90;
 
+    /* How high the sun stands. An evening pulls it down, but a theme with a
+       low sun to begin with (Dunmore) had it at four degrees, which lights
+       whatever stands up and leaves the ground itself black. */
+    function sunUp(pos, lift, reach) {
+        return Math.max(2.5, pos[1] * lift, 0.21 * reach * Math.hypot(pos[0], pos[2]));
+    }
+
     function lights(group, hole, theme, weather) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
         var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
@@ -5202,7 +5213,7 @@
         var reach = weather.low ? 1.9 : 1;
         var sun = new THREE.DirectionalLight(sunColour, 0.95 * weather.sun * bal.sun);
         cloudU.w = G3.longHole && G3.longHole(hole) ? 0.045 : 0.12;
-        sun.position.set(cx + pos[0] * reach, Math.max(2.5, pos[1] * lift), cz + pos[2] * reach);
+        sun.position.set(cx + pos[0] * reach, sunUp(pos, lift, reach), cz + pos[2] * reach);
         sun.target.position.set(cx, 0, cz);
         sun.castShadow = true;
         sun.shadow.camera.left = -span;
@@ -5220,7 +5231,7 @@
            all the range there is, plus room for the tallest decor. The normal
            bias goes up for the same faces; 0.035 still keeps a ball's shadow
            attached to the ball. */
-        var dist = Math.hypot(pos[0] * reach, Math.max(2.5, pos[1] * lift), pos[2] * reach);
+        var dist = Math.hypot(pos[0] * reach, sunUp(pos, lift, reach), pos[2] * reach);
         sun.shadow.camera.near = Math.max(0.5, dist - span * 1.5 - 8);
         sun.shadow.camera.far = dist + span * 1.5 + 8;
         sun.shadow.mapSize.set(shadowFor().size, shadowFor().size);
@@ -5233,7 +5244,7 @@
            so it shrinks as the depth grows and stays the same on the ground. */
         if (hole.estate) {
             var cam = sun.shadow.camera, was = cam.far - cam.near;
-            var up = Math.max(2.5, pos[1] * lift) / Math.hypot(pos[0] * reach, pos[2] * reach);
+            var up = sunUp(pos, lift, reach) / Math.hypot(pos[0] * reach, pos[2] * reach);
             cam.near = Math.min(cam.near, dist - span - Math.min(SUN_REACH, SUN_TALL / up));
             sun.shadow.bias *= was / (cam.far - cam.near);
         }
@@ -5251,8 +5262,8 @@
         // The sand's spray is drawn unlit, so it is told what light the sand is in.
         if (G3.sandfx) G3.sandfx.light(amb, sun, weather.wet || 0);
         if (G3.groundfx) G3.groundfx.light(amb, sun, weather.wet || 0);
-        R.sunDir.set(pos[0] * reach, Math.max(2.5, pos[1] * lift), pos[2] * reach).normalize();
-        R.sunOff = new THREE.Vector3(pos[0] * reach, Math.max(2.5, pos[1] * lift), pos[2] * reach);
+        R.sunDir.set(pos[0] * reach, sunUp(pos, lift, reach), pos[2] * reach).normalize();
+        R.sunOff = new THREE.Vector3(pos[0] * reach, sunUp(pos, lift, reach), pos[2] * reach);
         R.sunSpan = span;
         R.sunAt = null;
         DW.LEAF_U.sunDir.value.copy(R.sunDir);
@@ -7235,7 +7246,10 @@
             u.skyTop.value.copy(DW.skyTint(theme.sky[0], weather, true)).lerp(DW.lin(weather.cloudBase), weather.cloud * 0.85 * DW.tintScale());
             u.fogColour.value.copy(DW.airTint(theme, weather));
         }
-        if (R.sky) R.sky.uniforms.sunDir.value.copy(R.sunDir);
+        if (R.sky) {
+            R.sky.uniforms.sunDir.value.copy(R.sunDir);
+            DW.wantClouds(themeName, weather);
+        }
         if (R.ballMats) syncBallUniforms(R.ballMats, R.clock || 0, R.sunDir, theme, weather, R.fogNear, R.fogFar);
 
         setPlace(hole);
@@ -7480,7 +7494,7 @@
         stubbing = true;
         try {
             r.compile(R.scene, R.camera);
-            if (warmFx) G3.postfx.compile(false);
+            if (warmFx) { G3.postfx.compile(false); DW.warmClouds(false); }
             if (useLate) {
                 lateReg.forEach(function (e) {
                     if (e.issued || !e.geo) return;
@@ -7551,7 +7565,7 @@
                 }
             });
             r.compile(R.scene, R.camera);
-            if (warmFx) { G3.postfx.compile(true); fxWarmed = true; }
+            if (warmFx) { G3.postfx.compile(true); DW.warmClouds(true); fxWarmed = true; }
             held.forEach(function (p) { p.usedTimes--; });
         }
         if (pending.length) return waitForLinks(gl, pending, progress).then(passTwo);
@@ -9584,7 +9598,6 @@
             // Still air -> glassy; moderate breeze -> ripples; high wind -> steep chop.
             u.chop.value = chop;
         }
-        if (R.sky && G3.weather) R.sky.uniforms.drift.value.copy(G3.weather.cloudOffset);
         if (G3.weather) { cloudU.x = G3.weather.cloudOffset.x * 0.6; cloudU.y = G3.weather.cloudOffset.y * 0.6; }
         if (R.skyMesh && R.camera) {
             R.skyMesh.position.copy(R.camera.position);
@@ -9653,6 +9666,7 @@
            the switch goes back on behind it, so anything else that draws
            the scene (the turntable, the suites) still gets its shadows. */
         claimGL('golf', R.renderer);
+        DW.stepClouds(dt, still);
         stepWaterEnv(dt, still);
         if (R.cullChunks && R.cullChunks.length && R.camera && !R.fold.on) updateCullChunks(R.camera);
         var rest = shadowRests(world);

@@ -98,6 +98,7 @@
     <script src="js/render-chain.js"></script>
     <script src="js/render-land.js"></script>
     <script src="js/render-horizon.js"></script>
+    <script src="js/render-sky.js"></script>
     <script src="js/render-figure.js"></script>
     <script src="js/render-roots.js"></script>
     <script src="js/render-forest.js"></script>
@@ -232,7 +233,7 @@
         heading('SHADER SOURCE');
 
         var SOURCES = {
-            SKY_VS: SH.SKY_VS, SKY_FS: SH.SKY_FS,
+            SKY_VS: SH.SKY_VS, SKY_FS: SH.SKY_FS, CLOUD_FS: SH.CLOUD_FS,
             WATER_VS: SH.WATER_VS, WATER_FS: SH.WATER_FS,
             TURF_FS_HEAD: SH.TURF_FS_HEAD, TURF_FS_BODY: SH.TURF_FS_BODY,
             BLADE_VS_HEAD: SH.BLADE_VS_HEAD, BLADE_VS_NORMAL: SH.BLADE_VS_NORMAL,
@@ -361,7 +362,7 @@
            exactly, so no compiler's reordering can change a corner. The
            fract() hash it replaced ruled straight lines over Sveg on the
            owner's phone and looked fine here. */
-        ['TURF_FS_HEAD', 'SUR_FS_HEAD', 'SKY_FS', 'BLADE_VS_HEAD'].forEach(function (k) {
+        ['TURF_FS_HEAD', 'SUR_FS_HEAD', 'SKY_FS', 'CLOUD_FS', 'BLADE_VS_HEAD'].forEach(function (k) {
             var src = SH[k], at = src.indexOf('float latticeNoise(vec2 p){');
             var fn = at < 0 ? '' : src.slice(at, src.indexOf('}', at));
             var mod = /i -= ([\d.]+) \*/.exec(fn), q = /x \*= ([\d.]+) \* x \+ ([\d.]+)/.exec(fn),
@@ -2843,6 +2844,43 @@
             renderer.initTexture(ptex);
             var pmade = pgl.getError();
             assert('and the copy uploads', !pmade, 'gl error ' + pmade);
+        }
+
+        if (glOK && section('CLOUDS WITH DEPTH', 6)) {
+            var DW = G3.draw, KD = G3.weather.KINDS, sea1 = G3.courseById('seaside'), CS = DW.cloudState;
+            // How much of the band over the horizon is cloud, 0 to 1.
+            var skyCover = function () {
+                var m = CS.maps[CS.front].rt, w = m.width, row = new Uint8Array(4 * w), n = 0, s = 0, y, i;
+                for (y = 0.3; y < 0.75; y += 0.09) {
+                    renderer.readRenderTargetPixels(m, 0, Math.floor(y * m.height), w, 1, row);
+                    for (i = 3; i < row.length; i += 4) { s += row[i]; n++; }
+                }
+                return s / n / 255;
+            };
+            var skyOf = {};
+            ['clear', 'fair', 'overcast'].forEach(function (k) {
+                R.buildHole(sea1.holes[0], sea1.theme, KD[k]);
+                DW.stepClouds(1 / 60, true);
+                skyOf[k] = skyCover();
+            });
+            assert('a clear sky has a few clouds, a fair one more, and an overcast one is closed',
+                skyOf.clear > 0.01 && skyOf.clear < skyOf.fair && skyOf.fair < 0.7 && skyOf.overcast > 0.85,
+                JSON.stringify(skyOf));
+            assert('the sky wears the map it was drawn', !DW.cloudsBusy() && R.state.sky.uniforms.cloudK.value === 1 &&
+                R.state.sky.uniforms.cloudA.value === CS.maps[CS.front].rt.texture);
+            R.buildHole(sea1.holes[1], sea1.theme, KD.overcast);
+            assert('the next hole under the same sky keeps its clouds', CS.at < 0 && !CS.fresh);
+            var off0 = G3.weather.cloudOffset.x, was = CS.front;
+            G3.weather.cloudOffset.x += 1;
+            for (var ci = 0; ci < 70; ci++) DW.stepClouds(1 / 60);
+            assert('clouds the wind has carried off are drawn again behind', CS.mix > 0 && CS.front === was, 'mix ' + CS.mix);
+            for (ci = 0; ci < 80; ci++) DW.stepClouds(0.1);
+            assert('…and faded in', CS.mix === 0 && CS.front === 1 - was);
+            G3.weather.cloudOffset.x = off0;
+            var moon = G3.courseById('apogee');
+            R.buildHole(moon.holes[0], moon.theme, KD.clear);
+            DW.stepClouds(1 / 60, true);
+            assert('no clouds where there is no air', !DW.cloudsBusy() && R.state.sky.uniforms.cloudK.value === 0);
         }
 
         if (glOK && section('NO GAP UNDER A GREEN', 10)) {

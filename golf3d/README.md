@@ -99,6 +99,7 @@ them.
 | `js/render-state.js` | What the drawing files share: the module state `R`, and `G3.draw`, the table they call each other through. Loads first of them; `render.js` last. |
 | `js/render-grass.js`, `render-ground.js` | The materials, turf and blades; and the pads and terrain they lie on. |
 | `js/render-trees.js`, `render-props.js`, `render-land.js` | Everything that grows; what stands about; and the country beyond the hole. |
+| `js/render-sky.js` | When the clouds are drawn, a strip at a time, and how the wind moves them ("The sky"). |
 | `js/render-horizon.js` | The real land round a real course that has it, in place of the made-up country (REAL-COURSES.md → "The view past the course"). |
 | `js/render-roots.js` | The foot of near trees on a real course: flared roots, bare soil or straw, twigs and nettles. |
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
@@ -9330,30 +9331,34 @@ Fords' stand and chute are built that way.
 
 ### The sky
 
-A two-stop gradient, which was fine until you looked up. It is now the one
-genuinely expensive shader in the game and it earns it, because everything the
-weather does above the horizon happens in there.
+**The clouds have depth (v1.590.0).** They were flat noise on a sheet, and read
+as smears. After "Shoot for the sky! … improve the graphics" they are a layer of
+real thickness: `CLOUD_FS` (shaders.js) marches the view ray through it and,
+wherever there is cloud, marches on towards the sun to see how much light gets
+in. Flat bases, billowing sunlit tops, a silver edge in front of the sun, and a
+rolling underside once the deck closes. Thin high cloud lies over the fine days.
 
-**Clouds are noise, not geometry.** The view ray is dropped onto a flat sheet a
-long way overhead — divide the direction by its own height and you have where
-it crosses — and five octaves of value noise are sampled at that point.
-Coverage is a threshold on the noise, so one uniform takes the sky from clear
-to solid, and drifting the sample point with the wind moves the weather across
-the course without moving a vertex. They are shaded by sampling the *same*
-noise a short way towards the sun and comparing: where the field rises towards
-the light the cloud is lit, where it falls it is in its own shadow. Two texture
-reads, and it looks like a cloud.
+- **It is drawn once, not every frame** (render-sky.js). The marching goes into
+  a 4096×512 map of the upper sky, a sixty-fourth at a time, two strips a frame
+  under a new sky. The dome looks the map up, which is less work than the old
+  noise was. The map keeps light and not colour, so the weather still tints it.
+- **It is kept** while the weather and the sun stay the same, from hole to hole.
+- **The wind slides it.** Past `SLID` the clouds would start to look stretched,
+  so the next map is drawn behind, from where they have got to, and faded in.
+- **The square root of the height goes up the map**, because a golfer sees the
+  sky from the treeline to about fifteen degrees. Tune cloud shapes in that
+  band; overhead is the overview's and the reflections'.
+- **Reflections wait for it** (`stepWaterEnv`, `DW.cloudsBusy`), so ponds and
+  the sea show the same clouds.
+- Low quality, and a computer without a graphics chip, get a quarter of the
+  map. `G3.draw.fullSky = true` before the first hole gives this box the full
+  one for a picture; then wait for `cloudState.fresh` to go false.
+- `noClouds` on a theme (themes.js) is for rooms and places with no air.
 
-Two details are load-bearing. The **fine octaves fade out towards the horizon**,
-weighted by how much room they have left and renormalised so the mean does not
-move: the projection stretches without limit as the ray flattens, and by the
-horizon one pixel would span several periods of the top octave and the sky
-would turn to static. It is a level-of-detail scheme in four lines and it is
-also, by happy accident, what distance does to a real cloud — you stop seeing
-the small stuff first. And **how far up the horizon haze reaches is the
-weather's business**: a clear day gets the last few degrees, a sea fog gets a
-third of the sky. Without that, thick fog swallows the water and then stops
-dead at a horizon with a hard-edged cloud deck sitting on it.
+**How far up the horizon haze reaches is the weather's business**: a clear day
+gets the last few degrees, a sea fog gets a third of the sky. Without that,
+thick fog swallows the water and then stops dead at a horizon with a hard-edged
+cloud deck sitting on it.
 
 The night course gets **stars**: a hash grid on the sphere's own angles, one
 cell in twenty holding one, each twinkling on a period of its own — and its
@@ -9647,6 +9652,10 @@ above came out as mint. What changed, and what turns each part off:
 - **The air** (`airTint`, `deepSky`, `RANGE_FS_FOG`): fog nearer its picked
   colour, a deeper sky, and hills that go blue before they go pale. Anything
   that has to meet the horizon must ask `airTint`, never `skyTint(theme.fog…)`.
+- **An evening sun is never under about twelve degrees** (`sunUp`). Dunmore's
+  low sun was pulled down to four, which lit the trees and left the ground black.
+- **Pale sand is toned down in full sun** (`buildSurfaces`), or its rake marks
+  burn out to white. A theme with a `sand` of its own keeps it.
 - **Grass blades on the made-up long courses**: the real courses' patch round
   the ball, 4.2 times the size (`BLADE_LONG`), over blade sheets with closed
   roots, which took away the pale flakes. Mini golf keeps its felt.

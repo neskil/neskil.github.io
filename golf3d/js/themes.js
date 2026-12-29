@@ -23,6 +23,7 @@
 
      stars      how bright, on a course played after dark.
      cloudLum   scales the cloud colours, for the same reason.
+     noClouds   a sky with none at all: a room, or a place with no air.
      ground     tints the rock, so two rock courses are not the same place.
      floor      the same for a `floor` surround.
      paving     lays that floor rather than leaving it rock: 'setts' for a
@@ -845,7 +846,7 @@
             rail: 0xe6ecf3,
             machine: 0x5fd4ff,
             stars: 1,
-            cloudLum: 0.06,
+            cloudLum: 0.06, noClouds: true,
             birds: false,
             surroundY: -2.6, surround: 'floor', floor: '#161b24',
             water: 0x2b6f8f,
@@ -859,7 +860,7 @@
             rail: 0xcfd6dd,
             machine: 0x39c8ff,
             stars: 1,
-            cloudLum: 0.12,
+            cloudLum: 0.12, noClouds: true,
             birds: false,
             surroundY: -2.9, surround: 'rock', ground: '#6b6a63',
             relief: 3.6,
@@ -926,7 +927,7 @@
             rail: 0xd8b25c,
             machine: 0xffd34d,
             stars: 0,
-            cloudLum: 0.03,         // not 0: render reads 0 as unset, and lights them fully
+            cloudLum: 0.03, noClouds: true,         // not 0: render reads 0 as unset, and lights them fully
             birds: false,
             grade: { bloom: 0.2, threshold: 0.68, rays: 0, exposure: 0.9, contrast: 1.08,
                 saturation: 1.1, vignette: 0.4, grain: 0.025, aberration: 0.2,
@@ -948,7 +949,7 @@
             grass: ['#4d9a6a', '#458f61'],
             rail: 0xc99a5e,
             machine: 0xe0ad35,
-            cloudLum: 0.03,
+            cloudLum: 0.03, noClouds: true,
             birds: false,
             surroundY: -3.2, surround: 'floor', floor: '#b98652', paving: 'boards',
             water: 0x3a7fa0,
