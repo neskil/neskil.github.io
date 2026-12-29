@@ -100,7 +100,67 @@
             '      float g3Fade = smoothstep( 0.0, 0.1, min( g3In.x, g3In.y ) ) * smoothstep( 0.0, 0.03, min( shadowCoord.z, 1.0 - shadowCoord.z ) );',
             '      shadow = mix( 1.0, shadow, g3Fade );');
         THREE.ShaderChunk.shadowmap_pars_fragment = src.slice(0, a) + body.join('\n') + '\n    ' + src.slice(b);
+        cloudShadeChunk();
         return true;
+    }
+
+    /* The shade of the clouds, drifting over the course with them: soft patches
+       some tens of metres across that take part of the sun, and only the sun.
+       It is spliced in where three.js asks whether a point is in shadow, so
+       everything that takes a shadow takes this too, without a second light, a
+       texture or a pass.
+
+       `g3Cloud` is one plain object shared by every material: x, y how far
+       the clouds have drifted, z how much of the sun they take (0 skips the
+       sum), w one over their size. It has to be a plain object: three.js
+       copies a Vector4 for each material and passes an unknown object on as
+       it is. */
+    var cloudU = { x: 0, y: 0, z: 0, w: 0.045 };
+    function cloudShadeChunk() {
+        var SC = THREE.ShaderChunk, L = THREE.ShaderLib;
+        ['lambert', 'phong', 'standard', 'physical', 'toon', 'shadow'].forEach(function (k) {
+            if (L[k]) L[k].uniforms.g3Cloud = { value: cloudU };
+        });
+        SC.shadowmap_pars_vertex = SC.shadowmap_pars_vertex.replace('#ifdef USE_SHADOWMAP',
+            '#ifdef USE_SHADOWMAP\n\tvarying vec2 vG3Cloud;');
+        // What stands high is shaded by the cloud its own ground is under.
+        SC.shadowmap_vertex = SC.shadowmap_vertex.replace('#ifdef USE_SHADOWMAP',
+            '#ifdef USE_SHADOWMAP\n\tvG3Cloud = worldPosition.xz;');
+        var src = SC.shadowmap_pars_fragment, at = src.lastIndexOf('#endif');
+        SC.shadowmap_pars_fragment = src.slice(0, at).replace('#ifdef USE_SHADOWMAP',
+            '#ifdef USE_SHADOWMAP\n\tvarying vec2 vG3Cloud;\n\tuniform vec4 g3Cloud;') + [
+            SH.LATTICE.replace('latticeNoise', 'g3CloudNoise'),
+            'float g3CloudShade() {',
+            '  if ( g3Cloud.z < 0.004 ) return 1.0;',
+            '  vec2 q = vG3Cloud * g3Cloud.w + g3Cloud.xy;',
+            '  q += 0.35 * sin( q.yx * 2.3 + vec2( 0.7, 2.1 ) );',
+            '  float n = g3CloudNoise( q + 40.0 ) * 0.72 + g3CloudNoise( q * 2.7 + 71.3 ) * 0.28;',
+            '  return 1.0 - g3Cloud.z * smoothstep( 0.46, 0.70, n );',
+            '}'
+        ].join('\n') + '\n' + src.slice(at);
+        SC.shadowmask_pars_fragment = SC.shadowmask_pars_fragment.replace('return shadow;',
+            '#ifdef USE_SHADOWMAP\n\tshadow *= g3CloudShade();\n\t#endif\n\treturn shadow;');
+    }
+
+    /* How much sun a day has, against how much sky. Out of doors the shade is
+       lit by the sky alone, a fifth to a third of what the sun puts on the
+       ground; at the numbers the themes were drawn with the two were nearly
+       even, so nothing had a bright side and trees stood on the grass like
+       cut paper. A clear day moves the light from the sky to the sun, an
+       overcast one keeps it. Not after dark or indoors (`stars`, `cloudLum`):
+       those have lights of their own. */
+    DW.sunBalance = sunBalance;
+    function sunBalance(theme, weather) {
+        if (theme.stars || theme.cloudLum || R.placed) return { sun: 1, sky: 1, day: 0 };
+        var d = Math.max(0, Math.min(1, (weather.sun - 0.2) / 0.85));
+        // A low sun only grazes the ground, which then lives on the sky's light.
+        if (weather.low) d *= 0.4;
+        return { sun: 1 + 0.42 * d, sky: 1 - 0.34 * d, day: d };
+    }
+    function syncClouds(theme, weather) {
+        var day = sunBalance(theme, weather).day, c = weather.cloud || 0;
+        // A clear day has a few, a fair one the most, a closed sky none.
+        cloudU.z = day * 0.62 * Math.max(0, Math.min(1, c * 2.6)) * (1 - Math.max(0, Math.min(1, (c - 0.6) / 0.3)));
     }
 
     /* The shadow map's size and how soft its edge is, for the tier in force:
@@ -2841,8 +2901,8 @@
         var mat = new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
             uniforms: {
-                top: { value: DW.skyTint(theme.sky[0], weather, true) },
-                bottom: { value: DW.skyTint(theme.sky[1], weather, true) },
+                top: { value: DW.deepSky(DW.skyTint(theme.sky[0], weather, true), theme, weather, 0.55) },
+                bottom: { value: DW.deepSky(DW.skyTint(theme.sky[1], weather, true), theme, weather, 0.9) },
                 /* Not converted, unlike everything else in here. This is the
                    colour the horizon has to *match*, and what it is matching
                    is three.js's own fog on the lit materials — which reads the
@@ -2850,7 +2910,7 @@
                    does. Convert it and the sky ends a visibly different colour
                    from the ground it is supposed to be meeting, which is a
                    seam right across the middle of the picture. */
-                fogColour: { value: DW.skyTint(theme.fog, weather, false) },
+                fogColour: { value: DW.airTint(theme, weather) },
                 sunColour: { value: DW.lin(theme.sun) },
                 // Cloud colours are written for daylight. On the course that
                 // is played after dark the same cloud is lit by a fraction as
@@ -5116,7 +5176,9 @@
            lit by a blue afternoon. */
         var skyLight = DW.skyTint(theme.ambient, weather, false);
         if (weather.cloud > 0.6) skyLight.lerp(new THREE.Color(0xc6d2de), (weather.cloud - 0.6) * 1.2);
-        var amb = new THREE.HemisphereLight(skyLight, 0x3c4436, theme.ambientI * weather.amb);
+        var bal = sunBalance(theme, weather);
+        syncClouds(theme, weather);
+        var amb = new THREE.HemisphereLight(skyLight, new THREE.Color(0x3c4436).lerp(new THREE.Color(0x8a8a66), bal.day), theme.ambientI * weather.amb * bal.sky);
         group.add(amb);
 
         var sunColour = new THREE.Color(weather.warm || theme.sun);
@@ -5125,7 +5187,8 @@
         // out, keeping the bearing the hole was designed around.
         var lift = weather.low ? weather.lift || 0.30 : 1;
         var reach = weather.low ? 1.9 : 1;
-        var sun = new THREE.DirectionalLight(sunColour, 0.95 * weather.sun);
+        var sun = new THREE.DirectionalLight(sunColour, 0.95 * weather.sun * bal.sun);
+        cloudU.w = G3.longHole && G3.longHole(hole) ? 0.045 : 0.12;
         sun.position.set(cx + pos[0] * reach, Math.max(2.5, pos[1] * lift), cz + pos[2] * reach);
         sun.target.position.set(cx, 0, cz);
         sun.castShadow = true;
@@ -6832,6 +6895,7 @@
         else estateGround = null;
         R.theme = theme;
         R.weather = weather;
+        R.placed = !!(hole.place && liveWanted());   // in a live world, which has a light of its own
         R.loopCam = null;
         R.field = null;
         R.dive = null;
@@ -6921,7 +6985,7 @@
             R.fogNear = Math.min(R.fogNear, R.fogFar * 0.75);
         }
         DW.landFog(hole, weather);
-        R.scene.fog = new THREE.Fog(DW.skyTint(theme.fog, weather, false), R.fogNear, R.fogFar);
+        R.scene.fog = new THREE.Fog(DW.airTint(theme, weather), R.fogNear, R.fogFar);
         /* Everything that is the place rather than the hole — sky, ground
            out to the horizon, ridges, a world's set piece — goes in a group of
            its own, so that a hole played inside a live world (backdrop.mjs)
@@ -7123,7 +7187,11 @@
            grid world does: the clear sky's bloom, made for sunlight on grass,
            took the bright lines and rails and spread them over the whole
            floor as a violet wash, with the rays on top of that. */
-        if (R.fx) G3.postfx.setGrade(theme.grade ? Object.assign({}, weather.grade, theme.grade) : weather.grade);
+        if (R.fx) {
+            var day = sunBalance(theme, weather).day, real = G3.realHole(hole);
+            G3.postfx.setGrade(Object.assign({ curve: 1 + (real ? 0.14 : 0.19) * day }, weather.grade,
+                { saturation: weather.grade.saturation * (1 - (real ? 0 : 0.14) * day) }, theme.grade));
+        }
 
         // A gust can change the chop, but turning every wave around the
         // world origin sweeps a distant pond metres sideways in a second.
@@ -7146,7 +7214,7 @@
             // Overcast flattens the gradient as well as darkening it: a solid
             // deck reflects as one grey sheet, not as a dome with a bright top.
             u.skyTop.value.copy(DW.skyTint(theme.sky[0], weather, true)).lerp(DW.lin(weather.cloudBase), weather.cloud * 0.85 * DW.tintScale());
-            u.fogColour.value.copy(DW.skyTint(theme.fog, weather, false));
+            u.fogColour.value.copy(DW.airTint(theme, weather));
         }
         if (R.sky) R.sky.uniforms.sunDir.value.copy(R.sunDir);
         if (R.ballMats) syncBallUniforms(R.ballMats, R.clock || 0, R.sunDir, theme, weather, R.fogNear, R.fogFar);
@@ -9494,6 +9562,7 @@
             u.chop.value = chop;
         }
         if (R.sky && G3.weather) R.sky.uniforms.drift.value.copy(G3.weather.cloudOffset);
+        if (G3.weather) { cloudU.x = G3.weather.cloudOffset.x * 0.6; cloudU.y = G3.weather.cloudOffset.y * 0.6; }
         if (R.skyMesh && R.camera) {
             R.skyMesh.position.copy(R.camera.position);
             R.skyMesh.updateMatrixWorld(true);

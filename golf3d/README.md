@@ -9598,6 +9598,33 @@ colour the sky has to *match*, and what it is matching is three.js's own fog on
 the lit materials. Convert it and the sky ends a visibly different colour from
 the ground it is meeting — a seam straight across the middle of the picture.
 
+#### A day has a bright side (v1.587.0)
+
+The owner, after looking through three.js's showcase: "We must be able to do
+much better?" The renderer was not what held the picture back. Sun and sky lit
+the ground almost evenly, so nothing had a shaded side, and the pale albedos
+above came out as mint. What changed, and what turns each part off:
+
+- **`sunBalance`** (render.js) moves light from the sky to the sun by how sunny
+  the weather is. It gives `day`, 0 to 1, which everything below scales with. It
+  is 0 under a closed sky, after dark and indoors (`stars`, `cloudLum`), and in
+  a live world, and small under a low sun, which only grazes the ground.
+- **Cloud shade** (`cloudShadeChunk`) drifts over the course with the wind. It
+  is spliced into three.js's own shadow lookup, so whatever takes a shadow
+  takes it, with no extra light, texture or pass.
+- **`curve`** in the grade (postfx.js) deepens what is under the pivot and
+  leaves sunlit sand and white rails alone. Real courses get about half.
+- **The air** (`airTint`, `deepSky`, `RANGE_FS_FOG`): fog nearer its picked
+  colour, a deeper sky, and hills that go blue before they go pale. Anything
+  that has to meet the horizon must ask `airTint`, never `skyTint(theme.fog…)`.
+- **Grass blades on the made-up long courses**: the real courses' patch round
+  the ball, 4.2 times the size (`BLADE_LONG`), over blade sheets with closed
+  roots, which took away the pale flakes. Mini golf keeps its felt.
+
+`three.js` itself stays at r128. Colour handling and light units changed in
+later releases, so an upgrade would mean picking the whole palette again, and
+none of the above needed it.
+
 ### After the course is drawn
 
 `postfx.js` renders the scene into an offscreen buffer and turns it into the

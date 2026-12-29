@@ -1047,6 +1047,15 @@
                 }));
                 return extras.realRough;
             }
+            /* A long course's fairway, which its blades stand in (render-grass.js
+               → addGrassBlades): the same closed roots, no square flecks. */
+            if (real && kind === 'fairway') {
+                if (!extras.longFairway) extras.longFairway = dress(shellTexture(512, {
+                    cells: 128, per: 2, bias: 0.8, len: 11, grow: 13, wide: 0.17,
+                    comb: false, spread: 2.4, dense: true
+                }));
+                return extras.longFairway;
+            }
             return kind === 'rough' ? extras.roughShell : extras.greenShell;
         }
     };

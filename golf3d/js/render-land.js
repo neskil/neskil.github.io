@@ -688,7 +688,7 @@
            darker than the sky behind it, and two thirds of its own colour
            over a fog bluer than that sky never can. */
         var air = Math.max(0, Math.min(1, (1.45 - 0.45 * weather.fog) * (ridge.air || 1))) * (1 - band.haze);
-        var fog = DW.skyTint(theme.fog, weather, false);
+        var fog = DW.airTint(theme, weather), day = DW.sunBalance(theme, weather).day;
         var rock = new THREE.Color(ridge.colour);
         var cap = new THREE.Color(ridge.cap);
         var nrm = geo.attributes.normal.array;
@@ -714,7 +714,10 @@
                it fills is the part where a squared fade has already given
                everything away. Off a floor of a third, the whole visible slice
                of a hill carries some rock. */
-            col.copy(fog).lerp(rock, (0.30 + 0.70 * f) * air);
+            // A far hill goes blue before it goes pale: only its foot is the air's own colour.
+            var blue = day * Math.min(1, f * 2.2);
+            col.setRGB(fog.r * (1 - 0.42 * blue), fog.g * (1 - 0.26 * blue), fog.b * (1 - 0.08 * blue));
+            col.lerp(rock, (0.30 + 0.70 * f) * air);
             // Snow, or bare sunlit rock — whatever the theme calls the top of
             // its own hills — and only on the last of the height.
             if (f > 0.78) col.lerp(cap, Math.min(1, (f - 0.78) / 0.20) * 0.45 * air);
@@ -812,6 +815,7 @@
             rgRock: { value: col(R.rock || '#6f737a') }, rgSnow: { value: col(R.snow || '#f2f6fa') },
             rgWood: { value: col(R.forest || '#2e4a34') }, rgSand: { value: col(R.sand || '#e3d3a0') },
             rgBands: { value: bands },
+            rgDay: { value: DW.R.theme && DW.R.weather ? DW.sunBalance(DW.R.theme, DW.R.weather).day : 0 },
             // The heights: snow, trees, beach; and the peak, or 0 without beds.
             rgLine: { value: new THREE.Vector4(base + R.peak * (R.snowline || 0.5), base + R.peak * (R.treeline || 0.2),
                 R.beach ? base + 1.5 + R.beach : -1e6, R.peak * (R.bands ? -1 : 1)) }
@@ -823,7 +827,8 @@
         shader.vertexShader = SH.RANGE_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.RANGE_VS_BODY);
         shader.fragmentShader = SH.RANGE_FS_HEAD +
-            shader.fragmentShader.replace('#include <color_fragment>', SH.RANGE_FS_BODY);
+            shader.fragmentShader.replace('#include <color_fragment>', SH.RANGE_FS_BODY)
+                .replace('#include <fog_fragment>', SH.RANGE_FS_FOG);
     }
 
     function addRange(group, hole, theme, plan) {
