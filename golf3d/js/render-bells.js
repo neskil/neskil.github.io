@@ -14,6 +14,7 @@
     DW.addGong = addGong;
     DW.addAshlar = addAshlar;
     DW.addViaduct = addViaduct;
+    DW.addArch = addArch;
     DW.stepSteam = stepSteam;
     DW.addGates = addGates;
     DW.stepBells = stepBells;
@@ -82,6 +83,82 @@
             else uv.setXY(i, X / T, Y / T);
         }
         DW.stand(group, geo, mat || mats().stone, cx, cy, cz);
+    }
+
+    // Value noise, 0 to 1, for shaping rock.
+    function lump3(x, y, z) {
+        function h(a, b, c) { var n = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return n - Math.floor(n); }
+        var i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = x - i, g = y - j, e = z - k;
+        f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); e = e * e * (3 - 2 * e);
+        function row(b, c) { return h(i, b, c) + (h(i + 1, b, c) - h(i, b, c)) * f; }
+        var lo = row(j, k) + (row(j + 1, k) - row(j, k)) * g, hi = row(j, k + 1) + (row(j + 1, k + 1) - row(j, k + 1)) * g;
+        return lo + (hi - lo) * e;
+    }
+
+    // One red sandstone from the plateau up; the canyon's own pale top bed made
+    // the arch read as bleached wood. Below that, the walls' beds (themes.js).
+    var RED = [[-99, '#4b3b37'], [-3.3, '#7a5337'], [-2.3, '#86795b'], [-1.1, '#927461'], [-0.2, '#a9553a'], [1.6, '#b3603e'],
+        [2.6, '#a24d33'], [4.0, '#bd6a42'], [5.2, '#aa5637'], [6.6, '#c4754a'], [7.6, '#b05c3b'], [8.6, '#c97f54']];
+
+    /* The natural arch (courses.js → arch): a ring of rock swept along the
+       curve the ball is stopped by, so the inside of the opening is where it
+       looks. Beds of different hardness go round it level, the soft ones
+       standing back, and the outside is lumpy where slabs have come away. */
+    function addArch(group, A) {
+        var path = [], i, k, N = 150, M = 36, r = A.span / 2, H = A.leg / 2;
+        for (i = 0; i < 14; i++) path.push([-r, A.foot + (A.y - A.foot) * i / 14]);
+        for (i = 0; i <= 400; i++) {
+            // Even steps of angle, so the steep ends get as many as the crown.
+            var u = -Math.cos(Math.PI * i / 400);
+            path.push([r * u, A.y + A.rise * A.curve(u)]);
+        }
+        for (i = 13; i >= 0; i--) path.push([r, A.foot + (A.y - A.foot) * i / 14]);
+        var len = [0];
+        for (i = 1; i < path.length; i++) len.push(len[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+        var total = len[len.length - 1], at = 0;
+        function on(s) {
+            s = Math.max(0, Math.min(total, s));
+            for (at = 0; at < len.length - 2 && len[at + 1] < s; at++);
+            var f = (s - len[at]) / Math.max(1e-6, len[at + 1] - len[at]);
+            return [path[at][0] + (path[at + 1][0] - path[at][0]) * f, path[at][1] + (path[at + 1][1] - path[at][1]) * f];
+        }
+        var pos = [], uv = [], idx = [];
+        for (i = 0; i <= N; i++) {
+            var s = total * i / N, p = on(s), a = on(s - 0.9), b = on(s + 0.9);
+            var tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty), nx = -ty / tl, ny = tx / tl;
+            // Thick legs that spread at the foot, a crown worn thin off the middle.
+            var low = Math.max(0, 1 - (p[1] - A.foot) / (A.y - A.foot + 3)), mid = Math.max(0, ny);
+            var h = H + (A.crown / 2 - H) * mid + 0.7 * low * low + 0.5 * (lump3(s * 0.3, 1, 2) - 0.4), dz = A.d / 2 * (1 - 0.16 * mid) + 0.6 * low * low;
+            for (k = 0; k <= M; k++) {
+                var q = k / M * Math.PI * 2, c = Math.cos(q), e = Math.sin(q);
+                // Squarer than a tube.
+                var sq = 1 / Math.pow(Math.pow(Math.abs(c), 3.2) + Math.pow(Math.abs(e), 3.2), 1 / 3.2);
+                var X = p[0] + nx * h * (1 + c * sq), Y = p[1] + ny * h * (1 + c * sq), Z = dz * e * sq;
+                // Soft beds eaten back to a ledge, slabs gone off the outside.
+                var wy = Y + 0.7 * lump3(X * 0.25, 3, Z * 0.25), bv = wy * 0.62 - Math.floor(wy * 0.62);
+                var bed = Math.min(1, Math.max(0, (bv - 0.7) * 14)) * Math.min(1, (1 - bv) * 14);
+                var slab = lump3(X * 0.42 + 9, Y * 0.3, Z * 0.5), grain = lump3(X * 1.6, Y * 2.6, Z * 1.6 + 5);
+                var out = 0.5 + 0.5 * c, cut = 0.13 * bed + 0.2 * grain + (0.1 + 0.75 * out) * Math.min(1, Math.max(0, (slab - 0.35) * 3.2));
+                X -= nx * c * sq * cut; Y -= ny * c * sq * cut; Z -= e * sq * cut * 0.8;
+                pos.push(X + A.cx, Y, Z + A.z);
+                uv.push(s / 4, k / M * 3);
+                if (i < N && k < M) { var v = i * (M + 1) + k; idx.push(v, v + 1, v + M + 1, v + 1, v + M + 2, v + M + 1); }
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        // The seam is one line of rock: give both its edges the same light.
+        var nm = geo.attributes.normal;
+        for (i = 0; i <= N; i++) {
+            var v0 = i * (M + 1), v1 = v0 + M, sx = nm.getX(v0) + nm.getX(v1), sy = nm.getY(v0) + nm.getY(v1), sz = nm.getZ(v0) + nm.getZ(v1), sl = Math.hypot(sx, sy, sz) || 1;
+            nm.setXYZ(v0, sx / sl, sy / sl, sz / sl); nm.setXYZ(v1, sx / sl, sy / sl, sz / sl);
+        }
+        var mesh = new THREE.Mesh(geo, R.surf.archMat || (R.surf.archMat = DW.strataOn(new THREE.MeshLambertMaterial(), RED, 1)));
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
     }
 
     /* A length of ruined wall. The ball meets the whole box; what has fallen

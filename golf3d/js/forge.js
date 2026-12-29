@@ -393,7 +393,7 @@
         'keys:4': ['1.542.0', '2026-12-25T06:16Z', 'A bigger green with a hollow at the front left, and a grove of palms on the straight line in.'],
         'keys:5': ['1.517.0', '2026-12-23T22:29Z', 'Two knobs on the clifftop green with the pin between them, and a dune down the middle of the arm. The green has a low ridge at the front left as well.'],
         'redstone:0': ['1.517.0', '2026-12-23T22:29Z', 'A dry wash runs across the green on the slant, with the pin behind it. The green has a mound at the back as well.'],
-        'redstone:1': ['1.542.0', '2026-12-25T06:16Z', 'The mesa top rolls now, and the green out on the point is bigger.'],
+        'redstone:1': ['1.592.0', '2026-12-29T14:52Z', 'A huge red rock arch stands over the fairway now, and the tee is further back. Drive through it.'],
         'redstone:2': ['1.517.0', '2026-12-23T22:29Z', 'Two knobs on the green, with the pin in the gap between them. The green has a low ridge along the back as well.'],
         'redstone:3': ['1.537.0', '2026-12-25T02:33Z', 'The tops of the mesas roll now, with a ridge down the first and a knob short of the green.'],
         'redstone:4': ['1.517.0', '2026-12-23T22:29Z', 'A ridge up the middle of the green, with the pin on the left of it. The green has a hollow on the right as well.'],

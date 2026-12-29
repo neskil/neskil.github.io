@@ -2001,6 +2001,7 @@
         if (wall.kind === 'bell') { DW.addBell(group, wall); return; }
         if (wall.kind === 'gong') { DW.addGong(group, wall); return; }
         if (wall.kind === 'viaduct') { if (wall.viaduct) DW.addViaduct(group, wall.viaduct); return; }
+        if (wall.kind === 'arch') { if (wall.arch) DW.addArch(group, wall.arch); return; }
         if (wall.kind === 'ashlar' || wall.kind === 'archway') { DW.addAshlar(group, wall); return; }
         if (wall.orbit) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { DW.addTree(group, wall); return; }

@@ -526,6 +526,8 @@
         return mat;
     }
 
+    DW.strataOn = strataOn;
+
     /* The fins: a pad's open edge seen side-on (addFins). Lit like the
        shells, coloured root to tip by the vertex (the stack's own darkest and
        lightest layer, `shells`), double-sided because an edge is looked at
