@@ -46,6 +46,8 @@
     DW.addHatches = addHatches;
     DW.addGeyser = addGeyser;
     DW.addDragon = addDragon;
+    DW.addSaucer = addSaucer;
+    DW.stepSaucer = stepSaucer;
     DW.stepDragon = stepDragon;
     DW.stepGeyser = stepGeyser;
     DW.stepSurf = stepSurf;
@@ -58,6 +60,8 @@
     DW.addDuck = addDuck;
     DW.addBricks = addBricks;
     DW.stepBricks = stepBricks;
+    DW.addHorde = addHorde;
+    DW.stepHorde = stepHorde;
     DW.addHours = addHours;
     DW.stepHours = stepHours;
     DW.addMoonLine = addMoonLine;
@@ -1424,6 +1428,128 @@
         B.m.instanceMatrix.needsUpdate = true;
     }
 
+    /* The horde (`hole.horde`, courses.invaders): creatures drawn in blocks,
+       three breeds of them with two steps each, marching on the world's clock.
+       One that is hit goes to its blocks, which fly the way the ball went. */
+    var BREEDS = [
+        { tone: 0x2fd84a, a: ['..#....#..', '...#..#...', '..######..', '.##.##.##.', '##########', '#.######.#', '#.#....#.#', '...#..#...'],
+          b: ['..#....#..', '#..#..#..#', '#.######.#', '###.##.###', '##########', '.########.', '..#....#..', '.#......#.'] },
+        { tone: 0x1fa8f5, a: ['....##....', '...####...', '..######..', '.#.####.#.', '.########.', '...#..#...', '..#.##.#..', '.#.#..#.#.'],
+          b: ['....##....', '...####...', '..######..', '.#.####.#.', '.########.', '..#.##.#..', '.#......#.', '..#....#..'] },
+        { tone: 0xf5358f, a: ['...####...', '.########.', '##########', '##..##..##', '##########', '..##..##..', '.##.##.##.', '##......##'],
+          b: ['...####...', '.########.', '##########', '##..##..##', '##########', '...#..#...', '..#.##.#..', '..##..##..'] }
+    ];
+    var HORDE_STEP = 0.5, BURST = 1.1;
+    function hordeGeo(rows, s) {
+        var pos = [], nor = [], idx = [], box = new THREE.BoxGeometry(s, s, s * 2.2), bp = box.attributes.position, bn = box.attributes.normal, at = 0;
+        rows.forEach(function (line, r) {
+            for (var c = 0; c < line.length; c++) {
+                if (line[c] !== '#') continue;
+                for (var i = 0; i < bp.count; i++) {
+                    pos.push(bp.getX(i) + (c - (line.length - 1) / 2) * s, bp.getY(i) + (rows.length - r - 0.5) * s, bp.getZ(i));
+                    nor.push(bn.getX(i), bn.getY(i), bn.getZ(i));
+                }
+                for (i = 0; i < box.index.count; i++) idx.push(at + box.index.getX(i));
+                at += bp.count;
+            }
+        });
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setIndex(idx);
+        return g;
+    }
+    function addHorde(group, hole) {
+        var list = [], s = 0.092, H = { list: list, sets: [], s: s, was: '' }, k, m, y = DW.SHELL_HEIGHT[hole.pads[0].kind] || 0, seen = {};
+        // The dark screen they march across, laid in the turf.
+        var rows = hole.walls.filter(function (w) { return w.kind === 'alien'; }), z0 = rows[0].z - 1.1, z1 = rows[rows.length - 1].z + 1.4, W = hole.pads[0].w - 0.3, cv = document.createElement('canvas'), g = cv.getContext('2d');
+        cv.width = 512; cv.height = Math.round(512 * (z1 - z0) / W);
+        g.fillStyle = '#080d24'; g.fillRect(0, 0, 512, cv.height);
+        g.fillStyle = 'rgba(80,120,255,0.13)';
+        for (k = 0; k < cv.height; k += 8) g.fillRect(0, k, 512, 2);
+        g.strokeStyle = '#3a4fd0'; g.lineWidth = 8; g.strokeRect(4, 4, 504, cv.height - 8);
+        var tex = new THREE.CanvasTexture(cv);
+        tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+        m = new THREE.Mesh(new THREE.PlaneGeometry(W, z1 - z0), new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity: 0.97, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2; m.renderOrder = 1; m.receiveShadow = true;
+        m.position.set(hole.pads[0].x + hole.pads[0].w / 2, y + 0.008, (z0 + z1) / 2);
+        group.add(m);
+        rows.forEach(function (w) {
+            list.push({ w: w, at: null });
+            // The line a row marches along, its breadth of the floor.
+            if (seen[w.z]) return;
+            seen[w.z] = 1;
+            m = new THREE.Mesh(new THREE.PlaneGeometry(hole.pads[0].w - 0.3, 0.05), new THREE.MeshBasicMaterial({ color: BREEDS[w.breed].tone, transparent: true, opacity: 0.75, depthWrite: false }));
+            m.rotation.x = -Math.PI / 2; m.renderOrder = 2;
+            m.position.set(hole.pads[0].x + hole.pads[0].w / 2, y + 0.014, w.z + w.d / 2);
+            group.add(m);
+        });
+        BREEDS.forEach(function (B, b) {
+            var mat = new THREE.MeshLambertMaterial({ color: B.tone, emissive: B.tone, emissiveIntensity: 0.35 });
+            ['a', 'b'].forEach(function (f, step) {
+                m = new THREE.InstancedMesh(hordeGeo(B[f], s), mat, list.length);
+                m.castShadow = true; m.frustumCulled = false; m.userData.moves = true;
+                group.add(m);
+                H.sets.push({ m: m, breed: b, step: step });
+            });
+            B.n = B.a.join('').split('#').length - 1;
+        });
+        k = list.reduce(function (n, p) { return n + BREEDS[p.w.breed].n; }, 0);
+        H.bits = new THREE.InstancedMesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshBasicMaterial({ color: 0xffffff }), k);
+        H.bits.frustumCulled = false; H.bits.userData.moves = true;
+        // The colours are made for as many as there can be, before any is hidden.
+        H.bits.setColorAt(0, new THREE.Color(1, 1, 1));
+        H.bits.count = 0; H.bits.visible = false;
+        group.add(H.bits);
+        R.horde = H;
+        stepHorde({ time: 0, hole: hole, ball: { vx: 0, vz: 0 } }, 0);
+    }
+    var _hm = new THREE.Matrix4(), _hc = new THREE.Color();
+    function stepHorde(world, dt) {
+        var H = R.horde, t = world.time, down = world.down || world.hole.down || [], b = world.ball, step = Math.floor(t / HORDE_STEP) % 2, i, j, p, q, w, n = 0, x, k;
+        H.sets.forEach(function (S) { S.n = 0; });
+        for (i = 0; i < H.list.length; i++) {
+            p = H.list[i]; w = p.w;
+            x = w.x + w.w / 2 + Math.sin(t * w.move.speed + (w.move.phase || 0)) * w.move.amp;
+            if (down.indexOf(w.brick) < 0) {
+                p.at = null;
+                for (j = 0; j < H.sets.length; j++) {
+                    q = H.sets[j];
+                    if (q.breed !== w.breed || q.step !== step) continue;
+                    _hm.makeTranslation(x, step ? 0.05 : 0.02, w.z + w.d / 2);
+                    q.m.setMatrixAt(q.n++, _hm);
+                }
+                continue;
+            }
+            if (!p.at) {
+                p.at = { t: 0, bits: [] };
+                BREEDS[w.breed].a.forEach(function (line, r) {
+                    for (var c = 0; c < line.length; c++) if (line[c] === '#') p.at.bits.push({
+                        x: x + (c - (line.length - 1) / 2) * H.s, y: (7.5 - r) * H.s, z: w.z + w.d / 2,
+                        vx: b.vx * 0.3 + (c - (line.length - 1) / 2) * 0.35 + (Math.random() - 0.5) * 1.6, vy: 1.4 + Math.random() * 3, vz: b.vz * (0.25 + 0.4 * Math.random()) });
+                });
+            }
+            p.at.t += dt;
+            if (p.at.t > BURST) continue;
+            k = Math.min(1, (BURST - p.at.t) / 0.45);
+            _hc.set(BREEDS[w.breed].tone);
+            for (j = 0; j < p.at.bits.length; j++) {
+                q = p.at.bits[j];
+                q.vy -= 11 * dt;
+                q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+                if (q.y < H.s / 2 && q.vy < 0) { q.y = H.s / 2; q.vy *= -0.4; q.vx *= 0.6; q.vz *= 0.6; }
+                _hm.makeScale(k, k, k); _hm.setPosition(q.x, q.y, q.z);
+                H.bits.setMatrixAt(n, _hm); H.bits.setColorAt(n++, _hc);
+            }
+        }
+        H.sets.forEach(function (S) {
+            S.m.count = S.n; S.m.visible = S.n > 0;
+            S.m.instanceMatrix.needsUpdate = true;
+        });
+        H.bits.count = n; H.bits.visible = n > 0;
+        if (n) { H.bits.instanceMatrix.needsUpdate = true; H.bits.instanceColor.needsUpdate = true; }
+    }
+
     /* The hour cup (`hole.hours`, physics.js "the hour cup"): a clock's face
        laid in the green, a brass ring at every hour the cup comes to, and the
        hand that points at the one it is at. The cup and its pin are built in
@@ -2387,6 +2513,108 @@
             m.material.opacity = 0.2 * Math.sin(u * Math.PI);
         }
     }
+    /* The flying saucer (`hole.saucer`, physics.js "a flying saucer"): a hull
+       turned on a lathe, lamps round its edge, a pilot under a dome, a beam
+       under it, and on the deck the circle that is a map of the green, with a
+       small flag of light where the pin is. */
+    var SAUCER_LAMPS = 14;
+    function addSaucer(group, hole) {
+        var q = hole.saucer, ship = new THREE.Group(), hull = new THREE.Group(), k, i, m, a, y = DW.SHELL_HEIGHT[hole.pads[0].kind] || 0;
+        var metal = new THREE.MeshPhongMaterial({ color: 0xb9c6d8, specular: 0x4a5666, shininess: 22, side: THREE.DoubleSide });
+        var dark = new THREE.MeshPhongMaterial({ color: 0x39445c, specular: 0x222a38, shininess: 14, side: THREE.DoubleSide });
+        var alien = new THREE.MeshLambertMaterial({ color: 0x7fdc5a }), black = new THREE.MeshBasicMaterial({ color: 0x0b1018 });
+        function lathe(pts, mat) {
+            var path = new THREE.CatmullRomCurve3(pts.map(function (p) { return new THREE.Vector3(p[0], p[1], 0); })).getPoints(40);
+            m = new THREE.Mesh(new THREE.LatheGeometry(path.map(function (p) { return new THREE.Vector2(Math.max(0, p.x), p.y); }), 64), mat);
+            m.castShadow = true; hull.add(m);
+        }
+        lathe([[0.75, 0.62], [1.05, 0.5], [1.7, 0.27], [2.12, 0.08], [2.2, 0]], metal);
+        lathe([[2.2, 0], [2.08, -0.1], [1.6, -0.26], [1.15, -0.42], [0.85, -0.44]], dark);
+        m = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.07, 14, 48), dark); m.rotation.x = Math.PI / 2; m.position.y = 0.62; hull.add(m);
+        // The pilot: a round head, two big eyes, two feelers.
+        function ball(mat, x, py, z, sx, sy, sz) { m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), mat); m.scale.set(sx, sy, sz); m.position.set(x, py, z); hull.add(m); }
+        ball(alien, 0, 0.92, 0, 0.3, 0.27, 0.27); ball(alien, 0, 0.6, 0, 0.24, 0.24, 0.2);
+        [-1, 1].forEach(function (s) {
+            ball(black, s * 0.13, 0.94, -0.21, 0.085, 0.12, 0.07);
+            ball(alien, s * 0.17, 1.27, 0, 0.05, 0.05, 0.05);
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.18, 8), alien); m.position.set(s * 0.155, 1.18, 0); m.rotation.z = -s * 0.2; hull.add(m);
+        });
+        DW.fuse(hull);
+        ship.add(hull);
+        m = new THREE.Mesh(new THREE.SphereGeometry(0.76, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2),
+            new THREE.MeshPhongMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.24, depthWrite: false, specular: 0xffffff, shininess: 60 }));
+        m.position.y = 0.62; ship.add(m);
+        m = new THREE.Mesh(new THREE.CircleGeometry(0.86, 40), new THREE.MeshBasicMaterial({ color: 0xc8fff4 })); m.rotation.x = Math.PI / 2; m.position.y = -0.43; ship.add(m);
+        var lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }), SAUCER_LAMPS), mat4 = new THREE.Matrix4();
+        for (i = 0; i < SAUCER_LAMPS; i++) {
+            a = i / SAUCER_LAMPS * Math.PI * 2;
+            mat4.makeTranslation(Math.cos(a) * 1.78, 0.25, Math.sin(a) * 1.78); lamps.setMatrixAt(i, mat4); lamps.setColorAt(i, new THREE.Color(0xffc83a));
+        }
+        ship.add(lamps);
+        ship.userData.moves = true;
+        ship.traverse(function (o) { o.userData.moves = true; });
+        group.add(ship);
+
+        // The beam: an open cone, brightest at the top.
+        var c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = 4; c.height = 128;
+        k = g.createLinearGradient(0, 0, 0, 128);
+        k.addColorStop(0, 'rgba(190,255,240,0.95)'); k.addColorStop(0.5, 'rgba(120,240,225,0.5)'); k.addColorStop(1, 'rgba(90,220,215,0.16)');
+        g.fillStyle = k; g.fillRect(0, 0, 4, 128);
+        var beam = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1, 1, 56, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c),
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0.3 }));
+        beam.renderOrder = 4; beam.userData.moves = true; group.add(beam);
+
+        // The map: the green in small, its rings, and the pin's mark.
+        c = document.createElement('canvas'); c.width = c.height = 512; g = c.getContext('2d');
+        var S = 256 / q.r, mk = P.saucerMark(hole), mx = 256 + (mk.x - q.x) * S, mz = 256 + (mk.z - q.z) * S;
+        g.fillStyle = 'rgba(10,40,52,0.86)'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill();
+        g.strokeStyle = 'rgba(94,240,225,0.55)'; g.lineWidth = 3;
+        for (i = 1; i < 4; i++) { g.beginPath(); g.arc(mx, mz, q.mark * S * (1 + i * 1.1), 0, 7); g.save(); g.clip(); g.restore(); g.stroke(); }
+        g.globalCompositeOperation = 'destination-in'; g.fillStyle = '#000'; g.beginPath(); g.arc(256, 256, 250, 0, 7); g.fill();
+        g.globalCompositeOperation = 'source-over';
+        g.strokeStyle = '#7ff7e6'; g.lineWidth = 12; g.beginPath(); g.arc(256, 256, 246, 0, 7); g.stroke();
+        g.fillStyle = '#ffd23a'; g.beginPath(); g.arc(mx, mz, q.mark * S, 0, 7); g.fill();
+        g.fillStyle = '#10222c'; g.beginPath(); g.arc(mx, mz, 13, 0, 7); g.fill();
+        var tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+        // Laid flat, the picture's x along the hole's x and its y along z.
+        var flat = new THREE.PlaneGeometry(2 * q.r, 2 * q.r); flat.rotateX(-Math.PI / 2);
+        m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+        m.position.set(q.x, y + 0.012, q.z); m.renderOrder = 1; group.add(m);
+        var holo = new THREE.Group(), light = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 10), light); m.position.y = 0.475; holo.add(m);
+        var cloth = new THREE.Shape(); cloth.moveTo(0, 0.95); cloth.lineTo(-0.42, 0.8); cloth.lineTo(0, 0.62);
+        holo.add(new THREE.Mesh(new THREE.ShapeGeometry(cloth), light));
+        holo.position.set(mk.x, y, mk.z); group.add(holo);
+        R.saucer = { q: q, hole: hole, ship: ship, hull: hull, lamps: lamps, beam: beam, y: y };
+        stepSaucer({ time: 0, hole: hole });
+    }
+    var _su = {}, _lamp = new THREE.Color(), LAMP_ON = new THREE.Color(0xffe27a), LAMP_OFF = new THREE.Color(0x7a4a1c);
+    function stepSaucer(world) {
+        var G = R.saucer, q = G.q, on = world.aboard, t = world.time, T = P.SAUCER, trip = on ? on.t : 0, i, top, foot, k, glow;
+        // Let go, it goes home the way it came.
+        if (!on && world.dropped !== undefined) trip = Math.max(0, T.up + T.fly * (1 - Math.max(0, t - world.dropped - 0.5) / 1.6));
+        P.saucerAt(G.hole, trip, _su);
+        var bob = on ? 0 : 0.08 * Math.sin(t * 1.7);
+        G.ship.position.set(_su.x, _su.y + bob, _su.z);
+        G.ship.rotation.z = 0.05 * Math.sin(t * 1.1);
+        G.lamps.rotation.y = t * 0.9;
+        for (i = 0; i < SAUCER_LAMPS; i++) {
+            k = 0.5 + 0.5 * Math.sin(t * (on ? 14 : 5) - i * Math.PI * 4 / SAUCER_LAMPS);
+            G.lamps.setColorAt(i, _lamp.copy(LAMP_OFF).lerp(LAMP_ON, k));
+        }
+        G.lamps.instanceColor.needsUpdate = true;
+        top = _su.y + bob - 0.44;
+        foot = P.surfaceTop(G.hole, _su.x, _su.z);
+        foot = (foot ? foot.y + G.y : top - 1.6);
+        G.beam.position.set(_su.x, (top + foot) / 2, _su.z);
+        k = foot > top - 1.7 ? 0.9 : q.r;
+        G.beam.scale.set(k, Math.max(0.1, top - foot), k);
+        glow = on ? 0.62 + 0.12 * Math.sin(t * 17) : 0.26 + 0.05 * Math.sin(t * 2.6);
+        G.beam.material.opacity = !on && trip > 0 ? 0.08 : glow;
+    }
+
     /* The dragon (`hole.dragon`, physics.js "a dragon"): a scaled tube laid
        along the path the ball takes, so its humps dive into the lava and come
        out of it, a head on the tee's deck whose upper half is hinged, and an
