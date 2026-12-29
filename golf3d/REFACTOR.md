@@ -99,6 +99,11 @@ your task. Don’t start a second copy of the refactor.
   crackle. Under the Leaning Stone: README, "A world can cost far more".
   The one putter's shadow is 2,000 triangles more than the old one's on every
   mini hole, which the new baseline takes in.
+**Young pines are whole trees** (2026-12-29). A pine under 1.7 units is drawn
+as a cone of boughs (`youngPine`), merged with the other crowns rather than
+instanced as a grown pine: about 7 MB more on Sveg 3, up to 20 on Sveg 1 and some
+four draws. The light conifer model was tried and shows a bare stem up close.
+
 - **Fused machines and rooms, 2026-12-26** — v1.545 against v1.555.3 on
   Android settings: every mini and long hole and a sample of the real ones
   kept their mean number of draws, but Curio Hall, The Raft and Orbital 2 and

@@ -935,6 +935,11 @@
             foliageClump(G, rnd, [Math.cos(a) * r, 0.26 + rnd() * 0.14, Math.sin(a) * r],
                 0.32 + rnd() * 0.12, lo ? 8 : 12, crown, crownR, ATLAS_CELL.leaf, 0);
         }
+        // Dark at the foot and in between, or in full sun it is one pale heap.
+        for (k = 0; k < G.count; k++) {
+            var t = Math.max(0, Math.min(1, G.p[k * 3 + 1] / 0.95)), sh = 0.42 + 0.66 * t * (2 - t);
+            for (var j = 0; j < 3; j++) G.c[k * 3 + j] *= sh;
+        }
         return (_treeCache[key] = G.geometry());
     }
 
@@ -1769,6 +1774,7 @@
     }
 
     function addTree(group, wall) {
+        if (P.youngPine(wall)) wall = Object.assign({}, wall, { pine: false, spruce: true, young: true });
         var B = P.wallBox(wall, 0);
         /* A palm, on the keys: the lagoon's own palm model rather than a
            conifer on a coral island, stood on the ground the trunk is seated
@@ -1911,14 +1917,14 @@
             mesh.rotation.y = a * 6.283;
         } else if (isCon) {
             // A conifer, from 1.4 crowns under the top of the trunk to 1.4 over it.
-            plainLeaf = leaf;
+            plainLeaf = wall.young ? R.surf.pineLeaves[Math.floor((a * 7 + b * 3) * 3) % 3] || R.surf.pineLeaf : leaf;
             mesh = new THREE.Mesh(treeShape('conifer', Math.floor(b * 3), lo, true), cardLeaf(plainLeaf));
             mesh.scale.set(crown * 2.9, crown * 2.8, crown * 2.9);
             mesh.position.set(0, lift - crown * 1.4, 0);
             mesh.rotation.y = a * 6.283;
             if (wall.spruce) {
                 // Green down to the grass, and slimmer the taller it is.
-                var skirt = wall.crown || Math.min(h * (0.5 + b * 0.12), 1.7);
+                var skirt = wall.crown || Math.min(h * ((wall.young ? 0.62 : 0.5) + b * 0.12), 1.7);
                 mesh.scale.set(skirt, h * 1.04, skirt);
                 mesh.position.y = B.base - crownAt.position.y + (wall.seat || 0) * 0.5 + h * 0.06;
             }

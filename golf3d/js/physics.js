@@ -3559,6 +3559,12 @@
         return w.kind === 'tree' && w.w === w.d && !w.yaw && !w.move && !w.spin && !w.swing;
     }
 
+    /* A pine this low is a young one: branches from the ground up, drawn as a
+       spruce in a pine's green (render-trees.js, addTree). With a grown one's
+       flat pads it was a pancake on a stick (the owner, 2026-12-29: "Some
+       bushes appear a bit flat"). */
+    function youngPine(w) { return !!(w.pine && w.still && w.h < 1.7); }
+
     // A porous crown above a bare stem. Use the same position hash and
     // proportions as addTree. The laser grid indexes a one-unit margin.
     function foliage(w) {
@@ -3566,10 +3572,11 @@
         var x = w.x + w.w / 2, z = w.z + w.d / 2;
         var a = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
         a -= Math.floor(a);
+        var young = youngPine(w), pine = w.pine && !young, spruce = w.spruce || young;
         var h = w.h * (w.pine || w.spruce ? 0.95 + a * 0.25 : (1.05 + a * 0.5) * 0.78);
-        var foot = h * (w.pine ? 0.52 - a * 0.06 : w.spruce ? 0.06 : w.birch ? 0.66 : 0.7);
-        var half = h * (w.pine ? 0.24 + a * 0.045 : w.spruce ? 0.42 : 0.31);
-        var radius = Math.min(1, Math.max(0.36, h * (w.pine ? 0.24 : 0.28)));
+        var foot = h * (pine ? 0.52 - a * 0.06 : spruce ? 0.06 : w.birch ? 0.66 : 0.7);
+        var half = h * (pine ? 0.24 + a * 0.045 : spruce ? 0.42 : 0.31);
+        var radius = Math.min(1, Math.max(0.36, h * (pine ? 0.24 : 0.28)));
         var shape = { radius: radius, mid: foot + half, half: half,
             top: foot + 2 * half, stem: h * 0.86, seed: a };
         Object.defineProperty(w, '_foliage', { value: shape, configurable: true });
@@ -5501,6 +5508,7 @@
         flowAt: flowAt,
         poseCup: poseCup,
         isTrunk: isTrunk,
+        youngPine: youngPine,
         foliage: foliage,
         TRUNK: TRUNK,
         inSweep: inSweep,
