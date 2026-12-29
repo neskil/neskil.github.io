@@ -5785,8 +5785,20 @@ while it is looked at; a higher `G3.VERSION` there is offered as a small
 ball rolls or a swing is in hand) and a row in the menu that stays. It never
 reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
 scores, the hole and the quest in sessionStorage, and the boot deals the round
-again from that hole's tee. Rounds dealt afresh each time (showcase, challenge,
-endless) cannot be kept, so there the plate waits for the menu.
+again from that hole's tee. A Multiverse tour is kept by the worlds it was dealt.
+The other dealt rounds (showcase, challenge, endless) cannot be kept, so there
+the plate waits for the menu.
+
+### Going on with a closed round
+
+A phone closes a page without warning, so the same record is also written to
+`loftLinks.round.v1` after every hole (`holdRound`, from `holeComplete`), already
+pointing at what comes next (`G3.update.onward`). The menu then has a
+**Continue** row under its title (`drawHeld`), for 30 days. One round is held;
+another takes its place once a hole of it is scored. The card of a finished
+round drops it, and the caddie's rounds never write one. A half-played hole
+starts again from its tee: the machines and the ball are not saved. What cannot
+be kept over an update cannot be held either.
 
 ### The view dial
 

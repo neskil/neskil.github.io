@@ -1696,6 +1696,8 @@ G3.CONFIG = {
     SHUFFLE_SKIP_KEY: 'loftLinks.shuffleSkip',
     // The main quest's road: which stages are done and how (quest.js).
     QUEST_KEY: 'loftLinks.quest.v1',
+    // The round in play, one of them, as it stood after the last hole (game.js, holdRound).
+    ROUND_KEY: 'loftLinks.round.v1',
     /* How the bot plays when a player is watching rather than when a test
        suite is counting. The fan is narrower than the suite's because every
        candidate is a whole shot simulated inside one frame and the game is
