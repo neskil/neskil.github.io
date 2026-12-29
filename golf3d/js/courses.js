@@ -8219,8 +8219,9 @@
     // Little Planet: its middle, radius and height, how it falls away from the pole, and the plank up to it (cinder 3).
     var ROCK = { x: 4, z: 11.4, R: 3.7, y: -0.1, h: 1.7, flank: 4.6, deck: 3.6, w: 1.5, tx: 0 };
 
-    // Loop the Loop's two loops: the deck's height, the run under them, their radius and distance, and the pin (cinder 4).
-    var RIDE = { h: 1.8, d: 7.4, R: 1.1, R2: 0.75, gap: 3.5, belt: -6, cx: 2.6, cz: 18.4 };
+    // The Dragon: where its mouth and tail are, the beat of its jaws, and the green (cinder 4).
+    var DRAKE = { w: 7, d: 9, mx: 4.4, mz: 7.1, tx: 6.6, tz: 19.2, every: 3.4, open: 1.5, snap: 0.5, gulp: 7, keep: 1.1, least: 1.2, lean: 0.45,
+        gx: -1.6, gz: 17, gw: 10.4, gd: 9.6, cx: 2, cz: 22.6, R: 1.3, gf: 1.6, dish: 0.16 };
 
     // Eruption's crater, its vent, the lake and the island (cinder 1).
     var BLAST = { w: 6, sx: 3, z0: 10.8, vx: 3, vz: 7.2, r: 1.6, flat: 0.8, flank: 3.6, deep: 0.8, every: 4.2, blow: 0.42, up: 18.5, tx: 0, tz: 4.4, keep: 0.8,
@@ -8329,52 +8330,46 @@
             decor: [decor('planet', ROCK.x, ROCK.z, ROCK.y, { r: ROCK.R })]
         }),
         build({
-            /* Two loops in a row, and the one ride on the course the ball goes
-               *round* rather than along or over. The tee is a deck RIDE.h up
-               and the drop off it is most of the pace; the stroke has to find
-               the rest. Each loop takes some of it: seven to nine
-               tenths of a mallet goes round the big one and not the small
-               one, and only the top twentieth comes out of both running at
-               the green.
-               Off the first in the wrong place, the ball is in the pen
-               between them with the second still to do.
+            /* A sea serpent of a dragon lies across the lava with its chin on
+               the tee's deck and its tail on the green, and the way over is
+               through it (physics.js, "a dragon"). The jaws are open DRAKE.open
+               seconds in every DRAKE.every: the putt is dead straight, so the
+               first half of the shot is when, and the second is how hard,
+               since the ball comes out of the tail with the pace it went in
+               with and the tail points at the pin. Shut jaws knock the ball
+               back up the deck, which costs a stroke and nothing worse. The
+               green has no rail past the pin: too hard is in the lava.
 
-               The loops lean opposite ways, so the line out of the first is
-               not the line on the tee: the ace starts a few degrees off the
-               flag. The green ends in a half round that hands an overhit ball
-               back.
-
-               And there is a way that does not need the nerve: the belt lane
-               up the left side, running back at you, which a firm putt or a
-               soft mallet climbs and comes out on the green a long putt from
-               the flag.
-
-               The ride stands in a housing, so the only road north between
-               the blocks is through the mouth. To v1.531.0 it was one loop,
-               and any firm stroke was round it (the bot with hands aced it
-               ten rounds in twenty). Up and Over, a launch pad on to a
-               gallery, stood here before that. */
-            name: 'Loop the Loop', par: 3,
-            blurb: 'Two loops, one after the other. Enough for one is not enough for two: hit it hard, or take the belt lane.',
-            pads: [
-                pad(0, 0, 7, 3.5, RIDE.h),                                     // the deck
-                pad(0, 3.5, 7, 4, RIDE.h, 'wood', 0, -RIDE.h / 4),             // the drop
-                pad(0, 7.5, 5.5, RIDE.d, 0, 'wood'),                           // under the ride
-                belt(5.5, 7.5, 1.5, RIDE.d, 0, RIDE.belt),                     // the long way, against the run
-                rounded(pad(0, 7.5 + RIDE.d, 7, 7.4), { nw: 3.5, ne: 3.5 })
-            ],
-            loops: [loop(2.5, 9.7, 0, RIDE.R, 1), loop(3.5, 9.7 + RIDE.gap, 0, RIDE.R2, -1)],
-            /* The housing. Low, and kept out from under the track: the back
-               half of a loop comes down beside its mouth, so all that stands
-               between the two lanes there is a thin divider. */
-            extra: [
-                wall(0, 8, 1.95, 3.2, 0.6, { base: -0.1 }),         // west
-                wall(2.86, 8, 2.64, 0.5, 0.6, { base: -0.1 }),      // across the way out
-                wall(2.86, 8.5, 0.24, 0.95, 0.6, { base: -0.1 }),   // between the lanes
-                wall(4.08, 8.5, 1.42, RIDE.d - 1.2, 0.6, { base: -0.1 }),     // and east
-                wall(0, 11.2, 1.95, RIDE.d - 3.9, 0.6, { base: -0.1 })
-            ],
-            tee: { x: 3.3, z: 1.5 }, cup: { x: RIDE.cx, z: RIDE.cz }
+               To v1.591 it was Loop the Loop, two loops in a row off a deck
+               (the owner, 3/10: "Then no challange map..."). */
+            name: 'The Dragon', par: 3,
+            blurb: 'Putt into its mouth while the jaws are open. The ball comes out of the tail as fast as it went in, pointing at the flag.',
+            pads: (function () {
+                var D = DRAKE;
+                var g = rounded(pad(D.gx, D.gz, D.gw, D.gd), { nw: 4, ne: 3, sw: 2.5, se: 2.5 });
+                g.res = 0.3;
+                g.bumps = [mesa(D.cx, D.cz, D.R, D.gf, -D.dish)];
+                return [rounded(pad(0, 0, D.w, D.d), { sw: 1.8, se: 1.8 }), g];
+            })(),
+            dragon: (function () {
+                var D = DRAKE, a = Math.atan2(D.cx - D.tx, D.cz - D.tz);
+                return { every: D.every, open: D.open, snap: D.snap, gulp: D.gulp, keep: D.keep, least: D.least, lean: D.lean,
+                    path: coaster([
+                        { p: [D.mx, 0, D.mz], d: [0, 0, 1] },
+                        { p: [D.mx, 0.5, D.mz + 1.4], d: [0, 0.75, 1] },
+                        { p: [D.mx + 0.5, 1.5, D.mz + 3.2], d: [0.3, 0, 1] },
+                        { p: [D.mx + 1.6, -2.1, D.mz + 5.4], d: [0.3, -0.35, 1] },
+                        { p: [D.mx + 2.8, 1, D.mz + 7.8], d: [0.3, 0, 1] },
+                        { p: [D.mx + 3.7, -1.9, D.mz + 9.6], d: [0.3, -0.1, 1] },
+                        { p: [D.tx + 1.3, 0.75, D.tz - 1.2], d: [-0.2, 0.5, 1] },
+                        { p: [D.tx, 0, D.tz], d: [Math.sin(a), 0, Math.cos(a)] }
+                    ], { w: 1.3 }) };
+            })(),
+            extra: [wall(DRAKE.mx - 1.15, DRAKE.mz - 0.4, 0.5, DRAKE.d - DRAKE.mz + 0.4, 0.8, { base: -0.1, kind: 'unseen' }),
+                wall(DRAKE.mx + 0.65, DRAKE.mz - 0.4, 0.5, DRAKE.d - DRAKE.mz + 0.4, 0.8, { base: -0.1, kind: 'unseen' })],
+            water: [lavaRect(-10, DRAKE.d - 4, 28, 24, -1.2)],
+            gaps: [rect(DRAKE.mx - 1, DRAKE.d - 0.3, 2, 0.8), rect(DRAKE.gx - 0.5, DRAKE.gz + 5, 7, 6), rect(DRAKE.tx, DRAKE.gz - 0.5, 1.8, 1)],
+            tee: { x: DRAKE.mx, z: 1.6 }, cup: { x: DRAKE.cx, z: DRAKE.cz }
         }),
         build({
             /* A lake of lava with four slabs of basalt in it that come up one

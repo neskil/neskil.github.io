@@ -6963,6 +6963,7 @@
         R.mole = null;
         R.wheel = null;
         R.geyser = null;
+        R.dragon = null;
         R.fans = [];
         R.loose = null;
         R.broom = null;
@@ -7110,6 +7111,7 @@
             if (hole.pads[i].moon) DW.addMoonLine(g, hole.pads[i]);
         }
         if (hole.wheel) DW.addWheel(g, hole);
+        if (hole.dragon) DW.addDragon(g, hole);
         if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
@@ -9355,6 +9357,7 @@
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
         if (R.geyser) DW.stepGeyser(world);
+        if (R.dragon) DW.stepDragon(world);
         if (R.fans && R.fans.length) DW.stepFans(world);
 
         R.worldT = world.time;
@@ -9700,7 +9703,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 

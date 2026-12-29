@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'cinder:3': ['1.592.0', '2026-12-29T14:39Z', 'The Dragon, a new hole: putt into its mouth while the jaws are open, and the ball comes out of the tail towards the flag'],
         'cinder:0': ['1.590.0', '2026-12-29T14:11Z', 'Eruption, a new hole: putt into the crater, and when it blows it throws your ball over a lava lake to the green'],
         'orbital:2': ['1.587.0', '2026-12-29T03:45Z', 'Wind Tunnel, a new hole: two big fans blow your ball round an open hatch and back to the pin. The camera is the normal one'],
         'parlour:2': ['1.586.0', '2026-12-29T03:18Z', 'Skee-Ball, a new hole: roll it up the hump and it flies on to the board. A yellow ring keeps it by the pin'],
@@ -368,7 +369,6 @@
         'tyreso:5': ['1.534.0', '2026-12-25T02:11Z', 'The rocky knoll in front of the tee has its real height, with pines close on the right.'],
         'tyreso:6': ['1.534.0', '2026-12-25T02:11Z', 'The kiosk stands by the bridge behind the tee. The green has its real shape.'],
         'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
-        'cinder:3': ['1.543.0', '2026-12-25T06:02Z', 'Same hole. The kerb follows the ramp instead of standing as a tall board, and the ball shows through what hides it.'],
         'tidewater:4': ['1.540.0', '2026-12-25T03:53Z', 'Three slanting waves, and the pin is on the flat behind them. The two posts are gone. Too hard is in the sea.'],
         'hakone:0': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half. The green has a hollow on the right as well.'],
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],

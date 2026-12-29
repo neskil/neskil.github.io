@@ -1945,7 +1945,7 @@
     }
     var _tk = {};
     function placeOnTrack(world) {
-        var q = world.hole.coaster, w = world.aboard, b = world.ball, p = trackAt(q, w.s, _tk), r = G3.ballR(world.hole);
+        var q = world.hole.coaster || world.hole.dragon.path, w = world.aboard, b = world.ball, p = trackAt(q, w.s, _tk), r = G3.ballR(world.hole);
         b.x = p.x + p.ux * r; b.y = p.y + p.uy * r; b.z = p.z + p.uz * r;
         b.vx = p.tx * w.v; b.vy = p.ty * w.v; b.vz = p.tz * w.v;
     }
@@ -1991,6 +1991,52 @@
         }
         placeOnTrack(world);
         world.grounded = true; world.inAir = false; world.moving = true;
+    }
+
+    /* A dragon (`hole.dragon`, The Dragon on Cinder Cone): its jaws open and
+       shut on the world's clock, open for the first `open` of every `every`
+       seconds. A ball that rolls between them is swallowed and carried along
+       `path` (courses.coaster's points) at `gulp`, whatever it came in at,
+       and leaves the tail with `keep` of the pace it had: so the stroke's
+       weight is still the length of the putt at the far end, and how far off
+       the middle of the mouth it went in is how far off the pin it comes out
+       (`lean`). Against shut
+       jaws it bounces. dragonJaw is how far open they are, 0 to 1. */
+    function dragonJaw(q, t) {
+        var u = t - Math.floor(t / q.every) * q.every, s = q.snap;
+        var k = u < q.open ? Math.min(1, u / s + 0.5) : Math.max(0, 0.5 - (u - q.open) / s, 0.5 - (q.every - u) / s);
+        return k * k * (3 - 2 * k);
+    }
+    function meetDragon(world, events) {
+        var q = world.hole.dragon, b = world.ball, a = q.path.pts[0], sp;
+        if (!world.grounded || b.vz <= 0 || b.z < a.z || b.z > a.z + 0.45 || Math.abs(b.x - a.x) > q.path.w / 2) return false;
+        if (world.time - Math.floor(world.time / q.every) * q.every >= q.open) {
+            b.z = a.z - 0.01;
+            b.vz *= -0.45; b.vx *= 0.6;
+            events.bite = true;
+            return false;
+        }
+        sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+        world.aboard = { s: 0, v: q.gulp, t: 0, sp: Math.max(q.least, sp * q.keep), off: (b.x - a.x) * q.lean };
+        placeOnTrack(world);
+        events.aboard = true;
+        return true;
+    }
+    function rideDragon(world, dt, events) {
+        var q = world.hole.dragon, w = world.aboard, b = world.ball, e;
+        w.t += dt;
+        w.s = Math.min(q.path.length, w.s + w.v * dt);
+        if (w.s >= q.path.length) w.v = w.sp;
+        placeOnTrack(world);
+        world.grounded = true; world.inAir = false; world.moving = true;
+        if (w.s < q.path.length) return;
+        e = q.path.pts[q.path.pts.length - 1];
+        // Off the middle of the mouth is off the line at the tail.
+        var h = Math.atan2(e.tx, e.tz) + w.off;
+        b.vx = Math.sin(h) * w.sp; b.vz = Math.cos(h) * w.sp; b.vy = 0;
+        b.x += e.tx * 0.02; b.z += e.tz * 0.02;
+        world.aboard = null;
+        events.wheelOff = 1;
     }
 
     /* Molehills (`hole.mole`, courses.moleHole). Its warps are all ends of one
@@ -4665,11 +4711,12 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
         if (hole.geyser) blowBall(world, events);
+        if (hole.dragon && meetDragon(world, events)) return;
 
         if (world.grounded) {
             var here = surfaceUnder(hole, b.x, b.z, b.y + stepUp(hole));
@@ -5637,6 +5684,7 @@
         loopPoint: loopPoint,
         loopBase: loopBase,
         springKick: springKick,
+        dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
         holePadsAt: holePadsAt,
         holeWallsAt: holeWallsAt,

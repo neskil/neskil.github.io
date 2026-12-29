@@ -45,6 +45,8 @@
     DW.stepFans = stepFans;
     DW.addHatches = addHatches;
     DW.addGeyser = addGeyser;
+    DW.addDragon = addDragon;
+    DW.stepDragon = stepDragon;
     DW.stepGeyser = stepGeyser;
     DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
@@ -2383,6 +2385,184 @@
             m.position.set(q.cx + Math.sin(i * 2.4) * 0.5 + u * 0.8, G.y + 0.3 + u * 4.2, q.cz + 0.5 + Math.cos(i * 1.7) * 0.4);
             k = 0.7 + u * 2.2; m.scale.set(k, k, 1);
             m.material.opacity = 0.2 * Math.sin(u * Math.PI);
+        }
+    }
+    /* The dragon (`hole.dragon`, physics.js "a dragon"): a scaled tube laid
+       along the path the ball takes, so its humps dive into the lava and come
+       out of it, a head on the tee's deck whose upper half is hinged, and an
+       open tail. A lump glows its way along the body where the ball is. */
+    function scaleSkin() {
+        var c = document.createElement('canvas'), g, x, y, i, belly;
+        c.width = c.height = 256;
+        g = c.getContext('2d');
+        g.fillStyle = '#17705f'; g.fillRect(0, 0, 256, 256);
+        for (y = 8; y >= -1; y--) for (x = -1; x < 9; x++) {
+            var X = x * 32 + (y % 2 ? 16 : 0), Y = y * 32;
+            g.beginPath(); g.moveTo(X, Y); g.bezierCurveTo(X + 1, Y + 26, X + 11, Y + 38, X + 16, Y + 44); g.bezierCurveTo(X + 21, Y + 38, X + 31, Y + 26, X + 32, Y); g.closePath();
+            i = g.createLinearGradient(0, Y, 0, Y + 44);
+            i.addColorStop(0, '#1b7a68'); i.addColorStop(0.75, '#2fae90'); i.addColorStop(1, '#7fe0b8');
+            g.fillStyle = i; g.fill();
+            g.strokeStyle = '#0d4a40'; g.lineWidth = 2; g.stroke();
+        }
+        // The belly, in plates across: the quarter of the way round that faces down.
+        belly = g.createLinearGradient(150, 0, 234, 0);
+        belly.addColorStop(0, '#c98a34'); belly.addColorStop(0.5, '#f3cd7c'); belly.addColorStop(1, '#c98a34');
+        g.fillStyle = belly; g.fillRect(150, 0, 84, 256);
+        g.fillStyle = 'rgba(110,64,20,0.55)';
+        for (y = 0; y < 256; y += 32) g.fillRect(150, y, 84, 4);
+        var t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 4;
+        return t;
+    }
+    function dragonGirth(u) {               // the body's radius, u from the throat to the tail's tip
+        return 0.6 + 0.12 * Math.sin(Math.min(1, u / 0.6) * Math.PI) - 0.3 * Math.pow(u, 1.8);
+    }
+    var DRAGON_UP = 0.14, DRAGON_NECK = 0.75;
+    function addDragon(group, hole) {
+        var q = hole.dragon, pts = q.path.pts, n = pts.length, i, j, k, a, p, m, e, N = 28;
+        var a0 = pts[0], own = new THREE.Group(), head = new THREE.Group(), jaw = new THREE.Group();
+        var hide = new THREE.MeshPhongMaterial({ map: scaleSkin(), specular: 0x1c3a32, shininess: 14 });
+        var jade = new THREE.MeshPhongMaterial({ color: 0x1c7f69, specular: 0x1c3a32, shininess: 12 });
+        var bone = new THREE.MeshPhongMaterial({ color: 0xf2e6c8, specular: 0x222218, shininess: 12 });
+        var red = new THREE.MeshPhongMaterial({ color: 0xd9452c, specular: 0x2a1108, shininess: 10 });
+        var gum = new THREE.MeshPhongMaterial({ color: 0xa8323a, specular: 0x2a1111, shininess: 16 });
+        var gold = new THREE.MeshBasicMaterial({ color: 0xffd23a }), black = new THREE.MeshBasicMaterial({ color: 0x120a0c });
+
+        var from = Math.round(DRAGON_NECK / q.path.length * (n - 1)), pos = [], uv = [], idx = [], rows = 0;
+        function across(p) { return [p.uy * p.tz - p.uz * p.ty, p.uz * p.tx - p.ux * p.tz, p.ux * p.ty - p.uy * p.tx]; }
+        for (i = from; i < n; i++, rows++) {
+            p = pts[i]; e = across(p);
+            var r = dragonGirth((i - from) / (n - 1 - from));
+            for (j = 0; j <= N; j++) {
+                a = j / N * Math.PI * 2;
+                var cx = Math.cos(a) * r, cy = Math.sin(a) * r + DRAGON_UP;
+                pos.push(p.x + e[0] * cx + p.ux * cy, p.y + e[1] * cx + p.uy * cy, p.z + e[2] * cx + p.uz * cy);
+                uv.push(j / N, i / (n - 1) * q.path.length / 1.9);
+                if (rows && j) { k = rows * (N + 1) + j; idx.push(k, k - 1, k - N - 2, k, k - N - 2, k - N - 1); }
+            }
+        }
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx); geo.computeVertexNormals();
+        hide.side = THREE.DoubleSide;
+        m = new THREE.Mesh(geo, hide); m.castShadow = m.receiveShadow = true;
+        own.add(m);
+        // A row of spines down its back.
+        var up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
+        for (i = from + 4; i < n - 6; i += 5) {
+            p = pts[i];
+            var g0 = dragonGirth((i - from) / (n - 1 - from)), tall = 0.62 * g0 + 0.08;
+            m = new THREE.Mesh(new THREE.ConeGeometry(0.17 * g0 + 0.03, tall, 14), red);
+            m.scale.z = 1.7;
+            v.set(p.ux + p.tx * 0.45, p.uy + p.ty * 0.45, p.uz + p.tz * 0.45).normalize();
+            m.quaternion.setFromUnitVectors(up, v);
+            m.position.set(p.x + p.ux * (g0 + DRAGON_UP + tall * 0.36), p.y + p.uy * (g0 + DRAGON_UP + tall * 0.36), p.z + p.uz * (g0 + DRAGON_UP + tall * 0.36));
+            m.castShadow = true;
+            own.add(m);
+        }
+        // The tail's mouth: a lip, and dark inside.
+        p = pts[n - 1]; g0 = dragonGirth(1);
+        m = new THREE.Mesh(new THREE.TorusGeometry(g0, 0.07, 14, 40), red);
+        m.position.set(p.x, p.y + DRAGON_UP, p.z); m.rotation.y = Math.atan2(p.tx, p.tz); m.castShadow = true; own.add(m);
+        m = new THREE.Mesh(new THREE.CircleGeometry(g0, 32), black);
+        m.position.set(p.x - p.tx * 0.25, p.y + DRAGON_UP, p.z - p.tz * 0.25); m.rotation.y = Math.atan2(p.tx, p.tz); own.add(m);
+
+        function ball(to, mat, x, y, z, sx, sy, sz) {
+            m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), mat);
+            m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; to.add(m);
+            return m;
+        }
+        function tooth(to, x, y, z, h, down) {
+            m = new THREE.Mesh(new THREE.ConeGeometry(0.065, h, 12), bone);
+            m.position.set(x, y + (down ? -h / 2 : h / 2), z); if (down) m.rotation.x = Math.PI; m.castShadow = true; to.add(m);
+        }
+        // The lower half lies on the deck: gums and teeth either side, a tongue to roll up, and fire down its throat.
+        [-1, 1].forEach(function (s) {
+            var pts2 = [new THREE.Vector3(s * 0.5, 0.05, -1.12), new THREE.Vector3(s * 0.76, 0.1, -0.7), new THREE.Vector3(s * 0.86, 0.16, 0.1), new THREE.Vector3(s * 0.74, 0.34, 1.1)];
+            var lip = new THREE.CatmullRomCurve3(pts2), at;
+            m = new THREE.Mesh(new THREE.TubeGeometry(lip, 30, 0.13, 16), jade); m.castShadow = true; head.add(m);
+            ball(head, jade, s * 0.5, 0.05, -1.12, 0.13, 0.13, 0.13);
+            for (i = 0; i < 5; i++) { at = lip.getPoint(0.03 + i * 0.12); tooth(head, at.x, at.y + 0.09, at.z, 0.26 - i * 0.025, false); }
+        });
+        var grass = DW.SHELL_HEIGHT[hole.pads[0].kind] || 0;
+        // The chin, flat on the deck between them, so the ball rolls over it.
+        var chin = new THREE.Shape();
+        chin.moveTo(-0.8, 0.9); chin.lineTo(-0.8, -0.5); chin.bezierCurveTo(-0.8, -1.5, 0.8, -1.5, 0.8, -0.5); chin.lineTo(0.8, 0.9);
+        jade.side = THREE.DoubleSide;
+        m = new THREE.Mesh(new THREE.ShapeGeometry(chin, 24), jade);
+        m.rotation.x = Math.PI / 2; m.position.y = grass + 0.012; m.receiveShadow = true; head.add(m);
+        var tongue = new THREE.Shape();
+        tongue.moveTo(-0.42, 0.9); tongue.lineTo(-0.4, -0.7); tongue.bezierCurveTo(-0.38, -1.15, -0.26, -1.3, -0.26, -1.72);
+        tongue.lineTo(0, -1.4); tongue.lineTo(0.26, -1.72); tongue.bezierCurveTo(0.26, -1.3, 0.38, -1.15, 0.4, -0.7); tongue.lineTo(0.42, 0.9);
+        m = new THREE.Mesh(new THREE.ShapeGeometry(tongue, 16), gum);
+        m.rotation.x = Math.PI / 2; m.position.y = grass + 0.02; gum.side = THREE.DoubleSide; m.receiveShadow = true; head.add(m);
+        m = new THREE.Mesh(new THREE.CircleGeometry(0.82, 40), new THREE.MeshBasicMaterial({ map: softDisc([[0, '#fff0a0'], [0.3, '#ffb030'], [0.65, '#d8380c'], [1, '#2a0808']]) }));
+        m.rotation.y = Math.PI; m.position.set(0, 0.55, 0.62); head.add(m);
+        ball(head, jade, 0, 0.6, 1.62, 0.84, 0.74, 0.7);
+
+        // The upper half, on its hinge.
+        jaw.position.set(0, 0.62, 0.95);
+        ball(jaw, jade, 0, 0.34, -0.3, 0.88, 0.56, 0.95);                 // skull
+        ball(jaw, jade, 0, 0.1, -1.25, 0.72, 0.36, 0.95);                 // snout
+        ball(jaw, gum, 0, -0.1, -0.95, 0.62, 0.24, 1);                    // its roof
+        [-1, 1].forEach(function (s) {
+            ball(jaw, jade, s * 0.27, 0.34, -1.88, 0.2, 0.16, 0.24);      // nostrils
+            ball(jaw, black, s * 0.29, 0.4, -2.05, 0.075, 0.07, 0.07);
+            ball(jaw, gold, s * 0.6, 0.55, -0.82, 0.2, 0.23, 0.17);       // eyes
+            ball(jaw, black, s * 0.635, 0.56, -0.965, 0.045, 0.16, 0.045);
+            m = ball(jaw, jade, s * 0.58, 0.78, -0.78, 0.3, 0.1, 0.32); m.rotation.z = s * -0.35;   // brow
+            var hp = [new THREE.Vector3(s * 0.4, 0.72, -0.1), new THREE.Vector3(s * 0.62, 1.15, 0.3), new THREE.Vector3(s * 0.8, 1.35, 0.95), new THREE.Vector3(s * 0.74, 1.75, 1.45)];
+            var curve = new THREE.CatmullRomCurve3(hp);
+            for (i = 0; i < 26; i++) { var c0 = curve.getPoint(i / 25); k = 0.17 * (1 - i / 27); ball(jaw, bone, c0.x, c0.y, c0.z, k, k, k); }
+            for (i = 0; i < 5; i++) tooth(jaw, s * (0.34 + 0.075 * i), -0.02, -1.98 + i * 0.26, i === 1 ? 0.46 : 0.3, true);
+            // The frill behind the cheek.
+            for (i = 0; i < 3; i++) {
+                m = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.75 - i * 0.12, 14), red);
+                m.scale.z = 0.4; m.position.set(s * (0.95 + i * 0.03), 0.42 - i * 0.26, 0.12); m.rotation.z = -s * (1.05 + i * 0.35); m.rotation.y = s * 0.5; m.castShadow = true; jaw.add(m);
+            }
+        });
+        tooth(jaw, 0, -0.02, -2.08, 0.26, true);
+        DW.fuse(own); DW.fuse(jaw); DW.fuse(head);
+        head.add(jaw);
+        head.position.set(a0.x, a0.y, a0.z);
+        head.userData.moves = jaw.userData.moves = true;
+        own.add(head);
+        var lump = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshPhongMaterial({ map: hide.map, emissive: 0xb03000, specular: 0x111111, shininess: 8 }));
+        lump.visible = false; lump.userData.moves = true; own.add(lump);
+        var puff = softDisc([[0, 'rgba(255,255,255,0.8)'], [0.5, 'rgba(255,255,255,0.3)'], [1, 'rgba(255,255,255,0)']]), smoke = [];
+        for (i = 0; i < 8; i++) {
+            m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: 0xd8c8c0, transparent: true, depthWrite: false, opacity: 0 }));
+            m.raycast = function () {};
+            m.userData.moves = true; own.add(m); smoke.push(m);
+        }
+        group.add(own);
+        R.dragon = { q: q, jaw: jaw, lump: lump, smoke: smoke, from: from / (n - 1) * q.path.length };
+        stepDragon({ time: 0 });
+    }
+    var _dp = {};
+    function stepDragon(world) {
+        var G = R.dragon, q = G.q, a = q.path.pts[0], t = world.time, on = world.aboard, u, r, i, m;
+        G.jaw.rotation.x = 0.02 + 0.9 * P.dragonJaw(q, t);
+        G.lump.visible = !!on && on.s > G.from + 0.3;
+        if (G.lump.visible) {
+            P.trackAt(q.path, on.s, _dp);
+            r = dragonGirth((on.s - G.from) / (q.path.length - G.from)) * 1.22;
+            G.lump.position.set(_dp.x + _dp.ux * DRAGON_UP, _dp.y + _dp.uy * DRAGON_UP, _dp.z + _dp.uz * DRAGON_UP);
+            G.lump.scale.set(r, r, r);
+        }
+        // A snort from each nostril as the jaws shut.
+        u = t - Math.floor(t / q.every) * q.every - q.open;
+        for (i = 0; i < G.smoke.length; i++) {
+            m = G.smoke[i];
+            r = (u - (i >> 1) * 0.13) / 1.3;
+            m.visible = r > 0 && r < 1;
+            if (!m.visible) continue;
+            m.position.set(a.x + (i % 2 ? 1 : -1) * (0.3 + r * 0.5), a.y + 0.95 + r * 0.9, a.z - 1.2 - r * 0.7);
+            m.scale.set(0.25 + r * 0.9, 0.25 + r * 0.9, 1);
+            m.material.opacity = 0.5 * (1 - r);
         }
     }
     /* The great wheel (`hole.wheel`, physics.js "the great wheel"): two brass

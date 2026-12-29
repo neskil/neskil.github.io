@@ -216,6 +216,11 @@
             this.waits = [];
             for (i = 0; i < 12; i++) this.waits.push(+(hole.geyser.every * i / 12).toFixed(3));
         }
+        // A dragon's jaws: spread over their beat.
+        if (hole.dragon) {
+            this.waits = [];
+            for (i = 0; i < 8; i++) this.waits.push(+(hole.dragon.every * i / 8).toFixed(3));
+        }
         // A great wheel: a wait for each car, spread over a turn.
         if (hole.wheel) {
             this.waits = [];
@@ -522,7 +527,7 @@
 
     function moving(hole) {
         return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit; }) ||
-            !!(hole.crusts && hole.crusts.length) || !!hole.hours || !!hole.mole || !!hole.wheel || !!hole.geyser ||
+            !!(hole.crusts && hole.crusts.length) || !!hole.hours || !!hole.mole || !!hole.wheel || !!hole.geyser || !!hole.dragon ||
             hole.pads.some(function (p) { return p.surf; });
     }
 
