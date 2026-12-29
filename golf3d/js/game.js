@@ -882,7 +882,7 @@
             ? G3.weather.pick(ref.id, hole.estate ? 0 : ref.index, themeAt(i))
             : null;
         R.buildHole(hole, themeAt(i), state.weather, !booted);
-        A.ambience(state.weather);
+        soundscape();
         /* A new hole is a new look at it: back to the seat behind the ball,
            and the dial straightened, whatever angle the last one was left at.
            Under the demo it is the demo's seat instead — decided here rather
@@ -1466,8 +1466,8 @@
         R.punch(feel);
         // Every shot is taped, because nobody knows which one is the ace
         // until it has gone in.
-        tape = G3.replay ? G3.replay.begin(state.world, { yaw: shot.yaw, feel: feel, kind: lie && lie.pad.kind }) : null;
-        A.putt(feel);
+        tape = G3.replay ? G3.replay.begin(state.world, { yaw: shot.yaw, feel: feel, kind: lie && lie.pad.kind, club: state.club.id }) : null;
+        A.putt(feel, state.club.id, lie && lie.pad.kind);
         state.aim.power = 0;
         syncHud();
     }
@@ -5723,7 +5723,7 @@
         if (r.t >= 0 && !r.struck) {
             r.struck = true;
             R.divot(s.x, s.y - G3.ballR(state.world.hole), s.z, r.tape.yaw, r.tape.feel, r.tape.kind);
-            A.putt(r.tape.feel);
+            A.putt(r.tape.feel, r.tape.club, r.tape.kind);
         }
         // What the ball ran into on the way, once each, as it passes.
         var f = r.tape.frames, k, ev, spd;
@@ -6598,6 +6598,34 @@
 
     var lastWind = null;
 
+    // What is heard round a hole: its weather, its birds and its running water.
+    function soundscape() {
+        A.ambience(state.weather, state.course.isRange || !G3.life ? null : G3.life.sings(themeAt(state.holeIndex)));
+        brookAt = 0;
+        syncBrook(performance.now());
+    }
+    /* Running water is a creek laid along a line, a river the ball rides or a
+       waterfall; a pond and the sea are quiet. Loudest at the bank and gone
+       NEAR units off, twice that for a fall. */
+    var NEAR = 9, brookAt = 0;
+    function syncBrook(now) {
+        if (now < brookAt) return;
+        brookAt = now + 400;
+        var b = state.world.ball, hole = state.world.hole, best = 0;
+        function hear(x, z, r, reach) {
+            var d = Math.max(0, Math.hypot(b.x - x, b.z - z) - r);
+            if (d < reach) best = Math.max(best, (1 - d / reach) * (1 - d / reach));
+        }
+        (hole.water || []).forEach(function (w) {
+            if (w.line && !w.lava) w.line.forEach(function (q) { hear(q[0], q[1], w.lineR || 1.5, NEAR); });
+        });
+        hole.pads.forEach(function (p) {
+            if (p.river) hear(Math.max(p.x, Math.min(p.x + p.w, b.x)), Math.max(p.z, Math.min(p.z + p.d, b.z)), 0, NEAR);
+        });
+        (hole.decor || []).forEach(function (q) { if (q.kind === 'waterfall') hear(q.x, q.z, 0, NEAR * 2); });
+        A.brook(best);
+    }
+
     function syncWind() {
         var W = G3.weather;
         if (!W || !state.weather) return;
@@ -6619,7 +6647,7 @@
         W.cycle(theme);
         state.weather = W.pick(ref.id, ref.index, theme);
         R.buildHole(state.course.holes[state.holeIndex], theme, state.weather);
-        A.ambience(state.weather);
+        soundscape();
         syncWeather();
         if ($('hole-card').classList.contains('show')) showHoleCard(true);
         toast(state.weather.label);
@@ -12929,6 +12957,7 @@
         // The wind gusts whether or not anything is happening, so the readout
         // under the hole name is refreshed on the frame rather than the shot.
         syncWind();
+        syncBrook(now);
         // The coach shows only while a shot is the player's; asked every
         // frame so it goes the moment the ball does (`syncTutor`).
         syncShaping();

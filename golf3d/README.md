@@ -11336,6 +11336,16 @@ then suspend the whole context, which stops the bed's loop, the band's clock
 and the audio thread with it. Alt-tabbing counts: the tab is still visible, and
 it is still the same "I am not here".
 
+**A strike sounds like its club.** `A.putt(power, club, lie)` has five voices
+(woods, irons, wedges, putter, mallet), and sand and rough dull the click. The
+replay tape carries the club, so an ace shown again sounds the same.
+
+**Birds and running water.** Songbirds or gulls (`life.js` `sings`, by theme)
+sing one short phrase every 7 to 18 seconds, less in drizzle and never in rain,
+indoors or on bare rock. Creeks (`water.line`), rivers and waterfalls are heard
+near the ball (`game.js` `syncBrook`); ponds and the sea are not. Keep both
+under the strike: a bed that never stops is what the owner turned down before.
+
 **There is a band.** `music.js` is a smooth jazz quartet with no audio files in
 it: a Rhodes comping two or three chords a bar and never on the beat, an
 upright walking quarter notes and approaching each new root chromatically,

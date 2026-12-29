@@ -222,7 +222,28 @@
         src.start();
         lfo.start();
         lfo2.start();
-        bed = { windG: windG, rainG: rainG, lfoG: lfoG, windF: windF };
+        /* Running water: two narrow bands of the same noise, each wandering
+           on a clock of its own, which is a burble where one band is a tap
+           left on. Silent until `brook` says there is some near the ball. */
+        var brookG = c.createGain();
+        brookG.gain.value = 0;
+        brookG.connect(master);
+        [[620, 1.6, 230, 0.83, 1.31], [1450, 2.2, 520, 1.27, 2.17]].forEach(function (b) {
+            var f = c.createBiquadFilter();
+            f.type = 'bandpass';
+            f.frequency.value = b[0];
+            f.Q.value = b[1];
+            [b[3], b[4]].forEach(function (hz) {
+                var o = c.createOscillator(), g = c.createGain();
+                o.frequency.value = hz;
+                g.gain.value = b[2] / 2;
+                o.connect(g).connect(f.frequency);
+                o.start();
+            });
+            src.connect(f).connect(brookG);
+        });
+
+        bed = { windG: windG, rainG: rainG, lfoG: lfoG, windF: windF, brookG: brookG };
         if (pending) applyBed(pending);
     }
 
@@ -243,29 +264,137 @@
         bed.rainG.gain.setTargetAtTime(rain * 0.030, t, 0.9);
         bed.lfoG.gain.setTargetAtTime(0.002 + wind * 0.011, t, 0.9);
         bed.windF.frequency.setTargetAtTime(320 + wind * 520, t, 0.9);
+        applyBrook();
     }
+
+    var brook = 0;
+    function applyBrook() {
+        if (bed && ctx) bed.brookG.gain.setTargetAtTime(muted ? 0 : brook * 0.06, ctx.currentTime, 0.6);
+    }
+
+    /* ── birds ──────────────────────────────────────────────────────────
+
+       One short phrase, then a long quiet: a bird that never stops is the hiss
+       the bed was turned down for. Which kind sings is the theme's (life.js →
+       sings); rain thins them out and a downpour sends them home. */
+    var birds = null, birdTimer = 0, birdGap = 1;
+
+    function whistle(at, f0, f1, dur, gain, out, type) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(f0, at);
+        o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(gain, at + dur * 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+        o.connect(g).connect(out);
+        o.start(at);
+        o.stop(at + dur + 0.02);
+    }
+
+    function sing(kind) {
+        var c = ensure();
+        if (!c) return;
+        var t = c.currentTime + 0.05, far = 0.4 + Math.random() * 0.6, f = 0.92 + Math.random() * 0.16, i, out = master;
+        if (c.createStereoPanner) {
+            out = c.createStereoPanner();
+            out.pan.value = Math.random() * 1.4 - 0.7;
+            out.connect(master);
+        }
+        if (kind === 'gull') {
+            var calls = 2 + Math.floor(Math.random() * 3);
+            for (i = 0; i < calls; i++) whistle(t + i * 0.34, 1250 * f, 820 * f, 0.28, 0.016 * far, out, 'triangle');
+            return;
+        }
+        var who = Math.random();
+        if (who < 0.4) {            // a great tit: two notes, sawing
+            for (i = 0; i < 6; i++) whistle(t + i * 0.17, (i % 2 ? 3300 : 4300) * f, (i % 2 ? 3250 : 4200) * f, 0.12, 0.014 * far, out);
+        } else if (who < 0.75) {    // a blackbird: slow, low and fluted
+            for (i = 0; i < 4; i++) {
+                var n = [1900, 2350, 2100, 1700][(i + Math.floor(far * 4)) % 4] * f;
+                whistle(t + i * 0.3, n, n * (i % 2 ? 1.12 : 0.9), 0.24, 0.02 * far, out);
+            }
+        } else {                    // a chaffinch: a run down the stairs
+            for (i = 0; i < 9; i++) whistle(t + i * 0.085, (4600 - i * 230) * f, (4000 - i * 230) * f, 0.06, 0.013 * far, out);
+        }
+    }
+
+    function nextBird(first) {
+        clearTimeout(birdTimer);
+        birdTimer = 0;
+        if (!birds || muted) return;
+        birdTimer = setTimeout(function () {
+            // Never the thing that wakes the context: that is a press's.
+            if (awake && ctx && ctx.state === 'running') sing(birds);
+            nextBird();
+        }, (first ? 2500 : 7000 + Math.random() * 11000) * birdGap);
+    }
+
+    // What the club is made of, as far as an ear can tell.
+    var VOICE = { driver: 'wood', wood3: 'wood', pitch: 'wedge', wedge: 'wedge', lob: 'wedge', chipper: 'wedge', putter: 'putter', mallet: 'mallet' };
 
     var A = {
         /* The weather hands over its own record and the bed reads two numbers
            off it. Called on every hole load, whether or not there is a context
            yet: if there is not, the profile is remembered and the first putt
            of the round starts the loop. */
-        ambience: function (w) {
+        ambience: function (w, sings) {
             pending = w || null;
+            var rain = (w && w.rain) || 0;
+            birdGap = rain > 0.1 ? 2.5 : 1;
+            birds = rain > 0.6 ? null : sings || null;
+            nextBird(true);
             if (muted) { if (bed) applyBed(null); return; }
             if (ctx && !bed) startBed();
             startMusic();
             applyBed(pending);
         },
 
-        /* The strike. Three layers, because one oscillator sounds like a
-           doorbell: the click of the face, a body that drops in pitch with the
-           power behind it, and a thump you feel more than hear on a big one. */
-        putt: function (power) {
-            var p = Math.max(0.15, Math.min(1, power));
-            noise(0.035, 2600 - p * 900, 1.2, 0.05 + p * 0.07, 'bandpass');
-            tone(190 + p * 210, 0.1, 'triangle', 0.15 + p * 0.12, 60);
-            if (p > 0.45) tone(90 + p * 40, 0.16, 'sine', 0.06 + p * 0.12, 40);
+        // How near the ball is to running water, 0 to 1 (game.js, syncBrook).
+        brook: function (level) {
+            if (Math.abs(level - brook) < 0.02 && (level || !brook)) return;
+            brook = level;
+            applyBrook();
+        },
+
+        /* The strike: the click of the face, a body that drops in pitch with
+           the power behind it, and a thump you feel more than hear on a big
+           one. What they are made of is the club's: the crack of a big hollow
+           head, an iron's click and the turf after it, a wedge that is mostly
+           turf, a putter's tick, a mallet's knock. Sand takes the click away. */
+        putt: function (power, club, lie) {
+            var p = Math.max(0.15, Math.min(1, power)), v = VOICE[club] || 'iron';
+            if (v === 'putter') {
+                noise(0.014, 2800, 1.6, 0.05 + p * 0.05);
+                tone(900, 0.05, 'sine', 0.08 + p * 0.08, 740);
+                tone(330, 0.07, 'triangle', 0.09 + p * 0.07, 200);
+                return;
+            }
+            if (v === 'mallet') {
+                noise(0.02, 1300, 1.2, 0.07 + p * 0.07);
+                tone(450, 0.08, 'triangle', 0.14 + p * 0.1, 260);
+                if (p > 0.45) tone(120, 0.12, 'sine', 0.05 + p * 0.08, 55);
+                return;
+            }
+            var sand = lie === 'sand' || lie === 'beach', click = sand ? 0.35 : lie === 'rough' ? 0.65 : 1;
+            if (v === 'wood') {
+                noise(0.03, 3400 - p * 700, 1, (0.06 + p * 0.09) * click);
+                tone(1250, 0.07, 'triangle', (0.04 + p * 0.07) * click, 760);
+                tone(230 + p * 190, 0.12, 'triangle', 0.14 + p * 0.12, 65);
+                if (p > 0.35) tone(95 + p * 40, 0.18, 'sine', 0.08 + p * 0.13, 40);
+            } else if (v === 'wedge') {
+                noise(0.03, 1900, 1.1, (0.05 + p * 0.05) * click);
+                noise(0.1, 420, 0.8, 0.09 + p * 0.1, 'lowpass');
+                tone(210 + p * 120, 0.08, 'triangle', 0.1 + p * 0.07, 70);
+            } else {
+                noise(0.028, 2700 - p * 600, 1.4, (0.07 + p * 0.09) * click);
+                tone(1700, 0.035, 'triangle', (0.02 + p * 0.03) * click, 1300);
+                tone(190 + p * 210, 0.1, 'triangle', 0.14 + p * 0.12, 60);
+                noise(0.08, 380, 0.8, 0.04 + p * 0.09, 'lowpass');
+                if (p > 0.45) tone(90 + p * 40, 0.16, 'sine', 0.05 + p * 0.1, 40);
+            }
+            if (sand) noise(0.24, 2400, 0.7, 0.05 + p * 0.06, 'highpass');
+            else if (lie === 'rough') noise(0.13, 1200, 0.7, 0.03 + p * 0.05);
         },
 
         /* One notch of the ratchet as the shot is wound back. Quiet, short and
@@ -465,7 +594,7 @@
             noise(0.05, 2400, 1, 0.05 * p);
         },
         // A wooden domino going over on the next: number `i` of the row, up a scale of wood blocks.
-        clack: function (i) {
+        domino: function (i) {
             var f = 392 * Math.pow(2, [0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5) % 4 * 0.5);
             tone(f, 0.09, 'triangle', 0.07);
             noise(0.025, 1900 + (i % 3) * 300, 1.4, 0.07);
@@ -530,11 +659,13 @@
             if (muted) {
                 if (G3.music) G3.music.stop();
                 applyBed(null);
+                nextBird();
             } else {
                 // Unmuting is the gesture the context has been waiting for, so
                 // this is where a first-visit round actually gets its sound.
                 ensure();
                 applyBed(pending);
+                nextBird(true);
                 startMusic();
             }
             return muted;

@@ -65,7 +65,7 @@
         var tape = {
             hole: world.hole,
             t0: world.time,
-            yaw: shot.yaw, feel: shot.feel, kind: shot.kind || null,
+            yaw: shot.yaw, feel: shot.feel, kind: shot.kind || null, club: shot.club || null,
             frames: [],
             sunk: false,
             full: false,
