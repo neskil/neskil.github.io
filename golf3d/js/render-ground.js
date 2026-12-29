@@ -1815,7 +1815,8 @@
             } else if (discCover) {
                 grassOn = cutUnder(discTerrainGeometry(pad, res, cx, cy, cz), cover, cx, cz, true, pad, cy);
             } else if (cover.length && !pad.r && !estateCover) {
-                grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover, true);
+                // Its drains too, or the grass grows across them (v1.594.0).
+                grassOn = terrainGeometry(pad, res, cx, cy, cz, cut, cover.concat(holes), true);
                 if (rockGeo) splitSteep(grassOn);
                 if (wild) splitCountry(grassOn, R.country, cx, cz);
             }
