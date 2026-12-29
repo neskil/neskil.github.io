@@ -9290,12 +9290,11 @@
                 var wood = G3.lab.clubById('wood3'), iron = G3.lab.clubById('iron5');
                 assert('Mill Meadow: the stream catches a short iron, while a drive clears it',
                     G3.lab.shoot(mill, iron, 0, iron.power).splash && G3.lab.shoot(mill, d, 0, d.power).ball.z > 48);
-                var drive = G3.lab.shoot(mara, d, 0, d.power);
-                var across = P.createWorld(mara, drive.ball, 0);
-                P.launch(across, 0, wood.power, wood.loft, wood.bite);
-                P.settle(across, 24, 1 / 60);
-                assert('Mara Crossing: a drive holds the high bank and a wood clears the water from there',
-                    drive.ball.z > 40 && drive.ball.z < 49 && P.waterAt(mara, -7, 62) && !across.splash && across.ball.z > 78);
+                var mAim = Math.atan2(mara.cup.x - mara.tee.x, mara.cup.z - mara.tee.z);
+                var over = G3.lab.shoot(mara, d, mAim, d.power), short = G3.lab.shoot(mara, iron, mAim, iron.power);
+                assert('Mara Crossing: the driver carries the river to the top of the cliff, a five iron is wet',
+                    !over.splash && over.ball.y > 3.5 && over.ball.z > 33 && short.splash && P.waterAt(mara, 1, 24),
+                    [over.ball.x, over.ball.y, over.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');

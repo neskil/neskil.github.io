@@ -6302,7 +6302,7 @@ is the place.
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
-| Mara Crossing | Crossing the Mara | A par five over the Mara on the route of the wildebeest. |
+| Mara Crossing | Crossing the Mara | A par three over the Mara where the wildebeest swim it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
@@ -6538,7 +6538,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Follow the Yellow Road, par 5 | a wood, poppies, a city gate | Up beside the wood, then carry the poppies (deep rough) or lay up on the brick. |
 | Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
-| Mara Crossing, par 5 | a high cut bank and a river | The first shot buys the second. Reach the lip and a wood can clear the water. |
+| Mara Crossing, par 3 | the river the herd swims, and the orange cliff behind it | A full driver reaches the flag on the cliff. Anything less is in the Mara. |
 | Round the Galleon, par 5 | a ship 25 units long and its rocks | The flag is behind the stern. Right is wide and blind until z 82; left is a lane five units each side and sees it sooner. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
 | Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
@@ -6603,6 +6603,12 @@ a blind approach, not a hard one: the galleon's flag stood behind the ship from
 the safe side. Then ask three things of the course, after MacKenzie's
 principles: is the approach seen, is there a second way round for a weaker
 player, and is each hole unlike its neighbours? (There was one par three.)
+
+**A world has an event; lay the hole across it.** Mara Crossing was a par five
+along a plain bank, well away from the crossing the world is about. The plan from
+`world-plan.mjs` shows where the thing happens. Animals drawn as cards (`iL`,
+`iD`, `iP`) are not instanced meshes: `sculpt` in backdrop.mjs takes the grazing
+ones out of `clear`, and the running ones keep to lanes, so keep a green off those.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees

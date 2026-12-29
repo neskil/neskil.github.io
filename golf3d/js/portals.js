@@ -1858,12 +1858,12 @@
 
     add({
         id: insideAt('mara'), title: 'Mara Crossing', world: 'Crossing the Mara', kind: 'wild', tier: 3,
-        caption: 'Follow the wildebeest across the Mara from the high bank to the open grassland beyond.',
+        caption: 'The wildebeest swim the Mara right in front of you. The flag is up on the orange cliff on the far side.',
         theme: 'mara',
         hole: inside('mara', {
-            name: 'Mara Crossing', par: 5, tee: { x: -7, z: 5 }, cup: { x: -8, z: 116 }, teePitch: 0.18,
-            green: [-11, 109, 0, 120],
-            blurb: 'Drive to the lip of the high bank. The closer you get, the easier the carry across the Mara.'
+            name: 'Mara Crossing', par: 3, tee: { x: -10, z: 4 }, cup: { x: 12, z: 39 }, teePitch: 0.06, clear: [[-13, -7, -6, 20, 5], [4, 37, 20, 41, 9]],
+            green: [6, 34.5, 18, 44],
+            blurb: 'One full drive over the river and the swimming herd, up on to the orange cliff. Anything short is in the Mara.'
         })
     });
 
