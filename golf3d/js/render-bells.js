@@ -13,6 +13,8 @@
     DW.addBell = addBell;
     DW.addGong = addGong;
     DW.addAshlar = addAshlar;
+    DW.addViaduct = addViaduct;
+    DW.stepSteam = stepSteam;
     DW.addGates = addGates;
     DW.stepBells = stepBells;
     DW.bellSeat = bellSeat;
@@ -70,7 +72,7 @@
     }
 
     // A box with the stone laid on it by its place in the world, 4 units to the tile.
-    function block(group, x0, y0, z0, w, h, d) {
+    function block(group, x0, y0, z0, w, h, d, mat) {
         var geo = new THREE.BoxGeometry(w, h, d), p = geo.attributes.position, nm = geo.attributes.normal, uv = geo.attributes.uv, i, T = 4;
         var cx = x0 + w / 2, cy = y0 + h / 2, cz = z0 + d / 2;
         for (i = 0; i < p.count; i++) {
@@ -79,7 +81,7 @@
             else if (Math.abs(nm.getX(i)) > 0.5) uv.setXY(i, Z / T, Y / T);
             else uv.setXY(i, X / T, Y / T);
         }
-        DW.stand(group, geo, mats().stone, cx, cy, cz);
+        DW.stand(group, geo, mat || mats().stone, cx, cy, cz);
     }
 
     /* A length of ruined wall. The ball meets the whole box; what has fallen
@@ -108,6 +110,163 @@
                     wall.z + wall.d / 2 + (x ? off + f * q[2] : a), 0, x ? (f < 0 ? Math.PI : 0) : f * Math.PI / 2, 0);
             });
         }
+    }
+
+    /* ── the viaduct ────────────────────────────────────────────────────
+       Bell Heather's (courses.viaduct): the piers and the arches in one
+       length of coursed stone, a ring of dressed stone round each arch, and
+       bands where the arches spring, under the parapet and at the foot. It
+       runs on past the stakes until the fells take it. */
+    function addViaduct(group, V) {
+        var step = V.span + V.pier, r = V.span / 2, FOOT = -7, zc = V.z + V.d / 2;
+        var k0 = Math.ceil((V.x0 - V.at) / step), k1 = Math.floor((V.x1 - V.at) / step), k, c;
+        var X0 = V.at + k0 * step - r - V.pier, X1 = V.at + k1 * step + r + V.pier;
+        var S = mats(), sh = new THREE.Shape();
+        var ring = S.ring || (S.ring = new THREE.MeshLambertMaterial({ map: ashlarMap(), color: 0xe2dcd2 }));
+        sh.moveTo(X0, FOOT);
+        for (k = k0; k <= k1; k++) {
+            c = V.at + k * step;
+            sh.lineTo(c - r, FOOT); sh.lineTo(c - r, V.spring);
+            for (var a = 1; a <= 14; a++) sh.lineTo(c - r * Math.cos(Math.PI * a / 14), V.spring + r * Math.sin(Math.PI * a / 14));
+            sh.lineTo(c + r, FOOT);
+        }
+        sh.lineTo(X1, FOOT); sh.lineTo(X1, V.deck); sh.lineTo(X0, V.deck); sh.lineTo(X0, FOOT);
+        function lay(shape, d, mat) {
+            var geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, curveSegments: 14 });
+            var p = geo.attributes.position, nm = geo.attributes.normal, uv = geo.attributes.uv, i;
+            for (i = 0; i < p.count; i++) {
+                var side = Math.abs(nm.getZ(i)) < 0.5;
+                uv.setXY(i, (side ? p.getZ(i) + 0.7 : p.getX(i)) / 2.4, (side && Math.abs(nm.getY(i)) > 0.7 ? p.getX(i) : p.getY(i)) / 2.4);
+            }
+            DW.stand(group, geo, mat, 0, 0, zc - d / 2);
+        }
+        lay(sh, V.d, S.grit || (S.grit = new THREE.MeshLambertMaterial({ map: ashlarMap(), color: 0xcdc8c2 })));
+        for (k = k0; k <= k1; k++) {
+            c = V.at + k * step;
+            var rg = new THREE.Shape();
+            rg.absarc(c, V.spring, r + 0.42, 0, Math.PI, false);
+            rg.absarc(c, V.spring, r - 0.02, Math.PI, 0, true);
+            lay(rg, V.d + 0.14, ring);
+        }
+        for (k = k0; k <= k1 + 1; k++) {
+            c = V.at + k * step - r - V.pier;
+            band(c - 0.1, V.spring - 0.24, V.pier + 0.2, 0.24, V.d + 0.24);
+            band(c - 0.16, FOOT, V.pier + 0.32, -FOOT + 0.55, V.d + 0.36);
+        }
+        function band(x, y, w, h, d) { block(group, x, y, zc - d / 2, w, h, d, ring); }
+        band(X0, V.deck - 0.32, X1 - X0, 0.2, V.d + 0.3);
+        band(X0, V.deck, X1 - X0, 0.34, 0.16, 0);
+        addSteam(group, V, X0, X1);
+    }
+
+    /* The train: an engine and tender in black and green, five coaches in
+       maroon with their lamps lit, all one mesh with its colours in the
+       vertices (and the windows another), so it is two draws. Its smoke is
+       one instanced puff, turned to the eye. */
+    function addSteam(group, V, X0, X1) {
+        var parts = [], lit = [], at = 0, i, k;
+        function add(list, geo, hex, x, y, z, rz, rx) {
+            if (rz) geo.rotateZ(rz);
+            if (rx) geo.rotateX(rx);
+            geo.translate(x, y, z);
+            list.push({ geo: geo.index ? geo.toNonIndexed() : geo, c: new THREE.Color(hex) });
+        }
+        function box(l, h, d, hex, x, y, z, list) { add(list || parts, new THREE.BoxGeometry(l, h, d), hex, x, y, z); }
+        function tube(r0, r1, l, hex, x, y, z, rz, rx) { add(parts, new THREE.CylinderGeometry(r0, r1, l, 14), hex, x, y, z, rz, rx); }
+        function wheels(xs, r) { xs.forEach(function (x) { [-1, 1].forEach(function (s) { tube(r, r, 0.06, 0x17171a, x, r, s * 0.3, 0, Math.PI / 2); }); }); }
+        var GREEN = 0x23472f, BLACK = 0x1b1b1e, BRASS = 0xc09a4a, MAROON = 0x7a2230, CREAM = 0xd9c9a0, ROOF = 0x4a4744;
+        // The engine's nose is at x = 0 and the rest runs back from it.
+        wheels([-0.95, -1.4, -1.85], 0.27); wheels([-0.3, -0.55], 0.14);
+        box(2.7, 0.1, 0.6, BLACK, -1.35, 0.32, 0);
+        box(0.06, 0.16, 0.66, 0xa8231f, -0.02, 0.33, 0);
+        tube(0.27, 0.27, 1.75, GREEN, -1.05, 0.68, 0, Math.PI / 2);
+        tube(0.285, 0.285, 0.36, BLACK, -0.32, 0.68, 0, Math.PI / 2);
+        [-0.75, -1.2, -1.65].forEach(function (x) { tube(0.28, 0.28, 0.04, BRASS, x, 0.68, 0, Math.PI / 2); });
+        tube(0.1, 0.08, 0.32, BLACK, -0.32, 1.06, 0);
+        tube(0.1, 0.13, 0.18, BRASS, -1.0, 1.0, 0);
+        box(0.62, 0.78, 0.64, GREEN, -2.2, 0.76, 0); box(0.76, 0.06, 0.72, BLACK, -2.18, 1.18, 0);
+        box(1.3, 0.55, 0.62, GREEN, -3.45, 0.62, 0); box(1.1, 0.12, 0.5, 0x0e0e10, -3.45, 0.93, 0); wheels([-3.0, -3.45, -3.9], 0.17);
+        at = -4.25;
+        for (i = 0; i < 5; i++) {
+            var L = 3.3, m = at - L / 2;
+            box(L, 0.36, 0.66, MAROON, m, 0.46, 0); box(L, 0.34, 0.65, CREAM, m, 0.8, 0);
+            box(L + 0.02, 0.08, 0.7, ROOF, m, 1.0, 0); box(L - 0.1, 0.07, 0.5, ROOF, m, 1.07, 0);
+            wheels([m - 1.25, m - 0.9, m + 0.9, m + 1.25], 0.13);
+            for (k = 0; k < 7; k++) box(0.3, 0.2, 0.67, 0xffd58a, m - 1.38 + k * 0.46, 0.8, 0, lit);
+            at -= L + 0.14;
+        }
+        var g = new THREE.Group();
+        g.add(weld(parts, new THREE.MeshLambertMaterial({ vertexColors: true })));
+        g.add(weld(lit, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffb850, emissiveIntensity: 0.55 })));
+        g.children[0].castShadow = true;
+        g.position.set(X0, V.deck + 0.02, V.z + V.d / 2);
+        group.add(g);
+        var smoke = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+            map: puffMap(), color: 0xf1ece6, transparent: true, opacity: 0.5, depthWrite: false }), PUFFS);
+        smoke.frustumCulled = false; smoke.renderOrder = 3;
+        group.add(smoke);
+        R.steam = { g: g, smoke: smoke, x0: X0, x1: X1, len: -at, y: V.deck, z: V.z + V.d / 2, x: V.at - 13, puffs: [], due: 0 };
+        for (i = 0; i < 60; i++) stepSteam(1 / 20);
+    }
+    var PUFFS = 64, PACE = 5.5, GAP = 70;      // units a second, and how far round out of sight it goes
+    function weld(list, mat) {
+        var n = 0, P3, N3, C3, at = 0, geo = new THREE.BufferGeometry();
+        list.forEach(function (q) { n += q.geo.attributes.position.count; });
+        P3 = new Float32Array(n * 3); N3 = new Float32Array(n * 3); C3 = new Float32Array(n * 3);
+        list.forEach(function (q) {
+            var m = q.geo.attributes.position.count, i;
+            P3.set(q.geo.attributes.position.array, at * 3); N3.set(q.geo.attributes.normal.array, at * 3);
+            for (i = 0; i < m; i++) { C3[(at + i) * 3] = q.c.r; C3[(at + i) * 3 + 1] = q.c.g; C3[(at + i) * 3 + 2] = q.c.b; }
+            at += m; q.geo.dispose();
+        });
+        geo.setAttribute('position', new THREE.BufferAttribute(P3, 3));
+        geo.setAttribute('normal', new THREE.BufferAttribute(N3, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(C3, 3));
+        return new THREE.Mesh(geo, mat);
+    }
+    var puff = null;
+    function puffMap() {
+        if (puff) return puff;
+        var c = document.createElement('canvas'), x = c.getContext('2d'), i, seed = 5;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        c.width = c.height = 64;
+        for (i = 0; i < 16; i++) {
+            var a = rnd() * 6.28, q = rnd() * 13, X = 32 + Math.cos(a) * q, Y = 32 + Math.sin(a) * q, r = 9 + rnd() * 8;
+            var gr = x.createRadialGradient(X, Y, 0, X, Y, r);
+            gr.addColorStop(0, 'rgba(255,255,255,0.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+            x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+        }
+        puff = new THREE.CanvasTexture(c);
+        puff.userData = { shared: true };
+        return puff;
+    }
+    var _sm = new THREE.Matrix4(), _sp = new THREE.Vector3(), _ss = new THREE.Vector3();
+    function stepSteam(dt) {
+        var S = R.steam, i, p, u;
+        S.x += PACE * dt;
+        if (S.x > S.x1 + S.len + GAP) S.x = S.x0;
+        var on = S.x <= S.x1 + S.len;
+        S.g.visible = on;
+        S.g.position.x = S.x;
+        S.due -= dt;
+        if (S.due <= 0 && S.x < S.x1) {
+            S.due = 0.09;
+            S.puffs.push({ x: S.x - 0.32, y: S.y + 1.3, z: S.z, t: 0, s: 0.75 + 0.6 * Math.random(), j: 2 * Math.random() - 1 });
+            if (S.puffs.length > PUFFS) S.puffs.shift();
+        }
+        for (i = 0; i < PUFFS; i++) {
+            p = S.puffs[i];
+            u = p ? (p.t += dt) / 6 : 1;
+            if (u >= 1) _ss.set(0, 0, 0);
+            else {
+                // Up fast and then along with the wind, thinning as it spreads.
+                _ss.setScalar(p.s * (0.5 + 2.1 * Math.sqrt(u)) * Math.min(1, (1 - u) * 2.2));
+                _sp.set(p.x + 1.1 * p.t * u, p.y + (2.2 + 0.35 * p.j) * (1 - Math.exp(-p.t * 0.7)), p.z + (0.5 + 0.08 * p.j) * p.t);
+            }
+            _sm.compose(_sp, R.camera ? R.camera.quaternion : S.g.quaternion, _ss);
+            S.smoke.setMatrixAt(i, _sm);
+        }
+        S.smoke.instanceMatrix.needsUpdate = true;
     }
 
     // A pointed window, `r` half its width, standing on its sill.

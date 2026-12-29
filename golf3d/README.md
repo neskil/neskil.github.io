@@ -5037,12 +5037,24 @@ climbs like every other one here:
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. |
+| 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. Since v1.590.0 the drive goes under a railway viaduct. |
 | 2 | Gorse Corner | 4 | A real dogleg right off a knoll. Round the corner (three quarters of a drive — a full one runs into the bunker at the top) and an approach down the length of a wide, shallow green; or a full drive over the burn and the gorse on to the strip of fairway inside the corner, which only a full one carries, and an approach across the green's shallow side. The hillside falls away to the left. |
 | 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
 | 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+
+**The viaduct** (Bell Heather, v1.590.0; the owner: "Shoot for for sky!").
+`courses.viaduct` stands twenty units off the tee, its arches 5.2 wide on the
+line to the flag, and runs out of the property into the fells both ways; a
+steam train crosses it about once a minute. To the ball it is piers and strips cut to
+the arch (kind `viaduct`), only as far as a ball can go; the first of them
+carries the whole length for `render-bells.addViaduct`. The train is two draws
+and its smoke one (`R.steam`, stepped with the chairlift). `addWoods` plants
+nothing under it. The crown is set by the camera, not the ball: the follow
+camera came through at 4.4 to 6.6 up, so an arch lower than about 6.8 puts the
+eye in the stone. Three to five per cent more draws, and the bot scores what it
+did (3.27 → 3.23): it is a sight to drive through, not a harder hole.
 
 **After the owner's scores (v1.537.0).** Gorse Corner's and The Beacon's greens
 are about twice the area, with a pond along the back of the first; Bell Heather

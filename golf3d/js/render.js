@@ -6949,6 +6949,7 @@
         R.rotors = [];
         R.bgFlags = [];
         R.swings = [];
+        R.steam = null;         // the train on a viaduct (render-bells.js)
         R.belts = [];
         R.turntables = [];
         R.rafts = [];
@@ -7334,6 +7335,7 @@
         for (i = 0; i < (R.rotors || []).length; i++) if (R.rotors[i].g) dyn.add(R.rotors[i].g);
         for (i = 0; i < (R.bgFlags || []).length; i++) if (R.bgFlags[i].m) dyn.add(R.bgFlags[i].m);
         for (i = 0; i < (R.swings || []).length; i++) if (R.swings[i].g) dyn.add(R.swings[i].g);
+        if (R.steam) { dyn.add(R.steam.g); dyn.add(R.steam.smoke); }
         for (i = 0; i < (R.turntables || []).length; i++) if (R.turntables[i].pivot) dyn.add(R.turntables[i].pivot);
         for (i = 0; i < (R.springs || []).length; i++) {
             if (R.springs[i].g) dyn.add(R.springs[i].g);
