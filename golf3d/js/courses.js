@@ -323,6 +323,29 @@
         return out;
     }
 
+    /* A railway viaduct across a long hole (Bell Heather), and you drive under
+       it. `at` is the middle of the arch on the line, `span` an arch's width
+       and `pier` a pier's; the arch springs at `spring` and is a half circle,
+       and `deck` is the top. To the ball it is piers and strips cut to the
+       arch, as a porthole's are, from `lo` to `hi`; the first of them carries
+       the whole length, `x0` to `x1`, for the renderer (render-bells.js →
+       addViaduct), which runs it on out of the property into the hills and
+       puts a steam train on it. */
+    function viaduct(z, d, o) {
+        var step = o.span + o.pier, r = o.span / 2, out = [], k, i, n = 6, top = o.deck + 1.5;
+        function solid(x, w, b) { out.push(wall(x, z, w, d, top - b, { base: b, kind: 'viaduct' })); }
+        for (k = Math.ceil((o.lo - o.at) / step); o.at + k * step <= o.hi; k++) {
+            var c = o.at + k * step;
+            solid(c + r, o.pier, -1);
+            for (i = 0; i < n; i++) {
+                var u = -1 + (i + 0.5) * 2 / n;
+                solid(c - r + i * o.span / n, o.span / n, o.spring + r * Math.sqrt(1 - u * u));
+            }
+        }
+        out[0].viaduct = { x0: o.x0, x1: o.x1, z: z, d: d, at: o.at, span: o.span, pier: o.pier, spring: o.spring, deck: o.deck };
+        return out;
+    }
+
     /* A flipper: a bat that sweeps between two angles and **stops at each of
        them**, which is the whole of what separates it from a blade. A spinner
        is always coming round again, so the shot at one is a gap in a cycle; a
@@ -9057,8 +9080,8 @@
             var field = ridge(5, 17, 17, 17, 6, 0.6, 3)
                 .concat(massif(-3.5, 15, 11, 2.5, 5))
                 .concat([hill(20.5, 55, 3, -0.6), hill(19, 22, 3, -0.5)]);
-            var heath = commons(0, [
-                [6,                     [7, rgh], [8, fwy], [7, rgh]],
+            var heath = commons(-12, [
+                [18,                    [7, rgh], [8, fwy], [7, rgh]],
                 [18,                    [7, rgh], [8, fwy], [7, rgh]],
                 [16,                    [5, rgh], [12, fwy], [5, rgh]],
                 [{ d: 3, sz: 0.5 },     [22, rgh]],
@@ -9073,7 +9096,7 @@
             ] });
             return build({
                 name: 'Bell Heather', par: 4, long: true, shaped: true, open: true,
-                blurb: 'Over the ridge and between the bells — or short of them. Then a climb to a green in two tiers, the pin on the top one.',
+                blurb: 'Drive under the railway viaduct, and between the bells or short of them. Then a climb to a green in two tiers, the pin on the top one.',
                 pads: ground.concat([
                     inlay(ground, 8.3, 32.5, 1.9, snd, 3.6),
                     inlay(ground, 13.9, 33.5, 1.9, snd, 3.6),
@@ -9082,14 +9105,15 @@
                 fence: widen(heath.fence, 5, 5),
                 extra: [].concat(
                     forest(2, 12, 0.6, 5, 3, 8103, { gap: 2.2, clear: [keep(1.5, 19, 4.4)] }),
-                    forest(-3, 38, 1.8, 16, 7, 8105, { gap: 2.6, clear: [keep(1.5, 19, 5)] }),
+                    viaduct(21.8, 1.9, { at: 12.2, span: 5.2, pier: 1.3, spring: 4.2, deck: 8.2, lo: -10, hi: 32, x0: -84, x1: 108 }),
+                    forest(-3, 38, 1.8, 16, 7, 8105, { gap: 2.6, clear: [keep(1.5, 19, 5), keep(-3, 22.7, 4)] }),
                     forest(25, 40, 1.8, 15, 7, 8107, { gap: 2.6, clear: [keep(20.5, 16, 4.5)] }),
-                    crags(1.5, 19, 3.4, 5, 8101, { s: 1.3, h: 1.0 }),
+                    crags(0.6, 15.6, 3.4, 5, 8101, { s: 1.3, h: 1.0 }),
                     crags(20.5, 16, 3, 4, 8117, { s: 1.15, h: 0.9 }),
                     // Closer in round the green, and two on the right of the climb.
                     [tree(2.2, 55), tree(4, 58), tree(4.6, 51.2), tree(18.6, 50.4), tree(19.8, 53.4), tree(18.9, 63), tree(7.2, 64), tree(18.2, 44)]
                 ),
-                tee: { x: 11, z: 2 }, cup: { x: 14.7, z: 57.7 }
+                tee: { x: 11, z: -9 }, cup: { x: 14.7, z: 57.7 }
             });
         })(),
         (function () {

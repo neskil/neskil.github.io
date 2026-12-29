@@ -79,6 +79,7 @@
     <script src="js/realmap.js"></script>
     <script src="js/flyover.js"></script>
     <script src="js/replay.js"></script>
+    <script src="js/pacer.js"></script>
     <script src="js/bot.js"></script>
     <script src="js/lab.js"></script>
     <script src="js/flag.js"></script>
@@ -8560,6 +8561,25 @@
                 }
                 return { tape: RE.finish(tape), world: w };
             }
+            // The best ball (pacer.js): a tape thinned, and kept only when it beats the last.
+            (function () {
+                var PC = G3.pacer, KEY = C.PACE_KEY, was = localStorage.getItem(KEY), t = tapeOf(6, 1 / 60).tape, s = PC.thin(t), off = 0, a = {}, b = {};
+                for (var u = 0; u <= RE.length(t); u += 0.021) {
+                    PC.at(s, u, a); RE.sample(t, u, b);
+                    off = Math.max(off, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z));
+                }
+                assert('a thinned shot stays on the shot it was, in far fewer points', off < 0.06 && s.length / 4 < t.frames.length / 3,
+                    off.toFixed(3) + ', ' + s.length / 4 + ' of ' + t.frames.length);
+                localStorage.removeItem(KEY); PC._reset();
+                var kept = [PC.offer('x:0', hole, 3, [t, t, t]), PC.offer('x:0', hole, 3, [t]), PC.offer('x:0', hole, 4, [t]), PC.offer('x:0', hole, 2, [t, t])];
+                PC._reset();
+                assert('only fewer strokes take its place, and it is there next visit',
+                    kept.join() === 'true,false,false,true' && PC.get('x:0', hole).n === 2 && PC.get('x:0', hole).shots.length === 2);
+                var moved = Object.assign({}, hole, { cup: { x: 5, y: hole.cup.y, z: 14 } });
+                assert('a hole rebuilt since has none', PC.get('x:0', moved) === null && PC.offer('x:0', moved, 5, [t]));
+                if (was === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, was);
+                PC._reset();
+            })();
             var ace = null, pw;
             for (pw = 2; pw <= C.MAX_POWER && !ace; pw += 0.05) {
                 var r = tapeOf(pw, C.SIM_DT);
@@ -9083,19 +9103,21 @@
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
                         G.h.length === G.nx * G.nz && h.pads[0].ghost === true && h.pads[0].field[0].grid === G);
-                    assert('…the tee and the green are clear of what stands there', [h.tee, h.cup].every(function (p) {
+                    // (The cake's tee stands on the cake itself.)
+                    assert('…the tee and the green are clear of what stands there', (id === 'cake' ? [h.cup] : [h.tee, h.cup]).every(function (p) {
                         for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
                             if (G.top[Math.round((p.z - G.z0) / G.d + a) * G.nx + Math.round((p.x - G.x0) / G.d) + b]) return false;
                         }
                         return true;
                     }));
                 });
-                // The cake: a low ball struck straight at the flag never gets there, and comes to rest short of the icing.
+                // The cake: the tee is on its top storey, and a drive comes down in the street between the houses.
                 var c = PW.byId('cake').hole, d = G3.bagFor(c).filter(function (k) { return k.id === 'driver'; })[0];
                 var bw = P.createWorld(c, c.tee, 0), i;
                 P.launch(bw, Math.atan2(c.cup.x - c.tee.x, c.cup.z - c.tee.z), d.power, d.loft, d.bite);
                 for (i = 0; i < 40 * 120 && !P.done(bw); i++) P.advance(bw, 1 / 120);
-                assert('the cake is hard: a drive straight at the flag stops in front of it', bw.ball.z < 60, bw.ball.z.toFixed(1));
+                assert('Off the Cake: the tee is on the top storey and a drive lands in the street far below',
+                    P.surfaceTop(c, c.tee.x, c.tee.z).y > 25 && bw.ball.y < 1 && bw.ball.z > 105 && bw.ball.z < 146, [bw.ball.x, bw.ball.y, bw.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 var mill = PW.byId('millpond').hole, mara = PW.byId('mara').hole, lake = PW.byId('natron').hole;
                 var wood = G3.lab.clubById('wood3'), iron = G3.lab.clubById('iron5');
                 assert('Mill Meadow: the stream catches a short iron, while a drive clears it',

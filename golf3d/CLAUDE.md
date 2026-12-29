@@ -364,6 +364,12 @@ the next shot. All four are used once each now, so the next one needs a new idea
 | Road Hole (St Andrews 17) | shallow, on the slant, a pot bunker in front | only one side of the fairway opens the green | Twin Lakes: `slantGreen`, which turns and pinches the outline. The green alone did nothing; it took moving pot and pin until shots scattered from both sides came out different |
 | Double plateau | two raised parts over a low front | three small greens in one | The Slide: two `terrace`s of r 4.3, a 0.375, 9 apart |
 
+**Landmarks to play at** (v1.591.0): when a hole is sound but forgettable, one
+big built or natural thing on the line does more than another bump. It must be
+solid only where a ball goes, stand a drive's flight away so it fits the phone
+picture whole, and leave the bot's score to the ground. Used: a viaduct with a
+train (Bell Heather; README, "The viaduct").
+
 Sources: golfmonthly.com "Redan green, what is it", linksmagazine.com on North
 Berwick's fifteenth, golf.com "Five template golf hole designs".
 
