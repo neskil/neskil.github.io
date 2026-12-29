@@ -1850,7 +1850,7 @@ or a hole whose ace was the putt at the flag. The long game was left at five.
 | Course now | Kept | Gone |
 | --- | --- | --- |
 | Quarry Ridge | The Backboard, The Drop, Switchback, The Spoil Tip, The Ledge, The Cannon | Step Up, Halfpipe, Stairway, The Gorge, Two Roads, Crown |
-| Clockwork Court | Pendulum, The Balance Beam, Change Ringing, Round the Clock, Upside Down, Midnight | The Weir, Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
+| Clockwork Court | Pendulum, The Balance Beam, The Great Wheel, Round the Clock, Upside Down, Midnight | The Weir, Escapement, The Gearbox, The Cogs, Ratchet, Headrace, Two Planks, The Undershot, The Tailrace, Half Time, Rounds, The Tenor, Full Circle |
 | Cinder Cone | The Springboard, The Cone (v1.150.0, where The Ash Slide stood), Little Planet (v1.535.0, where The Tube stood), Loop the Loop, Cooling Lake, Caldera | Crosstown, Bounce Alley, The Gravitron, Fumarole, Lava Tube, The Scree |
 
 The merged courses keep the ids `quarry`, `clockwork` and `cinder`, so a
@@ -2010,7 +2010,7 @@ clubs taken away (see [Tests](#tests)).
 The crazy courses each own one mechanism and the difference between them
 is what the mechanism is *for*. (There were five until v1.122.0. The Millrace
 and The Belfry below are holes on Clockwork Court now — Three Against Two
-and Change Ringing — and the rest of their holes, The Weir, Full Flow, Two
+and Change Ringing, both gone since — and the rest of their holes, The Weir, Full Flow, Two
 Planks, The Undershot and Rounds among them, are gone.) Windmill Works asks you to find the gap;
 Clockwork Court asks you to find the moment. Pinball Parlour asks for neither —
 the obstacles there are not between you and the cup, they *are* the route, which
@@ -2443,6 +2443,7 @@ next.
 | **Bricks** | A wall that a ball can go through: `brickwork()`, and `bricks: true` on the hole | `physics.smash`; `render-machines.addBricks`, `stepBricks`; `audio.smash` | Each brick takes `toll` off the square of the ball's speed; a ball without that much comes back as off a rail. Yellow ones cost little, red ones a lot. A brick that is down stays down for the hole: `world.hole` becomes one without it, and `hole.down` lists them. Knock It Through (`works` 1), v1.558.0. |
 | **Surf** | A beach that waves run up: `pad.surf`, `beach()` in courses.js | `physics.crestAt`, `ridden`; `render-machines.addSurf`, `stepSurf` | Sand (which stops any putt) with a crest going up it at `v`, a new one every `every` seconds, all off `world.time`. A ball from just ahead of the crest to a little behind it is brought up to `v` and set down past the top of the pad, so the wave is the weight and the player has the line. Nothing rests on it. Catch the Wave (`tidewater` 2), v1.561.0. |
 | **Molehills** | A burrow with many ends: `burrow()` for each in `hole.warps`, and `hole.mole = { every }` | `physics.moleAt`, `takeWarp`; `render-machines.addBurrow`, `stepMole` | A pipe whose way out is wherever the mole is when the ball gets there, one hill after another in the list's order. The ball hops out along that hill's yaw at the pace it went in. The camera glides (no pipe seat). The Mole Hole (`halfmoon` 4), v1.561.0. |
+| **The great wheel** | A Ferris wheel that lifts the ball: `hole.wheel` | `physics.boardWheel`, `rideWheel`, `wheelCar`; `render-machines.addWheel`, `stepWheel` | A ball at the end of the dock no faster than `most` waits for the next car, all off `world.time`. Car 0 is gold and lets it off at the top; the others at `off` of a turn. It comes out on the line it went in on, at `keep` of its pace, lifted over the deck's rail. While `world.aboard` is set the wheel is the whole of the step, as a loop or a pipe is. The Great Wheel (`clockwork` 3), v1.582.0. |
 | **River** | Water that carries the ball: `river({ x, z, w, v }, pieces)`, a `road` with a kerb on both sides, listed as `hole.river`; `isle()` and `duck()` for what is in it | `physics.flowAt`; `render.addRiver`, `stepRiver`, `addDuck` | The ball is brought to the current's speed (`RIVER.grip`), and the current runs along the road and round each island as water goes round a post, so a ball keeps its place across the stream: the line into it is the line out of it. Round a bend the current presses inwards by as much as the ball would run wide. Nothing settles in it. The replay keeps `afloat` per frame, for the rubber ring. |
 | **Sweeping** | Ice the player sweeps while the ball rolls: `sheet(x, z, w, d)`, listed as `hole.sheet`; `stone()` for the loose curling stones | `physics.brush`, `swept`; `game.sweepRub`; `render.addHouse`, `stepBroom` | Rubbing the course fills `world.broom` (k, side), which dies away by itself. The ice's friction goes from the power `SWEEP.drag` unswept to `SWEEP.ease` swept, and `side` turns the ball. The bot, the lab and the demo do not rub: `world.autoSweep` sweeps a ball that would stop short of the cup. The replay keeps `broom` per frame. |
 | **Tap to flip** | Bats the player fires while the ball rolls: `flipper(…, { tap: {} })`, listed in `hole.taps` | `physics.flip`, `tapAt`, `poseBats`; `game.tapFlip`; `render.addFlipper` | Any press on the course, or space, stores `world.flipAt`, and the bats' angle is a function of the time since: up, held, back down. The bot, the lab and the demo do not tap, so there `world.autoFlip` fires them as the ball lies that far out along a bat; `game.js` sets it to 0 for a player's stroke. The replay keeps `flipAt` per frame. While the ball rolls the eye stands at `hole.stand`, so the bats are in the picture |
@@ -3695,11 +3696,11 @@ its hole.
 #### Bells on mini golf
 
 The owner, the same day: "More! Improvement". Three mini holes reworked round a
-bell. Two of them the bot with hands was acing every other round or more.
+bell (two are left). Two of them the bot with hands was acing every other round or more.
 
 | Hole | Was | The bell | Bot with hands |
 | --- | --- | --- | --- |
-| Change Ringing (`clockwork:2`) | two doors, a clock behind each | One bell for each leaf of a double gate. Squeeze through half, or ring both. | 2.19 → 2.88 |
+| Change Ringing (`clockwork:2`, gone since v1.582.0) | two doors, a clock behind each | One bell for each leaf of a double gate. Squeeze through half, or ring both. | 2.19 → 2.88 |
 | The Dry Dock (`works:4`) | Turnstile | Lets the water out of the ring round the green, and the ring is then a ditch to putt through. | 1.50 → 2.25 |
 | Drop Targets (`parlour:2`) | Bumper City | Three targets slide across the pin with a gap between each pair (`TARGETS`, a `target` with a `move`). Each is a bell and its own gate: hit, it goes down for good. | 1.56 → 2.50 |
 

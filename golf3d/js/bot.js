@@ -211,6 +211,11 @@
             this.waits = [];
             for (i = 0; i < 8; i++) this.waits.push(+(hole.mole.every * hole.warps.length * i / 8).toFixed(3));
         }
+        // A great wheel: a wait for each car, spread over a turn.
+        if (hole.wheel) {
+            this.waits = [];
+            for (i = 0; i < 10; i++) this.waits.push(+(hole.wheel.every * hole.wheel.cars * i / 10).toFixed(3));
+        }
         // A cup that goes round a clock: a wait for each of its hours, and between.
         if (hole.hours) {
             this.waits = [];
@@ -512,7 +517,7 @@
 
     function moving(hole) {
         return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit; }) ||
-            !!(hole.crusts && hole.crusts.length) || !!hole.hours || !!hole.mole ||
+            !!(hole.crusts && hole.crusts.length) || !!hole.hours || !!hole.mole || !!hole.wheel ||
             hole.pads.some(function (p) { return p.surf; });
     }
 

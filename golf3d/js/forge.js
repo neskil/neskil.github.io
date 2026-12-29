@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'clockwork:2': ['1.582.0', '2026-12-29T01:26Z', 'The Great Wheel, a new hole: a Ferris wheel lifts your ball to the green. Blue cars stop at the landing, the gold one goes to the top, straight at the flag'],
         'lyngvik:1': ['1.581.0', '2026-12-28T04:42Z', 'The green stands up on the biggest dune now, with a bunker at the foot of each side, and the tee is further back.'],
         'lyngvik:3': ['1.581.0', '2026-12-28T04:42Z', 'Longer, and the water goes on round the front and the left of the green.'],
         'keys:0': ['1.581.0', '2026-12-28T04:42Z', 'The tee is a rock out in the sea: straight at the flag is all water, the beach on the right is the dry way.'],
@@ -350,7 +351,6 @@
         'apogee:2': ['1.546.0', '2026-12-25T14:16Z', 'Same hole. The putter reaches a quarter further, here and on all mini golf.'],
         'world-railway:0': ['1.546.0', '2026-12-25T14:16Z', 'The bumpers by the flag are gone. Only the two trains are in the way.'],
         'seaside:0': ['1.540.0', '2026-12-25T03:53Z', 'A new layout: one big round corner to ride. The box in the middle is gone.'],
-        'clockwork:2': ['1.537.1', '2026-12-25T03:03Z', 'Two bells and a double gate. Each bell opens its half.'],
         'works:4': ['1.537.1', '2026-12-25T03:03Z', 'The Dry Dock, was Turnstile. Water all round the green, and a bell that lets it out.'],
         'world-fire:0': ['1.537.0', '2026-12-25T02:55Z', 'Four grass islands in the dark river now, so you can see where to go.'],
         'cinder:5': ['1.536.0', '2026-12-25T02:20Z', 'The floor falls away into the black hole, so a ball that gets near is pulled in.'],
