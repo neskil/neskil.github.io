@@ -8653,6 +8653,8 @@ is worth running with `--disable-webgl2` after anything that touches this.
 
 #### Home Turf's 3D blades
 
+(Since v1.587.0 the made-up long courses have them too, scaled by `bladeScale`.)
+
 On Home Turf (`G3.realHole`), the address camera sits centimetres behind a
 life-size ball and clubhead where horizontal shell slices read as flat flecks
 and cut sideways across the club crown. Within a moving patch around the ball
