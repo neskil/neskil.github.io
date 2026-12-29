@@ -123,6 +123,8 @@
             len = S * (0.024 + rnd() * 0.013); wd = len * (0.7 + rnd() * 0.35);
             var ta = rnd() * Math.PI * 2, tl = 0.35 + rnd() * 0.6;
             v = 0.5 + 0.42 * deep + (rnd() - 0.5) * 0.16;
+            // Dark in at the twig and pale out at the tips, which is what is left of the spray from afar.
+            v *= 0.55 + 0.62 * Math.min(1, Math.hypot(q.x, q.y - S * 0.2) / (S * 0.48));
             g.save();
             g.translate(q.x + Math.cos(q.a) * len, q.y + Math.sin(q.a) * len);
             g.rotate(q.a + Math.PI / 2);
@@ -404,15 +406,16 @@
         var w = [], k, d, j;
         for (k = 0; k < 3; k++) w.push([(rnd() - 0.5) * 6, (rnd() - 0.5) * 6, (rnd() - 0.5) * 6, rnd() * 6.28]);
         function lump(d) { var s = 0; for (var q = 0; q < 3; q++) s += Math.sin(d[0] * w[q][0] + d[1] * w[q][1] + d[2] * w[q][2] + w[q][3]); return 1 + 0.22 * s / 3; }
-        var dirs = icoDirs(detail), base = G.count;
-        for (k = 0; k < dirs.length; k++) {
+        var dirs = icoDirs(Math.max(0, detail)),     // below nought: cards alone, on a clump that has a core
+             base = G.count;
+        for (k = 0; detail >= 0 && k < dirs.length; k++) {
             d = dirs[k];
             var s = lump(d) * (finer > 2 ? 0.66 : 0.82), p = [c[0] + d[0] * r * s, c[1] + d[1] * r * s * (d[1] < 0 ? 0.7 : 1), c[2] + d[2] * r * s];
             var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
             var f = (finer > 2 ? 0.6 : 1) * (0.3 + 0.18 * (d[1] * 0.5 + 0.5)) * (0.55 + 0.45 * Math.min(1, ql / crownR));
             G.v(p, [d[0] * 0.6 + q[0] / ql * 0.4, d[1] * 0.6 + q[1] / ql * 0.4, d[2] * 0.6 + q[2] / ql * 0.4], [f * CORE, f * CORE, f * CORE], coreUv(cell, k), 1);
         }
-        for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
+        for (k = 0; detail >= 0 && k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
         // The cards: a golden-angle spiral down from the top, over the upper
         // three quarters of the clump, each tilted out and drooping a little.
         var off = rnd() * 6.28;
@@ -425,7 +428,11 @@
             var rv = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5];
             var tg = [d[1] * rv[2] - d[2] * rv[1], d[2] * rv[0] - d[0] * rv[2], d[0] * rv[1] - d[1] * rv[0]];
             var tl = Math.hypot(tg[0], tg[1], tg[2]) || 1; tg = [tg[0] / tl, tg[1] / tl, tg[2] / tl];
-            var U = [d[0] * 0.55 + tg[0] * 0.8, d[1] * 0.55 + tg[1] * 0.8 - 0.2, d[2] * 0.55 + tg[2] * 0.8];
+            /* A card of tufts lies on the clump's round, only a little askew: standing
+               out from it like a shingle, as a spray of leaves does, a few big
+               ones made a jagged star of the crown. */
+            var stand = cell === ATLAS_CELL.mass ? 0.18 : 0.36;
+            var U = [d[0] * stand + tg[0] * 0.8, d[1] * stand + tg[1] * 0.8 - 0.2, d[2] * stand + tg[2] * 0.8];
             var ul = Math.hypot(U[0], U[1], U[2]); U = [U[0] / ul * sz, U[1] / ul * sz, U[2] / ul * sz];
             var V = [U[1] * d[2] - U[2] * d[1], U[2] * d[0] - U[0] * d[2], U[0] * d[1] - U[1] * d[0]];
             var vl = Math.hypot(V[0], V[1], V[2]) || 1; V = [V[0] / vl * sz, V[1] / vl * sz, V[2] / vl * sz];
@@ -465,7 +472,12 @@
             tips.push(tip);
         }
         if (lo) {
-            foliageClump(G, rnd, crown, 0.36, 20, crown, crownR, ATLAS_CELL.leaf, 0);
+            // One head over the middle with the core, and three lower ones round it.
+            foliageClump(G, rnd, [crown[0], crown[1] + 0.05, crown[2]], 0.29, 9, crown, crownR, ATLAS_CELL.leaf, 0);
+            for (i = 0; i < 3; i++) {
+                var la = a0 + i * 2.094 + (rnd() - 0.5) * 0.5, lr = 0.17 + rnd() * 0.05;
+                foliageClump(G, rnd, [crown[0] + Math.cos(la) * lr, crown[1] - 0.06 + rnd() * 0.1, crown[2] + Math.sin(la) * lr], 0.2 + rnd() * 0.04, 4, crown, crownR, ATLAS_CELL.leaf, -1);
+            }
         } else {
             foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, thin ? 0 : 1, thin ? 1 : DW.rich() ? 3 : 1.35);
             tips.forEach(function (t) {

@@ -9078,7 +9078,10 @@ the same ground as before.
 crown of few cards: woods some way off, bushes. Evenly covered, each card was a flat
 sheet and a wood looked like crumpled felt. Small domes, pale in the middle and dark
 between, with bays in the outline, give a crown its depth for no triangle. Keep it
-clear of the cell's edge, or cards are cut off straight. Reed beds have a card of
+clear of the cell's edge, or cards are cut off straight. The cards also lie on the
+clump's round (`stand` in `foliageClump`): sticking out of it they made jagged stars
+of crowns seen from above. The leaf spray is dark at its twig and pale at its tips,
+which is all that is left of it from afar. Reed beds have a card of
 their own (`reedCard`, Falsterbo); Tyresö's creek keeps the old one.
 
 **A path is worn** (2026-12-29, `PATH_GLSL`). A path was one even noise with a clean
