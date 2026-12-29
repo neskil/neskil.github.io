@@ -55,7 +55,7 @@
     }
 
     function emptySave() {
-        return { courses: {}, holes: {}, hcp: G3.handicap.clean(null), rounds: 0, aces: 0, balls: ['tour-white'], paid: {}, freeBalls: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock', trail: 'trail-classic' };
+        return { courses: {}, holes: {}, hcp: G3.handicap.clean(null), rounds: 0, aces: 0, balls: ['tour-white'], paid: {}, freeBalls: [], found: [], ball: 'tour-white', club: 'club-stock', cele: 'cele-classic', bag: 'bag-stock', trail: 'trail-classic' };
     }
 
     /* ── stars, and the holes behind them ──────────────────────────────
@@ -130,6 +130,13 @@
         return { got: got, max: max };
     }
 
+    // A hidden ball (finder.js) picked up on course `id`.
+    function recordFound(prev, id) {
+        var next = copySave(prev);
+        if (next.found.indexOf(id) < 0) next.found.push(id);
+        return next;
+    }
+
     function normIdList(list, requiredId) {
         var out = [], seen = {}, i, id;
         if (requiredId) {
@@ -168,6 +175,7 @@
             balls: normIdList(prev.balls, 'tour-white'),
             paid: normPaid(prev.paid),
             freeBalls: normIdList(prev.freeBalls, null),
+            found: normIdList(prev.found, null),
             ball: typeof prev.ball === 'string' && prev.ball ? prev.ball : 'tour-white',
             club: typeof prev.club === 'string' && prev.club ? prev.club : 'club-stock',
             cele: typeof prev.cele === 'string' && prev.cele ? prev.cele : 'cele-classic',
@@ -205,6 +213,7 @@
             s.balls = normIdList(d.balls, 'tour-white');
             s.paid = normPaid(d.paid);
             s.freeBalls = normIdList(d.freeBalls, null);
+            s.found = normIdList(d.found, null);
             if (typeof d.ball === 'string' && ownsBall(s, d.ball)) s.ball = d.ball;
             if (typeof d.club === 'string' && ownsBall(s, d.club)) s.club = d.club;
             if (typeof d.cele === 'string' && ownsBall(s, d.cele)) s.cele = d.cele;
@@ -416,6 +425,8 @@
             return n;
         }
         if (key === 'rounds') return sv.rounds || 0;
+        // Hidden balls picked up (finder.js).
+        if (key === 'finder') return G3.finder ? G3.finder.found(sv).length : 0;
         // Stars earned, spent or not (balls.js LOCKS.collector).
         if (key === 'collector') return earnedStars(sv, cs, worlds).got;
         if (key === 'under') {
@@ -686,6 +697,7 @@
         emptyCourse: emptyCourse,
         courseRecord: courseRecord,
         load: load,
+        recordFound: recordFound,
         save: save,
         recordRound: recordRound,
         recordHandicap: recordHandicap,

@@ -7982,6 +7982,27 @@ its own (`worlds.js → SCENES.glowwood`: her trunk, buttress roots and a
 crown of glowing strands, a ring of fibre-optic willows, bulbs and
 fireflies), no longer the mushroom wood's. Its old baked ground stays in
 `tour-ground.js` (generated) and is no longer read.
+## Harder flags
+
+`js/flags.js`. A long or real course that has been finished has a second
+button on its page: the same holes with every cup somewhere meaner on its
+green. It is a course of its own, `hard:<id>` (`courseById`), so its best and
+its best ball are its own; it counts for no handicap, quest or star total. The
+spot is worked out from the green as it is (far from the old cup, near sand or
+water, level enough, clear of the edge), so nothing has to be kept up when a
+hole is rebuilt. On made-up courses the level top under the cup moves with it.
+A green with no such spot keeps its flag (Hoodoo Bend 3). Mini golf has none:
+those holes are built round their cups.
+
+## Hidden balls
+
+`js/finder.js`. One orange ball on each of the 25 made-up courses, listed as
+hole name and place. A tap picks it up if nothing solid is in the way
+(`game.js → onStrayTap`), and ten of them open the Lost and Found ball. **A hole
+rebuilt under a new name loses its ball**: write a new line in `SPOTS`. Choose a
+place that shows when the view is turned round the ball on the tee, and not
+before; places that were only visible from free angles could not be found.
+
 ## Endless: mini golf through every world
 
 The owner's ask (v1.181.0): the tour's worlds have a flight path, so let a
