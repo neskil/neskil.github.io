@@ -12177,8 +12177,8 @@
            having: a card that says nothing about *not* being kept is a card
            that has quietly lost somebody a record they thought they set. */
         $('card-sub').textContent = res && res.run
-            ? res.holes + (res.holes === 1 ? ' hole' : ' holes') + ' on ' + tot.strokes + ' strokes. ' +
-              (res.isBest ? 'Your longest run yet.' : 'Your longest is ' + (endlessStats().best || 0) + '.')
+            ? res.holes + (res.holes === 1 ? ' hole' : ' holes') + ' cleared. ' +
+              (res.isBest ? 'Your longest run yet.' : state.wasBest ? 'Your longest is ' + state.wasBest + '.' : '')
             : state.course.name +
             (res && res.unrecorded ? (res.why === 'dev' ? ' — not recorded. You used a dev swing.'
                 : res.why === 'shared' ? ' — not recorded. Pass and play rounds are not kept.'
