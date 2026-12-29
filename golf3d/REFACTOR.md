@@ -99,11 +99,14 @@ your task. Don’t start a second copy of the refactor.
   crackle. Under the Leaning Stone: README, "A world can cost far more".
   The one putter's shadow is 2,000 triangles more than the old one's on every
   mini hole, which the new baseline takes in.
-**Young pines are whole trees** (2026-12-29). A pine under 1.7 units is drawn
-as a cone of boughs (`youngPine`), merged with the other crowns rather than
-instanced as a grown pine: about 7 MB more on Sveg 3, up to 20 on Sveg 1 and some
-four draws. The light conifer model was tried and shows a bare stem up close.
-
+- **Leaves on twigs, 2026-12-29** — Detailed trees and grass (README, "Leaves on
+  twigs") draw 3 to 9% more triangles on the real courses, and 14% more shadow
+  triangles and 9 MB more geometry on Ashdown 2, which has little to begin with.
+  The baseline takes it in; the Simple setting is without it.
+- **Young pines are whole trees, 2026-12-29** — a pine under 1.7 units is a cone
+  of boughs (`youngPine`), merged with the other crowns rather than instanced as
+  a grown pine: up to 10 MB and some four draws on Sveg 1. The light conifer
+  model was tried and shows a bare stem up close.
 - **Fused machines and rooms, 2026-12-26** — v1.545 against v1.555.3 on
   Android settings: every mini and long hole and a sample of the real ones
   kept their mean number of draws, but Curio Hall, The Raft and Orbital 2 and

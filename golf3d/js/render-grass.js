@@ -70,6 +70,100 @@
        make them. One uniform per material, so it costs nothing per pad. */
     var RELIEF = { green: 3.2 };
 
+    /* What turf and a wood's floor are made of, in one tiling picture: red is
+       grass, blade over blade with the dark between them; green is fallen
+       leaves and twigs, and blue which colour each leaf has gone. All three
+       average a half, so what a smaller copy loses is contrast and not light.
+       shaders.js lays it at three sizes, turned, and no tile shows. */
+    var _soil = null;
+    function soilMap() {
+        if (_soil) return _soil;
+        var S = 512, seed = 11, i, k;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        function sheet(draw) {
+            var cv = document.createElement('canvas');
+            cv.width = cv.height = S;
+            var g = G3.paper(cv);
+            draw(g);
+            var d = g.getImageData(0, 0, S, S).data, out = new Float32Array(S * S), sum = 0, j;
+            for (j = 0; j < out.length; j++) { out[j] = d[j * 4]; sum += out[j]; }
+            sum /= out.length;
+            for (j = 0; j < out.length; j++) out[j] = Math.max(0, Math.min(255, out[j] * 127.5 / sum));
+            return out;
+        }
+        // Drawn again across each edge it crosses, so the picture tiles.
+        function wrap(g, x, y, m, fn) {
+            for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+                var X = x + a * S, Y = y + b * S;
+                if (X < -m || Y < -m || X > S + m || Y > S + m) continue;
+                g.save(); g.translate(X, Y); fn(g); g.restore();
+            }
+        }
+        function grey(v) { v = Math.max(0, Math.min(255, Math.round(v))); return 'rgb(' + v + ',' + v + ',' + v + ')'; }
+        var grass = sheet(function (g) {
+            g.fillStyle = grey(46); g.fillRect(0, 0, S, S);
+            g.lineCap = 'round';
+            for (i = 0; i < 5200; i++) {
+                var deep = i / 5200, x = rnd() * S, y = rnd() * S, len = 16 + rnd() * 30;
+                // Blades of one tuft lie much the same way.
+                var a = Math.sin(x / S * 12.566) * 1.6 + Math.cos(y / S * 12.566) * 1.6 + (rnd() - 0.5) * 2.2;
+                var v = 50 + 120 * deep + (rnd() - 0.5) * 60, w = 1.4 + rnd() * 1.8, bow = (rnd() - 0.5) * 14;
+                wrap(g, x, y, 50, function (c) {
+                    c.rotate(a);
+                    c.strokeStyle = grey(v); c.lineWidth = w;
+                    c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(bow, -len * 0.5, 0, -len); c.stroke();
+                });
+            }
+        });
+        var hues = [], litter = sheet(function (g) {
+            g.fillStyle = grey(40); g.fillRect(0, 0, S, S);
+            for (i = 0; i < 1500; i++) {
+                var deep = i / 1500, L = { x: rnd() * S, y: rnd() * S, a: rnd() * 6.283, r: 9 + rnd() * 9, w: 0.5 + rnd() * 0.3, h: rnd() * 255, stick: rnd() < 0.05 };
+                hues.push(L);
+                leaf(g, L, grey(56 + 110 * deep + (rnd() - 0.5) * 70), grey(40 + 90 * deep));
+            }
+        });
+        function leaf(g, L, tone, vein) {
+            wrap(g, L.x, L.y, 80, function (c) {
+                c.rotate(L.a);
+                if (L.stick) { c.strokeStyle = tone; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 5); c.stroke(); return; }
+                c.fillStyle = tone;
+                c.beginPath(); c.moveTo(0, -L.r); c.quadraticCurveTo(L.r * L.w * 1.7, 0, 0, L.r); c.quadraticCurveTo(-L.r * L.w * 1.7, 0, 0, -L.r); c.fill();
+                c.strokeStyle = vein; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -L.r); c.lineTo(0, L.r); c.stroke();
+            });
+        }
+        var hue = sheet(function (g) {
+            g.fillStyle = grey(110); g.fillRect(0, 0, S, S);
+            hues.forEach(function (L) { leaf(g, L, grey(L.h), grey(L.h)); });
+        });
+        var px = new Uint8Array(S * S * 4);
+        for (k = 0; k < S * S; k++) { px[k * 4] = grass[k]; px[k * 4 + 1] = litter[k]; px[k * 4 + 2] = hue[k]; px[k * 4 + 3] = 255; }
+        var t = new THREE.DataTexture(px, S, S, THREE.RGBAFormat);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+        t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+        return (_soil = { value: t });
+    }
+
+    /* Detailed trees and grass (config.js, NATURE_KEY), or the plain ones. What
+       a hole is built with stays until the next: Auto stepping down must not
+       change the lawn in the middle of a shot. Only the player's own switch
+       reaches the turf at once (syncTurf); crowns are built with the hole. */
+    DW.rich = function () { return R.richNature !== false; };
+    DW.pickNature = function () {
+        var n = R.nature || 'auto', low = C.QUALITY_AUTO ? C.QUALITY_AUTO.length - 2 : 4;
+        R.richNature = n === 'auto' ? R.quality !== 'low' && !(R.quality === 'auto' && R.autoStep >= low) : n === 'rich';
+    };
+    DW.syncTurf = function (root) {
+        var on = DW.rich();
+        if (root) root.traverse(function (o) {
+            var m = o.material;
+            if (!m || m.onBeforeCompile !== turfShader || (m.defines.TURF_RICH !== undefined) === on) return;
+            if (on) m.defines.TURF_RICH = m.userData.richK || '1.0'; else delete m.defines.TURF_RICH;
+            m.needsUpdate = true;
+        });
+    };
+
     function turfShader(shader) {
         /* `this` is the material — onBeforeCompile is called as a method — and
            the mow width rides on it rather than being baked in here, because
@@ -97,6 +191,7 @@
         shader.uniforms.shellF = { value: this.userData.shellF || 0 };
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.canopyMap = R.canopyMap;
+        if (this.defines && this.defines.TURF_RICH !== undefined) shader.uniforms.soilMap = soilMap();
         shader.uniforms.canopyBox = R.canopyBox;
         shader.uniforms.forestA = R.forestA;
         shader.uniforms.forestB = R.forestB;
@@ -774,6 +869,8 @@
                     alphaToCoverage: true
                 });
                 mat.defines = { TURF_A2C: '' };
+                mat.userData.richK = kind === 'rough' ? '1.0' : kind === 'green' ? '0.16' : '0.3';
+                if (DW.rich()) mat.defines.TURF_RICH = mat.userData.richK;
                 if (kind === 'rough' && DW.grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
                 if (kind !== 'green' && DW.grassStyle === GRASS.real) mat.defines.REAL_FLOOR = '';
                 if (traced && kind === 'rough') mat.defines.FWY_EDGE = '';

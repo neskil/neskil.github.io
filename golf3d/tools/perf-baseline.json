@@ -1,11 +1,11 @@
 {
  "android": {
   "sveg:1": {
-   "draws": 218,
-   "shadowDraws": 37,
-   "kTris": 677,
-   "shadowKTris": 211,
-   "geoMB": 66.9,
+   "draws": 227,
+   "shadowDraws": 41,
+   "kTris": 692,
+   "shadowKTris": 212,
+   "geoMB": 77.2,
    "mpix": 1.29
   },
   "mariestad:1": {
@@ -41,11 +41,11 @@
    "mpix": 1.29
   },
   "parkland:2": {
-   "draws": 224,
+   "draws": 223,
    "shadowDraws": 51,
-   "kTris": 475,
-   "shadowKTris": 215,
-   "geoMB": 29.5,
+   "kTris": 493,
+   "shadowKTris": 246,
+   "geoMB": 38.2,
    "mpix": 1.29
   },
   "ada:7": {
@@ -91,11 +91,11 @@
  },
  "iphone": {
   "sveg:1": {
-   "draws": 218,
-   "shadowDraws": 37,
-   "kTris": 683,
+   "draws": 228,
+   "shadowDraws": 41,
+   "kTris": 701,
    "shadowKTris": 213,
-   "geoMB": 67,
+   "geoMB": 77.2,
    "mpix": 1.09
   },
   "mariestad:1": {
@@ -131,11 +131,11 @@
    "mpix": 1.09
   },
   "parkland:2": {
-   "draws": 208,
-   "shadowDraws": 50,
-   "kTris": 369,
-   "shadowKTris": 188,
-   "geoMB": 26.4,
+   "draws": 223,
+   "shadowDraws": 51,
+   "kTris": 498,
+   "shadowKTris": 246,
+   "geoMB": 38.2,
    "mpix": 1.09
   },
   "ada:7": {
@@ -181,11 +181,11 @@
  },
  "ipad": {
   "sveg:1": {
-   "draws": 246,
-   "shadowDraws": 37,
-   "kTris": 914,
-   "shadowKTris": 216,
-   "geoMB": 66.9,
+   "draws": 258,
+   "shadowDraws": 41,
+   "kTris": 950,
+   "shadowKTris": 217,
+   "geoMB": 77.2,
    "mpix": 2.1
   },
   "mariestad:1": {
@@ -221,11 +221,11 @@
    "mpix": 2.1
   },
   "parkland:2": {
-   "draws": 231,
+   "draws": 230,
    "shadowDraws": 51,
-   "kTris": 592,
-   "shadowKTris": 215,
-   "geoMB": 29.5,
+   "kTris": 608,
+   "shadowKTris": 246,
+   "geoMB": 38.2,
    "mpix": 2.1
   },
   "ada:7": {
@@ -271,11 +271,11 @@
  },
  "pc": {
   "sveg:1": {
-   "draws": 267,
-   "shadowDraws": 41,
-   "kTris": 986,
-   "shadowKTris": 220,
-   "geoMB": 79.5,
+   "draws": 279,
+   "shadowDraws": 45,
+   "kTris": 1032,
+   "shadowKTris": 221,
+   "geoMB": 90.2,
    "mpix": 0.9
   },
   "mariestad:1": {
@@ -311,11 +311,11 @@
    "mpix": 0.9
   },
   "parkland:2": {
-   "draws": 222,
-   "shadowDraws": 50,
-   "kTris": 487,
-   "shadowKTris": 188,
-   "geoMB": 31.5,
+   "draws": 240,
+   "shadowDraws": 51,
+   "kTris": 719,
+   "shadowKTris": 246,
+   "geoMB": 43,
    "mpix": 0.9
   },
   "ada:7": {

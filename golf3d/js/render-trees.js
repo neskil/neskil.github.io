@@ -71,7 +71,7 @@
        which keeps its own brown — so a whole tree, trunk and all, is one
        instanced draw. Sizes are a tree one unit tall standing on y = 0. */
     var ATLAS_CELL = { leaf: [0, 0.5, 0.25, 1], bough: [0.25, 0.5, 0.5, 1], scots: [0.75, 0.5, 1, 1], solid: [0.5625, 0.5625, 0.5625, 0.5625],
-        pad: [0, 0, 0.25, 0.5], rosette: [0.25, 0, 0.5, 0.5] };
+        pad: [0, 0, 0.25, 0.5], rosette: [0.25, 0, 0.5, 0.5], mass: [0.75, 0, 1, 0.5] };
     var _atlas = null;
     function leafAtlas() {
         if (_atlas) return _atlas;
@@ -79,42 +79,49 @@
         cv.width = S * 4; cv.height = S * 2;
         var g = G3.paper(cv), i, a, r, x, y, len, wd, v, k;
         var rnd = (function () { var s = 7; return function () { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
-        function shade(v) { var c = Math.round(255 * v); return 'rgb(' + c + ',' + c + ',' + c + ')'; }
-        /* A spray of leaves. A card is some 5 m across on a grown tree, so a
-           leaf is drawn small, a twentieth of the cell: at a tenth, pointing
-           out from the middle, every card read as one leaf shaped like a hand.
-           Nine sprigs round a tenth, each lit on top and dark
-           underneath, leave bays in the outline for the sky to show in. */
-        var sprigs = [{ x: 0, y: 0, r: S * 0.23 }];
-        for (k = 0; k < 9; k++) {
-            a = (k + (rnd() - 0.5) * 0.5) / 9 * Math.PI * 2; r = S * (0.24 + rnd() * 0.12);
-            sprigs.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, r: S * (0.075 + rnd() * 0.05) });
-        }
-        sprigs.sort(function (p, q) { return q.y - p.y; });
+        /* Red is how light a leaf is; green and blue which way it faces (half is
+           flat), which the shader lights it by, leaf by leaf (leafify). */
+        function shade(v, nx, nz) { return 'rgb(' + Math.round(255 * v) + ',' + Math.round(127.5 + 127 * (nx || 0)) + ',' + Math.round(127.5 + 127 * (nz || 0)) + ')'; }
+        /* A spray of leaves: a forked twig up through the cell with its leaves
+           along it, and daylight between them. A card is two or three metres
+           across on a grown tree, so a leaf is a fourteenth of the cell. */
         g.save();
         g.translate(S / 2, S / 2);
-        sprigs.forEach(function (sp) {
-            var n = Math.round(sp.r * sp.r * 0.105), lv = [];
+        g.lineCap = 'round';
+        var lv = [], shoots = [];
+        for (k = 0; k < 13; k++) {
+            a = -Math.PI / 2 + (k - 6) * 0.36 + (rnd() - 0.5) * 0.2;
+            len = S * (0.62 + rnd() * 0.2) * (1 - 0.055 * Math.abs(k - 6));
+            shoots.push({ x: 0, y: S * 0.33, a: a, len: len, bow: (rnd() - 0.5) * 0.5 });
+        }
+        shoots.forEach(function (sh) {
+            var n = Math.round(sh.len / S * 24), px = sh.x, py = sh.y, an = sh.a;
             for (i = 0; i < n; i++) {
-                a = rnd() * Math.PI * 2; r = Math.sqrt(rnd()) * sp.r;
-                lv.push({ x: sp.x + Math.cos(a) * r, y: sp.y + Math.sin(a) * r, up: -Math.sin(a) * r / sp.r });
+                var t = i / n, st = sh.len / n;
+                an += sh.bow / n;
+                var qx = px + Math.cos(an) * st, qy = py + Math.sin(an) * st;
+                if (Math.abs(qx) > S * 0.45 || qy < -S * 0.45) break;
+                g.strokeStyle = shade(0.4); g.lineWidth = 2.4 * (1 - t) + 0.8;
+                g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke();
+                if (t > 0.12) lv.push({ x: qx, y: qy, a: an + (i % 2 ? 1 : -1) * (0.7 + rnd() * 0.5), t: t });
+                px = qx; py = qy;
             }
-            // The low leaves first, so the lit ones lie over them.
-            lv.sort(function (p, q) { return p.up - q.up; });
-            lv.forEach(function (q) {
-                len = S * (0.022 + rnd() * 0.013); wd = len * (0.75 + rnd() * 0.35);
-                v = 0.74 + 0.2 * q.up - 0.22 * q.y / S + (rnd() - 0.5) * 0.3;
-                g.save();
-                g.translate(q.x, q.y);
-                g.rotate(rnd() * Math.PI * 2);
-                g.beginPath();
-                g.moveTo(0, -len);
-                g.quadraticCurveTo(wd, -len * 0.2, 0, len);
-                g.quadraticCurveTo(-wd, -len * 0.2, 0, -len);
-                g.fillStyle = shade(Math.max(0.36, Math.min(1, v)));
+        });
+        lv.sort(function () { return rnd() - 0.5; });
+        lv.forEach(function (q, n) {
+            var deep = n / lv.length;       // the first drawn lie under the rest
+            len = S * (0.036 + rnd() * 0.02); wd = len * (0.62 + rnd() * 0.3);
+            var ta = rnd() * Math.PI * 2, tl = 0.35 + rnd() * 0.6;
+            v = 0.5 + 0.42 * deep + (rnd() - 0.5) * 0.16;
+            g.save();
+            g.translate(q.x + Math.cos(q.a) * len, q.y + Math.sin(q.a) * len);
+            g.rotate(q.a + Math.PI / 2);
+            for (k = 0; k < 2; k++) {       // the two halves of a leaf fold a little
+                g.beginPath(); g.moveTo(0, -len); g.quadraticCurveTo((k ? -1 : 1) * wd, -len * 0.1, 0, len); g.closePath();
+                g.fillStyle = shade(Math.min(1, v * (k ? 0.9 : 1.04)), Math.cos(ta + k * 0.8) * tl, Math.sin(ta + k * 0.8) * tl);
                 g.fill();
-                g.restore();
-            });
+            }
+            g.restore();
         });
         g.restore();
         /* A spruce bough: a stem from the bottom of the cell to its top, twigs
@@ -130,7 +137,7 @@
                 var t = q / n, bx = x0 + dx * L * t, by = y0 + dy * L * t;
                 w = hw * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.75))) * (0.8 + rnd() * 0.4);
                 for (e = -1; e <= 1; e += 2) {
-                    g.strokeStyle = shade(Math.max(0.1, Math.min(1, lo + rise * t * t + (rnd() - 0.5) * 0.16)));
+                    g.strokeStyle = shade(Math.max(0.1, Math.min(1, lo + rise * t * t + (rnd() - 0.5) * 0.16)), e * 0.6 + (rnd() - 0.5) * 0.5, (rnd() - 0.5) * 1.2);
                     g.lineWidth = 1.9;
                     g.beginPath(); g.moveTo(bx, by);
                     g.lineTo(bx + (dx * 0.75 - dy * e) * w, Math.max(-S + 3, by + (dy * 0.75 + dx * e) * w));
@@ -158,7 +165,8 @@
         g.translate(S * 3.5, S);
         g.lineCap = 'round';
         function twig(x0, y0, x1, y1, w, light) {
-            g.strokeStyle = shade(Math.min(1, light));
+            var tl = Math.hypot(x1 - x0, y1 - y0) || 1;
+            g.strokeStyle = shade(Math.min(1, light), (x1 - x0) / tl * 0.7, (y1 - y0) / tl * 0.7);
             g.lineWidth = w;
             g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
         }
@@ -231,13 +239,28 @@
         }
         drawPineCluster(0);
         drawPineCluster(S);
+        /* The same spray many times over at under half the size, for a crown of
+           few and large cards: a tree far off, a bush. With the one spray on
+           them their leaves were as long as an arm. */
+        g.save();
+        g.beginPath(); g.rect(S * 3 + 2, S + 2, S - 4, S - 4); g.clip();
+        for (k = 0; k < 22; k++) {
+            a = k * 2.39996; r = S * 0.36 * Math.sqrt(1 - (k + 0.5) / 22);
+            g.save();
+            g.translate(S * 3.5 + Math.cos(a) * r, S * 1.5 + Math.sin(a) * r * 0.95);
+            g.rotate(a + Math.PI / 2 + (rnd() - 0.5));
+            g.scale(0.36 * (k % 2 ? -1 : 1), 0.36);
+            g.drawImage(cv, 0, 0, S, S, -S / 2, -S * 0.7, S, S);
+            g.restore();
+        }
+        g.restore();
         // Solid white, for the bark and the core.
-        g.fillStyle = '#ffffff';
+        g.fillStyle = shade(1);
         g.fillRect(S * 2, 0, S, S);
         // Under it all a grey far below the cut-out: clear canvas is black, and
         // the smaller copies seen from afar would darken every fine edge with it.
         g.globalCompositeOperation = 'destination-over';
-        g.fillStyle = 'rgba(96,96,96,0.04)';
+        g.fillStyle = 'rgba(96,128,128,0.04)';
         g.fillRect(0, 0, cv.width, cv.height);
         g.globalCompositeOperation = 'source-over';
         _atlas = G3.paperTex(cv);
@@ -318,15 +341,16 @@
     function foliageClump(G, rnd, c, r, cards, crown, crownR, cell, detail, finer) {
         // `finer` times as many cards, each as much smaller: the same leaf in all.
         finer = finer || 1; cards = Math.round(cards * finer);
+        if (finer < 2 && cell === ATLAS_CELL.leaf) cell = ATLAS_CELL.mass;
         var w = [], k, d, j;
         for (k = 0; k < 3; k++) w.push([(rnd() - 0.5) * 6, (rnd() - 0.5) * 6, (rnd() - 0.5) * 6, rnd() * 6.28]);
         function lump(d) { var s = 0; for (var q = 0; q < 3; q++) s += Math.sin(d[0] * w[q][0] + d[1] * w[q][1] + d[2] * w[q][2] + w[q][3]); return 1 + 0.22 * s / 3; }
         var dirs = icoDirs(detail), base = G.count;
         for (k = 0; k < dirs.length; k++) {
             d = dirs[k];
-            var s = lump(d) * 0.82, p = [c[0] + d[0] * r * s, c[1] + d[1] * r * s * (d[1] < 0 ? 0.7 : 1), c[2] + d[2] * r * s];
+            var s = lump(d) * (finer > 2 ? 0.66 : 0.82), p = [c[0] + d[0] * r * s, c[1] + d[1] * r * s * (d[1] < 0 ? 0.7 : 1), c[2] + d[2] * r * s];
             var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
-            var f = (0.3 + 0.18 * (d[1] * 0.5 + 0.5)) * (0.55 + 0.45 * Math.min(1, ql / crownR));
+            var f = (finer > 2 ? 0.6 : 1) * (0.3 + 0.18 * (d[1] * 0.5 + 0.5)) * (0.55 + 0.45 * Math.min(1, ql / crownR));
             G.v(p, [d[0] * 0.6 + q[0] / ql * 0.4, d[1] * 0.6 + q[1] / ql * 0.4, d[2] * 0.6 + q[2] / ql * 0.4], [f * CORE, f * CORE, f * CORE], coreUv(cell, k), 1);
         }
         for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
@@ -334,10 +358,10 @@
         // three quarters of the clump, each tilted out and drooping a little.
         var off = rnd() * 6.28;
         for (j = 0; j < cards; j++) {
-            var yy = 1 - (j + 0.5) / cards * 1.55, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), th = off + j * 2.39996;
+            var yy = 1 - (j + 0.5) / cards * (finer > 2 ? 1.75 : 1.55), rr = Math.sqrt(Math.max(0, 1 - yy * yy)), th = off + j * 2.39996;
             d = [Math.cos(th) * rr + (rnd() - 0.5) * 0.25, yy + (rnd() - 0.5) * 0.2, Math.sin(th) * rr + (rnd() - 0.5) * 0.25];
             var dl = Math.hypot(d[0], d[1], d[2]); d = [d[0] / dl, d[1] / dl, d[2] / dl];
-            var sz = r * (0.6 + rnd() * 0.3) / Math.sqrt(finer), out = 0.78 + rnd() * 0.2;
+            var sz = r * (0.6 + rnd() * 0.3) / Math.sqrt(finer), out = finer > 2 ? 0.6 + rnd() * 0.45 : 0.78 + rnd() * 0.2;
             var p2 = [c[0] + d[0] * r * out, c[1] + d[1] * r * out, c[2] + d[2] * r * out];
             var rv = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5];
             var tg = [d[1] * rv[2] - d[2] * rv[1], d[2] * rv[0] - d[0] * rv[2], d[0] * rv[1] - d[1] * rv[0]];
@@ -355,7 +379,7 @@
                 var q = [p[0] - crown[0], p[1] - crown[1], p[2] - crown[2]], ql = Math.hypot(q[0], q[1], q[2]) || 1;
                 var e = [p[0] - c[0], p[1] - c[1], p[2] - c[2]], el = Math.hypot(e[0], e[1], e[2]) || 1;
                 // Bright on top of its own clump and dark where one clump sits on the next.
-                var lit = (0.5 + 0.5 * Math.min(1, ql / crownR)) * (0.78 + 0.3 * e[1] / el) * (0.9 + 0.18 * q[1] / crownR) * tone;
+                var lit = (0.48 + 0.52 * Math.min(1, ql / crownR)) * (0.74 + 0.38 * e[1] / el) * (0.88 + 0.24 * q[1] / crownR) * tone;
                 return G.v(p, [e[0] / el * 0.5 + q[0] / ql * 0.5, e[1] / el * 0.5 + q[1] / ql * 0.5 + 0.12, e[2] / el * 0.5 + q[2] / ql * 0.5],
                     [lit, lit, lit], [u, v], 1);
             };
@@ -384,9 +408,9 @@
         if (lo) {
             foliageClump(G, rnd, crown, 0.36, 20, crown, crownR, ATLAS_CELL.leaf, 0);
         } else {
-            foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, thin ? 0 : 1, thin ? 1 : 1.35);
+            foliageClump(G, rnd, [crown[0], crown[1] + 0.08, crown[2]], 0.27, 22, crown, crownR, ATLAS_CELL.leaf, thin ? 0 : 1, thin ? 1 : DW.rich() ? 3 : 1.35);
             tips.forEach(function (t) {
-                foliageClump(G, rnd, [t[0], t[1] + 0.04, t[2]], 0.17 + rnd() * 0.05, 14, crown, crownR, ATLAS_CELL.leaf, 0, thin ? 1 : 1.35);
+                foliageClump(G, rnd, [t[0], t[1] + 0.04, t[2]], 0.17 + rnd() * 0.05, 14, crown, crownR, ATLAS_CELL.leaf, 0, thin ? 1 : DW.rich() ? 3 : 1.35);
             });
         }
         var g = G.geometry();
@@ -546,7 +570,7 @@
                 var topK = Math.max(0, Math.min(1, (p[1] - y0) / span));
                 var f = (0.44 + 0.22 * (d[1] * 0.5 + 0.5)) * (0.76 + 0.24 * topK) * (0.76 + 0.24 * Math.min(1, ql / crownR));
                 G.v(p, [d[0] * 0.45 + qv[0] / ql * 0.55, d[1] * 0.45 + qv[1] / ql * 0.55 + 0.12, d[2] * 0.45 + qv[2] / ql * 0.55],
-                    [f * CORE, f * CORE, f * CORE], coreUv(L === 2 && seed % 2 ? ATLAS_CELL.leaf : PAD, k), 1);
+                    [f * CORE, f * CORE, f * CORE], coreUv(L === 2 && seed % 2 ? ATLAS_CELL.mass : PAD, k), 1);
             }
             for (k = 0; k < dirs.length; k += 3) G.i.push(base + k, base + k + 1, base + k + 2);
 
@@ -572,7 +596,7 @@
                 var vl = Math.hypot(V[0], V[1], V[2]) || 1;
                 V = [V[0] / vl * rH * sz, V[1] / vl * rV * sz, V[2] / vl * rH * sz];
                 var tone = 0.93 + rnd() * 0.14;
-                var cell = L === 2 && seed % 2 ? ATLAS_CELL.leaf : (j & 1) ? ROS : PAD;
+                var cell = L === 2 && seed % 2 ? ATLAS_CELL.mass : (j & 1) ? ROS : PAD;
                 var fx = rnd() < 0.5, u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
                 // Shaded corner by corner, as a leafy clump's (foliageClump): a pad of
                 // needles is bright on top and dark under, so one pad stands off the next.
@@ -698,12 +722,12 @@
                     0.16, 6, crown, crownR, ATLAS_CELL.leaf, 0);
             }
         } else {
-            foliageClump(G, rnd, [0, 0.82, 0], 0.17, 16, crown, crownR, ATLAS_CELL.leaf, 0);
-            foliageClump(G, rnd, [0, 0.62, 0], 0.23, 22, crown, crownR, ATLAS_CELL.leaf, 1);
+            foliageClump(G, rnd, [0, 0.82, 0], 0.17, 16, crown, crownR, ATLAS_CELL.leaf, 0, DW.rich() ? 2.6 : 1);
+            foliageClump(G, rnd, [0, 0.62, 0], 0.23, 22, crown, crownR, ATLAS_CELL.leaf, 0, DW.rich() ? 2.6 : 1);
             for (i = 0; i < 4; i++) {
                 var a = i * 1.57 + rnd() * 0.55, r = 0.13 + rnd() * 0.05;
                 foliageClump(G, rnd, [Math.cos(a) * r, 0.44 + (i % 2) * 0.14 + rnd() * 0.05, Math.sin(a) * r],
-                    0.15 + rnd() * 0.04, 14, crown, crownR, ATLAS_CELL.leaf, 0);
+                    0.15 + rnd() * 0.04, 14, crown, crownR, ATLAS_CELL.leaf, 0, DW.rich() ? 2.6 : 1);
             }
         }
         var g = G.geometry();
@@ -783,7 +807,7 @@
     }
     function treeShape(kind, variant, lo, crownOnly) {
         var lodTag = typeof lo === 'number' ? 'L' + lo : (lo ? 'l' : 'h');
-        var key = kind + variant + lodTag + (crownOnly ? 'c' : '');
+        var key = kind + variant + lodTag + (crownOnly ? 'c' : '') + (DW.rich() ? '' : 'p');
         if (_treeCache[key]) return _treeCache[key];
         var g = kind === 'scots' ? scotsPineTree(variant * 11 + 5, lo, crownOnly)
             : kind === 'birch' ? birchTree(variant * 9 + 7, lo, crownOnly)
@@ -840,6 +864,7 @@
         m.map = leafAtlas();
         m.alphaTest = 0.42;
         m.alphaToCoverage = true;     // for peek
+        m.extensions = { derivatives: true };
         m.side = THREE.DoubleSide;
         m.vertexColors = true;
         var prev = m.onBeforeCompile;
@@ -868,9 +893,28 @@
                     'vLightBack = mix(vLightBack, vLightFront, 0.85 * aLeaf);',
                     '#endif'
                 ].join('\n'));
+            /* Leaf by leaf: each is lit by the way it faces, so a crown glitters
+               and dims as leaves do and is no longer one sheet of paint. A card
+               seen edge on is let go, which was a blade in the crown. From afar
+               the leaves run together: what the smaller copies of the picture
+               lose of their edge is given back, or the crown thins out. */
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;')
+                .replace('#include <map_fragment>', [
+                    'vec4 lfT = texture2D(map, vUv);',
+                    'vec2 lfN = (lfT.gb - 0.502) * 2.0;',
+                    'vec2 lfPx = max(abs(dFdx(vUv)), abs(dFdy(vUv))) * vec2(1024.0, 512.0);',
+                    'float lfMip = max(0.0, log2(max(max(lfPx.x, lfPx.y), 1.0)));',
+                    'diffuseColor.a *= min(1.0, lfT.a * (1.0 + 0.3 * lfMip));',
+                    'vec3 lfF = normalize(cross(dFdx(vPeek), dFdy(vPeek)));',
+                    'float lfEdge = abs(dot(lfF, normalize(vPeek)));',
+                    'if (dot(lfT.gb, lfT.gb) > 0.0 && lfEdge < 0.22) diffuseColor.a *= smoothstep(0.08, 0.22, lfEdge);',
+                    'float lfS = lfN.x * uLeafSunDir.x + lfN.y * uLeafSunDir.z;',
+                    'diffuseColor.rgb *= lfT.r * (1.0 + 0.7 * lfS) * (1.0 + vec3(0.14, 0.0, -0.2) * lfN.x);'
+                ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard5'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard6'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's

@@ -1086,6 +1086,9 @@
         'uniform float shellF;',
         'uniform float turfBiome;',
         'uniform sampler2D canopyMap;',
+        '#ifdef TURF_RICH',
+        'uniform sampler2D soilMap;',
+        '#endif',
         'uniform vec4 canopyBox;',
         'uniform sampler2D fwyMap;',
         'uniform vec4 fwyBox;',
@@ -1196,6 +1199,17 @@
         '  float rDry = smoothstep(0.34, 0.74, turfNoise(vTurf.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + turfNoise(vTurf.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
         '  diffuseColor.rgb *= mix(vec3(1.0), mix(FWY_LUSH, FWY_DRY, rDry) * (0.95 + 0.10 * turf), fwy);',
         '#endif',
+        '#ifdef TURF_RICH',
+        // Turf is blades and tufts, not a colour: the same grass at three sizes,
+        // a hand's breadth, a tussock and a drift (render-grass.js, soilMap).
+        // TURF_RICH is how much of it shows: a mown lawn has short, fine blades.
+        // The smaller copies of the picture fade each out where it is too fine.
+        '  vec3 soA = texture2D(soilMap, vTurf.xz * mix(6.5, 2.9, step(0.9, TURF_RICH))).rgb - 0.5;',
+        '  vec3 soB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vTurf.xz * 0.71).rgb - 0.5;',
+        '  vec3 soC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 0.19).rgb - 0.5;',
+        '  float soG = soA.r * 1.05 + soB.r * 0.35 + soB.g * 0.5 + soC.g * 0.6;',
+        '  diffuseColor.rgb *= 1.0 + soG * min(TURF_RICH, mix(1.0, 0.34, fwy));',
+        '#endif',
         '#ifdef REAL_ROUGH',
         // From above and across the hole it is lush in the hollows and dry on
         // the rises, in drifts of 10 to 50 m with darker tussocks a couple of
@@ -1208,6 +1222,10 @@
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
         // The forest floor as render-forest.js lays it: berry shrub and two
         // growths of the course's own on needles, with straw along the edge.
+        '#ifdef TURF_RICH',
+        '    vec3 leafC = mix(vec3(0.165, 0.115, 0.063), vec3(0.340, 0.262, 0.150), clamp(0.5 + soA.b * 1.1 + soB.b * 0.5, 0.0, 1.0));',
+        '    leafC *= (1.0 + soA.g * 1.5 + soB.g * 0.9) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
+        '#endif',
         '    if (forestA.w > 0.5) {',
         '      vec4 grows = texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0));',
         '      vec3 fFloor = mix(mix(mix(FLOOR_NEEDLES, forestB.rgb, grows.a), FLOOR_BERRY, grows.g), forestA.rgb, grows.b);',
@@ -1215,6 +1233,10 @@
         '      float strawK = (1.0 - smoothstep(0.30, 0.72, grows.r)) * mix(0.15, 0.85, smoothstep(0.48, 0.78, turfNoise(vTurf.xz * 0.31 + vec2(17.3, 2.6))));',
         '      fFloor = mix(fFloor, FLOOR_STRAW, strawK);',
         '      fFloor *= (0.80 + 0.40 * turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7))) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
+        '#ifdef TURF_RICH',
+        '      float lit = smoothstep(0.42, 0.62, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9 + (0.5 - grows.g) * 0.5);',
+        '      fFloor = mix(fFloor * (1.0 + soG * 0.6), leafC, lit * 0.8);',
+        '#endif',
         '      diffuseColor.rgb = mix(diffuseColor.rgb, fFloor, smoothstep(0.10, 0.34, grows.r) * wild);',
         '    }',
         // Under a wood (render-grass.js → woodGrid) it is bilberry, moss and
@@ -1222,6 +1244,10 @@
         '    if (forestA.w < 0.5 && turfBiome < 0.5 && canopyBox.z > 0.0) {',
         '      float duffK = smoothstep(0.35, 0.75, texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r) * wild;',
         '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.72, 0.62, 0.50), rDry), duffK);',
+        '#ifdef TURF_RICH',
+        '      float fall = smoothstep(0.40, 0.60, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9);',
+        '      diffuseColor.rgb = mix(diffuseColor.rgb, leafC, duffK * (0.15 + 0.6 * fall));',
+        '#endif',
         '    }',
         '  }',
         '  float nearGrass = 1.0 - smoothstep(0.009, 0.042, px);',

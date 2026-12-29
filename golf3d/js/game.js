@@ -9677,6 +9677,19 @@
         }
     }
 
+    function natureWanted() {
+        try { return localStorage.getItem(C.NATURE_KEY) || 'auto'; } catch (e) { return 'auto'; }
+    }
+
+    function setNature(n) {
+        if (n === R.nature) return;
+        R.setNature(n);
+        try { if (n === 'auto') localStorage.removeItem(C.NATURE_KEY); else localStorage.setItem(C.NATURE_KEY, n); } catch (e) { /* ignore */ }
+        syncQuality();
+        A.tick(0.4);
+        toast((n === 'auto' ? 'Trees and grass follow the graphics level' : n === 'rich' ? 'Detailed grass now' : 'Simple grass now') + ', trees from the next hole');
+    }
+
     function setLiveWorld(want) {
         if (want === R.liveWanted) return;
         R.setLive(want);
@@ -9728,6 +9741,11 @@
         });
         Array.prototype.forEach.call(document.querySelectorAll('#qp-water-seg button'), function (b) {
             var on = (b.dataset.water === '1') === R.prettyWater;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('#qp-nature-seg button'), function (b) {
+            var on = b.dataset.nature === R.nature;
             b.classList.toggle('on', on);
             b.setAttribute('aria-pressed', on ? 'true' : 'false');
         });
@@ -15064,6 +15082,9 @@
                 if (want !== R.prettyWater) toggleWater();
             });
         });
+        Array.prototype.forEach.call(document.querySelectorAll('#qp-nature-seg button'), function (b) {
+            b.addEventListener('click', function () { setNature(b.dataset.nature); });
+        });
         Array.prototype.forEach.call(document.querySelectorAll('#qp-fps-seg button'), function (b) {
             b.addEventListener('click', function () {
                 var want = b.dataset.fps === '1';
@@ -15483,6 +15504,7 @@
         // once, the way the player left them.
         if (R.setQuality) R.setQuality(q.quality && C.QUALITY_TIERS[q.quality] ? q.quality : qualityWanted());
         R.setWaterQuality(prettyWaterWanted());
+        R.setNature(natureWanted());
 
         syncSound();
         syncWater(); syncLive();

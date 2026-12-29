@@ -3329,6 +3329,14 @@
         return on;
     }
 
+    // Trees and grass: 'auto' follows the graphics level, 'rich' and 'plain' do not.
+    function setNature(n) {
+        R.nature = n === 'rich' || n === 'plain' ? n : 'auto';
+        DW.pickNature();
+        DW.syncTurf(R.holeGroup);
+        return R.nature;
+    }
+
     /* The browser took the graphics memory (a phone does, from a tab left in
        the background) and has given it back. three.js uploads its geometry
        and textures again by itself, but the canvases the textures were
@@ -6888,6 +6896,7 @@
         // Move the ground out before disposing the old hole. At most one
         // estate stays live. A change of club, palette, quality or weather drops it
         // along with the old hole. Walls affect the open grass edges.
+        DW.pickNature();
         var sculpted = hole.pads.some(function (p) { return p.ghost; });
         var share = shareableGround(hole);
         var old = R.hole;
@@ -7232,6 +7241,7 @@
         setPlace(hole);
         R.scene.add(g);
         R.holeGroup = g;
+        DW.syncTurf(g);       // a kept lawn may be of another level
         R.smooth.started = false;
         // The lap and flyover bypass capTurn. Otherwise the first frame back
         // at the tee can resume the last putt's turn from its old heading.
@@ -7953,6 +7963,8 @@
         syncShellLayers();
         if (R.camera) DW.updateLOD(R.camera.position, true);
         syncShadow();
+        DW.pickNature();
+        DW.syncTurf(R.holeGroup);
         if (R.ready) resize();
         return R.quality;
     }
@@ -10627,6 +10639,9 @@
         setLock: DW.setLock,
         fitPitch: DW.fitPitch,
         setWaterQuality: setWaterQuality,
+        setNature: setNature,
+        get nature() { return R.nature || 'auto'; },
+        get richNature() { return DW.rich(); },
         setGreenGrid: setGreenGrid,
         get greenGrid() { return R.greenGridOn !== false; },
         setQuality: setQuality,

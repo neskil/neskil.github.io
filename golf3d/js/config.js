@@ -8,7 +8,7 @@
    — the renderer scales to the viewport, the simulation never sees a pixel. */
 window.G3 = window.G3 || {};
 
-G3.VERSION = '1.588.2';
+G3.VERSION = '1.589.0';
 
 /* A canvas painted once and used as a texture. A browser may take the graphics
    memory from a tab left in the background, and every canvas is then blank,
@@ -1617,6 +1617,9 @@ G3.CONFIG = {
        storing it that way means a machine that has never been asked gets the
        good one. */
     WATER_KEY: 'loftLinks.plainWater',
+    // Trees and grass: 'rich', 'plain', or nothing stored, which follows the
+    // graphics level (render-grass.js, pickNature).
+    NATURE_KEY: 'loftLinks.nature',
     /* Same trick as the water, the other way up for each: the frame-rate
        readout is on unless it has been turned off, and the view row starts
        folded on a phone and open everywhere else, so only a player who has

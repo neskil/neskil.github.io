@@ -8979,6 +8979,23 @@ instead of standing out from it. The closed wood's one-puff conifer (`fillCanopy
 draws in towards its top (`narrow`). No triangle more. The crown is still as tall
 and narrow as the owner's Sveg photos have it.
 
+**Leaves on twigs, and what turf is made of** (2026-12-29). The owner, of the
+pictures: "Looks better, perhaps have this as part of the graphics settings?" So
+it is the **Trees & grass** row of the Graphics pad (`NATURE_KEY`): Detailed,
+Simple, or Auto, which is Simple on Low and on Auto's two lightest rungs
+(`pickNature`). A level Auto moves to waits for the next hole; the row changes the
+turf at once and the crowns with the next hole. `turntable.html?nature=plain`
+shows the other one.
+- The leaf atlas holds lightness in red and the way each leaf faces in green and
+  blue; `leafify` lights leaf by leaf. Never draw a plain grey on it.
+- Detailed gives a near leafy tree or birch about three times the cards, each
+  smaller, round a small dark core. Cards large on screen for their number (a
+  bush, a far tree) take the `mass` cell, whose leaves are drawn smaller.
+- `soilMap` is one tiling picture (blades, litter, leaf hue) laid at three sizes
+  in `TURF_FS`. The define `TURF_RICH` is its strength: 1 in the rough, 0.3 on a
+  tee or fairway, 0.16 on a green. At full strength a tee had blades as long as
+  the rough's, which shows only from the ball: look at `views=tee` too.
+
 ### The grid under the grass (v1.519.0)
 
 Three things decide how a drawn long course's ground meets what is laid in it
