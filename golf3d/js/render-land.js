@@ -755,8 +755,8 @@
        between them rather than rounded hills. It rises out of the valley
        over its first thirty units, so it stands *behind* the hole rather
        than beside it, and the near ring is kept lower than the far so the
-       massif climbs away from the course. Every triangle is coloured on its
-       own, and flat-shaded, which is what makes it faceted granite: snow
+       massif climbs away from the course. It is coloured a pixel at a time
+       (rangeShader): snow
        above a ragged snowline where the ground is gentle enough to hold it
        (so the gullies fill and the steep faces stay rock), rock on anything
        steep, and dark forest on the low slopes. */
@@ -780,6 +780,8 @@
             rid = 1 - Math.abs(2 * n - 1);
             h += w[k] * rid * rid;
         }
+        // A last, small octave, for a broken crest.
+        if (!R.soft && !R.terrace) h += 0.07 * (surNoise(x / 4.3 + 11.9, z / 4.3 - 5.1) - 0.5);
         if (R.terrace) {
             var q = h * R.terrace, fl = Math.floor(q), fr = q - fl;
             // Mostly bench, with a short steep riser at the top of each step.
@@ -815,6 +817,7 @@
             rgRock: { value: col(R.rock || '#6f737a') }, rgSnow: { value: col(R.snow || '#f2f6fa') },
             rgWood: { value: col(R.forest || '#2e4a34') }, rgSand: { value: col(R.sand || '#e3d3a0') },
             rgBands: { value: bands },
+            rgSun: DW.LEAF_U.sunDir, rgCarve: { value: R.soft ? 0.35 : R.bands || R.patchy ? 0.55 : 0.9 },
             rgDay: { value: DW.R.theme && DW.R.weather ? DW.sunBalance(DW.R.theme, DW.R.weather).day : 0 },
             // The heights: snow, trees, beach; and the peak, or 0 without beds.
             rgLine: { value: new THREE.Vector4(base + R.peak * (R.snowline || 0.5), base + R.peak * (R.treeline || 0.2),
@@ -856,7 +859,8 @@
             }
             return wsum ? sum / wsum + plan.width + gap : round;
         }
-        var K = 18, N = 168, base = theme.surroundY - 1.5, lake = hole.scenery && hole.scenery.lake;
+        // Crests are the skyline, so a crag gets a finer grid than a round hill.
+        var K = R.soft ? 18 : 26, N = R.soft ? 168 : 224, base = theme.surroundY - 1.5, lake = hole.scenery && hole.scenery.lake;
         /* By a lake (a real one, scenery.js) nothing stands in the water, and
            the land behind is a plain with one wooded hill to the north, which
            is Omberg over Vättern. */
@@ -890,8 +894,10 @@
         }
         var e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
         /* How steep the hill is at each corner of the grid, off its
-           neighbours: the ground is coloured by it (rangeShader), and rolling
-           hills are lit by it, where a crag keeps most of its facets. */
+           neighbours: the ground is coloured by it (rangeShader), and the
+           hills are lit by it. Crags kept most of their facets until
+           v1.596.0, and stood behind the trees like folded paper; now the
+           shader carves gullies in them instead (`rgCarve`). */
         var lit = rings.map(function (ring, k) {
             return ring.map(function (v, j) {
                 var u = rings[Math.max(0, k - 1)][j], d = rings[Math.min(K, k + 1)][j];
@@ -902,7 +908,7 @@
                 return [e1.x, e1.y, e1.z];
             });
         });
-        var pos = [], nor = [], steep = [], round1 = R.soft ? 1 : R.bands ? 0 : 0.3;
+        var pos = [], nor = [], steep = [], round1 = R.soft ? 1 : R.bands ? 0.45 : 0.85;
         function tri() {
             var p = arguments[0][0], q = arguments[1][0], w = arguments[2][0], i, v, m;
             e1.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]);

@@ -3894,7 +3894,8 @@ behind a green, a crest along a ridge — the ones nobody plays crowned with a
 faceted top (`granite`, render.addCrown) so they read as outcrops rather than
 drums. The mountains are not buttes at all: `theme.range` (render.addRange) is
 a ring of scenery terrain from past the skirt out a hundred and ten units and
-up to forty high, ridged noise for sharp crests and gullies, flat-shaded and
+up to forty high, ridged noise for sharp crests and gullies, lit smooth with
+carved gullies in the shader, and
 coloured a triangle at a time — snow above a ragged snowline where the ground
 is gentle enough to hold it, rock on the steep faces, forest on the low
 slopes — so the horizon behind every hole is a range rather than a few
@@ -9798,6 +9799,14 @@ above came out as mint. What changed, and what turns each part off:
   trees on Parkland 2 and shaded ground on two other pictures as too dark. Contrast now bends
   into black, and `curve` stops deepening under 0.1. Worlds with a `contrast`
   of their own keep the straight line, for the black of their nights.
+- **Long grass takes the lawn's colour** (`buildSurfaces`) on a made-up long
+  course whose theme names no `rough`: one cold green for all of them did not
+  match the yellower lawns. The earth under it is darkened to the shade of the
+  grass, or it shows as pale chips where the blades thin out at a pond.
+- **Mountains are carved, not folded** (`rgRelief`, shaders.js). The mesh is lit
+  smooth, and gullies too small for it are a height in the shader, bright
+  towards the sun and dark away from it. They run down the fall of the slope;
+  `rgCarve` says how deeply. Crags get a finer grid for the skyline.
 - **Turf seen along the ground** (`slant`, shaders.js). A stack of grass layers
   is flat strips from there, and tufts painted on the ground are streaks. Low
   over it the layers share one colour (made-up courses; `REAL_FLOOR` has its
