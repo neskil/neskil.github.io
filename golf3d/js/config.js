@@ -1644,6 +1644,9 @@ G3.CONFIG = {
     /* Green slope/incline lines: on by default so players can read breaks on
        greens, remembered in localStorage when toggled off ('0') or on ('1'). */
     GRID_KEY: 'loftLinks.greenGrid',
+    // The best ball (pacer.js): its switch, and the rounds it plays.
+    PACER_KEY: 'loftLinks.bestBall',
+    PACE_KEY: 'loftLinks.pace.v1',
     /* The swing style on the long game, while the styles are on trial:
        'meter', 'swipe', 'arc' or 'needle' (game.js "swing styles"). SWIPE_KEY
        is the touch swing's old on/off, read once so a player who had turned

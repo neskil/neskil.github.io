@@ -79,6 +79,7 @@
     <script src="js/realmap.js"></script>
     <script src="js/flyover.js"></script>
     <script src="js/replay.js"></script>
+    <script src="js/pacer.js"></script>
     <script src="js/bot.js"></script>
     <script src="js/lab.js"></script>
     <script src="js/flag.js"></script>
@@ -8527,6 +8528,25 @@
                 }
                 return { tape: RE.finish(tape), world: w };
             }
+            // The best ball (pacer.js): a tape thinned, and kept only when it beats the last.
+            (function () {
+                var PC = G3.pacer, KEY = C.PACE_KEY, was = localStorage.getItem(KEY), t = tapeOf(6, 1 / 60).tape, s = PC.thin(t), off = 0, a = {}, b = {};
+                for (var u = 0; u <= RE.length(t); u += 0.021) {
+                    PC.at(s, u, a); RE.sample(t, u, b);
+                    off = Math.max(off, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z));
+                }
+                assert('a thinned shot stays on the shot it was, in far fewer points', off < 0.06 && s.length / 4 < t.frames.length / 3,
+                    off.toFixed(3) + ', ' + s.length / 4 + ' of ' + t.frames.length);
+                localStorage.removeItem(KEY); PC._reset();
+                var kept = [PC.offer('x:0', hole, 3, [t, t, t]), PC.offer('x:0', hole, 3, [t]), PC.offer('x:0', hole, 4, [t]), PC.offer('x:0', hole, 2, [t, t])];
+                PC._reset();
+                assert('only fewer strokes take its place, and it is there next visit',
+                    kept.join() === 'true,false,false,true' && PC.get('x:0', hole).n === 2 && PC.get('x:0', hole).shots.length === 2);
+                var moved = Object.assign({}, hole, { cup: { x: 5, y: hole.cup.y, z: 14 } });
+                assert('a hole rebuilt since has none', PC.get('x:0', moved) === null && PC.offer('x:0', moved, 5, [t]));
+                if (was === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, was);
+                PC._reset();
+            })();
             var ace = null, pw;
             for (pw = 2; pw <= C.MAX_POWER && !ace; pw += 0.05) {
                 var r = tapeOf(pw, C.SIM_DT);

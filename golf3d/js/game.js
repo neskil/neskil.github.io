@@ -804,6 +804,7 @@
         hideSwingCard();
         clearStats();
         tape = null;
+        startPacer(i);
         saidLocked = false;
         /* A new hole is a new hole for the caddie too. Whatever it was doing
            on the last one is over, and a walker has to be told: it reads "the
@@ -1476,6 +1477,7 @@
         // Every shot is taped, because nobody knows which one is the ace
         // until it has gone in.
         tape = G3.replay ? G3.replay.begin(state.world, { yaw: shot.yaw, feel: feel, kind: lie && lie.pad.kind, club: state.club.id }) : null;
+        pace.tapes.push(tape);
         A.putt(feel, state.club.id, lie && lie.pad.kind);
         state.aim.power = 0;
         syncHud();
@@ -5400,6 +5402,7 @@
             R.startLap(hole, spot);
         }
         var noted = noteHole(hole);
+        if (noted && !pickedUp && G3.pacer) G3.pacer.offer(paceKey(state.holeIndex), hole, state.strokes, pace.tapes);
 
         var t = S.term(state.strokes, hole.par);
         if (pickedUp) A.out();
@@ -5463,6 +5466,47 @@
        ball is sitting in the cup waiting for it to finish — and every key and
        press ends it, the way they end the flyover. */
     var tape = null;            // the shot in flight, or the last one played
+
+    /* ── the best ball (pacer.js) ── */
+    var pace = { tapes: [], best: null, at: null }, paceTold = false;
+    function paceKey(i) { var ref = holeRef(i); return ref.id + ':' + ref.index; }
+    function pacerWanted() {
+        try { return localStorage.getItem(C.PACER_KEY) !== '0'; } catch (e) { return true; }
+    }
+    function startPacer(i) {
+        var c = state.course, hole = c.holes[i];
+        pace = { tapes: [], best: null, at: null };
+        R.state.pacer = null;
+        if (!G3.pacer || demo || c.isRange || c.isEndless || c.isForge || multi() || !pacerWanted()) return;
+        pace.best = G3.pacer.get(paceKey(i), hole);
+        if (pace.best) pace.at = { x: 0, y: 0, z: 0, tail: null, tails: [0, 1, 2, 3, 4, 5, 6].map(function () { return { x: 0, y: 0, z: 0 }; }) };
+    }
+    /* Its n-th stroke on the clock of your n-th, so a slower playback slows
+       both; between strokes it lies where that one ended, and once it is in
+       the cup it is gone. */
+    function stepPacer() {
+        var b = pace.best, n = pace.tapes.length - 1, p = pace.at;
+        if (!b || n < 0 || n >= b.shots.length || sim || replay || (state.phase !== 'aim' && state.phase !== 'rolling')) { R.state.pacer = null; return; }
+        var shot = b.shots[n], t = R.cam.shotT || 0, end = G3.pacer.length(shot), going = t < end;
+        if (n === b.shots.length - 1 && t > end + 0.3) { R.state.pacer = null; return; }
+        G3.pacer.at(shot, t, p);
+        p.tail = going ? p.tails : null;
+        if (going) p.tails.forEach(function (q, i) { G3.pacer.at(shot, t - (i + 1) * 0.045, q); });
+        R.state.pacer = p;
+        if (!paceTold) { paceTold = true; toast('The faint ball is your best round here: ' + b.n + (b.n === 1 ? ' stroke' : ' strokes'), '', 3500); }
+    }
+    function syncPacer() {
+        var on = pacerWanted();
+        $('btn-pacer').classList.toggle('on', on);
+        $('btn-pacer').setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    function togglePacer() {
+        var on = !pacerWanted();
+        try { localStorage.setItem(C.PACER_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+        syncPacer();
+        if (on) { var t = pace.tapes; startPacer(state.holeIndex); pace.tapes = t; } else { pace.best = null; R.state.pacer = null; }
+        toast(on ? 'Best ball on: your best round on a hole plays beside you' : 'Best ball off');
+    }
     var celeOwed = false;       // the drop was quiet: the celebration is the replay's
 
     /* The celebration is for a hole in one only (the owner, v1.204.0: "wasn't
@@ -9574,7 +9618,7 @@
        how this person likes to play, not how far they have got. A reload
        rather than resetting each module's state in place, so nothing holding
        the old save in memory can write it back. */
-    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY, C.QUEST_KEY, C.ROUND_KEY, C.DAILY_KEY];
+    var PROGRESS_KEYS = [C.SAVE_KEY, ENDLESS_KEY, C.SCHOOL_KEY, C.QUEST_KEY, C.ROUND_KEY, C.DAILY_KEY, C.PACE_KEY];
 
     function openResetConfirm() {
         if (!$('reset-confirm')) return;
@@ -13169,6 +13213,7 @@
             }
         }
         try {
+            stepPacer();
             if (!behindRealMap()) R.frame(dt, state.world, intent);
         } finally {
             if (interp) { ib.x = ix; ib.y = iy; ib.z = iz; }
@@ -15304,10 +15349,12 @@
         syncFps();
         syncFpsCap();
         if ($('btn-grid')) $('btn-grid').addEventListener('click', toggleGreenGrid);
+        $('btn-pacer').addEventListener('click', togglePacer);
         syncFlyover();
         syncGolfer();
         // The golfer lies down to read a putt only when nothing else has the player's eye.
         if (G3.bag && G3.bag.address) G3.bag.address.state.may = function () { return !find.on && findCan(); };
+        syncPacer();
         syncGrid();
         syncStyle();
         syncViewCtl();
