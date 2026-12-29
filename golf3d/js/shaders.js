@@ -986,13 +986,27 @@
             '  vec2 scC = ' + pos + '.xz * 5.0, scCi = floor(scC), scCf = scC - scCi; scCf *= scCf * (3.0 - 2.0 * scCf);',
             '  float scN = SC_NOISE(scC, scCi, scCf);',
             // The verge is not cut with a knife: grass and gravel run into each other.
-            '  scPath = smoothstep(0.44, 0.56, scFm.b + (scN - 0.5) * 0.05);',
+            '  scPath = smoothstep(0.44, 0.56, scFm.b + (scN - 0.5) * 0.15);',
             '  float scPx = distance(cameraPosition, ' + pos + ') * 0.0014, scGv = clamp(scFm.a * 2.0, 0.0, 1.0);',
             '  vec3 scCol = mix(vec3(0.245, 0.238, 0.222), vec3(0.47, 0.405, 0.315), scGv) * (0.92 + 0.16 * scN);',
             '  if (scPath > 0.0 && scPx < 0.012) {',
             '    vec2 scS = ' + pos + '.xz * mat2(0.8, 0.6, -0.6, 0.8) * 150.0, scSi = floor(scS), scSf = scS - scSi; scSf *= scSf * (3.0 - 2.0 * scSf);',
             '    float scSt = SC_NOISE(scS, scSi, scSf);',
             '    scCol *= 1.0 + (scSt - 0.5) * mix(0.3, 0.6, scGv) * (1.0 - smoothstep(0.0, 0.011, scPx));',
+            '  }',
+            /* Wear. The distance field says how far in from the edge a place is:
+               grass and dirt washed in along the verge, two packed pale wheel
+               tracks, and on gravel a crown between them where grass gets a hold.
+               A yard is 1.0 all over and wider roads get there too, so neither
+               has a crown. Asphalt is patched, and pale where it is worn. */
+            '  if (scPath > 0.0 && scFm.a < 0.56) {',
+            '    vec2 scL = ' + pos + '.xz * 0.9, scLi = floor(scL), scLf = scL - scLi; scLf *= scLf * (3.0 - 2.0 * scLf);',
+            '    float scLn = SC_NOISE(scL, scLi, scLf), scMix = 0.5 * (scLn + scN);',
+            '    scCol *= 0.88 + 0.24 * scLn;',
+            '    scCol = mix(scCol, vec3(0.20, 0.175, 0.10), (1.0 - smoothstep(0.50, 0.66, scFm.b + (scMix - 0.5) * 0.12)) * 0.62);',
+            '    scCol *= 1.0 + 0.13 * smoothstep(0.62, 0.70, scFm.b) * (1.0 - smoothstep(0.78, 0.86, scFm.b));',
+            '    float scCr = smoothstep(0.84, 0.90, scFm.b) * (1.0 - smoothstep(0.965, 0.99, scFm.b)) * smoothstep(0.35, 0.5, scGv);',
+            '    scCol = mix(scCol, vec3(0.17, 0.20, 0.075) * (0.8 + 0.4 * scN), scCr * smoothstep(0.46, 0.62, scMix) * 0.8);',
             '  }',
             // Bare rock: grey granite, darker in its hollows, moss in the damp ones.
             '  float scRk = smoothstep(0.12, 0.2, scFm.a) * (1.0 - smoothstep(0.3, 0.4, scFm.a));',
