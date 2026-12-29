@@ -37,6 +37,8 @@
     DW.addSeesaw = addSeesaw;
     DW.addBurrow = addBurrow;
     DW.stepMole = stepMole;
+    DW.addWheel = addWheel;
+    DW.stepWheel = stepWheel;
     DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
@@ -2106,6 +2108,87 @@
         portal.visible = false;
         group.add(portal);
         R.mouths.push({ w: w, disc: disc, portal: portal, gulp: 0, open: 0, after: 9, at: null });
+    }
+
+    /* The great wheel (`hole.wheel`, physics.js "the great wheel"): two brass
+       rims on an axle between posts, and a car hung at each spoke. The cars
+       stay level. The gold one is the one that goes to the top. */
+    var WHEEL_HANG = 1.0;      // from a car's floor up to its pin on the rim
+    function addWheel(group, hole) {
+        var q = hole.wheel, hy = q.y + q.R + WHEEL_HANG, i, e, m, a;
+        var brass = new THREE.MeshLambertMaterial({ color: 0xb98a3a }), iron = new THREE.MeshLambertMaterial({ color: 0x4b4038 });
+        var turn = new THREE.Group(), still = new THREE.Group(), cars = [], ZF = -0.62, ZB = 0.62;
+        function rod(to, x0, y0, x1, y1, z, r, mat) {
+            var l = Math.hypot(x1 - x0, y1 - y0), c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), mat);
+            c.position.set((x0 + x1) / 2, (y0 + y1) / 2, z);
+            c.rotation.z = Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2;
+            c.castShadow = true;
+            to.add(c);
+        }
+        [ZF, ZB].forEach(function (z) {
+            m = new THREE.Mesh(new THREE.TorusGeometry(q.R, 0.06, 12, 96), brass);
+            m.position.z = z; m.castShadow = true;
+            turn.add(m);
+            m = new THREE.Mesh(new THREE.TorusGeometry(q.R * 0.32, 0.04, 10, 48), brass);
+            m.position.z = z;
+            turn.add(m);
+            for (i = 0; i < q.cars * 2; i++) {
+                a = i * Math.PI / q.cars;
+                rod(turn, 0, 0, Math.sin(a) * q.R, -Math.cos(a) * q.R, z, i % 2 ? 0.022 : 0.035, brass);
+            }
+        });
+        for (i = 0; i < q.cars; i++) {
+            a = -q.side * i * 2 * Math.PI / q.cars;
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, ZB - ZF, 12), iron);
+            m.rotation.x = Math.PI / 2;
+            m.position.set(Math.sin(a) * q.R, -Math.cos(a) * q.R, 0);
+            turn.add(m);
+        }
+        DW.fuse(turn);
+        turn.position.set(q.x, hy, q.z);
+        turn.userData.moves = true;
+        group.add(turn);
+
+        m = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.1, 20), iron);
+        m.rotation.x = Math.PI / 2; m.position.set(q.x, hy, q.z);
+        still.add(m);
+        [-0.86, 0.86].forEach(function (z) {
+            m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.14, 32), brass);
+            m.rotation.x = Math.PI / 2; m.position.set(q.x, hy, q.z + z);
+            still.add(m);
+            for (e = -1; e <= 1; e += 2) rod(still, q.x, hy, q.x + e * (q.R * 0.5 + 0.35), q.y - 0.9, q.z + z, 0.075, iron);
+        });
+        DW.fuse(still);
+        group.add(still);
+
+        for (i = 0; i < q.cars; i++) {
+            var car = new THREE.Group(), gold = i === 0;
+            var skin = new THREE.MeshLambertMaterial(gold ? { color: 0xffc81e, emissive: 0x6a4400 } : { color: 0x2f6f8f });
+            // An open tray: a floor, a low side each way, and a bow up to the pin.
+            m = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.07, 1.0), skin); m.position.y = -0.01; car.add(m);
+            for (e = -1; e <= 1; e += 2) {
+                m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.34, 1.0), skin); m.position.set(e * 0.62, 0.13, 0); car.add(m);
+                rod(car, e * 0.62, 0.28, 0, WHEEL_HANG, 0, 0.03, skin);
+            }
+            if (gold) {
+                m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), skin); m.position.y = WHEEL_HANG + 0.1; car.add(m);
+            }
+            DW.fuse(car);
+            car.userData.moves = true;
+            group.add(car);
+            cars.push(car);
+        }
+        R.wheel = { turn: turn, cars: cars, at: {} };
+        stepWheel({ hole: hole, time: 0 });
+    }
+    function stepWheel(world) {
+        var w = R.wheel, q = world.hole.wheel, i;
+        if (!q) return;
+        for (i = 0; i < w.cars.length; i++) {
+            P.wheelCar(q, i, world.time, w.at);
+            w.cars[i].position.set(w.at.x, w.at.y, q.z);
+        }
+        w.turn.rotation.z = q.side * P.wheelTurn(q, 0, world.time) * 2 * Math.PI;
     }
 
     /* Molehills (`hole.mole`, physics.js "molehills"): a dark hole in a ring of

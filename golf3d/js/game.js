@@ -4422,6 +4422,8 @@
         // A pipe (physics.js, "the wormhole"): swallowed, the sky opening,
         // and the landing on the far side, which is a landing like any other.
         var mole = !!state.world.hole.mole;      // a burrow is earth, not a black hole
+        if (ev.aboard && A.thump) A.thump();
+        if (ev.wheelOff) { if (ev.wheelOff > 1 && A.bell) A.bell(2, 3); else if (A.thump) A.thump(); }
         if (ev.warp && A.warpIn) { if (mole) A.thump(); else A.warpIn(); }
         if (ev.warpOpen && A.warpOpen) { if (mole) A.squeak(); else A.warpOpen(); }
         if (ev.warpOut) {

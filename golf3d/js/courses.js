@@ -7607,7 +7607,8 @@
        - **Pendulum** — two pendulums off one clock, and a jump between them.
        - **The Balance Beam** — a see-saw the ball tips over with its own weight.
          The weight decides how far each one carries the ball.
-       - **Change Ringing** — a double gate, and a bell for each half of it.
+       - **The Great Wheel** — a Ferris wheel lifts the ball; the gold car lets it
+         off in front of the flag.
        - **Round the Clock** — the cup is an hour on a clock face and moves on
          at every tick, so the shot is at where it will be.
        - **Midnight** — two weights at two rates, or the long way round.
@@ -7622,6 +7623,8 @@
     // The first sits off centre so an aimed putt needs a correction for drift.
     // The Balance Beam (Clockwork Court 2).
     var BEAM = { x: 2.4, w: 2.2, l: 7.6, z: 3.4, amp: 0.2, gx: 1.0, gw: 5.8, gd: 4.4, tx: 3.5, cx: 4.6, cz: 3 };
+    // The Great Wheel (clockwork 3): its middle, radius, seconds between cars, the most pace a car takes and the share it gives back.
+    var WHEEL = { x: 4, z: 7.6, R: 1.7, every: 2, most: 4.9, keep: 1.42, cz: 6.4 };
     // Round the Clock's face (clockwork 4): its middle, the ring the hours stand on, and seconds to a tick.
     var FACE = { x: 5.2, z: 9.2, R: 3.3, every: 1.5 };
     var clockwork = function () { return [
@@ -7679,32 +7682,36 @@
             gaps: [rect(BEAM.x - 0.4, BEAM.z - 0.3, BEAM.w + 0.8, BEAM.l + 0.6), rect(BEAM.gx + 0.2, BEAM.z + BEAM.l + BEAM.gd - 0.3, BEAM.gw - 0.4, 0.6)],
             tee: { x: BEAM.tx, z: 1.2 }, cup: { x: BEAM.cx, z: BEAM.z + BEAM.l + BEAM.cz }
         }),
-        (function () {
-            /* Change Ringing, with bells in it (the owner on the doors and
-               clocks that stood here, 2/10: "Werid hole with no clear goal").
-               The pin is in sight past a double gate, and each leaf of the
-               gate has its own bell, out to its own side. Ring one and there
-               is half a gate to squeeze through, off the line of the flag;
-               ring both and it is a plain putt. So the question is whether
-               the second bell is worth a stroke, or whether one shot can
-               ring the pair of them. The dip round the pin is kept. */
-            var p = pad(0, 0, 8, 13.4);
-            p.bumps = [mesa(4, 10.4, 1.3, 1.4, -0.12)];
-            p.round = { sw: 2, se: 2, nw: 1.6, ne: 1.6 };
-            var h = {
-                name: 'Change Ringing', par: 3,
-                blurb: 'Each bell opens its half of the gate. Squeeze through one half, or ring them both.',
-                pads: [p],
-                extra: aperture(-0.2, 6.4, 8.4, 0.4, { gap: 1.6, at: 4.2, h: 1.7, head: 1.15 }).concat([
-                    leaf(3.2, 6.46, 0.8, 0.28, 1.15, 1), leaf(4.0, 6.46, 0.8, 0.28, 1.15, 2),
-                    handbell(2.2, 3.6, 0), handbell(5.8, 4.4, 2)
-                ]),
-                tee: { x: 4, z: 1.6 }, cup: { x: 4, z: 10.4 },
-                needs: [0, 1], any: true, look: { x: 4, z: 10.4 },
-                says: [null, 'Half the gate is open', 'The whole gate is open']
-            };
-            return ringUp(build(h), h);
-        })(),
+        build({
+            /* A Ferris wheel facing the tee (`wheel`, physics.js "the great
+               wheel"), and the green is up on top of the clock house behind
+               it. Every car lifts a ball that comes to the end of the dock.
+               The blue ones let it off at the landing, a ramp short of the
+               green. The gold one goes on to the top and lets it off on a
+               lane straight at the flag, with the line and the pace it came
+               in with: so the ace is the gold car, down the middle, at a
+               weight that would do for the putt up there. Too hard and it is
+               through under the cars and in the race.
+
+               Change Ringing stood here until v1.582.0: two bells and a
+               double gate (2/10 before that: "Werid hole with no clear
+               goal"). Lifts that carry the ball come from real mini golf:
+               Par-King in Illinois has a tower with a ball elevator. */
+            name: 'The Great Wheel', par: 3,
+            blurb: 'Roll gently to the end of the dock and a car takes your ball up. Blue lets you off at the landing. Gold goes to the top, straight at the flag.',
+            pads: [
+                pad(WHEEL.x - 1.5, 0, 3, WHEEL.z - 2.6),
+                pad(WHEEL.x - 0.95, WHEEL.z - 2.6, 1.9, 3.05),
+                pad(WHEEL.x - 0.95, WHEEL.z + 1.5, 1.9, 3.3, 2 * WHEEL.R),
+                pad(WHEEL.x - 3.4, WHEEL.z + 1.5, 2.45, 1.5, 1.5 * WHEEL.R),
+                pad(WHEEL.x - 3.4, WHEEL.z + 3.0, 2.45, 1.8, 1.75 * WHEEL.R, 'green', 0, 0.5 * WHEEL.R / 1.8),
+                pad(WHEEL.x - 3.4, WHEEL.z + 4.8, 5.4, 4.6, 2 * WHEEL.R)
+            ],
+            wheel: { x: WHEEL.x, z: WHEEL.z, y: 0, R: WHEEL.R, w: 1.6, side: -1, cars: 5, every: WHEEL.every, off: 1 / 3, most: WHEEL.most, least: 1.2, keep: WHEEL.keep, reach: 1.9 },
+            water: [rect(WHEEL.x - 6, WHEEL.z - 2.4, 12, 13, -0.8)],
+            gaps: [rect(WHEEL.x - 0.95, WHEEL.z + 0.2, 1.9, 0.6)],
+            tee: { x: WHEEL.x, z: 1.4 }, cup: { x: WHEEL.x, z: WHEEL.z + WHEEL.cz }
+        }),
         build({
             /* A clock face laid flat, and the cup is an hour on it: every
                tick it is at the next, and the hand points at it (`hours`,
