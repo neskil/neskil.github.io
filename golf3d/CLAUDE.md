@@ -374,6 +374,11 @@ the flag; and a glacier (Two Fords; README, "The glacier"), which moves the
 ball instead; and a windmill (The Long Strip; README, "The windmill"), which is
 timed. More of those two kinds before a fifth frame.
 
+**Nothing on the line from the tee to the flag** (v1.604.2; the owner: "Is the
+flag inside the rock?"). Four straight holes had a boulder, an ice tower, a fir
+or a dune exactly there. Put the obstacle beside the line, or a pair with the
+flag between them; `node golf3d/tools/flag-sight.mjs <course>` says what is in the way.
+
 To fire balls at a hole in Node, start them from `{ x, z }`, never from `hole.tee`: its
 `y` is the turf, `createWorld` takes it for the ball's middle, and every drive
 runs along the ground.
