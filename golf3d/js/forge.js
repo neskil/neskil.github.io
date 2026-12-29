@@ -388,7 +388,7 @@
         'alpine:4': ['1.542.0', '2026-12-25T06:16Z', 'A much bigger green with more shape, sand on the safe side and firs up the right.'],
         'alpine:5': ['1.517.0', '2026-12-23T22:29Z', 'The stream slants across the landing, and the green bends round a bunker with the pin behind the sand. The green has a dip at the front right as well.'],
         'keys:1': ['1.517.0', '2026-12-23T22:29Z', 'A dip across the middle of a longer green, and a dune across the low road. The green has a hollow at the front as well.'],
-        'keys:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green with a hump in the middle and the pin behind it. The green has a mound on the left as well.'],
+        'keys:2': ['1.593.0', '2026-12-29T16:06Z', 'An old ship lies broken in two in the lagoon, and the flag is through the break. The hole is a long par 3 now.'],
         'keys:3': ['1.517.0', '2026-12-23T22:29Z', 'A bank round the back of a bigger green, and a dune where the drive finishes. The green has a mound at the front as well.'],
         'keys:4': ['1.542.0', '2026-12-25T06:16Z', 'A bigger green with a hollow at the front left, and a grove of palms on the straight line in.'],
         'keys:5': ['1.517.0', '2026-12-23T22:29Z', 'Two knobs on the clifftop green with the pin between them, and a dune down the middle of the arm. The green has a low ridge at the front left as well.'],

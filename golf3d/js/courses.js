@@ -364,6 +364,47 @@
         return out;
     }
 
+    /* A wreck: an old sailing ship aground across the line and broken in two,
+       and the shot goes between the halves (The Atoll). `x, z` is the middle of
+       the break and `gap` its width; each half lies from the break outwards
+       along its own `turn` off the x axis. A half is measured along `u`, 0 at
+       the break and `L` at its end: `deck` is the height of its deck over the
+       sea, `beam` half its width. To the ball it is a row of boxes to the deck
+       and three to a mast; the first carries the shape for render-wreck.js. */
+    var WRECK = {
+        stern: { L: 7.4, heel: -0.1, deck: function (u) { return u > 4.6 ? 3.7 : 2.0 + 0.05 * u; },
+            beam: function (u) { return 1.45 - 0.45 * Math.pow(Math.max(0, u - 3) / 4.4, 2); }, masts: [[1.2, 3.7, 0.02], [3.5, 9.0, 0.06]] },
+        bow: { L: 7.6, heel: 0.13, deck: function (u) { return (u > 5 ? 2.75 : 2.0) + 0.012 * u * u; },
+            beam: function (u) { return 1.45 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.max(0, u - 1) / 6.7, 2.6))); }, masts: [[2.7, 9.6, -0.04]] }
+    };
+    function wreck(x, z, sea, o) {
+        var out = [], halves = [
+            { kind: 'stern', x: x + o.gap / 2, z: z, a: -o.turn[0] },
+            { kind: 'bow', x: x - o.gap / 2, z: z + (o.slip || 0), a: Math.PI - o.turn[1] }
+        ];
+        halves.forEach(function (H) {
+            var S = WRECK[H.kind], n = 5, i, c = Math.cos(H.a), s = Math.sin(H.a);
+            H.shape = S;
+            function solid(u, v, w, d, base, h) {
+                var cx = H.x + c * u - s * v, cz = H.z + s * u + c * v;
+                out.push(Object.assign(wall(cx - w / 2, cz - d / 2, w, d, h, { base: base, kind: 'wreck' }), { yaw: -H.a }));
+            }
+            for (i = 0; i < n; i++) {
+                var u = (i + 0.5) * S.L / n;
+                solid(u, 0, S.L / n, 2 * Math.max(0.3, S.beam(u)) * 0.96, sea - 1, 1 + S.deck(u) + 0.35);
+            }
+            S.masts.forEach(function (m) {
+                var from = S.deck(m[0]), k;
+                for (k = 0; k < 3; k++) {
+                    var up = from + (m[1] - from) * (k + 0.5) / 3;
+                    solid(m[0] + m[2] * up, -S.heel * up, 0.36, 0.36, sea + from + (m[1] - from) * k / 3, (m[1] - from) / 3);
+                }
+            });
+        });
+        out[0].wreck = { sea: sea, halves: halves };
+        return out;
+    }
+
     /* A flipper: a bat that sweeps between two angles and **stops at each of
        them**, which is the whole of what separates it from a blade. A spinner
        is always coming round again, so the shot at one is a gap in a cycle; a
@@ -10798,18 +10839,20 @@
         (function () {
             var land = island(16, 17, 18, 17.5, { bays: [[16, 43, 0.7, 0.95]] });
             var head = cliff(16, 2.5, 4.4, 3.4, 2.6, { sheer: true });
-            var key = island(16, 34.5, 6.5, 6.5);
-            return keys('The Atoll', 4, 'A crescent of reef round a lagoon, and the green on a key in the middle of it. Drive the key, or take a horn and pitch across.', [
+            var key = island(16, 40.5, 6.5, 6.5);
+            var h = keys('The Atoll', 3, 'A ship broke in two on this reef. The flag is on the key beyond, straight through the break: all of it is a full carry, or lay up on a horn and pitch over the wreck.', [
                 land, head, key,
                 lay(head, 16, 2.6, 2.4, 1.9, 'fairway'),
                 lay(land, 16, 12.5, 7, 3.5, 'fairway'),
                 lay(land, 5, 21.5, 3.2, 4.5, 'fairway'),
                 lay(land, 27, 21.5, 3.2, 4.5, 'fairway'),
                 // A hump in the middle, and the pin behind it.
-                tourGreen([key], 16, 34.4, 4.7, 4.4, { seed: 9655, wild: 0.05, host: key, bumps: [knob(20.7, 34.4, 3.9, 0.26), knob(15.9, 33.0, 2.9, 0.23)] }),
+                tourGreen([key], 16, 40.4, 4.7, 4.4, { seed: 9655, wild: 0.05, host: key, bumps: [knob(20.7, 40.4, 3.9, 0.26), knob(15.9, 37.7, 2.7, 0.23)] }),
                 lay(land, 6, 11, 3, 2.5, 'rough', { wild: 0.14 }),
                 lay(land, 26, 11, 3, 2.5, 'rough', { wild: 0.14 })
-            ], [[5.5, 11], [26.5, 11], [3, 22]], { x: 16, z: 2.4 }, { x: 16.2, z: 37.2 });
+            ], [[5.5, 11], [26.5, 11], [3, 22]], { x: 16, z: 2.4 }, { x: 15.6, z: 41.9 });
+            h.walls = h.walls.concat(wreck(16.1, 29.2, KEY_SEA, { gap: 4.8, turn: [0.3, 0.22], slip: 0.3 }));
+            return h;
         })(),
 
         (function () {
