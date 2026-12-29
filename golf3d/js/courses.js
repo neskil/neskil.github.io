@@ -10834,18 +10834,18 @@
         (function () {
             var land = island(16, 17, 18, 17.5, { bays: [[16, 43, 0.7, 0.95]] });
             var head = cliff(16, 2.5, 4.4, 3.4, 2.6, { sheer: true });
-            var key = island(16, 40.5, 6.5, 6.5);
-            var h = keys('The Atoll', 3, 'A ship broke in two on this reef. The flag is on the key beyond, straight through the break: all of it is a full carry, or lay up on a horn and pitch over the wreck.', [
+            var key = island(16, 41.3, 6.8, 7.8);
+            var h = keys('The Atoll', 3, 'A ship broke in two on this reef. The flag is on the key beyond, straight through the break: a little less than a full drive, or lay up on a horn and pitch over the wreck.', [
                 land, head, key,
                 lay(head, 16, 2.6, 2.4, 1.9, 'fairway'),
                 lay(land, 16, 12.5, 7, 3.5, 'fairway'),
                 lay(land, 5, 21.5, 3.2, 4.5, 'fairway'),
                 lay(land, 27, 21.5, 3.2, 4.5, 'fairway'),
-                // A hump in the middle, and the pin behind it.
-                tourGreen([key], 16, 40.4, 4.7, 4.4, { seed: 9655, wild: 0.05, host: key, bumps: [knob(20.7, 40.4, 3.9, 0.26), knob(15.9, 37.7, 2.7, 0.23)] }),
+                // A hump at the back and the pin in front of it: a dead straight full drive runs past, up it.
+                tourGreen([key], 16, 40.4, 4.7, 4.4, { seed: 9655, wild: 0.05, host: key, bumps: [knob(20.7, 40.4, 3.9, 0.26), knob(15.9, 42.3, 2.7, 0.23)] }),
                 lay(land, 6, 11, 3, 2.5, 'rough', { wild: 0.14 }),
                 lay(land, 26, 11, 3, 2.5, 'rough', { wild: 0.14 })
-            ], [[5.5, 11], [26.5, 11], [3, 22]], { x: 16, z: 2.4 }, { x: 15.6, z: 41.9 });
+            ], [[5.5, 11], [26.5, 11], [3, 22]], { x: 16, z: 2.4 }, { x: 15.6, z: 38.2 });
             h.walls = h.walls.concat(wreck(16.1, 29.2, KEY_SEA, { gap: 4.8, turn: [0.3, 0.22], slip: 0.3 }));
             return h;
         })(),
