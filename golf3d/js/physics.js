@@ -1876,6 +1876,31 @@
         return true;
     }
     var _wc = {};
+    /* The geyser (`hole.geyser`, Eruption on Cinder Cone): a vent in the floor
+       of a crater that blows for `blow` seconds, `every` so often. A ball on
+       it is thrown `up`, and `x`, `z` along, on top of the pace it has: lying
+       still it comes down in one place, rolling through it as it blows it goes
+       further. A ball on the vent is never at rest. geyserHeat is how near it
+       is, 0 to 1 over the last `warn` seconds, for the picture. */
+    function geyserBlows(q, t) { return t - Math.floor(t / q.every) * q.every >= q.every - q.blow; }
+    function geyserHeat(q, t) {
+        var left = q.every - q.blow - (t - Math.floor(t / q.every) * q.every);
+        return left <= 0 ? 1 : Math.max(0, 1 - left / q.warn);
+    }
+    function onGeyser(q, b) { return (b.x - q.cx) * (b.x - q.cx) + (b.z - q.cz) * (b.z - q.cz) < q.r * q.r; }
+    function blowBall(world, events) {
+        var q = world.hole.geyser, b = world.ball;
+        if (!world.grounded || !onGeyser(q, b) || !geyserBlows(q, world.time)) return false;
+        world.grounded = false;
+        world.slowFor = 0;
+        b.vx = b.vx * q.keep + q.x;
+        b.vz = b.vz * q.keep + q.z;
+        b.vy = q.up;
+        b.y += 0.05;
+        events.land = true;
+        events.erupt = true;
+        return true;
+    }
     function rideWheel(world, dt, events) {
         var q = world.hole.wheel, w = world.aboard, b = world.ball, br = G3.ballR(world.hole), was = { x: b.x, y: b.y, z: b.z };
         var gold = w.car === 0, off = w.at + (gold ? 0.5 : q.off) * q.cars * q.every, u;
@@ -4644,6 +4669,7 @@
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
+        if (hole.geyser) blowBall(world, events);
 
         if (world.grounded) {
             var here = surfaceUnder(hole, b.x, b.z, b.y + stepUp(hole));
@@ -5163,6 +5189,8 @@
             if (settled && world.looseLive) settled = false;
             // On one of the clock's hours it is waiting for the cup to come round.
             if (settled && hole.hours && world.grounded && onHour(hole, b)) settled = false;
+            // On a geyser's vent it is waiting for the next eruption.
+            if (settled && hole.geyser && world.grounded && onGeyser(hole.geyser, b)) settled = false;
             // In a firing bat's path it is not at rest, it is waiting to be hit.
             if (settled && inSweep(hole, b.x, b.z)) settled = false;
             // …and in a turning ring's track it is waiting to be pushed off it.
@@ -5609,6 +5637,7 @@
         loopPoint: loopPoint,
         loopBase: loopBase,
         springKick: springKick,
+        geyserBlows: geyserBlows, geyserHeat: geyserHeat,
         holePadsAt: holePadsAt,
         holeWallsAt: holeWallsAt,
         holeWallsNear: holeWallsNear,

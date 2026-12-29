@@ -4187,6 +4187,39 @@
             assert('a new world finds the raft level', raft.sx === 0 && raft.y === 0, 'sx ' + raft.sx);
 
             // ── the river ──
+            /* Eruption: the vent throws on the world's clock, nothing rests on
+               it, a throw from rest is safe but short of the pin, and a ball
+               still rolling as it blows can go in. */
+            (function () {
+                var h = G3.courseById('cinder').holes[0], q = h.geyser, k = G3.bagFor(h)[0], bad = [], aces = 0, vent = 0, still = 0, s, t;
+                function go(from, yaw, s, t) {
+                    var w = P.createWorld(h, from, 0);
+                    w.time = t;
+                    P.launch(w, yaw, k.power * s, 0, 0);
+                    P.settle(w, 25);
+                    return w;
+                }
+                assert('Eruption: it blows for a moment, and glows before', !P.geyserBlows(q, 0.1) && P.geyserBlows(q, q.every - 0.1) && !P.geyserBlows(q, q.every + 0.1) &&
+                    P.geyserHeat(q, 0.1) === 0 && P.geyserHeat(q, q.every - q.blow - 0.2) > 0.8);
+                for (s = 0.2; s <= 1; s += 0.05) for (t = 0; t < q.every; t += q.every / 14) {
+                    var w = go(h.tee, 0, s, t), b = w.ball;
+                    if (w.sunk) aces++;
+                    else if (w.moving && !w.out && !w.splash) still++;
+                    else if (Math.hypot(b.x - q.cx, b.z - q.cz) < q.r) vent++;
+                }
+                assert('…the ace is there, and is not a gift', aces >= 10 && aces <= 60, aces + ' of 238');
+                assert('…and no ball is left on the vent', vent === 0 && still === 0, vent + ' / ' + still);
+                [[1, 1], [5, 1], [3, 3], [0.6, 7.2], [5.4, 7.2], [3, 10.2], [1.4, 9.8], [4.6, 9.8]].forEach(function (p) {
+                    var top = P.surfaceTop(h, p[0], p[1]), to = Math.atan2(q.cx - p[0], q.cz - p[1]), ok = false, s;
+                    for (s = 0.04; s <= 0.4 && !ok; s += 0.04) {
+                        var w = go({ x: p[0], y: top.y, z: p[1] }, to, s, 0);
+                        ok = w.sunk || !w.out && !w.splash && w.ball.z > 15;
+                    }
+                    if (!ok) bad.push(p.join());
+                });
+                assert('…and from anywhere round the crater a soft putt gets over', bad.length === 0, bad.join(' / '));
+            })();
+
             /* Wind Tunnel: the fans steer, a ball never comes to rest in the
                air or hangs in it, and every lie has a putt to the pin. */
             (function () {

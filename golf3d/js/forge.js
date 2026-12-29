@@ -277,6 +277,7 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'cinder:0': ['1.590.0', '2026-12-29T14:11Z', 'Eruption, a new hole: putt into the crater, and when it blows it throws your ball over a lava lake to the green'],
         'orbital:2': ['1.587.0', '2026-12-29T03:45Z', 'Wind Tunnel, a new hole: two big fans blow your ball round an open hatch and back to the pin. The camera is the normal one'],
         'parlour:2': ['1.586.0', '2026-12-29T03:18Z', 'Skee-Ball, a new hole: roll it up the hump and it flies on to the board. A yellow ring keeps it by the pin'],
         'apogee:2': ['1.584.0', '2026-12-29T01:46Z', 'The Roller Coaster, a new hole: your ball rides a hill and a loop round to the green. Too soft and it rolls back, too hard and it flies'],
@@ -314,7 +315,6 @@
         'halfmoon:3': ['1.561.0', '2026-12-26T06:12Z', 'Now The Mole Hole: drop your ball down a molehill and it comes up where the mole is looking out. Wait until he is by the flag.'],
         'tidewater:1': ['1.561.0', '2026-12-26T06:12Z', 'Now Catch the Wave: the sand stops any putt, and the next wave carries your ball up the beach. Get it in line with the flag and wait.'],
         'hoodoo:2': ['1.560.2', '2026-12-26T06:06Z', 'Now one shot from a high tee down to a thin shelf that tips away, with nothing behind it, so you see from the tee why the ball has to stop dead.'],
-        'cinder:0': ['1.560.0', '2026-12-26T02:56Z', 'The trampoline in the lava is a lot bigger, so the second bounce is easier to hit.'],
         'halfmoon:5': ['1.560.0', '2026-12-26T02:50Z', 'Starts with the strong putter, like every mini golf hole now.'],
         'parlour:1': ['1.560.0', '2026-12-26T02:50Z', 'The table you gave an 8 is back: up into the slingshot, and it fires you round the wall to the pin.'],
         'quarry:1': ['1.560.0', '2026-12-26T02:50Z', 'Mini golf has one putter now, as strong as the mallet. Gentle at the start of the pull, steep at the end.'],

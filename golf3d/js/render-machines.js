@@ -44,6 +44,8 @@
     DW.addFan = addFan;
     DW.stepFans = stepFans;
     DW.addHatches = addHatches;
+    DW.addGeyser = addGeyser;
+    DW.stepGeyser = stepGeyser;
     DW.stepSurf = stepSurf;
     DW.addLoose = addLoose;
     DW.stepLoose = stepLoose;
@@ -2289,6 +2291,100 @@
         group.add(own);
     }
 
+    /* The geyser (`hole.geyser`, physics.js "the geyser"): a plug of lava
+       crust in the crater's floor whose seams open and glow as the eruption
+       nears, scorched ground round it, a fountain of lava drops when it blows
+       and smoke over it always. All of it is read off the world's clock, the
+       one the physics throws by. */
+    var DROPS = 130, SMOKES = 9, GEYSER_G = 13;
+    function softDisc(stops) {
+        var c = document.createElement('canvas'), g, k;
+        c.width = c.height = 128;
+        g = c.getContext('2d');
+        k = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        stops.forEach(function (s) { k.addColorStop(s[0], s[1]); });
+        g.fillStyle = k; g.fillRect(0, 0, 128, 128);
+        var t = new THREE.CanvasTexture(c);
+        t.encoding = THREE.sRGBEncoding;
+        return t;
+    }
+    // A disc laid on the crater's floor, whatever its shape.
+    function laid(hole, x, z, r, lift) {
+        var RINGS = 12, SEG = 48, pos = [], uv = [], idx = [], i, j, a, q, s, o;
+        for (i = 0; i <= RINGS; i++) for (j = 0; j <= SEG; j++) {
+            a = j / SEG * Math.PI * 2; q = r * i / RINGS;
+            s = P.surfaceTop(hole, x + Math.cos(a) * q, z + Math.sin(a) * q);
+            pos.push(x + Math.cos(a) * q, (s ? s.y : 0) + (DW.SHELL_HEIGHT[s && s.pad.kind] || 0) + lift, z + Math.sin(a) * q);
+            uv.push(0.5 + Math.cos(a) * i / RINGS / 2, 0.5 + Math.sin(a) * i / RINGS / 2);
+            if (i && j) { o = i * (SEG + 1) + j; idx.push(o, o - 1, o - SEG - 2, o, o - SEG - 2, o - SEG - 1); }
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx); g.computeVertexNormals();
+        return g;
+    }
+    function addGeyser(group, hole, theme, lavaMaterial) {
+        var q = hole.geyser, i, m, y = P.surfaceTop(hole, q.cx, q.cz).y, G = { q: q, y: y, seeds: [], smoke: [] };
+        // The plug, then the scorched ground over its edge: neither writes depth, so they go down in this order.
+        G.plug = lavaMaterial(theme, { set: 1, sheet: true, flow: [0, 0] });
+        m = new THREE.Mesh(laid(hole, q.cx, q.cz, 2.4, 0.004), G.plug);
+        m.renderOrder = 1; m.userData.moves = true; group.add(m);
+        m = new THREE.Mesh(laid(hole, q.cx, q.cz, 3.3, 0.006), new THREE.MeshBasicMaterial({
+            map: softDisc([[0, 'rgba(24,17,18,0)'], [0.5, 'rgba(24,17,18,0)'], [0.7, 'rgba(24,17,18,1)'], [0.78, 'rgba(30,22,21,0.9)'], [1, 'rgba(40,30,28,0)']]),
+            transparent: true, depthWrite: false }));
+        m.renderOrder = 2; group.add(m);
+        G.halo = new THREE.Mesh(laid(hole, q.cx, q.cz, 3.1, 0.008), new THREE.MeshBasicMaterial({
+            map: softDisc([[0, 'rgba(255,170,70,0.6)'], [0.45, 'rgba(255,110,30,0.25)'], [1, 'rgba(255,70,10,0)']]),
+            transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+        G.halo.renderOrder = 3; G.halo.userData.moves = true; group.add(G.halo);
+        // The fountain.
+        var rnd = function (k) { var s = Math.sin(k * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+        G.drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), DROPS);
+        G.drops.frustumCulled = false; G.drops.userData.moves = true;
+        for (i = 0; i < DROPS; i++) {
+            G.seeds.push({ a: rnd(i) * Math.PI * 2, out: 0.3 + 2 * Math.pow(rnd(i + 500), 1.6), up: 7 + 9.5 * rnd(i + 900), at: q.blow * rnd(i + 1300), s: 0.05 + 0.09 * rnd(i + 1700) });
+            G.drops.setColorAt(i, new THREE.Color(0xffa030));
+        }
+        group.add(G.drops);
+        var puff = softDisc([[0, 'rgba(255,255,255,0.75)'], [0.5, 'rgba(255,255,255,0.32)'], [1, 'rgba(255,255,255,0)']]);
+        for (i = 0; i < SMOKES; i++) {
+            m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: 0x6b5a60, transparent: true, depthWrite: false, opacity: 0 }));
+            m.raycast = function () {};           // a sprite needs a camera to be asked
+            m.userData.moves = true; group.add(m); G.smoke.push(m);
+        }
+        R.geyser = G;
+        stepGeyser({ time: 0 });
+    }
+    var _gm = new THREE.Matrix4(), _gc = new THREE.Color(), GOLD = new THREE.Color(0xffa21a), EMBER = new THREE.Color(0xd8340a);
+    function stepGeyser(world) {
+        var G = R.geyser, q = G.q, t = world.time, i, s, u, y, k, m;
+        var heat = P.geyserHeat(q, t), in0 = t - Math.floor(t / q.every) * q.every, since = in0 - (q.every - q.blow);
+        if (since < 0) since += t > q.blow ? q.every : 99;     // since the last eruption began
+        var hot = since < 1 ? 1 - since : 0;
+        G.plug.uniforms.warn.value = Math.max(Math.pow(heat, 1.5), hot);
+        G.plug.uniforms.set.value = since < q.blow + 0.25 ? 0 : 1;
+        G.halo.material.opacity = Math.max(heat * heat * (0.6 + 0.12 * Math.sin(t * 21)), hot);
+        for (i = 0; i < DROPS; i++) {
+            s = G.seeds[i]; u = since - s.at;
+            y = G.y + s.up * u - GEYSER_G / 2 * u * u;
+            k = u > 0 && y > G.y - 1.6 ? s.s * Math.min(1, u * 8) : 0;
+            _gm.makeScale(k, k * 1.25, k);
+            _gm.setPosition(q.cx + Math.cos(s.a) * s.out * u, y, q.cz + Math.sin(s.a) * s.out * u);
+            G.drops.setMatrixAt(i, _gm);
+            G.drops.setColorAt(i, _gc.copy(GOLD).lerp(EMBER, Math.min(1, Math.max(0, u) / 1.3)));
+        }
+        G.drops.instanceMatrix.needsUpdate = true;
+        G.drops.instanceColor.needsUpdate = true;
+        G.drops.visible = since < 3;
+        for (i = 0; i < SMOKES; i++) {
+            m = G.smoke[i];
+            u = t * 0.22 + i / SMOKES; u -= Math.floor(u);
+            m.position.set(q.cx + Math.sin(i * 2.4) * 0.5 + u * 0.8, G.y + 0.3 + u * 4.2, q.cz + 0.5 + Math.cos(i * 1.7) * 0.4);
+            k = 0.7 + u * 2.2; m.scale.set(k, k, 1);
+            m.material.opacity = 0.2 * Math.sin(u * Math.PI);
+        }
+    }
     /* The great wheel (`hole.wheel`, physics.js "the great wheel"): two brass
        rims on an axle between posts, and a car hung at each spoke. The cars
        stay level. The gold one is the one that goes to the top. */
