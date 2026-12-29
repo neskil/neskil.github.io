@@ -5829,7 +5829,7 @@ ball rolls or a swing is in hand) and a row in the menu that stays. It never
 reloads by itself. Updating keeps the card: `game.js` `roundToKeep` puts the
 scores, the hole and the quest in sessionStorage, and the boot deals the round
 again from that hole's tee. A Multiverse tour is kept by the worlds it was dealt.
-The other dealt rounds (showcase, challenge, endless) cannot be kept, so there
+The other dealt rounds (showcase, challenge) cannot be kept, so there
 the plate waits for the menu.
 
 ### Going on with a closed round
@@ -8064,8 +8064,20 @@ nothing under it at all, how fast Portals flies it.
 - *Holed:* the dive into the cup, like a tour hole, into the next hole
   in the next world.
 
-Nothing is recorded but `golf3d.endless` (holes played, worlds seen), which
-the picker's line reads. A world that fails to build is dealt round. The
+**The run** (`endless.js → RUN, purse, pays`). A run starts with ten strokes.
+Every stroke and penalty spends one, a holed ball pays the hole's par back (one
+less after every six holes, never under one) and a pick-up pays nothing; out of
+strokes with the ball not holed, it is over. `game.js → atStake, spentOut`. The
+bar reads **Pays 3** and **7 left** in place of par and strokes, and Restart is
+off. The numbers come from dealing it to made-up players, not from real ones:
+five holes for a weak one, ten for one who mostly makes par, twenty for a good
+one. The card's **Ride on** goes on with nothing at stake, the way Endless was
+before; pass and play and the caddie's rounds are always that way. A run is held
+like any other round (above) by its seed and `made`, the worlds its holes were
+built for, with the strokes already spent on the hole.
+
+`golf3d.endless` keeps the longest run (`best`), holes played and worlds seen,
+which the picker's line reads. A world that fails to build is dealt round. The
 intro flyover does not use the world's line for a riding hole (`line()`
 returns null), since the line moves.
 
