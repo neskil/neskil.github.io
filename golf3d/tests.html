@@ -9354,7 +9354,7 @@
                         if (wl.world && h.place) return;
                         // A thing lifted out of a world (render-remix.js): somewhere inside the model it names.
                         if (wl.of && (h.remix || []).some(function (e) {
-                            return e.k === wl.of && ((e.slide === wl.of && !!wl.move) || (!!e.ring && !!wl.orbit && wl.orbit.w === e.w && wl.orbit.r === e.ring[2]) || (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; }));
+                            return e.k === wl.of && ((e.slide === wl.of && !!wl.move) || (!!e.ring && !!wl.orbit && wl.orbit.w === e.w && wl.orbit.r === e.ring[2]) || (!!wl.launch && (e.launch || []).some(function (q) { return q[0] === cx && q[1] === cz && q[2] === wl.launch.phase; })) || (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; }));
                         })) return;
                         // The strips round a window are the wall drawn off the first of them.
                         if (h.walls.some(function (t) {
@@ -9480,13 +9480,13 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['cake', 'sundial'];
+                var ids = ['cake'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
                         G.h.length === G.nx * G.nz && h.pads[0].ghost === true && h.pads[0].field[0].grid === G);
-                    // (The cake's tee stands on the cake itself, the sundial's on its stair.)
-                    assert('…the tee and the green are clear of what stands there', (id === 'cake' || id === 'sundial' ? [h.cup] : [h.tee, h.cup]).every(function (p) {
+                    // (The cake's tee stands on the cake itself.)
+                    assert('…the tee and the green are clear of what stands there', (id === 'cake' ? [h.cup] : [h.tee, h.cup]).every(function (p) {
                         for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
                             if (G.top[Math.round((p.z - G.z0) / G.d + a) * G.nx + Math.round((p.x - G.x0) / G.d) + b]) return false;
                         }
@@ -9565,10 +9565,18 @@
                 assert('The Whale Road: a whale in the way stops a five iron, and the same shot goes by once it has swum on',
                     !pod.place && ['humpback', 'bluewhale', 'dolphin'].every(function (k) { return G3.REMIX[k]; }) && pastWhales(0) > 105 && pastWhales(3.5) < 100,
                     [pastWhales(0), pastWhales(3.5)].map(function (n) { return n.toFixed(1); }).join());
-                var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z), five = G3.lab.shoot(dial, iron, line, iron.power * 0.7);
-                assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
-                    P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,
-                    [five.ball.x, five.ball.y, five.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                // Remixed: a rocket on its pad stops a full drive at the left of the flag, and once it has gone the same drive is on the green.
+                var pads = PW.byId('sundial').hole;
+                function pastRocket(t) {
+                    var w = P.createWorld(pads, pads.tee, t), n;
+                    w.time = t;
+                    P.launch(w, 0, d.power, d.loft, d.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w.ball.z;
+                }
+                assert('The Countdown: the tee is high over the pads, a rocket on its pad stops a drive, and after the lift-off the same drive goes by',
+                    !pads.place && P.surfaceTop(pads, pads.tee.x, pads.tee.z).y - pads.cup.y > 14 && pastRocket(0) > 50 && pastRocket(10) < 45,
+                    [pastRocket(0), pastRocket(10)].map(function (n) { return n.toFixed(1); }).join());
                 // Remixed: the dinosaur across the hole lets a full wood through under its belly, and its leg stops one.
                 var necks = PW.byId('spires').hole;
                 function underBelly(x) {

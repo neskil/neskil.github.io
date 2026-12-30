@@ -1594,7 +1594,7 @@
         var ws = hole.walls || [], i, w, cx, cz, c, sn, rx, rz;
         for (i = 0; i < ws.length; i++) {
             w = ws[i];
-            if (w.move || w.spin || w.swing || w.sails || w.orbit) continue;
+            if (w.move || w.spin || w.swing || w.sails || w.orbit || w.launch) continue;
             cx = w.x + w.w / 2; cz = w.z + w.d / 2;
             c = Math.cos(w.yaw || 0); sn = Math.sin(w.yaw || 0);
             rx = x - cx; rz = z - cz;
