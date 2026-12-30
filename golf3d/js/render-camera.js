@@ -2495,6 +2495,23 @@
         var g = P.surfaceTop(hole, o.ex, o.ez);
         if (g && o.ey < g.y + 0.06) o.ey = g.y + 0.06;
     }
+    /* On the water wheel (`hole.mill`) the planned view is a few units behind
+       the ball, in among the spokes. It stands off towards the tee instead,
+       with the whole wheel in the picture, and goes along beside the chute. */
+    function millView(T, q, ball, dt, o) {
+        var on = T.world.aboard, D = G3.director, A, B, u, w;
+        T.mill = Math.max(0, Math.min(1, (T.mill || 0) + (on ? dt / 1.6 : ball.z > q.c1[2] + 6.5 || ball.z < q.c0[2] || !T.world.moving ? -dt / 1.8 : 0)));      // not back in through the trestles
+        if (on || !T.millAt) T.millAt = { x: ball.x, y: ball.y, z: ball.z };
+        if (!(w = ease5(T.mill))) return;
+        // Out of the chute it stays by the end of it and turns after the ball.
+        u = Math.max(0, Math.min(1, (T.millAt.z - q.c0[2]) / (q.c1[2] - q.c0[2])));
+        B = D.pose(q.x + 6.2 - 0.4 * u, q.y + 4.6 + 4.2 * ease5(Math.min(1, u * 2)), q.z - 13 + 11 * u,
+            q.x + (ball.x - q.x) * (0.55 + 0.45 * u), q.y + 3 + (ball.y - q.y - 3) * (0.45 + 0.55 * u), ball.z);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+    }
     function ease5(u) { return u * u * u * (u * (u * 6 - 15) + 10); }
     // The aim that goes with where the camera has got round to, or null once it is there or let go of.
     function trackYaw() {
@@ -2522,6 +2539,7 @@
         }
         var o = G3.director.sample(T.tr, t, T.out, T.fix);
         if (T.close) closeUp(T, hole, ball, t, dt, o);
+        if (hole.mill) millView(T, hole.mill, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
