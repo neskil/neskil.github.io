@@ -578,7 +578,7 @@
            each side of a rib faces. The beds went round Hakone's cones as
            courses of masonry. Moss lies in drifts where a face leans back. */
         if (crag === 'fluted') src.push(
-            'uniform vec3 uCragSun;', SH.CRAG_GLSL,
+            'uniform vec3 uCragSun;', 'varying vec3 vStrataN;', SH.CRAG_GLSL,
             'float rkRib(vec3 p) { return 1.0 - abs(2.0 * rkN(p) - 1.0); }',
             'float rkFlute(vec3 p) {',
             '    p.xz += 0.5 * sin(p.y * 0.23 + p.zx * 0.4) + 0.13 * sin(p.y * 1.3 + p.zx * 1.1);',
@@ -587,7 +587,7 @@
             '    return rkRib(p * vec3(0.62, 0.13, 0.62)) + 0.45 * rkRib(p * vec3(1.45, 0.42, 1.45) + 5.0) + 0.13 * rkRib(p * vec3(3.6, 1.5, 3.6) + 9.0);',
             '}',
             'vec3 cragAt(vec3 p) {',
-            '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
+            '    vec3 n = normalize(vStrataN);',
             '    vec3 s = uCragSun - n * dot(uCragSun, n); s /= max(length(s), 0.2);',
             '    float high = rkFlute(p), rise = high - rkFlute(p + s * 0.2), grit = cragRock(p * 0.5, n, uCragSun).x;',
             '    vec3 c = strataAt(p) * 1.3 * (0.72 + 0.30 * high) * (1.0 + clamp(2.0 * rise, -0.36, 0.36)) * (0.86 + 0.28 * grit);',
@@ -657,9 +657,9 @@
            showed on the cup's floor. */
         mat.onBeforeCompile = function (sh) {
             cupHoleShader.call(mat, sh);
-            if (crag) { sh.uniforms.uCragSun = DW.LEAF_U.sunDir; sh.uniforms.uCrag = { value: G3.textures.crag() }; }
-            sh.vertexShader = 'varying vec3 vStrata;\n' + (crag === true ? 'varying vec3 vStrataN;\n' : '') + sh.vertexShader.replace('#include <project_vertex>',
-                '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (crag === true ? '\n    vStrataN = mat3(modelMatrix) * normal;' : ''));
+            if (crag) { sh.uniforms.uCragSun = DW.LEAF_U.sunDir; sh.uniforms.uCrag = { value: crag === 'fluted' ? G3.textures.planes() : G3.textures.crag() }; }
+            sh.vertexShader = 'varying vec3 vStrata;\n' + (crag === true || crag === 'fluted' ? 'varying vec3 vStrataN;\n' : '') + sh.vertexShader.replace('#include <project_vertex>',
+                '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (crag === true || crag === 'fluted' ? '\n    vStrataN = mat3(modelMatrix) * normal;' : ''));
             sh.fragmentShader = src.join('\n') + sh.fragmentShader.replace('#include <color_fragment>',
                 '#include <color_fragment>\n    diffuseColor.rgb = ' + (crag ? 'cragAt' : 'strataAt') + '(vStrata);');
         };
