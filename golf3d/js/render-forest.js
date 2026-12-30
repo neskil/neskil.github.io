@@ -411,7 +411,7 @@
                     'fCol = mix(fCol, fNeed * vec3(1.35, 1.62, 1.25), kS * 0.85);',
                     'float fray = vFloor.x + (nF - 0.45) * 0.8 + (fBerry.g - 0.3) * 0.22;',
                     // The first of it is still green grass: pale straw to the very edge lay on the lawn in chips.
-                    'fCol = mix(uRim * vec3(0.56, 0.60, 0.25) * (0.55 + 0.6 * nF / 0.45), fCol, smoothstep(0.16, 0.52, vFloor.x + (nF - 0.45) * 0.22));',
+                    'fCol = mix(uRim * vec3(0.38, 0.47, 0.34) * (0.55 + 0.6 * nF / 0.45), fCol, smoothstep(0.16, 0.52, vFloor.x + (nF - 0.45) * 0.22));',
                     'float ball = length(vOff.xy);',
                     'if (fray < ' + EDGE.toFixed(2) + ' || vFar + (nL + fBerry.g - 0.75) * 0.7 * step(0.001, vFar) > 0.97 || turfSight.w <= 0.0 && ball < 0.006 + nL * 0.012 + fBerry.g * 0.036) discard;',
                     // Open along the eye's line to the ball, or the near rim of its clearing hides it.
@@ -425,7 +425,7 @@
                     'diffuseColor.rgb *= fCol;'].join('\n'));
             DW.leafLight(sh);
         };
-        m.customProgramCacheKey = function () { return 'forest-carpet4'; };
+        m.customProgramCacheKey = function () { return 'forest-carpet5'; };
         return m;
     }
     // One clump: three cards crossed. `aSeat`: x, y, z, height. `aLook`: turn, tile, shade, width.
