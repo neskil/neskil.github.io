@@ -184,6 +184,14 @@ window.G3 = window.G3 || {};
         };
         T.wisp = wispGeo();
         T.petals = petalGeo();
+        /* A meadow's, on the made-up long courses, where one stands beside the
+           ball (petals: count, half width, where it is widest, cup, how far
+           each second one is shaded). */
+        T.daisy = headGeo(11, 0.13, 0.72, 0.10, 0.80, 0.26);
+        T.cup = headGeo(5, 0.46, 0.66, 0.62, 0.86, 0.10);
+        T.tuft5 = headGeo(9, 0.24, 0.60, 0.42, 0.72, 0.12);
+        T.eye = eyeGeo();
+        T.stalk = stalkGeo();
         T.stones = [11, 23, 37, 51, 67].map(function (seed) { return stoneGeo(seed); });
         return T;
     }
@@ -228,6 +236,55 @@ window.G3 = window.G3 || {};
         g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
         g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         return g;
+    }
+
+    function shapeOf(pos, nor, col) {
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return g;
+    }
+    /* A flower head a unit from the eye to a tip: `n` petals, each a narrow root,
+       a shoulder `w` either side at `wide`, and a tip, curving up to `cup`. Every
+       second one a shade darker and lower, or they run together into a disc. */
+    function headGeo(n, w, wide, cup, shade, root) {
+        var pos = [], nor = [], col = [], k, j;
+        for (k = 0; k < n; k++) {
+            var a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), tone = k % 2 ? shade : 1, drop = k % 2 ? -0.05 : 0, long = 0.92 + 0.08 * ((k * 0.618) % 1);
+            var pt = function (r, side, y) { return [c * r * long - s * side, y + drop, s * r * long + c * side]; };
+            var v = [pt(root * 0.5, 0, 0), pt(wide, -w, cup * 0.62), pt(1, -w * 0.34, cup), pt(1, w * 0.34, cup), pt(wide, w, cup * 0.62)], t = [0.55, 0.92, 1.04, 1.04, 0.92];
+            [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 2], [0, 2, 3], [0, 3, 4]].forEach(function (f, side) {
+                f.forEach(function (i) {
+                    for (j = 0; j < 3; j++) { pos.push(v[i][j]); col.push(t[i] * tone * (side < 3 ? 1 : 0.78)); }
+                    nor.push(c * -0.25, 0.94, s * -0.25);
+                });
+            });
+        }
+        return shapeOf(pos, nor, col);
+    }
+    // The eye: a low dome, darker round its rim.
+    function eyeGeo() {
+        var pos = [], nor = [], col = [], k;
+        for (k = 0; k < 6; k++) {
+            var a = k * 1.0472, b = a + 1.0472;
+            pos.push(0, 1, 0, Math.cos(b), 0, Math.sin(b), Math.cos(a), 0, Math.sin(a));
+            nor.push(0, 1, 0, Math.cos(b) * 0.5, 0.8, Math.sin(b) * 0.5, Math.cos(a) * 0.5, 0.8, Math.sin(a) * 0.5);
+            col.push(1.05, 1.05, 1.05, 0.7, 0.62, 0.6, 0.7, 0.62, 0.6);
+        }
+        return shapeOf(pos, nor, col);
+    }
+    // A stalk from its root up, thinner at the top and dark at the foot.
+    function stalkGeo() {
+        var pos = [], nor = [], col = [], k;
+        for (k = 0; k < 3; k++) {
+            var a = k * 2.0944, b = a + 2.0944, A = [Math.cos(a), Math.sin(a)], B = [Math.cos(b), Math.sin(b)];
+            [[A, 0], [B, 1], [B, 0], [A, 0], [A, 1], [B, 1]].forEach(function (v) {
+                var t = v[1] ? 0.6 : 1, l = v[1] ? 1.05 : 0.5;
+                pos.push(v[0][0] * t, v[1], v[0][1] * t); nor.push(v[0][0] * 0.6, 0.8, v[0][1] * 0.6); col.push(l, l, l);
+            });
+        }
+        return shapeOf(pos, nor, col);
     }
 
     /* A fieldstone, unit-sized: an icosphere squared off (a superellipsoid, so
@@ -425,10 +482,21 @@ window.G3 = window.G3 || {};
                 top = gy + h;
                 dst.add(T.petals, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.0085, 0.005, 0.0085, rnd() * 6.28, 0, 0, sw);
             } else {
-                h = roughH + 0.06 + 0.16 * (1 - rr / it.r) * rnd() + 0.05 * rnd();
-                dst.add(T.stem, STEM, x, gy + h / 2 - 0.02, z, 0.011, h, 0.011, 0, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, sw);
-                top = gy + h;
-                dst.add(T.petals, pal[rnd() < 0.72 ? 0 : 1], x, top, z, 0.075, 0.05, 0.075, rnd() * 6.28, 0.35, 0, sw);
+                h = roughH + 0.06 + 0.17 * (1 - rr / it.r) * rnd() + 0.06 * rnd();
+                var lx = (rnd() - 0.5) * 0.4, lz = (rnd() - 0.5) * 0.4, hue = pal[rnd() < 0.72 ? 0 : 1], size = 0.05 + 0.024 * rnd();
+                dst.add(T.stalk, STEM, x, gy - 0.02, z, 0.0075, h + 0.02, 0.0075, 0, lx, lz, sw);
+                // Where the leaning stalk ends (its turn, yaw nought).
+                var hx = x - h * Math.sin(lz), hy = gy + h * Math.cos(lz) * Math.cos(lx), hz = z + h * Math.cos(lz) * Math.sin(lx);
+                // White and cream are daisies with a yellow eye, purples a ragged head, the rest cups.
+                _c.set(hue);
+                var white = Math.min(_c.r, _c.g, _c.b) > 0.62, purple = !white && _c.b > _c.g * 1.12 && _c.r < _c.b * 1.35;
+                var head = white ? T.daisy : purple ? T.tuft5 : T.cup, yaw = rnd() * 6.28, tip = 0.15 + 0.4 * rnd();
+                if (head === T.cup) size *= 0.86;
+                _c.multiplyScalar(white ? 0.80 : 0.92);
+                dst.add(head, _c.getHex(), hx, hy, hz, size, size, size, yaw, tip, 0, sw);
+                dst.add(T.eye, white ? 0xd9a21c : purple ? 0x6d4a78 : 0x8a6a1c, hx, hy + size * 0.03, hz, size * 0.27, size * 0.17, size * 0.27, yaw, tip, 0, sw);
+                // Its leaves, one tuft to every second flower.
+                if (i % 2) dst.add(T.wisp, i % 4 === 1 ? 0x4c7a30 : 0x5d8638, x, gy - 0.02, z, 0.10, roughH + 0.05 + 0.05 * rnd(), 0.10, yaw, 0, 0, sw);
             }
         }
     }
@@ -1115,6 +1183,28 @@ window.G3 = window.G3 || {};
         d.lz = z;
     }
 
+    /* One side of a butterfly, flying towards +z: a fore wing, a hind wing and
+       half the body, pale at the root with a dark hem and a spot. */
+    function wingGeo() {
+        var pos = [], nor = [], col = [], k;
+        function put(p, y, tone) { pos.push(p[0], y, p[1]); nor.push(0, 1, 0); col.push(tone, tone, tone); }
+        function lobe(root, rim, y) {
+            var mid = rim.map(function (p) { return [root[0] + (p[0] - root[0]) * 0.8, root[1] + (p[1] - root[1]) * 0.8]; });
+            for (k = 0; k + 1 < rim.length; k++) {
+                put(root, y, 0.7); put(mid[k], y, 1.05); put(mid[k + 1], y, 1.05);
+                put(mid[k], y, 0.34); put(rim[k], y, 0.12); put(rim[k + 1], y, 0.12);
+                put(mid[k], y, 0.34); put(rim[k + 1], y, 0.12); put(mid[k + 1], y, 0.34);
+            }
+        }
+        lobe([0.004, 0.006], [[0.012, 0.03], [0.05, 0.062], [0.082, 0.066], [0.092, 0.05], [0.08, 0.022], [0.06, 0.004], [0.02, -0.002]], 0);
+        lobe([0.004, -0.004], [[0.03, 0.004], [0.062, -0.002], [0.07, -0.024], [0.056, -0.046], [0.034, -0.052], [0.014, -0.034]], -0.002);
+        [[0.052, 0.036]].forEach(function (c) {
+            for (k = 0; k < 4; k++) { put(c, 0.0015, 0.12); put([c[0] + 0.008 * Math.cos(k * 1.571), c[1] + 0.008 * Math.sin(k * 1.571)], 0.0015, 0.12); put([c[0] + 0.008 * Math.cos((k + 1) * 1.571), c[1] + 0.008 * Math.sin((k + 1) * 1.571)], 0.0015, 0.12); }
+        });
+        [[[0, 0.034], [0.006, 0.01], [0, -0.045]]].forEach(function (b) { b.forEach(function (p) { put(p, 0.004, 0.08); }); });
+        return shapeOf(pos, nor, col);
+    }
+
     /* Butterflies, over the flower patches: two wings that clap shut and open
        again many times a second, wandering about the patch on a path that
        never quite repeats. */
@@ -1128,9 +1218,9 @@ window.G3 = window.G3 || {};
             var it = patches[i], g = groundAt(hole, it.x, it.z);
             if (!g) continue;
             var mat = new THREE.MeshLambertMaterial({ color: cols[n % cols.length], side: THREE.DoubleSide });
-            var wing = new THREE.PlaneGeometry(0.11, 0.09);
-            wing.translate(0.055, 0, 0);
-            wing.rotateX(-Math.PI / 2);
+            mat.vertexColors = true;
+            mat.color.multiplyScalar(0.85);
+            var wing = wingGeo();
             var bf = new THREE.Group(), l = new THREE.Mesh(wing, mat), r = new THREE.Mesh(wing, mat);
             r.scale.x = -1;
             bf.add(l);
@@ -1153,7 +1243,7 @@ window.G3 = window.G3 || {};
         var y = f.y + (0.35 * (0.5 + 0.5 * Math.sin(a * 1.9 + f.ph)) + 0.12 * Math.sin(t * 7 + f.ph)) * f.size;
         var vx = x - f.lx, vz = z - f.lz;
         f.g.position.set(x, y, z);
-        if (vx * vx + vz * vz > 1e-8 * f.size * f.size) f.g.rotation.y = Math.atan2(vx, vz) + Math.PI / 2;
+        if (vx * vx + vz * vz > 1e-8 * f.size * f.size) f.g.rotation.y = Math.atan2(vx, vz);
         var flap = 0.25 + 1.0 * Math.abs(Math.sin(t * 16 + f.ph));
         f.l.rotation.z = flap;
         f.r.rotation.z = -flap;
