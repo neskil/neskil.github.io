@@ -1037,6 +1037,11 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   as drawn: the mown grass stands about 8 cm over physics's `cup.y`, which is
   25 px on a two-metre putt.
 
+  **The tag and the shot card** (game.js `offCard`). With the flag behind the
+  player the tag waits near the foot of the screen, which is where the shot
+  card stands. While the card is up the tag moves over it, or beside it on a
+  phone on its side.
+
   **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
   Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
   makes itself plain: the cloth grows to about 26 px tall on the screen (six
