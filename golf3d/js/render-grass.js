@@ -201,6 +201,7 @@
         shader.uniforms.turfTrackW = R.trackW;
         shader.uniforms.shellH = this.userData.shellH;
         shader.uniforms.shellF = { value: this.userData.shellF || 0 };
+        shader.uniforms.uGust = DW.GUST;
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.canopyMap = R.canopyMap;
         if (this.defines && this.defines.TURF_RICH !== undefined) shader.uniforms.soilMap = soilMap();
@@ -1536,7 +1537,7 @@
        other, can have every corner inside one of them, and so nothing growing
        on the open turf in its middle: a bare chip beside the sand (Båstad 8).
        It gets a short coat of its own instead. */
-    var UNDERCOAT = 0.15, STUBBLE = 0.05, BALD_COAT = 0.35, BALD_STEPS = 4;
+    var UNDERCOAT = 0.15, STUBBLE = 0.05, BALD_COAT = 0.35, BALD_STEPS = 4, THIN_OUT = 1.6;
     function undercoat(index, pos, growth, cuts, cx, cz) {
         var bald = [], i, a, b, c, n = BALD_STEPS;
         function open(x, z) {
@@ -1696,6 +1697,21 @@
                            bed (WET_ROOT), as the pond's dark floor. */
                         growth[v] = Math.min(growth[v], Math.max(-1, (cy + ba[v * 3 + 1] - w.y) / 0.075));
                     }
+                }
+            }
+            /* The rough thins out and gets lower towards the country past the
+               stakes (splitCountry). At its full height it ended in a lip a hand
+               high there, and the lawn looked laid on top of the land. */
+            if (shape && R.country && R.country.horizon && cutKind === 'rough' && !pad.inlay && !pad.r && !pad.lane) {
+                bed = shape.attributes.position; ba = bed.array; bCount = bed.count;
+                growth = growth || new Float32Array(bCount).fill(1);
+                var fences = P.fenceRects(R.country);
+                for (v = 0; v < bCount; v++) {
+                    if (growth[v] <= 0) continue;
+                    x = cx + ba[v * 3]; z = cz + ba[v * 3 + 2];
+                    var past = DW.fenceDist(fences, x, z);
+                    if (past < 0.01) continue;
+                    growth[v] *= Math.max(STUBBLE, Math.min(1, (DW.countryLine(x, z) - past) / THIN_OUT));
                 }
             }
             // Ground wholly under water (or under another pad's cut) grows nothing.
@@ -2112,6 +2128,7 @@
             uBladeWet: { value: wet },
             uBladeBiome: { value: theme && theme.tallhed ? 2 : theme && theme.meadow ? 3 : 0 },
             forestA: R.forestA,
+            uGust: DW.GUST,
             uBladeMowK: { value: Math.PI / TX.MOW_WIDE },
             uBladeTrack: R.track,
             uBladeTrackBox: R.trackBox,
@@ -2132,7 +2149,7 @@
             sh.fragmentShader = SH.BLADE_FS_HEAD + sh.fragmentShader
                 .replace('#include <color_fragment>', SH.BLADE_FS_COLOR);
         };
-        mat.customProgramCacheKey = function () { return 'g3-grass-blades-5'; };
+        mat.customProgramCacheKey = function () { return 'g3-grass-blades-6'; };
         mat.userData.bladeUniforms = uniforms;
 
         var mesh = new THREE.Mesh(geo, mat);

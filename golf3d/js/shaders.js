@@ -1008,11 +1008,17 @@
     var RIM_VS = '#ifdef FWY_RIM\nattribute float fwyRim;\nvarying float vRim;\n#endif\n';
     var RIM_FS = '#ifdef FWY_RIM\nvarying float vRim;\n#endif\n';
     var RIM_SET = '#ifdef FWY_RIM\nvRim = fwyRim;\n#endif';
-    var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\n';
+    var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\nuniform sampler2D canopyMap;\nuniform vec4 canopyBox;\nuniform vec4 forestA;\nuniform float shellH;\nuniform float shellF;\n';
+    var FOREST_SINK = { k: 0.86, from: 0.10, to: 0.50 };
     var TURF_VS_BODY = [
         '#include <begin_vertex>',
         RIM_SET,
-        '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
+        '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+        // No grass stands on a forest floor: the lawn comes down to the ground there (render-forest.js, turfUp).
+        '\tif (forestA.w > 0.5 && shellF > 0.0) {',
+        '\t\tfloat sunk = shellH * shellF * ' + FOREST_SINK.k.toFixed(2) + ' * smoothstep(' + FOREST_SINK.from.toFixed(2) + ', ' + FOREST_SINK.to.toFixed(2) + ', texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r);',
+        '\t\ttransformed.y -= sunk; vTurf.y -= sunk;',
+        '\t}'
     ].join('\n');
 
     /* Where the cut-out stops being worth having, in world units of ground
@@ -1213,7 +1219,21 @@
     var FOREST_ENDS = 'const vec3 FLOOR_NEEDLES = vec3(0.35, 0.26, 0.17);\nconst vec3 FLOOR_BERRY = vec3(0.27, 0.35, 0.12);\n' +
         'const vec3 FLOOR_STRAW = vec3(0.50, 0.43, 0.24);\nuniform vec4 forestA;\nuniform vec4 forestB;';
 
+    /* Gusts running over the long grass of a made-up long course: bright crests
+       in patches, going the way the wind blows. The turf and the blades round
+       the ball both take it, so a wave crosses from one to the other. `g` is
+       DW.GUST: the way, how far the waves have come, how strong. */
+    var GUST = [
+        'uniform vec4 uGust;',
+        'float turfGust(vec2 p) {',
+        '  float s = dot(p, uGust.xy), c = dot(p, vec2(-uGust.y, uGust.x));',
+        '  float w = max(0.0, sin(s * 0.46 - uGust.z + 1.4 * sin(c * 0.21 + s * 0.05) + 0.7 * sin(c * 0.53 + 1.3)));',
+        '  return w * w * w * (0.35 + 0.65 * (0.5 + 0.5 * sin(s * 0.09 - uGust.z * 0.23 + 1.6 * sin(c * 0.07)))) * uGust.w;',
+        '}'
+    ].join('\n') + '\n';
+
     var TURF_FS_HEAD = [
+        GUST,
         ROUGH_ENDS,
         FOREST_ENDS,
         RIM_FS,
@@ -1628,6 +1648,7 @@
         '    float dry = smoothstep(0.28, 0.74, (drift * 0.25 + 0.5) * 0.72 + turf * 0.28);',
         '    vec3 straw = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.98, 1.09, 0.60);',
         '    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.88, 0.88, 0.92), straw, dry * 0.6), turfBiome * 2.0);',
+        '    diffuseColor.rgb *= 0.97 + vec3(0.30, 0.27, 0.16) * turfGust(vTurf.xz);',
         '  }'
     ].join('\n');
 
@@ -1887,6 +1908,15 @@
         '	float lLeaf = surNoise(vec2(vSur.x - vSur.z, vSur.y * 1.6 + vSur.x + vSur.z) * 2.1);',
         '	diffuseColor.rgb *= mix(0.80 + 0.26 * lBig + 0.16 * lMid, 0.30 + 0.30 * lBig + 0.50 * lFine + 0.62 * lLeaf, vLand.x);',
         '	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.46, 0.58), vLand.y * 0.6);'
+    ].join('\n');
+    var LAND_FS_NEAR = [
+        '',
+        '	vec3 lnA = texture2D(soilMap, vSur.xz * 2.9).rgb - 0.5;',
+        '	vec3 lnB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vSur.xz * 0.71).rgb - 0.5;',
+        '	vec3 lnC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vSur.xz * 0.19).rgb - 0.5;',
+        '	float lnK = 1.0 - vLand.y;',
+        '	diffuseColor.rgb *= 1.0 + lnK * (lnA.r * 0.8 + lnB.r * 0.6 + lnC.r * 0.5);',
+        '	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.18, 1.05), lnK * (1.0 - vLand.x) * 0.7 * smoothstep(-0.05, 0.35, lnC.r + lnB.r * 0.6));'
     ].join('\n');
     var LAND_FS_FOG = [
         '#ifdef USE_FOG',
@@ -3153,6 +3183,7 @@
          aKind = (fwy, pineZ, straw, clumpShade) */
 
     var BLADE_VS_HEAD = [
+        GUST,
         'attribute vec4 aBlade;',
         'attribute vec4 aRoot;',
         'attribute vec4 aSpec;',
@@ -3355,6 +3386,7 @@
         // Subtle sunlit chartreuse tip warmth (suppressed in rain & at the outer rim).
         'vec3 bWarmTip = vec3(0.70, 0.86, 0.32) * (1.0 - uBladeWet * 0.24);',
         'bCol = mix(bCol, max(bCol, bWarmTip * 0.82), bT2 * 0.14 * (1.0 - uBladeWet) * (1.0 - bFwy * 0.55) * (1.0 - bSoft * 0.65));',
+        'if (uBladeS > 1.5) bCol *= mix(vec3(1.0), 0.97 + vec3(0.30, 0.27, 0.16) * turfGust(bRoot.xz), 1.0 - bFwy);',
         'vBladeCol = bCol;'
     ].join('\n');
 
@@ -3399,7 +3431,7 @@
         WATER_FS: WATER_FS,
         LAVA_FS: LAVA_FS,
         TURF_VS_HEAD: TURF_VS_HEAD,
-        TURF_VS_BODY: TURF_VS_BODY,
+        TURF_VS_BODY: TURF_VS_BODY, FOREST_SINK: FOREST_SINK,
         RELIEF_VS_HEAD: RELIEF_VS_HEAD,
         RELIEF_VS_BODY: RELIEF_VS_BODY,
         TURF_FS_HEAD: TURF_FS_HEAD,
@@ -3425,7 +3457,7 @@
         RANGE_FS_FOG: RANGE_FS_FOG,
         SUR_VS_HEAD: SUR_VS_HEAD,
         SUR_VS_BODY: SUR_VS_BODY,
-        SUR_FS_HEAD: SUR_FS_HEAD,
+        SUR_FS_HEAD: SUR_FS_HEAD, LAND_FS_NEAR: LAND_FS_NEAR,
         SUR_FS_BODY: SUR_FS_BODY,
         LAND_FS_BODY: LAND_FS_BODY,
         LAND_FS_FOG: LAND_FS_FOG,

@@ -107,6 +107,7 @@ them.
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
 | `js/render-houses.js` | Lyngvik's clubhouse, Alpenglow's chalet, the pagodas and shrines. Each is three meshes (plain, tiles, glass), coloured by the vertex; some windows are lit at dusk. |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
+| `js/render-mist.js` | The mist lying on the ground of the made-up long courses, the gusts over their grass and the ball's wake (Layout, "Ground mist"). |
 | `js/render-remix.js`, `js/remix-data.js`, `js/remix/` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
 | `js/render-gristmill.js` | The windmill on Lyngvik 5 (Layout, "The windmill"). |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
@@ -9441,8 +9442,9 @@ Three things decide how a drawn long course's ground meets what is laid in it
   A mesa is not lifted like an inlay (`discLift`): it lay level with its own
   bunkers.
 
-Mist on a long hole is fog alone: the drifting banks are flat sheets, and
-rolling ground cut them off in hard-edged ovals.
+The drifting banks of a mini golf mist are not used on a long hole: they are flat
+sheets, and rolling ground cut them off in hard-edged ovals. Made-up long courses
+have ground mist instead (render-mist.js), real ones the fog alone.
 
 ### More ground round the long game (v1.310.0)
 
@@ -10144,6 +10146,19 @@ above came out as mint. What changed, and what turns each part off:
   triangles than the flat spikes it replaced. The theme's straw only leans on
   the picture's colours; tinted outright it was yellow hay. Their streams grow
   the real courses' bank tussocks, bigger (`dressBurn`, `plantBanks`).
+- **Ground mist** (`render-mist.js`, made-up long courses; the owner pointed at
+  the Ocarina of Time remake's ground smoke): up to four layers of one instanced
+  mesh that follows the land, thick in hollows, thin over water so a hazard still
+  reads, none on a green or by the tee. How much is the sky's (`SKY`) times the
+  theme's `groundMist` (none in the canyons). It is parted round the ball and
+  along the way it has just come (`DW.WAKE`), and closes again. The layers only
+  ever heave upwards: a trough lets the ground through in hard ovals, which is
+  what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
+  two layers and Low none.
+- **The grass answers** (`DW.WAKE`, `DW.GUST`): heather, fescue and tall grass
+  lean out of the ball's way and come up again (`partPlants`), and gusts run over
+  the made-up rough as bright crests (`turfGust`, in the turf and the blades
+  both, or a wave stops at the edge of the patch).
 - **A long course's rough has a floor** (`LONG_FLOOR`): the lowest layer is
   closed and the ones above go where the ground is seen edge on, or a tee's rim
   shows them as stacked lines.
@@ -11266,6 +11281,13 @@ compiling on the frame something happened. Five changes:
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.
+- **The rough runs out onto the land** (v1.619.0). Where it ends past the
+  stakes on a course with a real horizon, the blades get lower over the last
+  `THIN_OUT` (render-grass.js) and the ground past them starts in the rough's own
+  colour (`R.roughTone`), with the turf's blades on it, and turns into the
+  land's over `STRIP_FADE` (render-horizon.js). At full height it was a lip a
+  hand high over bare dark ground. The coarse map's water only colours the
+  property's last few metres, or a dry field has a pond in it (Sveg 1).
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
   trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
   `gridOf` works out one grid from the scanned trees: forest where they stand
@@ -11277,6 +11299,11 @@ compiling on the frame something happened. Five changes:
   Loftahammar) has heather and lichen, `wood` (Umeå, Åda, Mariestad, Tyresö,
   Vidbynäs) moss, and leaf litter with fern where broadleaves stand. A course
   of mostly broadleaf keeps its turf, and so does a grove under `GROVE`.
+  It lies on the ground (since v1.619.0): it used to lie on the tips of the
+  rough, 23 cm up, and hovered at its edge while the golfer stood in it to the
+  ankles (the owner on Sveg 3: "it floats above the real ground"). So the
+  grass's own layers sink under it (`FOREST_SINK` in shaders.js), and whatever
+  is laid on the grass asks `DW.turfUp` how high that is.
   Its edge bends (the owner on Loftahammar 3: "Don't like the jagged edge"):
   a club's wood is baked in 7 m cells and the mower's cut is narrower than a
   step of the grid, so either one read point by point is a staircase. The wood

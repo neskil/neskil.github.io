@@ -17,6 +17,13 @@
     DW.shellCountFor = shellCountFor;
     DW.grassLift = grassLift;
 
+    /* Where the ball was a moment ago, easing up to it: plants lean away from the
+       line between and the mist is parted along it. */
+    DW.WAKE = { value: new THREE.Vector4() };
+    /* Gusts running over the long grass (shaders.js, turfGust): which way, how
+       far the waves have come, how strong. */
+    DW.GUST = { value: new THREE.Vector4(1, 0, 0, 0) };
+
     /* ── module state ───────────────────────────────────────────────────── */
 
     var R = {

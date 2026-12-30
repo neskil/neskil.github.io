@@ -98,6 +98,7 @@
     <script src="js/render-wreck.js"></script>
     <script src="js/render-houses.js"></script>
     <script src="js/render-glacier.js"></script>
+    <script src="js/render-mist.js"></script>
     <script src="js/remix-data.js"></script>
     <script src="js/render-remix.js"></script>
     <script src="js/render-gristmill.js"></script>
@@ -2067,6 +2068,21 @@
                 assert(id + ': and none of it within ' + fringeOut + ' of the stakes', worst >= fringeOut,
                     worst.toFixed(2));
             });
+            // Mist on the ground (render-mist.js): over the land, none on a green or by the tee, none in a desert.
+            ['parkland', 'dunmore', 'redstone'].forEach(function (id) {
+                var c = G3.courseById(id), h = c.holes[3], under = 0, bad = 0, n = 0;
+                R.buildHole(h, c.theme, null);
+                var m = R.state.scene.getObjectByName('ground-mist');
+                if (id === 'redstone') { assert(id + ': no ground mist in a desert', !m); return; }
+                if (!m) { assert(id + ': ground mist is laid', false); return; }
+                var p = m.geometry.attributes.position, t = m.geometry.attributes.aThick;
+                for (var i = 0; i < p.count; i++) {
+                    var s = P.surfaceTop(h, p.getX(i), p.getZ(i)), w = P.waterAt(h, p.getX(i), p.getZ(i));
+                    if (s && !w && p.getY(i) < s.y - 0.001) under++;
+                    if (t.getX(i) > 0) { n++; if (s && s.pad.kind === 'green' || Math.hypot(p.getX(i) - h.cup.x, p.getZ(i) - h.cup.z) < 4) bad++; }
+                }
+                assert(id + ': ground mist lies over the land, off the green (' + n + ')', n > 200 && !under && !bad, under + ' under, ' + bad + ' on the green');
+            });
             // Heather and fescue in the rough in play (theme.wild): on the rough only, dry, and clear of the tee.
             ['whinstone', 'dunmore'].forEach(function (id) {
                 var c = G3.courseById(id), n = 0, bad = 0, straw = 0, spikes = 0;
@@ -3632,7 +3648,7 @@
                         return k > 200;
                     }));
                     if (!g) return;
-                    var clock = performance.now, was = R.state.quality, n = 0, off = 0, reach = {};
+                    var clock = performance.now, was = R.state.quality, n = 0, off = 0, down = 1, reach = {};
                     performance.now = function () { return 0; };
                     ['high', 'low'].forEach(function (q) {
                         R.state.quality = q;
@@ -3648,7 +3664,8 @@
                             if (f.getX(v) < 0.3) continue;
                             var on = P.surfaceTop(sh0, q.getX(v), q.getZ(v));
                             n++;
-                            if (!on || on.pad.kind !== 'rough' || q.getY(v) - on.y < 0.03 || q.getY(v) - on.y > 0.2) off++;
+                            if (!on || on.pad.kind !== 'rough' || q.getY(v) - on.y < 0.008 || q.getY(v) - on.y > 0.2) off++;
+                            else if (f.getX(v) > 0.7) down = Math.min(down, q.getY(v) - on.y);
                         }
                     });
                     // A coarse cell beside a fine one: the odd points of an edge lie between their neighbours.
@@ -3665,6 +3682,7 @@
                     }));
                     assert('…without a crack where a coarse cell meets a fine one', n > 200 && crack < 1e-4, crack.toFixed(4));
                     assert('…laid on the rough and nothing else, no higher than a knee', n > 200 && off === 0, off + ' of ' + n);
+                    assert('…and on the ground in the middle of it, not on the tips of the grass', down < 0.015, down.toFixed(4));
                     assert('…and drawn nearer in on a lower tier', reach.low < reach.high * 0.5, JSON.stringify(reach));
                 })();
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);

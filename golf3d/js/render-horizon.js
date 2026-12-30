@@ -19,6 +19,8 @@
 
     // …and by the property's edge, as dark as the rough it meets there.
     var EDGE_TONE = new THREE.Color(0.68, 0.70, 0.68);
+    // …and what makes the rough's own colour, in that light, the colour its blades come out as.
+    var ROUGH_TONE = new THREE.Color(0.96, 1.10, 1.09);
     var WATER = 0, WOOD = 1, FIELD = 2, GRASS = 3, TOWN = 4, HEATH = 5;
     // One number for every course: how tall the land is drawn, 1 being true.
     var LAND_HEIGHT = 1;
@@ -224,16 +226,21 @@
        splitCountry), in the land's shader and in the colour of the land it
        meets. In a tint of its own it was a pale green ribbon round the whole
        property, ruler-straight on the outside, between two woods. One mesh. */
-    var strip = null, tone = new THREE.Color(), kinds = [0, 0, 0];
+    var strip = null, tone = new THREE.Color(), kinds = [0, 0, 0], STRIP_FADE = 9;
     DW.stripPart = function (geo, x, y, z) {
         var p = geo.attributes.position, n = geo.attributes.normal, idx = geo.index.array, map = {}, i, v, k;
+        var fences = G3.physics.fenceRects(R.country);
         if (!strip) strip = { pos: [], nrm: [], col: [], land: [], idx: [] };
         for (i = 0; i < idx.length; i++) {
             v = idx[i];
             if (map[v] === undefined) {
                 map[v] = strip.pos.length / 3;
-                R.landTone(x + p.getX(v), z + p.getZ(v), tone, kinds);
+                var crop = R.landTone(x + p.getX(v), z + p.getZ(v), tone, kinds);
                 k = 1 - kinds[0] * 0.2;     // as the land's own first row
+                // Where the rough ends it is still that meadow, and the land's darker green comes on over some metres.
+                var gx = x + p.getX(v), gz = z + p.getZ(v);
+                var lush = (1 - smooth((DW.fenceDist(fences, gx, gz) - DW.countryLine(gx, gz)) / STRIP_FADE)) * (1 - kinds[0]) * (1 - kinds[1]);
+                if (!crop) tone.lerp(R.roughTone, lush);
                 strip.pos.push(x + p.getX(v), y + p.getY(v), z + p.getZ(v));
                 strip.nrm.push(n.getX(v), n.getY(v), n.getZ(v));
                 strip.col.push(tone.r * k, tone.g * k, tone.b * k);
@@ -251,7 +258,17 @@
         g.setAttribute('land', new THREE.Float32BufferAttribute(strip.land, 3));
         g.setIndex(strip.idx);
         strip = null;
-        var m = new THREE.Mesh(g, material());
+        var mat = material();
+        if (DW.rich()) {
+            // It lies a few steps from the rough, so it has the turf's own blades and tufts (soilMap).
+            mat.onBeforeCompile = function (sh) {
+                landShader(sh);
+                sh.uniforms.soilMap = DW.soilMap();
+                sh.fragmentShader = 'uniform sampler2D soilMap;\n' + sh.fragmentShader.replace(SH.LAND_FS_BODY, SH.LAND_FS_BODY + SH.LAND_FS_NEAR);
+            };
+            mat.customProgramCacheKey = function () { return 'land-strip'; };
+        }
+        var m = new THREE.Mesh(g, mat);
         m.name = 'land-strip';
         m.receiveShadow = true;
         group.add(m);
@@ -296,10 +313,13 @@
         R.landTone = function (x, z, col, land) {
             var dx = x - L.x, dz = z - L.z, r = Math.hypot(dx, dz) || 1e-6, ux = dx / r, uz = dz / r, ex = L.exit(ux, uz);
             var q = L.put(ux, uz, ex + 0.5, ex, floor), crop = cropAt(L.x + ux * (ex - 0.8), L.z + uz * (ex - 0.8));
-            var wet = q.kind === WATER;
+            // The water out there is on a coarse map: it colours only the last of the course's own ground, or a dry field had a pond in it (Sveg 1).
+            var wet = q.kind === WATER && r > ex - 1.5;
             col.copy(wet ? C[WATER] : crop || near).lerp(C[WOOD], wet ? 0 : q.wood * 0.95);
             land[0] = wet ? 0 : q.wood; land[1] = wet ? 1 : 0; land[2] = 1 - Math.exp(-r / sight(weather));
+            return !!crop;
         };
+        R.roughTone = new THREE.Color(theme.rough || theme.floor).multiply(LAND_TINT).multiply(EDGE_TONE).multiply(ROUGH_TONE);
         var S1 = SECT + 1, N = rows * S1;
         var pos = new Float32Array(N * 3), tru = new Float32Array(N * 3), col = new Float32Array(N * 3), land = new Float32Array(N * 3);
         var v0 = sight(weather), sunk = new Uint8Array(N);
