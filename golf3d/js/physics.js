@@ -2060,6 +2060,52 @@
         }
     }
 
+    /* The whirlwind (`hole.whirl`, The Punchbowl). Its foot goes to and fro
+       from x0 to x1 about the line `z`, `every` seconds there and back, on
+       ground at `y`. What it meets, on the ground or in the air, goes round
+       and up in it for WHIRL.T seconds and is thrown at (tx, tz), ground at
+       `ty`, `fly` seconds on, further to a side by `lean` of how far to that
+       side the whirlwind is by then. A ball lying in its way waits for it. */
+    var WHIRL = { T: 3.6, r: 2.6, high: 12, turns: 27, out: 11, band: 3.6 };
+    function whirlAt(q, t) {
+        var a = 2 * Math.PI * t / q.every;
+        return [(q.x0 + q.x1) / 2 + (q.x1 - q.x0) / 2 * Math.sin(a), q.z + 0.7 * Math.sin(2 * a + 1)];
+    }
+    // How far out the wall of it is, `h` over the ground.
+    function whirlWide(h) { return 0.55 + 0.05 * h + 0.011 * h * h; }
+    function meetWhirl(world, dt, events) {
+        var q = world.hole.whirl, b = world.ball, c = whirlAt(q, world.time), h = b.y - q.y, d = Math.hypot(b.x - c[0], b.z - c[1]);
+        // Going up it is on its way out of it.
+        if (b.vy < 3 && h < WHIRL.high && d < (h < 1.5 ? WHIRL.r : whirlWide(h) + 0.5)) {
+            world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+            b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+            events.land = true;
+            events.whirl = true;
+            return true;
+        }
+        // Drawn in to the line it comes along, so that it cannot pass one by.
+        if (world.grounded && inWhirlsWay(q, b) && Math.hypot(b.vx, b.vz) < 1.2 && Math.abs(b.z - q.z) > 0.6) b.z += (b.z > q.z ? -0.9 : 0.9) * dt;
+        return false;
+    }
+    function inWhirlsWay(q, b) { return b.x > q.x0 - 1.4 && b.x < q.x1 + 1.4 && Math.abs(b.z - q.z) < WHIRL.band && b.y < q.y + 1.5; }
+    function rideWhirl(world, dt, events) {
+        var q = world.hole.whirl, w = world.aboard, b = world.ball, x = b.x, y = b.y, z = b.z, c = whirlAt(q, world.time), tx = q.tx + q.lean * (c[0] - (q.x0 + q.x1) / 2), u, h, a, r, e;
+        w.t += dt;
+        u = Math.min(1, w.t / WHIRL.T); h = 0.4 + (WHIRL.out - 0.4) * Math.pow(u, 1.5);
+        // The turns run out just as it is going the way it is thrown.
+        a = Math.atan2(q.tz - c[1], tx - c[0]) - Math.PI / 2 - WHIRL.turns * (1 - Math.pow(u, 1.15)); r = whirlWide(h) + 0.35;
+        e = Math.min(1, w.t / 0.6); e = e * e * (3 - 2 * e);
+        b.x = w.x + (c[0] + Math.cos(a) * r - w.x) * e; b.y = w.y + (q.y + h - w.y) * e; b.z = w.z + (c[1] + Math.sin(a) * r - w.z) * e;
+        b.vx = (b.x - x) / dt; b.vy = (b.y - y) / dt; b.vz = (b.z - z) / dt;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        if (u >= 1) {
+            world.aboard = null;
+            b.vx = (tx - b.x) / q.fly; b.vz = (q.tz - b.z) / q.fly;
+            b.vy = (q.ty - b.y) / q.fly + gravityOf(world.hole) * q.fly / 2;
+            events.flung = true;
+        }
+    }
+
     /* The trebuchet (`hole.treb`, The Ravine). A ball that comes down in the
        yard round (x, z) runs to its pouch, one that hits the frame drops into
        it, and it is hurled at (tx, tz), where the ground is `ty`: `fly`
@@ -5360,7 +5406,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5373,6 +5419,7 @@
         if (hole.balloon && meetBalloon(world, dt, events)) return;
         if (hole.ryu && meetRyu(world, dt, events)) return;
         if (hole.treb && meetTreb(world, dt, events)) return;
+        if (hole.whirl && meetWhirl(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -5893,6 +5940,7 @@
             // On a beach it is waiting for the next wave.
             if (settled && lie && (lie.pad.surf || lie.pad.river)) settled = false;
             if (settled && hole.ryu && Math.hypot(b.x - hole.ryu.x, b.z - hole.ryu.z) < RYU.wide && b.y < hole.ryu.y + 1.5) settled = false;
+            if (settled && hole.whirl && inWhirlsWay(hole.whirl, b)) settled = false;
             if (settled && hole.treb && Math.hypot(b.x - hole.treb.x, b.z - hole.treb.z) < TREB.wide && b.y < hole.treb.y + 1.5) settled = false;
             if (settled && hole.balloon && Math.hypot(b.x - hole.balloon.x, b.z - hole.balloon.z) < BALLOON.wide) settled = false;
             // A see-saw is on its way one way or the other.
@@ -6433,7 +6481,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, TREB: TREB, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,

@@ -2531,6 +2531,22 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* In the whirlwind (`hole.whirl`): the planned view goes round with the
+       ball. It stands off behind instead, still, and looks at the middle. */
+    function whirlView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, q = hole.whirl, D = G3.director, A, B, w, c, g;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.9 : -dt / 2.2)));
+        if (on) T.upAt = P.whirlAt(q, T.world.time);
+        if (!(w = ease5(T.up)) || !(c = T.upAt)) return;
+        g = on ? 0 : 1 - w;
+        B = D.pose((c[0] + ball.x) / 2 + 4, q.y + 4.2, q.z - 17, c[0] + (ball.x - c[0]) * (0.15 + 0.85 * g), q.y + 3.4 + (ball.y - q.y - 3.4) * (0.4 + 0.6 * g), c[1] + (ball.z - c[1]) * (0.15 + 0.85 * g));
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* In the trebuchet's pouch (`hole.treb`): from behind it and to the left,
        the whole machine in the picture, until the ball is well on its way. */
     function trebView(T, hole, ball, dt, o) {
@@ -2611,6 +2627,7 @@
         if (hole.balloon) balloonView(T, hole, ball, dt, o);
         if (hole.ryu) ryuView(T, hole, ball, dt, o);
         if (hole.treb) trebView(T, hole, ball, dt, o);
+        if (hole.whirl) whirlView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
