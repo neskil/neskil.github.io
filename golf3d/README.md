@@ -3980,7 +3980,9 @@ in one, so ball, model and test agree. `render-dala.js` cuts it from one board
 with rounded edges and paints it by a canvas laid flat on its side, as the real
 ones are made; its legs stay stiff. Lyngvik's ground now runs on south of the
 old first tee (`s: 46`, and a fence rectangle of its own): all six holes draw
-the same ground, so measure all six after touching it. A model with moving
+the same ground, so measure all six after touching it. That strip is kept
+level southwards: on the course's own tilt its far corner sank under the
+country's floor, which only `shader-tests.html?part=3/8` sees. A model with moving
 *groups* needs `userData.moves` on the groups too, not only on the meshes, or it
 stands still while the ball rides off.
 

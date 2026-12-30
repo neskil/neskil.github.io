@@ -9508,7 +9508,8 @@
                     inlay(ground, 18, 47, 1.7, snd, 2.0),
                     inlay(ground, 19.4, 97, 1.7, snd, 2.0),
                     inlay(ground, 20.4, 117.5, 1.7, snd, 1.5),
-                    inlay(ground, 12.2, 111, 2.0, snd, 1.5),
+                    // Right where a full second from the giant's ball would run in (v1.638.0).
+                    inlay(ground, 12.4, 115.4, 2.2, snd, 1.4),
                     green
                 ]),
                 fence: widen(heath.fence, 5, 5),
@@ -12359,7 +12360,7 @@
                on a lily pad in the first: a drive it can reach it catches on
                its tongue, takes along to the second lake and spits on up the
                fairway. The green is twenty-five units further off. */
-            var FROG = { x: 9.0, z: 38.0, x1: 22.4, z1: 60.8, tx: 15.5, tz: 88, ty: 0.4, fly: 2.2 };
+            var FROG = { x: 9.0, z: 38.0, x1: 22.4, z1: 60.8, tx: 15.5, tz: 84.5, ty: 0.4, fly: 2.2 };
             var park = commons(0, [
                 [{ d: 5, y: 4.6 },     [11, rgh], [8, fwy], [11, rgh]],
                 [{ d: 8, sz: -0.4 },   [30, rgh]],
@@ -12590,6 +12591,8 @@
         var park = commons(0, rows, { multi: true, mow: 9107, s: 46 });
         // The land rises gently away from the clubhouse, north and west.
         var pads = tilt(park.pads, -0.006, 0.01);
+        // The ground south of the first tee stays level that way, or its far corner sinks under the country's floor.
+        pads.filter(function (p) { return p.z + p.d <= 0.01; }).forEach(function (p) { p.y += p.sz * -p.z; p.sz = 0; });
         // Mounds in the rough between the strips, where the fescue grows:
         // broad enough that a ball on one still holds, low enough that you
         // see the next hole over them.
