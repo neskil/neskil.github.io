@@ -1359,6 +1359,10 @@
         // wider than one. The blades round the ball take the same drifts
         // (BLADE_VS_COLOR).
         '  float wild = 1.0 - fwy;',
+        // How bare the ground is there: leaves and soil lie on the lowest shell,
+        // and the ones above it keep only a tuft here and there. Painted on
+        // every shell they were a stack of copies, smeared into stripes.
+        '  float bare = 0.0, above = step(0.05, shellF), nearG = 1.0 - smoothstep(0.02, 0.06, px);',
         '  if (wild > 0.0) {',
         '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px)) * lies;',
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
@@ -1378,6 +1382,7 @@
         '#ifdef TURF_RICH',
         '      float lit = smoothstep(0.42, 0.62, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9 + (0.5 - grows.g) * 0.5);',
         '      fFloor = mix(fFloor * (1.0 + soG * 0.6), leafC, lit * 0.8);',
+        '      bare = (0.45 + 0.55 * lit) * smoothstep(0.10, 0.34, grows.r) * wild;',
         '#endif',
         '      diffuseColor.rgb = mix(diffuseColor.rgb, fFloor, smoothstep(0.10, 0.34, grows.r) * wild);',
         '    }',
@@ -1388,11 +1393,16 @@
         '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.72, 0.62, 0.50), rDry), duffK);',
         '#ifdef TURF_RICH',
         '      float fall = smoothstep(0.40, 0.60, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9);',
-        '      diffuseColor.rgb = mix(diffuseColor.rgb, leafC, duffK * (0.15 + 0.6 * fall));',
+        '      bare = duffK * (0.25 + 0.75 * fall);',
+        '      diffuseColor.rgb = mix(diffuseColor.rgb, leafC, duffK * (0.15 + 0.7 * fall) * (1.0 - 0.6 * above * nearG));',
         '#endif',
         '    }',
         '  }',
         '  float nearGrass = (1.0 - smoothstep(0.009, 0.042, px)) * lies;',
+        '  if (bare > 0.0) {',
+        '    float stand = smoothstep(0.56, 0.72, turfNoise(vTurf.xz * 4.3 + 11.0) * 0.6 + turfNoise(vTurf.xz * 15.0) * 0.4);',
+        '    diffuseColor.a *= 1.0 - above * bare * (1.0 - 0.85 * stand);',
+        '  }',
         // Skip both detail noise samples where their contribution is zero.
         '  if (nearGrass > 0.0) {',
         '    vec2 lawn = vTurf.xz + vec2(3.43, 9.21);',
@@ -1652,6 +1662,20 @@
 
     /* The mountains behind a drawn long course (render-land.js → addRange):
        what lies where, by height, by how steep the ground is, and by noise. */
+    /* Broken rock out of a small picture (textures.js, cragTexture: which way
+       the stone faces in red and green, how high it stands in blue), laid on
+       from three sides. Folded noise in its place drew marble and walnut.
+       Gives the height, and how much more or less sun the stone gets. */
+    var CRAG_GLSL = [
+        'uniform sampler2D uCrag;',
+        'vec2 cragRock(vec3 p, vec3 n, vec3 sun) {',
+        '  vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;',
+        '  vec3 a = texture2D(uCrag, p.zy).rgb, b = texture2D(uCrag, p.xz + 0.37).rgb, c = texture2D(uCrag, p.xy + 0.71).rgb;',
+        '  vec3 t = w.x * vec3(0.0, a.yx - 0.5) + w.y * vec3(b.x - 0.5, 0.0, b.y - 0.5) + w.z * vec3(c.xy - 0.5, 0.0);',
+        '  t = t.xyz - n * dot(t, n);',
+        '  return vec2(dot(w, vec3(a.z, b.z, c.z)), dot(t, sun) * 2.0);',
+        '}'
+    ].join('\n');
     var RANGE_VS_HEAD = 'attribute float steep;\nvarying vec4 vRange;\n';
     var RANGE_VS_BODY = [
         '#include <begin_vertex>',
@@ -1668,6 +1692,9 @@
         // Gullies and spurs too small for the mesh, as a height.
         'float rgFold(vec2 p){ return 1.0 - abs(2.0 * latticeNoise(p) - 1.0); }',
         'float rgRelief(vec2 p){ return rgFold(p * 0.11) * 3.2 + rgFold(p * 0.27 + 3.7) * 1.5 + rgFold(p * 0.71 - 8.2) * 0.55; }',
+        '#ifdef RG_CRAG',
+        CRAG_GLSL,
+        '#endif',
         ''
     ].join('\n');
     var RANGE_FS_BODY = [
@@ -1679,6 +1706,11 @@
         '  float peak = abs(rgLine.w), y = vRange.y;',
         '  float wob = broad * 0.16 + mid * 0.09 + fine * 0.03;',
         '  vec3 hill;',
+        '#ifdef RG_CRAG',
+        '  vec3 rn = normalize(cross(dFdx(vRange.xyz), dFdy(vRange.xyz))); if (rn.y < 0.0) rn = -rn;',
+        '  vec2 big = cragRock(vRange.xyz * 0.021 + vec3(broad, mid, -broad) * 0.05, rn, rgSun), small = cragRock(vRange.zyx * 0.083, rn.zyx, rgSun.zyx);',
+        '  float high = big.x * 0.65 + small.x * 0.35, lit3 = big.y * 0.8 + small.y * 0.5;',
+        '#endif',
         '  if (rgLine.w < 0.0) {',
         // Bedded rock: level, a little warped, and a shade darker on the risers.
         '    float at = y + peak * wob * 0.22;',
@@ -1688,12 +1720,18 @@
         '  } else {',
         '    float flat_ = vRange.w + mid * 0.14 + fine * 0.1;',
         '    hill = rgRock * (0.98 + broad * 0.3 + mid * 0.22 + fine * 0.14);',
+        '#ifdef RG_CRAG',
+        // Dark in the clefts; and the snow lies in the lee of the ribs, on faces not quite steep enough to shed it.
+        '    hill *= 0.62 + 0.76 * high;',
+        '    flat_ += (0.5 - high) * 0.42;',
+        '#else',
         // Steep rock is cracked down the fall of it, in light and dark ribs.
         '    float along = vRange.x * 0.8 + vRange.z * 0.6, across = vRange.z * 0.8 - vRange.x * 0.6;',
         '    float ribs = latticeNoise(vec2(along * 0.55 + mid, y * 0.09)) + latticeNoise(vec2(across * 0.55 - mid, y * 0.09 + 5.0));',
         '    ribs += 0.5 * (latticeNoise(vec2(along * 1.7, y * 0.22 + 3.0)) + latticeNoise(vec2(across * 1.7, y * 0.22)));',
         '    float crag = 1.0 - smoothstep(0.35, 0.62, vRange.w);',
         '    hill *= mix(1.0, 0.55 + 0.3 * ribs, crag);',
+        '#endif',
         // The woods thin out towards their top instead of stopping.
         '    float wood = (1.0 - smoothstep(-0.05, 0.05, (y - rgLine.y) / peak + wob)) * smoothstep(0.5, 0.64, flat_);',
         '    hill = mix(hill, rgWood * (1.0 + mid * 0.34 + fine * 0.3), wood);',
@@ -1702,11 +1740,15 @@
         '    hill = mix(hill, rgSand * (1.0 + fine * 0.08), 1.0 - smoothstep(-0.15, 0.15, y - rgLine.z - broad * 1.2 - mid * 0.6));',
         '  }',
         // The slope of that height along the light: the side towards the sun is bright, the other in shade.
+        '#ifdef RG_CRAG',
+        '  hill *= 1.0 + rgCarve * clamp(lit3, -0.55, 0.45) * (0.4 + 0.6 * (1.0 - smoothstep(0.75, 0.97, vRange.w)));',
+        '#else',
         '  vec2 sunward = rgSun.xz / max(length(rgSun.xz), 0.2);',
         // Hardly any height in it, so on a steep face the gullies run down the fall.
         '  vec2 gp = vRange.xz + vRange.y * vec2(0.24, -0.20) + vec2(broad, -broad) * 3.0 + vec2(-mid, mid) * 1.8;',
         '  float carved = (rgRelief(gp) - rgRelief(gp + sunward * 0.9)) * (0.35 + 0.65 * (1.0 - smoothstep(0.75, 0.97, vRange.w)));',
         '  hill *= 1.0 + rgCarve * clamp(carved * 0.62, -0.42, 0.34);',
+        '#endif',
         '  diffuseColor.rgb *= hill;',
         '}'
     ].join('\n');
@@ -3293,6 +3335,7 @@
         cupTest: CUP_TEST,
         RANGE_VS_HEAD: RANGE_VS_HEAD,
         RANGE_VS_BODY: RANGE_VS_BODY,
+        CRAG_GLSL: CRAG_GLSL,
         RANGE_FS_HEAD: RANGE_FS_HEAD,
         RANGE_FS_BODY: RANGE_FS_BODY,
         RANGE_FS_FOG: RANGE_FS_FOG,

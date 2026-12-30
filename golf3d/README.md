@@ -6338,8 +6338,8 @@ is the place.
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
-| Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
-| Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
+| Queen's Gambit | A Great Huge Game of Chess | Inside the worlds, remixed. A par four on a chessboard lawn, with a rook that slides across the line. |
+| Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds, remixed. A par five in under the tower's arches at sunset, to a flag beyond a pool. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
 | The Snow Globe | The Shaken Globe | The floor curves up into the glass all round (a `channel` on a disc), three firs shut the straight line, and a frozen pond lies between them and the flag (v1.368.0). Round them on the floor — the ice keeps every bit of pace it is given — or up the right-hand glass and down by the flag; the rim is gone from the lower right, so too firm there is over the top and out. |
@@ -6574,8 +6574,8 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
-| Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
-| Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
+| Queen's Gambit, par 4 | a rook seven units high that slides along its rank (remixed, below) | At rest on the line it stops even a full driver. Wait seven seconds, or play to the open side. |
+| Under the Iron Tower, par 5 | the tower across the line, 53 units high (remixed, below) | The arch is 12 units wide and 6.7 high: a full wood goes under, a high one meets the iron. |
 
 **How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
 from above with its coordinates. The hole goes into `tools/world-holes.json`:
@@ -6676,6 +6676,24 @@ a hole first asks; `js/remix-data.js` is only the list. `hole.remix` also takes
 fairway laid to follow it; no grass blades come up through it). The galleon is
 sunk to y −2.1 because at −0.65 no club cleared her waist.
 
+Queen's Gambit is the fifth (v1.605.0). The chessmen are baked white, and `hue`
+gives each its side: it colours what is pale in a model and leaves gold and
+black (so one draw a kind, both armies). `slide` hangs a model on a wall with a
+`move` (`wall.of` names it), placed by the same `syncMovers` as every machine.
+`board` lays dark squares over rough and fairway; a sheet over mown ground
+needs a lift of 0.07 and a big polygon offset, or it breaks into scraps far off.
+A pure red shows postfx's film grain as speckles, because its green and blue
+are near nothing; the red side is a brick red (0xc4443a). A tee that looks *down* on a pattern must be high (5 units)
+and a stride from a steep edge, or the lip hides it.
+
+Under the Iron Tower is the sixth (v1.606.0). Its world keeps the tower as a list
+of 4,931 beams (`towerMembers`): the finest are left out and the middling ones
+thickened by half, or a phone shows a shimmer (20,000 faces). A leg is four boxes
+stacked inwards, and the iron over an arch is boxes that follow its curve
+(`towerWalls`). `jets` are fountains and `lamps` gas lamps, one draw or two each
+for all of them. Orange against a deep blue sky goes violet between the two: keep
+the zenith pale at sunset.
+
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
 stood among the houses. **Play the default drive**, ten times and a few degrees
@@ -6684,6 +6702,11 @@ drive at the flag came back to the tee, which the bot, who finds the gap, never
 said. Aim the tee shot past the thing, not at it, but keep
 it in the picture. A world whose ground is moved in a shader (Heavy Things on
 a Sheet) cannot be sampled this way.
+
+**A thing that moves is sampled where it is at u 0.5** (`forge-sample.mjs`), so
+its `PLACES` entry must say `u: 0.5` too. Zip It said 0.3: the slider was drawn
+26 units nearer the tee than the solid one, and a ball could lie inside it, all
+black (fixed in v1.605.1).
 
 A placed hole whose world's ground moves is given an `at` too, with no
 baked ground: The Maelstrom (v1.221.2). The search casts a ray down at the
@@ -9121,6 +9144,10 @@ move only to the new tree model, it looks so much better."
   flakes above grey plates. Colours there are linear and full sun is over 1, so
   a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
   birch was a white pole all the way down.
+- **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
+  out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
+  by itself for coarse cards, made cauliflowers of them: hand it a copy of the
+  cell to keep the leaves.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
@@ -9225,6 +9252,9 @@ shows the other one.
   in `TURF_FS`. The define `TURF_RICH` is its strength: 1 in the rough, 0.3 on a
   tee or fairway, 0.16 on a green. At full strength a tee had blades as long as
   the rough's, which shows only from the ball: look at `views=tee` too.
+- Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
+  shell had it at first, and the stack of copies smeared into stripes from
+  standing height. The shells above drop out there but for a few tufts.
 
 ### The grid under the grass (v1.519.0)
 
@@ -9899,15 +9929,17 @@ above came out as mint. What changed, and what turns each part off:
   course whose theme names no `rough`: one cold green for all of them did not
   match the yellower lawns. The earth under it is darkened to the shade of the
   grass, or it shows as pale chips where the blades thin out at a pond.
-- **Mountains are carved, not folded** (`rgRelief`, shaders.js). The mesh is lit
-  smooth, and gullies too small for it are a height in the shader, bright
-  towards the sun and dark away from it. They run down the fall of the slope;
-  `rgCarve` says how deeply. Crags get a finer grid for the skyline.
-- **Crags are carved the same way** (`theme.crag`, `strataOn`). The ball meets a
-  few big planes, so the shape stays and the clefts are light only. Snow lies
-  where a face is gentle; a steep one keeps the rock below it.
+- **Mountains and cliffs wear one picture of broken rock** (`cragTexture`,
+  textures.js; `CRAG_GLSL`, shaders.js): blocks inside blocks, made once, laid on
+  from three sides at two sizes, lit by which way each stone faces. The shape the
+  ball meets is as it was. Folded noise was tried first and drew curtains, marble
+  and walnut. `theme.crag` turns it on for a course's cut faces (`strataOn`):
+  `'snow'` whitens only where a face is gentle (Alpenglow), `true` adds ledges bed
+  by bed (Redstone, its arch, Hoodoo Bend, Hakone). Ranges have it unless `soft`,
+  which keep `rgRelief`; `rgCarve` says how deep.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
+  By day too, by a little (Dunmore was dark green to black).
 - **Turf seen along the ground** (`slant`, shaders.js). A stack of grass layers
   is flat strips from there, and tufts painted on the ground are streaks. Low
   over it the layers share one colour (made-up courses; `REAL_FLOOR` has its

@@ -9,6 +9,13 @@ window.G3.REMIX = {
     castle: {"s":55,"tris":7286,"runs":false},
     galleon: {"s":169.9064,"tris":12275,"runs":false},
     city: {"s":260,"tris":13350,"runs":false},
+    tower: {"s":297.405,"tris":20232,"runs":false},
+    chessking: {"s":46.57,"tris":2832,"runs":false},
+    chessqueen: {"s":42.87,"tris":3708,"runs":false},
+    chessbishop: {"s":36.9,"tris":2856,"runs":false},
+    chesshorse: {"s":34.0347,"tris":3641,"runs":false},
+    chessrook: {"s":29.9,"tris":2560,"runs":false},
+    chesspawn: {"s":22.0999,"tris":2040,"runs":false},
     knight: {"s":28.55,"tris":4368,"runs":false},
     palm: {"s":12.9677,"tris":796,"runs":false},
     mammoth: {"s":3.4357,"tris":2881,"runs":true}

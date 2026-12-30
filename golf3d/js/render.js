@@ -2284,6 +2284,36 @@
         return g;
     }
 
+    /* The same tussocks round a real course's cut ponds, in the rough only:
+       with a clean line all the way round, the water was a hole punched in
+       the lawn. Thick in runs, thin between, none where stones or sleepers
+       hold the bank (`edging`). */
+    var POND_TUFTS = 6000;
+    function dressPonds(hole) {
+        var E = R.pondEdge, sc = hole.scenery || {}, wet = R.weather ? R.weather.wet || 0 : 0, n = 0;
+        var held = [];
+        (sc.edging || []).forEach(function (share, k) { if (share > 0.6 && sc.ponds && sc.ponds[k]) held = held.concat(sc.ponds[k]); });
+        var often = Math.min(1, POND_TUFTS / (E.reduce(function (t, q) { return t + q.step; }, 0) / 0.12 + 1) * 2);
+        E.forEach(function (q) {
+            if (held.some(function (l) { return Math.abs(l[0] - q.x) < l[2] + 0.5 && Math.abs(l[1] - q.z) < l[2] + 0.5; })) return;
+            var reedy = DW.surNoise(q.x * 0.16 + 5, q.z * 0.16 - 9), many = Math.ceil(q.step / 0.12);
+            for (var t = 0; t < many && n < POND_TUFTS; t++) {
+                var r1 = DW.treeHash(q.x * 5.1 + t, q.z * 3.3) * 0.8, r2 = DW.treeHash(q.z * 4.7 - t, q.x * 2.9), r3 = DW.treeHash(q.x * 1.9, q.z * 7.3 + t);
+                if (r1 > (0.12 + Math.max(0, reedy - 0.36) * 3.4) * often) continue;
+                // Along the line by up to a step, and up the bank by a little.
+                var off = r3 * 0.2 - 0.03, slide = (r2 - 0.5) * q.step;
+                var x = q.x - q.dx * off + (q.dx ? 0 : slide), z = q.z - q.dz * off + (q.dz ? 0 : slide), g = P.surfaceTop(hole, x, z);
+                if (!g || g.pad.kind !== 'rough' || g.y > q.y + 0.3 || g.y < q.y - 0.12) continue;
+                var s = (0.6 + 0.6 * r2) * (0.7 + 0.6 * reedy), tone = 0.82 + 0.3 * DW.treeHash(x, z), dry = DW.treeHash(z, x) < 0.3 ? 0.2 : 0;
+                DW._fe.set(0, r2 * 6.28, 0);
+                DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(s, s, s));
+                DW._fm.setPosition(x, Math.max(g.y, q.y) - 0.012, z);
+                R.bankTufts.push({ m: DW._fm.clone(), x: x, y: g.y, z: z, c: new THREE.Color(tone * (0.84 + dry), tone * 0.94, tone * (0.74 + dry * 0.5)).multiplyScalar(1 - wet * 0.2) });
+                n++;
+            }
+        });
+    }
+
     function flushWaterBatch(group) {
         var wb = R.waterBatch, wsb = R.waterSheetBatch, bs = R.burnShores, br = R.burnReeds;
         var key, lot, geo, mesh, k, i, o, verts, idx, P3, C4, N3, I, at, ia;
@@ -4068,10 +4098,11 @@
             if (vb < Math.abs(sd[b])) sd[b] = db > 0 ? vb : -vb;
             // The waterline itself, and which way the water lies from it
             // (scenery.shoreStones).
-            if (R.shoreline) {
+            var list = R.shoreline || (w.cut && !w.line && !w.river && !w.ghost ? R.pondEdge : null);
+            if (list) {
                 var ax = w.x + (a % nx) * hx, az = w.z + Math.floor(a / nx) * hz, along = b === a + 1;
-                R.shoreline.push({ x: ax + (along ? va : 0), z: az + (along ? 0 : va), y: w.y,
-                    dx: along ? (da > 0 ? -1 : 1) : 0, dz: along ? 0 : (da > 0 ? -1 : 1), laid: !!w.paddy });
+                list.push({ x: ax + (along ? va : 0), z: az + (along ? 0 : va), y: w.y,
+                    dx: along ? (da > 0 ? -1 : 1) : 0, dz: along ? 0 : (da > 0 ? -1 : 1), laid: !!w.paddy, step: len });
             }
         }
         for (k = 0; k < nz; k++) for (i = 0; i < nx; i++) {
@@ -5277,6 +5308,9 @@
         if (weather.low && !weather.lift && bal.day) {
             skyLight.lerp(new THREE.Color(0xb4cdc4), 0.55);
             graze = Math.max(1, Math.min(1.4, 0.66 * Math.hypot(theme.sunPos[0], theme.sunPos[2]) / theme.sunPos[1]));
+        } else if (bal.day && !G3.realHole(hole)) {
+            // By day too, by a little: Dunmore under its low sun was dark green to black.
+            graze = 1 + 0.6 * bal.day * Math.max(0, Math.min(0.5, 0.66 * Math.hypot(theme.sunPos[0], theme.sunPos[2]) / theme.sunPos[1] - 1));
         }
         syncClouds(theme, weather);
         var amb = new THREE.HemisphereLight(skyLight, new THREE.Color(0x3c4436).lerp(new THREE.Color(0x8a8a66), bal.day), theme.ambientI * weather.amb * bal.sky * graze);
@@ -6874,6 +6908,7 @@
         R.burnShores = batchWater ? {} : null;
         R.burnReeds = batchWater ? [] : null;
         R.bankTufts = batchWater ? [] : null;
+        R.pondEdge = batchWater && G3.realHole(hole) && !(hole.scenery && hole.scenery.belts) ? [] : null;
         for (i = 0; i < hole.water.length; i++) {
             if (hole.water[i].lake) continue;       // scenery.js lays it, in one sheet
             n0 = g.children.length;
@@ -6881,6 +6916,8 @@
             if (hole.water[i].line && !hole.water[i].ghost) dressBurn(g, hole.water[i], hole, theme);
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
+        if (R.pondEdge) dressPonds(hole);
+        R.pondEdge = null;
         if (batchWater) flushWaterBatch(g);
         plantPaddies(g, hole);
         if (G3.scenery) G3.scenery.terraceWalls(g, hole);
@@ -7042,7 +7079,7 @@
         R.swings = [];
         R.steam = null;         // the train on a viaduct (render-bells.js)
         R.brickAt = R.remixOf = null;
-        R.herds = [];           // animals on the move (render-remix.js)
+        R.herds = []; R.jets = [];           // animals on the move (render-remix.js)
         R.belts = [];
         R.turntables = [];
         R.rafts = [];

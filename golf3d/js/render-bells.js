@@ -156,7 +156,7 @@
             var v0 = i * (M + 1), v1 = v0 + M, sx = nm.getX(v0) + nm.getX(v1), sy = nm.getY(v0) + nm.getY(v1), sz = nm.getZ(v0) + nm.getZ(v1), sl = Math.hypot(sx, sy, sz) || 1;
             nm.setXYZ(v0, sx / sl, sy / sl, sz / sl); nm.setXYZ(v1, sx / sl, sy / sl, sz / sl);
         }
-        var mesh = new THREE.Mesh(geo, R.surf.archMat || (R.surf.archMat = DW.strataOn(new THREE.MeshLambertMaterial(), RED, 1)));
+        var mesh = new THREE.Mesh(geo, R.surf.archMat || (R.surf.archMat = DW.strataOn(new THREE.MeshLambertMaterial(), RED, 1, true)));
         mesh.castShadow = mesh.receiveShadow = true;
         group.add(mesh);
     }

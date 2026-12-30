@@ -990,10 +990,14 @@
                     '}',
                     'float bkU = (atan(vBark.x, vBark.z) * 0.15915494 + 0.5), bkV = vBark.w;',
                     'float bkFar = max(length(fwidth(vBark.xz)) * 0.16, fwidth(bkV));'
-                ].concat(BARK_SKIN[kind]).join('\n'));
+                ].concat(BARK_SKIN[kind], kind === 'birch' ? [] : [
+                    // Up close, splinters and grit: without them the furrows look poured.
+                    'float bkFi = 1.0 - smoothstep(0.004, 0.012, bkFar);',
+                    'if (bkFi > 0.01) diffuseColor.rgb *= 1.0 + bkFi * (0.75 * (bkNo(vec2(bkU * 90.0, bkV * 26.0), 90.0) - 0.5) + 0.5 * (bkNo(vec2(bkU * 160.0, bkV * 150.0), 160.0) - 0.5));'
+                ]).join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|bark4-' + kind; };
+        m.customProgramCacheKey = function () { return key + '|bark5-' + kind; };
         return m;
     }
     /* A broadleaf's stem, one unit tall and one unit thick at the foot, which
@@ -1199,12 +1203,28 @@
         if (_treeCache[key]) return _treeCache[key];
         var G = new TreeBuilder(), rnd = tseed(seed * 13 + 29), k;
         var crown = [0, 0.4, 0], crownR = 0.85;
-        foliageClump(G, rnd, [(rnd() - 0.5) * 0.15, 0.52, (rnd() - 0.5) * 0.15], 0.52, lo ? 12 : 20, crown, crownR, ATLAS_CELL.leaf, lo ? 0 : 1);
+        // Leaves of its own size: a far crown's tufts (`mass`) on a bush a metre high made a cauliflower of it.
+        var cell = lo ? ATLAS_CELL.leaf : ATLAS_CELL.leaf.slice();
+        foliageClump(G, rnd, [(rnd() - 0.5) * 0.15, 0.5, (rnd() - 0.5) * 0.15], 0.46, lo ? 12 : 22, crown, crownR, cell, 0);
         var n = lo ? 3 : 4 + (rnd() < 0.5 ? 1 : 0), a0 = rnd() * 6.28;
         for (k = 0; k < n; k++) {
-            var a = a0 + k / n * 6.28 + (rnd() - 0.5) * 0.8, r = 0.42 + rnd() * 0.2;
-            foliageClump(G, rnd, [Math.cos(a) * r, 0.26 + rnd() * 0.14, Math.sin(a) * r],
-                0.32 + rnd() * 0.12, lo ? 8 : 12, crown, crownR, ATLAS_CELL.leaf, 0);
+            var a = a0 + k / n * 6.28 + (rnd() - 0.5) * 0.8, r = 0.36 + rnd() * 0.24;
+            foliageClump(G, rnd, [Math.cos(a) * r, 0.2 + rnd() * 0.2, Math.sin(a) * r],
+                0.26 + rnd() * 0.14, lo ? 8 : 12, crown, crownR, cell, 0);
+        }
+        // Shoots standing up out of it, so its outline is no dome.
+        for (k = 0; !lo && k < 13; k++) {
+            var sa = a0 + k * 2.39996, out = Math.sqrt((k + 0.5) / 13), up = 1.15 - 0.75 * out, len = 0.34 + rnd() * 0.26, w = len * 0.42;
+            var bx = Math.cos(sa) * out * 0.52, bz = Math.sin(sa) * out * 0.52, by = 0.62 - 0.4 * out * out;
+            var dir = [Math.cos(sa) * out * 0.9, up, Math.sin(sa) * out * 0.9], dl = Math.hypot(dir[0], dir[1], dir[2]), face = rnd() * 3.14;
+            dir = dir.map(function (q) { return q / dl * len; });
+            var sx = Math.cos(face) * w, sz = Math.sin(face) * w, q4 = [];
+            [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(function (q) {
+                var lit = 0.5 + 0.42 * q[1];
+                q4.push(G.v([bx + sx * q[0] + dir[0] * q[1], by + dir[1] * q[1], bz + sz * q[0] + dir[2] * q[1]],
+                    [Math.cos(sa) * out, 0.9, Math.sin(sa) * out], [lit, lit, lit], [cell[q[0] < 0 ? 0 : 2], cell[q[1] ? 3 : 1]], 1));
+            });
+            G.quad(q4[0], q4[1], q4[2], q4[3]);
         }
         // Dark at the foot and in between, or in full sun it is one pale heap.
         for (k = 0; k < G.count; k++) {

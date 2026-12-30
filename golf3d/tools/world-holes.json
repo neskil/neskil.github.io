@@ -19,20 +19,8 @@
     "things": { "open": 7, "over": 1.2 }, "trunks": "stood", "smooth": 3,
     "flat": [[6, 17, 2, 4], [4, 91, 3, 8]]
   },
-  "tower": {
-    "world": "iron-tower-first-night", "tee": [0, 440], "cup": [0, 4], "scale": 4, "W": 60, "past": 16,
-    "things": { "floor": -1, "over": 3, "overhead": true }, "trunks": "none", "smooth": 0,
-    "level": [[3, 60, 12, 95], [-12, 60, -3, 95]],
-    "solidBox": [[7, 95, 18, 104, 12], [-18, 95, -7, 104, 12], [7, 114, 18, 123, 12], [-18, 114, -7, 123, 12], [25, -12, 31, 93, 4], [-31, -12, -25, 93, 4]],
-    "wetWorld": [{ "line": [0, 300, 0, 301], "r": 18 }, { "line": [0, 300, 0, 217], "r": 5 }, { "line": [0, 217, 0, 218], "r": 14 }]
-  },
   "sundial": {
     "world": "stair-that-points-at-the-pole", "tee": [70, -60], "cup": [-50, 440], "scale": 5, "W": 70, "past": 16,
     "things": { "open": 9, "over": 0.9 }, "bare": 0, "trunks": "none", "smooth": 0
-  },
-  "chess": {
-    "world": "country-in-squares", "tee": [0, 130], "cup": [-45, -400], "scale": 5, "W": 56, "past": 16,
-    "things": { "open": 16, "over": 6 }, "trunks": "low", "smooth": 2,
-    "wetWorld": [{ "line": [-250, -3, 200, -3], "r": 8 }, { "line": [-250, -108, 200, -108], "r": 8 }, { "line": [-250, -213, 200, -213], "r": 8 }, { "line": [-250, -318, 200, -318], "r": 8 }]
   }
 }
