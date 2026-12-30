@@ -69,12 +69,21 @@
     const frame = document.getElementById('stage');
     // probe=1: a fresh world with the starter roads, never autosaved.
     frame.src = 'index.html?probe=1&nohelp=1';
-    frame.addEventListener('load', () => {
+    /* The world is random, and now and then no two sites in it can take a plain
+       road. That says nothing about the taps, so another world is dealt. */
+    let worlds = 0;
+    frame.addEventListener('load', function deal() {
         let tries = 0;
         (function wait() {
             const w = frame.contentWindow;
             if (w.SC && w.SC.state && w.SC.state.gameStarted && w.SC._ui) {
-                try { run(w); } catch (e) { assert('suite ran to the end', false, e && e.stack); }
+                try {
+                    if (run(w, ++worlds < 10) === 'again') {
+                        frame.addEventListener('load', deal, { once: true });
+                        w.location.reload();
+                        return;
+                    }
+                } catch (e) { assert('suite ran to the end', false, e && e.stack); }
                 done();
                 return;
             }
@@ -83,7 +92,7 @@
         })();
     }, { once: true });
 
-    function run(w) {
+    function run(w, more) {
         const SC = w.SC, st = SC.state, d = w.document;
         const $ = id => d.getElementById(id);
         st.money = 100000;
@@ -132,6 +141,7 @@
 
         // ── Build a road: tap one site, then another ──
         const pair = freePair();
+        if (!pair && more) return 'again';
         assert('the probe world has two sites a road can join', !!pair);
         if (!pair) return;
         const [A, B] = pair;

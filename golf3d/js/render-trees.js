@@ -663,10 +663,10 @@
        irregular tiered needle bough sprays (never a round oak balloon). */
     function scotsBarkCol(u, k) {
         var fiss = 0.88 + 0.16 * Math.sin(k * 2.7 + u * 5.4);
-        var m = Math.max(0, Math.min(1, (u - 0.36) / 0.34));
+        var m = Math.max(0, Math.min(1, (u - 0.24) / 0.30));
         m = m * m * (3 - 2 * m);
         return [
-            (0.22 + (0.60 - 0.22) * m) * fiss,
+            (0.22 + (0.66 - 0.22) * m) * fiss,
             (0.18 + (0.34 - 0.18) * m) * fiss,
             (0.15 + (0.20 - 0.15) * m) * fiss
         ];
@@ -815,7 +815,7 @@
 
         // LOD 0 (~340 tris): irregular spreading lower bough puffs on short bark
         // limbs + staggered mid-crown column lobes + narrower rounded dome apex.
-        var limbCol = function (u) { var m = 0.44 - 0.08 * u; return [m, m * 0.72, m * 0.52]; };
+        var limbCol = function (u) { var m = 0.5 - 0.22 * u; return [m, m * 0.5, m * 0.28]; };
         var a0 = rnd() * 6.283;
         // 3 spreading lower boughs with visible warm-bark limbs & airy gaps.
         for (i = 0; i < 3; i++) {
@@ -826,7 +826,7 @@
             var cy = y0 + span * tl, sx = lx * tl, sz = lz * tl;
             var tip = [sx + dx * outL, cy + span * (0.04 + rnd() * 0.04), sz + dz * outL];
             barkTube(G, [[sx, cy - 0.02 * span, sz], [sx + dx * outL * 0.55, cy + 0.01 * span, sz + dz * outL * 0.55], tip],
-                [0.011 * RX, 0.007 * RX, 0.004 * RX], 3, limbCol);
+                [0.010 * RX, 0.006 * RX, 0.002 * RX], 3, limbCol);
             pinePuff(tip, (0.2 + rnd() * 0.05) * RX, (0.085 + rnd() * 0.02) * span, 9);
         }
         // Central lower-mid body puff so the stem never cuts cleanly through.
@@ -850,13 +850,13 @@
        with dark fissured charcoal base and lenticel bands, graceful upright
        forked limbs, and a tall weeping teardrop crown of airy fine leaves. */
     function birchBarkCol(u, k) {
-        if (u < 0.17) {
-            var d = 0.23 + 0.08 * Math.sin(k * 3.1 + u * 18);
-            return [d, d * 0.96, d * 0.90];
+        // Black and rough at the foot; its marks are the shader's (BARK_SKIN).
+        if (u < 0.1) {
+            var d = 0.075 + 0.02 * Math.sin(k * 3.1);
+            return [d, d * 0.94, d * 0.86];
         }
-        var band = Math.sin(u * 34.0 + k * 0.7) > 0.86 ? 0.46 : 1.0;
-        var v = (0.88 + 0.06 * Math.sin(k * 2.3)) * band;
-        return [v, v * 0.99, v * 0.94];
+        var v = 0.66 + 0.05 * Math.sin(k * 2.3);
+        return [v, v * 0.97, v * 0.9];
     }
     function birchTrunkShape(variant, lo) {
         var key = 'birchtrunk' + variant + (lo ? 'l' : 'h');
@@ -914,7 +914,42 @@
        of its own. A pine's is broad plates low down and smooth above, where the
        colour turns; a birch's only its rough black foot. It goes where a furrow
        is thinner than a pixel, so a far wood does not glitter. */
-    var BARKS = { oak: { n: 19, y: 6.5, deep: 0.6 }, pine: { n: 11, y: 7.5, deep: 0.5 }, birch: { n: 9, y: 9, deep: 0.45 } };
+    var BARKS = { oak: { n: 22, y: 9, deep: 0.62 }, pine: { n: 11, y: 7.5, deep: 0.5 }, birch: { n: 9, y: 9, deep: 0.45 } };
+    /* What lies on the bark (barkify): a birch's black scars and thin dashes on
+       the white, a pine's flakes of orange over its grey plates, a broadleaf's
+       weathering. Each goes where it is thinner than a pixel (`bkFar`). */
+    var BARK_SKIN = {
+        birch: [
+            'float bkW = smoothstep(0.14, 0.42, vColor.r);',
+            'float bkM = bkNo(vec2(bkU * 5.0, bkV * 5.0), 5.0);',
+            'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.74, 0.71, 0.66), vec3(1.0, 0.99, 0.97), bkM), bkW);',
+            // A scar where a branch was: a dark lens with drooping ends, taller towards the foot.
+            'vec2 bkC2 = vec2(bkU * 3.0, bkV * 7.0); bkC2.x += 0.37 * mod(floor(bkC2.y), 3.0);',
+            'vec2 bkI2 = vec2(mod(floor(bkC2.x), 3.0), floor(bkC2.y)), bkF2 = fract(bkC2) - 0.5;',
+            'float bkR2 = bkH(bkI2 + 7.0);',
+            'bkF2.y += abs(bkF2.x) * 0.5 - 0.1 + 0.16 * (bkNo(vec2(bkU * 18.0, bkV * 60.0), 18.0) - 0.5);',
+            'float bkS = 1.0 - smoothstep(0.55, 1.0, length(bkF2 / vec2(0.44, 0.1 + 0.2 * bkR2)));',
+            'bkS *= step(0.34, bkR2) * (1.0 - smoothstep(0.02, 0.07, bkFar));',
+            // The dashes round the stem.
+            'vec2 bkC3 = vec2(bkU * 6.0, bkV * 34.0); bkC3.x += bkH(vec2(3.0, floor(bkC3.y)));',
+            'vec2 bkF3 = fract(bkC3) - 0.5; float bkR3 = bkH(vec2(mod(floor(bkC3.x), 6.0), floor(bkC3.y)));',
+            'float bkD = step(0.5, bkR3) * (1.0 - smoothstep(0.1, 0.2, abs(bkF3.y))) * (1.0 - smoothstep(0.15, 0.2 + 0.28 * bkR3, abs(bkF3.x)));',
+            'bkD *= 1.0 - smoothstep(0.006, 0.018, bkFar);',
+            'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.019, 0.017), bkW * max(bkS * 0.95, bkD * 0.8));'
+        ],
+        pine: [
+            'float bkO = smoothstep(0.30, 0.50, vColor.r);',
+            'float bkM = bkNo(vec2(bkU * 7.0, bkV * 9.0), 7.0) * 0.6 + bkNo(vec2(bkU * 17.0, bkV * 26.0), 17.0) * 0.4;',
+            'float bkK = 1.0 - smoothstep(0.012, 0.05, bkFar);',
+            // Above, thin orange skin peeling in flakes; below, grey over rust in the cracks.
+            'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.5, 0.36, 0.3), vec3(1.3, 1.2, 1.05), smoothstep(0.36, 0.56, bkM)), bkO * bkK);',
+            'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.95, 0.68, 0.54), vec3(1.0, 1.06, 1.12), smoothstep(0.38, 0.58, bkM)), (1.0 - bkO) * bkK);'
+        ],
+        oak: [
+            'float bkM = bkNo(vec2(bkU * 6.0, bkV * 6.0), 6.0) * 0.6 + bkNo(vec2(bkU * 23.0, bkV * 30.0), 23.0) * 0.4;',
+            'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.6, 0.56, 0.52), vec3(1.0, 1.05, 1.04), smoothstep(0.34, 0.64, bkM)), 1.0 - smoothstep(0.02, 0.07, bkFar));'
+        ]
+    };
     function barkify(m, kind) {
         var B = BARKS[kind], prev = m.onBeforeCompile;
         m.extensions = { derivatives: true };
@@ -930,24 +965,39 @@
                     'vBark.w *= length(instanceMatrix[1].xyz);',
                     '#endif'].join('\n'));
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nvarying vec4 vBark;')
+                .replace('#include <common>', ['#include <common>\nvarying vec4 vBark;',
+                    'float bkH(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.0); }',
+                    // Noise that closes on itself `n` cells round the stem.
+                    'float bkNo(vec2 p, float n) {',
+                    '  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+                    '  float x0 = mod(i.x, n), x1 = mod(i.x + 1.0, n);',
+                    '  return mix(mix(bkH(vec2(x0, i.y)), bkH(vec2(x1, i.y)), f.x), mix(bkH(vec2(x0, i.y + 1.0)), bkH(vec2(x1, i.y + 1.0)), f.x), f.y);',
+                    '}'].join('\n'))
                 .replace('#include <color_fragment>', ['#include <color_fragment>',
                     'float bkN = ' + B.n.toFixed(1) + ';',
                     'float bkPx = max(length(fwidth(vBark.xz)) * bkN * 0.16, fwidth(vBark.w) * ' + (B.y * 0.8).toFixed(2) + ');',
                     'float bkIn = ' + B.deep.toFixed(2) + ' * (1.0 - smoothstep(0.22, 0.7, bkPx));',
-                    kind === 'oak' ? '' : 'bkIn *= ' + (kind === 'pine' ? '1.0 - 0.8 * smoothstep(0.34, 0.52, vColor.r)' : '1.0 - smoothstep(0.25, 0.5, vColor.r)') + ';',
+                    kind === 'oak' ? '' : 'bkIn *= ' + (kind === 'pine' ? '1.0 - 0.8 * smoothstep(0.34, 0.52, vColor.r)' : '1.0 - smoothstep(0.12, 0.36, vColor.r)') + ';',
                     'if (bkIn > 0.01) {',
                     '  float bkA = atan(vBark.x, vBark.z), bkY = vBark.w * ' + B.y.toFixed(2) + ';',
-                    '  float bkT = bkA * bkN * 0.15915494 + 0.30 * sin(bkY * 0.7 + bkA * 2.0) + 0.24 * sin(bkY * 1.9 - bkA * 5.0) + 0.12 * sin(bkY * 5.3 + bkA * 8.0);',
+                    '  float bkT = bkA * bkN * 0.15915494 + 0.30 * sin(bkY * 0.7 + bkA * 2.0) + 0.24 * sin(bkY * 1.9 - bkA * 5.0) + 0.12 * sin(bkY * 5.3 + bkA * 8.0) + 1.1 * (bkNo(vec2((bkA * 0.15915494 + 0.5) * 24.0, vBark.w * 22.0), 24.0) - 0.5);',
+                    '  float bkE = bkNo(vec2((bkA * 0.15915494 + 0.5) * 12.0, vBark.w * 9.0) + 40.0, 12.0);',
                     '  float bkR = abs(fract(bkT) - 0.5) * 2.0;',
                     '  float bkI = mod(floor(bkT), bkN);',
                     '  float bkC = abs(fract(bkY * 0.8 + fract(bkI * 0.618) + 0.12 * sin(bkA * 9.0)) - 0.5) * 2.0;',
-                    '  float bkG = (1.0 - smoothstep(0.52, 0.96, bkR)) * mix(1.0, 1.0 - smoothstep(0.80, 0.98, bkC), 0.6);',
-                    '  diffuseColor.rgb *= mix(1.0, 0.45 + 0.95 * bkG + 0.12 * sin(bkI * 2.4), bkIn);',
-                    '}'].join('\n'));
+                    '  float bkG = (1.0 - smoothstep(0.2, 0.92, bkR + 0.5 * (bkNo(vec2((bkA * 0.15915494 + 0.5) * 64.0, vBark.w * 16.0), 64.0) - 0.5))) * mix(1.0, 1.0 - smoothstep(0.80, 0.98, bkC), 0.6);',
+                    '  diffuseColor.rgb *= mix(1.0, 0.36 + 1.05 * bkG + 0.12 * sin(bkI * 2.4), bkIn * (0.45 + 1.1 * bkE));',
+                    '}',
+                    'float bkU = (atan(vBark.x, vBark.z) * 0.15915494 + 0.5), bkV = vBark.w;',
+                    'float bkFar = max(length(fwidth(vBark.xz)) * 0.16, fwidth(bkV));'
+                ].concat(BARK_SKIN[kind], kind === 'birch' ? [] : [
+                    // Up close, splinters and grit: without them the furrows look poured.
+                    'float bkFi = 1.0 - smoothstep(0.004, 0.012, bkFar);',
+                    'if (bkFi > 0.01) diffuseColor.rgb *= 1.0 + bkFi * (0.75 * (bkNo(vec2(bkU * 90.0, bkV * 26.0), 90.0) - 0.5) + 0.5 * (bkNo(vec2(bkU * 160.0, bkV * 150.0), 160.0) - 0.5));'
+                ]).join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|bark3-' + kind; };
+        m.customProgramCacheKey = function () { return key + '|bark5-' + kind; };
         return m;
     }
     /* A broadleaf's stem, one unit tall and one unit thick at the foot, which
@@ -1153,12 +1203,28 @@
         if (_treeCache[key]) return _treeCache[key];
         var G = new TreeBuilder(), rnd = tseed(seed * 13 + 29), k;
         var crown = [0, 0.4, 0], crownR = 0.85;
-        foliageClump(G, rnd, [(rnd() - 0.5) * 0.15, 0.52, (rnd() - 0.5) * 0.15], 0.52, lo ? 12 : 20, crown, crownR, ATLAS_CELL.leaf, lo ? 0 : 1);
+        // Leaves of its own size: a far crown's tufts (`mass`) on a bush a metre high made a cauliflower of it.
+        var cell = lo ? ATLAS_CELL.leaf : ATLAS_CELL.leaf.slice();
+        foliageClump(G, rnd, [(rnd() - 0.5) * 0.15, 0.5, (rnd() - 0.5) * 0.15], 0.46, lo ? 12 : 22, crown, crownR, cell, 0);
         var n = lo ? 3 : 4 + (rnd() < 0.5 ? 1 : 0), a0 = rnd() * 6.28;
         for (k = 0; k < n; k++) {
-            var a = a0 + k / n * 6.28 + (rnd() - 0.5) * 0.8, r = 0.42 + rnd() * 0.2;
-            foliageClump(G, rnd, [Math.cos(a) * r, 0.26 + rnd() * 0.14, Math.sin(a) * r],
-                0.32 + rnd() * 0.12, lo ? 8 : 12, crown, crownR, ATLAS_CELL.leaf, 0);
+            var a = a0 + k / n * 6.28 + (rnd() - 0.5) * 0.8, r = 0.36 + rnd() * 0.24;
+            foliageClump(G, rnd, [Math.cos(a) * r, 0.2 + rnd() * 0.2, Math.sin(a) * r],
+                0.26 + rnd() * 0.14, lo ? 8 : 12, crown, crownR, cell, 0);
+        }
+        // Shoots standing up out of it, so its outline is no dome.
+        for (k = 0; !lo && k < 13; k++) {
+            var sa = a0 + k * 2.39996, out = Math.sqrt((k + 0.5) / 13), up = 1.15 - 0.75 * out, len = 0.34 + rnd() * 0.26, w = len * 0.42;
+            var bx = Math.cos(sa) * out * 0.52, bz = Math.sin(sa) * out * 0.52, by = 0.62 - 0.4 * out * out;
+            var dir = [Math.cos(sa) * out * 0.9, up, Math.sin(sa) * out * 0.9], dl = Math.hypot(dir[0], dir[1], dir[2]), face = rnd() * 3.14;
+            dir = dir.map(function (q) { return q / dl * len; });
+            var sx = Math.cos(face) * w, sz = Math.sin(face) * w, q4 = [];
+            [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(function (q) {
+                var lit = 0.5 + 0.42 * q[1];
+                q4.push(G.v([bx + sx * q[0] + dir[0] * q[1], by + dir[1] * q[1], bz + sz * q[0] + dir[2] * q[1]],
+                    [Math.cos(sa) * out, 0.9, Math.sin(sa) * out], [lit, lit, lit], [cell[q[0] < 0 ? 0 : 2], cell[q[1] ? 3 : 1]], 1));
+            });
+            G.quad(q4[0], q4[1], q4[2], q4[3]);
         }
         // Dark at the foot and in between, or in full sun it is one pale heap.
         for (k = 0; k < G.count; k++) {

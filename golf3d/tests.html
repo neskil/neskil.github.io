@@ -68,6 +68,8 @@
     <script src="js/club-knistad.js"></script>
     <script src="js/quest.js"></script>
     <script src="js/daily.js"></script>
+    <script src="js/flags.js"></script>
+    <script src="js/finder.js"></script>
     <script src="js/update.js"></script>
     <script src="js/custom.js"></script>
     <script src="js/audit.js"></script>
@@ -9409,7 +9411,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['spires', 'zip', 'cake', 'road', 'millpond', 'galleon', 'sundial', 'chess', 'tower'];
+                var ids = ['spires', 'zip', 'cake', 'millpond', 'sundial', 'chess', 'tower'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9442,7 +9444,7 @@
                 assert('…and a five iron at the rock in the river stays on it', !toRock.splash && Math.abs(toRock.ball.y + 2.35) < 0.4,
                     [toRock.ball.x, toRock.ball.y, toRock.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 assert('Remixed: everything Mara Crossing asks for has been lifted out of its world', !mara.place && mara.remix.length > 3 &&
-                    mara.remix.every(function (e) { return G3.REMIX[e.k] && (e.at ? e.at.length : e.path.length > 2 && G3.REMIX[e.k].l); }));
+                    mara.remix.every(function (e) { return G3.REMIX[e.k] && (e.at ? e.at.length : e.path.length > 2 && G3.REMIX[e.k].runs); }));
                 assert('Flamingo Point: a wood carries the lake, a five iron falls short',
                     G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
@@ -9452,17 +9454,21 @@
                     assert(id + ': a full drive down the line it opens on gets away dry', !w.splash && Math.hypot(w.ball.x - h.tee.x, w.ball.z - h.tee.z) > 30,
                         w.ball.x.toFixed(1) + ', ' + w.ball.z.toFixed(1));
                 });
-                // The galleon: the flag is seen past the stern from both lanes, and not from the foot of the ship on the right.
-                var ship = PW.byId('galleon').hole, SG = G3.TOUR_GROUND.galleon;
-                function seen(x, z) {
-                    for (var k = 0; k < 1; k += 0.01) {
-                        var gx = Math.round(x + (ship.cup.x - x) * k - SG.x0), gz = Math.round(z + (ship.cup.z - z) * k - SG.z0);
-                        if (SG.top[gz * SG.nx + gx] && SG.h[gz * SG.nx + gx] > 5) return false;
-                    }
-                    return true;
+                // Remixed: the ship lies across the line, solid, and a wood at full power clears her waist between the masts.
+                var ship = PW.byId('galleon').hole, wd = G3.lab.clubById('wood3');
+                function second(tx, club, k) {
+                    var w = P.createWorld(ship, { x: 15, z: 48, y: P.surfaceTop(ship, 15, 48).y + C.BALL_R }, 0), n;
+                    P.launch(w, Math.atan2(tx - 15, 65 - 48), club.power * k, club.loft, club.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w.ball;
                 }
-                assert('Round the Galleon: the flag is hidden on the right until the ship is nearly passed, and open from the left',
-                    !seen(-10, 50) && seen(-14, 84) && seen(20, 84), [seen(-10, 50), seen(-14, 84), seen(20, 84)].join());
+                assert('Round the Galleon is remixed: a full wood flies the waist of the ship, a soft one is stopped by her side',
+                    !ship.place && ship.remix.some(function (e) { return e.k === 'galleon'; }) && second(14, wd, 1).z > 76 && second(14, wd, 0.6).z < 64,
+                    [second(14, wd, 1).z, second(14, wd, 0.6).z].map(function (n) { return n.toFixed(1); }).join());
+                var road = PW.byId('road').hole, brick = road.remix.filter(function (e) { return e.road; })[0];
+                assert('Follow the Yellow Road is remixed: the brick starts under the tee, crosses the brook on the bridge and ends at the gate',
+                    !road.place && road.remix.some(function (e) { return e.k === 'city'; }) && Math.abs(brick.road[1][0] - road.tee.x) < 1 &&
+                    P.surfaceTop(road, 15, 87).pad.kind === 'wood' && brick.road[brick.road.length - 1][1] > road.cup.z + 10);
                 var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z), five = G3.lab.shoot(dial, iron, line, iron.power * 0.7);
                 assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
                     P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,
@@ -9575,6 +9581,32 @@
             assert('bot and demo settle wait after a tour curtain is positive',
                 typeof C.BOT_SETTLE === 'number' && C.BOT_SETTLE > 0 &&
                 typeof C.DEMO_HOLD === 'number' && C.DEMO_HOLD > 0);
+        })();
+
+        section('FLAGS AND HIDDEN BALLS', 3) && (function () {
+            var F = G3.flags, moved = 0, count = 0, badFlag = [];
+            G3.COURSES.filter(function (c) { return F.has(c) && !c.real; }).concat([G3.courseById('sveg')]).forEach(function (c) {
+                var hard = G3.courseById(F.PRE + c.id);
+                hard.holes.forEach(function (h, i) {
+                    var o = c.holes[i], x = h.cup.x, z = h.cup.z, k, s, real = G3.realHole(h);
+                    count++;
+                    if (h === o) return;
+                    moved++;
+                    for (k = 0; k < 8; k++) {
+                        s = P.surfaceTop(h, x + Math.cos(k * Math.PI / 4) * (real ? 0.4 : 1), z + Math.sin(k * Math.PI / 4) * (real ? 0.4 : 1));
+                        if (!s || s.pad.kind !== 'green') { badFlag.push(c.id + ' ' + (i + 1)); break; }
+                    }
+                });
+            });
+            assert('nearly every long hole has a harder flag', moved >= count * 0.9, moved + ' of ' + count);
+            assert('…and it stands on its green', !badFlag.length, badFlag.join(', '));
+            var pk = G3.courseById('parkland'), hp = G3.courseById('hard:parkland');
+            assert('the course at home keeps its cups, and the other is one course however often it is asked for',
+                pk.holes[0].cup.x !== hp.holes[0].cup.x && hp === G3.courseById('hard:parkland') && hp.hardOf === 'parkland');
+            assert('mini golf has none', !F.has(G3.courseById('seaside')));
+            var N = G3.finder, e = N.SPOTS.seaside, sv = S.recordFound(S.recordFound(S.emptySave(), 'seaside'), 'seaside');
+            assert('a hidden ball is on the hole it names and no other', N.on('seaside', { name: e[0] }).x === e[1] && !N.on('seaside', { name: 'x' }) && !N.on('toString', { name: 'x' }));
+            assert('one picked up is counted once', N.found(sv).length === 1 && N.has(sv, 'seaside') && S.lockProgress(sv, 'finder') === 1);
         })();
 
         /* ── endless ───────────────────────────────────────────────────── */
