@@ -2328,6 +2328,67 @@
         });
     }
 
+    /* The waterline of a real course's lake or river, a point every third of
+       a unit, and which way the water lies from each. Its water is level
+       tiles over a baked bed (courses.js, `rivers`), so the line is where
+       the ground comes up through them. One list for the whole club. */
+    var lakeLines = new WeakMap();
+    DW.lakeShore = function (hole) {
+        var out = lakeLines.get(hole.water);
+        if (out) return out;
+        out = [];
+        if (G3.realHole(hole)) hole.water.forEach(function (w) {
+            if (!w.river) return;
+            var N = Math.max(1, Math.ceil(w.w / 2)) * 6, M = Math.max(1, Math.ceil(w.d / 2)) * 6, hx = w.w / N, hz = w.d / M, seen = {};
+            function at(i, j) {
+                var n = j * (N + 1) + i, g;
+                if (seen[n] === undefined) { g = P.surfaceTop(hole, w.x + i * hx, w.z + j * hz); seen[n] = g ? w.y - g.y : 1; }
+                return seen[n];
+            }
+            function cross(i, j, di, dj) {
+                var p = at(i, j), q = at(i + di, j + dj), t = p / (p - q), s = p > 0 ? -1 : 1;
+                if (p > 0 !== q > 0) out.push({ x: w.x + (i + di * t) * hx, z: w.z + (j + dj * t) * hz, y: w.y, dx: di * s, dz: dj * s });
+            }
+            // Asking the ground is slow and most of a tile is open water: two
+            // units at a time, then finer where the corners disagree.
+            function look(i, j, n) {
+                var a = at(i, j) > 0, m = n === 6 ? 3 : 1;
+                if (a === at(i + n, j) > 0 && a === at(i, j + n) > 0 && a === at(i + n, j + n) > 0) return;
+                if (n === 1) { cross(i, j, 1, 0); cross(i, j, 0, 1); return; }
+                for (var v = 0; v < n; v += m) for (var u = 0; u < n; u += m) look(i + u, j + v, m);
+            }
+            for (var j = 0; j < M; j += 6) for (var i = 0; i < N; i += 6) look(i, j, 6);
+        });
+        lakeLines.set(hole.water, out);
+        return out;
+    };
+    /* What the mower leaves along a lake: a strip a metre or two wide of pale
+       long grass, all the way along the water (Åtvidaberg, on the aerial).
+       With the lawn cut straight to the line the lake was a sheet of blue
+       paper laid on it. The stones are scenery.js's. */
+    var LAKE_TUFTS = 7000;
+    function dressLake(hole) {
+        var E = DW.lakeShore(hole), wet = R.weather ? R.weather.wet || 0 : 0, n = 0, many = Math.min(5, LAKE_TUFTS / (E.length || 1));
+        E.forEach(function (q, at) {
+            var lush = DW.surNoise(q.x * 0.21 - 7, q.z * 0.21 + 3);
+            for (var t = 0; t < many; t++) {
+                var r1 = DW.treeHash(q.x * 5.1 + t, q.z * 3.3), r2 = DW.treeHash(q.z * 4.7 - t, q.x * 2.9), r3 = DW.treeHash(q.x * 1.9, q.z * 7.3 + t);
+                if (n >= LAKE_TUFTS || r1 > 0.45 + 0.8 * lush) continue;
+                var off = 0.13 + r3 * (0.12 + 0.4 * lush), slide = (r2 - 0.5) * 0.4;
+                var x = q.x - q.dx * off + (q.dx ? 0 : slide), z = q.z - q.dz * off + (q.dz ? 0 : slide), g = P.surfaceTop(hole, x, z);
+                if (!g || g.pad.kind !== 'rough' || g.y > q.y + 0.4 || g.y < q.y + 0.004) continue;
+                // Not on a spur of the bank, where half the card hangs over the water.
+                if ([[0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]].filter(function (o) { var b = P.surfaceTop(hole, x + o[0], z + o[1]); return !b || b.y < q.y; }).length > 1) continue;
+                var big = (0.4 + 0.5 * DW.treeHash(x * 3.7, z * 2.3)) * (0.75 + 0.6 * lush), v = 0.78 + 0.3 * DW.treeHash(x, z), pale = DW.treeHash(z, x);
+                DW._fe.set(0, r2 * 6.28, 0);
+                DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(big * 1.1, big * (0.75 + 0.45 * r1), big * 1.1));
+                DW._fm.setPosition(x, Math.max(g.y, q.y) - 0.012 - 0.035 * big, z);
+                R.bankTufts.push({ m: DW._fm.clone(), x: x, y: Math.max(g.y, q.y), z: z, c: new THREE.Color(v * (0.82 + 0.4 * pale), v * (0.96 + 0.2 * pale), v * (0.76 + 0.24 * pale)).multiplyScalar(1 - wet * 0.2) });
+                n++;
+            }
+        });
+    }
+
     // The tussocks along a stream's banks: crossed cards, no shadow of their own.
     function plantBanks(group) {
         if (R.bankTufts && R.bankTufts.length) {
@@ -6993,6 +7054,7 @@
             if (hole.water[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
         }
         if (R.pondEdge) dressPonds(hole);
+        if (R.pondEdge && !theme.beach) dressLake(hole);
         R.pondEdge = null;
         if (batchWater) flushWaterBatch(g);
         plantBanks(g);

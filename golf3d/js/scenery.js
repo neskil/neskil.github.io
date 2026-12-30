@@ -2205,6 +2205,16 @@
                 }
             }
         });
+        // Stones in a lake's edge, a few together and then none for a while.
+        if (G3.realHole(hole) && G3.draw.lakeShore && !theme.beach) {
+            var washed = 0;
+            G3.draw.lakeShore(hole).forEach(function (q) {
+                if (washed > 260 || hash(q.x, q.z) > 1.5 * smooth(q.x * 0.35 + 9, q.z * 0.35) - 0.7 || lineDist(q.x, q.z) > NEAR.pond) return;
+                washed++;
+                var rnd = seeded(Math.round(q.x * 97 + q.z * 31)), r = 0.05 + rnd() * rnd() * 0.17, out = (rnd() * 0.5 - 0.08);
+                stone(stones, q.x + q.dx * out + (rnd() - 0.5) * 0.2, q.y + 0.01, q.z + q.dz * out + (rnd() - 0.5) * 0.2, r, 0.7, rnd, rnd() < 0.15, r > 0.12 && lineDist(q.x, q.z) < 22);
+            });
+        }
         if (sc.hay) longGrass(group, patches(sc, 'hay'), hole, lineDist, y, sc.meadow, sc.gold ? GOLD : null);
         if (sc.heath) longGrass(group, patches(sc, 'heath'), hole, lineDist, y, false, HEATHER);
         if (sc.reed) longGrass(group, patches(sc, 'reed'), hole, lineDist, y, false, REED_BED);

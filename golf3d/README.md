@@ -9418,6 +9418,12 @@ which is all that is left of it from afar.
   below it. All one size, pale and round at the foot, they were pompoms on a
   string. The made-up courses' streams have them too, in their own lawn's green (`rushTint`, render.js). Tyresö's
   creek keeps its own `sedge`.
+- **A lake's shore has a strip the mower leaves**, pale and a metre or two wide,
+  with stones in the water's edge (`DW.lakeShore`, `dressLake`; Åtvidaberg 15,
+  off the aerial). The lawn ran straight to the line, and the lake was a sheet
+  of blue paper on it. Tufts keep 0.13 back from the line: the drawn bank cuts
+  corners the physics has, and on them a card hung over open water. A theme
+  with `beach: true` (Falsterbo) goes without.
 
   **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to
   Phong, Standard and shader materials). `PATH_GLSL` runs in both, so it takes
