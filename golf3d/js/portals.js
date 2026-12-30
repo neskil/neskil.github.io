@@ -1836,7 +1836,7 @@
                 name: 'Off the Cake', par: 4, long: true, shaped: true, open: true,
                 blurb: 'Off the top of the cake and down the village street. Then over the chocolate to the little cake: whipped cream round the back stops a ball, and nothing stops a short one.',
                 pads: ground.concat(lawn, tiers, [storey(CAKE.x, CAKE.z + 2.6, 4.2, CAKE.y + 749 * CAKE.s + 0.06, 'fairway'), island, green,
-                    A.coast(A.inlay(ground, 7, 52, 1.6, 'sand', 2), 0.09, 9985), A.coast(A.inlay(ground, 20.2, 61, 1.7, 'sand', 2.1), 0.09, 9987)]),
+                    A.coast(A.inlay(ground, 4.4, 53.1, 1.6, 'sand', 2), 0.09, 9985), A.coast(A.inlay(ground, 20.2, 61, 1.7, 'sand', 2.1), 0.09, 9987)]),
                 fence: A.widen(park.fence, 14, 14), water: [lake],
                 extra: [].concat(A.forest(-14, 20, 5, 14, 10, 9991, { gap: 2.8 }), A.forest(44, 20, 5, 14, 10, 9993, { gap: 2.8 }), A.forest(-14, 80, 4, 12, 9, 9995, { gap: 2.8 }), A.forest(47, 82, 4, 12, 9, 9997, { gap: 2.8 })),
                 tee: { x: CAKE.x, z: CAKE.z + 5.6 }, cup: { x: TART.x + 1.6, z: TART.z + 1.4 }, aim: { x: 13.4, z: 60 }
@@ -1977,7 +1977,7 @@
                 I.lay(first, 20.6, 38.4, 2, 2.7, 'sand', { wild: 0.05 }),
                 I.lay(first, 6.6, 47, 1.7, 2.3, 'sand', { wild: 0.05 }),
                 I.lay(mid, 22.6, 82.5, 5.2, 7, 'fairway'),
-                I.lay(mid, 28.6, 82, 1.8, 2.2, 'sand', { wild: 0.05 }),
+                I.lay(mid, 30.1, 82, 1.8, 2.2, 'sand', { wild: 0.05 }),
                 A.tourGreen([last], 12, 110.4, 6, 5, { seed: 9671, wild: 0.05, host: last, bumps: [A.knob(8.6, 112.4, 2.6, 0.2), A.terrace(14, 112.6, 2, 4, 0.24)] }),
                 I.lay(last, 17.6, 106.6, 1.6, 1.3, 'sand', { wild: 0.05 })
             ], [], { x: 15, z: 4.4 }, { x: 12.8, z: 110.6 });
@@ -2094,7 +2094,7 @@
                 name: 'Follow the Yellow Road', par: 5, long: true, shaped: true, open: true,
                 blurb: 'The mown grass follows the road, and the poppies fill the bends. Stay on the brick, or cut the corners over the red.',
                 pads: ground.concat(lawn, [green, pad(13.4, 84.6, 3.2, 5, 0.1, 'wood'),
-                    A.coast(A.inlay(ground, 7.4, 96.6, 2.2, 'sand', 1.6), 0.09, 9541), A.coast(A.inlay(ground, 23.4, 103, 1.8, 'sand', 2.2), 0.09, 9543),
+                    A.coast(A.inlay(ground, 4.2, 96, 2.2, 'sand', 1.6), 0.09, 9541), A.coast(A.inlay(ground, 23.4, 103, 1.8, 'sand', 2.2), 0.09, 9543),
                     A.coast(A.inlay(ground, 16.6, 38, 2, 'sand', 2.8), 0.09, 9545)]),
                 fence: A.widen(park.fence, 14, 14), water: [water],
                 extra: [wall(-27, 116.2, 84, 2, 9, { base: -0.5, kind: 'unseen' }), wall(5.6, 115, 18.8, 2, 10, { base: -0.5, kind: 'unseen' })].map(function (w) { w.of = 'city'; return w; }).concat(
@@ -2155,7 +2155,7 @@
                 name: 'Mill Meadow', par: 4, long: true, shaped: true, open: true,
                 blurb: 'Drive over the stream, with the mill on your left. Then climb to the green at the garden gates: too long, and you are knocking on a door.',
                 pads: ground.concat(lawn, [green, deck(SPAN.z - 7, 0.1, 0.08), deck(SPAN.z, 0.66, -0.08),
-                    A.coast(A.inlay(ground, 4.8, 87.4, 1.9, 'sand', 1.7), 0.09, 9941), A.coast(A.inlay(ground, 21.6, 93, 1.8, 'sand', 2.1), 0.09, 9943), A.coast(A.inlay(ground, 21.4, 54, 2, 'sand', 1.6), 0.09, 9945)]),
+                    A.coast(A.inlay(ground, 4.8, 87.4, 1.9, 'sand', 1.7), 0.09, 9941), A.coast(A.inlay(ground, 21.6, 93, 1.8, 'sand', 2.1), 0.09, 9943), A.coast(A.inlay(ground, 23.6, 54, 2, 'sand', 1.6), 0.09, 9945)]),
                 fence: A.widen(park.fence, 14, 14), water: [stream],
                 extra: [].concat(
                     [[-0.86, 0.22], [0.86, 0.22]].map(function (e) { return Object.assign(wall(SPAN.x + e[0] - 0.11, SPAN.z - 7, 0.22, 14, 1.6, { base: -0.7, kind: 'unseen' }), { of: 'bridge' }); }),
@@ -2203,8 +2203,8 @@
                     A.temple(33, 36, 6, 7.4, { seed: 3, lean: 0.6 }), A.temple(-33, 50, 7, 6.2, { seed: 8 }), [
                     A.lay(near, 0, -2.5, 4, 5, 'fairway'),
                     A.lay(rock, -12, 20.5, 4.4, 3.9, 'fairway'),
-                    A.lay(far, 2, 39.5, 10, 7.5, 'fairway'),
-                    A.lay(far, -4.5, 36, 1.9, 1.5, 'sand', { wild: 0.05 }),
+                    A.lay(far, 4.4, 40, 7.8, 7, 'fairway'),
+                    A.lay(far, -5.2, 35.6, 1.9, 1.5, 'sand', { wild: 0.05 }),
                     A.tourGreen([far], 3.4, 40.5, 5.4, 4.8, { seed: 9301, wild: 0.06, host: far, bumps: [A.terrace(1.4, 41.4, 1.5, 3.6, 0.26), A.knob(7.4, 43.6, 2.4, 0.16)] })
                 ]),
                 fence: { x: -22, z: -10, w: 46, d: 64 },
@@ -2428,7 +2428,7 @@
         theme: 'galleon',
         hole: (function () {
             var field = [].concat(A.massif(-22, 60, 14, 3.6, 5), A.massif(54, 52, 13, 3.2, 5), A.massif(50, 104, 14, 3.4, 5),
-                [hill(8, 36, 6, 0.4), hill(22, 46, 6, 0.4), hill(33, 72, 6, 0.4), hill(-3, 82, 6, 0.45), hill(16, 84, 5, 0.3)]);
+                [hill(-1, 43, 5.5, 0.4), hill(22, 46, 6, 0.4), hill(33, 72, 6, 0.4), hill(-3, 82, 6, 0.45), hill(16, 84, 5, 0.3)]);
             var park = A.commons(-3, [
                 [{ d: 11, y: 2.6 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
                 [{ d: 8, sz: -0.325, reach: [0.8, 2.2] }, [30, 'rough']],
@@ -2446,7 +2446,7 @@
                 name: 'Round the Galleon', par: 5, long: true, shaped: true, open: true,
                 blurb: 'She lies right across the line. Go round her on the right, squeeze past the bow on the left, or fly her deck between the masts.',
                 pads: ground.concat(lawn, [green,
-                    A.coast(A.inlay(ground, 8.4, 91, 1.9, 'sand', 2.2), 0.09, 9641), A.coast(A.inlay(ground, 6.6, 42, 2, 'sand', 1.6), 0.09, 9643)]),
+                    A.coast(A.inlay(ground, 7, 94.5, 1.9, 'sand', 2.2), 0.09, 9641), A.coast(A.inlay(ground, 4.4, 41.2, 2, 'sand', 1.6), 0.09, 9643)]),
                 fence: A.widen(park.fence, 14, 14), water: [water],
                 extra: shipWalls(HULK).concat(A.forest(-16, 28, 4, 12, 9, 9651, { gap: 2.6 }), A.forest(45, 26, 4, 12, 9, 9653, { gap: 2.6 }), A.forest(14, 112, 16, 3.5, 14, 9655, { gap: 2.4 })),
                 tee: { x: 15, z: 6.4 }, cup: { x: 17.6, z: 94.6 }, aim: { x: 15, z: 46 }

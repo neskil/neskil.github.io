@@ -426,12 +426,20 @@
     }
     function brick(group, E, groundAt) {
         var pts = along(E.road, 2), p = [], uv = [], ix = [], n = 6, d = 0, i, k;
+        // Where the ground is hollow its mesh runs over the hollow in a straight line, and came up through the brick.
+        function bed(x, z) {
+            var y = groundAt(x, z), top = y;
+            [0.4, 0.8].forEach(function (r) {
+                top = Math.max(top, (groundAt(x - r, z) + groundAt(x + r, z)) / 2, (groundAt(x, z - r) + groundAt(x, z + r)) / 2);
+            });
+            return Math.min(top, y + 0.18);
+        }
         for (i = 0; i < pts.length; i++) {
             var a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
             if (i) d += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
             for (k = 0; k <= n; k++) {
                 var o = (k / n - 0.5) * E.w, x = pts[i][0] + (b[1] - a[1]) / L * o, z = pts[i][1] - (b[0] - a[0]) / L * o;
-                p.push(x, groundAt(x, z) + (k === 0 || k === n ? -0.03 : 0.052), z);
+                p.push(x, bed(x, z) + (k === 0 || k === n ? 0.05 : 0.09), z);
                 uv.push(k / n * E.w / 0.9, d / 0.9);
                 if (i && k) { var q = i * (n + 1) + k; ix.push(q, q - 1, q - n - 2, q, q - n - 2, q - n - 1); }
             }
@@ -445,7 +453,7 @@
         geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
         geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         geo.setIndex(ix); geo.computeVertexNormals();
-        var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: brickMap(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+        var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: brickMap(), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 }));
         mesh.receiveShadow = true;
         group.add(mesh);
     }

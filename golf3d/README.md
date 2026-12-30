@@ -6789,7 +6789,9 @@ The smoke shrinks to nothing round the eye, or a lift-off beside the ball is a
 white picture. That is measured in view space: three gives a Lambert material no
 `cameraPosition`, and it reads as nought without a word. **A bunker on a butte**
 goes in the rough, not in the fairway: laid in both, the turf of one of them
-grows through the sand.
+grows through the sand. So does one laid with `inlay`: both are discs a hair over the
+ground, and the fairway is drawn over the sand (the owner on Round the Galleon,
+v1.634.1: "Broken bunker"). Six had it; tests.html asks every one now.
 
 Off the Cake is the twelfth (v1.616.0) and the last hole that lay on a world's
 own ground: only Across the Shell does now, so nothing calls `inside()` and
@@ -9284,6 +9286,11 @@ move only to the new tree model, it looks so much better."
   it: tall, black and in one row they were windows in a white pipe (the owner:
   "the birch tree look hollow?").
   The black foot near by is render-roots.js's (`KIND.birch`).
+- A birch's crown hangs (`birchCrown`, Detailed only): tassels of small cards
+  from the outer half of nineteen steep limbs (`birchLimbs`, which the stem's mesh
+  draws too, thin and dark), with air between and dark near the stem. Clumps on dark
+  cores, as an oak has, made a clipped hedge of every birch standing alone. Keep
+  the lowest limb off the ground, or the white stem is hidden.
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
   by itself for coarse cards, made cauliflowers of them: hand it a copy of the
