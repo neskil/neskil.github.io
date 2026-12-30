@@ -10227,6 +10227,11 @@ above came out as mint. What changed, and what turns each part off:
   across a level fairway (Whinstone 2), so the flatter the eye meets a sheet the
   less of them is left (`flat0`, render-mist.js), only broad drifts. An even veil
   was wrong too: it greyed the grass, so it is thin, with clear places in it.
+- **The lagoon at Coral Keys** (`SHOAL`, shaders.js; `DW.shoalMap`,
+  render-ground.js): the hole's sheet of sea reads a small map of how near a
+  beach each place is, and goes from pale sand to turquoise to the deep under its
+  own ripples. It was a flat turquoise band laid on top. Its reflection is
+  blurred: sharp, the hills came back as dark cut-out patches.
 - **Steam off a hot spring** (`DW.steamVeil`, render-mist.js): one upright sheet
   facing the eye with wisps climbing it, over Hakone 2's pools and its geyser.
   Soft round sprites hung there as smudges. Thinner the nearer the eye, since a

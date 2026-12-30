@@ -10804,9 +10804,9 @@
        The water is one sheet under the lot, and the stakes are off: there is
        nowhere to go out of bounds that is not already wet. */
     var KEY_SEA = -0.6, KEY_SHORE = -0.28;
-    // The shallows round an island, as the renderer draws them (render.addShelf):
-    // a band on the water's surface, `out` units wide.
-    var KEY_SHELF = { y: KEY_SEA + 0.02, out: 2.4 };
+    // An island standing in shallows: the sea round it is a lagoon (DW.shoalMap),
+    // and its beach runs down under the water from this level.
+    var KEY_SHELF = { y: KEY_SEA + 0.02 };
     /* A coastline rather than a mown edge. `shapeDisc` gives every disc the
        same gentle wobble; this is the same wave turned up and dealt per disc,
        seeded off where it is so it is the same island on every load. `wild`
