@@ -612,7 +612,7 @@
        upright cards for its outline, and for its body and the look down on it
        from the flyover three sagging skirts of boughs (a spruce) or a dome of
        leaf cards. `far` is the same outline in 14 to 16 triangles, for a stand
-       past CANOPY.far: there are 25 000 of them on the densest courses. `variant` 0 and 1 are spruces, 2 and 3 leafy. */
+       past CANOPY.fade: there are 25 000 of them on the densest courses. `variant` 0 and 1 are spruces, 2 and 3 leafy. */
     function fillTree(variant, near, far) {
         var key = 'fill' + variant + (near ? 'n' : far ? 'f' : '');
         if (_treeCache[key]) return _treeCache[key];
@@ -1107,7 +1107,7 @@
     var LEAF_U = DW.LEAF_U = {
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
         sunCol: { value: new THREE.Color(0xfff2d6) },
-        fine: { value: null }, leaves: { value: null }, fineK: { value: 0 }      // needles close to, on the detailed look
+        fine: { value: null }, leaves: { value: null }, fineK: { value: 0 }, cut: { value: 0.1 }, calm: { value: 0 }      // needles close to, on the detailed look
     };
     /* A tree in front of the camera is see-through on a real course while a
        shot is set up (the owner: "Camera being stuck in a tree", then "show
@@ -1144,6 +1144,20 @@
                 '}'].join('\n'))
             .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a ' + (blended ? '*= pkA;' : '= pkA;'));
     }
+    /* An edge covers the share of the pixel's samples the leaf really does, on a
+       ramp a pixel wide, as the turf's does (shaders.js, TURF_A2C): a pixel
+       wholly leaf or wholly sky made every crown glitter as the camera moved.
+       `uCut` is a half while the pond's picture is baked: no samples there. */
+    var LEAF_GO = 'if (lfCov < uCut) discard;';
+    var LEAF_CUT = [
+        'float lfCov = 1.0;',
+        '#if __VERSION__ >= 300',
+        'lfCov = clamp((diffuseColor.a - ALPHATEST) / max(fwidth(diffuseColor.a), 0.12) + 0.5, 0.0, 1.0);',
+        LEAF_GO,
+        '#else',
+        'if (diffuseColor.a < ALPHATEST) discard;',
+        '#endif'
+    ].join('\n');
     function leafify(m) {
         m.map = leafAtlas();
         m.alphaTest = 0.42;
@@ -1160,6 +1174,8 @@
             sh.uniforms.uNeedles = LEAF_U.fine;
             sh.uniforms.soilMap = LEAF_U.leaves;
             sh.uniforms.uFine = LEAF_U.fineK;
+            sh.uniforms.uCut = LEAF_U.cut;
+            sh.uniforms.uCalm = LEAF_U.calm;
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;\nvarying vec4 vLfW;')
                 .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, aLeaf);\n#endif')
@@ -1195,18 +1211,28 @@
                the leaves run together: what the smaller copies of the picture
                lose of their edge is given back, or the crown thins out. */
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nuniform sampler2D uNeedles;\nuniform sampler2D soilMap;\nuniform float uFine;\nvarying vec4 vLfW;')
+                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nuniform sampler2D uNeedles;\nuniform sampler2D soilMap;\nuniform float uFine;\nuniform float uCut;\nuniform float uCalm;\nvarying vec4 vLfW;')
+                .replace('#include <alphatest_fragment>', LEAF_CUT)
                 .replace('#include <map_fragment>', [
                     'vec4 lfT = texture2D(map, vUv);',
                     'vec2 lfN = (lfT.gb - 0.502) * 2.0;',
                     'vec2 lfPx = max(abs(dFdx(vUv)), abs(dFdy(vUv))) * vec2(1024.0, 512.0);',
                     'float lfMip = max(0.0, log2(max(max(lfPx.x, lfPx.y), 1.0)));',
+                    'bool lfWhole = vUv.y < 0.5 && vUv.x > 0.5 && vUv.x < 0.75;',      // the painted tree behind the boughs
+                    /* The two sizes of twig or leaf that a distance lies between:
+                       the even one and the odd. Each changes only where the
+                       other is all that shows, so nothing jumps there. */
+                    'float lfEv = 2.0 * floor(0.5 * lfMip + 0.5), lfOd = 2.0 * floor(0.5 * lfMip) + 1.0, lfOdd = 1.0 - abs(mod(lfMip, 2.0) - 1.0);',
+                    // The small copies of the picture run into the next one in the atlas: specks in the sky round a treetop.
+                    'vec2 lfC = fract(vUv * vec2(4.0, 2.0));',
+                    'if (vUv.y > 0.5 ? vUv.x > 0.75 : lfWhole) lfC.x = fract(vUv.x * 8.0);',     // painted trees, two to a cell
+                    'lfC = min(lfC, 1.0 - lfC) * 256.0;',
+                    'lfT.a *= smoothstep(0.3, 1.2, min(lfC.x, lfC.y) * exp2(-lfMip));',
                     /* Needles from nearer than the picture was drawn for: a bough is
                        some metres of 256 pixels, and by the ball it was cut paper.
                        Twigs at their own size (needleMap) lie along its two sides,
                        fray its edge and leave shade between them. */
                     'float lfNear = uFine * (1.0 - smoothstep(0.35, 0.95, min(lfPx.x, lfPx.y)));',
-                    'bool lfWhole = vUv.y < 0.5 && vUv.x > 0.5 && vUv.x < 0.75;',      // the painted tree behind the boughs
                     /* A pine's pad is seven metres across in life and its forty
                        shoots stars of nearly one: from beside it, big dark
                        flowers. They sink to light and shade under shoots of a
@@ -1229,9 +1255,8 @@
                        size keeps one some thirty pixels long, and break the edge. */
                     'float lfTw = uFine * (1.0 - lfNear) * (1.0 - smoothstep(2.6, 4.2, lfMip));',
                     'if (lfTw > 0.01 && vUv.y > 0.5 && vUv.x > 0.25 && vUv.x < 0.5) {',
-                    '  float lfR = floor(lfMip);',
-                    '  vec2 lfQ = mat2(0.82, 0.57, -0.57, 0.82) * vec2(abs(vUv.x - 0.375) * 4.0, (vUv.y - 0.5) * 2.0) * 2.3 * exp2(-lfR) + step(0.375, vUv.x) * 0.37;',
-                    '  vec2 lfD = mix(texture2D(uNeedles, lfQ).rg, texture2D(uNeedles, lfQ * 0.5 + 0.2).rg, lfMip - lfR);',
+                    '  vec2 lfQ = mat2(0.82, 0.57, -0.57, 0.82) * vec2(abs(vUv.x - 0.375) * 4.0, (vUv.y - 0.5) * 2.0) * 2.3, lfO2 = vec2(step(0.375, vUv.x) * 0.37);',
+                    '  vec2 lfD = mix(texture2D(uNeedles, lfQ * exp2(-lfEv) + lfO2 + lfEv * 0.2).rg, texture2D(uNeedles, lfQ * exp2(-lfOd) + lfO2 + lfOd * 0.2).rg, lfOdd);',
                     '  lfT.r = mix(lfT.r, (0.27 + 0.32 * lfT.r) * (0.22 + 2.3 * lfD.r) * mix(0.45, 1.0, lfD.g), lfTw);',
                     '  lfT.a = clamp(lfT.a + (0.1 - 0.72 * (1.0 - lfD.g)) * lfTw * step(0.02, lfT.a), 0.0, 1.0);',
                     '}',
@@ -1253,13 +1278,12 @@
                     /* Leaves to sense at any distance. The picture's own have run
                        together, so the turf's scattered leaves (soilMap) are laid
                        over at whatever size makes one some six pixels, each
-                       doubling of the distance fading into the next. They fray the
+                       doubling of the distance fading into the next (lfEv, lfOd). They fray the
                        hollows too, which were round holes in foam. */
                     '  float lfK = uFine * smoothstep(0.02, 0.7, lfMip);',
                     '  if (lfK > 0.01) {',
-                    '    float lfO = floor(lfMip);',
-                    '    vec2 lfU = vUv * vec2(4.6, 2.3) * exp2(-lfO);',
-                    '    float lfL = (mix(texture2D(soilMap, lfU).g, texture2D(soilMap, lfU * 0.5 + 0.31).g, lfMip - lfO) - 0.5) * lfK;',
+                    '    vec2 lfU = vUv * vec2(4.6, 2.3);',
+                    '    float lfL = (mix(texture2D(soilMap, lfU * exp2(-lfEv) + lfEv * 0.31).g, texture2D(soilMap, lfU * exp2(-lfOd) + lfOd * 0.31).g, lfOdd) - 0.5) * lfK;',
                     '    lfB += lfL * 2.6;',
                     '    diffuseColor.rgb *= (1.0 + 1.9 * lfL) * (1.0 - 0.12 * lfK);',
                     '    diffuseColor.a = clamp(diffuseColor.a + (lfL * 1.5 - 0.10 * lfK) * step(0.05, diffuseColor.a), 0.0, 1.0);',
@@ -1269,10 +1293,20 @@
                     '}',
                     'float lfS = lfN.x * uLeafSunDir.x + lfN.y * uLeafSunDir.z;',
                     'diffuseColor.rgb *= lfT.r * (1.0 + 0.7 * lfS) * (1.0 + vec3(0.14, 0.0, -0.2) * lfN.x);'
-                ].join('\n'));
+                ].join('\n'))
+                /* A leaf in full sun is still green. Much brighter than the turf the
+                   film burns it out, and pale crowns stood as if in frost: the
+                   light over a mown lawn's is taken down, the colour kept. */
+                .replace('#include <envmap_fragment>', ['#include <envmap_fragment>',
+                    'outgoingLight = max(outgoingLight, vec3(0.0));',   // below nought, the division sparks white
+                    'float lfLum = dot(outgoingLight, vec3(0.30, 0.59, 0.11)), lfOver = max(0.0, lfLum - LF_KNEE);',
+                    'outgoingLight *= mix(1.0, (lfLum - lfOver + LF_ROOM * (1.0 - exp(-lfOver / LF_ROOM))) / max(lfLum, 1e-4), uCalm);',
+                    'outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.30, 0.59, 0.11))), outgoingLight, 1.0 + 0.1 * uCalm * smoothstep(0.0, LF_ROOM, lfOver)));'
+                ].join('\n').replace(/LF_KNEE/g, '0.13').replace(/LF_ROOM/g, '0.2'))
+                .replace('gl_FragColor.a = pkA;', 'gl_FragColor.a = pkA * lfCov;');
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard14'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard17'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
@@ -2342,7 +2376,7 @@
        They start CANOPY.from units off the line of play, and are drawn in
        squares of CANOPY.cell: at 40 an iPad had 54 draws of them on Åda 1, at
        60 it has 28; at 80 a phone draws too many it cannot see. */
-    var CANOPY = { from: 9, cell: 40, far: 12 };
+    var CANOPY = { from: 9, cell: 40, fade: [16, 30] };
     // physics.waterAt answers for the whole box round a lake, its wooded slopes too: under water is below its level.
     function drowned(hole, x, z, y) { var w = P.waterAt(hole, x, z); return !!w && y < w.y + 0.04; }
     // Whether something keeps the wood open at a point: a path, a house, a power line.
@@ -2377,7 +2411,7 @@
     }
     function fillCanopy(hole, group, cells, firs) {
         if (!group || !cells.length) return;
-        var geo = [0, 1, 2, 3].map(function (v) { return fillTree(v); }), far = [0, 1, 2, 3].map(function (v) { return fillTree(v, false, true); }), mat = leafify(woodsMaterial(true, 8));
+        var geo = [0, 1, 2, 3].map(function (v) { return fillTree(v); }), far = [0, 1, 2, 3].map(function (v) { return fillTree(v, false, true); }), mats = [0, 1].map(function (t) { return woodFade(leafify(woodsMaterial(true, 8)), t); });
         var lots = {}, c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), size = new THREE.Vector3();
         cells.forEach(function (f) {
             var x = f[0], z = f[1], g = P.surfaceTop(hole, x, z);
@@ -2388,7 +2422,7 @@
             [x, g.y, z].forEach(function (v, k) { lot.lo[k] = Math.min(lot.lo[k], v); lot.hi[k] = Math.max(lot.hi[k], v); });
         });
         Object.keys(lots).forEach(function (key) {
-            var lot = lots[key], mesh = new THREE.InstancedMesh(geo[lot.kind], mat, lot.at.length);
+            var lot = lots[key], mesh = new THREE.InstancedMesh(geo[lot.kind], mats[0], lot.at.length), afar = new THREE.InstancedMesh(far[lot.kind], mats[1], lot.at.length);
             lot.at.forEach(function (t, i) {
                 var h = lot.kind > 1 ? 2 + 0.9 * t[4] : 2.5 + 1.5 * t[4], w = lot.kind > 1 ? 2 * (0.85 + 0.35 * t[3]) : h * (0.42 + 0.12 * t[3]);
                 m.compose(at.set(t[0], t[1], t[2]), q.setFromAxisAngle(up, t[3] * 6.283), size.set(w, h, w));
@@ -2396,12 +2430,17 @@
                 var leaf = lot.kind > 1 ? (t[3] > 0.5 ? R.surf.birchLeaf : R.surf.leaf[0]) : R.surf.pineLeaves[Math.floor(t[3] * 3) % 3];
                 mesh.setColorAt(i, c.copy(leaf.color).multiplyScalar((lot.kind > 1 ? 0.8 : 0.68) + 0.3 * t[4]));
             });
-            mesh.name = 'canopy';
-            mesh.castShadow = false; mesh.receiveShadow = false;
-            mesh.frustumCulled = false;
-            group.add(mesh);
-            var a = lot.lo, b = lot.hi;
-            DW.registerCull(mesh, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.5, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + 3, { shadow: false, maxDist: 0, lod: CANOPY.far, near: geo[lot.kind], far: far[lot.kind] });
+            afar.instanceMatrix = mesh.instanceMatrix;
+            afar.instanceColor = mesh.instanceColor;
+            var a = lot.lo, b = lot.hi, r = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 + 3;
+            [mesh, afar].forEach(function (m, t) {
+                m.name = 'canopy';
+                m.castShadow = false; m.receiveShadow = false;
+                m.frustumCulled = false;
+                group.add(m);
+                // Four units of slack: the list is gone through once the camera has moved three.
+                DW.registerCull(m, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 1.5, (a[2] + b[2]) / 2, r, t ? { shadow: false, maxDist: 0, from: CANOPY.fade[0] - 4 } : { shadow: false, maxDist: 0, to: CANOPY.fade[1] + 4 });
+            });
         });
     }
 
@@ -2778,15 +2817,50 @@
             // while LOD 0 stays solid until 0.40 and fades out across [0.40, 1.0].
             // Eliminates the see-through speckled sky holes that complementary
             // 50/50 dither leaves when LOD 0 and LOD 1 silhouettes differ slightly.
-            var cut = tier === 0
-                ? 'if (vLodT > 0.40) { float lOut = (vLodT - 0.40) * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < lOut) discard; }'
-                : 'if (vLodT < 0.60) { float lIn = vLodT * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= lIn) discard; }';
-            sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nvarying float vLodT;')
-                .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + cut);
+            fadeTier(sh, tier, FADE_CUT[tier]);
         };
         var key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
-        mat.customProgramCacheKey = function () { return key + '|lodfade' + tier; };
+        mat.customProgramCacheKey = function () { return key + '|lodfade2' + tier; };
+        return mat;
+    }
+    /* The cut of either tier. Leaf cards fade by the share of a pixel's samples
+       they cover (LEAF_CUT), the grain only between two of its four steps: a
+       whole grain of pixels on or off stood still on the screen while the trees
+       moved under it, and glittered. */
+    function fadeTier(sh, tier, cut) {
+        var leaf = sh.fragmentShader.indexOf(LEAF_GO) >= 0;
+        sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying float vLodT;')
+            .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n' + (leaf ? '#if __VERSION__ < 300\n' + cut + '\n#endif' : cut));
+        if (leaf) sh.fragmentShader = sh.fragmentShader.replace(LEAF_GO, [
+            'float lfGo = ' + (tier === 0 ? '1.0 - clamp((vLodT - 0.40) * 1.6667, 0.0, 1.0);' : 'clamp(vLodT * 1.6667, 0.0, 1.0);'),
+            'if (lfGo < 1.0) lfCov *= clamp(lfGo + (fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5) * 0.25 * step(0.01, lfGo), 0.0, 1.0);',
+            LEAF_GO].join('\n'));
+    }
+    var FADE_CUT = [
+        'if (vLodT > 0.40) { float lOut = (vLodT - 0.40) * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn < lOut) discard; }',
+        'if (vLodT < 0.60) { float lIn = vLodT * 1.6667; float lIgn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (lIgn >= lIn) discard; }'];
+    /* The trees of a closed wood, tree by tree: leaves near the camera, a
+       painted card further off, the one fading into the other (CANOPY.fade).
+       They used to change forty units of wood at a time, in one frame, as the
+       camera came in over the green (the owner: "trees shimmer on the approach
+       shot. Perhaps lod stuff"). A tree wholly of the other kind is folded
+       into a point, so it costs no pixels. */
+    var WOOD_EYE = { value: new THREE.Vector3() };
+    function woodFade(mat, tier) {
+        var prev = mat.onBeforeCompile;
+        mat.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uWoodEye = WOOD_EYE;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nuniform vec3 uWoodEye;\nvarying float vLodT;')
+                .replace('#include <begin_vertex>', ['#include <begin_vertex>',
+                    'vLodT = smoothstep(' + CANOPY.fade[0].toFixed(1) + ', ' + CANOPY.fade[1].toFixed(1) + ', length((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz - uWoodEye));',
+                    tier ? 'if (vLodT <= 0.0) transformed = vec3(0.0);' : 'if (vLodT >= 1.0) transformed = vec3(0.0);'].join('\n'));
+            fadeTier(sh, tier, FADE_CUT[tier]);
+        };
+        var key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+        mat.customProgramCacheKey = function () { return key + '|woodfade' + tier; };
         return mat;
     }
 
@@ -3131,6 +3205,7 @@
             R.lodEnd.z += (tbz - R.lodEnd.z) * 0.18;
         }
         LOD_U.a.value.set(cx, cz);
+        WOOD_EYE.value.set(cx, cy || 0, cz);
         LOD_U.b.value.set(R.lodEnd.x, R.lodEnd.z);
         LOD_U.band.value.set(prof.rIn, prof.rOut);
         LOD_U.over.value = over ? 1 : 0;

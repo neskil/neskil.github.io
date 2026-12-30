@@ -1946,7 +1946,7 @@
             mesh: obj, cx: cx, cy: cy, cz: cz, r: r,
             shadow: o.shadow !== undefined ? !!o.shadow : !!obj.castShadow,
             maxDist: o.maxDist || 0,
-            lod: o.lod || 0, near: o.near, far: o.far      // the `far` geometry once all of it is `lod` away
+            from: o.from || 0, to: o.to || 0      // drawn only where some of it is further off than `from`, nearer than `to`
         });
     }
 
@@ -2079,10 +2079,9 @@
             _cullSph.radius = c.r + 3.5;
             vis = _cullFrust.intersectsSphere(_cullSph);
             c.mesh.visible = vis;
-            if (vis && c.lod) {
-                var d = Math.hypot(c.cx - cx, c.cy - cam.position.y, c.cz - cz) - c.r, lite = c.mesh.geometry === c.far;
-                // A unit of slack either way, so a camera on the line does not swap back and forth.
-                if (lite ? d < c.lod - 1 : d > c.lod + 1) c.mesh.geometry = lite ? c.near : c.far;
+            if (vis && (c.from || c.to)) {
+                var d = Math.hypot(c.cx - cx, c.cy - cam.position.y, c.cz - cz);
+                c.mesh.visible = c.to ? d - c.r < c.to : d + c.r > c.from;
             }
         }
     }
@@ -3678,6 +3677,7 @@
         rt.texture.encoding = R.renderer.outputEncoding;
         var peekR = DW.PEEK_U.r.value, peekEye = peekR.z;
         peekR.z = 0;     // the cone is the player's eye, not the pond's
+        DW.LEAF_U.cut.value = 0.5;
         R.renderer.shadowMap.autoUpdate = false;
         try {
             cube.position.copy(at);
@@ -3697,6 +3697,7 @@
             rt.texture.generateMipmaps = mipmaps;
             R.renderer.xr.enabled = prevXR;
             peekR.z = peekEye;
+            DW.LEAF_U.cut.value = 0.1;
             R.renderer.setRenderTarget(prevRT);
             R.renderer.shadowMap.autoUpdate = prevShadowAuto;
             if (skyMesh && prevSkyPos) {
@@ -5441,6 +5442,7 @@
         R.sunAt = null;
         DW.LEAF_U.sunDir.value.copy(R.sunDir);
         DW.LEAF_U.fineK.value = DW.rich() ? 1 : 0;
+        DW.LEAF_U.calm.value = G3.realHole(hole) ? 1 : 0;
         DW.LEAF_U.leaves.value = DW.rich() ? DW.soilMap().value : null;
         DW.LEAF_U.fine.value = DW.rich() ? DW.needleMap() : null;
         DW.LEAF_U.sunCol.value.copy(DW.lin(weather.warm || theme.sun)).multiplyScalar(0.85 * (weather.sun || 0));

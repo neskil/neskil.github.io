@@ -9328,10 +9328,28 @@ and narrow as the owner's Sveg photos have it.
 stands it on three crossed cards, two pictures by turns: one picture crossed with
 itself is a mirror image, and reads as a totem pole. Skirts of boughs, or
 leaf cards on top, give it a body from the flyover. Near by the leafy one is three
-bush clumps instead (`foliageClump`, `finer` over 2), since painted cards fold. A cell of wood past `CANOPY.far`
-swaps to the same outline in a third of the triangles (`lod` in `registerCull`),
-since a dense course has 25 000 of them. A spruce in play is the same function
+bush clumps instead (`foliageClump`, `finer` over 2), since painted cards fold. Past `CANOPY.fade`
+a tree is the same outline in a third of the triangles, since a dense course has
+25 000 of them, and each tree fades from one to the other (`woodFade`). A spruce in play is the same function
 with `near`: nine tiers of sagging boughs. The old crossed boughs hung like rags.
+
+**Leaves in full sun stay green on a real course** (2026-12-30). Pale crowns
+and bushes burnt out to a whitish mint, as if in frost (Knistad 7, Vårdsberg 3).
+`leafify` rolls off a leaf's light above a lawn's, on real holes only
+(`LEAF_U.calm`, set in `lights()`). Clamp the light at nought before dividing by
+it: far leaves can come out just below, and the division then sparks white.
+
+**Trees that glittered as the camera came in** (2026-12-30; the owner: "trees
+shimmer on the approach shot. Perhaps lod stuff"). A still never shows it: take
+frames a hundredth of a unit apart and difference them, where anything that
+still changes is not movement. Three causes. A leaf's edge was a whole pixel on
+or off; it now covers a share of the pixel's samples (`LEAF_CUT`). The leaves laid
+over at a size for the distance sat at another place in the picture at each
+size, so they jumped along the line where two sizes meet: two sizes, even and odd, each
+change only where the other is all that shows (`lfEv`, `lfOd`; `textureGrad`
+does it too, at a third more drawing time on Umeå 7). And a square of closed wood
+changed model in one frame (`woodFade`). A target without samples, the pond's
+cube, needs `LEAF_U.cut` at a half, or every leaf in it is fat.
 
 **A bunker is cut into the turf** (2026-12-29). On the real courses the turf stands
 `sand.roll` proud of the sand, rolls over the edge (`ROLL`, render-bunkers.js) and
