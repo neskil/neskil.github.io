@@ -1037,6 +1037,11 @@ way the ball was hit. game.js "swing styles" is the thumb and the pictures.
   as drawn: the mown grass stands about 8 cm over physics's `cup.y`, which is
   25 px on a two-metre putt.
 
+  **The tag and the shot card** (game.js `offCard`). With the flag behind the
+  player the tag waits near the foot of the screen, which is where the shot
+  card stands. While the card is up the tag moves over it, or beside it on a
+  phone on its side.
+
   **Finding the flag** (game.js "finding the flag", render.js `findFlag`).
   Ten seconds of quiet over the ball, on any hole and any stroke, and the flag
   makes itself plain: the cloth grows to about 26 px tall on the screen (six
@@ -10162,6 +10167,12 @@ above came out as mint. What changed, and what turns each part off:
   the wood.
 - **The lowest spruce boughs level out above the turf** (`fillTree`, `tipLow`).
   Drooping into it, the ground cut them off in a straight line.
+- **The forest floor is seen from below too** (`carpet`, `DoubleSide`). It lies a
+  hand over the ground, and a low camera under a crest looks in beneath its
+  edge: one-sided, that was a dark slot with the trees behind it (the owner at
+  Tyresö 6: "some hole in the ground you can see on low camera angle"). The
+  turntable does not lay the carpet: look in the game, with a low `pitch`. Its
+  sprigs end in a ragged mound once small, or their mips fill to a box.
 - **The forest floor opens round the ball, not above it** (`carpet`,
   render-forest.js). It lies higher than the ball, so whatever is well over the
   eye's line shows above the ball and hides nothing; cutting it all away, and the
@@ -10231,6 +10242,11 @@ above came out as mint. What changed, and what turns each part off:
   across a level fairway (Whinstone 2), so the flatter the eye meets a sheet the
   less of them is left (`flat0`, render-mist.js), only broad drifts. An even veil
   was wrong too: it greyed the grass, so it is thin, with clear places in it.
+- **The lagoon at Coral Keys** (`SHOAL`, shaders.js; `DW.shoalMap`,
+  render-ground.js): the hole's sheet of sea reads a small map of how near a
+  beach each place is, and goes from pale sand to turquoise to the deep under its
+  own ripples. It was a flat turquoise band laid on top. Its reflection is
+  blurred: sharp, the hills came back as dark cut-out patches.
 - **Steam off a hot spring** (`DW.steamVeil`, render-mist.js): one upright sheet
   facing the eye with wisps climbing it, over Hakone 2's pools and its geyser.
   Soft round sprites hung there as smudges. Thinner the nearer the eye, since a

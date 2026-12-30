@@ -2138,6 +2138,16 @@
                 }
                 assert(id + ': ground mist lies over the land, off the green (' + n + ')', n > 200 && !under && !bad, under + ' under, ' + bad + ' on the green');
             });
+            // Coral Keys' sea knows where its islands are (SHOAL), and the map has shore, shallows and deep.
+            (function () {
+                var c = G3.courseById('keys'), h = c.holes[4], u = null, near = 0, mid = 0, off = 0, i, t0;
+                R.buildHole(h, c.theme, null);
+                R.state.scene.traverse(function (o) { [].concat(o.material || []).forEach(function (m) { if (m.defines && m.defines.SHOAL !== undefined) u = m.uniforms; }); });
+                var d = u && u.shoalMap.value ? u.shoalMap.value.image.data : [];
+                for (i = 0; i < d.length; i += 4) { if (d[i] === 255) near++; else if (d[i]) mid++; else off++; }
+                t0 = performance.now(); G3.draw.shoalMap(h); t0 = performance.now() - t0;
+                assert('keys: the sea is a lagoon round its islands (map in ' + t0.toFixed(0) + ' ms)', near > 500 && mid > 500 && off > 100, near + ' ' + mid + ' ' + off);
+            })();
             // Hakone 2's hot pools and its geyser steam (DW.steamVeil), one sheet each.
             (function () {
                 var c = G3.courseById('hakone'), h = c.holes[1], n = 0, hot = (h.water || []).filter(function (p) { return p.hot; }).length;

@@ -373,6 +373,10 @@
         '#ifdef FLOW',
         'varying vec2 vFlow;',
         '#endif',
+        // How near a shore each place is (render-ground.js, shoalMap).
+        '#ifdef SHOAL',
+        'uniform sampler2D shoalMap; uniform vec4 shoalAt;',
+        '#endif',
 
         /* One travelling wave. The slope is what the normal is built from; the
            height is what tells the pretty path where the crests are, and it is
@@ -650,6 +654,30 @@
         '  }',
         '#endif',
 
+        /* A warm lagoon: white sand a hand under the surface by the beach, then
+           turquoise, then the deep. All of it under the ripples and the sky's
+           reflection, with the light they focus on the sand moving over it. */
+        '#ifdef SHOAL',
+        '  float sho = texture2D(shoalMap, (p + g * 0.8 - shoalAt.xy) * shoalAt.zw).r;',
+        '#ifdef PRETTY',
+        '  sho *= 0.80 + 0.40 * vnoise2(p * 0.22 + 3.0);',
+        '#endif',
+        '  sho = clamp(sho, 0.0, 1.0);',
+        '  vec3 lagoon = mix(vec3(0.012, 0.27, 0.36), vec3(0.06, 0.53, 0.52), smoothstep(0.2, 0.75, sho));',
+        '  lagoon = mix(lagoon, vec3(0.42, 0.78, 0.68), smoothstep(0.72, 1.0, sho));',
+        '  float lagK = smoothstep(0.02, 0.45, sho);',
+        '#ifdef PRETTY',
+        '  float cauN = clamp(1.0 - fp * 2.2, 0.0, 1.0) * lagK;',
+        '  if (cauN > 0.01) {',
+        '    vec2 cq = p * 1.5 + g * 2.0;',
+        '    float c1 = 1.0 - abs(vnoise2(cq + vec2(t * 0.31, t * 0.12)) * 2.0 - 1.0);',
+        '    float c2 = 1.0 - abs(vnoise2(cq * 1.37 - vec2(t * 0.17, -t * 0.27) + 5.3) * 2.0 - 1.0);',
+        '    lagoon *= 1.0 + 0.7 * pow(c1 * c2, 4.0) * cauN * gloss;',
+        '  }',
+        '#endif',
+        '  body = mix(body, lagoon * (0.55 + 0.45 * clamp(gloss, 0.0, 1.0)), lagK);',
+        '#endif',
+
         /* What the surface is reflecting: the hole's own baked environment
            cubemap (real sky dome + clouds + surrounding trees, banks, hills
            and clubhouse — zero per-frame render cost), with a linear sky
@@ -678,6 +706,9 @@
         '#ifdef CALM',
         // A little out of focus, or single texels glint as the ripples pass.
         '    vec3 envC = textureCube(envMap, er, 0.8).rgb;',
+        '#elif defined( SHOAL )',
+        // A sea is never still enough for a picture: sharp, the hills came back as dark cut-out patches.
+        '    vec3 envC = mix(textureCube(envMap, er, 4.0).rgb, refl, 0.6);',
         '#else',
         '    vec3 envC = textureCube(envMap, er).rgb;',
         '#endif',

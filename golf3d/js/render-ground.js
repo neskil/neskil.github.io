@@ -1989,52 +1989,39 @@
         }
     }
 
-    /* The shallows round an island (courses.island's `shelf`): a band on the
-       water's surface from the shore outwards, pale turquoise at the beach
-       and fading to nothing over `out` units — the colour a lagoon goes
-       where the sand is a hand under it. The water is all but opaque (it
-       has to be, to read as a sea), so a sandbank drawn under it does not
-       show; this is the same thing said on the surface instead. One
-       gradient texture, shared, laid across the band by its own uv. */
-    var _shallowTex = null;
-    function addShelf(group, pad) {
-        var sh = pad.shelf, pts = padOutline(pad, 0.35), n = pts.length;
-        var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
-        var pos = new Float32Array(n * 6 * 3), uv = new Float32Array(n * 6 * 2);
-        var i, j = 0, k = 0, a, b, oa, ob;
-        function out(p) {
-            var dx = p[0] - cx, dz = p[1] - cz, l = Math.hypot(dx, dz) || 1;
-            return [p[0] + dx / l * sh.out, p[1] + dz / l * sh.out];
-        }
-        for (i = 0; i < n; i++) {
-            a = pts[i]; b = pts[(i + 1) % n];
-            oa = out(a); ob = out(b);
-            // Wound so the face looks up (the outline runs anticlockwise).
-            pos.set([a[0], sh.y, a[1], ob[0], sh.y, ob[1], oa[0], sh.y, oa[1]], j); j += 9;
-            pos.set([a[0], sh.y, a[1], b[0], sh.y, b[1], ob[0], sh.y, ob[1]], j); j += 9;
-            uv.set([0.5, 0, 0.5, 1, 0.5, 1, 0.5, 0, 0.5, 0, 0.5, 1], k); k += 12;
-        }
-        if (!_shallowTex) {
-            var cv = document.createElement('canvas');
-            cv.width = 4; cv.height = 64;
-            var g2 = G3.paper(cv), gr = g2.createLinearGradient(0, 0, 0, 64);
-            gr.addColorStop(0, 'rgba(255,255,255,0.75)');
-            gr.addColorStop(0.35, 'rgba(255,255,255,0.4)');
-            gr.addColorStop(1, 'rgba(255,255,255,0)');
-            g2.fillStyle = gr; g2.fillRect(0, 0, 4, 64);
-            _shallowTex = G3.paperTex(cv);
-        }
-        var geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-        var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-            map: _shallowTex, color: sh.colour || 0x8fe6da,
-            transparent: true, depthWrite: false
-        }));
-        mesh.renderOrder = 2;
-        group.add(mesh);
-        if (pad.beach) addBeachFoot(group, pad, pts);
-    }
+    /* The shallows round an island (courses.island's `shelf`), told to the
+       sea's own shader (SHOAL, shaders.js) as a small map of how near a shore
+       each place is: 1 at the beach, 0 SHOAL_OUT off it. It was a flat
+       turquoise sheet laid on the water, and the sea showed through it in
+       dark, hard-edged blotches, with no ripple on it (Coral Keys). */
+    var SHOAL_OUT = 9, SHOAL_N = 160;
+    DW.shoalMap = function (hole) {
+        var keys = (hole.pads || []).filter(function (p) { return p.shelf; });
+        if (!keys.length) return null;
+        var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, N = SHOAL_N, d = new Uint8Array(N * N * 4), i, k;
+        keys.forEach(function (p) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z + p.d); });
+        x0 -= SHOAL_OUT + 1; z0 -= SHOAL_OUT + 1; x1 += SHOAL_OUT + 1; z1 += SHOAL_OUT + 1;
+        var px = (x1 - x0) / N, pz = (z1 - z0) / N;
+        keys.forEach(function (p) {
+            var pts = padOutline(p, 0.6), n = pts.length;
+            var i0 = Math.max(0, Math.floor((p.x - SHOAL_OUT - x0) / px)), i1 = Math.min(N - 1, Math.ceil((p.x + p.w + SHOAL_OUT - x0) / px));
+            var k0 = Math.max(0, Math.floor((p.z - SHOAL_OUT - z0) / pz)), k1 = Math.min(N - 1, Math.ceil((p.z + p.d + SHOAL_OUT - z0) / pz));
+            for (k = k0; k <= k1; k++) for (i = i0; i <= i1; i++) {
+                var x = x0 + (i + 0.5) * px, z = z0 + (k + 0.5) * pz, best = 1e9, inside = false, a, b, j, o = (k * N + i) * 4;
+                if (d[o] === 255) continue;
+                for (j = 0; j < n; j++) {
+                    a = pts[j]; b = pts[(j + 1) % n];
+                    if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+                    best = Math.min(best, (a[0] - x) * (a[0] - x) + (a[1] - z) * (a[1] - z));
+                }
+                d[o] = Math.max(d[o], inside ? 255 : 255 * Math.max(0, 1 - Math.sqrt(best) / SHOAL_OUT));
+            }
+        });
+        var tex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+        tex.magFilter = tex.minFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        return { map: tex, at: new THREE.Vector4(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0)) };
+    };
 
     /* The beach running down under the water. The island is a slab to the
        ball, and drawn as one it was a coin of concrete stood in the lagoon
@@ -2073,7 +2060,7 @@
     function addPad(group, pad, theme, cup, pads) {
         // The ground under a crust is the lava's to draw (addLava, addCrust).
         if (pad.kind === 'crust') return;
-        if (pad.shelf) addShelf(group, pad);
+        if (pad.shelf && pad.beach) addBeachFoot(group, pad, padOutline(pad, 0.35));
         // …and a pad with holes in it (pad.voids), which only the terrain path cuts.
         if (pad.bumps || pad.field || pad.voids) { addTerrain(group, pad, theme, cup, pads); return; }
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
