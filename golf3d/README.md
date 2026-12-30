@@ -10217,6 +10217,10 @@ above came out as mint. What changed, and what turns each part off:
   ever heave upwards: a trough lets the ground through in hard ovals, which is
   what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
   two layers and Low none.
+- **Mist seen flat is a veil**: the lumps were squeezed into long white streaks
+  across a level fairway (Whinstone 2), so the flatter the eye meets a sheet the
+  less of them is left (`flat0`, render-mist.js), only broad drifts. An even veil
+  was wrong too: it greyed the grass, so it is thin, with clear places in it.
 - **A post in the mist** (`posts`, render-mist.js): a sheet cut by a trunk or a
   stake ended in a ruled line across it. A small map of the hole gives every place
   its nearest post, and the sheet thins away over the last third of a unit of

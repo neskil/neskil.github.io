@@ -103,13 +103,18 @@
         '  vec2 wob = texture2D(uLumps, q * 0.021 - uDrift * 0.4 + vLayer * 0.13).rg - 0.5;',
         '  float a = texture2D(uLumps, q * 0.031 + wob * 0.16 - uDrift).r;',
         '  float b = texture2D(uLumps, q * 0.083 - wob * 0.22 - uDrift * 2.1 + vec2(0.0, uTime * 0.004) + vLayer * 0.31).g;',
-        '  float n = a * 0.68 + b * 0.32;',
+        /* Seen flat, the lumps are squeezed into long white streaks across the
+           fairway (Whinstone 2). So the flatter the eye meets the sheet, the
+           less of them is left: a soft veil, thicker and thinner in broad drifts. */
+        '  vec3 eye = normalize(vAt - cameraPosition);',
+        '  float flat0 = 1.0 - smoothstep(0.05, 0.30, abs(eye.y));',
+        '  float broad = texture2D(uLumps, q * 0.009 + wob * 0.05 - uDrift * 0.5).r;',
+        '  float n = mix(a * 0.68 + b * 0.32, 0.5 + (broad - 0.5) * 1.5 + (a - 0.5) * 0.18, flat0 * 0.92);',
         '  float need = mix(0.60, 0.30, vThick) + vLayer * 0.14;',
-        '  float m = smoothstep(need, need + 0.30, n) * smoothstep(0.02, 0.35, vThick) * (1.0 - 0.45 * vLayer);',
+        '  float m = smoothstep(need + 0.04 * flat0, need + 0.30 + 0.22 * flat0, n) * (1.0 - 0.2 * flat0) * smoothstep(0.02, 0.35, vThick) * (1.0 - 0.45 * vLayer);',
         '  m *= mix(1.0, smoothstep(0.55, 1.35, d), step(0.001, uBall.w));',
         // Not on the lens, and gone before the fog has it.
         '  m *= smoothstep(1.2, 4.5, vDeep) * (1.0 - smoothstep(uFogAt.x + 0.55 * (uFogAt.y - uFogAt.x), uFogAt.y, vDeep));',
-        '  vec3 eye = normalize(vAt - cameraPosition);',
         /* Where a sheet folds over a rise it is seen edge-on, and its edge is a
            ruled line with the next fold showing through: it thins away there. */
         '  m *= smoothstep(0.004, 0.05, -dot(eye, normalize(vUp)));',
