@@ -166,6 +166,43 @@ const LIST = {
         g.setAttribute('aAnim', new T.BufferAttribute(A, 3)); g.setAttribute('aPivot', new T.BufferAttribute(V, 3)); g.setAttribute('aNeck', new T.BufferAttribute(W, 1));
         return g;
     })()`, legs]])),
+    /* The front of the temple of the four kings, cut in its own bluff: `top` and
+       `bend` round the bluff off, so that it stands by itself. The world's ground
+       and its wall by the river are left out. aBake is [how open, -, sand]. */
+    kings: ['parts/four-stone-kings-over-the-river.js', `(async () => {
+        const far = (x) => Math.max(0, Math.abs(x) - 36) / 30;
+        const h = await m.buildHero(lib.ctx(core), { x0: -66, x1: 66, top: (x) => 41 - 30 * far(x) ** 1.6, bend: (x) => 22 * far(x) ** 2 });
+        const g = h.object.children[0].geometry, noise = core.makeNoise(7), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+        lib.said = h.anchors.blocks.map((b) => b.map((v) => +v.toFixed(1)));
+        const tint = (fine) => (i, a) => {
+            const x = a.position.getX(i), y = a.position.getY(i), z = a.position.getZ(i), up = a.normal.getY(i), ax = Math.abs(x);
+            if ((fine ? ax > 35 : ax < 31) ||   // (the fine and the coarse overlap, or a face between them is lost)
+                 Math.abs(x) > 67 || z > 21.6 || y < -1.7 || (y < 1.5 && up > 0.7 && z > -0.7)) return false;
+            const bed = core.smoothstep(-0.35, 0.35, noise.n2(x * 0.02 + 5, y * 0.55) * 0.7 + noise.n2(x * 0.05, y * 1.6 + 9) * 0.4), open = 0.3 + 0.7 * a.aBake.getX(i);
+            let c = mix([0.6, 0.38, 0.2], [0.82, 0.58, 0.32], bed);
+            c = mix(c, [0.46, 0.27, 0.15], 0.35 * Math.max(0, Math.min(1, a.aMark.getX(i)))); c = mix(c, [0.86, 0.64, 0.34], a.aBake.getZ(i) * 0.7);
+            const deep = z < -1 && Math.abs(x) < 3.8 && y < 10.6 ? Math.max(0.3, 1 + z / 9) : 0;    // the passage, with a lamp at its end
+            return deep ? mix([0.95, 0.5, 0.16], c, deep).map((v) => v * (0.16 + 0.55 * deep)) : c.map((v) => v * open);
+        };
+        return lib.join([{ g, cell: 0.46, tint: tint(true) }, { g, cell: 1.5, tint: tint(false) }]);
+    })()`],
+    // Hot-air balloons of our own, for the sky over them. They sway whole (aNeck).
+    ...Object.fromEntries([['balloonred', [[0.8, 0.1, 0.06], [1, 0.82, 0.5], [0.95, 0.42, 0.06]]], ['balloonblue', [[0.05, 0.2, 0.55], [1, 0.9, 0.7], [0.9, 0.2, 0.12]]]].map(([k, C]) => [k, ['kit/core.js', `(() => {
+        const C = ${JSON.stringify(C)}, pos = [], col = [], idx = [], N = 24;
+        const prof = [[0.75, 2.6], [1.5, 4], [2.7, 6], [3.7, 8.2], [4, 10], [3.75, 11.7], [2.9, 13.2], [1.6, 14.1], [0, 14.4]];
+        for (let i = 0; i < N; i++) for (let j = 0; j < prof.length - 1; j++) {
+            const c = j < 1 || j > 6 ? C[2] : C[i % 4 < 2 ? 0 : 1], n = pos.length / 3;
+            [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].forEach(([a, b]) => { const w = a / N * Math.PI * 2; pos.push(Math.cos(w) * prof[b][0], prof[b][1], Math.sin(w) * prof[b][0]); col.push(...c); });
+            idx.push(n, n + 2, n + 1, n, n + 3, n + 2);
+        }
+        const box = (x0, y0, z0, x1, y1, z1, c) => { const g = new T.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), n = pos.length / 3; pos.push(...g.attributes.position.array); for (let i = 0; i < 24; i++) col.push(...c); idx.push(...Array.from(g.index.array, (v) => v + n)); };
+        box(-0.6, 0, -0.6, 0.6, 0.9, 0.6, [0.35, 0.19, 0.08]);
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, z]) => box(x * 0.55 - 0.04, 0.9, z * 0.55 - 0.04, x * 0.55 + 0.04, 2.7, z * 0.55 + 0.04, [0.2, 0.14, 0.1]));
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+        g.setAttribute('aNeck', new T.BufferAttribute(new Float32Array(pos.length / 3).fill(1), 1));
+        return g;
+    })()`]])),
     knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
     palm: ['kit/flora.js', "m.palmGeometry({ rng: core.makeRng(3), height: 12, detail: 'mid' })"],
     mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']
@@ -184,6 +221,7 @@ const server = http.createServer(async (q, r) => {
 await new Promise((ok) => server.once('listening', ok));
 const browser = await chromium.launch();
 const page = await browser.newPage();
+page.on('console', (q) => console.log(q.text()));
 await page.goto('http://127.0.0.1:' + server.address().port + '/');
 
 const out = await page.evaluate(async (LIST) => {
@@ -244,6 +282,7 @@ const out = await page.evaluate(async (LIST) => {
         }
         if (g.attributes.aNeck && !res[name].l) res[name].n = b64(Uint8Array.from(g.attributes.aNeck.array, (v) => Math.round(v * 255)));
         res[name].tris = ix.length / 3;
+        if (lib.said) { console.log(name, JSON.stringify(lib.said)); lib.said = null; }
     }
     return res;
 }, LIST);

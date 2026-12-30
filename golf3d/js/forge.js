@@ -302,7 +302,7 @@
         'world-galleon:0': ['1.604.0', '2026-12-29T22:40Z', 'A new hole: the galleon lies across the line. Go round her, or fly a full wood over her deck between the masts. The ground is the game\'s own.'],
         'world-tower:0': ['1.606.0', '2026-12-30T00:28Z', 'A new hole: Paris at sunset. Drive between the fountains, then play in under the arches of the tower to a flag on the far side.'],
         'world-spires:0': ['1.609.0', '2026-12-30T03:17Z', 'Under the Leaning Stone is now Under the Long Necks: over a ford, under a giant dinosaur, to a flag beneath two crossed necks.'],
-        'world-natron:0': ['1.586.0', '2026-12-29T03:28Z', 'The island has a natural shore with bays now, and the water comes in towards the pin.'],
+        'world-natron:0': ['1.610.0', '2026-12-30T03:26Z', 'Flamingo Point is now The Stone Kings: over the Nile and between four giant kings, to a flag in their temple door.'],
         'world-chess:0': ['1.605.0', '2026-12-30T00:20Z', 'A new hole: a par four on a lawn mown in chess squares, among men as tall as trees. The red rook slides across your line and back.'],
         'icehouse:4': ['1.574.0', '2026-12-28T03:19Z', 'A new hole, The Bonspiel: curling. Putt it soft, then rub the screen to sweep the ice so the ball keeps running. Rub on one side to turn it round the stones.'],
         'world-table:0': ['1.573.0', '2026-12-28T03:06Z', 'The cups, jars, teapot, plates and toast rack turn the ball where they are drawn. The view from the tee stands back, so you see the gate and the flag.'],

@@ -9490,8 +9490,6 @@
                     [toRock.ball.x, toRock.ball.y, toRock.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 assert('Remixed: everything Mara Crossing asks for has been lifted out of its world', !mara.place && mara.remix.length > 3 &&
                     mara.remix.every(function (e) { return G3.REMIX[e.k] && (e.at ? e.at.length : e.path.length > 2 && G3.REMIX[e.k].runs); }));
-                assert('Flamingo Point: a wood carries the lake, a five iron falls short',
-                    G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
                 ['castle', 'galleon', 'chess', 'tower'].forEach(function (id) {
                     var h = PW.byId(id).hole, t = h.aim || h.cup;
@@ -9543,8 +9541,16 @@
                 assert('Under the Long Necks: a drive clears the ford, the next goes under the belly, and a leg stops it',
                     !necks.place && G3.REMIX.longneck && G3.REMIX.diplo.runs && !overFord.splash && overFord.ball.z > 40 && underBelly(12.4) > 80 && underBelly(8.5) < 64,
                     [overFord.ball.z, underBelly(12.4), underBelly(8.5)].map(function (n) { return n.toFixed(1); }).join());
-                assert('Flamingo Point: the shore goes in under the water, with a bay in front of the pin',
-                    P.padHeight(lake.pads[1], 2.5, 46.4) < 0.05 && !P.padContains(lake.pads[1], -7.5, 23.5) && P.surfaceTop(lake, lake.cup.x, lake.cup.z).y > 0.3);
+                // Remixed: the drive clears the Nile, a short one does not; a low shot goes in at the temple door, and a king stops one.
+                function atDoor(x) {
+                    var w = P.createWorld(lake, { x: x, z: 80, y: P.surfaceTop(lake, x, 80).y + C.BALL_R }, 0), n, deep = 0;
+                    P.launch(w, 0, d.power * 0.8, d.loft, d.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) { P.advance(w, 1 / 120); deep = Math.max(deep, w.ball.z); }
+                    return deep;
+                }
+                assert('The Stone Kings: a drive clears the Nile and a short iron does not; the door is open and a king is stone',
+                    !lake.place && G3.REMIX.kings && !G3.lab.shoot(lake, d, 0, d.power).splash && G3.lab.shoot(lake, iron, 0, iron.power * 0.8).splash &&
+                    atDoor(14) > 99 && atDoor(14) < 107 && atDoor(8.4) < 92, [atDoor(14), atDoor(8.4)].map(function (n) { return n.toFixed(1); }).join());
                 // Remixed: a full driver goes in under one arch and out from under it, and a leg stops the same shot.
                 var iron2 = PW.byId('tower').hole;
                 function atTower(x) {

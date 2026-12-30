@@ -6339,7 +6339,7 @@ is the place.
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
-| Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
+| The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
@@ -6575,7 +6575,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
-| Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
+| The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
@@ -6600,8 +6600,7 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - `wetWorld` and `wetColour`: water, drawn as a line or ring, or by colour,
   because most worlds paint theirs. For a transparent sheet like the Mara,
   `waterLevel` sets the surface in world coordinates. Submerged samples
-  count as wet at that height. Flamingo Point uses two grass banks and
-  a hidden water rectangle over the world's level lake.
+  count as wet at that height.
 - `smooth`, `flat`, `level`: the ground between.
 - `bare`: the height of ground the rays miss (a plane drawn by a shader).
 - In portals.js, `out` marks boxes out of bounds: a place a ball can reach and
@@ -6719,6 +6718,14 @@ out near black here and is baked twice as bright. `longWalls` builds the solid
 part from the same pose. A ball beside a leg had the camera inside it:
 `clearOfThings` (`render-camera.js`) brings the seat in, on every remixed hole,
 until nothing tall with a `wall.of` stands between it and the ball.
+
+The Stone Kings is the ninth (v1.610.0) and took over Flamingo Point. The whole
+front is one bake of 35,000 faces: its kings at half a metre a cell, the bluff
+round them at a metre and a half, and the two overlap, because a face across the
+seam belongs to neither and left a slit of sky. The world's cliff runs on for
+ever; `top` and `bend` round it off into a hill that stands by itself. `templeWalls`
+is in the front's own metres, so a change of size is one number. The door is
+open, the cup is inside it, and the end wall sends a hard shot back out.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
