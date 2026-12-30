@@ -2137,6 +2137,13 @@
                 }
                 assert(id + ': ground mist lies over the land, off the green (' + n + ')', n > 200 && !under && !bad, under + ' under, ' + bad + ' on the green');
             });
+            // Hakone 2's hot pools and its geyser steam (DW.steamVeil), one sheet each.
+            (function () {
+                var c = G3.courseById('hakone'), h = c.holes[1], n = 0, hot = (h.water || []).filter(function (p) { return p.hot; }).length;
+                R.buildHole(h, c.theme, null);
+                R.state.scene.traverse(function (o) { if (o.name === 'steam') n++; });
+                assert('hakone: steam over ' + hot + ' hot pools and the geyser', hot > 0 && n === hot + 1, n);
+            })();
             // Heather and fescue in the rough in play (theme.wild): on the rough only, dry, and clear of the tee.
             ['whinstone', 'dunmore'].forEach(function (id) {
                 var c = G3.courseById(id), n = 0, bad = 0, straw = 0, spikes = 0;

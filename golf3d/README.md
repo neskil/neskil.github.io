@@ -9413,6 +9413,10 @@ shows the other one.
   rising towards the card's sides (a flat foot cuts the water in a ruled line)
   and `footShade` over the lot. `FIN_FAR` was tried on the reed bed: it washed
   the marsh out into pale boxes.
+- **A meadow grows in drifts** (`drift` in `longGrass`, `FIN_FAR` in
+  `finShader`). Evenly spread cards of one green tone read from the approach as
+  a printed pattern of paper fans: noise thins and shrinks them between the
+  drifts, and far off a card still gets a dark root, strands and straw tips.
 - **Needles on every conifer cell, near and far.** A pine's pad is seven metres
   across, so its painted shoots were metre-wide stars from inside the crown: near
   by they sink to light and shade under `needleMap`. A spruce's bough read as a
@@ -10221,6 +10225,14 @@ above came out as mint. What changed, and what turns each part off:
   ever heave upwards: a trough lets the ground through in hard ovals, which is
   what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
   two layers and Low none.
+- **Mist seen flat is a veil**: the lumps were squeezed into long white streaks
+  across a level fairway (Whinstone 2), so the flatter the eye meets a sheet the
+  less of them is left (`flat0`, render-mist.js), only broad drifts. An even veil
+  was wrong too: it greyed the grass, so it is thin, with clear places in it.
+- **Steam off a hot spring** (`DW.steamVeil`, render-mist.js): one upright sheet
+  facing the eye with wisps climbing it, over Hakone 2's pools and its geyser.
+  Soft round sprites hung there as smudges. Thinner the nearer the eye, since a
+  shot is played through it.
 - **A post in the mist** (`posts`, render-mist.js): a sheet cut by a trunk or a
   stake ended in a ruled line across it. A small map of the hole gives every place
   its nearest post, and the sheet thins away over the last third of a unit of

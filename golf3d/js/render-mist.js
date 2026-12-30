@@ -103,13 +103,18 @@
         '  vec2 wob = texture2D(uLumps, q * 0.021 - uDrift * 0.4 + vLayer * 0.13).rg - 0.5;',
         '  float a = texture2D(uLumps, q * 0.031 + wob * 0.16 - uDrift).r;',
         '  float b = texture2D(uLumps, q * 0.083 - wob * 0.22 - uDrift * 2.1 + vec2(0.0, uTime * 0.004) + vLayer * 0.31).g;',
-        '  float n = a * 0.68 + b * 0.32;',
+        /* Seen flat, the lumps are squeezed into long white streaks across the
+           fairway (Whinstone 2). So the flatter the eye meets the sheet, the
+           less of them is left: a soft veil, thicker and thinner in broad drifts. */
+        '  vec3 eye = normalize(vAt - cameraPosition);',
+        '  float flat0 = 1.0 - smoothstep(0.05, 0.30, abs(eye.y));',
+        '  float broad = texture2D(uLumps, q * 0.009 + wob * 0.05 - uDrift * 0.5).r;',
+        '  float n = mix(a * 0.68 + b * 0.32, 0.5 + (broad - 0.5) * 1.5 + (a - 0.5) * 0.18, flat0 * 0.92);',
         '  float need = mix(0.60, 0.30, vThick) + vLayer * 0.14;',
-        '  float m = smoothstep(need, need + 0.30, n) * smoothstep(0.02, 0.35, vThick) * (1.0 - 0.45 * vLayer);',
+        '  float m = smoothstep(need + 0.04 * flat0, need + 0.30 + 0.22 * flat0, n) * (1.0 - 0.2 * flat0) * smoothstep(0.02, 0.35, vThick) * (1.0 - 0.45 * vLayer);',
         '  m *= mix(1.0, smoothstep(0.55, 1.35, d), step(0.001, uBall.w));',
         // Not on the lens, and gone before the fog has it.
         '  m *= smoothstep(1.2, 4.5, vDeep) * (1.0 - smoothstep(uFogAt.x + 0.55 * (uFogAt.y - uFogAt.x), uFogAt.y, vDeep));',
-        '  vec3 eye = normalize(vAt - cameraPosition);',
         /* Where a sheet folds over a rise it is seen edge-on, and its edge is a
            ruled line with the next fold showing through: it thins away there. */
         '  m *= smoothstep(0.004, 0.05, -dot(eye, normalize(vUp)));',
@@ -312,4 +317,57 @@
         u.uTail.value.copy(DW.WAKE.value);
     };
     var WHITE = new THREE.Color(0xffffff);
+
+    /* Steam off a hot spring: one upright sheet that turns to face the eye,
+       with thin wisps climbing it, torn and leaning over on the wind as they
+       go. Round soft puffs hung over the ground as smudges (Hakone 2). Gives
+       back its step, (seconds) → nothing. */
+    var STEAM_VS = [
+        'uniform vec2 uSize, uLean; varying vec2 vUv; varying float vFar;',
+        'void main() {',
+        '  vUv = uv;',
+        '  vec3 at = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;',
+        '  vec2 to = normalize(cameraPosition.xz - at.xz + vec2(1e-4));',
+        '  at += vec3(to.y, 0.0, -to.x) * (uv.x - 0.5) * uSize.x;',
+        '  at.y += uv.y * uSize.y; at.xz += uLean * uv.y * uv.y;',
+        '  vec4 mv = viewMatrix * vec4(at, 1.0); vFar = -mv.z;',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+    ].join('\n');
+    var STEAM_FS = [
+        'uniform sampler2D uLumps; uniform vec2 uSize, uFogAt; uniform float uTime, uSeed, uAmount; uniform vec3 uTint, uFog;',
+        'varying vec2 vUv; varying float vFar;',
+        'void main() {',
+        '  vec2 p = vec2((vUv.x - 0.5) * uSize.x, vUv.y * uSize.y) * 0.16;',
+        '  vec2 w = texture2D(uLumps, p * 0.55 + vec2(uSeed, uSeed - uTime * 0.022)).rg - 0.5;',
+        '  float up = vUv.y;',
+        '  float a = texture2D(uLumps, p * vec2(1.0, 0.62) + w * (0.34 + 0.4 * up) + vec2(uSeed, -uTime * 0.034)).r;',
+        '  float b = texture2D(uLumps, p * vec2(2.3, 1.4) - w * (0.4 + 0.5 * up) + vec2(-uSeed, -uTime * 0.07)).g;',
+        '  float x = abs(vUv.x - 0.5 + w.x * 0.5 * up) * 2.0;',
+        '  float k = smoothstep(0.42, 0.86, a * 0.62 + b * 0.38 + 0.06 * (1.0 - up)) * (1.0 - smoothstep(0.25, 0.92, x));',
+        '  k *= smoothstep(0.0, 0.34, up + w.y * 0.25 * up) * (1.0 - smoothstep(0.28, 0.95, up + w.x * 0.4));',
+        // Thinner the nearer the eye: a shot is played through it.
+        '  k *= mix(0.45, 1.0, smoothstep(8.0, 26.0, vFar)) * smoothstep(1.5, 5.0, vFar) * smoothstep(0.0, 0.06, up) * (1.0 - smoothstep(0.92, 1.0, up)) * smoothstep(0.0, 0.08, vUv.x) * smoothstep(0.0, 0.08, 1.0 - vUv.x);',
+        '  float f = smoothstep(uFogAt.x, uFogAt.y, vFar);',
+        '  gl_FragColor = vec4(mix(uTint, uFog, f), k * uAmount * (1.0 - 0.7 * f));',
+        '}'
+    ].join('\n');
+    DW.steamVeil = function (group, x, y, z, w, h, amount) {
+        var u = {
+            uLumps: { value: lumps() }, uSize: { value: new THREE.Vector2(w, h) }, uLean: { value: new THREE.Vector2() },
+            uTime: { value: 0 }, uSeed: { value: Math.abs(x * 0.37 + z * 0.61) % 1 }, uAmount: { value: amount },
+            uTint: { value: new THREE.Color(0xf2f6f8) }, uFog: { value: new THREE.Color() }, uFogAt: { value: new THREE.Vector2(40, 180) }
+        };
+        var m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+            vertexShader: STEAM_VS, fragmentShader: STEAM_FS, uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+        m.name = 'steam'; m.position.set(x, y, z); m.frustumCulled = false; m.renderOrder = 1.8;
+        m.raycast = function () {};
+        group.add(m);
+        return function (t) {
+            var fog = R.scene && R.scene.fog, wind = G3.weather && G3.weather.wind;
+            u.uTime.value = t;
+            if (wind) u.uLean.value.set(wind.x, wind.z).multiplyScalar(h * 0.5);
+            if (fog) { u.uFog.value.copy(fog.color); u.uFogAt.value.set(fog.near, fog.far); u.uTint.value.copy(fog.color).lerp(WHITE, 0.55); }
+        };
+    };
 })();

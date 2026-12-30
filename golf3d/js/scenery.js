@@ -837,9 +837,12 @@
                 var x = (gx + hash(gx, gz)) * K.step, z = (gz + hash(gz, gx + 9)) * K.step, d = lineDist(x, z);
                 // Thinner the further off, where the paint does the work.
                 if (d > K.near || hash(gx + 5, gz * 3) < d / K.near - 0.35 || !P.inField(q, x, z)) continue;
+                // A meadow grows in drifts, thick here and open there: evenly spread it was a pattern.
+                var drift = meadow && !lush ? smooth(x * 0.62 + 4, z * 0.62) * 0.65 + smooth(x * 1.7, z * 1.7 + 8) * 0.35 : 1;
+                if (hash(gz + 2, gx * 5) > 1.9 * drift - 0.22) continue;
                 var hem = 1;
                 if (K.hem && !lush) for (hem = i = 0; i < 6; i++) hem += P.inField(q, x + K.hem * Math.sin(i * 1.047), z + K.hem * Math.cos(i * 1.047)) ? 1 / 6 : 0;
-                spots.push([d, x, z, hem]);
+                spots.push([d, x, z, hem, drift]);
             }
         });
         spots.sort(function (a, b) { return a[0] - b[0]; });
@@ -869,8 +872,9 @@
             if (g === null || !rough(x, z) || !rough(x + off, z + off) || !rough(x - off, z - off)) return;
             // `one`: the wind has laid it all one way, give or take.
             var a = K.one ? -1.27 + 0.9 * (hash(x, z) - 0.5) : hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
+            if (meadow && !lush) big *= 0.45 + 1.15 * s[4];
             // The card is straw; a meadow's is turned green, unevenly.
-            var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : K.mixed ? K.mixed * smooth(x * 0.3 + 7, z * 0.3) : 0;
+            var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.15 + 0.6 * smooth(x * 0.22 + 7, z * 0.22) + 0.2 * hash(x, z + 4) : K.mixed ? K.mixed * smooth(x * 0.3 + 7, z * 0.3) : 0;
             if (lush) v *= 0.86;
             if (K.dark) v *= K.dark;
             // Lower and thinner towards the edge (`hem`), or a field ends like a hedge.
