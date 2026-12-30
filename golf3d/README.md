@@ -3960,6 +3960,8 @@ What is new to draw:
 | 5 | Knife Edge | 4 | Since v1.610.0 a snowfield on the mountain east of the landing: a drive on to it sets off an avalanche that takes the ball down to z 54, and the green is eighteen units further on. Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
+**The monster (v1.614.0, `hole.monster`, The Loch, Dunmore Heath 4).** Three humps lie across the loch on the line to the flag and rise and sink one after the other, seven seconds round (`physics.humpTop`, on `world.time`, so the bot and the replay see the same ones). A ball that comes down on one that is up is thrown to the right half of the green (`rideMonster`), one that comes down where it is under is in the water. It is thrown beside the pin on purpose: aimed at the pin it was an ace machine. No `firstLand` on a hump, or the director closes in and flies through its head. The picture is `js/render-monster.js`: `limb` puts a skin over a line of points, and the head turns after the ball. In `limb`, `belly` is for anything that runs up or towards the tee; without it the skin of a head folds flat. Bot with hands 2.27 → 2.47.
+
 **The avalanche (v1.610.0, `hole.avalanche`).** From the tee Knife Edge was a lawn in front of the mountains. A hill of 10.5 on a radius of 21 now stands east of the landing with an oval of snow on its flank. A ball that touches the snow stops, the slab breaks, and after half a second it goes down with it (`physics.meetSnow`, `rideSnow`; the ride is `world.aboard`, so nothing else acts on the ball). The course is a function of where it was touched, so the bot and the replay see the same ride. `firstLand` is only set at the end of it: the director brings the camera down close to a ball that has landed, and close up there was no avalanche to see. The picture is `js/render-avalanche.js`: blocks break out only where there is snow and none within 0.8 of the ball, and powder fades near the camera. Bot with hands 3.37 → 3.63.
 
 **Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a central hump (replaced by the diagonal ridge in v1.570.0), Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
@@ -5076,7 +5078,7 @@ climbs like every other one here:
 | 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. Since v1.591.0 the drive goes under a railway viaduct. |
 | 2 | Gorse Corner | 4 | A real dogleg right off a knoll. Round the corner (three quarters of a drive — a full one runs into the bunker at the top) and an approach down the length of a wide, shallow green; or a full drive over the burn and the gorse on to the strip of fairway inside the corner, which only a full one carries, and an approach across the green's shallow side. The hillside falls away to the left. |
 | 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
-| 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
+| 4 | The Loch | 3 | Until v1.614.0 it was The Waste, a nine iron on to a mound. Now a wood over a loch to the same soft two-tier knoll (radius 3.6 green, a low knob behind and one short of the pin), a bunker in front on each side. A monster lies across the water; the dry way is the fairway on the left. |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
 
@@ -5135,7 +5137,7 @@ phone, or the tee view cuts its top off.
 are about twice the area, with a pond along the back of the first; Bell Heather
 and The Ravine have more trees near the green, and The Ravine a third bunker.
 
-**Sculpted greens (v1.508.0, PLAN.md §0).** Bell Heather is two tiers on the slant, Gorse Corner a kidney round a pot bunker, The Beacon an amphitheatre bank shedding to the tarn, The Waste the knoll it had since v1.377.1, Long Ling a turtleback and The Ravine a ridge up the middle. The human bot went from 18.7 to 20.0 against par 24.
+**Sculpted greens (v1.508.0, PLAN.md §0).** Bell Heather is two tiers on the slant, Gorse Corner a kidney round a pot bunker, The Beacon an amphitheatre bank shedding to the tarn, The Waste (now The Loch) the knoll it had since v1.377.1, Long Ling a turtleback and The Ravine a ridge up the middle. The human bot went from 18.7 to 20.0 against par 24.
 
 Bell Heather's crest and every bunker and green on the course sit inside one
 flat row, so a landform's skirt is not spending a gradient the fairway has
@@ -6355,7 +6357,7 @@ is the place.
 | The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
-| The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
+| The Countdown | Launch Row | Inside the worlds, remixed (it was The Shadow Stair). A par three from a high cliff down to a flag between rockets that lift off. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds, remixed. A par four on a chessboard lawn, with a rook that slides across the line. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds, remixed. A par five in under the tower's arches at sunset, to a flag beyond a pool. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
@@ -6591,7 +6593,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
-| The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
+| The Countdown, par 3 | six finned rockets 12 units tall, on their pads (remixed, below) | The tee is 15 units up. A full drive a little left of the flag meets the blue rocket for two thirds of its round, and nothing after the lift-off. |
 | Queen's Gambit, par 4 | a rook seven units high that slides along its rank (remixed, below) | At rest on the line it stops even a full driver. Wait seven seconds, or play to the open side. |
 | Under the Iron Tower, par 5 | the tower across the line, 53 units high (remixed, below) | The arch is 12 units wide and 6.7 high: a full wood goes under, a high one meets the iron. |
 
@@ -6748,6 +6750,16 @@ boxes along each whale on that same turn, so a whale is solid where it is drawn.
 `orbit.air` says the ring passes overhead: without it a ball lying under the
 ring never counts as at rest. The dolphins off the tee are `bob`, and not solid. The
 builders are the world's own secret, so the bake opens them (`lib.open`).
+
+The Countdown is the eleventh (v1.613.0) and took over The Shadow Stair: its high
+tee stays, on a cliff. `physics.launchAt` is the whole of a rocket's round (it
+stands, lifts off, is gone, and comes up out of the pad), and both the walls
+(`wall.launch`) and `launch` in `render-remix.js` read it, fire and smoke too.
+The smoke shrinks to nothing round the eye, or a lift-off beside the ball is a
+white picture. That is measured in view space: three gives a Lambert material no
+`cameraPosition`, and it reads as nought without a word. **A bunker on a butte**
+goes in the rough, not in the fairway: laid in both, the turf of one of them
+grows through the sand.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -6916,6 +6928,9 @@ the beautiful landscape", and "the scorecard it self was great all in". So:
 - **All in**: the hole's card (`#hole-score` in the banner, `drawHoleScore`) and
   the round's (`#scorecard`). A score is ringed under par and boxed over it,
   twice for two or more (`scoreMark`). The hole's card shows the nine it is in.
+  The round's card fits one phone screen without scrolling, down to 360 by 640
+  (the owner, 2026-12-30: "Make this fit on mobile?"): nine holes or more get
+  `.nine` and tighter rows. Eighteen scrolls.
 - **A light touch**: the stroke card has the paper and one pencilled word, the
   grade. Its bars are solid, thick, framed at full length and start in one
   column, because the mock-up's pencil strokes were "a bit hard to read". Its stock
@@ -10052,6 +10067,18 @@ above came out as mint. What changed, and what turns each part off:
   hedges and copses under the open tops (Whinstone, Lyngvik), `moor` heather in
   patches with grey rock where it is steep (Dunmore). Heights are measured from
   `rgLine.y`, the treeline: `rgLine.z` is minus a million without a beach.
+- **Wild rough** (`theme.wild`, made-up long courses): heather at Dunmore,
+  fescue at Whinstone, in drifts through the rough in play. `wildAt`
+  (render-trees.js) places the low plants and `TURF_WILD` (shaders.js) colours
+  the turf under them; it is one formula written twice, so change both. Scenery
+  only: the ball rolls through, none stand by the tee, and they shrink away from
+  the ball and the last of the line to the eye (`partPlants`). They are painted
+  cards (`wildTex`, the fringe's heather and tussocks too): spikes of geometry
+  looked like crystals from a ball among them. They cast no shadow, which was
+  most of what they cost.
+- **A long course's rough has a floor** (`LONG_FLOOR`): the lowest layer is
+  closed and the ones above go where the ground is seen edge on, or a tee's rim
+  shows them as stacked lines.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
   By day too, by a little (Dunmore was dark green to black).

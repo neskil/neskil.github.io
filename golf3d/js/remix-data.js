@@ -32,6 +32,9 @@ window.G3.REMIX = {
     humpback: {"s":8.2646,"tris":6616,"runs":false},
     bluewhale: {"s":13.9026,"tris":5652,"runs":false},
     dolphin: {"s":1.4443,"tris":1152,"runs":false},
+    rocketred: {"s":95.7,"tris":1998,"runs":false},
+    rocketblue: {"s":95.7,"tris":1998,"runs":false},
+    launchpad: {"s":87.4,"tris":1444,"runs":false},
     knight: {"s":28.55,"tris":4368,"runs":false},
     palm: {"s":12.9677,"tris":796,"runs":false},
     mammoth: {"s":3.4357,"tris":2881,"runs":true}

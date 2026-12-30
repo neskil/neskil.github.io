@@ -1382,14 +1382,14 @@
         for (i = 0; i < walls.length; i++) {
             w = walls[i];
             if (w.seat && w.base === undefined) unseated = true;
-            if (w.sails) maxWallTop = Infinity;
+            if (w.sails || w.launch) maxWallTop = Infinity;
             else {
                 var wt = (w.base || 0) + (real && isTrunk(w) ? foliage(w).top : w.h);
                 if (wt > maxWallTop) maxWallTop = wt;
             }
             if (w.swing && w.swing.snap && w.swing.hinge) hasSweep = true;
             if (w.orbit) hasOrbit = true;
-            var isDyn = !!(w.move || w.spin || w.swing || w.sails || w.orbit);
+            var isDyn = !!(w.move || w.spin || w.swing || w.sails || w.orbit || w.launch);
             if (isDyn) {
                 if (buildWallRows || hole.treeRows) dynWalls.push(w);
             } else if (buildWallRows) {
@@ -1920,6 +1920,32 @@
             events.flung = true;
         }
     }
+    /* The monster in the loch (`hole.monster`, on Dunmore Heath): its humps,
+       `at` along x on the line `z`, rise and sink one after the other, `every`
+       seconds round, about the water's level `y`. A ball that comes down on
+       one that is up is thrown at (tx, tz), off to a side by `lean` of how far
+       off the hump's middle it came down. One that is under is water. */
+    var HUMP = { half: 1.9, deep: 1.15, drop: 1.5, low: -0.65, high: 1.45, lag: 1.15 };
+    function humpTop(q, i, t) { return HUMP.low + (HUMP.high - HUMP.low) * (0.5 + 0.5 * Math.sin(2 * Math.PI * t / q.every - i * HUMP.lag)); }
+    function rideMonster(world, events) {
+        var q = world.hole.monster, b = world.ball, r = G3.ballR(world.hole), i, dx, dz = (b.z - q.z) / HUMP.deep, top;
+        if (Math.abs(dz) > 1 || b.vy > 0 || b.y - r > q.y + HUMP.high) return;
+        for (i = 0; i < q.at.length; i++) {
+            dx = b.x - q.at[i];
+            if (Math.abs(dx) > HUMP.half) continue;
+            top = humpTop(q, i, world.time) - HUMP.drop * dx * dx / (HUMP.half * HUMP.half) - 0.7 * dz * dz;
+            if (top < 0 || b.y - r > q.y + top) continue;
+            b.vx = (q.tx + q.lean * dx - b.x) / q.fly;
+            b.vz = (q.tz - b.z) / q.fly;
+            b.vy = q.up;
+            b.y = q.y + top + r + 0.02;
+            b.bite = 0; world.spin = 0; world.lift = 0; world.grounded = false;
+            events.land = true;
+            events.monster = true;       // no `firstLand`: the camera would close in, and through its head
+            return;
+        }
+    }
+
     /* An avalanche (`hole.avalanche`, Knife Edge): a steep field of snow, an
        oval `rx` by `rz` about (x, z) with a ragged rim (snowRim). A ball that
        touches it stops dead, the slab breaks, and after half a second it goes
@@ -2950,6 +2976,19 @@
         return c !== null && b.z < c + SURF.face && b.z > c - SURF.back;
     }
 
+    /* A rocket on its pad (portals.js → The Countdown, `wall.launch`): how far
+       from standing it is, up or down, `T` seconds round. It stands, lifts off
+       and is gone, and the next comes up out of the pad. render-remix.js draws
+       it from the same sum. */
+    var LAUNCH = { T: 20, go: 11, away: 5, up: 3, pit: 13 };
+    function launchAt(phase, t) {
+        var u = ((t + phase) % LAUNCH.T + LAUNCH.T) % LAUNCH.T, s = u - LAUNCH.go;
+        if (s <= 0) return 0;
+        if (s < LAUNCH.away) return 0.9 * Math.pow(s, 2.6);
+        s = Math.min(1, (LAUNCH.T - u) / LAUNCH.up);
+        return -LAUNCH.pit * s * s * (3 - 2 * s);
+    }
+
     function wallBox(w, t, out) {
         var cx = w.x + w.w / 2, cz = w.z + w.d / 2;
         var yaw = w.yaw || 0;
@@ -3044,8 +3083,8 @@
         B.hw = w.w / 2; B.hd = w.d / 2;
         B.yaw = yaw; B.spin = spin;
         B.vx = vx; B.vz = vz;
-        B.base = w.base || 0;
-        B.top = (w.base || 0) + w.h;
+        B.base = (w.base || 0) + (w.launch ? launchAt(w.launch.phase, t) : 0);
+        B.top = B.base + w.h;
         B.src = w;
         if (w.sails) millSail(w.sails, t, B);
         return B;
@@ -4025,7 +4064,7 @@
             // not touch it. Vertical overlap first: it is the cheapest test,
             // and it needs none of the trigonometry.
             var crown = hc.real && w._foliage;
-            var height = b.y - (w.base || 0);
+            var height = b.y - (w.base || 0) - (w.launch ? launchAt(w.launch.phase, world.time) : 0);
             if (height - br >= (crown ? crown.top : w.h) || height + br <= 0) continue;
             if (crown) {
                 dx = b.x - (w.x + w.w / 2); dz = b.z - (w.z + w.d / 2);
@@ -5002,6 +5041,7 @@
         if (hole.geyser) blowBall(world, events);
         if (hole.flume) rideFlume(world, dt, events);
         if (hole.avalanche && meetSnow(world, events)) return;
+        if (hole.monster) rideMonster(world, events);
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -5969,7 +6009,7 @@
         foliage: foliage,
         TRUNK: TRUNK,
         inSweep: inSweep,
-        inOrbit: inOrbit,
+        inOrbit: inOrbit, launchAt: launchAt, LAUNCH: LAUNCH,
         maskHas: maskHas,
         padHeight: padHeight,
         padContains: padContains,
@@ -6059,7 +6099,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
