@@ -8,7 +8,7 @@
     var G3 = window.G3, DW = G3.draw, R = DW.R, P = G3.physics, C = G3.CONFIG;
 
     // How much of it each sky has, and what a course makes of that (theme.groundMist).
-    var SKY = { mist: 0.85, golden: 0.6, drizzle: 0.6, overcast: 0.5, rain: 0.5, fair: 0.38, clear: 0.34 };
+    var SKY = { mist: 0.85, golden: 0.6, drizzle: 0.6, overcast: 0.5, rain: 0.5, fair: 0.33, clear: 0.3 };
     var CELL = 1.25, LAYERS = 4, TALL = 1.05, HOLLOW = 7, CLIFF = 1.3, CLEAR = 1.5;
     var TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     var tex = null, M = null;
@@ -37,15 +37,18 @@
     }
 
     var VS = [
-        'attribute float aThick; attribute float aLayer;',
+        'attribute float aThick; attribute float aLayer; attribute vec2 aSlope;',
         'uniform float uTall, uTime;',
-        'varying vec3 vAt; varying float vThick; varying float vLayer; varying float vDeep;',
+        'varying vec3 vAt; varying float vThick; varying float vLayer; varying float vDeep; varying vec3 vUp;',
         'void main() {',
         '  vThick = aThick; vLayer = aLayer;',
         // The upper layers stand only where it lies thick.
         '  vAt = position + vec3(0.0, 0.16 + uTall * aLayer * (0.35 + 0.65 * aThick), 0.0);',
         // Heaving a little (upwards: a trough lets the ground through in ovals), so where it meets a stone is a wandering line and not a ruled one.
         '  vAt.y += (0.03 + 0.15 * aLayer) * aThick * (2.0 + sin(position.x * 0.9 + uTime * 0.35 + aLayer * 2.4) + sin(position.z * 1.1 - uTime * 0.27 + aLayer * 4.1));',
+        // Which way the sheet faces, the heave with it: see the fold in FS.
+        '  float heave = (0.03 + 0.15 * aLayer) * aThick;',
+        '  vUp = vec3(-aSlope.x - heave * 0.9 * cos(position.x * 0.9 + uTime * 0.35 + aLayer * 2.4), 1.0, -aSlope.y - heave * 1.1 * cos(position.z * 1.1 - uTime * 0.27 + aLayer * 4.1));',
         '  vec4 mv = modelViewMatrix * vec4(vAt, 1.0);',
         '  vDeep = -mv.z;',
         '  gl_Position = projectionMatrix * mv;',
@@ -54,7 +57,7 @@
     var FS = [
         'uniform sampler2D uLumps; uniform vec2 uDrift; uniform float uTime, uAmount;',
         'uniform vec4 uBall; uniform vec4 uTail; uniform vec3 uTint, uGlow, uSun, uFog; uniform vec2 uFogAt;',
-        'varying vec3 vAt; varying float vThick; varying float vLayer; varying float vDeep;',
+        'varying vec3 vAt; varying float vThick; varying float vLayer; varying float vDeep; varying vec3 vUp;',
         'void main() {',
         '  vec2 p = vAt.xz;',
         /* The way the ball came is pushed clear and fills in again: how far from
@@ -77,6 +80,9 @@
         // Not on the lens, and gone before the fog has it.
         '  m *= smoothstep(1.2, 4.5, vDeep) * (1.0 - smoothstep(uFogAt.x + 0.55 * (uFogAt.y - uFogAt.x), uFogAt.y, vDeep));',
         '  vec3 eye = normalize(vAt - cameraPosition);',
+        /* Where a sheet folds over a rise it is seen edge-on, and its edge is a
+           ruled line with the next fold showing through: it thins away there. */
+        '  m *= smoothstep(0.004, 0.05, -dot(eye, normalize(vUp)));',
         '  float into = max(dot(eye, uSun), 0.0);',
         '  vec3 col = uTint * (0.86 + 0.24 * n) + uGlow * (0.10 + 0.55 * pow(into, 5.0));',
         '  col = mix(col, uFog, smoothstep(uFogAt.x, uFogAt.y, vDeep));',
@@ -120,6 +126,18 @@
             }
             else { y[v] = NaN; kinds[v] = ''; }
         }
+        // Mist lies more level than the land: the dips are filled, the rises are not cut.
+        var land = y.slice(), pass, prev;
+        for (pass = 0; pass < 4; pass++) {
+            prev = y.slice();
+            for (i = 1; i < nx - 1; i++) for (k = 1; k < nz - 1; k++) {
+                v = i * nz + k;
+                if (!kinds[v]) continue;
+                var m4 = 0;
+                [v + 1, v - 1, v + nz, v - nz].forEach(function (j) { m4 += isNaN(prev[j]) || Math.abs(prev[j] - prev[v]) > CLIFF ? prev[v] : prev[j]; });
+                y[v] = Math.max(land[v], Math.min(land[v] + 0.6, prev[v] * 0.4 + m4 * 0.15));
+            }
+        }
         // How far a place lies below the land round it: eight looks, HOLLOW out.
         var far = Math.round(HOLLOW / CELL), tee = hole.tee || hole.start || {}, cup = hole.cup;
         for (i = 0; i < nx; i++) for (k = 0; k < nz; k++) {
@@ -130,9 +148,9 @@
                 if (!a && !b) continue;
                 u = i + a * far; w = k + b * far;
                 if (u < 0 || w < 0 || u >= nx || w >= nz || isNaN(y[u * nz + w])) continue;
-                sum += y[u * nz + w]; seen++;
+                sum += land[u * nz + w]; seen++;
             }
-            var low = seen ? Math.max(-1, Math.min(1, (sum / seen - y[v]) / 0.7)) : 0;
+            var low = seen ? Math.max(-1, Math.min(1, (sum / seen - land[v]) / 0.7)) : 0;
             x = x0 + i * CELL; z = z0 + k * CELL;
             var t = kinds[v] === 'water' ? 0.58 : kinds[v] === 'rough' ? 0.72 + 0.4 * low : kinds[v] === 'fairway' ? 0.5 + 0.45 * low : 0;
             // Thins to nothing at the end of the ground, round the tee and by the flag.
@@ -152,12 +170,20 @@
                 else soft[v] = Math.min(soft[v], thick[at] + 0.25);
             });
         }
-        var pos = [], th = [], idx = [], at = new Int32Array(n).fill(-1);
+        var pos = [], th = [], tilt = [], idx = [], at = new Int32Array(n).fill(-1);
+        // Rise over run between two neighbours, or from the one there is.
+        function slope(p, q, j) {
+            if (isNaN(y[p]) || Math.abs(y[p] - y[j]) > CLIFF) p = j;
+            if (isNaN(y[q]) || Math.abs(y[q] - y[j]) > CLIFF) q = j;
+            return p === q ? 0 : (y[q] - y[p]) / (CELL * (p === j || q === j ? 1 : 2));
+        }
         function vert(j) {
             if (at[j] < 0) {
                 at[j] = th.length;
                 pos.push(x0 + Math.floor(j / nz) * CELL, y[j], z0 + (j % nz) * CELL);
                 th.push(soft[j]);
+                var a = Math.floor(j / nz), b = j % nz;
+                tilt.push(slope(a > 0 ? j - nz : j, a < nx - 1 ? j + nz : j, j), slope(b > 0 ? j - 1 : j, b < nz - 1 ? j + 1 : j, j));
             }
             return at[j];
         }
@@ -176,6 +202,7 @@
         for (i = 0; i < LAYERS; i++) lay[i] = i / (LAYERS - 1);
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.setAttribute('aThick', new THREE.Float32BufferAttribute(th, 1));
+        geo.setAttribute('aSlope', new THREE.Float32BufferAttribute(tilt, 2));
         geo.setAttribute('aLayer', new THREE.InstancedBufferAttribute(lay, 1));
         geo.setIndex(idx);
         geo.instanceCount = Math.max(1, layersNow());

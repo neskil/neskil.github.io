@@ -108,6 +108,7 @@ them.
 | `js/render-houses.js` | Lyngvik's clubhouse, Alpenglow's chalet, the pagodas and shrines. Each is three meshes (plain, tiles, glass), coloured by the vertex; some windows are lit at dusk. |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
 | `js/render-mist.js` | The mist lying on the ground of the made-up long courses, the gusts over their grass and the ball's wake (Layout, "Ground mist"). |
+| `js/render-bushes.js` | The bushes of the made-up courses, their blossom, and the stones by their streams ("Bushes"). |
 | `js/render-remix.js`, `js/remix-data.js`, `js/remix/` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
 | `js/render-gristmill.js` | The windmill on Lyngvik 5 (Layout, "The windmill"). |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
@@ -10144,6 +10145,15 @@ above came out as mint. What changed, and what turns each part off:
   triangles than the flat spikes it replaced. The theme's straw only leans on
   the picture's colours; tinted outright it was yellow hay. Their streams grow
   the real courses' bank tussocks, bigger (`dressBurn`, `plantBanks`).
+- **Bushes** (`render-bushes.js`, every course but the real ones, which keep
+  `bushShape`): a dark heart of painted leaves with sprigs standing out of it in
+  tiers and two rings of them round the foot. The leaves are larger than life
+  on purpose: at their true size a bush a metre high was a heap of crumbs. Lit
+  from below the sun's side too (`bwGlow`), and the side the ball brushes past
+  gives way (`DW.WAKE`). The foot of a bush stands under the drawn turf, so the
+  lowest ring starts above its origin; started at it, the heart showed bare.
+  By the streams, `fieldStone` and tufts of rush took the place of flat chips
+  and stakes, and gorse has folded petals (`DW.blossoms`).
 - **Ground mist** (`render-mist.js`, made-up long courses; the owner pointed at
   the Ocarina of Time remake's ground smoke): up to four layers of one instanced
   mesh that follows the land, thick in hollows, thin over water so a hazard still
