@@ -9266,6 +9266,9 @@ move only to the new tree model, it looks so much better."
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
   by itself for coarse cards, made cauliflowers of them: hand it a copy of the
   cell to keep the leaves.
+  Low shoots stand round the foot, or a bush tucks in under itself and hovers.
+  The sprig bushes of the made-up courses (render-bushes.js) were tried on the
+  real ones with smaller leaves (v1.622): painted ferns beside trees of leaves.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
