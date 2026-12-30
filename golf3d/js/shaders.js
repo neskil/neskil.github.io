@@ -402,7 +402,7 @@
         '  return fract((q.xx + q.yz) * q.zy);',
         '}',
 
-        '#ifdef PRETTY',
+        '#if defined( PRETTY ) || defined( BROOK )',
         'float vnoise2(vec2 p){',
         '  vec2 i = floor(p), f = fract(p);',
         '  f = f * f * (3.0 - 2.0 * f);',
@@ -410,7 +410,9 @@
         '  float c = hash22(i + vec2(0.0, 1.0)).x, d = hash22(i + vec2(1.0, 1.0)).x;',
         '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
         '}',
+        '#endif',
 
+        '#ifdef PRETTY',
         /* Value noise + analytic derivative (xy = slope, z = height 0..1).
            Non-periodic across the whole sea, so multi-octave water normals
            never form a repeating waffle grid from overhead or zebra stripes
@@ -831,6 +833,10 @@
         '#endif',
         '#endif',
         '    sf *= near * (1.0 - smoothstep(0.0, 0.05, -sd));',
+        // A quiet stream in the country has a wet, clear edge and a fleck or two: its surf was a white kerb.
+        '#ifdef BROOK',
+        '    sf *= 0.16;',
+        '#endif',
         '    col = mix(col, vec3(0.90, 0.94, 0.95), sf * 0.72);',
         '    foam = max(foam, sf);',
         // Clear towards the bank so the submerged earth/grass shows through
@@ -850,6 +856,15 @@
         '    footA = smoothstep(-0.02, 0.13, lineD);',
         '#else',
         '    shoreA = mix(0.20, 1.0, smoothstep(0.0, 0.55, dep));',
+        '#ifdef BROOK',
+        // The sheet is wider than its water: the outside of it is wet mud, and the line between wanders.
+        '    float bank = sd - 0.42 - (vnoise2(p * 1.1) - 0.5) * 0.55 - (vnoise2(p * 5.0) - 0.5) * 0.2 - (vnoise2(p * 19.0) - 0.5) * 0.06;',
+        '    float inW = smoothstep(-0.02, 0.05, bank);',
+        '    col *= mix(0.42, 1.0, smoothstep(0.0, 0.55, bank));',
+        '    col = mix(vec3(0.062, 0.052, 0.032) * (0.7 + 0.8 * vnoise2(p * 9.0)), col, inW);',
+        '    shoreA = 1.13;',
+        '    footA = mix(0.78 * smoothstep(0.0, 0.3, sd + (vnoise2(p * 7.0) - 0.5) * 0.24), 1.0, inW);',
+        '#endif',
         '#endif',
         '  }',
         '#endif',
@@ -1014,6 +1029,17 @@
         '#include <begin_vertex>',
         RIM_SET,
         '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+        /* A made-up long course's stack comes down to its floor where the
+           ground turns edge on: past the front of a tee the eye looked in
+           between the layers, and the mist behind stood there in white lines
+           (Hakone 6). Near only, as at EDGE_ON. */
+        '#ifdef LONG_FLOOR',
+        '\tif (shellF > 0.0) {',
+        '\t\tvec3 toEye = -(viewMatrix[3].xyz * mat3(viewMatrix)) - vTurf; float eyeD = max(length(toEye), 1e-3);',
+        '\t\tfloat down = 0.94 * shellH * shellF * (1.0 - smoothstep(0.09, 0.28, dot(normalize(mat3(modelMatrix) * normal), toEye / eyeD))) * (1.0 - smoothstep(7.0, 11.0, eyeD));',
+        '\t\ttransformed.y -= down; vTurf.y -= down;',
+        '\t}',
+        '#endif',
         // No grass stands on a forest floor: the lawn comes down to the ground there (render-forest.js, turfUp).
         '\tif (forestA.w > 0.5 && shellF > 0.0) {',
         '\t\tfloat sunk = shellH * shellF * ' + FOREST_SINK.k.toFixed(2) + ' * smoothstep(' + FOREST_SINK.from.toFixed(2) + ', ' + FOREST_SINK.to.toFixed(2) + ', texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r);',
@@ -1518,7 +1544,7 @@
            between them: against the pale sand behind, the grass was a stack of
            thin stripes (Vreta 9). So the stack comes down to its floor, tips
            first, as the ground turns edge on; they are all one colour there. */
-        '#if defined( REAL_FLOOR ) || defined( LONG_FLOOR )',
+        '#ifdef REAL_FLOOR',
         '  float edgeOn = abs(dot(normalize(cross(dFdx(vTurf), dFdy(vTurf))), normalize(along)));',
         // Only near: from 14 units on some lawns have no floor (updateLOD), and the pale soil showed.
         '  if (shellF > 0.05 && solid > 0.0 && edgeOn < EDGE_ON * (0.4 + 0.6 * shellF) * (1.0 - smoothstep(7.0, 11.0, length(along)))) discard;',
@@ -1544,7 +1570,7 @@
            flat strip in its own shade with a pale line along the top (the
            owner on Parkland 2, over the front of the tee: "some layering
            here?"). One colour for all of them there, and it is grass. */
-        '  tone = max(tone, 1.0 - 0.4 * smoothstep(0.10, 0.24, slant));',
+        '  tone = max(tone, 1.0 - 0.4 * smoothstep(0.20, 0.42, slant));',
         '#endif',
         '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, tone * (1.0 - bzFloor));',
         CUP_TEST('vTurf'),

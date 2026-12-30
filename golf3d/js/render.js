@@ -3469,7 +3469,7 @@
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
         var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp), calm = !!(opts && opts.calm);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '') + (opts && opts.syrup ? '|syrup' : '');
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '') + (opts && opts.syrup ? '|syrup' : '') + (opts && opts.brook ? '|brook' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         // A hand of water over mud: silver and olive, not the blue of a pond.
@@ -3485,6 +3485,7 @@
         if (crisp) defs.CRISP = '';
         if (calm) defs.CALM = '';
         if (opts && opts.syrup) defs.SYRUP = '';
+        if (opts && opts.brook) defs.BROOK = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -4720,16 +4721,35 @@
             var y0 = DW.skirtAt(plan, theme, qx, qz);
             return y0 === null ? R.groundAt(qx, qz) : y0;
         }
+        var glade = pts;        // the woods stay clear of the whole line: trees in the rest of it cost a tenth more shadow
+        if (!G3.realHole(hole)) pts = levelRun(pts);
+        if (pts.length < 14 && !G3.realHole(hole)) return;
+        /* The longest stretch of the line that lies on nearly level ground. The
+           march knows nothing of crags, and the stream climbed them as a sheet
+           of glass (Hakone 4). One steep step is let pass. */
+        function levelRun(line) {
+            var best = [0, 0], from = 0, bad = 0, k;
+            for (k = 1; k < line.length - 1; k++) {
+                var p = line[k - 1], q = line[k + 1], dx = q[0] - p[0], dz = q[1] - p[1], l = Math.hypot(dx, dz) || 1;
+                var ox = -dz / l * W, oz = dx / l * W, y = hAt(line[k][0], line[k][1]);
+                var steep = Math.abs(hAt(q[0], q[1]) - hAt(p[0], p[1])) / l > 0.4 ||
+                    Math.max(Math.abs(hAt(line[k][0] + ox, line[k][1] + oz) - y), Math.abs(hAt(line[k][0] - ox, line[k][1] - oz) - y)) > W * 0.4;
+                bad = steep ? bad + 1 : 0;
+                if (bad > 1) from = k + 1;
+                else if (!bad && k - from > best[1] - best[0]) best = [from, k];
+            }
+            return line.slice(best[0], best[1] + 1);
+        }
         var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity, i;
-        for (i = 0; i < pts.length; i++) {
-            minX = Math.min(minX, pts[i][0]); maxX = Math.max(maxX, pts[i][0]);
-            minZ = Math.min(minZ, pts[i][1]); maxZ = Math.max(maxZ, pts[i][1]);
+        for (i = 0; i < glade.length; i++) {
+            minX = Math.min(minX, glade[i][0]); maxX = Math.max(maxX, glade[i][0]);
+            minZ = Math.min(minZ, glade[i][1]); maxZ = Math.max(maxZ, glade[i][1]);
         }
         R.creekAt = function (qx, qz, m) {
             var lim = BANK + (m || 0);
             if (qx < minX - lim || qx > maxX + lim || qz < minZ - lim || qz > maxZ + lim) return false;
-            for (var k = 0; k < pts.length - 1; k++) {
-                var ax = pts[k][0], az = pts[k][1], dx = pts[k + 1][0] - ax, dz = pts[k + 1][1] - az;
+            for (var k = 0; k < glade.length - 1; k++) {
+                var ax = glade[k][0], az = glade[k][1], dx = glade[k + 1][0] - ax, dz = glade[k + 1][1] - az;
                 var t = ((qx - ax) * dx + (qz - az) * dz) / (dx * dx + dz * dz);
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
                 if (Math.hypot(qx - ax - dx * t, qz - az - dz * t) < lim) return true;
@@ -4782,11 +4802,13 @@
             new THREE.MeshLambertMaterial({ color: tint.clone().lerp(new THREE.Color(0xa89974), 0.45).multiplyScalar(0.5 * (1 - wet * 0.2)) }));
         bed.receiveShadow = true;
         bed.name = 'creek-bed';
-        group.add(bed);
-        var water = new THREE.Mesh(waterRibbon(W), waterMaterial(theme, { alpha: 0.86, shore: true, flow: true }));
+        // A made-up course's stream is dark enough to need no bed, and paints its own mud (shaders.js, BROOK).
+        var brook = !G3.realHole(hole);
+        if (!brook) group.add(bed);
+        var water = new THREE.Mesh(waterRibbon(brook ? W + 0.45 : W), waterMaterial(theme, { alpha: 0.86, shore: true, flow: true, brook: brook }));
         water.name = 'creek-water';
         group.add(water);
-        group.add(shore());
+        if (!brook) group.add(shore());
 
         /* The water's sheet, laid on the country a few centimetres up at
            every point. Level across with its low edge (as it was) it ran

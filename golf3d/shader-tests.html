@@ -701,6 +701,14 @@
                         assert('a field wall\'s stones are broken rock too', walled > 0, walled);
                     }
                 }
+                // A made-up course's stream lies on level ground and has no ruled bank (render.js, levelRun).
+                if (attempt('a hole with a stream among crags builds', function () { R.buildHole(G3.courseById('hakone').holes[3], G3.courseById('hakone').theme, null); }).ok) {
+                    var brook = null, ruled = 0, steepest = 0;
+                    R.state.scene.traverse(function (o) { if (o.name === 'creek-water') brook = o; if (o.name === 'creek-bank') ruled++; });
+                    var bp = brook && brook.geometry.attributes.position;
+                    for (var bi = 4; bp && bi < bp.count; bi += 3) steepest = Math.max(steepest, Math.abs(bp.getY(bi) - bp.getY(bi - 3)) / Math.max(0.2, Math.hypot(bp.getX(bi) - bp.getX(bi - 3), bp.getZ(bi) - bp.getZ(bi - 3))));
+                    assert('…and the stream does not climb them', brook && steepest < 0.8 && !ruled, steepest.toFixed(2));
+                }
                 var mini = G3.courseById('seaside');
                 var wetMini = mini && mini.holes.filter(function (h) { return h.water && h.water.length; })[0];
                 if (wetMini && attempt('a mini golf water hole builds', function () {

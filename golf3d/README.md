@@ -9518,6 +9518,9 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   (Vreta 9). On a real course they drop out, tips first, where the ground is
   edge on (`EDGE_ON`, shaders.js), inside 11 units only: past `solidFrom` some
   lawns are drawn without their floor, and the soil showed pale.
+  On a made-up long course the layers sink to the floor in the vertex shader
+  instead (`LONG_FLOOR`): past the front of a tee the mist stood between them in
+  white lines (Hakone 6). Dropping them there left a dark step round the tee.
 - **The rolled edge of a real bunker** has its own grass (`DW.rimGrass`,
   render-grass.js): the ground's tufts and dry drifts, laid by the same place in
   the world, so the colour runs on across the edge. As plain fins it was a flat
@@ -10038,6 +10041,12 @@ blur: the last 0.26 units of the mirror give way to mud and the line wanders a
 little, and on a real course the bank outside it is painted dark and wet for
 about two metres (`margin` in scenery.js, mark 140 in the fairway map's A), so
 it costs no draw call. Shores set with stones or sleepers keep a clean line.
+
+**A stream in the country** (`addCreek`, `BROOK` in shaders.js) on a made-up long
+course keeps to its longest level stretch (`levelRun`), because the line knew
+nothing of crags and climbed them as a sheet of glass. Its sheet is wider than
+its water: the shader paints the outside as wet mud and lets the line wander,
+so there is no bed and no bank mesh. The surf of a burn was a white kerb on it.
 
 **A fountain** is one mesh whose arcs the vertex shader moves: soft streaks,
 mist in the plume and foam where they land. Opaque triangles read as paper.
