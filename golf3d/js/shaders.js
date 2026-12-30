@@ -1155,7 +1155,7 @@
             '      scHc = mix(scHc, vec3(0.33, 0.29, 0.15), 0.75 * smoothstep(0.6, 0.78, scBn));',
             '      scCol = mix(scCol, scHc * scM, scHt);',
             '    }',
-            '    scCol = mix(scCol, mix(vec3(0.185, 0.155, 0.085), vec3(0.27, 0.225, 0.125), scU) * scM, scRd);',
+            '    scCol = mix(scCol, mix(vec3(0.115, 0.115, 0.055), vec3(0.185, 0.17, 0.085), scU) * scM, scRd);',
             '  }'
         ].join('\n');
     };

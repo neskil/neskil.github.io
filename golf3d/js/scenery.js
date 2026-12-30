@@ -477,7 +477,7 @@
     // Reeds stand twice as high, thinner, and nobody mows a lane through them.
     var REEDS = { near: 30, step: 0.4, most: 6000, w: 0.44, h: 0.3 };
     // A whole bed of them, in summer: this year's green leaves among last year's straw.
-    var REED_BED = { near: 30, step: 0.36, most: 6000, w: 0.5, h: 0.34, card: reedCard }, reedTex = null;
+    var REED_BED = { near: 30, step: 0.36, most: 6000, w: 0.5, h: 0.34, card: reedCard, mixed: 0.6 }, reedTex = null;
     var bankTex = null;
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125, far: '0.57, 0.505, 0.25', hem: 0.6 }, hayTex = null;
     // Wild grass in July: waist high at its best, plumes nodding all one way (Sönnertorp).
@@ -528,34 +528,61 @@
         goldTex.userData = { keep: true };
         return goldTex;
     }
-    /* Reeds side on: thin stems close together, long leaves hanging off them to
-       both sides, dark between them at the foot, and a loose brown plume on the
-       tallest. */
+    /* One blade of grass or reed: broad below the middle, drawn out to a point
+       that hangs over, its rib a shade lighter on one side. A line of one width
+       with a round end is a noodle. */
+    function blade(g, x, y, tx, ty, w, tone, rib, droop) {
+        var mx = x + (tx - x) * 0.3, my = y + (ty - y) * 0.85 - droop;
+        g.fillStyle = tone;
+        g.beginPath(); g.moveTo(x - w * 0.35, y); g.quadraticCurveTo(mx - w, my, tx, ty); g.quadraticCurveTo(mx + w, my + w * 0.6, x + w * 0.35, y); g.fill();
+        if (!rib) return;
+        g.fillStyle = rib;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx + w * 0.1, my + w * 0.3, tx, ty); g.quadraticCurveTo(mx + w * 0.8, my + w * 0.55, x + w * 0.3, y); g.fill();
+    }
+    // The shade down among the stems, deepest at the ground or the water.
+    function footShade(g, W, H, high) {
+        var f = g.createLinearGradient(0, H, 0, H * (1 - high));
+        f.addColorStop(0, 'rgba(18,22,10,0.86)'); f.addColorStop(0.35, 'rgba(24,30,12,0.5)'); f.addColorStop(1, 'rgba(24,30,12,0)');
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = f; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = 'source-over';
+    }
+    /* Reeds side on, painted from the back forwards: dark stems inside, then
+       straight stems with long leaves standing out to both sides, and a loose
+       plume hanging over from the tallest. A card is under three metres wide, so
+       a stem is 5 mm at two pixels. */
     function reedCard() {
         if (reedTex) return reedTex;
-        var W = 512, H = 256, cv = document.createElement('canvas'), g, i, k, rnd = seeded(523);
-        var stems = ['#a08c58', '#8c7a48', '#b09c68'], leaves = ['#6f7a3a', '#5d6b30', '#828744', '#95874f', '#4f5c2c'];
+        var W = 1024, H = 512, cv = document.createElement('canvas'), g, i, k, rnd = seeded(523);
+        var LAYERS = [
+            [110, 0.74, ['#2c2f17', '#35331b', '#262b14'], ['#2e371a', '#37401d', '#2a3018']],
+            [90, 0.88, ['#6d6237', '#7b6c3e', '#5f5a31'], ['#4a5a28', '#566630', '#646a36']],
+            [85, 1.0, ['#a08c58', '#8c7a48', '#b09c68'], ['#68783a', '#7a8644', '#5c6e32', '#958a50']]
+        ];
         cv.width = W; cv.height = H;
         g = G3.paper(cv);
-        g.lineCap = 'round';
-        for (i = 0; i < 230; i++) {
-            var x = W * (0.05 + 0.9 * rnd()), mid = 1 - Math.pow(Math.abs(x / W - 0.5) * 2, 4), back = i < 90;
-            var top = H * (1 - (0.42 + 0.5 * rnd()) * (0.5 + 0.5 * mid)), lean = (rnd() - 0.35) * 30;
-            g.globalAlpha = 1;
-            g.strokeStyle = back ? '#4c4a2a' : stems[Math.floor(rnd() * 3)];
-            g.lineWidth = 1.3 + rnd() * 0.7;
-            g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x, (top + H) / 2, x + lean, top); g.stroke();
-            for (k = 0; k < 4; k++) {
-                var t = 0.25 + 0.7 * rnd(), lx = x + lean * t * t, ly = H + (top - H) * t, sd = rnd() < 0.5 ? -1 : 1, ln = 16 + rnd() * 26;
-                g.strokeStyle = back ? '#46502a' : leaves[Math.floor(rnd() * leaves.length)];
-                g.lineWidth = 1.5 + rnd() * 1.5;
-                g.beginPath(); g.moveTo(lx, ly); g.quadraticCurveTo(lx + sd * ln * 0.4, ly - ln * 0.7, lx + sd * ln, ly - ln * (0.1 + rnd() * 0.5)); g.stroke();
+        LAYERS.forEach(function (L, n) {
+            for (i = 0; i < L[0]; i++) {
+                var u = rnd() * 2 - 1, x = W * (0.5 + 0.38 * u), top = H * (1 - L[1] * (0.5 + 0.42 * rnd()) * (1 - 0.18 * u * u)), lean = u * 26 + (rnd() - 0.4) * 44;
+                g.strokeStyle = L[2][i % 3]; g.lineWidth = 2 + rnd() * 1.2;
+                // Every card is let down into the ground unevenly, or its foot is a ruled line.
+                var foot = H - 26 * rnd() * rnd();
+                g.beginPath(); g.moveTo(x, foot); g.quadraticCurveTo(x, (top + H) / 2, x + lean, top); g.stroke();
+                for (k = 0; k < 5; k++) {
+                    var t = 0.2 + 0.72 * rnd(), lx = x + lean * t * t, ly = foot + (top - foot) * t, sd = (k + i) % 2 ? -1 : 1, ln = 34 + rnd() * 62;
+                    blade(g, lx, ly, lx + sd * ln, ly - ln * (0.15 + rnd() * 0.75), 3.2 + rnd() * 2.6, L[3][Math.floor(rnd() * L[3].length)], n ? 'rgba(205,205,140,0.22)' : null, ln * 0.16);
+                }
+                if (n && rnd() < 0.42) {
+                    g.strokeStyle = rnd() < 0.5 ? '#6d5438' : '#8a7250'; g.lineWidth = 1.7;
+                    for (k = 0; k < 16; k++) {
+                        var py = top + k * 2.6, px = x + lean * (1 - k * 0.006), hang = 4 + k * 0.75 * rnd() + 3 * rnd();
+                        g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + hang * 0.6, py - 1, px + hang + 3, py + 7 + 6 * rnd()); g.stroke();
+                        if (k % 2) { g.beginPath(); g.moveTo(px, py); g.lineTo(px - hang * 0.5, py + 7); g.stroke(); }
+                    }
+                }
             }
-            if (!back && rnd() < 0.42) {
-                g.fillStyle = rnd() < 0.5 ? '#6d5438' : '#836a48';
-                for (k = 0; k < 6; k++) { g.beginPath(); g.ellipse(x + lean + (k - 1) * 1.6, top + k * 2.6 - 2, 2.6, 5 - k * 0.3, 0.5, 0, 7); g.fill(); }
-            }
-        }
+        });
+        footShade(g, W, H, 0.5);
         reedTex = G3.paperTex(cv);
         reedTex.anisotropy = 4;
         reedTex.userData = { keep: true };
@@ -566,25 +593,31 @@
        a few brown heads above it. */
     function bankCard() {
         if (bankTex) return bankTex;
-        var W = 256, H = 128, cv = document.createElement('canvas'), g, i, k, rnd = seeded(631);
-        var tones = ['#66763a', '#586a30', '#768344', '#4b5b2a', '#83864a'], straw = ['#a3925c', '#8f7f4c'];
+        var W = 1024, H = 512, cv = document.createElement('canvas'), g, i, k, rnd = seeded(631);
+        var LAYERS = [
+            [170, 0.62, ['#232c14', '#2b3518', '#1f2712'], 8],
+            [190, 0.78, ['#43522a', '#4d5c2b', '#3b4a22', '#5b5a30'], 7],
+            [190, 0.90, ['#5a6b33', '#4d5f2b', '#69773b', '#777a42', '#857546'], 6]
+        ];
         cv.width = W; cv.height = H;
         g = G3.paper(cv);
         g.lineCap = 'round';
-        for (i = 0; i < 230; i++) {
-            var u = rnd() * 2 - 1, x = W * (0.5 + 0.36 * u), back = i < 70, tall = (0.4 + 0.45 * rnd()) * (1 - 0.45 * u * u);
-            var top = H * (1 - tall), lean = u * 16 + (rnd() - 0.5) * 34;
-            g.strokeStyle = back ? '#36421f' : rnd() < 0.12 ? straw[i % 2] : tones[Math.floor(rnd() * 5)];
-            g.lineWidth = 1.4 + rnd() * 1.5;
-            g.beginPath(); g.moveTo(x, H); g.bezierCurveTo(x, H - (H - top) * 0.7, x + lean * 0.5, top - 5, x + lean, top + 4 + rnd() * 12); g.stroke();
-        }
-        for (i = 0; i < 9; i++) {
-            var sx = W * (0.24 + 0.52 * rnd()), st = H * (0.05 + 0.24 * rnd()), sl = (rnd() - 0.5) * 22;
-            g.strokeStyle = '#7d7a45'; g.lineWidth = 1.3;
+        LAYERS.forEach(function (L, n) {
+            for (i = 0; i < L[0]; i++) {
+                // Out of the middle, leaning further the further out.
+                var u = (rnd() + rnd()) - 1, x = W * (0.5 + 0.24 * u), tall = L[1] * (0.42 + 0.5 * rnd()) * (1 - 0.4 * u * u), lean = u * 180 * tall + (rnd() - 0.5) * 130 * tall;
+                blade(g, x, H - 90 * u * u - 14 * rnd(), x + lean * 1.25, H * (1 - tall) + Math.abs(lean) * 0.45, L[3] + rnd() * 3, L[2][Math.floor(rnd() * L[2].length)], n ? 'rgba(190,200,120,0.13)' : null, 14 + rnd() * 26);
+            }
+        });
+        // Rush and sedge in flower above it: narrow, loose and brown.
+        for (i = 0; i < 15; i++) {
+            var sx = W * (0.34 + 0.32 * rnd()), st = H * (0.04 + 0.26 * rnd()), sl = (sx / W - 0.5) * 260 + (rnd() - 0.5) * 60;
+            g.strokeStyle = i % 2 ? '#7d7a45' : '#6b6f3a'; g.lineWidth = 2.2;
             g.beginPath(); g.moveTo(sx, H); g.quadraticCurveTo(sx, (st + H) / 2, sx + sl, st); g.stroke();
-            g.fillStyle = i % 3 ? '#7a6341' : '#93815a';
-            for (k = 0; k < 5; k++) { g.beginPath(); g.ellipse(sx + sl + (k - 1) * 0.9, st + k * 2.6, 2.1, 3.6, 0.3, 0, 7); g.fill(); }
+            g.fillStyle = i % 3 ? '#745c3c' : '#93815a';
+            for (k = 0; k < 13; k++) { g.beginPath(); g.ellipse(sx + sl * (1 - k * 0.012) + (k % 2 ? 2.4 : -2.4) * (0.4 + k * 0.06), st + k * 4, 1.7, 4.6, k % 2 ? -0.45 : 0.45, 0, 7); g.fill(); }
         }
+        footShade(g, W, H, 0.45);
         bankTex = G3.paperTex(cv);
         bankTex.anisotropy = 4;
         bankTex.userData = { keep: true };
@@ -672,7 +705,7 @@
             // `one`: the wind has laid it all one way, give or take.
             var a = K.one ? -1.27 + 0.9 * (hash(x, z) - 0.5) : hash(x, z) * 3.1416, big = 0.72 + 0.5 * smooth(x * 0.8, z * 0.8) + 0.25 * hash(z, x), v = 0.78 + 0.3 * smooth(x * 0.35 + 3, z * 0.35);
             // The card is straw; a meadow's is turned green, unevenly.
-            var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
+            var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : K.mixed ? K.mixed * smooth(x * 0.3 + 7, z * 0.3) : 0;
             if (lush) v *= 0.86;
             if (K.dark) v *= K.dark;
             // Lower and thinner towards the edge (`hem`), or a field ends like a hedge.

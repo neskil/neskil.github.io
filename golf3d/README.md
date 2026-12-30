@@ -9348,6 +9348,12 @@ shows the other one.
   edge and opens gaps, only where an atlas pixel is larger than a screen pixel.
   The turf's crossed blades were tried for it and looked like moss. The painted
   whole spruce behind the near boughs takes the same tile.
+- **Reeds and bank tussocks are pointed blades** (`blade`, `reedCard`,
+  `bankCard` in scenery.js). A stroke of one width with a round end is a noodle
+  once the camera stands beside it. Three layers from the back forwards, the foot
+  rising towards the card's sides (a flat foot cuts the water in a ruled line)
+  and `footShade` over the lot. `FIN_FAR` was tried on the reed bed: it washed
+  the marsh out into pale boxes.
 - **Leaves to sense at any distance** (`lfL` in `leafify`). Past some 15 m the
   atlas's leaves average to one tone and `lfB`'s hollows were round holes in
   foam. The scattered leaves of `soilMap` are laid over in the card's own
