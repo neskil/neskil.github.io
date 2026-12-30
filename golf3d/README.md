@@ -5889,7 +5889,10 @@ pointing at what comes next (`G3.update.onward`). The menu then has a
 another takes its place once a hole of it is scored. The card of a finished
 round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
-be kept over an update cannot be held either.
+be kept over an update cannot be held either. The row must never read `holes`
+of a course whose ground is not fetched. That goes for a real course and for
+First Nine and Second Nine, which have a real hole in them: doing so threw and
+left the whole menu empty (fixed after v1.612.0, held by `tools/smoke.mjs`).
 
 ### The best ball
 
@@ -6746,7 +6749,7 @@ boxes along each whale on that same turn, so a whale is solid where it is drawn.
 ring never counts as at rest. The dolphins off the tee are `bob`, and not solid. The
 builders are the world's own secret, so the bake opens them (`lib.open`).
 
-The Countdown is the eleventh (v1.612.0) and took over The Shadow Stair: its high
+The Countdown is the eleventh (v1.613.0) and took over The Shadow Stair: its high
 tee stays, on a cliff. `physics.launchAt` is the whole of a rocket's round (it
 stands, lifts off, is gone, and comes up out of the pad), and both the walls
 (`wall.launch`) and `launch` in `render-remix.js` read it, fire and smoke too.
@@ -9205,7 +9208,11 @@ move only to the new tree model, it looks so much better."
   `BARK_SKIN`, by kind: a birch's black scars and dashes, a pine's orange
   flakes above grey plates. Colours there are linear and full sun is over 1, so
   a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
-  birch was a white pole all the way down.
+  birch was a white pole all the way down. So it was again some way off,
+  where the scars faded out after a few metres: they stay until a stem is a few
+  pixels wide, then run together into bands (`bkBd`). The marks are moved along
+  each stem by where it stands, or a row of birches has them all at one height.
+  The black foot near by is render-roots.js's (`KIND.birch`).
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
   by itself for coarse cards, made cauliflowers of them: hand it a copy of the
@@ -9396,8 +9403,10 @@ this section keeps — nothing the ball cannot feel stands where it plays.
 - **Long grass is tussocks** (`hayCard`, scenery.js): three to a card, narrow
   and dark at the foot and fanning out above. Painted right out to its sides, a
   card met the ground in a straight line and the gaps between cards were boxes.
-  The dark inside darkens the small copies of the picture, so `far` brightens a
-  card again once its stems are finer than a pixel. Between them the ground takes
+  The dark inside darkens the small copies of the picture, and a field
+  of them was gravel from a tee, so a card goes over to one straw colour (`far`)
+  once its stems are finer than a pixel. Towards the edge of a field they are
+  lower and fewer (`hem`), or it ends like a hedge. Between them the ground takes
   the turf's own tufts over the litter (`PATH_TURF`).
 - **Grass over a rise is not a stack of stripes.** Some way off the shells close
   into sheets, and against pale sand behind a crest one looked in between them
@@ -10012,6 +10021,14 @@ above came out as mint. What changed, and what turns each part off:
   trees on Parkland 2 and shaded ground on two other pictures as too dark. Contrast now bends
   into black, and `curve` stops deepening under 0.1. Worlds with a `contrast`
   of their own keep the straight line, for the black of their nights.
+- **Shade on a real course's ground lets some sun through** (`DW.leafLight`,
+  render-grass.js; turf, forest floor and shrub). `getShadowMask()` takes the
+  fill lamp's light too, so rough under a wood had only the sky's and was near
+  black from the ball. About a fifth comes through, greener.
+- **The forest floor opens round the ball, not above it** (`carpet`,
+  render-forest.js). It lies higher than the ball, so whatever is well over the
+  eye's line shows above the ball and hides nothing; cutting it all away, and the
+  ball's own clearing with it, left a square slot of bare ground behind the ball.
 - **Long grass takes the lawn's colour** (`buildSurfaces`) on a made-up long
   course whose theme names no `rough`: one cold green for all of them did not
   match the yellower lawns. The earth under it is darkened to the shade of the
@@ -10028,6 +10045,11 @@ above came out as mint. What changed, and what turns each part off:
   way of laying a picture on, of packed tree crowns seen from above
   (`textures.crowns`), with bare rock only where it is too steep for a tree.
   `range.clear` thins the haze on a range: at 1 the islands were mint.
+- **Soft hills say what grows on them** (RANGE_FS_BODY): `crowns` draws their
+  woods crown by crown (Parkland, Blossom Brook), `fields` lays crooked fields,
+  hedges and copses under the open tops (Whinstone, Lyngvik), `moor` heather in
+  patches with grey rock where it is steep (Dunmore). Heights are measured from
+  `rgLine.y`, the treeline: `rgLine.z` is minus a million without a beach.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
   By day too, by a little (Dunmore was dark green to black).

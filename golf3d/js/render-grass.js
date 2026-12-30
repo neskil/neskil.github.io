@@ -166,6 +166,13 @@
         });
     };
 
+    /* Shade on a real course's ground. A shadow took all light but the sky's,
+       the fill lamp's too, so the turf and the shrub under a wood were near
+       black. Some sun comes through the leaves, greener for it. */
+    DW.leafLight = function (shader) {
+        shader.fragmentShader = shader.fragmentShader.replace(/getShadowMask\(\)/g, 'mix(vec3(0.21, 0.23, 0.15), vec3(1.0), getShadowMask())');
+    };
+
     function turfShader(shader) {
         /* `this` is the material — onBeforeCompile is called as a method — and
            the mow width rides on it rather than being baked in here, because
@@ -206,6 +213,7 @@
                 .replace('#include <defaultnormal_vertex>', SH.RELIEF_VS_BODY);
         shader.fragmentShader = SH.TURF_FS_HEAD +
             shader.fragmentShader.replace('#include <alphatest_fragment>', SH.TURF_FS_BODY);
+        if (this.defines && this.defines.REAL_SHADE !== undefined) DW.leafLight(shader);
     }
 
     /* The cup, kept open in the ground (shaders.js → CUP_HOLE). Most pads
@@ -598,7 +606,7 @@
             shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
                 '  float aFw = fwidth(diffuseColor.a);',
                 '#ifdef FIN_FAR',
-                '  diffuseColor.rgb *= mix(1.0, FIN_FAR, smoothstep(0.006, 0.024, max(fwidth(vUv.x), fwidth(vUv.y))));',
+                '  diffuseColor.rgb = mix(diffuseColor.rgb, vColor * FIN_FAR * (0.72 + 0.62 * vUv.y), 0.62 * smoothstep(0.004, 0.022, max(fwidth(vUv.x), fwidth(vUv.y))));',
                 '#endif',
                 '  if (turfNest.w > 0.0) {',
                 '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
@@ -665,7 +673,7 @@
     // small copies of the picture average the sunlit ones with the shade inside.
     DW.standingGrass = function (map, far) {
         var mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: 0.42, alphaToCoverage: true });
-        if (far) mat.defines = { FIN_FAR: far.toFixed(2) };
+        if (far) mat.defines = { FIN_FAR: 'vec3(' + far + ')' };
         mat.extensions = { derivatives: true };
         mat.onBeforeCompile = finShader('rough');
         mat.customProgramCacheKey = function () { return 'fin-sway'; };
@@ -963,6 +971,7 @@
                 if (DW.rich()) mat.defines.TURF_RICH = mat.userData.richK;
                 if (kind === 'rough' && DW.grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
                 if (kind !== 'green' && DW.grassStyle === GRASS.real) mat.defines.REAL_FLOOR = '';
+                if (DW.grassStyle === GRASS.real) mat.defines.REAL_SHADE = '';
                 if (traced && kind === 'rough') mat.defines.FWY_EDGE = '';
                 if (traced && kind === 'fairway') mat.defines.FWY_RIM = '';
                 // …and no blade over a Home Turf bunker (syncFairwayEdge).

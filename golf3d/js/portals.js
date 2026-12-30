@@ -2274,7 +2274,7 @@
         ]
     });
 
-    /* Remixed (v1.612.0): the finned rockets of Launch Row, in a canyon of the
+    /* Remixed (v1.613.0): the finned rockets of Launch Row, in a canyon of the
        game's own. It was The Shadow Stair, and keeps what was best there: a tee
        high up and a long drop. ROCKETS are [x, z, phase]: the first two stand
        either side of the line, and a ball meets one wherever it is on its way
