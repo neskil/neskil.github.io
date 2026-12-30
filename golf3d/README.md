@@ -9313,6 +9313,11 @@ shows the other one.
   in `TURF_FS`. The define `TURF_RICH` is its strength: 1 in the rough, 0.3 on a
   tee or fairway, 0.16 on a green. At full strength a tee had blades as long as
   the rough's, which shows only from the ball: look at `views=tee` too.
+- **Fallen leaves are 4 to 7 cm** (`soilMap`, `leafC` in shaders.js), each over
+  its own shade. Only the finest of the three sizes draws them: the tussock's
+  copy lay on top with leaves four times as long, and the drift's cut the litter
+  into islands shaped like a leaf. Now a leaf decides for itself at the edge
+  (`soA.g` in `fall` and `lit`), so litter thins out one leaf at a time.
 - Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
   shell had it at first, and the stack of copies smeared into stripes from
   standing height. The shells above drop out there but for a few tufts.
