@@ -2102,46 +2102,71 @@
         ]
     });
 
-    /* Lake Natron is level at world y = 0. The lake draws the water,
-       including the white salt rafts. Only the two grassy banks are dry.
-       The left shoulder is wide but leaves a chip over the ridge. */
-    PLACES.natron = ['natron-liftoff', { u: 0.3, at: { x: 0, y: 0, z: -190, yaw: Math.PI, scale: 2.4 } }];
+    /* Remixed (v1.610.0): the temple of the four seated kings, on the far bank
+       of a Nile of the game's own. It was Flamingo Point. The flag is in the
+       doorway: TEMPLE is the middle of its threshold, and its own metres run
+       out over the river and to the player's right. */
+    var TEMPLE = { x: 15, z: 97, s: 0.6 };
+    function templeWalls(K) {
+        var all = [];
+        function box(x0, x1, z0, z1, y0, y1) {
+            var s = K.s, q = wall(K.x - x1 * s, K.z - z1 * s, (x1 - x0) * s, (z1 - z0) * s, (y1 - y0) * s + (y0 ? 0 : 0.5), { base: y0 * s - (y0 ? 0 : 0.5), kind: 'unseen' });
+            q.of = 'kings'; all.push(q);
+        }
+        // The front either side of its door, over it and behind it, leaning back as it goes up.
+        [[3.75, 31], [-31, -3.75]].forEach(function (x) { box(x[0], x[1], -19, 0, 0, 10.5); });
+        box(-31, 31, -19, -1.6, 10.5, 24); box(-31, 31, -19, -2.4, 24, 34); box(-3.75, 3.75, -19, -16, 0, 10.5);
+        // The bluff, bending back on both sides (tools/bake-remix.mjs → bend).
+        [31, 36, 41, 46, 51, 56].forEach(function (x) {
+            var w = x === 56 ? 8 : 5, f = Math.max(0, x + w / 2 - 36) / 30, z = 2 - 22 * f * f, h = 34 - 30 * Math.pow(f, 1.6);
+            box(x, x + w, z - 12, z, 0, h); box(-x - w, -x, z - 12, z, 0, h);
+        });
+        // The kings: plinth, legs, body, head. The fourth is broken off at the breast.
+        [23, 11, -11, -23].forEach(function (x, k) {
+            box(x - 5.6, x + 5.6, 0, 11.7, 0, 2); box(x - 3.7, x + 3.7, 0, 9.4, 2, 12.4);
+            if (k < 3) { box(x - 4, x + 4, 0, 4.6, 12.4, 19); box(x - 2.4, x + 2.4, 0, 5, 19, 27); }
+        });
+        // …and what lies before him.
+        [[-12.2, 14.5, 2.4, 5], [-20.6, 19.3, 1.6, 4], [-34.5, 14.8, 1.6, 4.4], [-25.7, 18.9, 1.5, 3.2], [-17.7, 14.2, 1.6, 3.3], [-31.2, 19.4, 1.8, 3], [-28.7, 14.8, 1.8, 6], [-15, 19.4, 1.5, 4.6], [-23, 14.8, 1.9, 3.2]]
+            .forEach(function (b) { box(b[0] - b[2], b[0] + b[2], b[1] - b[2], b[1] + b[2], 0, b[3]); });
+        return all;
+    }
     add({
-        id: 'natron', title: 'Flamingo Point', world: 'The Lake Takes Flight', kind: 'wild', tier: 2,
-        caption: 'An island green in the pink salt water of Lake Natron, with flamingos on the flats.',
+        id: 'natron', title: 'The Stone Kings', world: 'Four Stone Kings over the River', kind: 'wild', tier: 3,
+        caption: 'Four kings, each as tall as a tower, have sat by the Nile for three thousand years. The flag is in their doorway.',
         theme: 'natron',
         hole: (function () {
-            /* Each shore runs down in grass and on under the salt water, and has
-               a coast with bays in it (v1.586.0; the point was a round slab).
-               The bay on the right bites in towards the bunker, so a shot at
-               the pin that is short is wet. */
-            function shore(x, z, r, y, rz, wave) {
-                var p = circle(x, z, r, 'fairway', y, rz);
-                p.inlay = false;
-                p.bumps = [A.channel(x, z, Math.min(r, rz), 4.2, -y - 0.25)];
-                if (wave) p.wave = wave;
-                return p;
-            }
-            var bank = shore(2.5, 34.5, 14, 0.55, 12.5, { bite: 0.12, terms: [[2, 0.05, 1], [3, 0.05, 2.2], [5, 0.02, 0.7]],
-                bays: [[Math.atan2(-9, -8), 0.2, 0.4], [Math.atan2(8, 9), 0.16, 0.35]] });
-            bank.rIn = 7;
-            bank.bumps.push(hill(8, 32, 4, 0.35), hill(-2, 39, 3.5, 0.24), hill(0, 34, 3.2, 0.13));
-            var green = A.inlay([bank], -1, 35, 5.6, 'green', 4.3);
-            green.bumps = bank.bumps;
-            green.y = bank.y;
-            var lake = A.rect(-24, -12, 50, 70, 0);
-            lake.ghost = true;
-            return world({
-                name: 'Flamingo Point', par: 3, long: true, grounded: true, plinth: 1,
-                blurb: 'The pin is on the right, behind a bay and a bunker. Or use the wide left bank and chip across the ridge.',
-                pads: [
-                    shore(0, -1, 8, 0.8, 9), bank, green,
-                    A.inlay([bank], -3.6, 29.8, 2.7, 'sand', 1.25),
-                    A.inlay([bank], 5.5, 37.8, 1.5, 'sand', 1.9)
-                ],
-                water: [lake], tee: { x: 0, z: 0 }, cup: { x: -4, z: 34.8 }
+            var field = [hill(2, 44, 8, 0.6), hill(28, 48, 8, 0.7), hill(34, 66, 9, 1), hill(-6, 62, 10, 1.1), hill(8, 66, 6, 0.2), hill(23, 74, 6, 0.35), hill(-14, 40, 9, 0.9), hill(46, 42, 9, 1), hill(50, 74, 10, 1.3), hill(-20, 82, 10, 1.3)];
+            var park = A.commons(-3, [
+                [{ d: 11, y: 0.7 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 3.4, sz: -0.2059, reach: [0.4, 2] }, [30, 'rough']],
+                [103, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 24, mow: 14601 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 71 }), field);
+            var nile = A.pond(ground, A.burn([[-28, 27], [-14, 25], [0, 26.5], [14, 25], [28, 26.6], [42, 25], [58, 27]], 6.6, 0.9, 9993));
+            var lawn = [[13, 41, 9, 5.6], [15.6, 49, 9, 6], [17, 57.6, 7.6, 6], [16, 67, 6.4, 6], [15, 76, 6, 6], [15, 83.4, 5.6, 4]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.07, 10001 + i);
             });
-        })()
+            var green = A.inlay(ground, 15, 95, 4.2, 'green', 9.4);
+            A.sculptGreen(ground, green, [A.knob(13.4, 88.4, 2.2, 0.12), A.knob(16.8, 91.6, 2, 0.1)]);
+            return A.build({
+                name: 'The Stone Kings', par: 4, long: true, shaped: true, open: true,
+                blurb: 'Drive over the Nile. Then thread it between the two middle kings and in at the door. Stone gives the ball straight back.',
+                pads: ground.concat(lawn, [green].concat([[3.4, 53, 3, 4.4], [27.6, 62, 3, 4.6], [6.4, 74, 2.8, 3.8], [23.4, 82, 2.6, 2.6], [6.6, 84, 2.4, 2]].map(function (q, i) {
+                    return A.coast(A.inlay(ground, q[0], q[1], q[2], 'sand', q[3]), 0.1, 10011 + i);
+                }))),
+                fence: A.widen(park.fence, 14, 14), water: [nile],
+                extra: templeWalls(TEMPLE),
+                tee: { x: 15, z: 7.4 }, cup: { x: 15, z: 98.4 }, aim: { x: 15, z: 48 }
+            });
+        }()),
+        pitch: -0.02,
+        remix: [
+            { k: 'kings', at: [[TEMPLE.x, TEMPLE.z, TEMPLE.s, Math.PI, 0]] },
+            { k: 'balloonred', at: [[-9, 92, 0.75, 0.2, 21], [44, 120, 0.8, 1, 30], [24, 150, 0.8, 2, 40]] },
+            { k: 'balloonblue', at: [[35, 78, 0.6, 0.4, 17], [-22, 130, 0.8, 1.4, 34]] },
+            { k: 'palm', at: [[1, 36, 0.6, 0.3], [-2.4, 38, 0.5, 2.1], [28, 36, 0.62, 1.2], [31.5, 38.4, 0.52, 4], [39, 36, 0.6, 5], [-13, 36, 0.62, 2.7], [4, 14.6, 0.5, 0.9], [27, 15, 0.55, 3.3], [36, 13, 0.6, 1.9], [-7, 13, 0.6, 5.2]] }
+        ]
     });
 
     PLACES.sundial = ['stair-that-points-at-the-pole', { u: 0.3 }];
@@ -2507,11 +2532,14 @@
             grass: ['#7ab352', '#70a84a'], rail: 0xb23c3c
         },
         natron: {
-            sky: [0x6faccf, 0xffe3d1], fog: 0xffd2c2,
-            sun: 0xffe6bc, sunPos: [6, 11, -4], ambient: 0xd8c5c9, ambientI: 0.8,
-            grass: ['#51975c', '#498c55'], rail: 0xf98a78, birds: false,
-            surroundY: -0.5, surround: 'floor', floor: '#ab4752',
-            water: 0xb34354, side: '#cf987b'
+            // Remixed: the Nile's green bank under a desert, in the early morning.
+            base: 'falsterbo',
+            sky: [0x4c94d0, 0xfbe2b8], fog: 0xf4deb6,
+            sun: 0xffe9bc, sunPos: [9, 9, -7], ambient: 0xc8bcae, ambientI: 0.66,
+            grass: ['#7da84a', '#719c42'], rough: '#c9a562', sand: '#e6c88e', floor: '#cfa864', side: '#b98a50',
+            water: 0x2f7f92, rail: 0x9a6a3c,
+            ridge: { colour: '#c79a5a', cap: '#deb878', peak: 6, rough: 0.35 },
+            range: { peak: 9, depth: 110, gap: 26, rise: 40, soft: true, scale: 1.6, snowline: 99, treeline: 0, rock: '#cc9f62', snow: '#ffffff', forest: '#cc9f62' }
         },
         cake: {
             sky: [0x9fd0f0, 0xfff1dc], fog: 0xfff1dc,

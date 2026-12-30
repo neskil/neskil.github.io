@@ -399,6 +399,27 @@
         return out;
     }
 
+    /* A ring of standing stones (The Whins). `q.stones` are [turn from +z
+       towards +x, height, width]; `q.gates` are pairs of neighbours that carry
+       a lintel. One box to a stone and one to a lintel; the first carries the
+       shape for render-henge.js. `ground` gives the height under a stone. */
+    function henge(q, ground) {
+        var out = [], at = [], tops = [];
+        q.stones.forEach(function (S) {
+            var x = q.x + Math.sin(S[0]) * q.R, z = q.z + Math.cos(S[0]) * q.R, y = ground(x, z), w = S[2], d = 0.55;
+            at.push({ x: x, z: z, y: y, a: S[0], h: S[1], w: w, d: d });
+            out.push(wall(x - w / 2, z - d / 2, w, d, S[1] + 1, { base: y - 1, kind: 'henge', yaw: S[0] }));
+        });
+        (q.gates || []).forEach(function (g) {
+            var a = at[g[0]], b = at[g[1]], L = Math.hypot(a.x - b.x, a.z - b.z) + 1.1, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+            var top = Math.max(a.y + a.h, b.y + b.h) - 0.04, yaw = Math.atan2(-(b.z - a.z), b.x - a.x);
+            tops.push({ x: x, z: z, y: top, L: L, yaw: yaw, h: 0.55, d: 0.75 });
+            out.push(wall(x - L / 2, z - 0.375, L, 0.75, 0.55, { base: top, kind: 'henge', yaw: yaw }));
+        });
+        out[0].henge = { x: q.x, z: q.z, y: ground(q.x, q.z), R: q.R, r: q.r || 0, stones: at, tops: tops };
+        return out;
+    }
+
     /* A glacier's snout beside a long hole (Two Fords): a wall of ice across the
        bottom of an icefall. `x, z` is the middle of the face at the ground `y`,
        `half` half its width and `a` the way it comes from, off the +z axis
@@ -7044,68 +7065,72 @@
                          [32.5, 41.2], [40, 42.6], [47, 41], [53.5, 43.5]];
 
     var AITS = { x: 24, z: 34, r: 8.4, px: 33.5, pz: 46, pr: 6.4, nx: 29, nz: 40.5, bank: 4.0, shore: 0.9, slope: 2.0, hole: 3.8, g: 4.4, gz: 4.2, tee: 13, up: 2.4, cx: 34.3, cz: 47.1 };
+    // The Whins' ring of stones, and the pair the rift lets go over: `out` is the way the ball leaves them.
+    // The tall ones and their lintels are at the back and the side towards the tee is open, so a drive can come down inside.
+    var RING = { x: 37.8, z: 43.4, R: 4.5, r: 1, tx: 36, tz: 58, out: -0.2, gates: [[0, 1], [2, 3], [8, 9]], stones: [
+        [-0.3, 3.5, 1.05], [0.27, 3.4, 1.0], [0.86, 2.9, 1.0], [1.4, 2.8, 0.95], [1.95, 1.9, 1.0], [2.44, 1.2, 0.85],
+        [-2.5, 1.35, 0.95], [-2.0, 2.3, 0.9], [-1.45, 2.7, 1.0], [-0.9, 2.8, 1.05]
+    ] };
+    var PAIR = { x: 36, z: 57, R: 2.3, stones: [[-1.5, 2.5, 0.9], [1.7, 2.1, 0.95]] };
     var whinstone = function () { return [
         (function () {
           var ground = moor({
             tee: { x: 31, z: 5 }, seed: 4101, n: 60,
-            area: { x: 3, z: 3, w: 56, d: 80 },
+            area: { x: 3, z: 3, w: 56, d: 93 },
             r: 5, rMax: 11, grad: 0.21,
-            /* v1.397.0 (RATINGS: "too short"): the tee seven units
-               back (it was at z 12; drives finished at the shelf's
-               foot), and a crest across the landing, leaning, short of
-               the pots. A drive that comes
-               down on its face stops there, blind, with a long second
-               over it; one that carries it runs down the far side into
-               the pots' ground. */
-            bumps: [trough(18, 37, 46, 33, 4.6, 0.8), mesa(31, 5, 2.4, 7, 1.4)],
+            /* The ring's floor is a dish, so what lands inside it goes down
+               the middle. The tee is up on a dune to see over. */
+            bumps: [knob(RING.x, RING.z, 5.2, -1.05), mesa(31, 5, 2.6, 7, 1.4)],
             strips: [
                 [28, [21, rgh], [20, fwy], [21, rgh]],
                 [21, [16, rgh], [28, fwy], [18, rgh]],
+                [13, [18, rgh], [22, fwy], [22, rgh]],
                 [3, [62, rgh]],
                 [{ d: 3, sz: 0.45, reach: [2.8, 1.8] }, [62, rgh]],
                 [{ d: 3, sz: 0.1 }, [62, rgh]],
                 [18, [21, rgh], [20, fwy], [21, rgh]],
                 [10, [62, rgh]]
             ],
-            flat: [keep(34, 66, 7.5), keep(30.5, 41, 3.4), keep(35.5, 45.5, 3.2),
-                   keep(25.5, 46, 3), keep(28.5, 61, 3.2)],
+            flat: [keep(34, 79, 7.5), keep(RING.x, RING.z, 8), keep(RING.tx, RING.tz, 5), keep(31, 36, 5),
+                   keep(25.5, 46, 3), keep(28.5, 74, 3.2)],
             /* A false front (PLAN.md §0): the back two thirds is a proud
                plateau with the pin on it, and the front third falls back
                towards the bank the ball has just climbed. A shoulder on
                the left turns a putt from that side. */
-            green: { x: 34, z: 67.4, rx: 5.9, rz: 5.2, seed: 4111, bumps: [
-                terrace(33.4, 69.8, 2.2, 5.2, 0.42), knob(40.6, 66.4, 3.0, 0.15)
+            green: { x: 34, z: 80.4, rx: 5.9, rz: 5.2, seed: 4111, bumps: [
+                terrace(33.4, 82.8, 2.2, 5.2, 0.42), knob(40.6, 79.4, 3.0, 0.15)
             ] },
             inlays: [
-                [30.5, 41, 1.9, snd],
-                [35.5, 45.5, 1.7, snd],
-                [25.5, 46, 1.5, snd],
-                [28.3, 60.2, 1.9, snd, 1.2]
+                [24.5, 44, 1.9, snd],
+                [28.5, 49, 1.6, snd],
+                [28.3, 73.2, 1.9, snd, 1.2]
             ]
           });
           var bank = whin(ground, [
               // Down both sides of the landing, and up the bank either side of
               // the way in, so the approach is played through a gap in it.
-              [12.5, 36, 2.6, 8, 16], [47.5, 38, 2.6, 9, 18],
-              [22, 55, 5.5, 2.2, 15], [45, 55, 4.5, 2.2, 12],
-              [19, 68, 2.2, 6, 10], [46, 70, 2.4, 6, 10], [33, 78.5, 9, 1.8, 14]
+              [12.5, 36, 2.6, 8, 16], [49, 38, 2.4, 9, 16],
+              [21, 68, 5, 2.2, 14], [45.5, 68, 4.2, 2.2, 11],
+              [19, 81, 2.2, 6, 10], [46, 83, 2.4, 6, 10], [33, 91.5, 9, 1.8, 14]
           ], 4127);
+          function level(x, z) { return G3.physics.surfaceTop({ pads: ground }, x, z).y; }
           return dressWhin(build({
-            /* The opener, and the one hole out here with no water on it — the
-               ground and the sand are the whole of it. Three pots sit in the
-               middle of the landing ground exactly where a full drive comes
-               down, and they split it into two routes: wide to the left of
-               them, which leaves the longer approach over the bunker short of
-               the green, or narrow down the right between the pots and the
-               stakes, which leaves the open line in. The green stands on a
-               shelf up a bank of rough most of two units high (v1.13x.0), so the approach is an uphill shot
-               to a flat table and anything short runs back down the bank. */
+            /* The opener, with no water on it. A ring of standing stones is in
+               the left of the landing with a rift on its floor, and what goes
+               down it falls out of the sky over the two stones short of the
+               green: a drive into the ring leaves a pitch where a drive past
+               it leaves a long second. The stones stand close, so a ball a
+               yard out is knocked anywhere. The wide side is the right, past
+               two pots. The green stands on a shelf up a bank of rough, and
+               anything short runs back down it. */
             name: 'The Whins', par: 4, open: true,
-            blurb: 'Over a crest to three pots that split the landing ground: wide to the left of them, or tight down the stakes for the open line. The green is up on a shelf, through a gap in the gorse.',
+            blurb: 'A ring of standing stones with a rift in its floor. Drop your drive inside and it falls out of the sky by the green. Miss, and the stones have it. Or go past on the right.',
             pads: ground,
-            extra: bank.walls,
-            fence: widen({ x: 12, z: 4, w: 34, d: 76 }, 6, 6),   // wider since v1.234.0
-            tee: { x: 31, z: 5 }, cup: { x: 33, z: 69 }
+            extra: bank.walls.concat(henge(RING, level), henge(PAIR, level)),
+            warps: [Object.assign(pipe(RING.x, RING.z, RING.tx, RING.tz, RING.out, 1.0), { pace: 2.6, sky: 5, size: 2.1 })],
+            fence: widen({ x: 12, z: 4, w: 34, d: 89 }, 6, 6),   // wider since v1.234.0
+            aim: { x: RING.x, z: RING.z },
+            tee: { x: 31, z: 5 }, cup: { x: 33, z: 82 }
           }), bank);
         })(),
         (function () {

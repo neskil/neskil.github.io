@@ -3484,7 +3484,7 @@ green behind a pool, an island and a point between sand and water.
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | The Whins | 4 | Three pots in the middle of the landing ground, where a full drive comes down. Wide and safe to the left of them, or tight between them and the stakes on the right for the open line in. The green is on a shelf a unit up, and short runs back down the bank. | Since v1.397.0 the tee is seven units further back and a leaning crest crosses the landing short of the pots: a drive that comes down on its face stops there, blind (bot with hands 2.88 → 3.1).
+| 1 | The Whins | 4 | A ring of standing stones in the left of the landing, open towards the tee, with a rift in its floor: a drive that comes down inside falls out of the sky at a pair of stones a mid iron short of the green. Miss by a yard and the stones knock it away. The wide way is past it on the right, beside two pots, with a long second. The green is on a shelf a unit up, and short runs back down the bank. | The owner found it too short. Since v1.397.0 the tee is seven units further back, and since v1.609.0 the green is thirteen further on.
 | 2 | The Punchbowl | 4 | A burn slants across the landing, off a low dune of a tee: a short carry down the left, ten units more down the right where the pin is, or a 5 iron short of it. The green is in a ring of humps, split by a ridge. | Since v1.398.0 a spur runs off the bowl's front rim into the landing from the left, where the drive finishes: a sidehill shoulder that kicks it right (bot with hands 3.19 → 3.25).
 | 3 | The Sandhill | 4 | One great sandhill on the line, its face to the tee blown out to sand (v1.557.0). The fairway parts round it, narrow on the right and wider on the left, a pot at the end of each; the tee stands on a dune so the flag shows over it. Then the longest, thinnest green on the course between two bunkers. |
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
@@ -3509,6 +3509,8 @@ a ball rolls through them. The Whins' gorse is in play, so `whin(pads, lobes,
 seed)` gives every bush an `unseen` wall for the hole's `extra`, and `dressWhin`
 adds the bushes once it is built. A dogleg whose flag is behind a rock or a pool
 sets `aim: { x, z }`, the point the tee looks at (Two Valleys, Elbow Point).
+
+**The standing stones (v1.609.0, `henge()` in courses.js).** The Whins has the game's own name on it: a rift. It is a `pipe` in `hole.warps` with three things a mini hole's has not. `pace`: every ball leaves alike, or a drive that goes in fast would run on to the green. `sky`: it lets go from five units up, and the far rift is never shut, so the tee shows where the ring leads. `size`: how big that one is drawn. A hole whose warp has a `sky` keeps the bot's long-game filter and the director's camera; only a shot that goes down the rift is watched from the pipe's own seat (render-camera.js, `watchWarp`). The floor is a dish a unit deep: with 0.8 a ball could lie inside the ring and never go down. The tall stones and lintels stand at the back, because a driver comes down so flat that a gate in front of the rift stopped every straight one. The picture is `js/render-henge.js`. Bot with hands 3.38 → 3.77.
 
 **Sculpted greens (v1.507.0, PLAN.md §0).** The Whins has a false front under a plateau, The Punchbowl two hollows with a slanted ridge between them, The Sandhill a swale across its waist, Burnside a turtleback, The Ait a saddle between two knobs, and Elbow Point two tiers with the pin on the far one. The human bot went from 18.9 to 20.9 against par 23.
 
@@ -6345,7 +6347,7 @@ is the place.
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
-| Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
+| The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
@@ -6581,7 +6583,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
-| Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
+| The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
@@ -6606,8 +6608,7 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - `wetWorld` and `wetColour`: water, drawn as a line or ring, or by colour,
   because most worlds paint theirs. For a transparent sheet like the Mara,
   `waterLevel` sets the surface in world coordinates. Submerged samples
-  count as wet at that height. Flamingo Point uses two grass banks and
-  a hidden water rectangle over the world's level lake.
+  count as wet at that height.
 - `smooth`, `flat`, `level`: the ground between.
 - `bare`: the height of ground the rays miss (a plane drawn by a shader).
 - In portals.js, `out` marks boxes out of bounds: a place a ball can reach and
@@ -6725,6 +6726,14 @@ out near black here and is baked twice as bright. `longWalls` builds the solid
 part from the same pose. A ball beside a leg had the camera inside it:
 `clearOfThings` (`render-camera.js`) brings the seat in, on every remixed hole,
 until nothing tall with a `wall.of` stands between it and the ball.
+
+The Stone Kings is the ninth (v1.610.0) and took over Flamingo Point. The whole
+front is one bake of 35,000 faces: its kings at half a metre a cell, the bluff
+round them at a metre and a half, and the two overlap, because a face across the
+seam belongs to neither and left a slit of sky. The world's cliff runs on for
+ever; `top` and `bend` round it off into a hill that stands by itself. `templeWalls`
+is in the front's own metres, so a change of size is one number. The door is
+open, the cup is inside it, and the end wall sends a hard shot back out.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees

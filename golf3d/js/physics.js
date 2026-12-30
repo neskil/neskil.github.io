@@ -2237,7 +2237,8 @@
             var up = hole.warps[moleAt(hole, world.time + C.WARP_SWALLOW + C.WARP_DARK)];
             w = { x: w.x, z: w.z, r: w.r, tx: up.tx, tz: up.tz, yaw: up.yaw, up: up };
         }
-        var sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+        // `pace`, `sky`: a rift in a stone circle lets every ball go alike, and from higher (The Whins).
+        var sp = w.pace || Math.sqrt(b.vx * b.vx + b.vz * b.vz);
         var out = surfaceTop(hole, w.tx, w.tz);
         var dx = b.x - w.x, dz = b.z - w.z;
         var D = Math.max(C.WARP_BACK[0], Math.min(C.WARP_BACK[1], sp * C.WARP_DROP * 0.5));
@@ -2256,7 +2257,7 @@
                acceleration, wherever the back distance was not clamped. */
             ey: ey, back: D,
             k: Math.max(1, Math.min(6, sp * C.WARP_DROP / D)),
-            px: w.tx - Math.sin(w.yaw) * D, py: hop ? ey - 0.3 : ey + C.WARP_UP, hop: hop, pz: w.tz - Math.cos(w.yaw) * D
+            px: w.tx - Math.sin(w.yaw) * D, py: hop ? ey - 0.3 : ey + (w.sky || C.WARP_UP), hop: hop, pz: w.tz - Math.cos(w.yaw) * D
         };
         world.grounded = false;
         world.fall = null;
