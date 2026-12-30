@@ -1153,11 +1153,75 @@
         return granite;
     }
 
+    /* Real stone for a real course's boulders. The granite is laid on from three
+       sides: by the mesh's own uv, which looks straight down, it ran in streaks
+       down every steep face. Over it relief lit from above, crusts of lichen, a
+       crack or two and moss that creeps down from the top, all by the place in
+       the world, so no two stones are alike. `piled`: a wall's core, one strip
+       of faces, which is broken into stones with dark joints between them. */
+    function weather(mesh, piled) {
+        if (!mesh) return mesh;
+        var m = mesh.material;
+        m.onBeforeCompile = function (sh) {
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vStP;\nvarying vec3 vStN;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStP = (modelMatrix * vec4(position, 1.0)).xyz;\nvStN = normal;');
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', ['#include <common>\nvarying vec3 vStP;\nvarying vec3 vStN;',
+                    'float stH(vec3 p) { p = fract(p * vec3(0.1031, 0.1137, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z * 7.0); }',
+                    'float stNo(vec3 p) {',
+                    '  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);',
+                    '  return mix(mix(mix(stH(i), stH(i + vec3(1, 0, 0)), f.x), mix(stH(i + vec3(0, 1, 0)), stH(i + vec3(1, 1, 0)), f.x), f.y),',
+                    '    mix(mix(stH(i + vec3(0, 0, 1)), stH(i + vec3(1, 0, 1)), f.x), mix(stH(i + vec3(0, 1, 1)), stH(i + vec3(1, 1, 1)), f.x), f.y), f.z);',
+                    '}',
+                    // The nearest stone's own number, and how far off the joint is.
+                    piled ? ['vec2 stCell(vec3 p) {',
+                        '  vec3 b = floor(p - 0.5); float d1 = 9.0, d2 = 9.0, id = 0.0;',
+                        '  for (int k = 0; k < 8; k++) {',
+                        '    vec3 c = b + vec3(mod(float(k), 2.0), mod(floor(float(k) * 0.5), 2.0), floor(float(k) * 0.25));',
+                        '    float h = stH(c + 5.0); vec3 o = c + 0.5 + 0.62 * (vec3(h, fract(h * 17.3), fract(h * 41.7)) - 0.5) - p;',
+                        '    float d = dot(o, o);',
+                        '    if (d < d1) { d2 = d1; d1 = d; id = h; } else if (d < d2) d2 = d;',
+                        '  }',
+                        '  return vec2(id, sqrt(d2) - sqrt(d1));',
+                        '}'].join('\n') : ''].join('\n'))
+                .replace('#include <map_fragment>', [
+                    'vec3 stN = normalize(vStN), stW = pow(abs(stN), vec3(4.0)); stW /= stW.x + stW.y + stW.z;',
+                    'vec3 stQ = vStP * 9.0;',
+                    'vec3 stG = texture2D(map, stQ.zy).rgb * stW.x + texture2D(map, stQ.xz).rgb * stW.y + texture2D(map, stQ.xy).rgb * stW.z;',
+                    'diffuseColor.rgb *= mix(vec3(0.80), stG, 0.55);'].join('\n'))
+                .replace('#include <color_fragment>', ['#include <color_fragment>',
+                    'float stPx = max(length(dFdx(vStP)), length(dFdy(vStP)));',
+                    'float stFi = 1.0 - smoothstep(0.012, 0.035, stPx);',
+                    'float stB = stNo(vStP * 7.0 + 3.0), stM = stNo(vStP * 23.0);',
+                    'diffuseColor.rgb *= 0.84 + 0.3 * stB;',
+                    piled ? ['float stJ = 1.0 - smoothstep(0.03, 0.09, stPx);',
+                        'vec2 stK = stCell(vStP * vec3(8.0, 10.5, 8.0) + 0.5 * (stB - 0.5));',
+                        'diffuseColor.rgb *= mix(0.72, (0.74 + 0.42 * fract(stK.x * 7.7)) * mix(0.24, 1.0, smoothstep(0.0, 0.22, stK.y + 0.10 * (stM - 0.5))), stJ);'].join('\n') : '',
+                    'if (stFi > 0.01) {',
+                    // Hollows and knobs: brighter where it rises to the light.
+                    '  float stR = stM - stNo(vStP * 23.0 + vec3(0.2, 0.55, 0.12)) + 0.55 * (stNo(vStP * 61.0) - stNo(vStP * 61.0 + vec3(0.2, 0.55, 0.12)));',
+                    '  diffuseColor.rgb *= clamp(1.0 - 0.38 * stR * stFi, 0.74, 1.25);',
+                    '  float stC = abs(stNo(vStP * vec3(3.1, 4.3, 3.1) + 11.0) + 0.09 * stM - 0.545);',
+                    '  diffuseColor.rgb *= 1.0 - 0.22 * stFi * smoothstep(0.35, 0.6, stM) * (1.0 - smoothstep(0.002, 0.016, stC));',
+                    '}',
+                    // Lichen, pale, in crusts with a ragged edge.
+                    'float stL = smoothstep(0.60, 0.67, stNo(vStP * 11.0 + 31.0) + 0.22 * (stM - 0.5) + 0.05 * stN.y);',
+                    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.31, 0.25) * (0.7 + 0.5 * stM), 0.30 * stL);',
+                    // Moss from the top down, where the stone stands long enough in shade.
+                    'float stV = smoothstep(0.60, 0.92, 0.62 * stN.y + 0.42 * stB + 0.26 * (stM - 0.5));',
+                    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.076, 0.026) * (0.7 + 0.6 * stM), 0.7 * stV);'
+                ].join('\n'));
+        };
+        m.customProgramCacheKey = function () { return 'stone-real6' + (piled ? 'p' : ''); };
+        return mesh;
+    }
+
     /* An old farm wall of piled stone along [x, z, x, z, …]: one lumpy strip,
        each face a stone of its own shade, not a stone at a time (Sönnertorp
        has three kilometres of them). Close to play it is finer and has stones
        piled over it. About 1 m high and 1.7 wide, its ends falling away. */
-    function drystone(t, l, lineDist, y) {
+    function drystone(t, core, l, lineDist, y) {
         var HEX = [0x5e5a52, 0x6b6861, 0x55524b, 0x74706a, 0x625a4e, 0x4e5140], SHAPE = [[-1, 0], [-0.86, 0.55], [-0.5, 1], [0.5, 1], [0.86, 0.55], [1, 0]];
         var rnd = seeded(Math.round(l[0] * 41 + l[1] * 7)), at = [], i, k, total = 0, s = 0;
         for (i = 0; i + 3 < l.length; i += 2) total += Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]);
@@ -1179,7 +1243,7 @@
             s += L;
         }
         for (i = 0; i + 1 < at.length; i++) if (at[i] && at[i + 1]) for (k = 0; k < 5; k++) {
-            t.quad(at[i][k], at[i][k + 1], at[i + 1][k + 1], at[i + 1][k], HEX[Math.floor(rnd() * HEX.length)], 0.75 + rnd() * 0.35);
+            core.quad(at[i][k], at[i][k + 1], at[i + 1][k + 1], at[i + 1][k], HEX[Math.floor(rnd() * HEX.length)], 0.75 + rnd() * 0.35);
         }
     }
 
@@ -1963,7 +2027,13 @@
             var rnd = seeded(Math.round(q[1] * 101 + q[2] * 17)), a = rnd() * 6.283, r = 0.16 + rnd() * 0.12;
             var x = q[1] + Math.sin(a) * r, z = q[2] + Math.cos(a) * r, g = y(x, z);
             if (g === null) return;
-            if (q[3] < 0.05) { stone(t, x, g + 0.02, z, 0.12 + rnd() * 0.1, 0.75, rnd, true, true); return; }
+            // Beside the stem, never under it: a birch grew out of a boulder.
+            if (q[3] < 0.05) {
+                var big = 0.08 + rnd() * 0.07, off = big * 1.15 + 0.09;
+                x = q[1] + Math.sin(a) * off; z = q[2] + Math.cos(a) * off; g = y(x, z);
+                if (g !== null) stone(t, x, g + 0.02, z, big, 0.75, rnd, true, true);
+                return;
+            }
             bushes.push({ x: x, y: g - 0.02, z: z, s: 0.17 + rnd() * 0.17, yaw: rnd() * 6.283, hex: LEAF[Math.floor(rnd() * LEAF.length)] });
         });
     }
@@ -2025,7 +2095,7 @@
         _c = _c || new THREE.Color();
         var t = new Tris(), rnd = seeded(71);
         list.forEach(function (q) { stone(t, q.x, q.y, q.z, q.r, q.tall, rnd, q.moss, fine); });
-        return t.mesh(group, name, true, false, stoneSkin());
+        return weather(t.mesh(group, name, true, false, stoneSkin()));
     };
 
     S.build = function (group, hole, theme) {
@@ -2103,7 +2173,9 @@
                 if (g !== null && lineDist(x, z) < NEAR.house) stone(stones, x, g + 0.03, z, (rim ? 0.09 : 0.05) + rnd() * 0.07, 0.6, rnd, rim && rnd() < 0.2);
             }
         });
-        (sc.drystone || []).forEach(function (l) { drystone(stones, l, lineDist, y); });
+        var core = sc.drystone && new Tris();
+        (sc.drystone || []).forEach(function (l) { drystone(stones, core, l, lineDist, y); });
+        if (core) weather(core.mesh(group, 'scenery-walls-dry', true, false, stoneSkin()), true);
         (sc.stones || []).forEach(function (l) {
             var rnd = seeded(Math.round(l[0] * 41));
             for (var i = 0; i + 3 < l.length; i += 2) {
@@ -2176,7 +2248,8 @@
             group.add(tg);
         });
         walls.mesh(group, 'scenery-houses', true, true);
-        stones.mesh(group, 'scenery-stones', true, false, stoneSkin());
+        stones = stones.mesh(group, 'scenery-stones', true, false, stoneSkin());
+        if (G3.realHole(hole)) weather(stones);
         wet.mesh(group, 'scenery-reeds', false, true);
         if (bushes.length) G3.render.leafBushes(group, bushes, { lo: true, cast: false, maxDist: 45 });
     };

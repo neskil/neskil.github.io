@@ -3969,6 +3969,8 @@ What is new to draw:
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
 
+**The wild geese (v1.633.0, `hole.goose`, Back Down, Lyngvik 3).** A flock on the fairway a full drive out, left of the line to the flag so the flag stays in view: a white goose with a boy in a red cap on its back (Selma Lagerlöf's, 1906) and six grey ones. What comes down within `GOOSE.reach` of the white one it picks up (`physics.meetGoose`), carries round the windmill and lets go of past the burn, flying the way the hole goes (`rideGoose`). Its line is a closed one in `LYNG.goose.pts`, run by the dragon's `ryuTrack`, so after the drop the flock flies on home along the rest of it. Drawn in `js/render-geese.js`: seven geese of nine parts, an instanced mesh each, so nine draws for the flock and one for the boy; each wing is two sheets, the outer a beat behind the inner. `gooseView` keeps at least eighteen units off, because the chord across a bend is short and the camera flew into the wings. A line that turns one way all round reads far better from behind than one that doubles back. The hole's tee moved back to z 104 and the property's fence with it, between the second green's dune and the wood. Bot with hands 3.4 → 3.3 on a hole 100 m longer.
+
 **The frog (v1.630.0, `hole.frog`, Twin Lakes, Blossom Brook 5).** A bullfrog five units high on a lily pad in the first lake. What comes down within `FROG.reach` of it is taken on the tongue (`physics.meetFrog`), swallowed, carried over to the pad in the second lake and spat on up the fairway (`rideFrog`); a ball on its way up is let past. `frogAt(q, t)` says where it is through the leap, for the ball, the camera and the picture. The picture (`js/render-frog.js`) is one skin over a few meshes: the body with the lower jaw, the top of the head on a hinge, the throat, and the hind legs twice, folded and stretched, one of them shown at a time. After the spit it goes home by itself, backwards along the same leap. The pads and lotus stand only where the bed is well under the water. Small parts are built with few faces, because the hole is the heaviest on the course. The hole is 25 units longer and the tee on a bank. Bot with hands 4.17 → 3.98.
 
 **The giant (v1.629.0, `hole.giant`, Long Ling, Dunmore Heath 5).** A man of stacked boulders in a kilt, nine units high, with a torn-up pine for a club. What rolls into the dish at his feet runs to the middle of it, what flies into him drops down in front of him, and `GIANT.hit` seconds later he plays it over the burn (`physics.meetGiant`, `rideGiant`). The picture (`js/render-giant.js`) swings by the same clock: one lever from between his shoulders through the ball (`pose`, keyed in seconds), the club breaking at the hands, and each arm one mesh drawn out from the shoulder to wherever the hands are, so there is no elbow to solve. His head follows the ball. The boulders are balls with flats knocked off them and worn round (`stone`), moss on what faces up. A ball taken out of the air still carries the backspin of the shot in `world.air`, and thrown on with it went straight up: a ride that throws has to zero it, not only `lift`. The tee is up on a bank, because from the old one nothing showed but the shoulder in front of it. The hole is thirty units longer. Bot with hands 5.0 → 4.1: he saves most of a shot.
@@ -4118,7 +4120,7 @@ short holes crossing at the ends.
 | --- | --- | --- | --- |
 | 1 | Neighbours | 4 | 62 — up the first strip, the third beside you, pot bunkers in the middle |
 | 2 | Over the Top | 3 | 28 — up on to the biggest dune, a bunker at the foot of each side (v1.581.0) |
-| 3 | Back Down | 4 | 67 — down the second strip towards the clubhouse, over the burn |
+| 3 | Back Down | 4 | 85 — down the second strip towards the clubhouse, over the burn, or by wild goose (v1.633.0) |
 | 4 | The Mere | 3 | 25 — all over the pond, which goes on round the front and left of the green (v1.581.0); OB lawn past it |
 | 5 | The Long Strip | 5 | 84 — up the third strip, between the windmill's turning sails or round them, over the burn, then round one huge bunker |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
@@ -11428,6 +11430,14 @@ compiling on the frame something happened. Five changes:
   foot, under one granite texture. The underside is left out, which pays for
   the finer shape near play. `S.boulders` lays a
   list of them for the forest floor.
+  On a real course they are weathered in the shader (`weather`, 2026-12-30):
+  granite laid on from three sides, since the mesh's own uv looks straight down
+  and ran in streaks on every steep face, then relief, lichen, cracks and moss.
+  A drystone wall's core is its own mesh (`piled`), broken into stones with dark
+  joints; before, it was smooth slabs between the round stones.
+  Keep it quiet: in the first version (v1.632.1) the granite's specks were as
+  big as eggs beside the ball and the joints were black lines, the same fault
+  the owner named above. Judge a stone from half a unit off, not from the tee.
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.

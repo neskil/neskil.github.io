@@ -12491,10 +12491,10 @@
               green: [37.6, 75.4, 4.7, 4.3],
               bumps: [spine(36.2, 70.6, 35.4, 80.4, 2.5, 0.2), knob(41.6, 71.1, 3.5, -0.23)],
               blurb: 'Up on to the top of the biggest dune on the course. Every side of the green runs off, and a bunker waits at the foot of each.' },
-            { name: 'Back Down', par: 4, tee: { x: 30, z: 86 }, cup: { x: 32.7, z: 19.5 },
+            { name: 'Back Down', par: 4, tee: { x: 22, z: 104 }, cup: { x: 32.7, z: 19.5 },
               green: [34, 21.9, 5.3, 4.6],
               bumps: [terrace(34.4, 24.0, 0.5, 2.9, 0.23), spine(37.6, 25.1, 36.4, 20.3, 2.4, 0.16)],
-              blurb: 'Down the second strip, the first on your right and the fifth on your left. The burn winds across where a full drive finishes.' },
+              blurb: 'Drive to the flock on the fairway. The white goose takes your ball in its bill, carries it round the windmill and drops it over the burn. Miss them and it is a long second across the water.' },
             { name: 'The Mere', par: 3, tee: { x: 35.5, z: 8.5 }, cup: { x: 60.6, z: 7.6 },
               green: [60.8, 9.4, 4.3, 4.0],
               bumps: [terrace(60.6, 7.6, 1.3, 3.0, 0.24)],
@@ -12515,12 +12515,18 @@
         // half round with water, and a fairway on a bank would not hold a ball.
         fairways: [
             [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
-            [28, 39.5, 16.5, 32], [28, 40, 32, 41], [26, 38, 54, 65],             // 3, either side of the burn
+            [28, 39.5, 16.5, 32], [28, 40, 32, 41], [26, 38, 54, 60], [23, 33, 60, 66], [23, 30.5, 66, 70],             // 3, either side of the burn
             [50, 62, 28, 48], [48, 59, 60, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5, the same burn
             [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
         ],
         // The windmill, [hub x, the sails' z]: a drive on the fifth flies through its sails or round them.
         mill: [53.2, 46.5],
+        /* The wild geese (`hole.goose`, Back Down): where the white one stands,
+           and its way round, [x, height, z]: off over the burn, round behind
+           the windmill, down to where it lets go (`drop`), and home. */
+        goose: { x: 31.6, z: 64.5, rest: 0, drop: 8, T: 8.6, pts: [
+            [31.6, 0, 64.5], [32.4, 3, 54], [39, 8, 42.5], [52, 12, 35.5], [64.5, 13, 45], [62, 12, 58.5],
+            [49.5, 10.5, 62.5], [39, 6.5, 53.5], [34.6, 3, 42.5], [28, 5.5, 32], [19, 8, 36], [17, 8, 52], [22, 6, 68], [29, 3, 73.5]] },
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
             [18.2, 36, 1.5, 1.3, 0], [4.6, 53.8, 1.4, 1.1, 0],
@@ -12540,7 +12546,7 @@
                [55.2, 54], [58.2, 53.6], [60.8, 56], [62.8, 59], [65.2, 60.4]],
         // The property: the first two strips stop at the top of the third
         // tee, the fourth starts above the clubhouse lawn.
-        fence: [{ x: 0, z: -7, w: 44, d: 97 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
+        fence: [{ x: 0, z: -7, w: 44, d: 120 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
         W: 92, D: 114,
         manor: { x: 80, z: 15 }
     };
@@ -12576,21 +12582,20 @@
             hill(22, 22, 4, 0.5), hill(22.5, 59, 4, 0.5),
             hill(44.5, 37, 3.6, 0.45), hill(43, 60, 4, 0.5), hill(44, 24, 3.2, 0.4),
             hill(67, 84, 3.6, 0.5), hill(67.5, 44, 3, 0.4),
-            hill(27, 94, 6, 0.9),
             // One where each long drive finishes (v1.514.0).
             hill(79.8, 67.8, 3.6, 0.45),
             // The dunes: a broken line of them down each side of the strips,
             // with gaps the next hole shows through.
             hill(-2, 30, 5, 1.5), hill(-1.5, 40, 4.4, 1.3), hill(-2.5, 57, 5, 1.7),
-            hill(21.5, 29.5, 3.6, 1.1), hill(22.2, 68, 4.2, 1.3), hill(21.5, 79, 3.4, 0.9),
+            hill(21.5, 29.5, 3.6, 1.1), hill(19.2, 69, 3.6, 1.2), hill(21.5, 79, 3.4, 0.9),
             hill(43.6, 68, 4.0, 1.3), hill(44.2, 32, 3.6, 0.8), mesa(35.5, 8.5, 2.4, 4.4, 1.0), hill(45.5, 92, 4.6, 1.4),
             hill(67.4, 92, 3.8, 1.1), hill(67, 74, 3.4, 0.9), hill(90, 62, 4.6, 1.5), hill(90.5, 90, 5, 1.6),
             // The four long tees stand up on dunes of their own, so the burn
             // and the bunkers show from them.
-            mesa(11, -1.5, 2.8, 5, 1.6), mesa(30, 86, 2.8, 5, 1.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6),
+            mesa(11, -1.5, 2.8, 5, 1.6), mesa(22, 104, 2.8, 5, 2.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6),
             // …and the second green stands on the biggest of them.
             mesa(37.6, 75.8, 5.6, 8.2, 1.7)
-        ].concat(massif(14, 104, 11, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
+        ].concat(massif(6, 100, 9, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
         var ground = shape(pads, field);
         var lobes = L.ponds.map(function (p) { return mere(p[0], p[1], p[2], p[3], p[4], p[5]); });
         // The burn and the two ponds it joins are one water at one level: two
@@ -12623,7 +12628,9 @@
             L.bunkers.map(function (b) { return keep(b[0], b[1], b[2] + 1.5); }));
         var trees = [].concat(
             forest(-3, 46, 3, 34, 14, 9111, { gap: 2.6, clear: dry }),
-            forest(22, 100, 18, 7, 18, 9113, { gap: 2.6, clear: dry }),
+            forest(22, 111.5, 19, 2, 11, 9113, { gap: 2.6, clear: dry }),
+            forest(8, 95, 6, 9, 8, 9114, { gap: 2.6, clear: dry }),
+            forest(38, 98, 4, 8, 6, 9116, { gap: 2.6, clear: dry }),
             forest(95, 74, 3, 34, 14, 9115, { gap: 2.6, clear: dry }),
             forest(75, 119, 14, 3, 10, 9117, { gap: 2.6, clear: dry }),
             forest(28, -4, 6, 2, 4, 9119, { gap: 2.6, clear: dry }),
@@ -12723,6 +12730,7 @@
                 }))
         });
         h.dressing = (h.dressing || []).concat(lyngDress(h, i));
+        if (i === 2) h.goose = Object.assign({ y: G3.physics.surfaceTop(h, L.goose.x, L.goose.z).y }, L.goose);
         return h;
     }
 

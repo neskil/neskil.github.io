@@ -614,6 +614,14 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // The wild geese: a honk as the ball is taken, then the flock answering over the beat of wings.
+        goose: function () { tone(330, 0.13, 'sawtooth', 0.12, 470); setTimeout(function () { tone(480, 0.24, 'sawtooth', 0.14, 310); }, 120); },
+        gooseUp: function () {
+            [0, 420, 700, 1300, 2100, 2500, 3600, 4700, 5900].forEach(function (d, i) {
+                setTimeout(function () { var f = 300 + 47 * (i * 3 % 5); tone(f, 0.1, 'sawtooth', 0.07, f * 1.4); setTimeout(function () { tone(f * 1.45, 0.2, 'sawtooth', 0.08, f * 0.95); }, 95); }, d);
+            });
+            for (var k = 0; k < 7; k++) setTimeout(function () { noise(0.22, 420, 0.8, 0.22); }, k * 330);
+        },
         // The frog: a slap of the tongue and a gulp, a croak as it goes, the pad taking its weight, and a pop.
         frog: function () {
             noise(0.07, 2200, 1.2, 0.35);

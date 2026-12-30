@@ -334,7 +334,7 @@
         'whinstone:0': ['1.609.0', '2026-12-30T03:40Z', 'A ring of standing stones with a rift in its floor: a drive into it falls out of the sky by the green. The hole is about 70 m longer.'],
         'hakone:4': ['1.607.0', '2026-12-30T01:30Z', 'A great drum stands where the drive lands. Hit its skin and it throws the ball round the corner, over the brook.'],
         'lyngvik:0': ['1.554.0', '2026-12-25T23:53Z', 'Three pot bunkers in the middle of the fairway where the drive finishes, a longer hole, and a tee up on a dune.'],
-        'lyngvik:2': ['1.554.0', '2026-12-25T23:53Z', 'A winding stream across the fairway where a full drive finishes, a tee up on a dune, and dunes between the holes.'],
+        'lyngvik:2': ['1.633.0', '2026-12-30T19:51Z', 'A flock of wild geese stands on the fairway: drive to them and the white one, with a boy on its back, carries your ball round the windmill and drops it over the stream. The tee is about 100 m further back.'],
         'lyngvik:4': ['1.601.0', '2026-12-29T22:00Z', 'A windmill stands where the drive flies past, and its sails stop a ball. Time the shot between them, or go round.'],
         'lyngvik:5': ['1.554.0', '2026-12-25T23:53Z', 'Two bunkers staggered where the drive finishes, and a tee up on a dune.'],
         'hakone:1': ['1.605.0', '2026-12-30T01:10Z', 'A geyser on the island in the lake. Land in its basin, and the next eruption throws the ball over the water. The green is further away.'],

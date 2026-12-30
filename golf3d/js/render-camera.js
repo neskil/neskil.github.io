@@ -2531,6 +2531,25 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* With the wild geese (`hole.goose`): along their own line, some way
+       behind the white one, a little above and outside the bend. */
+    function gooseView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, q = hole.goose, D = G3.director, A, B, w, p, c, g, s;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.9 : -dt / 2)));
+        if (on) T.upT = on.t;
+        if (!(w = ease5(T.up)) || T.upT === undefined) return;
+        s = P.gooseRun(q, T.upT); p = P.gooseAt(q, s); c = P.gooseAt(q, s - 21);
+        g = on ? 0 : 1 - w;
+        // The chord across a bend is short: never nearer than eighteen.
+        var cx = c[0] + c[4] * 5 - p[0], cz = c[2] - c[3] * 5 - p[2], far = Math.max(1, 18 / Math.hypot(cx, cz));
+        B = D.pose(p[0] + cx * far, Math.max(c[1], p[1]) + 5.5, p[2] + cz * far, p[0] + (ball.x - p[0]) * g, p[1] + 1.6 + (ball.y - p[1] - 1.6) * g, p[2] + (ball.z - p[2]) * g);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* With the frog (`hole.frog`): from the tee's side, far enough back for
        its whole face, and along with it over to the other lake. */
     function frogView(T, hole, ball, dt, o) {
@@ -2664,6 +2683,7 @@
         if (hole.whirl) whirlView(T, hole, ball, dt, o);
         if (hole.giant) giantView(T, hole, ball, dt, o);
         if (hole.frog) frogView(T, hole, ball, dt, o);
+        if (hole.goose) gooseView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);

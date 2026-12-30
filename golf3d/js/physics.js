@@ -2147,6 +2147,51 @@
         }
     }
 
+    /* The wild geese (`hole.goose`, Back Down). A white one stands at (x, z)
+       with grey ones about it, on ground at `y`. What comes down among them it
+       picks up in its bill, carries along `pts` (the line is the dragon's,
+       `ryuTrack`) and lets go of at point `drop`, `T` seconds later. */
+    var GOOSE = { reach: 4.2, high: 3.4, peck: 0.55, off: 1.1, beak: 3.55, bill: 1.82 };
+    // How far along its line it is `t` seconds after it took the ball.
+    function gooseRun(q, t) {
+        var L = ryuTrack(q), u = Math.max(0, Math.min(1, (t - GOOSE.off) / (q.T - GOOSE.off)));
+        // A run to get off the ground, then an even pace.
+        return L.rest + (L.drop - L.rest) * (u < 0.2 ? u * u / 0.36 : (u - 0.1) / 0.9);
+    }
+    var _gs = [0, 0, 0], _gt = [0, 0, 0];
+    // Where it is `s` along it, and the way it is going: x, y, z, ux, uz, climb.
+    function gooseAt(q, s) {
+        var L = ryuTrack(q), d;
+        ryuAt(L, s, _gs); ryuAt(L, s + 1.2, _gt);
+        d = Math.hypot(_gt[0] - _gs[0], _gt[2] - _gs[2]) || 1;
+        return [_gs[0], q.y + _gs[1], _gs[2], (_gt[0] - _gs[0]) / d, (_gt[2] - _gs[2]) / d, (_gt[1] - _gs[1]) / d];
+    }
+    function meetGoose(world, dt, events) {
+        var q = world.hole.goose, b = world.ball;
+        if (b.vy > 0.5 || b.y > q.y + GOOSE.high || Math.hypot(b.x - q.x, b.z - q.z) > GOOSE.reach) return false;
+        world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
+        events.land = true;
+        events.goose = true;
+        return true;
+    }
+    function rideGoose(world, dt, events) {
+        var q = world.hole.goose, w = world.aboard, b = world.ball, was = w.t, x = b.x, y = b.y, z = b.z, p, u;
+        w.t += dt;
+        p = gooseAt(q, gooseRun(q, w.t));
+        // It lies where it fell until the bill has it.
+        u = Math.max(0, Math.min(1, (w.t - GOOSE.peck) / (GOOSE.off - GOOSE.peck))); u = u * u * (3 - 2 * u);
+        b.x = w.x + (p[0] + p[3] * GOOSE.beak - w.x) * u; b.y = w.y + (p[1] + GOOSE.bill - w.y) * u; b.z = w.z + (p[2] + p[4] * GOOSE.beak - w.z) * u;
+        b.vx = (b.x - x) / dt; b.vy = (b.y - y) / dt; b.vz = (b.z - z) / dt;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        if (was < GOOSE.off && w.t >= GOOSE.off) events.gooseUp = true;
+        if (w.t >= q.T) {
+            world.aboard = null;
+            b.vx = p[3] * 4; b.vz = p[4] * 4; b.vy = 0;
+            events.flung = true;
+        }
+    }
+
     /* The giant (`hole.giant`, Long Ling). He stands `side` to the left of a
        trodden dish at (x, z), on ground at `y`. What rolls into the dish goes
        to the middle of it, what flies into him drops at his feet, and
@@ -5503,7 +5548,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.goose ? rideGoose : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5519,6 +5564,7 @@
         if (hole.whirl && meetWhirl(world, dt, events)) return;
         if (hole.giant && meetGiant(world, dt, events)) return;
         if (hole.frog && meetFrog(world, dt, events)) return;
+        if (hole.goose && meetGoose(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -6581,7 +6627,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, GOOSE: GOOSE, gooseAt: gooseAt, gooseRun: gooseRun, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
