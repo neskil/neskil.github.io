@@ -1911,11 +1911,11 @@
     ].join('\n');
     var LAND_FS_NEAR = [
         '',
-        '	vec3 lnA = texture2D(soilMap, vSur.xz * 2.9).rgb - 0.5;',
-        '	vec3 lnB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vSur.xz * 0.71).rgb - 0.5;',
+        '	vec3 lnA = texture2D(soilMap, vSur.xz * 5.3).rgb - 0.5;',
+        '	vec3 lnB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vSur.xz * 1.9).rgb - 0.5;',
         '	vec3 lnC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vSur.xz * 0.19).rgb - 0.5;',
         '	float lnK = 1.0 - vLand.y;',
-        '	diffuseColor.rgb *= 1.0 + lnK * (lnA.r * 0.8 + lnB.r * 0.6 + lnC.r * 0.5);',
+        '	diffuseColor.rgb *= 1.0 + lnK * (lnA.r * 0.8 + lnB.r * 0.45 + lnC.r * 0.2);',
         '	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.18, 1.05), lnK * (1.0 - vLand.x) * 0.7 * smoothstep(-0.05, 0.35, lnC.r + lnB.r * 0.6));'
     ].join('\n');
     var LAND_FS_FOG = [

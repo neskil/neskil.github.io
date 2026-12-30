@@ -3288,7 +3288,7 @@ no longer drives any green on the course: `tools/par-check.mjs` measures it.
 | # | Hole | Par | What it asks | Borrowed from |
 | --- | --- | --- | --- | --- |
 | 1 | Opening Drive | 4 | Four units down off a bluff and over a crest, with a seven-unit burn lying across the hole exactly where a full drive comes down. Throttle the drive to stop short of it, then carry the water to a green two units up on a shelf. | |
-| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the left one is the straight line and crosses the water again at its end, the right one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. | Hell's Half Acre, Pine Valley 7 Since v1.621.0 a hot-air balloon stands past the sand, right of the line, and flies the ball that finds it up the meadow, and the hole is 29 units longer. |
+| 2 | Long Meadow | 5 | A belt of sand twelve units deep where the drive lands, and since v1.571.0 a brook that comes in behind it and winds up the middle of the meadow between two fairways: the left one is the straight line and crosses the water again at its end, the right one is the long way and stays dry. Fourteen units longer, so two drivers no longer reach the green. Bot with hands 3.75 → 4.17. Since v1.622.0 a hot-air balloon stands past the sand, right of the line, and flies the ball that finds it up the meadow, and the hole is 29 units longer. | Hell's Half Acre, Pine Valley 7 |
 | 3 | The Elbow | 4 | A real dogleg: north off the east bluff, then hard left along the top to a green on a shelf. The inside of the corner is a thick wood on a knoll and a hollow (v1.232.0) — go round, or carry the whole of it; a ball that comes down short is among a hundred trunks. | Heathland pine courses |
 | 4 | Over the Water | 3 | An island green (v1.232.0): off the bluff, over a lake that fills the floor of the park, to a round green with water all round it and a walkway out at the back. The dry way is the drop zone on the east shore (left from the tee) and a pitch over the channel. | TPC Sawgrass 17 |
 | 5 | The Dell | 3 | Off a bluff to a Biarritz green (v1.585.0): two plateaus with a trench the whole way across between them, a long bunker down either side and the pin on the far half. Short is a putt down and up again (bot with hands 2.06 → 2.25). | The name, from Lahinch 5; the green, from Biarritz 3 |
@@ -3963,7 +3963,7 @@ What is new to draw:
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
 
-**The balloon (v1.621.0, `hole.balloon`, Long Meadow, Ashdown Park 2).** A hot-air balloon stands in a hollow where a drive to the right of the flag comes down. `physics.meetBalloon`: a ball that hits the envelope loses nearly all its pace and drops down the side of it, one on the ground within `BALLOON.wide` runs to the basket (friction alone stopped it on the slope), and one at the basket is aboard. `rideBalloon` flies it to `to` in `T` seconds along `balloonAt`, the sum the picture uses too. Nothing can rest on top of the envelope: it is pushed off. Its own seat for the camera is `balloonView`, twenty-odd units back, since nearer the envelope fills the frame. Picture: `js/render-balloon.js`; the far balloons are the same surface instanced. A group that moves needs `userData.moves` itself, not only its meshes, or `freezeStaticHole` leaves it on the ground. The hole is 29 units longer, because the flight saves a shot. Bot with hands 4.10 → 4.25.
+**The balloon (v1.622.0, `hole.balloon`, Long Meadow, Ashdown Park 2).** A hot-air balloon stands in a hollow where a drive to the right of the flag comes down. `physics.meetBalloon`: a ball that hits the envelope loses nearly all its pace and drops down the side of it, one on the ground within `BALLOON.wide` runs to the basket (friction alone stopped it on the slope), and one at the basket is aboard. `rideBalloon` flies it to `to` in `T` seconds along `balloonAt`, the sum the picture uses too. Nothing can rest on top of the envelope: it is pushed off. Its own seat for the camera is `balloonView`, twenty-odd units back, since nearer the envelope fills the frame. Picture: `js/render-balloon.js`; the far balloons are the same surface instanced. A group that moves needs `userData.moves` itself, not only its meshes, or `freezeStaticHole` leaves it on the ground. The hole is 29 units longer, because the flight saves a shot. Bot with hands 4.10 → 4.25.
 
 **The big wave (v1.620.0, `hole.breaker`, Round the Point, Coral Keys 6).** A crest across the bay comes in along +z every 6.8 seconds (`physics.rollAt`, `rollTall`, `rollBend`, on `world.time`). A ball that would drown in the bay floats instead (`drown` → `boardWave`), the next wave picks it up, it rides on the hollow face (`rideBreaker`) and is thrown out where the wave breaks, on the beach a pitch and a half short of the green. A ball that flies into the wave is on it at once (`meetWave`). Outside `x0`…`x1` the sea is a hazard as before. The wave comes from behind the ball, which is where the director sits, so `surfView` (render-camera.js) goes round to the open side and looks along it. Picture: `js/render-breaker.js`, one sheet bent every frame between two sections, `SWELL` and `CURL`, and one cloud of puffs. The lip needs streaks and grain in its foam: plain white read as plaster. The island is `headland`, a shore drawn by hand, because a bay cut into a disc is a wedge. The wait and the ride make a shot longer than the bot's 12 seconds, so it gets 18 here and on Two Brooks (`bot.js`, `secondsOf`); at 12 its shots were cut off in the air. Short approaches used to lie against the bare foot of the green's cliff, where the bot took twelve strokes; a bank of sand there gets them up. Bot with hands 3.57 → 3.65 on a longer hole.
 
@@ -7080,9 +7080,21 @@ Run `node golf3d/tools/bake-course-cards.mjs` after editing a made-up
 course's first hole or the map renderer. Use `--real` after updating the
 [share pictures](#share-links). This crops each club or back nine's render
 to leave out the title plate. Check the framing in the grid and adjust
-`crops` in the tool for views that need a different focal point. Add
-`--check` to compare bytes without writing. Use the same browser build for
+`crops` in the tool for views that need a different focal point.
+
+For a different camera altogether, save a 16:10 still from `turntable.html`
+as `tools/course-views/<course-id>.jpg` without a title. The same `--real`
+command uses the whole still for that card and leaves the share picture alone.
+Add `--check` to compare bytes without writing. Use the same browser build for
 that check because canvas rendering and WebP encoding can vary.
+
+Falsterbo's two stills use `turntable.html?tile=560&ratio=0.625&views=eye&ground=1`
+with these camera settings (holes counted within the nine).
+
+| Course | Hole | Weather | Eye | At |
+| --- | --- | --- | --- | --- |
+| `falsterbo` | 7 | clear | 110,3,109 | 103,0.6,106 |
+| `falsterbo-back` | 5 | golden | 142,4.5,148 | 147,1.2,139 |
 
 ## The forge: new tour holes made by a tool, and rated in dev mode
 
@@ -11306,6 +11318,10 @@ compiling on the frame something happened. Five changes:
   ankles (the owner on Sveg 3: "it floats above the real ground"). So the
   grass's own layers sink under it (`FOREST_SINK` in shaders.js), and whatever
   is laid on the grass asks `DW.turfUp` how high that is.
+  The lawn's half-unit cells cut straight across the bottom of a ditch, up to
+  20 cm over the true ground, so in a hollow the floor lies on that chord too
+  (Loftahammar 4 had a slab of lawn through it). Its first metre is the rough's
+  green (`uRim`): pale straw to the very edge lay on the grass in chips.
   Its edge bends (the owner on Loftahammar 3: "Don't like the jagged edge"):
   a club's wood is baked in 7 m cells and the mower's cut is narrower than a
   step of the grid, so either one read point by point is a staircase. The wood

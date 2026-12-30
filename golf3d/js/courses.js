@@ -12731,12 +12731,7 @@
                 // Approximate roof centres from the Byvallen laser returns,
                 // matched to the aerial and property map in the tee 1 frame.
                 // The old spline estimates in bake-sveg predate these fixes.
-                // Farm west of the first fairway and its outbuildings.
-                farmhouse(35.51, -15.74, { yaw: 0.67, scale: 0.27 }),
-                farmhouse(36.48, -19.07, { yaw: -0.97, variant: 1, scale: 0.29 }),
-                farmhouse(33.83, -22.91, { yaw: 0.64, variant: 1, scale: 0.32 }),
-                farmhouse(32.37, -17.42, { yaw: -0.94, variant: 3, scale: 0.18 }),
-                farmhouse(39.28, -7.7, { yaw: -0.98, variant: 3, scale: 0.24 }),
+                // The farm left of the first fairway is in the scenery (tools/traces/sveg.json, land.houses).
                 // The northern farm lies beyond the power lines.
                 farmhouse(86.05, 8.85, { yaw: -0.18, scale: 0.30 }),
                 farmhouse(82.46, 8.26, { yaw: -0.18, variant: 1, scale: 0.24 }),

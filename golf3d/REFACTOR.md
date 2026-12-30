@@ -31,8 +31,10 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
-- **Real course previews** — `game.js → cardPicture` now lazy-loads a
-  WebP cropped from each share render. The 41 images total 455,600 bytes.
+- **Real course previews** — `game.js → cardPicture` lazy-loads a WebP
+  from a dedicated still or the share render. Falsterbo now shows the
+  clubhouse and the lighthouse. Checked both grids at 390 px and
+  reproduced all 41 cards (470,000 bytes) with `--real --check`.
   At 390 px with the 3D frame paused, Everything and Long game showed
   all 41 cards. Scrolling and a forced flag fallback added no club
   requests beyond the quest's Vårdsberg preload. Selecting Tyresö Back 9
