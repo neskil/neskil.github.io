@@ -1346,6 +1346,19 @@
             });
             G.quad(q4[0], q4[1], q4[2], q4[3]);
         }
+        /* Shoots low down all round, out over the grass: a ball of leaves tucks in
+           under itself, and stood on the lawn like a thing put down there. Two
+           rings, the inner upright, so there is no seeing in under it. */
+        var low = lo ? 6 : 16;
+        for (k = 0; k < low; k++) {
+            var la = a0 + k / low * 6.2832 + (rnd() - 0.5) * 0.35, inner = k % 2, lr = inner ? 0.42 : 0.56 + rnd() * 0.12, lx = Math.cos(la), lz = Math.sin(la);
+            var ll = 0.36 + rnd() * 0.14, lw = lo ? 0.34 : 0.24 + rnd() * 0.06, outw = inner ? 0.25 : 0.62, q5 = [];
+            [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(function (q) {
+                var d = lr + ll * outw * q[1], lt = 0.55 + 0.4 * q[1];
+                q5.push(G.v([lx * d - lz * lw * q[0], -0.06 + ll * 0.95 * q[1], lz * d + lx * lw * q[0]], [lx, 0.7, lz], [lt, lt, lt], [cell[q[0] < 0 ? 0 : 2], cell[q[1] ? 3 : 1]], 1));
+            });
+            G.quad(q5[0], q5[1], q5[2], q5[3]);
+        }
         // Dark at the foot and in between, or in full sun it is one pale heap.
         for (k = 0; k < G.count; k++) {
             var t = Math.max(0, Math.min(1, G.p[k * 3 + 1] / 0.95)), sh = 0.42 + 0.66 * t * (2 - t);

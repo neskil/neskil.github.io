@@ -629,6 +629,13 @@ would show. The wire fence and the white stakes follow the field's edge and
 stop where the next thing is another field. The stalks are two one-sided faces:
 a double-sided one turns its normal behind and draws black.
 
+Standing corn (`stands` in `CROPS`: wheat and oats) has eleven rows of stalks
+from the edge inwards (`STAND_ROWS`), each card of single stalks with an ear and
+shade at the foot; drawn as broad pale strokes the edge was a board fence. The
+rows past the third sink into the sheet from 9 units off, where each was a pale
+dash on the hillside. The wind's waves (`DW.GUST`) run over it. The bare earth
+under a crop is laid 0.2 inside the first row, or it shows as a white line.
+
 **A lake off the ground** (`openWest`, in the recipe, as the game's x grows to the
 west; or `openSouth`, Åtvidaberg's Bysjön, where z starts). Without it a lake at
 the ground's edge gets a grass bank between it and the land's own water, and
