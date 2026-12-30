@@ -9347,6 +9347,11 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   at the country. A strip of solid turf in `bunker-fringe` runs from the rim out
   under the ground (Vreta 7). Running the sand itself on instead left white chips
   in the grass. To tell which it is, hide the `surround` meshes: a hole changes.
+- **The rolled edge of a real bunker** has its own grass (`DW.rimGrass`,
+  render-grass.js): the ground's tufts and dry drifts, laid by the same place in
+  the world, so the colour runs on across the edge. As plain fins it was a flat
+  olive band with painted streaks, and the blades on the far side showed their
+  unlit backs as a dark sawtooth; here every blade is lit as its upper side.
 - **Deeper bunkers**, two ways. The sand is an inlay and must lie flush (see
   "Round greens and oval bunkers"), so `courses.lips` raises the *grass*:
   a ring of raised cosines just outside each long-game bunker, taller at the
