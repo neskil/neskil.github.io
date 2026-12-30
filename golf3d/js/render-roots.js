@@ -34,6 +34,7 @@
     var RINGS = [1, 0.62, 0.36, 0.19, 0.08, 0];     // up the flare, in parts of its height
     // Where the roots go: turns round the stem, reach past it in stems, half width in radians.
     var ROOTS = [[0.3, 1.35, 0.24], [1.3, 0.7, 0.3], [2.25, 1.5, 0.22], [3.45, 0.95, 0.28], [4.5, 1.45, 0.24], [5.45, 0.8, 0.28]];
+    var LOAM = new THREE.Color(0.60, 0.74, 0.74);
     var FURROWS = 0.2;          // how much stem the bark tile goes across
     // Colours are over the bark tile's own average, which is about 0.68.
     var KIND = {
@@ -278,7 +279,7 @@
         var K = KIND[t.kind], kind = top.pad.kind, s = stemAt(t.stem, top.y), rnd = rng(Math.floor(DW.treeHash(t.x, t.z) * 1e6));
         var L = { y: top.y, r: s.r, yaw: rnd() * 6.283, rnd: rnd, a: [], b: [] }, tries, k;
         var paths = (hole.scenery && hole.scenery.paths) || [];
-        var wide = Math.min(1, s.r * K.spread + K.room) * (0.8 + rnd() * 0.5);
+        var wide = Math.min(1, s.r * K.spread + K.room) * (0.8 + rnd() * 0.5) * (hole.estate ? 1 : 0.72);
         for (tries = 0; tries < 4; tries++, wide *= 0.68) {
             var bad = !!(paths.length && G3.onTrack && G3.onTrack(paths, t.x, t.z, wide * 0.8));
             L.a.length = L.b.length = 0;
@@ -549,6 +550,8 @@
         });
         var damp = 1 - (R.weather ? R.weather.wet || 0 : 0) * 0.22;
         F.foot.color.setScalar(damp); F.ground.color.setScalar(damp);
+        // A made-up course's grass is a purer green, and by it this soil was brick red and the roots pale.
+        if (!hole.estate) { F.ground.color.multiply(LOAM); F.foot.color.multiplyScalar(0.74); }
         // Before it sets off, the trees it is about to see; and the tee's at the other cut.
         if (cut || film && first) DW.layAhead(F.cells, F.reach.ground + 6, function (c) { return Math.hypot(c.x - cam.x, c.z - cam.z) - side; },
             function (c) { return [c.x, c.z]; }, CELL, function (c, until) { build(F, c, hole, until); });
