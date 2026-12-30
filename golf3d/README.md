@@ -6763,7 +6763,7 @@ white picture. That is measured in view space: three gives a Lambert material no
 goes in the rough, not in the fairway: laid in both, the turf of one of them
 grows through the sand.
 
-Off the Cake is the twelfth (v1.614.0) and the last hole that lay on a world's
+Off the Cake is the twelfth (v1.616.0) and the last hole that lay on a world's
 own ground: only Across the Shell does now, so nothing calls `inside()` and
 `tools/world-holes.json` is empty. The cake, the gingerbread and the chihuahua
 are the bakery's, drawn with a pen of ours (`lib.pen`, `lib.sugar`); the canes,

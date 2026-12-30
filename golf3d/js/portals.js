@@ -1720,7 +1720,7 @@
        on the fairway, a stone that leans over it. What stands is hard, at the
        height it stands (tools/world-hole.mjs bakes it; tour-ground.js →
        `things`), and the world's water is water. README → "Inside the worlds".
-       All of them are remixed since v1.614.0 (below), so no hole uses `inside` now.
+       All of them are remixed since v1.616.0 (below), so no hole uses `inside` now.
 
        `green` is [x0, z0, x1, z1]; `fair` a list of [x, z] with `fairW`, the
        fairway where the rest is `rough` (only where the world itself shows the
