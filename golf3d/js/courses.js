@@ -7176,7 +7176,7 @@
                    tee blown out to sand. The fairway parts round it: narrow
                    down the right, wider down the left, a pot at the end of
                    each. The tee is up on a dune, so the flag shows over it. */
-                bumps: massif(41, 37, 13.5, 3.8, 6).concat([hill(15.6, 43.2, 8.6, 1.8), hill(20.4, 45.8, 5.6, 0.75), hill(11.6, 46.4, 5.2, 0.5), mesa(15, 3, 2.4, 7, 2.2)]),
+                bumps: massif(41, 37, 13.5, 3.8, 6).concat([hill(15.6, 43.2, 8.6, 1.45), hill(20.8, 45.2, 5.2, 1.0), hill(11.6, 46.4, 5.2, 0.5), mesa(15, 3, 2.4, 7.6, 2.8)]),
                 strips: [
                     [16, [58, rgh]],
                     [23, [7, rgh], [19, fwy], [32, rgh]],
@@ -9505,7 +9505,7 @@
                     forest(23, 34, 1.8, 18, 7, 8303, { gap: 2.6, clear: [keep(18.4, 48, 4)] }),
                     crags(2.4, 27, 3, 5, 8291, { s: 1.2, h: 0.8 }),
                     crags(18.4, 48, 2.6, 4, 8297, { s: 1.1, h: 0.75 }),
-                    [tree(21.6, 65.5), tree(15.2, 44.6), tree(5.4, 55.8), tree(4.8, 61.6), tree(12.4, 27.5)]
+                    [tree(21.6, 65.5), tree(12.4, 44.6), tree(5.4, 55.8), tree(4.8, 61.6), tree(9.8, 27.5)]
                 ),
                 tee: { x: 9.5, z: 2.5 }, cup: { x: 16.9, z: 57.3 }
             });
@@ -11037,8 +11037,9 @@
 
                v1.559.0: the meadow was a bare ruled strip. It rolls now, and
                the glacier left three boulders on it where the drives stop,
-               the biggest taller than a golfer: pick a side of them, or stop
-               short and fly them with the second. */
+               the biggest taller than a golfer. Since v1.604.2 the flag shows
+               between them (the big one stood on the line): thread the gap,
+               or stop short and fly them with the second. */
             var land = commons(0, [
                 [6,                  [5, rgh], [10, fwy], [9, rgh]],
                 [{ d: 14, sz: 0.12 }, [5, rgh], [11, fwy], [8, rgh]],
@@ -11079,7 +11080,7 @@
                     forest(20.5, 25, 2.2, 12, 9, 9711, { fir: true }),
                     forest(-6.5, 14, 4, 7, 7, 9713, { fir: true }),
                     crags(2, 50, 1.5, 3, 9715, { s: 1.2, h: 0.9 }),
-                    [crag(11.6, 29.6, { s: 2.7, h: 2.3 }), crag(13.7, 30.6, { s: 1.6, h: 1.2 }), crag(8.6, 26.2, { s: 1.9, h: 1.5 })]
+                    [crag(14.1, 29.6, { s: 2.7, h: 2.3 }), crag(16.2, 30.6, { s: 1.6, h: 1.2 }), crag(8.9, 27.4, { s: 1.9, h: 1.5 })]
                 ),
                 tee: { x: 10, z: 2 }, cup: { x: 12.6, z: 54.7 }
             });
@@ -11128,7 +11129,7 @@
                 water: [ford1, ford2],
                 extra: [].concat(
                     forest(-6, 24, 4, 7, 8, 9725, { fir: true }),
-                    glacier(29, 53, 2.6, 10.5, 0.37, [[12.6, 45.6, 1.5, 2.6, 0.4, 3.3], [17.4, 50.0, 1.8, 3.4, 0.9, 3.0], [12.0, 54.8, 1.2, 2.0, 0.2, 2.7]]),
+                    glacier(29, 53, 2.6, 10.5, 0.37, [[14.9, 44.6, 1.5, 2.6, 0.4, 3.35], [18.6, 49.4, 1.8, 3.4, 0.9, 3.0], [10.6, 54.4, 1.2, 2.0, 0.2, 2.7]]),
                     forest(-6, 96, 4, 6, 7, 9729, { fir: true }),
                     thicket([[1.6, 66, 2.2, 6.5, 12]], 9747, { gap: 1.35, fir: true, still: true,
                         clear: [keep(10.7, 98, 7.4)].concat(clearOf(loop, 0.4)) })
