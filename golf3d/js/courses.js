@@ -12492,10 +12492,10 @@
        skyline. README → "Lyngvik Links". */
     var LYNG = {
         holes: [
-            { name: 'Neighbours', par: 4, tee: { x: 11, z: -1.5 }, cup: { x: 12.6, z: 60.4 },
+            { name: 'Neighbours', par: 4, tee: { x: 11, z: -27 }, cup: { x: 12.6, z: 60.4 },
               green: [11.2, 58.6, 5.3, 4.6],
               bumps: [terrace(12.6, 60.4, 1.6, 3.7, 0.28), knob(8.5, 57.2, 3.3, 0.22)],
-              blurb: 'Up the first strip with the third coming back down beside you. Three pot bunkers sit in the middle where a drive finishes: go short, or pick a side.' },
+              blurb: 'Drive to the Dala horse. It carries your ball through the neighbours, over the pond and back to your own fairway. Or go straight up the strip, past three pot bunkers where a drive finishes.' },
             { name: 'Over the Top', par: 3, tee: { x: 9.5, z: 72.5 }, cup: { x: 39.9, z: 75.6 },
               green: [37.6, 75.4, 4.7, 4.3],
               bumps: [spine(36.2, 70.6, 35.4, 80.4, 2.5, 0.2), knob(41.6, 71.1, 3.5, -0.23)],
@@ -12523,7 +12523,7 @@
         // par threes have none: one green stands up on a dune and the other is
         // half round with water, and a fairway on a bank would not hold a ball.
         fairways: [
-            [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
+            [5.5, 16.5, 2, 14], [5, 15.5, 14, 32], [7, 17.5, 32, 48], [5.5, 16.5, 48, 64],           // 1
             [28, 39.5, 16.5, 32], [28, 40, 32, 41], [26, 38, 54, 60], [23, 33, 60, 66], [23, 30.5, 66, 70],             // 3, either side of the burn
             [50, 62, 28, 48], [48, 59, 60, 70], [51, 63, 70, 96], [51.5, 63.5, 96, 110], // 5, the same burn
             [71.5, 83, 38, 54], [72, 84, 54, 76], [71, 83, 76, 98]                // 6
@@ -12536,10 +12536,16 @@
         goose: { x: 31.6, z: 64.5, rest: 0, drop: 8, T: 8.6, pts: [
             [31.6, 0, 64.5], [32.4, 3, 54], [39, 8, 42.5], [52, 12, 35.5], [64.5, 13, 45], [62, 12, 58.5],
             [49.5, 10.5, 62.5], [39, 6.5, 53.5], [34.6, 3, 42.5], [28, 5.5, 32], [19, 8, 36], [17, 8, 52], [22, 6, 68], [29, 3, 73.5]] },
+        /* The Dala horse (`hole.dala`, Neighbours): where it stands and its way,
+           [x, height over the ground, z]: across into the third, up it, over
+           the pond in one leap, and home by the edge of the first, out of the player's way. */
+        dala: { x: 17, z: 12, rest: 0, drop: 7, T: 6.2, tx: 11.4, tz: 35.5, fly: 1.1, pts: [
+            [17, 0, 12], [21.8, 0, 13.4], [26, 0, 19], [27.4, 0, 27], [29.6, 0, 34], [28.2, 0.3, 39.4], [22.4, 3, 40.4], [16.6, 0, 38.4],
+            [18.4, 0, 31.6], [19.4, 0, 24], [17.4, 0, 17], [13, 0, 12.6]] },
         // [x, z, r, rz, hole]: the hole a bunker guards is the tee its lip faces.
         bunkers: [
             [18.2, 36, 1.5, 1.3, 0], [4.6, 53.8, 1.4, 1.1, 0],
-            [11.6, 37.6, 1.2, 1.0, 0], [9.2, 40.8, 1.2, 1.0, 0], [13.0, 41.4, 1.2, 1.0, 0],
+            [11.4, 10.2, 1.2, 1.0, 0], [8.8, 13.4, 1.2, 1.0, 0], [12.0, 15.2, 1.2, 1.0, 0],
             [30.4, 72.6, 1.4, 1.2, 1], [33.6, 82.6, 1.5, 1.1, 1], [36.4, 67.4, 1.7, 1.0, 1], [44.4, 80.2, 1.3, 1.3, 1],
             [42.0, 39.0, 1.4, 1.2, 2], [41.0, 18.0, 1.2, 1.0, 2], [31.6, 15.4, 1.6, 0.9, 2], [33.4, 28.6, 1.5, 1.1, 2],
             [58.4, 15.6, 1.5, 1.1, 3],
@@ -12555,7 +12561,7 @@
                [55.2, 54], [58.2, 53.6], [60.8, 56], [62.8, 59], [65.2, 60.4]],
         // The property: the first two strips stop at the top of the third
         // tee, the fourth starts above the clubhouse lawn.
-        fence: [{ x: 0, z: -7, w: 44, d: 120 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
+        fence: [{ x: 0, z: -34, w: 22, d: 28 }, { x: 0, z: -7, w: 44, d: 120 }, { x: 44, z: 0, w: 22, d: 114 }, { x: 66, z: 32, w: 26, d: 82 }],
         W: 92, D: 114,
         manor: { x: 80, z: 15 }
     };
@@ -12581,7 +12587,7 @@
             row.push([L.W - x, rgh]);
             rows.push(row);
         }
-        var park = commons(0, rows, { multi: true, mow: 9107 });
+        var park = commons(0, rows, { multi: true, mow: 9107, s: 46 });
         // The land rises gently away from the clubhouse, north and west.
         var pads = tilt(park.pads, -0.006, 0.01);
         // Mounds in the rough between the strips, where the fescue grows:
@@ -12601,7 +12607,7 @@
             hill(67.4, 92, 3.8, 1.1), hill(67, 74, 3.4, 0.9), hill(90, 62, 4.6, 1.5), hill(90.5, 90, 5, 1.6),
             // The four long tees stand up on dunes of their own, so the burn
             // and the bunkers show from them.
-            mesa(11, -1.5, 2.8, 5, 1.6), mesa(22, 104, 2.8, 5, 2.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6),
+            mesa(11, -27, 2.8, 5, 2.2), hill(1, -12, 4.6, 1.3), hill(21.5, -14, 4.4, 1.1), mesa(22, 104, 2.8, 5, 2.6), mesa(55, 20, 2.8, 5, 1.6), mesa(80, 108, 2.8, 5, 1.6),
             // …and the second green stands on the biggest of them.
             mesa(37.6, 75.8, 5.6, 8.2, 1.7)
         ].concat(massif(6, 100, 9, 2.0, 5), massif(98, 22, 10, 1.6, 5), massif(-14, 50, 11, 2.2, 5));
@@ -12642,7 +12648,9 @@
             forest(38, 98, 4, 8, 6, 9116, { gap: 2.6, clear: dry }),
             forest(95, 74, 3, 34, 14, 9115, { gap: 2.6, clear: dry }),
             forest(75, 119, 14, 3, 10, 9117, { gap: 2.6, clear: dry }),
-            forest(28, -4, 6, 2, 4, 9119, { gap: 2.6, clear: dry }),
+            forest(31, -4, 3.5, 2, 3, 9119, { gap: 2.6, clear: dry }),
+            forest(-3.5, -22, 2.4, 13, 7, 9131, { gap: 2.6, clear: dry }),
+            forest(26.5, -24, 2.4, 11, 6, 9133, { gap: 2.6, clear: dry }),
             forest(45, 26, 1.6, 2.2, 3, 9121, { gap: 2.2, clear: dry }),
             forest(67, 36, 1.6, 2, 3, 9123, { gap: 2.2, clear: dry }),
             // Pines between the fifth and the sixth, so the way past the mill is on its own hole.
@@ -12672,10 +12680,12 @@
         }
         if (!lyngFescue) {
             var rnd = seeded(9131), list = [];
-            for (t = 0; t < 4000 && list.length < 90; t++) {
+            for (t = 0; t < 5000 && list.length < 104; t++) {
                 r = 1.1 + rnd() * 1.6;
-                x = -8 + (L.W + 16) * rnd();
-                z = -8 + (L.D + 16) * rnd();
+                // The last ones beside the first tee, south of the rest.
+                ok = t >= 4000 || list.length >= 90;
+                x = -8 + (ok ? 38 : L.W + 16) * rnd();
+                z = ok ? -36 + 28 * rnd() : -8 + (L.D + 16) * rnd();
                 ok = L.holes.every(function (q) {
                     return Math.hypot(x - q.tee.x, z - q.tee.z) > 5 && Math.hypot(x - q.green[0], z - q.green[1]) > q.green[2] + 3;
                 });
@@ -12739,6 +12749,7 @@
                 }))
         });
         h.dressing = (h.dressing || []).concat(lyngDress(h, i));
+        if (i === 0) h.dala = L.dala;
         if (i === 2) h.goose = Object.assign({ y: G3.physics.surfaceTop(h, L.goose.x, L.goose.z).y }, L.goose);
         return h;
     }

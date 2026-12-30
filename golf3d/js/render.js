@@ -7174,6 +7174,7 @@
         R.geese = null;
         R.delver = null;
         R.tozan = null;
+        R.dala = null;
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
@@ -7352,6 +7353,7 @@
         if (hole.goose) DW.addGeese(g, hole.goose);
         if (hole.delver) DW.addDelver(g, hole);
         if (hole.tozan) DW.addTozan(g, hole);
+        if (hole.dala) DW.addDala(g, hole);
         if (hole.redBridge) DW.addRedBridge(g, hole.redBridge);
         if (hole.geyser && hole.geyser.hot) DW.addHotGeyser(g, hole);
         else if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
@@ -9624,6 +9626,7 @@
         if (R.geese) DW.stepGeese(world);
         if (R.delver) DW.stepDelver(world);
         if (R.tozan) DW.stepTozan(world);
+        if (R.dala) DW.stepDala(world);
         if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);

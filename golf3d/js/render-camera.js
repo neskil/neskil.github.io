@@ -2531,6 +2531,23 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* On the Dala horse (`hole.dala`): from the tee's side all the way, so
+       its gallop and its leap are seen from the side it is painted on. */
+    function dalaView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, D = G3.director, A, B, w, g, u;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.8 : -dt / 1.8)));
+        // Smoothed, or the picture would hop with it.
+        if (on) { u = T.upAt; g = 1 - Math.exp(-dt * 3.5); if (!u || on.t < 0.1) T.upAt = [ball.x, ball.y, ball.z]; else { u[0] += (ball.x - u[0]) * Math.min(1, g * 2); u[1] += (ball.y - u[1]) * g; u[2] += (ball.z - u[2]) * Math.min(1, g * 2); } }
+        if (!(w = ease5(T.up)) || !T.upAt) return;
+        g = on ? 0 : 1 - w; u = T.upAt;
+        B = D.pose(17 + (u[0] - 17) * 0.55, u[1] + 2.8, u[2] - 18, u[0] + (ball.x - u[0]) * g, u[1] - 0.8 + (ball.y - u[1] + 0.8) * g, u[2] + (ball.z - u[2]) * g);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* On the mountain train (`hole.tozan`): from down the slope, the whole of
        the zigzag in view, following the train without turning with it. */
     function tozanView(T, hole, ball, dt, o) {
@@ -2720,6 +2737,7 @@
         if (hole.goose) gooseView(T, hole, ball, dt, o);
         if (hole.delver) delverView(T, hole, ball, dt, o);
         if (hole.tozan) tozanView(T, hole, ball, dt, o);
+        if (hole.dala) dalaView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);

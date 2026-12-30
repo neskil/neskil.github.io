@@ -333,7 +333,7 @@
         'whinstone:2': ['1.604.2', '2026-12-30T00:10Z', 'The sandhill in the middle is a little lower and the tee higher, so you see the flag over it.'],
         'whinstone:0': ['1.609.0', '2026-12-30T03:40Z', 'A ring of standing stones with a rift in its floor: a drive into it falls out of the sky by the green. The hole is about 70 m longer.'],
         'hakone:4': ['1.607.0', '2026-12-30T01:30Z', 'A great drum stands where the drive lands. Hit its skin and it throws the ball round the corner, over the brook.'],
-        'lyngvik:0': ['1.554.0', '2026-12-25T23:53Z', 'Three pot bunkers in the middle of the fairway where the drive finishes, a longer hole, and a tee up on a dune.'],
+        'lyngvik:0': ['1.637.0', '2026-12-30T23:00Z', 'The tee is further back and higher. A giant Dala horse takes a drive that comes down by it through the third, over the pond and back to its own fairway. The three pot bunkers lie where a drive now finishes.'],
         'lyngvik:2': ['1.633.0', '2026-12-30T19:51Z', 'A flock of wild geese stands on the fairway: drive to them and the white one, with a boy on its back, carries your ball round the windmill and drops it over the stream. The tee is about 100 m further back.'],
         'lyngvik:4': ['1.601.0', '2026-12-29T22:00Z', 'A windmill stands where the drive flies past, and its sails stop a ball. Time the shot between them, or go round.'],
         'lyngvik:5': ['1.554.0', '2026-12-25T23:53Z', 'Two bunkers staggered where the drive finishes, and a tee up on a dune.'],

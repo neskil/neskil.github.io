@@ -614,6 +614,9 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // The Dala horse: a whinny that shakes on its way down, then wooden hooves.
+        neigh: function () { [[620, 980], [980, 760], [840, 700], [760, 610], [680, 520], [560, 400], [430, 300]].forEach(function (f, i) { setTimeout(function () { tone(f[0], 0.11, 'sawtooth', 0.09, f[1]); }, i * 85); }); },
+        gallop: function () { for (var k = 0; k < 13; k++) [0, 95, 180].forEach(function (d, j) { setTimeout(function () { tone(j === 2 ? 240 : 300, 0.05, 'triangle', 0.2, 150); noise(0.03, 1500, 3, 0.12); }, 120 + k * 390 + d); }); },
         // The mountain train: two strokes of the bell and its horn, then wheels over the joints for a leg.
         tozan: function () { tone(1320, 0.5, 'sine', 0.16); tone(2640, 0.3, 'sine', 0.05); setTimeout(function () { tone(1320, 0.6, 'sine', 0.16); tone(2640, 0.3, 'sine', 0.05); }, 260); },
         tozanGo: function () {

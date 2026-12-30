@@ -2192,6 +2192,67 @@
         }
     }
 
+    /* The Dala horse (`hole.dala`, Neighbours). It stands at (x, z), broadside.
+       What comes down by it hops on to the saddle and rides along `pts` (a
+       closed line, `ryuTrack`, each point's height over the ground) to point
+       `drop`, `T` seconds later. There it rears, `rear` seconds long, and the
+       ball goes off its back at (tx, tz), `fly` seconds away. */
+    var DALA = { reach: 4.6, high: 5, off: 0.95, stride: 4.2, hop: 0.55, rear: 0.6, seat: 3.0, at: -0.4 };
+    function dalaRun(q, t) {
+        var L = ryuTrack(q), u = Math.max(0, Math.min(1, (t - DALA.off) / (q.T - DALA.off)));
+        return L.rest + (L.drop - L.rest) * (0.6 * u + 0.4 * u * u * (3 - 2 * u));
+    }
+    function dalaRear(q, t) {
+        var u = Math.max(0, Math.min(1, (t - q.T) / DALA.rear));
+        return 0.85 * u * u * (3 - 2 * u);
+    }
+    var _da = [0, 0, 0], _db = [0, 0, 0];
+    // Where its feet are, `s` along: x, y, z, the way it goes (ux, uz), the climb, how fully it gallops (0 to 1) and how far it is over the ground.
+    function dalaAt(hole, s) {
+        var L = ryuTrack(hole.dala), g, d, run, home = L.rest + L.length;
+        ryuAt(L, s, _da); ryuAt(L, s + 1, _db);
+        d = Math.hypot(_db[0] - _da[0], _db[2] - _da[2]) || 1;
+        run = Math.max(0, Math.min(1, (s - L.rest) / 3, (home - s) / 3, Math.abs(s - L.drop) / 3));
+        g = dalaGround(hole, _da[0], _da[2]) + Math.max(0, _da[1]);
+        var over = Math.max(0, _da[1]), hop = DALA.hop * run * Math.abs(Math.sin((s - L.rest) / DALA.stride * Math.PI)) * Math.max(0, 1 - over);
+        return [_da[0], g + hop, _da[2], (_db[0] - _da[0]) / d, (_db[2] - _da[2]) / d, (dalaGround(hole, _db[0], _db[2]) + Math.max(0, _db[1]) - g) / d, run, over];
+    }
+    // The ground under it: over the pond, the water it leaps.
+    function dalaGround(hole, x, z) {
+        var g = surfaceTop(hole, x, z), w = waterAt(hole, x, z);
+        return Math.max(g ? g.y : 0, w ? w.y : -99);
+    }
+    function meetDala(world, dt, events) {
+        var q = world.hole.dala, b = world.ball;
+        if (b.vy > 0.5 || Math.hypot(b.x - q.x, b.z - q.z) > DALA.reach || b.y > dalaGround(world.hole, q.x, q.z) + DALA.high) return false;
+        world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
+        events.land = true;
+        events.dala = true;
+        return true;
+    }
+    function rideDala(world, dt, events) {
+        var q = world.hole.dala, w = world.aboard, b = world.ball, was = w.t, x = b.x, y = b.y, z = b.z, p, u, r, ax, ay;
+        w.t += dt;
+        p = dalaAt(world.hole, dalaRun(q, w.t)); r = dalaRear(q, w.t);
+        // The saddle, turned about the hind feet when it rears.
+        ax = DALA.at + 1.5; ay = DALA.seat;
+        var sx = -1.5 + ax * Math.cos(r) - ay * Math.sin(r), sy = ax * Math.sin(r) + ay * Math.cos(r);
+        u = Math.max(0, Math.min(1, (w.t - 0.12) / (DALA.off - 0.3)));
+        b.x = w.x + (p[0] + p[3] * sx - w.x) * u; b.y = w.y + (p[1] + sy - w.y) * u + 9 * u * (1 - u); b.z = w.z + (p[2] + p[4] * sx - w.z) * u;
+        b.vx = (b.x - x) / dt; b.vy = (b.y - y) / dt; b.vz = (b.z - z) / dt;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        if (was < DALA.off && w.t >= DALA.off) events.dalaGo = true;
+        if (was < q.T && w.t >= q.T) events.dala = true;
+        if (w.t >= q.T + DALA.rear) {
+            world.aboard = null;
+            // Not every ball to the same blade of grass.
+            b.vx = (q.tx + (w.x - q.x) * 0.3 - b.x) / q.fly; b.vz = (q.tz + (w.z - q.z) * 0.3 - b.z) / q.fly;
+            b.vy = (dalaGround(world.hole, q.tx, q.tz) - b.y) / q.fly + gravityOf(world.hole) * q.fly / 2;
+            events.flung = true;
+        }
+    }
+
     /* The mole (`hole.delver`, The Bowl). It stands up out of its hill at
        (x, z). What comes down within its reach it takes in its paws and goes
        under with, along `pts` (a closed line, `ryuTrack`) to point `drop`;
@@ -5678,7 +5739,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.tozan ? rideTozan : hole.delver ? rideDelver : hole.goose ? rideGoose : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.dala ? rideDala : hole.tozan ? rideTozan : hole.delver ? rideDelver : hole.goose ? rideGoose : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5695,6 +5756,7 @@
         if (hole.giant && meetGiant(world, dt, events)) return;
         if (hole.frog && meetFrog(world, dt, events)) return;
         if (hole.goose && meetGoose(world, dt, events)) return;
+        if (hole.dala && meetDala(world, dt, events)) return;
         if (hole.delver && meetDelver(world, dt, events)) return;
         if (hole.tozan && meetTozan(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
@@ -6759,7 +6821,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, TOZAN: TOZAN, tozanTrack: tozanTrack, tozanPoint: tozanPoint, tozanRun: tozanRun, tozanEnd: tozanEnd, DELVER: DELVER, delverRun: delverRun, delverUp: delverUp, delverAt: delverAt, GOOSE: GOOSE, gooseAt: gooseAt, gooseRun: gooseRun, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, DALA: DALA, dalaRun: dalaRun, dalaRear: dalaRear, dalaAt: dalaAt, TOZAN: TOZAN, tozanTrack: tozanTrack, tozanPoint: tozanPoint, tozanRun: tozanRun, tozanEnd: tozanEnd, DELVER: DELVER, delverRun: delverRun, delverUp: delverUp, delverAt: delverAt, GOOSE: GOOSE, gooseAt: gooseAt, gooseRun: gooseRun, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
