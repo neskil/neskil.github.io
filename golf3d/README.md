@@ -10000,6 +10000,14 @@ above came out as mint. What changed, and what turns each part off:
   trees on Parkland 2 and shaded ground on two other pictures as too dark. Contrast now bends
   into black, and `curve` stops deepening under 0.1. Worlds with a `contrast`
   of their own keep the straight line, for the black of their nights.
+- **Shade on a real course's ground lets some sun through** (`DW.leafLight`,
+  render-grass.js; turf, forest floor and shrub). `getShadowMask()` takes the
+  fill lamp's light too, so rough under a wood had only the sky's and was near
+  black from the ball. About a fifth comes through, greener.
+- **The forest floor opens round the ball, not above it** (`carpet`,
+  render-forest.js). It lies higher than the ball, so whatever is well over the
+  eye's line shows above the ball and hides nothing; cutting it all away, and the
+  ball's own clearing with it, left a square slot of bare ground behind the ball.
 - **Long grass takes the lawn's colour** (`buildSurfaces`) on a made-up long
   course whose theme names no `rough`: one cold green for all of them did not
   match the yellower lawns. The earth under it is darkened to the shade of the
