@@ -14410,7 +14410,7 @@
                 var o = side * (L.hw - 0.1), x0 = A[0] + A[2] * o, z0 = A[1] + A[3] * o, x1 = B[0] + B[2] * o, z1 = B[1] + B[3] * o;
                 var y0 = P.padHeight(p, x0, z0), y1 = P.padHeight(p, x1, z1), d = Math.hypot(x1 - x0, z1 - z0);
                 out.push(bank((x0 + x1) / 2, (z0 + z1) / 2, d + 0.1, Math.atan2(-(z1 - z0), x1 - x0),
-                    { t: 0.2, base: Math.min(y0, y1) - 0.2, h: Math.abs(y1 - y0) + tall + 0.2, kind: 'unseen' }));
+                    { t: 0.24, base: Math.min(y0, y1) - 0.2, h: Math.abs(y1 - y0) + tall + 0.2, kind: 'unseen' }));
             }
         });
         return out;
@@ -14507,7 +14507,7 @@
        the coil in the pool, up the neck to the head (`rest`), out over the
        front of the gorge, round behind the crag on the right, under the
        bridge, up and round to the fairway (`drop`), and back to the pool. */
-    var CRIMSON = { x: 27, z: 93, shelf: 0.3, front: 0.24, ryu: (function () {
+    var CRIMSON = { x: 27, z: 98, shelf: 0.3, front: 0.24, ryu: (function () {
         var x = 13.5, z = 43, y = -0.3, pts = [], k, a, r;
         for (k = 0; k < 9; k++) {
             a = 0.4 + k * 0.785; r = 2.7 - k * 0.12;
@@ -14684,7 +14684,7 @@
         })(),
 
         (function () {
-            /* 3. Crimson Bridge (Par 4, 56 × 113 basalt gorge).
+            /* 3. Crimson Bridge (Par 4, 56 × 118 basalt gorge).
                Off the lip of a high crag over a river gorge. Below it to the
                right is a pool with a dragon in it (physics.js, "the dragon
                of the gorge"), which flies the ball to the fairway in front of
@@ -14699,14 +14699,15 @@
                (render-ground.js → cutUnder). */
             var D = CRIMSON, R = D.ryu;
             var tee = butte(10, 5.4, 7.6, 6.6, 9.4, { wild: 0.06, facets: true });
-            var bench = butte(31, 41, 8.6, 9.2, 1.7, { wild: 0.06, facets: true });
-            var mesa_ = butte(D.x + 1, D.z - 7.5, 12.8, 19.8, 1.9, { wild: 0.06, facets: true });
+            var bench = butte(31, 41, 8.6, 9.2, 2.3, { wild: 0.06, facets: true });
+            var mesa_ = butte(D.x + 0.2, D.z - 8.5, 14.6, 23.8, 1.58, { wild: 0.06, facets: true });
             var gate = butte(R.x, R.z, 5.7, 5.6, R.top, { wild: 0.03, facets: true });
-            var bridge = road({ x: 32.0, z: 47.0, dir: 0.18, w: 3.4, y: 1.95, kind: 'wood' },
-                [['arc', 32, -0.70, { kerb: 'both' }]]);
+            // A step down on to the bridge and another off it, so nothing stops at its ends.
+            var bridge = road({ x: 32.0, z: 47.0, dir: 0.18, w: 3.4, y: 1.94, kind: 'wood' },
+                [['arc', 32, -0.70]]);
             bridge.hover = true;
             // A drum bridge: up over the middle of the gorge.
-            bridge.bumps = [hill(32.6, 57.8, 9.5, 0.9)];
+            bridge.bumps = [hill(32.6, 57.8, 7.5, 0.85)];
             // The crag the dragon flies round.
             var fallRock = basalt(-1, 50, 7.2, 8.5, 13.2, 8, Math.PI, HAK_FLOOR);
             var green = lay(mesa_, D.x + 0.4, D.z + 1.4, 6.8, 5.8, 'green', { wild: 0.05 });
@@ -14737,17 +14738,17 @@
                     basalt(51, 22, 6.8, 6.6, 11.6, 9, undefined, HAK_FLOOR), [
                     lay(tee, 10.2, 8.0, 4.0, 3.5, 'fairway'),
                     lay(bench, 31, 41, 5.8, 6.4, 'fairway'),
-                    lay(mesa_, D.x - 0.5, D.z - 18, 6.6, 6.6, 'fairway'),
+                    lay(mesa_, D.x - 0.5, D.z - 20.2, 6.6, 6.2, 'fairway'),
                     trap, short_, green
                 ]),
-                fence: { x: -3, z: -4, w: 56, d: 113 },
+                fence: { x: -3, z: -4, w: 56, d: 118 },
                 river: { pts: [[66, 60], [48, 57.5], [33, 58], [23.5, 55], [20.6, 46], [20.6, 36], [14, 29.5], [2, 28], [-14, 27]], r: 1.9, depth: 0.85, seed: 9845 },
                 decor: [
                     toro(6.0, 5.0, { yaw: 0.4 }),
                     toro(14.6, 8.2, { yaw: 0.4 }),
                     torii(32.0, 46.6, { yaw: 0.1 }),
-                    toro(D.x + 6.8, D.z - 21.6, { yaw: 0 }),
-                    toro(D.x - 1.4, D.z - 24.4, { yaw: 0 }),
+                    toro(D.x + 7.6, D.z - 24.6, { yaw: 0 }),
+                    toro(D.x - 1.6, D.z - 29.4, { yaw: 0 }),
                     pagoda(D.x + 18, D.z + 1, { yaw: -0.5 }),
                     shrine(D.x - 9, D.z + 18, { yaw: Math.PI - 0.3 })
                 ],

@@ -9494,6 +9494,15 @@
                         })) return;
                         // A dragon's cheeks (addDragon): either side of the mouth its path starts in.
                         if (h.dragon && Math.abs(Math.abs(cx - h.dragon.path.pts[0].x) - 0.9) < 0.05 && Math.abs(cz - h.dragon.path.pts[0].z) < 1.2) return;
+                        // The rails of a bridge (courses.handrails): along the two sides of its road.
+                        if (h.redBridge) {
+                            var at = [0, 0, 0, 0], L = h.redBridge.lane, k, near = false;
+                            for (k = 0; k <= 60 && !near; k++) {
+                                P.lanePoint(L, L.length * k / 60, at);
+                                near = Math.abs(Math.hypot(cx - at[0], cz - at[1]) - L.hw + 0.1) < 0.05;
+                            }
+                            if (near) return;
+                        }
                         // A lighthouse's wall (addStriker): round the tower.
                         if (h.striker && Math.abs(Math.hypot(cx - h.striker.tx, cz - h.striker.tz) - h.striker.r) < 0.05) return;
                         var on = h.walls.some(function (t) {
