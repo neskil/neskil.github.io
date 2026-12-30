@@ -1852,6 +1852,9 @@
         });
     }
 
+    // A made-up course's stones are broken and weathered in the shader (render-bushes.js, cragify).
+    function rough(mesh) { if (mesh) G3.draw.cragify(mesh.material); return mesh; }
+
     /* Stones along the ponds and burns of a made-up long hole, in the runs
        `edging` has, off the waterline render.js → shoreSheet found (`line`:
        a point, its water's level and the way to the water). They lie in the
@@ -1878,7 +1881,7 @@
             made++;
             stone(t, x, q.y + r * 0.1, z, r, 0.62, rnd, rnd() < 0.3, r > most * 0.6, tint);
         }
-        t.mesh(group, 'shore-stones', true, false, stoneSkin());
+        rough(t.mesh(group, 'shore-stones', true, false));
     };
 
     /* The rocks in play on a made-up long hole (courses.crag), given as their
@@ -1898,7 +1901,7 @@
                 stone(t, B.cx + Math.cos(a) * s * 0.98, foot + q * 0.2, B.cz + Math.sin(a) * s * 0.98, q, 0.8, rnd, rnd() < 0.5, 0, tint);
             }
         });
-        t.mesh(group, 'outcrops', true, false, stoneSkin());
+        rough(t.mesh(group, 'outcrops', true, false));
     };
 
     // Boulders of [{ x, y, z, r, tall, moss }] in one mesh, coarse or `fine` (render-forest.js).

@@ -1777,6 +1777,7 @@
                     color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
                     vertexColors: !!shapes[lot.shape].attributes.color
                 });
+                if (made && lot.shape === 'rock') DW.cragify(mat);
                 // Painted plants: the lot's colour only leans on the picture's own.
                 var painted = lot.shape === 'wild' ? theme.wild.shape : lot.shape;
                 if (painted === 'heather' || painted === 'tussock') {

@@ -4943,6 +4943,7 @@
             var isReed = L[3] === 'creek-reeds';
             var mat = new THREE.MeshLambertMaterial({ color: isReed ? 0xffffff : L[2], vertexColors: !isReed && made });
             if (isReed) DW.addSway(mat, 0.075, 0.05, 0.85);
+            else if (made) DW.cragify(mat);
             var m = new THREE.InstancedMesh(L[0], mat, L[1].length);
             for (var j = 0; j < L[1].length; j++) m.setMatrixAt(j, L[1][j]);
             if (isReed) {
