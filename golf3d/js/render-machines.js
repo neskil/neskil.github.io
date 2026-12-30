@@ -1826,6 +1826,7 @@
 
     R.sprung = function (pad) {
         var i, s;
+        if (pad.throws && R.taiko) { R.taiko.at = null; return; }      // render-taiko.js
         for (i = 0; i < (R.springs || []).length; i++) {
             s = R.springs[i];
             if (s.pad !== pad) continue;

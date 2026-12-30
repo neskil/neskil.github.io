@@ -74,7 +74,7 @@ views at the same zoom. Record heights separately from plan distances.
   (`render-forest.js`; README, "A pine wood has a floor"). The `tallhed`
   dressing (`life.js`) is a low bush by each pine.
   `estate.teeBox: 4` draws Svegs GK's yellow wooden bear-silhouette tee markers
-  (`teeBox: 3` is a plain yellow ball). The second tee has a `teemat` on a raised flat top, with two short nets protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
+  (`teeBox: 3` is a plain yellow ball, which the pipeline's clubs have: they are built from the cards' yellow tees). The second tee has a `teemat` on a raised flat top, with two short nets protecting the neighbouring property on the left. `flag.js` `motif: 'check'` draws Sveg's
   yellow-and-black checkered pin flag.
 - Farmland or a road behind: end the fence there (out of bounds), and dress it
   with a `hedge`.

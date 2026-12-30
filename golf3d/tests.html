@@ -4525,6 +4525,33 @@
                 assert('…and from anywhere round the crater a soft putt gets over', bad.length === 0, bad.join(' / '));
             })();
 
+            /* Two Valleys' drum: whatever way a ball comes down on it, it is
+               thrown over the brook and stays in play. */
+            (function () {
+                var h = G3.courseById('hakone').holes[4], d = h.pads.filter(function (p) { return p.throws; })[0], bad = [], i, k;
+                for (i = 0; i < 12; i++) for (k = 0; k < 3; k++) {
+                    var a = i * Math.PI / 6, r = d.w / 2 * (0.1 + 0.3 * k), x = d.x + d.w / 2 + Math.sin(a) * r, z = d.z + d.d / 2 + Math.cos(a) * r;
+                    var w = P.createWorld(h, { x: x, z: z }, 0);
+                    P.launch(w, a * 1.7, 2, 1.4, 0);
+                    P.settle(w, 30);
+                    if (w.moving || w.out || w.splash || w.ball.x < 32) bad.push([i, k, w.ball.x.toFixed(1), w.ball.z.toFixed(1)].join());
+                }
+                assert('Two Valleys: the drum throws a ball over the brook, dry', bad.length === 0, bad.join(' / '));
+            })();
+
+            /* Caldera Crossing's geyser: a ball left in the basin is thrown
+               over the lake and stays in play, whatever the clock says. */
+            (function () {
+                var h = G3.courseById('hakone').holes[1], q = h.geyser, bad = [], t, i;
+                for (i = 0; i < 8; i++) for (t = 0; t < q.every; t += q.every / 5) {
+                    var a = i * Math.PI / 4, w = P.createWorld(h, { x: q.cx + Math.sin(a) * 2.6, z: q.cz + Math.cos(a) * 2.6 }, t);
+                    P.launch(w, a + Math.PI, 3, 0, 0);
+                    P.settle(w, 30);
+                    if (w.moving || w.out || w.splash || w.ball.z < q.cz + 20) bad.push([i, t.toFixed(1), w.ball.x.toFixed(1), w.ball.z.toFixed(1)].join());
+                }
+                assert('Caldera Crossing: the geyser throws a ball over the lake, dry', bad.length === 0, bad.join(' / '));
+            })();
+
             /* Wind Tunnel: the fans steer, a ball never comes to rest in the
                air or hangs in it, and every lie has a putt to the pin. */
             (function () {
@@ -5345,7 +5372,7 @@
             ALL.forEach(function (entry) {
                 var h = entry.hole, tag = entry.course.id + '/' + h.name;
                 h.pads.forEach(function (p) {
-                    if (p.spring) {
+                    if (p.spring && !p.throws) {      // a drum stands on the ground, not in it
                         machines++;
                         /* A launch pad is an inlay, and an inlay only wins a
                            *tie* in surfaceUnder — so a pad laid on ground that

@@ -1097,7 +1097,7 @@
             sh.uniforms.uLeafSunDir = LEAF_U.sunDir;
             sh.uniforms.uLeafSunCol = LEAF_U.sunCol;
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;')
+                .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;\nvarying vec4 vLfW;')
                 .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, aLeaf);\n#endif')
                 .replace('#include <lights_lambert_vertex>', [
                     '#include <lights_lambert_vertex>',
@@ -1106,6 +1106,7 @@
                     'lWp = instanceMatrix * lWp;',
                     '#endif',
                     'lWp = modelMatrix * lWp;',
+                    'vLfW = vec4(lWp.xyz, 1.0 - abs(normalize(transformedNormal).z));',
                     // From the eye to the leaf, against the way to the sun. r128 gives a Lambert no cameraPosition.
                     'float lDot = clamp(dot(normalize(lWp.xyz + viewMatrix[3].xyz * mat3(viewMatrix)), uLeafSunDir), 0.0, 1.0), lBack = lDot * lDot * lDot;',
                     'vec3 lTrans = uLeafSunCol * ((0.06 + 0.34 * lBack) * aLeaf);',
@@ -1130,7 +1131,7 @@
                the leaves run together: what the smaller copies of the picture
                lose of their edge is given back, or the crown thins out. */
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;')
+                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nvarying vec4 vLfW;')
                 .replace('#include <map_fragment>', [
                     'vec4 lfT = texture2D(map, vUv);',
                     'vec2 lfN = (lfT.gb - 0.502) * 2.0;',
@@ -1140,12 +1141,26 @@
                     'vec3 lfF = normalize(cross(dFdx(vPeek), dFdy(vPeek)));',
                     'float lfEdge = abs(dot(lfF, normalize(vPeek)));',
                     'if (dot(lfT.gb, lfT.gb) > 0.0 && lfEdge < 0.22) diffuseColor.a *= smoothstep(0.08, 0.22, lfEdge);',
+                    /* The boughs of a leafy crown, where it stands in the world (before
+                       the wind): hollows of shade between them, and bays of sky where
+                       one falls on the rim. Some way off a card's own leaves are one
+                       even tone, and without these the crown was carved foam. */
+                    'float lfPine = step(vUv.y, 0.5) * step(vUv.x, 0.5);',
+                    'if (vUv.x > 0.75 || lfPine > 0.5 || (vUv.x < 0.25 && vUv.y > 0.5)) {',
+                    '  vec3 lfP = vLfW.xyz * 13.0;',
+                    '  float lfB = dot(sin(lfP), cos(lfP.yzx * 1.13 + 1.7));',
+                    '  lfP = vec3(lfP.x * 0.8 + lfP.z * 0.6, lfP.y, lfP.z * 0.8 - lfP.x * 0.6) * 2.7;',
+                    '  lfB = lfB * 0.6 + 0.45 * dot(sin(lfP), cos(lfP.yzx * 1.13));',
+                    '  float lfFar = smoothstep(0.3, 1.6, lfMip);',
+                    '  diffuseColor.rgb *= mix(1.0, mix(0.46, 1.34, smoothstep(-0.9, 0.8, lfB)), lfFar);',
+                    '  diffuseColor.a *= 1.0 - lfFar * (1.0 - smoothstep(0.0, 0.3, lfB + 0.85 - 0.95 * vLfW.w * vLfW.w * (1.0 - 0.5 * lfPine)));',
+                    '}',
                     'float lfS = lfN.x * uLeafSunDir.x + lfN.y * uLeafSunDir.z;',
                     'diffuseColor.rgb *= lfT.r * (1.0 + 0.7 * lfS) * (1.0 + vec3(0.14, 0.0, -0.2) * lfN.x);'
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard7'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard8'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
@@ -1319,6 +1334,7 @@
        half of them its shade was a card's width smaller all round. */
     function castCrown(kind) {
         var v = kind.split('|');
+        if (v[0] === 'palm') return palmShape(+v[1], +v[2], true, true);
         if (v[1] === undefined) return treeShape(kind, 0, true, true);
         var key = 'castcrown' + kind;
         return _treeCache[key] || (_treeCache[key] = v[0] === 'conifer' ? coniferTree(v[1] * 7 + 3, false, true, true)
@@ -1333,8 +1349,8 @@
         var lots = R.castTrees, kind;
         R.castTrees = null;
         for (kind in lots || {}) {
-            var stem = kind === 'stem', r = lots[kind].reduce(function (a, t) { return Math.max(a, t.r); }, 0);
-            var geo = stem ? castStem('broad') : castCrown(kind);
+            var stem = kind === 'stem' || /^palm/.test(kind), r = lots[kind].reduce(function (a, t) { return Math.max(a, t.r); }, 0);
+            var geo = kind === 'stem' ? castStem('broad') : castCrown(kind);
             DW.castInstanced(castOnly(group, geo, lots[kind].length, !stem), lots[kind], { yOff: 0, yRad: r, padR: 1 });
         }
     }
@@ -2059,6 +2075,83 @@
         });
     }
 
+    /* A coconut palm, one unit tall: a ringed trunk as thick at the foot as
+       the ball meets it, bowed from half way up, and fronds that arch out of
+       the top with their leaflets hanging off both sides. All of it is
+       geometry (no cut-out card), so its shadow is a palm's too: cast by a
+       lighter one with broad leaflets (`cast`), or the thin ones fall between
+       the points of the sun's map and leave a speckle on the sand. */
+    var _palmMat = null;
+    function palmMat() {
+        return _palmMat || (_palmMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    }
+    function palmShape(seed, foot, lo, cast) {
+        var key = 'palm' + seed + ':' + foot + (cast ? 'c' : lo ? 'l' : 'h');
+        if (_treeCache[key]) return _treeCache[key];
+        var rnd = tseed(seed * 31 + 7), pos = [], nor = [], col = [], i, j, k;
+        var V = function (x, y, z) { return new THREE.Vector3(x, y, z); }, UP = V(0, 1, 0);
+        function put(p, n, c, s) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); col.push(c[0] * s, c[1] * s, c[2] * s); }
+        var bow = 0.10 + rnd() * 0.10, H = 0.80, SIDES = lo ? 6 : 9, RINGS = lo ? 7 : 16, bark = [0.36, 0.27, 0.19];
+        function spine(t) { return V(bow * t * t * t, H * t, 0); }
+        function ring(t, a, wide) {
+            var r = foot * (0.62 + 0.38 * Math.pow(1 - t, 3)) * wide, q = spine(t);
+            return V(q.x + Math.cos(a) * r, q.y, q.z + Math.sin(a) * r);
+        }
+        for (i = 0; i < RINGS; i++) for (j = 0; j < SIDES; j++) {
+            // Every ring is the scar of an old frond: wide and pale on top, narrow and dark under it.
+            var t0 = i / RINGS, t1 = (i + 1) / RINGS, a0 = j / SIDES * 6.2832, a1 = (j + 1) / SIDES * 6.2832;
+            var c = [ring(t0, a0, 0.93), ring(t0, a1, 0.93), ring(t1, a1, 1.04), ring(t1, a0, 1.04)];
+            var n0 = V(Math.cos(a0), 0, Math.sin(a0)), n1 = V(Math.cos(a1), 0, Math.sin(a1)), nn = [n0, n1, n1, n0], ss = [0.62, 0.62, 1.12, 1.12];
+            [0, 2, 1, 0, 3, 2].forEach(function (q) { put(c[q], nn[q], bark, ss[q]); });
+        }
+        var crown = spine(1), N = lo ? 11 : 17, ST = lo ? 9 : 17;
+        for (k = 0; k < N; k++) {
+            // The young ones stand up in the middle, the old hang round the outside; the last two are dead.
+            var age = k / (N - 1), dead = k > N - 3, az = k * 2.39996 + rnd() * 0.4;
+            var rise = dead ? -0.9 : 1.25 - 1.35 * age + (rnd() - 0.5) * 0.2, len = (dead ? 0.30 : 0.40 + 0.10 * Math.sin(age * 3.1)) * (0.92 + rnd() * 0.16);
+            var out = V(Math.cos(az), 0, Math.sin(az)), side = V(-out.z, 0, out.x), at = crown.clone().addScaledVector(out, foot * 0.35), el = rise;
+            var leaf = dead ? [0.42, 0.30, 0.14] : [0.17 + 0.09 * (1 - age), 0.40 + 0.08 * (1 - age), 0.12], rib = dead ? [0.4, 0.3, 0.17] : [0.42, 0.48, 0.18];
+            var twist = (rnd() - 0.5) * 0.5;
+            for (i = 0; i < ST; i++) {
+                var t = i / ST, dir = out.clone().multiplyScalar(Math.cos(el)).addScaledVector(UP, Math.sin(el));
+                var next = at.clone().addScaledVector(dir, len / ST), over = side.clone().cross(dir).multiplyScalar(-1).normalize();
+                if (over.y < 0 && !dead) over.multiplyScalar(-1);
+                var w0 = 0.007 * (1.1 - t), w1 = 0.007 * (1.1 - t - 1 / ST);
+                var A = at.clone().addScaledVector(side, -w0), B = at.clone().addScaledVector(side, w0), C = next.clone().addScaledVector(side, w1), D = next.clone().addScaledVector(side, -w1);
+                [A, B, C, A, C, D].forEach(function (q) { put(q, over, rib, 1); });
+                if (t > 0.12) for (j = -1; j < 2; j += 2) {
+                    // Longest a third of the way out, short at the tip, hanging more the older the frond.
+                    var L = len * 0.40 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.16 + 0.80 * t)), 0.7) * (0.9 + rnd() * 0.2);
+                    var hang = 0.30 + 0.55 * age + rnd() * 0.18 + twist * j * 0.5;
+                    var ld = side.clone().multiplyScalar(j).addScaledVector(dir, 0.55 + 0.7 * t).addScaledVector(over, 0.28 - hang).normalize();
+                    var wide = len / ST * (cast ? 1.9 : lo ? 0.62 : 0.50), mid = at.clone().addScaledVector(ld, L * 0.42).addScaledVector(UP, L * 0.03);
+                    var tip = at.clone().addScaledVector(ld, L).addScaledVector(UP, -L * (0.16 + 0.2 * age));
+                    var M0 = mid.clone().addScaledVector(dir, -wide * 0.5), M1 = mid.clone().addScaledVector(dir, wide * 0.5);
+                    var ln = over.clone().addScaledVector(side, j * 0.45).addScaledVector(UP, 0.35).normalize(), tone = 0.82 + rnd() * 0.34;
+                    put(at, ln, leaf, tone * 0.62); put(M0, ln, leaf, tone); put(M1, ln, leaf, tone);
+                    put(M0, ln, leaf, tone); put(tip, ln, leaf, tone * 1.3); put(M1, ln, leaf, tone);
+                }
+                at = next;
+                el -= (1.5 + 0.9 * age) / ST * (0.45 + 1.1 * t);
+                if (dead) el = Math.max(el, -1.45);
+            }
+        }
+        // Coconuts in the crook of the fronds.
+        for (k = 0; k < (lo ? 0 : 5); k++) {
+            var nut = new THREE.IcosahedronGeometry(0.026, 1), np = nut.attributes.position, na = k * 1.3 + seed;
+            for (i = 0; i < np.count; i++) {
+                var o = V(np.getX(i), np.getY(i) * 1.15, np.getZ(i));
+                put(o.clone().add(V(crown.x + Math.cos(na) * foot * 0.85, crown.y - 0.028, crown.z + Math.sin(na) * foot * 0.85)), o.clone().normalize(), k % 2 ? [0.30, 0.34, 0.12] : [0.32, 0.22, 0.12], 1);
+            }
+            nut.dispose();
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return (_treeCache[key] = g);
+    }
+
     /* A tree.
 
        The solid part of it is the trunk and only the trunk — courses.js says
@@ -2080,24 +2173,25 @@
     function addTree(group, wall) {
         if (P.youngPine(wall)) wall = Object.assign({}, wall, { pine: false, spruce: true, young: true });
         var B = P.wallBox(wall, 0);
-        /* A palm, on the keys: the lagoon's own palm model rather than a
-           conifer on a coral island, stood on the ground the trunk is seated
-           in (`seat` below its base) and turned and sized off where it
+        /* A palm, on the keys (palmShape), stood on the ground the trunk is
+           seated in (`seat` below its base) and turned and sized off where it
            stands. It leans from its foot in the wind, which is how a palm
            moves. The trunk the ball hits is the wall, as for any tree. */
-        if (wall.palm && G3.getModelMesh) {
-            var pm = G3.getModelMesh('palm', R.surf.decor.model);
-            if (pm) {
-                var ph = treeHash(B.cx, B.cz);
-                var pivot = new THREE.Group();
-                pivot.position.set(B.cx, B.base + (wall.seat === undefined ? 0.4 : wall.seat), B.cz);
-                pivot.rotation.y = ph * 6.283;
-                pm.scale.setScalar(wall.h * (1.05 + ph * 0.3) / 4.25);
-                pivot.add(pm);
-                group.add(pivot);
-                (R.canopies || (R.canopies = [])).push({ g: pivot, k: 0.042, ph: ph * 9.7, x: B.cx, z: B.cz });
-                return;
-            }
+        if (wall.palm) {
+            var ph = treeHash(B.cx, B.cz), tall = wall.h * (1.05 + ph * 0.3);
+            var pivot = new THREE.Group();
+            pivot.position.set(B.cx, B.base + (wall.seat === undefined ? 0.4 : wall.seat), B.cz);
+            pivot.rotation.y = ph * 6.283;
+            var kin = Math.floor(ph * 97) % 4, foot0 = Math.round(B.hw * P.TRUNK / tall * 100) / 100;
+            var pm = new THREE.Mesh(palmShape(kin, foot0, R.quality === 'low'), palmMat());
+            pm.scale.setScalar(tall);
+            pm.castShadow = !R.castTrees;
+            pm.receiveShadow = true;
+            if (R.castTrees) castTree('palm|' + kin + '|' + foot0, B.cx, pivot.position.y, B.cz, pivot.rotation.y, tall, tall, tall);
+            pivot.add(pm);
+            group.add(pivot);
+            (R.canopies || (R.canopies = [])).push({ g: pivot, k: 0.042, ph: ph * 9.7, x: B.cx, z: B.cz });
+            return;
         }
         var a = treeHash(B.cx, B.cz), b = treeHash(B.cz * 1.7, B.cx * 0.9);
         var trunkR = Math.max(B.hw, B.hd) * 0.55;

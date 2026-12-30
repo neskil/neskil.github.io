@@ -118,7 +118,7 @@
                apart in the sea, sand at the waterline (`patchy`, `beach`).
                Only an open hole draws a range, so the mini lagoon has none. */
             range: { peak: 30, depth: 110, gap: 6, rise: 14, patchy: 0.46, beach: 0.9, snowline: 9, treeline: 0.45,
-                rock: '#4f8a46', forest: '#2f6a34', sand: '#e6d6a4', snow: '#ffffff' }
+                jungle: true, clear: 0.42, rock: '#6a5238', forest: '#245226', sand: '#e6d6a4', snow: '#ffffff' }
         },
         highland: {
             sky: [0x4d74ab, 0xd9e5f0],
