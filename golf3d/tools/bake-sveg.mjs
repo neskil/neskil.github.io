@@ -308,7 +308,7 @@ const SCENERY = {
     paths: LAND.paths.map(([w, kind, ps]) => [round2(w / LONG_M), kind, flat2(ps)]),
     hay: LAND.hay.map(flat2),       // long grass: only what no hole is played over
     crops: LAND.crops.map(([kind, ps]) => ({ kind, p: flat2(ps) })),
-    houses: LAND.houses.map(([E, N, l, w, b, home]) => [...toGame(N, E).map(round2), round2(l / LONG_M), round2(w / LONG_M), yawOf(b), home === 1 ? 1 : 0].concat(home === 'svegclub' ? [home] : [])),
+    houses: LAND.houses.map(([E, N, l, w, b, home]) => [...toGame(N, E).map(round2), round2(l / LONG_M), round2(w / LONG_M), yawOf(b), home === 1 ? 1 : 0].concat(typeof home === 'string' ? [home] : [])),
     props: LAND.cars.map(([E, N, b]) => ['car', ...toGame(N, E).map(round2), yawOf(b)]),
     blocks: []        // no bushes at the trunks: they are most of what scenery costs
 };

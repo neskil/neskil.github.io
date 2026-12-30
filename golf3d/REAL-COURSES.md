@@ -62,6 +62,11 @@ views at the same zoom. Record heights separately from plan distances.
 - Greens: `inlay` + `sculptGreen` + `terrace`. Put the pin on the tier by the
   bunkers, or real holes play far too easy (flat Sveg greens: 2.83 on a par 4,
   three aces in twelve on the par 3).
+- Sveg's farm left of hole 1 is in the scenery, not `decor`: `land.houses` in
+  tools/traces/sveg.json names a look (`svegbarn`, `svegfarm`, `svegshed`) in
+  scenery-props.js, and tools/bake-sveg.mjs lays it. The barn is off the club's
+  photographs of the hole and the aerial: 16 by 9 m, grey upright boards, a
+  patched tin roof, and a shed open towards the course at its near end.
 - Real props so far: `net` (safety net), `hedge` (bush line) and `farmhouse`
   (falu red with white corners, `variant: 1` a barn, scaled 0.38 by its helper
   so it is house-sized at 5.5 m a unit), drawn in `render.addLyngProp`. A new

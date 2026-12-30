@@ -367,6 +367,7 @@
     function carpet(T) {
         var m = new THREE.MeshLambertMaterial({ map: T.needles, vertexColors: true }), u = m.userData.u = uniforms();
         u.uBerry = { value: T.berry }; u.uA = { value: T.a }; u.uB = { value: T.b };
+        u.uRim = { value: new THREE.Color() };
         m.onBeforeCompile = function (sh) {
             Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
             sh.vertexShader = sh.vertexShader
@@ -378,7 +379,7 @@
                     'vLie = transformed;'].join('\n'))
                 .replace('#include <project_vertex>', '#include <project_vertex>\nvFar = smoothstep(uBand.x, uBand.y, length(mvPosition.xyz));');
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform sampler2D uBerry;\nuniform sampler2D uA;\nuniform sampler2D uB;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\nvarying vec3 vLie;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
+                .replace('#include <common>', '#include <common>\nuniform vec3 uRim;\nuniform sampler2D uBerry;\nuniform sampler2D uA;\nuniform sampler2D uB;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\nvarying vec3 vLie;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
                 .replace('#include <map_fragment>', [
                     'vec3 fNeed = texture2D(map, vUv * 1.8).rgb;',
                     'vec3 fBerry = texture2D(uBerry, vUv * 1.9).rgb;',
@@ -397,6 +398,8 @@
                     'float kS = (1.0 - smoothstep(0.30, 0.72, vFloor.x + (nF - 0.45) * 0.6)) * (0.35 + 0.65 * smoothstep(0.35, 0.7, 0.5 + 0.5 * sin(vLie.x * 1.9 + 2.0 * sin(vLie.z * 1.1)) * sin(vLie.z * 1.7 + 1.6 * sin(vLie.x * 0.9))));',
                     'fCol = mix(fCol, fNeed * vec3(1.35, 1.62, 1.25), kS * 0.85);',
                     'float fray = vFloor.x + (nF - 0.45) * 0.8 + (fBerry.g - 0.3) * 0.22;',
+                    // The first of it is still green grass: pale straw to the very edge lay on the lawn in chips.
+                    'fCol = mix(uRim * vec3(0.56, 0.60, 0.25) * (0.55 + 0.6 * nF / 0.45), fCol, smoothstep(0.16, 0.52, vFloor.x + (nF - 0.45) * 0.22));',
                     'float ball = length(vOff.xy);',
                     'if (fray < ' + EDGE.toFixed(2) + ' || vFar + (nL + fBerry.g - 0.75) * 0.7 * step(0.001, vFar) > 0.97 || turfSight.w <= 0.0 && ball < 0.006 + nL * 0.012 + fBerry.g * 0.036) discard;',
                     // Open along the eye's line to the ball, or the near rim of its clearing hides it.
@@ -410,7 +413,7 @@
                     'diffuseColor.rgb *= fCol;'].join('\n'));
             DW.leafLight(sh);
         };
-        m.customProgramCacheKey = function () { return 'forest-carpet3'; };
+        m.customProgramCacheKey = function () { return 'forest-carpet4'; };
         return m;
     }
     // One clump: three cards crossed. `aSeat`: x, y, z, height. `aLook`: turn, tile, shade, width.
@@ -494,12 +497,19 @@
        stand back from it. */
     function build(F, c, hole, until) {
         var N = CELL / STEP + 1, W = c.work, i, j, k;
-        if (!W) W = c.work = { row: 0, p: new Float32Array(N * N * 3), n: new Float32Array(N * N * 3), c: new Float32Array(N * N * 3), uv: new Float32Array(N * N * 2), f: new Float32Array(N * N * 4), r: new Float32Array(N * N), idx: [] };
+        if (!W) W = c.work = { row: 0, p: new Float32Array(N * N * 3), n: new Float32Array(N * N * 3), c: new Float32Array(N * N * 3), uv: new Float32Array(N * N * 2), f: new Float32Array(N * N * 4), r: new Float32Array(N * N), g: new Float32Array((N + 2) * (N + 2)), idx: [] };
         var tall = DW.grassStyle.height.rough || 0.042, S = G3.shaders.FOREST_SINK;
+        // The ground itself, one point further out on every side than the mesh.
+        function ground(i, j, top) { W.g[(j + 1) * (N + 2) + i + 1] = top ? top.y : NaN; }
         for (; W.row < N; W.row++) {
             if (performance.now() > until) return;
+            [-1, N].forEach(function (o) {
+                ground(o, W.row, P.surfaceTop(hole, c.x0 + o * STEP, c.z0 + W.row * STEP));
+                if (!W.row) for (i = -1; i <= N; i++) ground(i, o, P.surfaceTop(hole, c.x0 + i * STEP, c.z0 + o * STEP));
+            });
             for (i = 0; i < N; i++) {
                 var n = W.row * N + i, x = c.x0 + i * STEP, z = c.z0 + W.row * STEP, top = P.surfaceTop(hole, x, z), w = at(F.grid, x, z, _w), back = 1;
+                ground(i, W.row, top);
                 if (!grows(top)) w[0] = 0;
                 for (k = 0; k < c.trees.length; k++) back = Math.min(back, ease(0.3, 0.85, Math.hypot(c.trees[k][0] - x, c.trees[k][1] - z)));
                 var h = rise(w, x, z) * back, e = 0.06;
@@ -514,6 +524,18 @@
                 var s = 0.86 + 0.24 * noise(x * 0.9 + 14, z * 0.9 + 3) + Math.min(0.2, h * 2.6) - 0.1 * w[1], warm = noise(x * 0.4 + 90, z * 0.4) - 0.5;
                 W.c[n * 3] = s * (1 + warm * 0.22); W.c[n * 3 + 1] = s; W.c[n * 3 + 2] = s * (1 - warm * 0.2);
             }
+        }
+        /* The lawn is drawn in half-unit cells, which cut straight across the
+           bottom of a ditch: up to 20 cm over the ground, and it came up through
+           the floor in slabs (Loftahammar 4). So in a hollow the floor lies on
+           that chord as well. */
+        for (j = 0; j < N; j++) for (i = 0; i < N; i++) {
+            var at0 = (j + 1) * (N + 2) + i + 1, lift = 0;
+            [1, N + 2, N + 3, N + 1].forEach(function (o) {
+                var v = (W.g[at0 + o] + W.g[at0 - o]) / 2 - W.g[at0];
+                if (v > lift) lift = v;
+            });
+            W.p[(j * N + i) * 3 + 1] += Math.min(0.05, lift) * sunk(W.f[(j * N + i) * 4]);
         }
         /* A cell drawn coarse has every other point of its edge only: the ones
            between lie on the line, or a crack opens to a fine neighbour. */
@@ -632,6 +654,7 @@
             F.sprigs.map = T.sprigs;
         }
         var L = LOOKS[look];
+        F.carpet.userData.u.uRim.value.set(theme.rough || theme.floor);
         R.forestA.value.set(L.a[0], L.a[1], L.a[2], 1);
         R.forestB.value.set(L.b[0], L.b[1], L.b[2], 0);
         if (F.pads !== hole.pads) {

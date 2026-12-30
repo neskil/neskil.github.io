@@ -10802,6 +10802,29 @@
         p.beach = true;     // sand underfoot, but not a bunker (physics.lieOf)
         return p;
     }
+    /* An island drawn by hand: `pts` are points on its shore, in order round
+       (cx, cz), each seen from there past none of the others. The shore is a
+       smooth line through them, broken by `rag` units of ragged edge. */
+    function headland(cx, cz, rag, seed, pts) {
+        var N = 160, M = 12, p = island(cx, cz, 10, 10), line = [], radii = [], n = pts.length, i, k, a, b, c, d, t, w, rnd = seeded(seed), q = [rnd() * 6, rnd() * 6, rnd() * 6];
+        function mix(j) { return 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); }
+        for (i = 0; i < n; i++) for (k = 0; k < M; k++) {
+            a = pts[(i + n - 1) % n]; b = pts[i]; c = pts[(i + 1) % n]; d = pts[(i + 2) % n]; t = k / M;
+            line.push([mix(0) - cx, mix(1) - cz]);
+        }
+        for (i = 0; i < N; i++) {
+            t = i / N * Math.PI * 2; w = 0;
+            for (k = 0; k < line.length; k++) {
+                a = line[k]; b = line[(k + 1) % line.length];
+                c = a[1] * Math.cos(t) - a[0] * Math.sin(t); d = b[1] * Math.cos(t) - b[0] * Math.sin(t);
+                if (c > 0 === d > 0) continue;
+                c = c / (c - d);
+                w = Math.max(w, (a[0] + (b[0] - a[0]) * c) * Math.cos(t) + (a[1] + (b[1] - a[1]) * c) * Math.sin(t));
+            }
+            radii.push(w + rag * (0.5 * Math.sin(5 * t + q[0]) + 0.3 * Math.sin(11 * t + q[1]) + 0.2 * Math.sin(23 * t + q[2])));
+        }
+        return cutTo(p, radii);
+    }
     /* Ground standing `h` above the beach, with sides: a headland the tee is
        on, a shelf above the fairway, a clifftop green. Scrub on top unless it
        says otherwise, so grass laid on it reads as mown. */
@@ -10951,20 +10974,29 @@
         })(),
 
         (function () {
-            var land = island(18, 39, 16, 36, { bays: [[44, 46.5, 0.78, 0.6]] });
+            /* One long arm with a point at the end of it, and between them a
+               bay open to the sea, where a big wave comes in every few seconds
+               (`breaker`, physics.rideBreaker). A ball in the water of the bay
+               floats until the next one, and the next one takes it the whole
+               way up to the beach under the clifftop. */
+            var land = headland(12, 58, 0.5, 9661, [[14, 5], [17.5, 5.5], [20.6, 10], [21, 17], [20.4, 25], [19.4, 32], [18.6, 40], [18.4, 50], [19, 57], [21.4, 62.2],
+                [28, 65.6], [36, 69.8], [39.4, 79], [39, 93.5], [33.5, 103.5], [23, 106.5], [13, 104.5], [5, 98], [2, 85], [3, 67], [4.6, 53], [3.4, 39], [2.4, 25], [4.6, 13], [9.5, 6.5]]);
             var head = cliff(14, 3, 4.4, 3.6, 2.6, { sheer: true });
-            var point = cliff(29, 65, 7, 8, 1.1, { sheer: true });
+            var point = cliff(29, 94.5, 7, 8, 1.1, { sheer: true });
             // A dune down the middle of the arm: pick a side of it.
-            shape([land], [trough(13.6, 37, 12.2, 51, 3.4, 0.5)]);
-            return keys('Round the Point', 4, 'Up the long arm and across to a green on the clifftop, or cut the corner over the bay. Short is the beach; long is the sea.', [
+            // Sand blown up against the foot of the clifftop: under a bare face a short one could not be got up.
+            shape([land], [trough(11.6, 37, 10.6, 51, 3.4, 0.5), trough(23.4, 88.4, 34.6, 88.4, 4.6, 0.62)]);
+            var h = keys('Round the Point', 4, 'A big wave rolls up the bay every few seconds. Drive into the bay, and the next one carries your ball to the beach below the green. Or keep to the long arm and stay dry.', [
                 land, head, point,
                 lay(head, 14, 3, 2.4, 2, 'fairway'),
-                lay(land, 11, 39, 5.5, 15.5, 'fairway'),
+                lay(land, 10.6, 41, 4.9, 16, 'fairway'),
                 // A saddle: the pin in the gap between two knobs.
-                tourGreen([point], 29.2, 65.3, 5.0, 4.8, { seed: 9661, wild: 0.05, host: point, bumps: [spine(33.1, 63.8, 29.9, 61.3, 2.4, 0.17), knob(26.4, 62.8, 2.4, 0.18), knob(31.8, 68.2, 2.4, 0.18)] }),
-                lay(land, 15, 63, 4, 3, 'rough', { wild: 0.14 }),
-                lay(land, 24, 26, 3, 4, 'rough', { wild: 0.14 })
-            ], [[15, 63], [24, 25.5], [24.5, 27.5]], { x: 14, z: 2.8 }, { x: 29.1, z: 65.5 });
+                tourGreen([point], 29.2, 94.8, 5.0, 4.8, { seed: 9661, wild: 0.05, host: point, bumps: [spine(33.1, 93.3, 29.9, 90.8, 2.4, 0.17), knob(26.4, 92.3, 2.4, 0.18), knob(31.8, 97.7, 2.4, 0.18)] }),
+                lay(land, 12, 91, 4, 3, 'rough', { wild: 0.14 }),
+                lay(land, 9.4, 17, 3, 4, 'rough', { wild: 0.14 })
+            ], [[12, 91], [9.4, 16], [8.8, 18.6]], { x: 14, z: 2.8 }, { x: 29.1, z: 95 });
+            h.breaker = { y: KEY_SEA, x0: 18.6, x1: 35.5, z0: 22, z1: 60.5, v: 8.2, every: 6.8, h: 3.3, out: [26, 31.5, 72.5] };
+            return h;
         })()
     ]; };
 
@@ -12691,12 +12723,7 @@
                 // Approximate roof centres from the Byvallen laser returns,
                 // matched to the aerial and property map in the tee 1 frame.
                 // The old spline estimates in bake-sveg predate these fixes.
-                // Farm west of the first fairway and its outbuildings.
-                farmhouse(35.51, -15.74, { yaw: 0.67, scale: 0.27 }),
-                farmhouse(36.48, -19.07, { yaw: -0.97, variant: 1, scale: 0.29 }),
-                farmhouse(33.83, -22.91, { yaw: 0.64, variant: 1, scale: 0.32 }),
-                farmhouse(32.37, -17.42, { yaw: -0.94, variant: 3, scale: 0.18 }),
-                farmhouse(39.28, -7.7, { yaw: -0.98, variant: 3, scale: 0.24 }),
+                // The farm left of the first fairway is in the scenery (tools/traces/sveg.json, land.houses).
                 // The northern farm lies beyond the power lines.
                 farmhouse(86.05, 8.85, { yaw: -0.18, scale: 0.30 }),
                 farmhouse(82.46, 8.26, { yaw: -0.18, variant: 1, scale: 0.24 }),
