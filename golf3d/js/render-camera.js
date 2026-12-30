@@ -2388,7 +2388,9 @@
         var LC = C.LONG_CAM, hole = q.hole, real = G3.realHole(hole), c = R.cam;
         R.dirMove = null;
         if (!G3.director || !LC.DIRECT || !G3.longHole(hole) || !R.smooth.started || c.mode !== 'follow' || c.lock || R.bay ||
-            R.fly || R.dive || R.replay || R.lap || R.drop || (hole.loops && hole.loops.length) || (hole.warps && hole.warps.length)) return false;
+            R.fly || R.dive || R.replay || R.lap || R.drop || (hole.loops && hole.loops.length) || (hole.warps && hole.warps.length && !hole.warps[0].sky)) return false;
+        // A shot that goes down a rift is watched from the seat and then from the far end (watchWarp).
+        if (hole.warps && hole.warps.length) for (var j = 1, a = q.path; j < a.n; j++) if (Math.abs(a.x[j] - a.x[j - 1]) + Math.abs(a.z[j] - a.z[j - 1]) > 4) return false;
         var e = R.smooth.pos, l = R.smooth.target, p = q.path, o = { x: p.x[0], y: p.y[0], z: p.z[0] }, last = p.n - 1;
         // Round the green it stands still and watches; a longer pitch is flown after.
         var m = hole.cup ? Math.hypot(o.x - hole.cup.x, o.z - hole.cup.z) * G3.distance.scale(hole) : Infinity;
@@ -3554,7 +3556,7 @@
         // What it looks at: two fifths of the way from the landing to the portal.
         var tx = w.tx + (wr.px - w.tx) * 0.4, tz = w.tz + (wr.pz - w.tz) * 0.4;
         var ty = wr.ey + (wr.py - wr.ey) * 0.4;
-        var dist = 5.4 + wr.back * 0.5;
+        var dist = 5.4 + wr.back * 0.5 + (w.sky || 0) * 1.5;   // room for a rift hung high
         var cam = R.camera.position;
         var side = ((cam.x - w.tx) * fz - (cam.z - w.tz) * fx) < 0 ? -1 : 1;
         var best = null, i, k, a, s;

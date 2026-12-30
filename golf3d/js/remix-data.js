@@ -26,6 +26,9 @@ window.G3.REMIX = {
     longarch: {"s":15.3138,"tris":3508,"runs":false},
     longdrink: {"s":10.65,"tris":3508,"runs":false},
     diplo: {"s":17.65,"tris":3120,"runs":true},
+    kings: {"s":66,"tris":34721,"runs":false},
+    balloonred: {"s":14.4,"tris":444,"runs":false},
+    balloonblue: {"s":14.4,"tris":444,"runs":false},
     knight: {"s":28.55,"tris":4368,"runs":false},
     palm: {"s":12.9677,"tris":796,"runs":false},
     mammoth: {"s":3.4357,"tris":2881,"runs":true}
