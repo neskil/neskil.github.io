@@ -11341,9 +11341,12 @@ compiling on the frame something happened. Five changes:
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.
-  On the made-up long holes every stone is **broken rock** (`cragify`,
-  render-bushes.js): cracks, sunlit breaks and lichen laid on from three sides
-  in the shader, over the shape's own colour. It is on the rocks in play, the
+  On the made-up long holes every stone is **hewn rock** (`cragify`,
+  render-bushes.js): broad planes in one calm colour, worn at their edges, laid
+  on in the shader. The first version was the crags' own picture in strong light
+  and dark, and the owner called it "a bit uncanny valley": what works on a
+  mountain is a photograph wrapped round a lump beside the ball.
+  It is on the rocks in play, the
   shore stones, the creek's stones, the cairns, the rocks past the stakes and
   the field walls (life.js, `wall`, whose stones are a batch of their own, with
   their normals eased so they are not folded paper). Real courses keep theirs.
