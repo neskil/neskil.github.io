@@ -9566,7 +9566,7 @@
                leaves the longer second over the bunker; the long carry right
                opens the green. The bunker guards the left of the approach and
                a tree the back right, where the two used to stand as a pair. */
-            /* v1.624.0 (still 5 with the owner, "more undulated and some more
+            /* v1.625.0 (still 5 with the owner, "more undulated and some more
                obstacles", and from the tee nobody saw a ravine): laid out
                again, a third longer. The tee looks down on the gorge now and
                its sheer side is the far one, bare rock over a burn, so it

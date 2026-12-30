@@ -694,6 +694,13 @@
                         if (Math.abs(high - B.top) > w.h * 0.25 || wide < B.hw * 0.85) off.push('at ' + B.cx.toFixed(1) + ', ' + B.cz.toFixed(1) + ' drawn to ' + high.toFixed(2) + ' for ' + B.top.toFixed(2) + ', ' + wide.toFixed(2) + ' for ' + B.hw);
                     });
                     assert('…each about as big as the body the ball meets', !off.length, off.join('; '));
+                    var isRock = function (o) { return o.isMesh && o.material.customProgramCacheKey && /stone1/.test(o.material.customProgramCacheKey()); };
+                    assert('…in broken rock, not one smooth colour', meshes.length && meshes.every(isRock));
+                    if (attempt('a hole with a field wall builds', function () { R.buildHole(G3.courseById('alpine').holes[3], G3.courseById('alpine').theme, null); }).ok) {
+                        var walled = 0;
+                        R.state.scene.traverse(function (o) { if (isRock(o) && o.name !== 'outcrops' && o.geometry.attributes.color) walled++; });
+                        assert('a field wall\'s stones are broken rock too', walled > 0, walled);
+                    }
                 }
                 var mini = G3.courseById('seaside');
                 var wetMini = mini && mini.holes.filter(function (h) { return h.water && h.water.length; })[0];
@@ -2095,7 +2102,7 @@
                 R.buildHole(h, c.theme, null);
                 S.scene.traverse(function (o) {
                     if (!o.isInstancedMesh || !/^(woods-(bro|con)|fringe-ftree)/.test(o.name)) return;
-                    if (/bark6-(oak|pine)-leafy/.test(o.material.customProgramCacheKey())) leafy++; else plain++;
+                    if (/bark\d+-(oak|pine)-leafy/.test(o.material.customProgramCacheKey())) leafy++; else plain++;
                 });
                 assert('parkland: the trees of the fringe and the woods have bark', leafy > 2 && !plain, false, leafy + ' with, ' + plain + ' without');
                 var solid = h.walls.filter(function (w) { return w.kind === 'tree' && !w.spruce; }).length;

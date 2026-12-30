@@ -2289,6 +2289,17 @@
        the lawn. Thick in runs, thin between, none where stones or sleepers
        hold the bank (`edging`). */
     var POND_TUFTS = 6000;
+    /* One of them. Most are low, one in six is big, each its own height for its
+       width, darker than the lawn, and here and there last year's straw. */
+    function shoreTuft(x, y, z, r, reedy, wet) {
+        var h1 = DW.treeHash(x * 3.7, z * 2.3), h2 = DW.treeHash(z * 5.9, x * 1.3), dry = DW.treeHash(z, x) < 0.16 ? 1 : 0;
+        var s = (0.5 + 0.55 * h1 + (h2 > 0.84 ? 0.4 : 0)) * (0.7 + 0.6 * reedy), v = 0.6 + 0.26 * DW.treeHash(x, z);
+        DW._fe.set(0, r * 6.28, 0);
+        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(s * (1.05 + 0.4 * h2), s * (0.85 + 0.5 * h1), s * (1.05 + 0.4 * h1)));
+        DW._fm.setPosition(x, y - 0.012 - 0.035 * s, z);     // rooted: on a bank its lower side hung free
+        R.bankTufts.shore = true;
+        R.bankTufts.push({ m: DW._fm.clone(), x: x, y: y, z: z, c: new THREE.Color(v * (dry ? 1.15 : 0.88), v * (dry ? 1.02 : 1), v * (dry ? 0.8 : 0.72)).multiplyScalar(1 - wet * 0.2) });
+    }
     function dressPonds(hole) {
         var E = R.pondEdge, sc = hole.scenery || {}, wet = R.weather ? R.weather.wet || 0 : 0, n = 0;
         var held = [];
@@ -2299,16 +2310,12 @@
             var reedy = DW.surNoise(q.x * 0.16 + 5, q.z * 0.16 - 9), many = Math.ceil(q.step / 0.12);
             for (var t = 0; t < many && n < POND_TUFTS; t++) {
                 var r1 = DW.treeHash(q.x * 5.1 + t, q.z * 3.3) * 0.8, r2 = DW.treeHash(q.z * 4.7 - t, q.x * 2.9), r3 = DW.treeHash(q.x * 1.9, q.z * 7.3 + t);
-                if (r1 > (0.12 + Math.max(0, reedy - 0.36) * 3.4) * often) continue;
+                if (r1 > (0.05 + Math.max(0, reedy - 0.4) * 3) * often) continue;
                 // Along the line by up to a step, and up the bank by a little.
-                var off = r3 * 0.2 - 0.03, slide = (r2 - 0.5) * q.step;
+                var off = r3 * r3 * 0.6 - 0.04, slide = (r2 - 0.5) * q.step;
                 var x = q.x - q.dx * off + (q.dx ? 0 : slide), z = q.z - q.dz * off + (q.dz ? 0 : slide), g = P.surfaceTop(hole, x, z);
                 if (!g || g.pad.kind !== 'rough' || g.y > q.y + 0.3 || g.y < q.y - 0.12) continue;
-                var s = (0.6 + 0.6 * r2) * (0.7 + 0.6 * reedy), tone = 0.82 + 0.3 * DW.treeHash(x, z), dry = DW.treeHash(z, x) < 0.3 ? 0.2 : 0;
-                DW._fe.set(0, r2 * 6.28, 0);
-                DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(s, s, s));
-                DW._fm.setPosition(x, Math.max(g.y, q.y) - 0.012, z);
-                R.bankTufts.push({ m: DW._fm.clone(), x: x, y: g.y, z: z, c: new THREE.Color(tone * (0.84 + dry), tone * 0.94, tone * (0.74 + dry * 0.5)).multiplyScalar(1 - wet * 0.2) });
+                shoreTuft(x, Math.max(g.y, q.y), z, r2, reedy, wet);
                 n++;
             }
         });
@@ -2317,7 +2324,7 @@
     // The tussocks along a stream's banks: crossed cards, no shadow of their own.
     function plantBanks(group) {
         if (R.bankTufts && R.bankTufts.length) {
-            buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.bankCard()), R.bankTufts, 'bank-tufts', {
+            buildInstancedChunks(group, tuftGeo(), DW.standingGrass(R.bankTufts.shore ? G3.shoreCard() : G3.bankCard()), R.bankTufts, 'bank-tufts', {
                 castShadow: false, receiveShadow: true, yOff: 0.1, yRad: 0.3, padR: 0.5, maxDist: 70
             });
         }
@@ -4396,13 +4403,9 @@
                     for (var t = 0; t < along; t++) {
                         var r1 = DW.treeHash(px * 5.1 + t, pz * 3.3 + side), r2 = DW.treeHash(pz * 4.7 - t, px * 2.9 - side);
                         if (r1 > (reedy - 0.4) * 3.2) continue;
-                        var tf = (t + r2) / along, tr = d0 + 0.3 * r1 - 0.04, ux = px + sx * tf + nx * tr, uz = pz + sz * tf + nz * tr, us = top(ux, uz);
+                        var tf = (t + r2) / along, tr = d0 + 0.5 * r2 * r2 - 0.04, ux = px + sx * tf + nx * tr, uz = pz + sz * tf + nz * tr, us = top(ux, uz);
                         if (!us || us.pad.kind !== 'rough' || us.y > w.y + 0.3) continue;
-                        var ts = (0.55 + 0.45 * r2) * (0.7 + 0.5 * reedy), tone = 0.82 + 0.3 * DW.treeHash(ux, uz), dry = DW.treeHash(uz, ux) < 0.14 ? 0.14 : 0;
-                        DW._fe.set(0, r2 * 6.28, 0);
-                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(ts, ts, ts));
-                        DW._fm.setPosition(ux, Math.max(us.y, w.y) - 0.01, uz);
-                        R.bankTufts.push({ m: DW._fm.clone(), x: ux, y: us.y, z: uz, c: new THREE.Color(tone * (0.82 + dry), tone * 0.94, tone * (0.76 + dry * 0.5)).multiplyScalar(1 - wet * 0.2) });
+                        shoreTuft(ux, Math.max(us.y, w.y), uz, r2, reedy, wet);
                     }
                 } else if (slim && !scanned && R.bankTufts && !belts) {
                     // A made-up long course: tussocks of rush at the waterline where the bank is reedy.
@@ -4943,6 +4946,7 @@
             var isReed = L[3] === 'creek-reeds';
             var mat = new THREE.MeshLambertMaterial({ color: isReed ? 0xffffff : L[2], vertexColors: !isReed && made });
             if (isReed) DW.addSway(mat, 0.075, 0.05, 0.85);
+            else if (made) DW.cragify(mat);
             var m = new THREE.InstancedMesh(L[0], mat, L[1].length);
             for (var j = 0; j < L[1].length; j++) m.setMatrixAt(j, L[1][j]);
             if (isReed) {

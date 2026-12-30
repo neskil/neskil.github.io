@@ -290,7 +290,8 @@ window.G3 = window.G3 || {};
     /* A fieldstone, unit-sized: an icosphere squared off (a superellipsoid, so
        it has faces and corners rather than being a ball), its top flattened
        and its vertices shaken — the same shake for every vertex at the same
-       place, so no seam opens. Flat-shaded, a dozen facets a side. */
+       place, so no seam opens. Its facets run into each other and its underside
+       is dark, or a wall of them was folded paper. */
     function stoneGeo(seed) {
         var g = new THREE.IcosahedronGeometry(1, 1), pa = g.attributes.position;
         var rnd = seeded(seed), shake = {}, i, x, y, z, l, key, r;
@@ -306,6 +307,19 @@ window.G3 = window.G3 || {};
             pa.setXYZ(i, x, y, z);
         }
         g.computeVertexNormals();
+        var na = g.attributes.normal, sum = {}, col = new Float32Array(pa.count * 3), keys = [];
+        for (i = 0; i < pa.count; i++) {
+            key = keys[i] = pa.getX(i).toFixed(3) + ',' + pa.getY(i).toFixed(3) + ',' + pa.getZ(i).toFixed(3);
+            r = sum[key] || (sum[key] = [0, 0, 0]);
+            r[0] += na.getX(i); r[1] += na.getY(i); r[2] += na.getZ(i);
+        }
+        for (i = 0; i < pa.count; i++) {
+            r = sum[keys[i]]; l = Math.hypot(r[0], r[1], r[2]) || 1;
+            x = na.getX(i) * 0.3 + r[0] / l * 0.7; y = na.getY(i) * 0.3 + r[1] / l * 0.7; z = na.getZ(i) * 0.3 + r[2] / l * 0.7;
+            na.setXYZ(i, x, y, z);
+            col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0.5 + 0.55 * Math.max(0, Math.min(1, (pa.getY(i) + 0.75) / 1.1));
+        }
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         return g;
     }
 
@@ -376,13 +390,14 @@ window.G3 = window.G3 || {};
         m.receiveShadow = !glow;
         return m;
     };
-    Batch.prototype.addTo = function (group, glow, shadow, swayAmp) {
+    Batch.prototype.addTo = function (group, glow, shadow, swayAmp, dress) {
         var mat = glow
             ? new THREE.MeshBasicMaterial({ vertexColors: true })
             : new THREE.MeshLambertMaterial({ vertexColors: true });
         if (this.sway && swayAmp && G3.render && G3.render.addWorldSway) {
             G3.render.addWorldSway(mat, swayAmp, 0.95);
         }
+        if (dress) dress(mat);
         var cs = shadow !== undefined ? shadow : !glow;
         if (!this.buckets) {
             if (!this.p.length) return;
@@ -862,7 +877,8 @@ window.G3 = window.G3 || {};
            one sits proud. Grey-brown with the odd stone darker, pale lichen
            on a few and moss and grass at the foot. The old wall was one box
            repeated every 0.42, which read as a brick fence. */
-        var base = look.stone || 0x8d877c, st = T.stones, ycum = 0, c, stoneY;
+        // The stones apart, in weathered rock (render-bushes.js, cragify), whose lichen is its own.
+        var base = look.stone || 0x8d877c, st = T.stones, sb = b.stones || b, c, stoneY;
         var COURSES = [
             { y: -0.04, hy: 0.25, wx: 0.40, lo: 0.34, hi: 0.54, gap: 0.00, tone: 0.9 },
             { y: 0.32, hy: 0.21, wx: 0.34, lo: 0.28, hi: 0.46, gap: 0.04, tone: 1.0 },
@@ -885,19 +901,19 @@ window.G3 = window.G3 || {};
                 if (rnd() < 0.18) _c.multiplyScalar(0.78);      // a dark, wet stone
                 stoneY = g.y + C.y + hy;
                 var yw = it.yaw + (rnd() - 0.5) * 0.3;
-                b.add(st[Math.floor(rnd() * st.length)], _c.getHex(), p[0], stoneY, p[1],
+                sb.add(st[Math.floor(rnd() * st.length)], _c.getHex(), p[0], stoneY, p[1],
                     hx, hy, hl, yw, (rnd() - 0.5) * 0.22, (rnd() - 0.5) * 0.18);
                 if (c === 2 && rnd() < 0.3) {       // a big one set proud on the top
                     _c.setHex(base).multiplyScalar(tone * 1.1);
-                    b.add(st[Math.floor(rnd() * st.length)], _c.getHex(), p[0], stoneY + hy * 0.9, p[1],
+                    sb.add(st[Math.floor(rnd() * st.length)], _c.getHex(), p[0], stoneY + hy * 0.9, p[1],
                         hx * 0.8, hy * 0.85, hl * 0.7, yw + 1, 0.1, 0.1);
                 }
-                if (rnd() < 0.3) {                  // lichen, pale and flat on the top
+                if (rnd() < 0.3 && sb === b) {      // lichen, pale and flat on the top
                     _c.setHex(rnd() < 0.5 ? 0xb9bd8e : 0xcfc99a);
                     b.add(T.blob, _c.getHex(), p[0] + (rnd() - 0.5) * hx, stoneY + hy * 0.8, p[1] + (rnd() - 0.5) * hl,
                         0.08 + rnd() * 0.08, 0.025, 0.08 + rnd() * 0.08, rnd() * 6.28);
                 }
-                if (c === 0 && rnd() < 0.45) {      // moss and grass hiding the foot
+                if (c === 0 && sb === b && rnd() < 0.45) {      // moss and grass hiding the foot
                     var side = rnd() < 0.5 ? -1 : 1, mp = local(it, side * (hx + 0.02), at + (rnd() - 0.5) * hl);
                     _c.setHex(rnd() < 0.5 ? 0x55702f : 0x46602a);
                     b.add(T.blob, _c.getHex(), mp[0], g.y + 0.04, mp[1],
@@ -3869,6 +3885,7 @@ window.G3 = window.G3 || {};
         b.straw = G3.draw && G3.draw.strawStands ? [] : null;
         b.flora = flat.flora = flora;
         var real = G3.realHole && G3.realHole(hole), g0;
+        b.stones = !real && G3.draw && G3.draw.cragify ? new Batch(cell) : null;
         for (i = 0; i < (hole.dressing || []).length; i++) {
             it = hole.dressing[i];
             if (it.kind === 'tallhed') tallhed(flat, hole, it, look);
@@ -3881,6 +3898,7 @@ window.G3 = window.G3 || {};
             } else if (BUILD[it.kind]) BUILD[it.kind](b, hole, it, look);
         }
         b.addTo(group, false, true);
+        if (b.stones) b.stones.addTo(group, false, true, 0, G3.draw.cragify);
         flat.addTo(group, false, false);
         flora.addTo(group, false, false, 0.17);
         if (b.bushes.length) G3.render.leafBushes(group, b.bushes, real ? null : { made: true });
