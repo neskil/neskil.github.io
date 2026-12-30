@@ -6337,7 +6337,7 @@ is the place.
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
-| Mill Meadow | The Hill of Round Doors | Drive across a mill stream beside the stone bridge, then climb to the village. |
+| Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
 | Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
@@ -6573,7 +6573,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
-| Mill Meadow, par 4 | a stream and stone bridge, a row of round doors | Carry the water with the drive, then a long one up to a shelf green that falls away on the right (74 units since v1.577.0; at 59 it was a drive and a pitch). |
+| Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
@@ -6697,6 +6697,17 @@ stacked inwards, and the iron over an arch is boxes that follow its curve
 (`towerWalls`). `jets` are fountains and `lamps` gas lamps, one draw or two each
 for all of them. Orange against a deep blue sky goes violet between the two: keep
 the zenith pale at sunset.
+
+Mill Meadow is the seventh (v1.608.0): a village of eight round-doored houses
+from three bakes, each under a grass mound of our own (`tools/bake-remix.mjs`;
+keep its green dull, or it glows against the turf), and the mill, whose wheel has
+`turn` (radians a second about its own axle). Two things cost time. An `inlay`
+laid across the foot or brow of a sloping row takes one row's plane, so it tears
+from the ground along a jagged strip of sand colour: end the fairway short of the
+slope and start another past it. And the eye at the tee is only 0.45 above the
+ground and 4 behind the ball, so a raised tee hides what lies below it (water 30
+out from a tee 4.6 up was gone): to show a stream, keep the tee low (0.7) and the
+water wide and near, 10 to 20 out.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -11100,6 +11111,12 @@ compiling on the frame something happened. Five changes:
   The clearing is a few balls wide and frays by the leaf; ten balls wide it was
   a bare disc (the owner: "What is this weird ring?"). `MeshLambertMaterial`
   gets no `cameraPosition` from three: measure from the view matrix instead.
+  A leaf is 2 cm: the berry sheet is 1024 points over 2.3 m, shoot by shoot.
+  At 6 cm (9 on the sprigs) it was confetti with leaves as large as the ball.
+  No grass blades are laid in the wood, or a tuft of lawn shows at the ball.
+  Judge a lie from the player's seat, `turntable.html?views=tee&ball=x,z`,
+  which grows the blades round that ball first; `eye=` has none and the rough
+  looks smeared there.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

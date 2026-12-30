@@ -14,11 +14,6 @@
     "things": { "open": 9, "over": 1.5 }, "trunks": "low", "smooth": 1,
     "solidColour": [[120, 90, 0, 255, 190, 95, 0.8]]
   },
-  "millpond": {
-    "world": "hill-of-round-doors", "tee": [22, 254], "cup": [22, 63], "scale": 2.3, "W": 72, "past": 24,
-    "things": { "open": 7, "over": 1.2 }, "trunks": "stood", "smooth": 3,
-    "flat": [[6, 17, 2, 4], [4, 91, 3, 8]]
-  },
   "sundial": {
     "world": "stair-that-points-at-the-pole", "tee": [70, -60], "cup": [-50, 440], "scale": 5, "W": 70, "past": 16,
     "things": { "open": 9, "over": 0.9 }, "bare": 0, "trunks": "none", "smooth": 0

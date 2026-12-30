@@ -103,6 +103,39 @@ const LIST = {
         g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
         return g;
     })()`],
+    /* The Hill of Round Doors: three of its houses with their gardens, each under
+       a grassy mound of our own (theirs was the land's), its mill, the mill's
+       wheel about its own axle, and the bridge. */
+    ...Object.fromEntries([['blue', 0], ['red', 2], ['violet', 3]].map(([k, i]) => ['house' + k, ['parts/hill-of-round-doors-homes.js', `(async () => {
+        const P = await import('/vendor/portals/src/parts/hill-of-round-doors-plan.js'), h = P.HOMES[${i}];
+        lib.homes = lib.homes || await m.buildHomes(lib.ctx(core), { THREE: T, rngFor: lib.rng, look: {} });
+        const g = lib.homes.object.getObjectByName('homes-${i}').geometry.clone().translate(-h.x, -h.y, -h.z).rotateY(-Math.atan2(h.fx, h.fz));
+        const p = [], c = [], ix = [], nu = 20, nv = 9, D = 11;
+        for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+            const a = Math.PI * i / nu, b = Math.PI / 2 * j / nv, u = Math.cos(a), top = Math.pow(Math.sin(a), 1.4), w = Math.cos(b), n = 0.86 + 0.24 * Math.abs(Math.sin(i * 3.1 + j * 5.3));
+            p.push(u * h.w * 1.03 * Math.pow(w, 0.6), top * h.h * 1.02 * Math.pow(w, 0.9) - 0.4, -0.25 - D * Math.sin(b)); c.push(0.1 * n, 0.155 * n, 0.045 * n);
+            if (i && j) { const q = j * (nu + 1) + i; ix.push(q, q - 1, q - nu - 2, q, q - nu - 2, q - nu - 1); }
+        }
+        const hill = new T.BufferGeometry();
+        hill.setAttribute('position', new T.Float32BufferAttribute(p, 3)); hill.setAttribute('color', new T.Float32BufferAttribute(c, 3)); hill.setIndex(ix); hill.computeVertexNormals();
+        const kept = (i, a) => (a.position.getZ(i) > -1.4 || a.surf.getX(i) === 1) && [1, 1, 1];
+        return lib.join([{ g, cell: 0.1, tint: kept }, { g: hill, cell: 0.01, tint: () => [1, 1, 1] }]);
+    })()`]])),
+    mill: ['parts/hill-of-round-doors-field-mill.js', `(async () => {
+        const P = await import('/vendor/portals/src/parts/hill-of-round-doors-plan.js'), F = await import('/vendor/portals/src/parts/hill-of-round-doors-field-geo.js'), G = new F.Solid();
+        m.dressMill(G, m.buildMill(G, (c) => F.lin(T, c), lib.rng('mill')), P.groundY);
+        return F.finish(T, G).translate(40, 0, -130);
+    })()`],
+    millwheel: ['parts/hill-of-round-doors-field-mill.js', `(async () => {
+        const F = await import('/vendor/portals/src/parts/hill-of-round-doors-field-geo.js'), G = new F.Solid();
+        m.buildWheel(G, (c) => F.lin(T, c), lib.rng('wheel'));
+        return F.finish(T, G);
+    })()`],
+    bridge: ['parts/hill-of-round-doors-field-bridge.js', `(async () => {
+        const F = await import('/vendor/portals/src/parts/hill-of-round-doors-field-geo.js'), G = new F.Solid();
+        m.buildBridge(G, (c) => F.lin(T, c), lib.rng('bridge'));
+        return F.finish(T, G).translate(0, 0, -168);
+    })()`],
     // Chessmen, in white with their gold: the hole says which side each is on.
     ...Object.fromEntries(['king', 'queen', 'bishop', 'horse', 'rook', 'pawn'].map((k) => ['chess' + k, ['parts/country-in-squares.js', `(() => {
         const g = m.pieceGeometry('${k === 'horse' ? 'knight' : k}', 1);
@@ -133,6 +166,7 @@ const out = await page.evaluate(async (LIST) => {
     const b64 = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
     const T = await import('three');
     const lib = {
+        rng: (name) => core.makeRng(core.hashSeed('hill:' + name + ':7')),
         ctx: (core) => ({ core, seed: 7, yield: async () => {}, noise: core.makeNoise && core.makeNoise(7), quality: { detail: 1 } }),
         /* Parts made one, each lightened: points in the same `cell` become one, and faces that vanish go. A point keeps
            a copy for each way it faces, so an edge stays an edge. `wide` cuts a part off that far either side. `tint(i, attributes)` colours a point, or drops it. */
