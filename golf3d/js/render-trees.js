@@ -1193,12 +1193,33 @@
                        fray its edge and leave shade between them. */
                     'float lfNear = uFine * (1.0 - smoothstep(0.35, 0.95, min(lfPx.x, lfPx.y)));',
                     'bool lfWhole = vUv.y < 0.5 && vUv.x > 0.5 && vUv.x < 0.75;',      // the painted tree behind the boughs
-                    'if (lfNear > 0.01 && (lfWhole || (vUv.y > 0.5 && vUv.x > 0.25 && vUv.x < 0.5))) {',
+                    /* A pine's pad is seven metres across in life and its forty
+                       shoots stars of nearly one: from beside it, big dark
+                       flowers. They sink to light and shade under shoots of a
+                       hand's length, lying two ways. */
+                    'if (lfNear > 0.01 && vUv.y < 0.5 && vUv.x < 0.5) {',
+                    '  vec2 lfQ = vUv * vec2(13.0, 6.5);',
+                    '  vec2 lfD = texture2D(uNeedles, mat2(0.6, 0.8, -0.8, 0.6) * lfQ).rg, lfE = texture2D(uNeedles, mat2(0.5, -0.87, 0.87, 0.5) * lfQ * 0.83 + 0.4).rg;',
+                    '  lfD = mix(lfE * vec2(0.62, 1.0), lfD, lfD.g);',
+                    '  lfT.r = mix(lfT.r, (0.42 + 0.5 * lfT.r) * (0.12 + 2.5 * lfD.r) * mix(0.3, 1.0, lfD.g), lfNear);',
+                    '  lfT.a = clamp(lfT.a + (0.12 - 0.8 * (1.0 - lfD.g)) * lfNear * step(0.02, lfT.a), 0.0, 1.0);',
+                    '} else if (lfNear > 0.01 && (lfWhole || (vUv.y > 0.5 && vUv.x > 0.25 && vUv.x < 0.5))) {',
                     '  vec2 lfQ = vec2(abs(vUv.x - 0.375) * 4.0, (vUv.y - 0.5) * 2.0);',
                     '  lfQ = lfWhole ? vec2(vUv.x * 36.0, -vUv.y * 44.0) : mat2(0.82, 0.57, -0.57, 0.82) * lfQ * 4.4 + step(0.375, vUv.x) * 0.37;',
                     '  vec2 lfD = texture2D(uNeedles, lfQ).rg;',
                     '  lfT.r *= mix(1.0, (0.36 + 1.7 * lfD.r) * mix(0.6, 1.0, lfD.g), lfNear);',
                     '  lfT.a = clamp(lfT.a - (lfWhole ? 0.7 : 0.56) * (1.0 - lfD.g) * lfNear, 0.0, 1.0);',
+                    '}',
+                    /* From across a fairway a bough was a fern: pale leaflets with
+                       a clean edge. The same twigs lie over it there, at whatever
+                       size keeps one some thirty pixels long, and break the edge. */
+                    'float lfTw = uFine * (1.0 - lfNear) * (1.0 - smoothstep(2.6, 4.2, lfMip));',
+                    'if (lfTw > 0.01 && vUv.y > 0.5 && vUv.x > 0.25 && vUv.x < 0.5) {',
+                    '  float lfR = floor(lfMip);',
+                    '  vec2 lfQ = mat2(0.82, 0.57, -0.57, 0.82) * vec2(abs(vUv.x - 0.375) * 4.0, (vUv.y - 0.5) * 2.0) * 2.3 * exp2(-lfR) + step(0.375, vUv.x) * 0.37;',
+                    '  vec2 lfD = mix(texture2D(uNeedles, lfQ).rg, texture2D(uNeedles, lfQ * 0.5 + 0.2).rg, lfMip - lfR);',
+                    '  lfT.r = mix(lfT.r, (0.27 + 0.32 * lfT.r) * (0.22 + 2.3 * lfD.r) * mix(0.45, 1.0, lfD.g), lfTw);',
+                    '  lfT.a = clamp(lfT.a + (0.1 - 0.72 * (1.0 - lfD.g)) * lfTw * step(0.02, lfT.a), 0.0, 1.0);',
                     '}',
                     'diffuseColor.a *= min(1.0, lfT.a * (1.0 + 0.3 * lfMip));',
                     'vec3 lfF = normalize(cross(dFdx(vPeek), dFdy(vPeek)));',
@@ -1237,7 +1258,7 @@
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard13'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard14'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's

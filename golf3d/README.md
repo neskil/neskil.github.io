@@ -9374,6 +9374,12 @@ shows the other one.
   rising towards the card's sides (a flat foot cuts the water in a ruled line)
   and `footShade` over the lot. `FIN_FAR` was tried on the reed bed: it washed
   the marsh out into pale boxes.
+- **Needles on every conifer cell, near and far.** A pine's pad is seven metres
+  across, so its painted shoots were metre-wide stars from inside the crown: near
+  by they sink to light and shade under `needleMap`. A spruce's bough read as a
+  fern from across a fairway; `lfTw` lays the same twigs over it at whatever size
+  keeps one some thirty pixels long, and flattens the painted leaflets under them
+  (without that the fern shows through).
 - **Leaves to sense at any distance** (`lfL` in `leafify`). Past some 15 m the
   atlas's leaves average to one tone and `lfB`'s hollows were round holes in
   foam. The scattered leaves of `soilMap` are laid over in the card's own
