@@ -512,6 +512,16 @@ window.G3 = window.G3 || {};
         if (!pl) return;
         var dst = b.flora || b;
         var n = Math.round(it.r * it.r * 22), i, a, rr, ox, oz, x, z, gy, h, lean;
+        // Painted tussocks where the renderer has them, or each is a few flat spikes.
+        if (b.straw) for (i = 0, n = Math.round(it.r * it.r * 8); i < n; i++) {
+            a = i * 2.4 + rnd(); rr = Math.sqrt((i + rnd()) / n) * it.r;
+            x = it.x + Math.cos(a) * rr; z = it.z + Math.sin(a) * rr;
+            gy = groundAt(hole, x, z);
+            if (!gy || gy.pad.kind !== 'rough') continue;
+            h = 0.4 + 0.4 * (1 - 0.6 * rr / it.r) * (0.5 + 0.5 * rnd());
+            b.straw.push({ x: x, y: gy.y - 0.02, z: z, w: h * (1.9 + 0.6 * rnd()), h: h, yaw: rnd() * 6.28, hex: pal[(it.variant + (rnd() < 0.3 ? 1 : 0)) % pal.length] });
+        }
+        if (b.straw) return;
         for (i = 0; i < n; i++) {
             a = rnd() * Math.PI * 2;
             rr = rnd() * it.r;
@@ -3855,6 +3865,7 @@ window.G3 = window.G3 || {};
         var cell = hole.open && (hole.estate || (hole.dressing && hole.dressing.length > 60)) ? 48 : 0;
         var look = Object.assign({ name: themeName }, lookFor(themeName)), b = new Batch(cell), flat = new Batch(cell), flora = new Batch(cell, true), i, it;
         b.bushes = flat.bushes = [];
+        b.straw = G3.draw && G3.draw.strawStands ? [] : null;
         b.flora = flat.flora = flora;
         var real = G3.realHole && G3.realHole(hole), g0;
         for (i = 0; i < (hole.dressing || []).length; i++) {
@@ -3872,6 +3883,7 @@ window.G3 = window.G3 || {};
         flat.addTo(group, false, false);
         flora.addTo(group, false, false, 0.17);
         if (b.bushes.length) G3.render.leafBushes(group, b.bushes);
+        if (b.straw && b.straw.length) G3.draw.strawStands(group, b.straw);
         flock(group, hole, look);
         ducks(group, hole, sea);
         // Steam off a hot spring, thin enough to putt through and see the flag.

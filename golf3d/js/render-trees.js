@@ -1508,6 +1508,58 @@
         t2.userData = { keep: true };
         return (_wildTex[kind] = t2);
     }
+    /* Tall grass gone to seed, painted pale so the course's own straw tints it:
+       fine stems arching out of one tussock, green and dark at the foot, each
+       with a loose head nodding the way the stem leans. */
+    function strawTex() {
+        if (_wildTex.straw) return _wildTex.straw;
+        var W = 1024, H = 512, cv = document.createElement('canvas'), g, i, k, rnd = tseed(97), pick = function (l) { return l[Math.floor(rnd() * l.length)]; };
+        // Back to front: how many, how tall, the tones, how many have a head.
+        var LAYERS = [
+            [130, 0.46, ['#3a4a22', '#445427', '#34431f'], 0, 3.0],
+            [170, 0.58, ['#56702f', '#66793a', '#4d6a2c', '#7c8046'], 0, 2.6],
+            [60, 0.84, ['#8f8a58', '#7f7f4c', '#9c9462'], 0.6, 1.7],
+            [62, 0.98, ['#bbae82', '#a89b6c', '#c9bb90', '#978c60'], 0.95, 1.6]
+        ];
+        cv.width = W; cv.height = H;
+        g = G3.paper(cv);
+        g.lineCap = 'round';
+        LAYERS.forEach(function (L) {
+            for (i = 0; i < L[0]; i++) {
+                var u = (rnd() + rnd() + rnd()) / 1.5 - 1, x = W * (0.5 + 0.24 * u), high = L[1] * (0.42 + 0.56 * rnd()) * (1 - 0.3 * u * u);
+                var lean = (u * 260 + (rnd() - 0.5) * 210) * high, top = H * (1 - high) + Math.abs(lean) * 0.12, tx = x + lean;
+                g.strokeStyle = g.fillStyle = pick(L[2]); g.lineWidth = L[4] * (0.8 + 0.5 * rnd());
+                g.beginPath(); g.moveTo(x, H - 16 * rnd() * rnd()); g.quadraticCurveTo(x + lean * 0.1, (top + H) / 2, tx, top); g.stroke();
+                if (rnd() < L[3]) for (k = 0; k < 15; k++) {
+                    // Down the last of the stem, wider in the middle of the head.
+                    var t = 1 - k * 0.013, q = (1 - t) * (1 - t), hx = x * q + 2 * (x + lean * 0.1) * t * (1 - t) + tx * t * t, hy = H * q + (top + H) * t * (1 - t) + top * t * t;
+                    var side = (k % 2 ? 1 : -1) * (0.8 + 3.4 * Math.sin(k / 14 * 3.0));
+                    g.beginPath(); g.ellipse(hx + side, hy + 2, 1.7, 5, lean * 0.005 - side * 0.09, 0, 7); g.fill();
+                }
+            }
+        });
+        var f = g.createLinearGradient(0, H, 0, H * 0.5);
+        f.addColorStop(0, 'rgba(30,38,16,0.8)'); f.addColorStop(0.45, 'rgba(40,52,20,0.35)'); f.addColorStop(1, 'rgba(40,52,20,0)');
+        g.globalCompositeOperation = 'source-atop'; g.fillStyle = f; g.fillRect(0, 0, W, H);
+        var t2 = G3.paperTex(cv);
+        t2.anisotropy = 4;
+        t2.userData = { keep: true };
+        return (_wildTex.straw = t2);
+    }
+    /* The stands of tall grass on a made-up long course (life.js, fescue): a
+       tussock each, in one draw. `list` is { x, y, z, w, h, yaw, hex }. */
+    DW.strawStands = function (group, list) {
+        var wet = R.weather ? R.weather.wet || 0 : 0, c = new THREE.Color(), _pale = new THREE.Color(0xffffff);
+        var mat = new THREE.MeshLambertMaterial({ map: strawTex(), vertexColors: true, alphaTest: 0.35, alphaToCoverage: true });
+        addSway(partPlants(mat), 0.07, 0.05, 0.75);
+        DW.buildInstancedChunks(group, wildCards(1, 1), mat, list.map(function (o) {
+            _fm.makeRotationY(o.yaw); _fm.scale(_fs.set(o.w, o.h, o.w)); _fm.setPosition(o.x, o.y, o.z);
+            c.setHex(o.hex);
+            // The course's straw only leans on the picture's own colours.
+            c.multiplyScalar(1 / Math.max(c.r, c.g, c.b)).lerp(_pale, 0.6).multiplyScalar((0.78 + 0.16 * treeHash(o.x, o.z)) * (1 - wet * 0.22));
+            return { m: _fm.clone(), x: o.x, y: o.y, z: o.z, c: c.clone() };
+        }), 'straw-stands', { castShadow: false, receiveShadow: true, yOff: 0.4, yRad: 0.8, padR: 1, maxDist: 130 });
+    };
     function wildCards(w, h) {
         var pos = [], uv = [], nor = [], col = [], idx = [], k, i, n = 0;
         for (k = 0; k < 3; k++) {

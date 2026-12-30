@@ -2068,10 +2068,12 @@
             });
             // Heather and fescue in the rough in play (theme.wild): on the rough only, dry, and clear of the tee.
             ['whinstone', 'dunmore'].forEach(function (id) {
-                var c = G3.courseById(id), n = 0, bad = 0;
+                var c = G3.courseById(id), n = 0, bad = 0, straw = 0, spikes = 0;
                 c.holes.forEach(function (h) {
                     R.buildHole(h, c.theme, null);
                     R.state.scene.traverse(function (o) {
+                        if (o.name === 'straw-stands') straw += o.count;
+                        if (o.name === 'burn-reeds') spikes++;
                         if (!o.isInstancedMesh || o.name !== 'wild-plants') return;
                         for (var i = 0; i < o.count; i++) {
                             o.getMatrixAt(i, _fm4);
@@ -2084,6 +2086,7 @@
                     });
                 });
                 assert(id + ': wild plants stand on dry rough, clear of the tee (' + n + ')', n > 100 && !bad, bad + ' of ' + n);
+                assert(id + ': tall grass and reeds are painted, not spikes (' + straw + ')', straw > 50 && !spikes, straw + ', ' + spikes);
             });
             (function () {
                 var c = G3.courseById('works'), n = 0;
