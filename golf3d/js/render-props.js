@@ -1888,6 +1888,7 @@
         if (wall.kind === 'wreck') { if (wall.wreck) DW.addWreck(group, wall.wreck); return; }
         if (wall.kind === 'gristmill') { if (wall.gristmill) DW.addGristmill(group, wall.gristmill); return; }
         if (wall.sails && wall.sails.air) return;       // drawn with the mill
+        if (wall.kind === 'ruin') { if (wall.ruin) DW.addRuin(group, wall.ruin); return; }
         if (wall.kind === 'henge') { if (wall.henge) DW.addHenge(group, wall.henge); return; }
         if (wall.kind === 'mill') return;   // drawn by render-mill.js
         if (wall.kind === 'log') { if (wall.log) DW.addHollowLog(group, wall.log); return; }

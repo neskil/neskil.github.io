@@ -7131,6 +7131,7 @@
         R.breaker = null;
         R.balloon = null;
         R.ryu = null;
+        R.treb = null;
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
@@ -7302,6 +7303,7 @@
         if (hole.breaker) DW.addBreaker(g, hole.breaker);
         if (hole.balloon) DW.addBalloon(g, hole.balloon);
         if (hole.ryu) DW.addRyu(g, hole.ryu);
+        if (hole.treb) DW.addTreb(g, hole.treb);
         if (hole.redBridge) DW.addRedBridge(g, hole.redBridge);
         if (hole.geyser && hole.geyser.hot) DW.addHotGeyser(g, hole);
         else if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
@@ -9567,6 +9569,7 @@
         if (R.breaker) DW.stepBreaker(world);
         if (R.balloon) DW.stepBalloon(world);
         if (R.ryu) DW.stepRyu(world, dt);
+        if (R.treb) DW.stepTreb(world);
         if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);

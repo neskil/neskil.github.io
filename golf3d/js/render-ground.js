@@ -1456,22 +1456,46 @@
        colour, and leaves the grass shells too. A partition rather than an
        overlay, so there is nothing coplanar to fight. Scenery only — the
        ball still plays the pad's own surface on it. */
+    // Bedded moorland stone, from the burn up.
+    var CLIFF = [[-99, '#4e4a47'], [-2.2, '#6f675f'], [-1.4, '#8d8175'], [-0.6, '#75695f'], [0.1, '#9c8f80'], [0.8, '#80756a'], [1.4, '#a0968a']];
     var ROCK_NY = 0.72;          // a face's normal.y below this is rock (~44°)
 
+    /* The line between the two runs through the triangles, where the smooth
+       normal passes ROCK_NY, so the edge of the turf is a line and not the
+       teeth of the grid it is drawn on. */
     function splitSteep(geo) {
-        var idx = geo.index.array, pos = geo.attributes.position, keep = [], steep = [];
-        var a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+        var idx = geo.index.array, names = Object.keys(geo.attributes), nor = geo.attributes.normal, n0 = nor.count, keep = [], steep = [], more = {}, made = {}, count = n0;
+        names.forEach(function (k) { more[k] = []; });
+        function at(a, b) {
+            var key = Math.min(a, b) + '_' + Math.max(a, b), f, A = nor.getY(a), B = nor.getY(b);
+            if (made[key] !== undefined) return made[key];
+            f = Math.max(0.02, Math.min(0.98, (ROCK_NY - A) / (B - A)));
+            names.forEach(function (k) {
+                var t = geo.attributes[k], s = t.itemSize, i;
+                for (i = 0; i < s; i++) more[k].push(t.array[a * s + i] * (1 - f) + t.array[b * s + i] * f);
+            });
+            return (made[key] = count++);
+        }
         for (var t = 0; t < idx.length; t += 3) {
-            a.fromBufferAttribute(pos, idx[t]);
-            b.fromBufferAttribute(pos, idx[t + 1]);
-            c.fromBufferAttribute(pos, idx[t + 2]);
-            n.subVectors(c, b).cross(a.clone().sub(b)).normalize();
-            (Math.abs(n.y) < ROCK_NY ? steep : keep).push(idx[t], idx[t + 1], idx[t + 2]);
+            var v = [idx[t], idx[t + 1], idx[t + 2]], r = v.map(function (i) { return nor.getY(i) < ROCK_NY; }), k = r[0] + r[1] + r[2];
+            if (k === 0 || k === 3) { (k ? steep : keep).push(v[0], v[1], v[2]); continue; }
+            // The corner that is alone on its side, first.
+            while (r[0] !== (k === 1)) { v.push(v.shift()); r.push(r.shift()); }
+            var p = at(v[0], v[1]), q = at(v[0], v[2]);
+            (k === 1 ? steep : keep).push(v[0], p, q);
+            (k === 1 ? keep : steep).push(p, v[1], v[2], p, v[2], q);
         }
         if (!steep.length) return null;
+        names.forEach(function (k) {
+            if (!more[k].length) return;
+            var t = geo.attributes[k], a = new t.array.constructor(t.array.length + more[k].length), g;
+            a.set(t.array); a.set(more[k], t.array.length);
+            g = new THREE.BufferAttribute(a, t.itemSize, t.normalized);
+            geo.setAttribute(k, g);
+        });
         geo.setIndex(keep);
         var out = new THREE.BufferGeometry();
-        out.setAttribute('position', pos);
+        out.setAttribute('position', geo.attributes.position);
         out.setAttribute('normal', geo.attributes.normal);
         out.setIndex(steep);
         return out;
@@ -1900,7 +1924,7 @@
             group.add(mesh);
         }
         if (rockGeo) {
-            var rock = new THREE.Mesh(rockGeo, R.surf.side);
+            var rock = new THREE.Mesh(rockGeo, R.surf.cliff || (R.surf.cliff = DW.strataOn(new THREE.MeshLambertMaterial(), CLIFF, 1, true)));
             rock.position.set(cx, cy + lift, cz);
             rock.receiveShadow = true;
             rock.castShadow = !pad.field;
