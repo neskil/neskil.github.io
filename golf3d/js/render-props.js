@@ -610,6 +610,11 @@
         }
     }
 
+    // The stone a cairn is piled of: the theme's rock, in field stones (render-bushes.js).
+    function cairnStone() {
+        return R.surf.cairn || (R.surf.cairn = DW.cragify(new THREE.MeshLambertMaterial({ vertexColors: true, color: R.surf.walls.rock.color.clone().multiplyScalar(1.55) })));
+    }
+
     function addAlpineProp(dg, d, kind, hole, theme) {
         var surf = R.surf.decor, stone = R.surf.walls.rock, m, i, k;
         function box(w, h, dd, mat, x, y, z) {
@@ -622,9 +627,10 @@
         }
         if (kind === 'cairn') {
             for (i = 0; i < 4; i++) {
-                var sg = new THREE.DodecahedronGeometry(0.42 - i * 0.08, 0);
-                sg.scale(1, 0.55, 1);
-                m = new THREE.Mesh(sg, stone);
+                // Worn stones piled flat; they were four folded lumps of one grey.
+                var sr = 0.46 - i * 0.08;
+                m = new THREE.Mesh(DW.fieldStone(), cairnStone());
+                m.scale.set(sr, sr * 0.92, sr * (1.05 + 0.1 * (i % 2)));
                 m.position.set((i % 2 ? 0.05 : -0.04), 0.18 + i * 0.36, (i % 3 ? -0.04 : 0.05));
                 m.rotation.y = i * 1.3;
                 m.castShadow = true;

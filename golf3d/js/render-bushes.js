@@ -196,6 +196,45 @@
         return g;
     };
 
+    /* Weathered rock for the stones of a made-up course: the crags' picture of
+       broken stone (CRAG_GLSL, shaders.js) from three sides, by where the stone
+       stands, so no two are marked alike and nothing is drawn out in streaks.
+       Light and dark by the way each break faces the sun, cracks where the
+       picture is lowest, crusts of lichen on what looks up. The stone's own
+       colour and its moss stay in the vertices. */
+    DW.cragify = function (m) {
+        var prev = m.onBeforeCompile;
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uCrag = { value: G3.textures.crag() };
+            sh.uniforms.uCragSun = DW.LEAF_U.sunDir;
+            sh.vertexShader = sh.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vStone;\nvarying vec3 vStoneN;')
+                .replace('#include <project_vertex>', ['#include <project_vertex>',
+                    'vec4 stAt = vec4(transformed, 1.0); vec3 stN = normal;',
+                    '#ifdef USE_INSTANCING',
+                    'stAt = instanceMatrix * stAt; stN = mat3(instanceMatrix) * stN;',
+                    '#endif',
+                    'vStone = (modelMatrix * stAt).xyz; vStoneN = mat3(modelMatrix) * stN;'].join('\n'));
+            sh.fragmentShader = sh.fragmentShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vStone;\nvarying vec3 vStoneN;\nuniform vec3 uCragSun;\n' + G3.shaders.CRAG_GLSL)
+                .replace('#include <color_fragment>', ['#include <color_fragment>', '{',
+                    '  vec3 n = normalize(vStoneN), p = vStone;',
+                    '  vec2 big = cragRock(p * 0.33, n, uCragSun), small = cragRock(p.zyx * 1.15 + 0.2, n.zyx, uCragSun.zyx);',
+                    '  float grit = cragRock(p.yzx * 4.3, n.yzx, uCragSun.yzx).x;',
+                    '  float high = big.x * 0.6 + small.x * 0.4;',
+                    '  vec3 c = diffuseColor.rgb * (0.50 + 0.88 * high) * (0.72 + 0.56 * grit);',
+                    '  c *= 1.0 + clamp(big.y * 0.9 + small.y * 0.7, -0.5, 0.5);',
+                    '  c *= 1.0 - 0.5 * smoothstep(0.34, 0.2, small.x);',
+                    '  float crust = smoothstep(0.60, 0.72, texture2D(uCrag, p.xz * 0.61 + p.y * 0.23).b * 0.75 + grit * 0.35) * smoothstep(-0.1, 0.5, n.y);',
+                    '  c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.42, 1.46, 1.22), 0.6 * crust);',
+                    '  diffuseColor.rgb = c;', '}'].join('\n'));
+        };
+        var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+        m.customProgramCacheKey = function () { return key + '|stone1'; };
+        return m;
+    };
+
     /* A field stone: a ball pushed in and out, faced off here and there, dark
        and mossy at the foot. The colours are for a white-lit stone of the
        course's own colour, which came out as chalk. */

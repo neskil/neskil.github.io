@@ -11335,6 +11335,12 @@ compiling on the frame something happened. Five changes:
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.
+  On the made-up long holes every stone is **broken rock** (`cragify`,
+  render-bushes.js): cracks, sunlit breaks and lichen laid on from three sides
+  in the shader, over the shape's own colour. It is on the rocks in play, the
+  shore stones, the creek's stones, the cairns, the rocks past the stakes and
+  the field walls (life.js, `wall`, whose stones are a batch of their own, with
+  their normals eased so they are not folded paper). Real courses keep theirs.
 - **The rough runs out onto the land** (v1.619.0). Where it ends past the
   stakes on a course with a real horizon, the blades get lower over the last
   `THIN_OUT` (render-grass.js) and the ground past them starts in the rough's own
