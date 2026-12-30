@@ -9180,6 +9180,12 @@ its own middle. All of it runs off the same clock and wind as the grass and
 the flag, and none of it is on a mini golf lane — a flock circling a model on
 a table is a mobile.
 
+A made-up long course's flowers are shapes that hold up beside the ball
+(v1.617.0, life.js `headGeo`): white and cream palettes grow daisies, purples a
+ragged head, the rest a cup, each on a leaning stalk with leaves to every second
+one. A real course keeps the four-petal flower, a tenth of the size. A butterfly's
+wings (`wingGeo`) lie across its line of flight.
+
 There is a third tree, too: a round one, three soft clumps in a warmer green,
 so a treeline reads as several kinds of tree rather than two shapes repeated.
 

@@ -1513,7 +1513,16 @@
         var heather = wildCards(2.3, 1), tussock = wildCards(1.9, 1.15);
         var rock = new THREE.DodecahedronGeometry(1, 0);
         rock.scale(1, 0.55, 0.8); rock.translate(0, 0.2, 0);
-        var bloom = new THREE.TetrahedronGeometry(1, 0);
+        // A spray of small blossoms, not one chip.
+        var chip = new THREE.TetrahedronGeometry(0.34, 0).toNonIndexed(), cp = chip.attributes.position, bp = [], bn = [], bi, bj;
+        for (bi = 0; bi < 8; bi++) for (bj = 0; bj < cp.count; bj++) {
+            var br = Math.sqrt((bi + 0.3) / 8) * 1.25, ba = bi * 2.4;
+            bp.push(cp.getX(bj) + Math.cos(ba) * br, cp.getY(bj) + 0.5 * Math.sin(bi * 1.9) - 0.3 * br, cp.getZ(bj) + Math.sin(ba) * br);
+            bn.push(cp.getX(bj) * 0.6, 0.5, cp.getZ(bj) * 0.6);
+        }
+        var bloom = new THREE.BufferGeometry();
+        bloom.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+        bloom.setAttribute('normal', new THREE.Float32BufferAttribute(bn, 3));
         var out = { heather: heather, tussock: tussock, rock: rock, bloom: bloom };
         for (var v = 0; v < 3; v++) {
             out['bush' + v] = bushShape(v, R.quality === 'low');
@@ -1624,7 +1633,7 @@
                         var a = (h1 * 7 + k * 1.7) % 6.283, rr = size * (0.35 + 0.15 * k % 0.5);
                         put('bloom', kind.bloom,
                             x + Math.cos(a) * rr, y + size * (0.55 + 0.2 * ((k * h2) % 1)), z + Math.sin(a) * rr,
-                            0.07, 0.07, 0.07, a);
+                            0.105, 0.105, 0.105, a);
                     }
                 }
             }
