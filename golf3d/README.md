@@ -9346,6 +9346,13 @@ shows the other one.
   edge and opens gaps, only where an atlas pixel is larger than a screen pixel.
   The turf's crossed blades were tried for it and looked like moss. The painted
   whole spruce behind the near boughs takes the same tile.
+- **Leaves to sense at any distance** (`lfL` in `leafify`). Past some 15 m the
+  atlas's leaves average to one tone and `lfB`'s hollows were round holes in
+  foam. The scattered leaves of `soilMap` are laid over in the card's own
+  coordinates, sized by the mip in use so that one is always some six pixels,
+  two octaves fading into each other. It must push `lfB` as well as the tone, or
+  the holes stay round. Moving the camera changes the picture no more than its
+  added contrast does (measured at Båstad 12); it costs about 5% there.
 - **The carpet opens for the ball as a cone** the size of the ball's outline
   (render-forest.js). The grass's sight line is three balls wide with a flat
   floor, and on a closed carpet that was a box of bare ground round the ball.
