@@ -1435,14 +1435,25 @@
         '#endif',
         '    if (forestA.w > 0.5) {',
         '      vec4 grows = texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0));',
+        // The map's cells are metres wide: what grows where had one clean,
+        // round edge. Broken up here into tongues, islands and single tufts.
+        '      float wA = turfNoise(vTurf.xz * 1.15 + vec2(2.7, 9.1)) - 0.5, wB = turfNoise(vTurf.xz * 3.7 + vec2(6.1, 1.3)) - 0.5, wC = turfNoise(vTurf.xz * 11.0) - 0.5;',
+        '      float wF = wA * 0.85 + wB * 0.65 * (1.0 - smoothstep(0.08, 0.30, px)) + wC * 0.45 * (1.0 - smoothstep(0.03, 0.10, px));',
+        '      grows.gba = smoothstep(0.12, 0.92, grows.gba + wF * vec3(1.25, -1.0, 1.1));',
+        '      grows.r += wF * 0.30 * step(0.02, grows.r);',
         '      vec3 fFloor = mix(mix(mix(FLOOR_NEEDLES, forestB.rgb, grows.a), FLOOR_BERRY, grows.g), forestA.rgb, grows.b);',
+        // Moss and single tufts stand in the needles, and needles lie in the green.
+        '      float moss = smoothstep(0.02, 0.24, wB * 0.9 + wC * 0.6 * (1.0 - smoothstep(0.03, 0.10, px)) - wA * 0.5) * (1.0 - smoothstep(0.10, 0.40, px));',
+        '      float brown = (1.0 - grows.g) * (1.0 - grows.b) * (1.0 - grows.a);',
+        '      fFloor = mix(fFloor, mix(FLOOR_NEEDLES, FLOOR_BERRY, 0.75) * 0.92, moss * brown * 0.75);',
+        '      fFloor = mix(fFloor, FLOOR_NEEDLES, (1.0 - brown) * 0.38 * smoothstep(0.05, 0.40, wA * 0.7 - wB));',
         // The straw comes and goes: unbroken, it drew a tan line round every wood seen from afar.
         '      float strawK = (1.0 - smoothstep(0.30, 0.72, grows.r)) * mix(0.15, 0.85, smoothstep(0.48, 0.78, turfNoise(vTurf.xz * 0.31 + vec2(17.3, 2.6))));',
         '      fFloor = mix(fFloor, FLOOR_STRAW, strawK);',
         '      fFloor *= (0.80 + 0.40 * turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7))) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
         '#ifdef TURF_RICH',
         '      float lit = smoothstep(0.42, 0.62, 0.46 + (turf - 0.5) * 0.35 + soA.g * 0.55 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 1.2 + (0.5 - grows.g) * 0.5);',
-        '      fFloor = mix(fFloor * (1.0 + soG * 0.6), leafC, lit * 0.8);',
+        '      fFloor = mix(fFloor * (1.0 + soG * 0.6), leafC, lit * (0.8 - 0.6 * moss * brown));',
         '      bare = (0.45 + 0.55 * lit) * smoothstep(0.10, 0.34, grows.r) * wild;',
         '#endif',
         '      diffuseColor.rgb = mix(diffuseColor.rgb, fFloor, smoothstep(0.10, 0.34, grows.r) * wild);',
@@ -1754,6 +1765,22 @@
         '  return vec2(dot(w, vec3(a.z, b.z, c.z)), dot(t, sun) * 2.0);',
         '}',
         'vec2 cragRock(vec3 p, vec3 n, vec3 sun) { return cragOf(uCrag, p, n, sun); }'
+    ].join('\n');
+    // Broad hewn planes, for the made-up courses' stones (render-bushes.js, cragify).
+    var HEW_GLSL = [
+        'vec3 hewHash(vec3 c) { c = fract(c * vec3(0.1031, 0.1030, 0.0973)); c += dot(c, c.yxz + 33.33); return fract((c.xxy + c.yxx) * c.zyx); }',
+        // The lean of the plane this place is on (xyz), running into the next one over a finger's breadth, and how far on the edge it is.
+        'vec4 hew(vec3 p) {',
+        '  p += 0.07 * sin(p.yzx * 5.0 + 1.3 * p.zxy);',
+        '  vec3 o = floor(p - 0.5), sum = vec3(0.0); float all = 1e-6, top = 0.0;',
+        '  for (int k = 0; k < 8; k++) {',
+        '    float fk = float(k);',
+        '    vec3 c = o + vec3(mod(fk, 2.0), mod(floor(fk * 0.5), 2.0), floor(fk * 0.25)), h = hewHash(c + 7.0);',
+        '    vec3 v = c + 0.2 + 0.6 * h - p; float w = exp(-75.0 * dot(v, v)) + 1e-9;',
+        '    sum += (fract(h * 7.31) - 0.5) * w; all += w; top = max(top, w);',
+        '  }',
+        '  return vec4(sum / all, 1.0 - top / all);',
+        '}'
     ].join('\n');
     var RANGE_VS_HEAD = 'attribute float steep;\nvarying vec4 vRange;\n';
     var RANGE_VS_BODY = [
@@ -3504,6 +3531,7 @@
         RANGE_VS_HEAD: RANGE_VS_HEAD,
         RANGE_VS_BODY: RANGE_VS_BODY,
         CRAG_GLSL: CRAG_GLSL,
+        HEW_GLSL: HEW_GLSL,
         RANGE_FS_HEAD: RANGE_FS_HEAD,
         RANGE_FS_BODY: RANGE_FS_BODY,
         RANGE_FS_FOG: RANGE_FS_FOG,

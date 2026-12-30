@@ -436,7 +436,7 @@
                         }
                     }
                 });
-                G3.scenery.paint(sc, rgba, nx, nz, x0, z0, cx, cz, function (n) { return bare[n] || d[n] < 0.25 || sd[n] < 0.2; });
+                G3.scenery.paint(sc, rgba, nx, nz, x0, z0, cx, cz, function (n, through) { return bare[n] || !through && d[n] < 0.25 || sd[n] < 0.2; });
             }
             if (DW.fwyEdge.tex) DW.fwyEdge.tex.dispose();
             var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
@@ -534,7 +534,32 @@
            mountains behind it (CRAG_GLSL, shaders.js): blocks and clefts out
            of a picture of rock, bright towards the sun and dark away from it.
            And the snow lies where it can: a steep face keeps the bed below. */
-        if (crag) src.push(
+        /* …or fluted (`crag: 'fluted'`), the boulders' calm look on a mountain:
+           tall ribs of dark rock with sharp edges, one colour, lit by which way
+           each side of a rib faces. The beds went round Hakone's cones as
+           courses of masonry. Moss lies in drifts where a face leans back. */
+        if (crag === 'fluted') src.push(
+            'uniform vec3 uCragSun;', SH.CRAG_GLSL,
+            'float rkRib(vec3 p) { return 1.0 - abs(2.0 * rkN(p) - 1.0); }',
+            'float rkFlute(vec3 p) {',
+            '    p.xz += 0.5 * sin(p.y * 0.23 + p.zx * 0.4) + 0.13 * sin(p.y * 1.3 + p.zx * 1.1);',
+            // Ribs break off and start again, or a cliff is a curtain.
+            '    p.y += 1.3 * rkN(p * vec3(0.5, 0.35, 0.5) + 11.0);',
+            '    return rkRib(p * vec3(0.62, 0.13, 0.62)) + 0.45 * rkRib(p * vec3(1.45, 0.42, 1.45) + 5.0) + 0.13 * rkRib(p * vec3(3.6, 1.5, 3.6) + 9.0);',
+            '}',
+            'vec3 cragAt(vec3 p) {',
+            '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
+            '    vec3 s = uCragSun - n * dot(uCragSun, n); s /= max(length(s), 0.2);',
+            '    float high = rkFlute(p), rise = high - rkFlute(p + s * 0.2), grit = cragRock(p * 0.5, n, uCragSun).x;',
+            '    vec3 c = strataAt(p) * 1.3 * (0.72 + 0.30 * high) * (1.0 + clamp(2.0 * rise, -0.36, 0.36)) * (0.86 + 0.28 * grit);',
+            // An upright cliff is broken blocks, as a mountain's face: in ribs it hung like a curtain (Hakone 3).
+            '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
+            '    vec3 wall = strataAt(p) * 1.1 * (0.84 + 0.5 * (big.x * 0.65 + small.x * 0.35)) * (1.0 + clamp(big.y * 0.65 + small.y * 0.4, -0.38, 0.32));',
+            '    c = mix(wall, c, smoothstep(0.02, 0.07, abs(n.y)));',
+            '    float moss = smoothstep(0.62, 0.86, n.y * 0.55 + rkN(p * vec3(0.7, 0.5, 0.7)) * 0.75 + (grit - 0.5) * 0.3);',
+            '    return mix(c, vec3(0.13, 0.21, 0.10) * (0.7 + 0.5 * grit + 0.2 * high), 0.7 * moss);',
+            '}', '');
+        else if (crag) src.push(
             'uniform vec3 uCragSun;', SH.CRAG_GLSL,
             'vec3 cragAt(vec3 p) {',
             '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
@@ -542,9 +567,18 @@
             '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
             '    float high = big.x * 0.65 + small.x * 0.35;',
             crag === 'snow' ? '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));' :
-                // Bedded: hard beds stand out pale over the soft ones' shade, all the way round.
-                '    vec3 c = strataAt(p + vec3(0.0, (high - 0.5) * 0.5, 0.0));\n    float lay = p.y * 1.9 + high * 0.5 + 0.3 * sin(p.x * 0.21 + p.z * 0.17), ledge = fract(lay);\n    c *= mix(1.0, (0.8 + 0.34 * rkH(vec3(floor(lay), 3.0, 7.0))) * (1.0 - 0.3 * smoothstep(0.72, 0.97, ledge)) * (1.0 + 0.12 * smoothstep(0.2, 0.0, ledge)), steep);',
-            '    return c * mix(1.0, ' + (crag === 'snow' ? '0.62 + 0.76' : '0.78 + 0.66') + ' * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep));',
+                /* Bedded: sandstone in layers of uneven depth, each weathered round,
+                   dipping a little and dying out along the face. Even ledges
+                   all the way round made the arch (Redstone 2) a brick one. */
+                [
+                    '    vec3 c = strataAt(p + vec3(0.0, (high - 0.5) * 0.9, 0.0));',
+                    '    float y = p.y + 0.07 * p.x - 0.05 * p.z + 0.5 * sin(p.x * 0.17 + p.z * 0.13) + 0.35 * high;',
+                    '    float lay = y * 0.85 + 1.5 * rkN(vec3(3.0, y * 0.55, 8.0)) + 0.35 * rkN(p * vec3(0.5, 0.3, 0.5)), bedN = floor(lay), ledge = lay - bedN;',
+                    '    float runs = smoothstep(0.38, 0.62, rkN(vec3(p.x * 0.32, bedN * 5.0, p.z * 0.32)));',
+                    '    float worn = 1.0 + 0.16 * smoothstep(0.35, 0.95, ledge) - 0.30 * smoothstep(0.22, 0.0, ledge) * runs - 0.12 * smoothstep(0.9, 1.0, ledge) * runs;',
+                    '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);'
+                ].join('\n'),
+            '    return c * mix(1.0, ' + (crag === 'snow' ? '0.62 + 0.76' : '0.90 + 0.42') + ' * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep)' + (crag === 'snow' ? '' : ' * 0.5') + ');',
             '}', '');
         var key = (crag ? 'crag:' + crag + ':' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):

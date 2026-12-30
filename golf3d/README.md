@@ -3487,7 +3487,7 @@ green behind a pool, an island and a point between sand and water.
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
 | 1 | The Whins | 4 | A ring of standing stones in the left of the landing, open towards the tee, with a rift in its floor: a drive that comes down inside falls out of the sky at a pair of stones a mid iron short of the green. Miss by a yard and the stones knock it away. The wide way is past it on the right, beside two pots, with a long second. The green is on a shelf a unit up, and short runs back down the bank. | The owner found it too short. Since v1.397.0 the tee is seven units further back, and since v1.609.0 the green is thirteen further on.
-| 2 | The Punchbowl | 4 | Off a dune, over a burn that slants up through the landing, into a bed of bare sand where a whirlwind goes to and fro: it picks a drive up and throws it on over the dunes. Then a long second to a green in a ring of humps, split by a ridge. | v1.626.0, 44 units longer (the owner: "too short or driver is too long"). |
+| 2 | The Punchbowl | 4 | Off a dune, over a burn that slants up through the landing, into a bed of bare sand where a whirlwind goes to and fro: it picks a drive up and throws it on over the dunes. Then a long second to a green in a ring of humps, split by a ridge. | v1.628.0, 44 units longer (the owner: "too short or driver is too long"). |
 | 3 | The Sandhill | 4 | One great sandhill on the line, its face to the tee blown out to sand (v1.557.0). The fairway parts round it, narrow on the right and wider on the left, a pot at the end of each; the tee stands on a dune so the flag shows over it. Then the longest, thinnest green on the course between two bunkers. |
 | 4 | Burnside | 4 | Off a tee up in the dunes and hard right round a winding burn (a pool until v1.359.0). Go up the left and round, or carry the burn across the corner and land on the island of rough it bends round; it waits again short and right of the green. Sixty-nine units since v1.277.0, and the stakes stand back out of the picture. |
 | 5 | The Ait | 3 | Two islands in one burn, the pin on the little one, off a dune thirty-four units back (v1.472.0): fly it all the way, or land on the big one and pitch across the neck. Bot with hands 1.88 → 2.38. Since v1.523.0 each island is a `mound`: its rim is drawn down under the ground by a `channel` with a negative height, so grass runs to the water where there was a bare step. |
@@ -3964,7 +3964,7 @@ What is new to draw:
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
 
-**The whirlwind (v1.626.0, `hole.whirl`, The Punchbowl, Whinstone 2).** Its foot goes to and fro along a blowout, a bed of bare sand where a full drive comes down. `physics.whirlAt(q, t)` says where the foot is and `whirlWide(h)` how far out its wall stands at a height; the ball, the camera and the picture all read those two. A ball in the sand waits for it (`inWhirlsWay` keeps the shot from settling, and draws the ball in to the line so it cannot be passed by), goes round and up for `WHIRL.T` seconds, and is thrown at (`tx`, `tz`), more to the side it left from by `lean`, so it does not always end in one spot. The turns are counted back from the throw, so that it leaves going the way it is thrown. `whirlView` stands still behind it, because a planned view goes round with the ball. The picture (`js/render-whirl.js`) is two skins of blown streaks and two instanced meshes, four draws. The hump in front of the bowl is left out, so the flag shows. The hole is 44 units longer. Bot with hands 3.97 → 3.72, with no more balls in the burn.
+**The whirlwind (v1.628.0, `hole.whirl`, The Punchbowl, Whinstone 2).** Its foot goes to and fro along a blowout, a bed of bare sand where a full drive comes down. `physics.whirlAt(q, t)` says where the foot is and `whirlWide(h)` how far out its wall stands at a height; the ball, the camera and the picture all read those two. A ball in the sand waits for it (`inWhirlsWay` keeps the shot from settling, and draws the ball in to the line so it cannot be passed by), goes round and up for `WHIRL.T` seconds, and is thrown at (`tx`, `tz`), more to the side it left from by `lean`, so it does not always end in one spot. The turns are counted back from the throw, so that it leaves going the way it is thrown. `whirlView` stands still behind it, because a planned view goes round with the ball. The picture (`js/render-whirl.js`) is two skins of blown streaks and two instanced meshes, four draws. The hump in front of the bowl is left out, so the flag shows. The hole is 44 units longer. Bot with hands 3.97 → 3.72, with no more balls in the burn.
 
 **The trebuchet (v1.625.0, `hole.treb`, The Ravine, Dunmore Heath 6).** From the tee nobody saw the ravine: it was rock on the near lip, which faces away. `gully` run the other way (its line written from high x to low) puts the sheer side across, and the tee stands five units up. The yard round the pouch gathers what gets to it (`physics.meetTreb`), `trebAt(u)` says where the arm, the sling and the pouch are through the swing, for the ball and the picture both, and the throw is aimed past its mark, because the air takes about ten units off it. `trebView` (render-camera.js) takes over as soon as the ball is in the yard: the planned view followed it in between the timbers. The ruin is `courses.ruin`, runs of wall and towers whose boxes are what the ball meets; both are drawn in `js/render-treb.js`. The rock of a carved gorge is cut along the line where the smooth slope passes `ROCK_NY` (`splitSteep`), not triangle by triangle, which was a saw's edge, and has the bedded stone of `strataOn`. Bot with hands 3.37 → about 3.5.
 
@@ -10146,6 +10146,14 @@ above came out as mint. What changed, and what turns each part off:
   render-grass.js; turf, forest floor and shrub). `getShadowMask()` takes the
   fill lamp's light too, so rough under a wood had only the sky's and was near
   black from the ball. About a fifth comes through, greener.
+- **What grows on the forest floor is broken up per pixel** (`REAL_ROUGH` in
+  shaders.js, `wF`). The map's cells are metres wide, so from the approach
+  needles and moss lay in flat patches with one clean edge. Keep the blend wide
+  (0.12 to 0.92): a tight one made every green full strength. The carpet's rim
+  tint (`uRim`) stays near the rough's own green, or a yellow strip runs along
+  the wood.
+- **The lowest spruce boughs level out above the turf** (`fillTree`, `tipLow`).
+  Drooping into it, the ground cut them off in a straight line.
 - **The forest floor opens round the ball, not above it** (`carpet`,
   render-forest.js). It lies higher than the ball, so whatever is well over the
   eye's line shows above the ball and hides nothing; cutting it all away, and the
@@ -11353,7 +11361,14 @@ compiling on the frame something happened. Five changes:
   on in the shader. The first version was the crags' own picture in strong light
   and dark, and the owner called it "a bit uncanny valley": what works on a
   mountain is a photograph wrapped round a lump beside the ball.
-  It is on the rocks in play, the
+  Hakone's cones are `crag: 'fluted'` (strataOn, render-grass.js): tall ribs with
+  moss where a face leans back, and broken blocks on an upright cliff, where ribs
+  hung like a curtain. The canyon's level beds were bricks round a cone.
+  The canyon's own beds (`crag: true`) are uneven, dip a little and die out along
+  the face, since even ledges made Redstone 2's arch a brick one. The woods past
+  the stakes go blue before pale and never all the way on a clear day
+  (`DW.farAir`, render-trees.js); in full fog they were grey cut-outs.
+  The hewn stone is on the rocks in play, the
   shore stones, the creek's stones, the cairns, the rocks past the stakes and
   the field walls (life.js, `wall`, whose stones are a batch of their own, with
   their normals eased so they are not folded paper). Real courses keep theirs.

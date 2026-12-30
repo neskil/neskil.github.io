@@ -7185,7 +7185,7 @@
           }), bank);
         })(),
         (function () {
-          /* v1.626.0 (the owner: "too short or driver is too long"): the
+          /* v1.628.0 (the owner: "too short or driver is too long"): the
              green has gone forty-four units further off, and between it and
              the burn is a blowout, a hollow of bare sand a full drive comes
              down in, with a whirlwind that goes to and fro along it. A ball

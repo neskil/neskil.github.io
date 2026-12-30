@@ -674,8 +674,11 @@
                 var t = 1 - Math.pow(1 - k / 13, 1.4), y = 0.13 + 0.83 * t, R0 = 0.032 + 0.43 * Math.pow(1 - t, 0.9), many = [9, 8, 8, 8, 7, 7, 6, 5, 5, 4, 4, 4, 3][k], turn = rnd() * 6.28;
                 for (j = 0; j < many; j++) {
                     var az = turn + (j + (rnd() - 0.5) * 0.4) / many * 6.283, R1 = R0 * (0.85 + rnd() * 0.3), cx = Math.cos(az), cz = Math.sin(az), tilt = (rnd() - 0.5) * 0.5;
+                    /* The lowest boughs level out over the grass. Let into it,
+                       the ground cut them off in one straight line. */
+                    var tipLow = 0.055 + 0.03 * ((j * 7 % 5) / 4);
                     var lit = (0.6 + 0.34 * t) * (0.88 + rnd() * 0.24);
-                    boughCard(G, [cx * R1 * 0.12, y + 0.02, cz * R1 * 0.12], [cx * R1, y - R1 * (0.2 + rnd() * 0.12 + 0.35 * t), cz * R1],
+                    boughCard(G, [cx * R1 * 0.12, y + 0.02, cz * R1 * 0.12], [cx * R1, Math.max(tipLow, y - R1 * (0.2 + rnd() * 0.12 + 0.35 * t)), cz * R1],
                         [-cz * Math.cos(tilt), Math.sin(tilt) * 0.35, cx * Math.cos(tilt)], R1 * 0.4, [cx * 0.5, 1, cz * 0.5],
                         [lit * 0.42, lit * 0.42, lit * 0.42], [lit * 1.08, lit * 1.08, lit * 1.08], B);
                 }
@@ -2014,6 +2017,26 @@
         return m;
     }
 
+    /* On a clear day a far wood goes blue before it goes pale, and never all
+       the way, as the hills behind it do (RANGE_FS_FOG). three.js's own fog
+       ran to the full, so Whinstone 2's wood was pale grey cut-outs in front
+       of green hills. In a mist it still goes. */
+    DW.farAir = function (m) {
+        var prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+        var clear = Math.max(0, Math.min(1, ((R.weather ? R.weather.fog : 1) - 0.7) / 0.4));
+        m.onBeforeCompile = function (sh) {
+            if (prev) prev(sh);
+            sh.uniforms.uFarAir = { value: clear };
+            sh.fragmentShader = 'uniform float uFarAir;\n' + sh.fragmentShader.replace('#include <fog_fragment>', [
+                '#ifdef USE_FOG',
+                '\tfloat faK = smoothstep(fogNear, fogFar, fogDepth) * (1.0 - 0.5 * uFarAir);',
+                '\tgl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * mix(vec3(1.0), vec3(0.60, 0.76, 0.86), uFarAir), faK);',
+                '#endif'].join('\n'));
+        };
+        m.customProgramCacheKey = function () { return key + '|farair'; };
+        return m;
+    };
+
     // `whole`: a tree this near goes altogether, or a stem with its near side cut off showed its hollow inside.
     function woodsMaterial(shaded, near, whole) {
         near = (near || WOODS_NEAR).toFixed(1);
@@ -2231,6 +2254,7 @@
             // Conifers are stiffer than broadleaves, as swayTrees has it.
             if (card) addSway(mat, /^con/.test(key) ? 0.025 : 0.04, 0.25);
             else if (leafy) addSway(mat, /^cone/.test(key) ? 0.012 : 0.02);
+            if (made) DW.farAir(mat);
             var entries = [], _wp = new THREE.Vector3();
             for (i = 0; i < lot.length; i++) {
                 _wp.setFromMatrixPosition(lot[i].m);
