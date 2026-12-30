@@ -9124,7 +9124,15 @@ move only to the new tree model, it looks so much better."
   more in height than in width, which makes a blade of a square cut. The bark is
   worked out in the shader from the angle round the stem and the height, so it
   needs no texture or draw, and fades where a furrow is under a pixel. A cloned
-  material loses it (three.js does not copy `onBeforeCompile`): wrap the clone.
+  material loses it (three.js does not copy `onBeforeCompile`): wrap the clone. What lies on it is
+  `BARK_SKIN`, by kind: a birch's black scars and dashes, a pine's orange
+  flakes above grey plates. Colours there are linear and full sun is over 1, so
+  a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
+  birch was a white pole all the way down.
+- **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
+  out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
+  by itself for coarse cards, made cauliflowers of them: hand it a copy of the
+  cell to keep the leaves.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
@@ -9229,6 +9237,9 @@ shows the other one.
   in `TURF_FS`. The define `TURF_RICH` is its strength: 1 in the rough, 0.3 on a
   tee or fairway, 0.16 on a green. At full strength a tee had blades as long as
   the rough's, which shows only from the ball: look at `views=tee` too.
+- Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
+  shell had it at first, and the stack of copies smeared into stripes from
+  standing height. The shells above drop out there but for a few tufts.
 
 ### The grid under the grass (v1.519.0)
 
