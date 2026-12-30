@@ -27,13 +27,91 @@
         if (s.bellMats) return s.bellMats;
         return (s.bellMats = {
             // Matt, like everything here: bronze that has stood out in the rain.
-            bronze: new THREE.MeshPhongMaterial({ color: 0x8f6234, specular: 0x4a3c28, shininess: 18 }),
-            dark: new THREE.MeshPhongMaterial({ color: 0x5a4026, specular: 0x33281a, shininess: 12 }),
+            bronze: new THREE.MeshPhongMaterial({ map: bronzeMap(false), color: 0x9c948a, specular: 0x3a3020, shininess: 22 }),
+            sheet: new THREE.MeshPhongMaterial({ map: bronzeMap(true), color: 0x9c948a, specular: 0x3a3020, shininess: 22 }),
+            worn: new THREE.MeshLambertMaterial({ map: ashlarMap(), vertexColors: true }),
+            dark: new THREE.MeshPhongMaterial({ color: 0x3a3524, specular: 0x241d12, shininess: 12 }),
             timber: new THREE.MeshLambertMaterial({ color: 0x4e3a28 }),
             iron: new THREE.MeshLambertMaterial({ color: 0x35322f }),
             niche: new THREE.MeshLambertMaterial({ color: 0x3d3c3a }),
             stone: new THREE.MeshLambertMaterial({ map: ashlarMap(), color: 0xffffff })
         });
+    }
+
+    /* Bronze that has stood out for some centuries, drawn once: brown where it
+       is touched, green where the rain sits, streaked down from the shoulder.
+       Round a bell (u the way round, v the height) it is cast with a frieze
+       and a line of letters; a `flat` sheet has the weather only. */
+    var bronzes = {};
+    function bronzeMap(flat) {
+        if (bronzes[flat]) return bronzes[flat];
+        var W = 1024, H = 512, c = document.createElement('canvas'), x = c.getContext('2d'), seed = 23, i;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        function Y(v) { return (1 - v) * H; }
+        c.width = W; c.height = H;
+        x.fillStyle = '#80552e';
+        x.fillRect(0, 0, W, H);
+        for (i = 0; i < 420; i++) {
+            var px = rnd() * W, py = rnd() * H, pr = 14 + rnd() * 60, g = x.createRadialGradient(px, py, 0, px, py, pr), t = rnd();
+            var ink = t < 0.4 ? '58,36,18,' : t < 0.72 ? '176,122,62,' : '84,124,96,';
+            g.addColorStop(0, 'rgba(' + ink + '0.22)'); g.addColorStop(1, 'rgba(' + ink + '0)');
+            x.fillStyle = g;
+            [0, W, -W].forEach(function (w) { x.setTransform(1, 0, 0, 1, w, 0); x.fillRect(px - pr, py - pr, pr * 2, pr * 2); });
+            x.setTransform(1, 0, 0, 1, 0, 0);
+        }
+        // What the rain has drawn.
+        for (i = 0; i < 260; i++) {
+            var sx = rnd() * W, sy = flat ? rnd() * H * 0.5 : Y(0.97) + rnd() * H * 0.35, sl = 40 + rnd() * 240, sg = x.createLinearGradient(0, sy, 0, sy + sl);
+            var green = rnd() < 0.62;
+            sg.addColorStop(0, green ? 'rgba(104,156,126,0.34)' : 'rgba(44,28,14,0.30)'); sg.addColorStop(1, 'rgba(60,60,40,0)');
+            x.fillStyle = sg;
+            x.fillRect(sx, sy, 1.5 + rnd() * 7, sl);
+        }
+        if (!flat) {
+            var cap = x.createLinearGradient(0, 0, 0, Y(0.76));
+            cap.addColorStop(0, 'rgba(98,150,122,0.62)'); cap.addColorStop(1, 'rgba(98,150,122,0)');
+            x.fillStyle = cap; x.fillRect(0, 0, W, Y(0.76));
+            // Green in the lee of each moulding.
+            [0.17, 0.3, 0.7].forEach(function (v) {
+                var l = x.createLinearGradient(0, Y(v) - 4, 0, Y(v) + 26);
+                l.addColorStop(0, 'rgba(38,30,18,0.7)'); l.addColorStop(0.35, 'rgba(92,142,114,0.5)'); l.addColorStop(1, 'rgba(92,142,114,0)');
+                x.fillStyle = l; x.fillRect(0, Y(v) - 4, W, 30);
+            });
+            // Raised work: dark below and right, light above and left, then its own face.
+            var raise = function (draw) {
+                [[2.5, 2.5, 'rgba(34,20,8,0.85)'], [-1.5, -1.5, 'rgba(232,186,116,0.8)'], [0, 0, '#9a6b3a']].forEach(function (q) {
+                    x.save(); x.translate(q[0], q[1]); x.fillStyle = x.strokeStyle = q[2]; draw(); x.restore();
+                });
+            };
+            raise(function () {
+                x.font = '700 38px Georgia, "Times New Roman", serif';
+                x.textAlign = 'center'; x.textBaseline = 'middle';
+                // The words twice round, or half the players see its back.
+                [0, 1].forEach(function (k) {
+                    var words = 'PLEASE RING  \u2726  BELLWATER  \u2726', q = W / 2 / words.length;
+                    for (var n = 0; n < words.length; n++) x.fillText(words[n], (n + 0.5) * q + k * W / 2, Y(0.775));
+                });
+            });
+            raise(function () {
+                x.lineWidth = 3;
+                for (var n = 0; n < 32; n++) {
+                    // An arcade of pointed arches, a leaf hanging in each.
+                    var u = n * 32, y0 = Y(0.615);
+                    x.beginPath(); x.moveTo(u, y0); x.quadraticCurveTo(u + 3, y0 + 26, u + 16, y0 + 38); x.quadraticCurveTo(u + 29, y0 + 26, u + 32, y0); x.stroke();
+                    x.beginPath(); x.ellipse(u + 16, y0 + 12, 4, 10, 0, 0, 7); x.fill();
+                }
+                x.fillRect(0, Y(0.62) - 3, W, 4);
+            });
+        }
+        for (i = 0; i < 2600; i++) {
+            x.fillStyle = rnd() < 0.5 ? 'rgba(30,18,8,0.12)' : 'rgba(236,196,130,0.10)';
+            x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1 + rnd() * 3);
+        }
+        var t2 = bronzes[flat] = new THREE.CanvasTexture(c);
+        t2.wrapS = THREE.RepeatWrapping;
+        t2.anisotropy = 8;
+        t2.userData = { shared: true };
+        return t2;
     }
 
     // Coursed blocks, drawn once: warm grey stone, each block its own tone.
@@ -51,7 +129,19 @@
             for (col = -1; col < n; col++) {
                 var tone = 0.84 + rnd() * 0.22, warm = rnd() * 10;
                 x.fillStyle = 'rgb(' + Math.round((170 + warm) * tone) + ',' + Math.round(166 * tone) + ',' + Math.round((156 - warm) * tone) + ')';
-                [0, S].forEach(function (wrap) { x.fillRect(col * w + off + 2 + wrap, row * h + 2, w - 4, h - 4); });
+                [0, S].forEach(function (wrap) {
+                    var bx = col * w + off + 2 + wrap, by = row * h + 2, k, e;
+                    x.fillRect(bx, by, w - 4, h - 4);
+                    // Light along the top edge, shade along the foot, and the corners knocked off.
+                    x.fillStyle = 'rgba(255,248,228,0.22)'; x.fillRect(bx, by, w - 4, 3); x.fillRect(bx, by, 2, h - 4);
+                    x.fillStyle = 'rgba(34,30,24,0.26)'; x.fillRect(bx, by + h - 9, w - 4, 5); x.fillRect(bx + w - 7, by, 3, h - 4);
+                    x.fillStyle = '#6b6860';
+                    for (k = 0; k < 7; k++) {
+                        e = (row * 31 + col * 17 + k * 47 + 500) % 97 / 97;
+                        x.beginPath(); x.arc(bx + e * (w - 4), by + (k % 2 ? 0 : h - 4), 1.5 + (k * 5 + row) % 4, 0, 7); x.fill();
+                    }
+                    x.fillStyle = 'rgb(' + Math.round((170 + warm) * tone) + ',' + Math.round(166 * tone) + ',' + Math.round((156 - warm) * tone) + ')';
+                });
             }
         }
         for (i = 0; i < 5200; i++) {
@@ -168,15 +258,26 @@
         var seed = Math.abs(Math.round(wall.x * 31 + wall.z * 17)) + 3;
         function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
         if (wall.kind === 'archway') { block(group, wall.x, base, wall.z, wall.w, wall.h, wall.d); return; }
+        // The break wanders along the top a stone at a time; the ends and what is over a doorway stand full height.
+        var full = wall.h, down = 0, cx = wall.x + wall.w / 2, cz = wall.z + wall.d / 2;
         while (at < L - 1e-6) {
-            var w = Math.min(L - at, 1.0 + rnd() * 0.7);
-            if (L - at - w < 0.5) w = L - at;
+            var w = Math.min(L - at, 0.62 + rnd() * 0.5);
+            if (L - at - w < 0.4) w = L - at;
             var end = Math.min(at, L - at - w) < 0.1 && L > 5;
-            var fall = k++ === 0 || end ? 0 : Math.floor(rnd() * 3) * 0.5 * Math.min(1, wall.h / 5);
-            if (x) block(group, wall.x + at, base, wall.z, w, wall.h - fall, wall.d);
-            else block(group, wall.x, base, wall.z + at, wall.d === L ? wall.w : wall.w, wall.h - fall, w);
+            down = Math.max(0, Math.min(1.25, down + (Math.floor(rnd() * 5) - 1.9) * 0.25));
+            var fall = k++ === 0 || end ? 0 : Math.round(down * 4) / 4 * Math.min(1, wall.h / 5), top = full - fall;
+            if (x) worn(group, wall.x + at, base, wall.z, w, top, wall.d);
+            else worn(group, wall.x, base, wall.z + at, wall.w, top, w);
+            // A loose stone or two on the break, under the height the ball meets.
+            if (fall > 0.3 && rnd() < 0.75) {
+                var q = 0.24 + rnd() * 0.2, u = at + w * (0.25 + rnd() * 0.5) - L / 2, v = (rnd() - 0.5) * 0.4;
+                var geo0 = new THREE.BoxGeometry(q * 1.5, q, q * 1.2);
+                tint(geo0, function () { return [0.92, 0.92, 0.86]; });
+                DW.stand(group, geo0, mats().worn, cx + (x ? u : v), base + top + q * 0.42, cz + (x ? v : u), 0, rnd() * 3, 0);
+            }
             at += w;
         }
+        if (R.ruins && L > 2.5 && wall.h + base > 3) R.ruins.push({ x: cx, z: cz, L: L, T: x ? wall.d : wall.w, along: x, top: wall.h + base, seed: seed });
         // Blind lancets down both faces of a long one, a course of stone round each.
         var n = L > 5 && wall.h + base > 4.5 ? Math.floor((L - 1.4) / 2.6) : 0, i, f;
         for (i = 0; i < n; i++) for (f = -1; f <= 1; f += 2) {
@@ -346,6 +447,86 @@
         S.smoke.instanceMatrix.needsUpdate = true;
     }
 
+    function tint(geo, f) {
+        var p = geo.attributes.position, c = new Float32Array(p.count * 3);
+        for (var i = 0; i < p.count; i++) c.set(f(p.getX(i), p.getY(i), p.getZ(i)), i * 3);
+        geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    }
+    // A block of old wall: damp and green for the first metre, pale in the middle, dark where the rain runs off the top.
+    function worn(group, x0, y0, z0, w, h, d) {
+        var geo = new THREE.BoxGeometry(w, h, d, 1, 6, 1), p = geo.attributes.position, nm = geo.attributes.normal, uv = geo.attributes.uv, i, T = 4;
+        var cx = x0 + w / 2, cy = y0 + h / 2, cz = z0 + d / 2, HI = [0, 2.6, 3.4, 4.4, 0, 0, 0];
+        HI[4] = Math.max(4.6, h - 1.3); HI[5] = Math.max(4.8, h - 0.5); HI[6] = h;
+        for (i = 0; i < p.count; i++) {
+            // Its rows stand where the weather changes, not evenly.
+            if (h > 5.4) p.setY(i, HI[Math.round((p.getY(i) + h / 2) / h * 6)] - h / 2);
+            var X = p.getX(i) + cx, Y = p.getY(i) + cy, Z = p.getZ(i) + cz;
+            if (Math.abs(nm.getY(i)) > 0.5) uv.setXY(i, X / T, Z / T);
+            else if (Math.abs(nm.getX(i)) > 0.5) uv.setXY(i, Z / T, Y / T);
+            else uv.setXY(i, X / T, Y / T);
+        }
+        tint(geo, function (X, Y, Z) {
+            var up = Y + cy, wet = Math.max(0, 1 - Math.max(0, up) / 1.4), rain = Math.max(0, 1 - (h + y0 - up) / 1.2);
+            var n = 0.9 + 0.1 * lump3((X + cx) * 0.7, up * 0.5, (Z + cz) * 0.7), k = n * (1 - 0.40 * wet - 0.30 * rain);
+            return [k * (1 - 0.10 * wet), k, k * (1 - 0.16 * wet - 0.06 * rain)];
+        });
+        DW.stand(group, geo, mats().worn, cx, cy, cz);
+    }
+
+    /* What has grown on the abbey since: ivy up the walls out of the turf, some
+       hanging off the top, bushes at their feet, and heather round the rims of
+       the islands. Leaf cards with nothing solid in them, so none stands near
+       the tee, the cup or a bell. */
+    var IVY = [0x3f6b34, 0x365f33, 0x4c7a3a, 0x55803c], SCRUB = [0x4a7038, 0x5d7f3e, 0x7a5a78, 0x8a6684];
+    function overgrow(group, hole) {
+        var ruins = R.ruins || [], list = [], seed = 5150, i;
+        R.ruins = null;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+        function clear(x, z, m) {
+            if (Math.hypot(x - hole.tee.x, z - hole.tee.z) < 3.4 || Math.hypot(x - hole.cup.x, z - hole.cup.z) < 3.6) return false;
+            return !(hole.allWalls || hole.walls).some(function (w) {
+                return (w.kind === 'bell' || w.kind === 'gong' || w.gate) && x > w.x - m && x < w.x + w.w + m && z > w.z - m && z < w.z + w.d + m;
+            });
+        }
+        function ground(x, z) { var s = P.surfaceTop(hole, x, z); return s ? s.y : null; }
+        ruins.forEach(function (q) {
+            for (var f = -1; f <= 1; f += 2) {
+                var plants = Math.max(1, Math.round(q.L / 5.5));
+                for (var p = 0; p < plants; p++) {
+                    var u0 = (rnd() - 0.5) * (q.L - 1), reach = 1.8 + rnd() * 3.2, n = Math.round(reach * 20), out = f * (q.T / 2 + 0.02);
+                    for (i = 0; i < n; i++) {
+                        // It spreads as it climbs, and thins.
+                        var v = Math.pow(rnd(), 1.35) * reach, u = u0 + Math.sin(v * 1.3 + u0) * 0.35 + (rnd() - 0.5) * (1.5 - v * 0.2), s = (0.34 - 0.04 * v) * (0.75 + rnd() * 0.5);
+                        if (Math.abs(u) > q.L / 2 - 0.1) continue;
+                        var x = q.x + (q.along ? u : out), z = q.z + (q.along ? out : u), g = ground(q.x + (q.along ? u0 : out * 1.5), q.z + (q.along ? out * 1.5 : u0));
+                        if (g === null || g + v > q.top - 0.7 || !clear(x, z, 0.4)) continue;
+                        list.push({ x: x, y: g + v - 0.12, z: z, s: s, yaw: rnd() * 6.28, hex: pick(IVY) });
+                    }
+                }
+                for (i = 0; i < q.L * 0.9; i++) {
+                    var fu = (rnd() - 0.5) * q.L, fo = f * (q.T / 2 + 0.1 + rnd() * 0.3), fx = q.x + (q.along ? fu : fo), fz = q.z + (q.along ? fo : fu), fg = ground(fx, fz);
+                    if (fg !== null && fg > -0.2 && clear(fx, fz, 0.5)) list.push({ x: fx, y: fg - 0.05, z: fz, s: 0.16 + rnd() * 0.22, yaw: rnd() * 6.28, hex: pick(rnd() < 0.7 ? IVY : SCRUB) });
+                }
+            }
+            for (i = 0; i < q.L * 1.5; i++) {
+                // In a few heaps along the top, not all along it.
+                var tu = (Math.floor(rnd() * 3) - 1 + (rnd() - 0.5) * 0.4) * (q.L - 1) * 0.36, ts = 0.2 + rnd() * 0.22;
+                list.push({ x: q.x + (q.along ? tu : 0), y: q.top - 0.65 - rnd() * 0.5, z: q.z + (q.along ? 0 : tu), s: ts + q.T * 0.42, yaw: rnd() * 6.28, hex: pick(IVY) });
+            }
+        });
+        hole.pads.forEach(function (p) {
+            if (!p.stands || !p.r) return;
+            var cx = p.x + p.w / 2, cz = p.z + p.d / 2, n = Math.round((p.rx + p.rz) * 1.7), a0 = rnd() * 6.28;
+            for (i = 0; i < n; i++) {
+                if (rnd() < 0.35) { a0 += 0.5; continue; }
+                var a = a0 + i / n * 6.2832 + rnd() * 0.25, k = P.padRadius(p, a) / p.r * (0.95 - rnd() * 0.05), x = cx + Math.cos(a) * p.rx * k, z = cz + Math.sin(a) * p.rz * k, g = ground(x, z);
+                if (g !== null && Math.abs(g - p.y) < 0.4 && clear(x, z, 1.2)) list.push({ x: x, y: g - 0.05, z: z, s: 0.18 + rnd() * 0.26, yaw: rnd() * 6.28, hex: pick(SCRUB) });
+            }
+        });
+        if (list.length) R.leafBushes(group, list, { lo: true, cast: false });
+    }
+
     // A pointed window, `r` half its width, standing on its sill.
     function lancet(r, h) {
         var s = new THREE.Shape(), foot = h - r * 1.7;
@@ -374,13 +555,15 @@
         body.position.y = foot;
         var H = h - foot - 0.22 * u, pts = [[0.99, 0], [1, 0.05], [0.985, 0.1], [0.93, 0.2], [0.9, 0.36], [0.885, 0.55], [0.86, 0.72], [0.8, 0.86], [0.64, 0.96], [0.36, 1], [0, 1.01]]
             .map(function (q) { return new THREE.Vector2(q[0] * r, q[1] * H); });
-        part(body, new THREE.LatheGeometry(pts, 48), own);
+        var skin = new THREE.LatheGeometry(pts, 48), sp = skin.attributes.position, su = skin.attributes.uv;
+        for (var vi = 0; vi < sp.count; vi++) su.setY(vi, sp.getY(vi) / (1.01 * H));
+        part(body, skin, own);
         [[0.955, 0.17], [0.92, 0.3], [0.885, 0.7]].forEach(function (q) {
             var t = part(body, new THREE.TorusGeometry(q[0] * r, 0.035 * u, 8, 48), M.dark, 0, q[1] * H, 0);
             t.rotation.x = Math.PI / 2;
         });
-        var loop = part(body, new THREE.TorusGeometry(0.2 * u, 0.07 * u, 8, 20), M.dark, 0, H + 0.12 * u, 0);
-        loop.rotation.y = 0.6;
+        // The crown it was hung by: two loops crossed.
+        for (var lk = 0; lk < 2; lk++) part(body, new THREE.TorusGeometry(0.2 * u, 0.065 * u, 8, 20), M.dark, 0, H + 0.12 * u, 0).rotation.y = 0.6 + lk * Math.PI / 2;
         g.add(body);
         group.add(g);
         R.bells.list.push({ wall: wall, g: g, body: body, mat: own, t: SWING_T, ax: 1, az: 0 });
@@ -388,7 +571,7 @@
 
     // The plate: bronze in a timber frame, hung square to the box it is played off.
     function addGong(group, wall) {
-        var M = mats(), B = P.wallBox(wall, 0), g = new THREE.Group(), body = new THREE.Group(), own = M.bronze.clone(), k, t;
+        var M = mats(), B = P.wallBox(wall, 0), g = new THREE.Group(), body = new THREE.Group(), own = M.sheet.clone(), k, t;
         g.position.set(B.cx, B.base, B.cz);
         g.rotation.y = B.yaw;
         part(body, new THREE.BoxGeometry(wall.w - 0.5, wall.h - 0.5, wall.d * 0.86), own, 0, wall.h / 2, 0);
@@ -406,6 +589,7 @@
     // Every gate on the hole, open or shut: base.walls leaves the open ones out.
     function addGates(group, hole) {
         if (hole.after) DW.addChain(group, hole);
+        if (hole.long && R.ruins) overgrow(group, hole);
         (hole.allWalls || []).forEach(function (w) {
             if (!w.gate || w.kind === 'domino' || w.kind === 'book') return;     // render-chain.js
             if (w.kind === 'target') { addTarget(group, w); return; }

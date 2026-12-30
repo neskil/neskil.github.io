@@ -1785,7 +1785,6 @@
         return id;
     }
     PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
-    PLACES.zip = ['the-valley-unzips', { u: 0.5 }];
 
     add({
         id: insideAt('cake'), title: 'Off the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
@@ -1860,15 +1859,60 @@
             { strew: [[3, 47, 5, 6], [26, 58, 5, 6], [-2, 86, 5, 8], [24, 84, 5, 8], [22, 17, 5, 1.8]], n: 500, size: 0.22, colours: ['#f7e08a', '#ffffff', '#e8a13c'], keep: [[15, 8, 9]] }
         ])
     });
+    /* Remixed (v1.611.0): the sky whales of a rainy city, over islands of the
+       game's own in an evening sea. It was Zip It. Three humpbacks swim round
+       the last island at the height an iron flies, and each is solid: a box for
+       every quarter of it, on the same turn it is drawn by (render-remix → pod). */
+    var PODS = {
+        humpback: { k: 'humpback', ring: [12, 111, 14], w: -0.2, y: 5.1, n: 3, size: 0.75 },
+        bluewhale: { k: 'bluewhale', ring: [-10, 66, 36], w: 0.055, y: 11.5, n: 3, size: 0.85, beat: 0.9 }
+    };
+    // How long each is in its own metres, and [along, half its width, belly, back] of it, nose first, in shares of that.
+    var WHALE = {
+        humpback: [14, [[0.33, 0.085, -0.11, 0.045], [0.12, 0.11, -0.125, 0.09], [-0.1, 0.09, -0.1, 0.11], [-0.31, 0.04, -0.06, 0.08]], 0.22],
+        bluewhale: [26, [[0.36, 0.06, -0.065, 0.03], [0.15, 0.07, -0.078, 0.055], [-0.08, 0.063, -0.065, 0.062], [-0.3, 0.035, -0.04, 0.05]], 0.23]
+    };
+    function podWalls(E) {
+        var W = WHALE[E.k], L = W[0] * E.size, side = E.w < 0 ? 1 : -1, r = E.ring[2], all = [], i;
+        for (i = 0; i < E.n; i++) W[1].forEach(function (q) {
+            var w = 2 * q[1] * L, d = W[2] * L, b = wall(E.ring[0] + side * r - w / 2, E.ring[1] - d / 2, w, d, (q[3] - q[2]) * L, { base: E.y + q[2] * L, kind: 'unseen' });
+            b.orbit = { x: E.ring[0], z: E.ring[1], w: E.w, r: r, phase: (E.phase || 0) + i / E.n * 2 * Math.PI - side * q[0] * L / r, air: true };
+            b.of = E.k; all.push(b);
+        });
+        return all;
+    }
     add({
-        id: insideAt('zip'), title: 'Zip It', world: 'The Valley Unzips', kind: 'bizarre', tier: 2,
-        caption: 'A par five up a pair of jeans, on the red lining where the zip is still open.',
+        id: 'zip', title: 'The Whale Road', world: 'After Rain, the Whales', kind: 'wild', tier: 3,
+        caption: 'Three islands in an evening sea, and whales swimming through the air between them. They go round the last flag at the height of an iron shot.',
         theme: 'zip',
-        hole: inside('zip', {
-            name: 'Zip It', par: 5, tee: { x: 0, z: 0 }, cup: { x: 0, z: 127 }, teePitch: 0.14, green: [-4.5, 122, 4.5, 132],
-            fair: [[0, 2, 34], [0, 30, 26], [0, 52, 20], [0, 72, 14], [0, 86, 12]], fairW: 12,
-            blurb: 'The lining is fairway and the denim is rough, and the zip closes on you all the way up. The flag is behind the slider: over it, or round it through the denim.'
-        })
+        hole: (function () {
+            var I = A.isles, head = I.cliff(15, 2.2, 4.4, 3.6, 0.8, { sheer: true });
+            var first = I.cliff(14, 41, 13, 19, 0.7, { sheer: true, wild: 0.08, bays: [[34, 30, 0.3, 0.4], [-4, 52, 0.22, 0.35]] });
+            var mid = I.cliff(24, 83, 10.5, 11.5, 1.2, { sheer: true, wild: 0.09, bays: [[8, 80, 0.25, 0.4]] });
+            var last = I.cliff(12, 111, 9.6, 8.6, 2, { sheer: true, wild: 0.07 });
+            A.shape([first], [A.hill(6.5, 36, 4.6, 0.7), A.hill(20.5, 48, 5, 0.8), A.hill(12, 53.5, 4, 0.35)]);
+            A.shape([mid], [A.hill(29, 87.5, 4.6, 0.8), A.hill(27.6, 76, 3.4, 0.5)]);
+            A.shape([last], [A.hill(12.5, 116.6, 2.8, 0.7)]);
+            var h = I.hole('The Whale Road', 5, 'Island to island. The whales swim round the last one at the height an iron flies: wait for the gap, or hit one and be sent back.', [
+                first, head, mid, last,
+                I.lay(head, 15, 2.6, 2.9, 2.6, 'fairway'),
+                I.lay(first, 13.6, 41, 5.4, 13.5, 'fairway'),
+                I.lay(first, 20.6, 38.4, 2, 2.7, 'sand', { wild: 0.05 }),
+                I.lay(first, 6.6, 47, 1.7, 2.3, 'sand', { wild: 0.05 }),
+                I.lay(mid, 22.6, 82.5, 5.2, 7, 'fairway'),
+                I.lay(mid, 28.6, 82, 1.8, 2.2, 'sand', { wild: 0.05 }),
+                A.tourGreen([last], 12, 110.4, 6, 5, { seed: 9671, wild: 0.05, host: last, bumps: [A.knob(8.6, 112.4, 2.6, 0.2), A.terrace(14, 112.6, 2, 4, 0.24)] }),
+                I.lay(last, 17.6, 106.6, 1.6, 1.3, 'sand', { wild: 0.05 })
+            ], [], { x: 15, z: 4.4 }, { x: 12.8, z: 110.6 });
+            h.walls = h.walls.concat(podWalls(PODS.humpback), podWalls(PODS.bluewhale));
+            h.aim = { x: 14, z: 44 };
+            return h;
+        }()),
+        pitch: 0.06,
+        remix: [
+            PODS.humpback, PODS.bluewhale,
+            { k: 'dolphin', ring: [17.6, 16.5, 4.4], w: -0.55, y: -1, n: 5, size: 0.6, bob: 2, beat: 5 }
+        ]
     });
 
     /* Remixed: the castle of the Not Giants plain and its four-armed knight on
@@ -2556,12 +2600,13 @@
             grass: ['#74a848', '#689c40'], rail: 0x7a5c40, water: 0x4f8a8c
         },
         zip: {
-            sky: [0x5f86b8, 0xdfe8f2], fog: 0xcddbea,
-            sun: 0xffffff, sunPos: [8, 14, -5], ambient: 0xaebcd2, ambientI: 0.75,
-            grass: ['#c0392f', '#b03028'], rail: 0xc9a048,
-            birds: false,
-            surroundY: -7, surround: 'floor', floor: '#24416f',
-            water: 0x24416f, side: '#24416f'
+            // Remixed: islands in the evening, the sky all rose and gold.
+            base: 'lagoon',
+            sky: [0x6f8fce, 0xffd0b0], fog: 0xf2c4b4,
+            sun: 0xffd09a, sunPos: [10, 6.5, 9], ambient: 0xaaa4cc, ambientI: 0.74,
+            grass: ['#6fa556', '#64994d'], rough: '#8fa35a', sand: '#ecd2a4', side: '#8c7a78', rail: 0x8a7a9a, water: 0x3f7fa6,
+            range: { peak: 17, depth: 120, gap: 40, rise: 40, patchy: 0.52, soft: true, snowline: 99, treeline: 0, rock: '#8a7f9c', forest: '#7d7a92', sand: '#a898a4', snow: '#ffffff' },
+            strata: [[-99, '#5c5560'], [-0.24, '#3f3a44'], [0.0, '#8a7d80'], [0.3, '#756a72'], [0.62, '#9b8b88'], [1.0, '#7d7178'], [1.4, '#a59490'], [1.9, '#86797c']]
         },
         castle: {
             // Remixed: a park in the evening, gold behind the towers.

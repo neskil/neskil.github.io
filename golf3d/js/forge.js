@@ -340,7 +340,7 @@
         'hakone:1': ['1.605.0', '2026-12-30T01:10Z', 'A geyser on the island in the lake. Land in its basin, and the next eruption throws the ball over the water. The green is further away.'],
         'blossom:1': ['1.553.0', '2026-12-25T23:30Z', 'The banks between the shelves are rice terraces now: narrow curving steps behind real stone walls. Fly them, or a low ball comes back off.'],
         'world-road:0': ['1.604.0', '2026-12-29T22:40Z', 'A new hole: a yellow brick road winds through standing poppies to the gate of the green city. The ground is the game\'s own.'],
-        'world-zip:0': ['1.561.0', '2026-12-26T06:20Z', 'A new long hole: up a zip that closes on the fairway, to a flag behind the slider.'],
+        'world-zip:0': ['1.611.0', '2026-12-30T04:05Z', 'Zip It is now The Whale Road: three islands in an evening sea, with whales swimming through the air round the last flag.'],
         'halfmoon:2': ['1.552.0', '2026-12-25T23:22Z', 'Now The Raft: a floating raft that rocks when your ball rolls on, with the cup on it.'],
         'halfmoon:1': ['1.552.0', '2026-12-25T23:22Z', 'Now The Ferry: roll on to a boat, and it carries your ball over the lake to the green.'],
         'world-turtle:0': ['1.551.0', '2026-12-25T20:34Z', 'The flyover starts out in space with the whole turtle in view, and the tee is a hill further back, over a river.'],

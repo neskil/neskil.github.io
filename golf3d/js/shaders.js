@@ -1753,8 +1753,8 @@
         // The woods thin out towards their top instead of stopping.
         '    float wood = (1.0 - smoothstep(-0.05, 0.05, (y - rgLine.y) / peak + wob)) * smoothstep(0.5, 0.64, flat_);',
         '#ifdef RG_JUNGLE',
-        // Rainforest to the tops, crown by crown, and bare rock only where it is too steep for a tree.
-        '    wood = smoothstep(0.30, 0.42, vRange.w + mid * 0.2 + fine * 0.1);',
+        // Forest up to the treeline, crown by crown, and bare rock only where it is too steep for a tree.
+        '    wood = smoothstep(0.30, 0.42, vRange.w + mid * 0.2 + fine * 0.1) * (1.0 - smoothstep(-0.05, 0.05, (y - rgLine.y) / peak + wob));',
         '    vec2 tops = cragOf(uCrowns, vRange.xyz * 0.085 + vec3(mid, fine, -mid) * 0.05, rn, rgSun);',
         '    vec3 leafy = rgWood * mix(vec3(0.78, 0.92, 1.0), vec3(1.55, 1.32, 0.8), clamp(0.5 + broad * 1.1 + mid * 0.7, 0.0, 1.0));',
         '    hill = mix(hill, leafy * (0.34 + 1.0 * tops.x), wood);',

@@ -437,7 +437,7 @@
     function clearOfThings(hole, bx, bz, px, y, pz) {
         var share = 1, dx = px - bx, dz = pz - bz, len = Math.hypot(dx, dz) || 1, R0 = 0.35;
         hole.walls.forEach(function (w) {
-            if (!w.of || w.move || w.base > y + 1 || w.base + w.h < y + 3) return;
+            if (!w.of || w.move || w.orbit || w.base > y + 1 || w.base + w.h < y + 3) return;
             var cx = w.x + w.w / 2, cz = w.z + w.d / 2, c = Math.cos(w.yaw || 0), n = Math.sin(w.yaw || 0);
             var ox = (bx - cx) * c - (bz - cz) * n, oz = (bx - cx) * n + (bz - cz) * c, ux = dx * c - dz * n, uz = dx * n + dz * c;
             var hx = w.w / 2 + R0, hz = w.d / 2 + R0, t0 = 0, t1 = 1;

@@ -9339,7 +9339,7 @@
                         if (wl.world && h.place) return;
                         // A thing lifted out of a world (render-remix.js): somewhere inside the model it names.
                         if (wl.of && (h.remix || []).some(function (e) {
-                            return e.k === wl.of && ((e.slide === wl.of && !!wl.move) || (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; }));
+                            return e.k === wl.of && ((e.slide === wl.of && !!wl.move) || (!!e.ring && !!wl.orbit && wl.orbit.w === e.w && wl.orbit.r === e.ring[2]) || (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; }));
                         })) return;
                         // The strips round a window are the wall drawn off the first of them.
                         if (h.walls.some(function (t) {
@@ -9465,7 +9465,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['zip', 'cake', 'sundial'];
+                var ids = ['cake', 'sundial'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9538,7 +9538,18 @@
                 assert('Queen\'s Gambit is remixed: the rook at rest on the line stops a full wood, and once it has slid over the same wood goes by',
                     !chess.place && chess.remix.every(function (e) { return e.board || G3.REMIX[e.k]; }) && pastRook(1) < 67 && pastRook(8) > 80,
                     [pastRook(1), pastRook(8)].map(function (n) { return n.toFixed(1); }).join());
-                assert('Zip It: the slider is drawn at the moment it was sampled at, or it is solid somewhere else', PW.byId('zip').hole.place.u === 0.5);
+                // Remixed: a five iron at the last flag flies at the height of the whales, so the same shot is stopped or home by the clock.
+                var pod = PW.byId('zip').hole;
+                function pastWhales(t) {
+                    var w = P.createWorld(pod, { x: 21.6, z: 85, y: P.surfaceTop(pod, 21.6, 85).y + C.BALL_R }, t), n, five = G3.lab.clubById('iron5'), far = 0;
+                    w.time = t;
+                    P.launch(w, Math.atan2(pod.cup.x - 21.6, pod.cup.z - 85), five.power, five.loft, five.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) { P.advance(w, 1 / 120); far = Math.max(far, w.ball.z); }
+                    return far;
+                }
+                assert('The Whale Road: a whale in the way stops a five iron, and the same shot goes by once it has swum on',
+                    !pod.place && ['humpback', 'bluewhale', 'dolphin'].every(function (k) { return G3.REMIX[k]; }) && pastWhales(0) > 105 && pastWhales(3.5) < 100,
+                    [pastWhales(0), pastWhales(3.5)].map(function (n) { return n.toFixed(1); }).join());
                 var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z), five = G3.lab.shoot(dial, iron, line, iron.power * 0.7);
                 assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
                     P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,

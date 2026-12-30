@@ -1892,7 +1892,7 @@
         if (wall.kind === 'log') { if (wall.log) DW.addHollowLog(group, wall.log); return; }
         if (wall.kind === 'serac') { if (wall.glacier) DW.addGlacier(group, wall.glacier); return; }
         if (wall.kind === 'ashlar' || wall.kind === 'archway') { DW.addAshlar(group, wall); return; }
-        if (wall.orbit) { addDial(group, wall); return; }
+        if (wall.orbit && wall.orbit.ring) { addDial(group, wall); return; }
         if (wall.kind === 'tree') { DW.addTree(group, wall); return; }
         if (wall.erratic) return;       // scenery.js draws it, in granite
         if (wall.kind === 'rock' || wall.kind === 'meteor') { addRock(group, wall); return; }
