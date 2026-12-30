@@ -154,9 +154,21 @@
         for (var pi = 0; pi < PARTS; pi++) partLoad.push(0);
         function mine(i) { return i % PARTS === PART; }
 
-        function section(name, cost) {
+        // The least loaded part takes the next piece of work. Every part deals
+        // the same list in the same order, so each piece runs exactly once.
+        function deal(cost) {
             var to = partLoad.indexOf(Math.min.apply(null, partLoad));
             partLoad[to] += cost || 1;
+            return to;
+        }
+        /* The heaviest section is dealt first, though it runs last: dealt in its
+           turn it landed on top of a full part, which ran twice as long as the
+           rest and hit CI's time limit (2026-12-30). */
+        var LAST = 'FRAME PERFORMANCE & SHARED PLATE', dealt = {};
+        dealt[LAST] = deal(200);
+
+        function section(name, cost) {
+            var to = name in dealt ? dealt[name] : deal(cost);
             if (to !== PART) return false;
             heading(name);
             return true;
@@ -2112,7 +2124,7 @@
             // A made-up long hole's trees stand on roots and its scenery trees have bark (render-trees.js, madeRoots); the mist knows its posts.
             (function () {
                 var c = G3.courseById('parkland'), h = c.holes[1], S = R.state, leafy = 0, plain = 0, i, n = 0;
-                R.buildHole(h, c.theme, null);
+                R.buildHole(h, c.theme, G3.weather.KINDS.fair);
                 S.scene.traverse(function (o) {
                     if (!o.isInstancedMesh || !/^(woods-(bro|con)|fringe-ftree)/.test(o.name)) return;
                     if (/bark\d+-(oak|pine)-leafy/.test(o.material.customProgramCacheKey())) leafy++; else plain++;
@@ -2120,17 +2132,20 @@
                 assert('parkland: the trees of the fringe and the woods have bark', leafy > 2 && !plain, false, leafy + ' with, ' + plain + ' without');
                 var solid = h.walls.filter(function (w) { return w.kind === 'tree' && !w.spruce; }).length;
                 assert('parkland: every tree in play has a foot to draw', solid > 5 && S.stems.length >= solid * 0.9, false, S.stems.length + ' of ' + solid);
+                // Ashdown Park has mist on a misty morning only.
+                assert('parkland: no ground mist on a fair day', !S.scene.getObjectByName('ground-mist'));
+                R.buildHole(h, c.theme, G3.weather.KINDS.mist);
                 G3.draw.stepGroundMist(0.016, null);
                 var m = S.scene.getObjectByName('ground-mist'), d = m && m.material.uniforms.uPosts.value.image.data;
                 for (i = 2; d && i < d.length; i += 4) if (d[i]) n++;
                 assert('parkland: the mist knows where trunks and stakes stand', n > 1000, false, n);
             })();
-            // Mist on the ground (render-mist.js): over the land, none on a green or by the tee, none in a desert.
-            ['parkland', 'dunmore', 'redstone'].forEach(function (id) {
+            // Mist on the ground (render-mist.js): over the land, none on a green or by the tee, none in a desert or where it does not belong.
+            ['bellwater', 'dunmore', 'redstone', 'whinstone'].forEach(function (id) {
                 var c = G3.courseById(id), h = c.holes[3], under = 0, bad = 0, n = 0;
-                R.buildHole(h, c.theme, null);
+                R.buildHole(h, c.theme, G3.weather.KINDS.fair);
                 var m = R.state.scene.getObjectByName('ground-mist');
-                if (id === 'redstone') { assert(id + ': no ground mist in a desert', !m); return; }
+                if (id === 'redstone' || id === 'whinstone') { assert(id + ': no ground mist', !m); return; }
                 if (!m) { assert(id + ': ground mist is laid', false); return; }
                 var p = m.geometry.attributes.position, t = m.geometry.attributes.aThick;
                 for (var i = 0; i < p.count; i++) {
@@ -2815,6 +2830,11 @@
                 });
                 Object.keys(hit).forEach(function (k) { cupHalo.push(label + ' ' + k); });
             }
+            // Three to four minutes a part, so it evens out what the sections left.
+            function cupMine(hole) {
+                cups++;
+                return deal(G3.realHole(hole) ? 6 : 0.5) === PART;
+            }
             function cupShows(label, hole, theme) {
                 // A cup under a lake until its bells are rung (Low Tide) is looked
                 // at with them rung, the way it is played.
@@ -2868,18 +2888,18 @@
                 renderer.setSize(32, 32, false);
                 G3.COURSES.forEach(function (c) {
                     (c.holes || []).forEach(function (h, k) {
-                        if (h.cup && mine(cups++)) cupShows(c.id + ' ' + (k + 1), h, c.theme);
+                        if (h.cup && cupMine(h)) cupShows(c.id + ' ' + (k + 1), h, c.theme);
                     });
                 });
                 if (G3.portals) G3.portals.WORLDS.forEach(function (w) {
-                    if (mine(cups++)) cupShows('tour ' + w.id, w.hole, w.theme);
+                    if (cupMine(w.hole)) cupShows('tour ' + w.id, w.hole, w.theme);
                 });
             });
             renderer.shadowMap.autoUpdate = cupShadows;
             renderer.setPixelRatio(cupRatio);
             renderer.setSize(cupSize.x, cupSize.y, false);
             assert('looking straight down into the cup, ' + cupChecked + ' holes show the cup and not the turf over it',
-                cupRan.ok && cupHidden.length === 0 && cups >= 100 && cupChecked >= Math.floor(cups / PARTS),
+                cupRan.ok && cupHidden.length === 0 && cups >= 100 && cupChecked > 0,
                 (cupRan.err ? cupRan.err.message + ' · ' : '') + cupHidden.join(', '));
             assert('and no translucent patch hangs over any of them',
                 cupRan.ok && cupHalo.length === 0, cupHalo.slice(0, 12).join(', '));
@@ -3355,7 +3375,7 @@
                 pvRun.err ? pvRun.err.message : '');
         }
 
-        if (glOK && section('FRAME PERFORMANCE & SHARED PLATE', 30)) {
+        if (glOK && section(LAST)) {
             drainErrors();
             var hPerf = G3.courseById('works').holes[0];
             R.buildHole(hPerf, 'works', null);

@@ -9286,6 +9286,11 @@ move only to the new tree model, it looks so much better."
   it: tall, black and in one row they were windows in a white pipe (the owner:
   "the birch tree look hollow?").
   The black foot near by is render-roots.js's (`KIND.birch`).
+- A birch's crown hangs (`birchCrown`, Detailed only): tassels of small cards
+  from the outer half of nineteen steep limbs (`birchLimbs`, which the stem's mesh
+  draws in white too), with air between and dark near the stem. Clumps on dark
+  cores, as an oak has, made a clipped hedge of every birch standing alone. Keep
+  the lowest limb off the ground, or the white stem is hidden.
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
   by itself for coarse cards, made cauliflowers of them: hand it a copy of the
@@ -10261,7 +10266,9 @@ above came out as mint. What changed, and what turns each part off:
   the Ocarina of Time remake's ground smoke): up to four layers of one instanced
   mesh that follows the land, thick in hollows, thin over water so a hazard still
   reads, none on a green or by the tee. How much is the sky's (`SKY`) times the
-  theme's `groundMist` (none in the canyons). It is parted round the ball and
+  theme's `groundMist`: Dunmore, Bellwater and Hakone have it in any weather, the
+  other courses only on a misty morning, the canyons never (the owner: "Not all
+  maps need the ground fog. Only select ones"). It is parted round the ball and
   along the way it has just come (`DW.WAKE`), and closes again. The layers only
   ever heave upwards: a trough lets the ground through in hard ovals, which is
   what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
@@ -11450,6 +11457,14 @@ compiling on the frame something happened. Five changes:
   Keep it quiet: in the first version (v1.632.1) the granite's specks were as
   big as eggs beside the ball and the joints were black lines, the same fault
   the owner named above. Judge a stone from half a unit off, not from the tee.
+- **Bare rock in the ground is painted, not modelled** (`scenery.rock`, seven
+  clubs). Its material mark (64) goes on *wider* than its colour, with `grow`, as
+  the paths' does. Laid with a plain `fill`, the mark blended with the turf's at
+  the edge, passed through the value that means gravel, and drew a sandy rim
+  round every outcrop: the rock looked like a grey puddle. The stone is the
+  "Bare rock" block of `PATH_GLSL`.
+- **Seed heads in the rough** (`render-rough.js`) need stems thick enough to
+  survive the smaller mip levels, or only the pale heads are left, afloat.
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.

@@ -96,7 +96,6 @@
             side: '#8d7355'
         },
         lagoon: {
-            groundMist: 0.5,        // a warm sea: a breath of it (render-mist.js)
             air: 1.3,
             sky: [0x1f86c8, 0xbfe9f4],
             fog: 0xbfe9f4,
@@ -261,6 +260,7 @@
            fading to pale mountain mist, with a low warm sun raking across the
            terraces and gorges so the elevation reads from every tee. */
         hakone: {
+            groundMist: 1,        // hot springs: mist lies here in any weather (render-mist.js)
             air: 2.0,
             sky: [0x2b4b7a, 0xd8e2ec],
             fog: 0xd8e2ec,
@@ -512,6 +512,7 @@
            a high thin overcast, a cool sun, and a surround tinted to the
            heather so the hole runs out into more of the same country. */
         heath: {
+            groundMist: 1,        // a moor: mist lies here in any weather (render-mist.js)
             air: 1.7,
             sky: [0x6b7fa8, 0xd6d2df],
             fog: 0xd6d2df,
@@ -722,6 +723,7 @@
         /* Bellwater: a mountain lake. Dark slate water, turf on grey rock,
            pale abbey stone and bronze bells (render-bells.js). */
         mere: {
+            groundMist: 1,        // a mountain lake: mist lies here in any weather (render-mist.js)
             air: 1.7,
             sky: [0x2f74bd, 0xd3e2ea],
             fog: 0xc6d6de,
