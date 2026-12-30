@@ -3960,7 +3960,7 @@ What is new to draw:
 | 5 | Knife Edge | 4 | Since v1.610.0 a snowfield on the mountain east of the landing: a drive on to it sets off an avalanche that takes the ball down to z 54, and the green is eighteen units further on. Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
-**The monster (v1.613.0, `hole.monster`, The Loch, Dunmore Heath 4).** Three humps lie across the loch on the line to the flag and rise and sink one after the other, seven seconds round (`physics.humpTop`, on `world.time`, so the bot and the replay see the same ones). A ball that comes down on one that is up is thrown to the right half of the green (`rideMonster`), one that comes down where it is under is in the water. It is thrown beside the pin on purpose: aimed at the pin it was an ace machine. No `firstLand` on a hump, or the director closes in and flies through its head. The picture is `js/render-monster.js`: `limb` puts a skin over a line of points, and the head turns after the ball. In `limb`, `belly` is for anything that runs up or towards the tee; without it the skin of a head folds flat. Bot with hands 2.27 → 2.47.
+**The monster (v1.614.0, `hole.monster`, The Loch, Dunmore Heath 4).** Three humps lie across the loch on the line to the flag and rise and sink one after the other, seven seconds round (`physics.humpTop`, on `world.time`, so the bot and the replay see the same ones). A ball that comes down on one that is up is thrown to the right half of the green (`rideMonster`), one that comes down where it is under is in the water. It is thrown beside the pin on purpose: aimed at the pin it was an ace machine. No `firstLand` on a hump, or the director closes in and flies through its head. The picture is `js/render-monster.js`: `limb` puts a skin over a line of points, and the head turns after the ball. In `limb`, `belly` is for anything that runs up or towards the tee; without it the skin of a head folds flat. Bot with hands 2.27 → 2.47.
 
 **The avalanche (v1.610.0, `hole.avalanche`).** From the tee Knife Edge was a lawn in front of the mountains. A hill of 10.5 on a radius of 21 now stands east of the landing with an oval of snow on its flank. A ball that touches the snow stops, the slab breaks, and after half a second it goes down with it (`physics.meetSnow`, `rideSnow`; the ride is `world.aboard`, so nothing else acts on the ball). The course is a function of where it was touched, so the bot and the replay see the same ride. `firstLand` is only set at the end of it: the director brings the camera down close to a ball that has landed, and close up there was no avalanche to see. The picture is `js/render-avalanche.js`: blocks break out only where there is snow and none within 0.8 of the ball, and powder fades near the camera. Bot with hands 3.37 → 3.63.
 
@@ -5078,7 +5078,7 @@ climbs like every other one here:
 | 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. Since v1.591.0 the drive goes under a railway viaduct. |
 | 2 | Gorse Corner | 4 | A real dogleg right off a knoll. Round the corner (three quarters of a drive — a full one runs into the bunker at the top) and an approach down the length of a wide, shallow green; or a full drive over the burn and the gorse on to the strip of fairway inside the corner, which only a full one carries, and an approach across the green's shallow side. The hillside falls away to the left. |
 | 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
-| 4 | The Loch | 3 | Until v1.613.0 it was The Waste, a nine iron on to a mound. Now a wood over a loch to the same soft two-tier knoll (radius 3.6 green, a low knob behind and one short of the pin), a bunker in front on each side. A monster lies across the water; the dry way is the fairway on the left. |
+| 4 | The Loch | 3 | Until v1.614.0 it was The Waste, a nine iron on to a mound. Now a wood over a loch to the same soft two-tier knoll (radius 3.6 green, a low knob behind and one short of the pin), a bunker in front on each side. A monster lies across the water; the dry way is the fairway on the left. |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
 
@@ -5891,7 +5891,10 @@ pointing at what comes next (`G3.update.onward`). The menu then has a
 another takes its place once a hole of it is scored. The card of a finished
 round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
-be kept over an update cannot be held either.
+be kept over an update cannot be held either. The row must never read `holes`
+of a course whose ground is not fetched. That goes for a real course and for
+First Nine and Second Nine, which have a real hole in them: doing so threw and
+left the whole menu empty (fixed after v1.612.0, held by `tools/smoke.mjs`).
 
 ### The best ball
 
@@ -6354,7 +6357,7 @@ is the place.
 | The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
-| The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
+| The Countdown | Launch Row | Inside the worlds, remixed (it was The Shadow Stair). A par three from a high cliff down to a flag between rockets that lift off. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds, remixed. A par four on a chessboard lawn, with a rook that slides across the line. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds, remixed. A par five in under the tower's arches at sunset, to a flag beyond a pool. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
@@ -6590,7 +6593,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
-| The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
+| The Countdown, par 3 | six finned rockets 12 units tall, on their pads (remixed, below) | The tee is 15 units up. A full drive a little left of the flag meets the blue rocket for two thirds of its round, and nothing after the lift-off. |
 | Queen's Gambit, par 4 | a rook seven units high that slides along its rank (remixed, below) | At rest on the line it stops even a full driver. Wait seven seconds, or play to the open side. |
 | Under the Iron Tower, par 5 | the tower across the line, 53 units high (remixed, below) | The arch is 12 units wide and 6.7 high: a full wood goes under, a high one meets the iron. |
 
@@ -6747,6 +6750,16 @@ boxes along each whale on that same turn, so a whale is solid where it is drawn.
 `orbit.air` says the ring passes overhead: without it a ball lying under the
 ring never counts as at rest. The dolphins off the tee are `bob`, and not solid. The
 builders are the world's own secret, so the bake opens them (`lib.open`).
+
+The Countdown is the eleventh (v1.613.0) and took over The Shadow Stair: its high
+tee stays, on a cliff. `physics.launchAt` is the whole of a rocket's round (it
+stands, lifts off, is gone, and comes up out of the pad), and both the walls
+(`wall.launch`) and `launch` in `render-remix.js` read it, fire and smoke too.
+The smoke shrinks to nothing round the eye, or a lift-off beside the ball is a
+white picture. That is measured in view space: three gives a Lambert material no
+`cameraPosition`, and it reads as nought without a word. **A bunker on a butte**
+goes in the rough, not in the fairway: laid in both, the turf of one of them
+grows through the sand.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -6915,6 +6928,9 @@ the beautiful landscape", and "the scorecard it self was great all in". So:
 - **All in**: the hole's card (`#hole-score` in the banner, `drawHoleScore`) and
   the round's (`#scorecard`). A score is ringed under par and boxed over it,
   twice for two or more (`scoreMark`). The hole's card shows the nine it is in.
+  The round's card fits one phone screen without scrolling, down to 360 by 640
+  (the owner, 2026-12-30: "Make this fit on mobile?"): nine holes or more get
+  `.nine` and tighter rows. Eighteen scrolls.
 - **A light touch**: the stroke card has the paper and one pencilled word, the
   grade. Its bars are solid, thick, framed at full length and start in one
   column, because the mock-up's pencil strokes were "a bit hard to read". Its stock
@@ -9197,7 +9213,11 @@ move only to the new tree model, it looks so much better."
   `BARK_SKIN`, by kind: a birch's black scars and dashes, a pine's orange
   flakes above grey plates. Colours there are linear and full sun is over 1, so
   a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
-  birch was a white pole all the way down.
+  birch was a white pole all the way down. So it was again some way off,
+  where the scars faded out after a few metres: they stay until a stem is a few
+  pixels wide, then run together into bands (`bkBd`). The marks are moved along
+  each stem by where it stands, or a row of birches has them all at one height.
+  The black foot near by is render-roots.js's (`KIND.birch`).
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
   by itself for coarse cards, made cauliflowers of them: hand it a copy of the
@@ -9308,6 +9328,11 @@ shows the other one.
   in `TURF_FS`. The define `TURF_RICH` is its strength: 1 in the rough, 0.3 on a
   tee or fairway, 0.16 on a green. At full strength a tee had blades as long as
   the rough's, which shows only from the ball: look at `views=tee` too.
+- **Fallen leaves are 4 to 7 cm** (`soilMap`, `leafC` in shaders.js), each over
+  its own shade. Only the finest of the three sizes draws them: the tussock's
+  copy lay on top with leaves four times as long, and the drift's cut the litter
+  into islands shaped like a leaf. Now a leaf decides for itself at the edge
+  (`soA.g` in `fall` and `lit`), so litter thins out one leaf at a time.
 - Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
   shell had it at first, and the stack of copies smeared into stripes from
   standing height. The shells above drop out there but for a few tufts.
@@ -9388,8 +9413,10 @@ this section keeps — nothing the ball cannot feel stands where it plays.
 - **Long grass is tussocks** (`hayCard`, scenery.js): three to a card, narrow
   and dark at the foot and fanning out above. Painted right out to its sides, a
   card met the ground in a straight line and the gaps between cards were boxes.
-  The dark inside darkens the small copies of the picture, so `far` brightens a
-  card again once its stems are finer than a pixel. Between them the ground takes
+  The dark inside darkens the small copies of the picture, and a field
+  of them was gravel from a tee, so a card goes over to one straw colour (`far`)
+  once its stems are finer than a pixel. Towards the edge of a field they are
+  lower and fewer (`hem`), or it ends like a hedge. Between them the ground takes
   the turf's own tufts over the litter (`PATH_TURF`).
 - **Grass over a rise is not a stack of stripes.** Some way off the shells close
   into sheets, and against pale sand behind a crest one looked in between them
@@ -10004,6 +10031,14 @@ above came out as mint. What changed, and what turns each part off:
   trees on Parkland 2 and shaded ground on two other pictures as too dark. Contrast now bends
   into black, and `curve` stops deepening under 0.1. Worlds with a `contrast`
   of their own keep the straight line, for the black of their nights.
+- **Shade on a real course's ground lets some sun through** (`DW.leafLight`,
+  render-grass.js; turf, forest floor and shrub). `getShadowMask()` takes the
+  fill lamp's light too, so rough under a wood had only the sky's and was near
+  black from the ball. About a fifth comes through, greener.
+- **The forest floor opens round the ball, not above it** (`carpet`,
+  render-forest.js). It lies higher than the ball, so whatever is well over the
+  eye's line shows above the ball and hides nothing; cutting it all away, and the
+  ball's own clearing with it, left a square slot of bare ground behind the ball.
 - **Long grass takes the lawn's colour** (`buildSurfaces`) on a made-up long
   course whose theme names no `rough`: one cold green for all of them did not
   match the yellower lawns. The earth under it is darkened to the shade of the
@@ -10020,6 +10055,11 @@ above came out as mint. What changed, and what turns each part off:
   way of laying a picture on, of packed tree crowns seen from above
   (`textures.crowns`), with bare rock only where it is too steep for a tree.
   `range.clear` thins the haze on a range: at 1 the islands were mint.
+- **Soft hills say what grows on them** (RANGE_FS_BODY): `crowns` draws their
+  woods crown by crown (Parkland, Blossom Brook), `fields` lays crooked fields,
+  hedges and copses under the open tops (Whinstone, Lyngvik), `moor` heather in
+  patches with grey rock where it is steep (Dunmore). Heights are measured from
+  `rgLine.y`, the treeline: `rgLine.z` is minus a million without a beach.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
   By day too, by a little (Dunmore was dark green to black).

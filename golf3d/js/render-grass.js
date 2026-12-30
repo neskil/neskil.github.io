@@ -117,14 +117,16 @@
         });
         var hues = [], litter = sheet(function (g) {
             g.fillStyle = grey(40); g.fillRect(0, 0, S, S);
-            for (i = 0; i < 1500; i++) {
-                var deep = i / 1500, L = { x: rnd() * S, y: rnd() * S, a: rnd() * 6.283, r: 9 + rnd() * 9, w: 0.5 + rnd() * 0.3, h: rnd() * 255, stick: rnd() < 0.05 };
+            // Four to seven centimetres long at the size the rough lays them (shaders.js), each over its own shade.
+            for (i = 0; i < 4200; i++) {
+                var deep = i / 4200, L = { x: rnd() * S, y: rnd() * S, a: rnd() * 6.283, r: 5 + rnd() * 5, w: 0.5 + rnd() * 0.3, h: rnd() * 255, stick: rnd() < 0.02 };
                 hues.push(L);
+                if (!L.stick) leaf(g, { x: L.x + 1.5, y: L.y + 2, a: L.a, r: L.r * 1.08, w: L.w }, grey(30), grey(30));
                 leaf(g, L, grey(56 + 110 * deep + (rnd() - 0.5) * 70), grey(40 + 90 * deep));
             }
         });
         function leaf(g, L, tone, vein) {
-            wrap(g, L.x, L.y, 80, function (c) {
+            wrap(g, L.x, L.y, 40, function (c) {
                 c.rotate(L.a);
                 if (L.stick) { c.strokeStyle = tone; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 5); c.stroke(); return; }
                 c.fillStyle = tone;
@@ -164,6 +166,13 @@
             if (on) m.defines.TURF_RICH = m.userData.richK || '1.0'; else delete m.defines.TURF_RICH;
             m.needsUpdate = true;
         });
+    };
+
+    /* Shade on a real course's ground. A shadow took all light but the sky's,
+       the fill lamp's too, so the turf and the shrub under a wood were near
+       black. Some sun comes through the leaves, greener for it. */
+    DW.leafLight = function (shader) {
+        shader.fragmentShader = shader.fragmentShader.replace(/getShadowMask\(\)/g, 'mix(vec3(0.21, 0.23, 0.15), vec3(1.0), getShadowMask())');
     };
 
     function turfShader(shader) {
@@ -206,6 +215,7 @@
                 .replace('#include <defaultnormal_vertex>', SH.RELIEF_VS_BODY);
         shader.fragmentShader = SH.TURF_FS_HEAD +
             shader.fragmentShader.replace('#include <alphatest_fragment>', SH.TURF_FS_BODY);
+        if (this.defines && this.defines.REAL_SHADE !== undefined) DW.leafLight(shader);
     }
 
     /* The cup, kept open in the ground (shaders.js → CUP_HOLE). Most pads
@@ -598,7 +608,7 @@
             shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
                 '  float aFw = fwidth(diffuseColor.a);',
                 '#ifdef FIN_FAR',
-                '  diffuseColor.rgb *= mix(1.0, FIN_FAR, smoothstep(0.006, 0.024, max(fwidth(vUv.x), fwidth(vUv.y))));',
+                '  diffuseColor.rgb = mix(diffuseColor.rgb, vColor * FIN_FAR * (0.72 + 0.62 * vUv.y), 0.62 * smoothstep(0.004, 0.022, max(fwidth(vUv.x), fwidth(vUv.y))));',
                 '#endif',
                 '  if (turfNest.w > 0.0) {',
                 '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
@@ -665,7 +675,7 @@
     // small copies of the picture average the sunlit ones with the shade inside.
     DW.standingGrass = function (map, far) {
         var mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: 0.42, alphaToCoverage: true });
-        if (far) mat.defines = { FIN_FAR: far.toFixed(2) };
+        if (far) mat.defines = { FIN_FAR: 'vec3(' + far + ')' };
         mat.extensions = { derivatives: true };
         mat.onBeforeCompile = finShader('rough');
         mat.customProgramCacheKey = function () { return 'fin-sway'; };
@@ -963,6 +973,7 @@
                 if (DW.rich()) mat.defines.TURF_RICH = mat.userData.richK;
                 if (kind === 'rough' && DW.grassStyle === GRASS.real) mat.defines.REAL_ROUGH = '';
                 if (kind !== 'green' && DW.grassStyle === GRASS.real) mat.defines.REAL_FLOOR = '';
+                if (DW.grassStyle === GRASS.real) mat.defines.REAL_SHADE = '';
                 if (traced && kind === 'rough') mat.defines.FWY_EDGE = '';
                 if (traced && kind === 'fairway') mat.defines.FWY_RIM = '';
                 // …and no blade over a Home Turf bunker (syncFairwayEdge).

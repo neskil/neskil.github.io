@@ -9043,8 +9043,9 @@
         var r = heldRound(), c = r && keptCourse(r);
         $('menu-held').hidden = !r;
         if (!r) return;
-        // A real course is not laid out until it is fetched, so only a course at hand can say its score.
-        var t = r.scores.length === 1 && (!c.real || G3.courseBuilt(c)) ? S.totals(r.scores[0], c.holes) : null;
+        /* A real course is not laid out until it is fetched, and neither is a
+           mix with a real hole in it (First Nine), so only one at hand can say its score. */
+        var t = r.scores.length === 1 && (!(c.real || c.isMix) || G3.courseBuilt(c)) ? S.totals(r.scores[0], c.holes) : null;
         $('menu-held-name').textContent = c.name;
         if (r.endless) {
             $('menu-held-at').textContent = 'Hole ' + (r.hole + 1) + (r.riding || r.scores.length > 1 ? ''
@@ -10215,17 +10216,13 @@
        showing — their plans are sized off cells that have to be laid out to
        have a size (drawPlans). */
     function drawMenu() {
-        drawHome();
-        drawHeld();
-        drawDaily();
-        drawShowcase();
-        drawQuest();
-        drawQuestMain();
-        drawChallenge();
-        drawEndless();
-        drawRealDoor();
-        drawShuffle();
-        drawTabs();
+        /* Each row on its own: one that throws (the held round did, on a
+           First Nine) must not leave the rows under it unfilled and the page
+           half started. The error is still thrown, a moment later. */
+        [drawHome, drawHeld, drawDaily, drawShowcase, drawQuest, drawQuestMain,
+            drawChallenge, drawEndless, drawRealDoor, drawShuffle, drawTabs].forEach(function (row) {
+            try { row(); } catch (e) { setTimeout(function () { throw e; }, 0); }
+        });
         var focus = drawCourses();
         drawPlans();
         /* With nothing on offer, what is on offer is the round waiting
@@ -12218,6 +12215,7 @@
     function openCard(res) {
         $('scorecard').firstElementChild.setAttribute('data-card', cardKind());
         if (state.course.isRange) {
+            $('scorecard').firstElementChild.classList.remove('nine');
             $('card-title').textContent = 'Driving Range';
             $('card-sub').textContent = 'Free practice mode · ' + state.strokes + (state.strokes === 1 ? ' shot hit' : ' shots hit');
             $('card-body').innerHTML =
@@ -12232,7 +12230,10 @@
         }
         var holes = state.course.holes;
         if (state.course.isEndless) holes = holes.slice(0, state.holeIndex + 1);
-        var rows = '', i, sc;
+        // Nine holes or more: tighter rows, so a phone shows the round in one screen.
+        var nine = holes.length >= 9;
+        $('scorecard').firstElementChild.classList.toggle('nine', nine);
+        var rows = '', i, sc, stars, from;
         if (multi()) {
             sharedCard(res);
             cardNext(res);
@@ -12241,13 +12242,14 @@
         }
         for (i = 0; i < holes.length; i++) {
             sc = state.scores[i];
+            stars = typeof sc === 'number' && !state.course.isChallenge
+                ? '<span class="card-stars">' + S.starText(S.stars(sc, holes[i].par)) + '</span>' : '';
+            from = state.course.isShowcase ? homeName(i) : '';
+            // On a nine the stars share the second line, so a long name keeps the first to itself.
             rows += '<tr><td class="n">' + (i + 1) + '</td>' +
                 '<td class="nm">' + holes[i].name +
-                (typeof sc === 'number' && !state.course.isChallenge
-                    ? '<span class="card-stars">' + S.starText(S.stars(sc, holes[i].par)) + '</span>' : '') +
-                (state.course.isShowcase
-                    ? '<span class="card-from">' + homeName(i) + '</span>'
-                    : '') + '</td>' +
+                (from && nine ? '<span class="card-from">' + from + stars + '</span>'
+                    : stars + (from ? '<span class="card-from">' + from + '</span>' : '')) + '</td>' +
                 '<td>' + holes[i].par + '</td>' +
                 '<td class="' + scoreClass(sc, holes[i].par) + '">' + scoreMark(sc, holes[i].par) + '</td></tr>';
         }

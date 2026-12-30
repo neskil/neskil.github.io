@@ -1382,14 +1382,14 @@
         for (i = 0; i < walls.length; i++) {
             w = walls[i];
             if (w.seat && w.base === undefined) unseated = true;
-            if (w.sails) maxWallTop = Infinity;
+            if (w.sails || w.launch) maxWallTop = Infinity;
             else {
                 var wt = (w.base || 0) + (real && isTrunk(w) ? foliage(w).top : w.h);
                 if (wt > maxWallTop) maxWallTop = wt;
             }
             if (w.swing && w.swing.snap && w.swing.hinge) hasSweep = true;
             if (w.orbit) hasOrbit = true;
-            var isDyn = !!(w.move || w.spin || w.swing || w.sails || w.orbit);
+            var isDyn = !!(w.move || w.spin || w.swing || w.sails || w.orbit || w.launch);
             if (isDyn) {
                 if (buildWallRows || hole.treeRows) dynWalls.push(w);
             } else if (buildWallRows) {
@@ -2976,6 +2976,19 @@
         return c !== null && b.z < c + SURF.face && b.z > c - SURF.back;
     }
 
+    /* A rocket on its pad (portals.js → The Countdown, `wall.launch`): how far
+       from standing it is, up or down, `T` seconds round. It stands, lifts off
+       and is gone, and the next comes up out of the pad. render-remix.js draws
+       it from the same sum. */
+    var LAUNCH = { T: 20, go: 11, away: 5, up: 3, pit: 13 };
+    function launchAt(phase, t) {
+        var u = ((t + phase) % LAUNCH.T + LAUNCH.T) % LAUNCH.T, s = u - LAUNCH.go;
+        if (s <= 0) return 0;
+        if (s < LAUNCH.away) return 0.9 * Math.pow(s, 2.6);
+        s = Math.min(1, (LAUNCH.T - u) / LAUNCH.up);
+        return -LAUNCH.pit * s * s * (3 - 2 * s);
+    }
+
     function wallBox(w, t, out) {
         var cx = w.x + w.w / 2, cz = w.z + w.d / 2;
         var yaw = w.yaw || 0;
@@ -3070,8 +3083,8 @@
         B.hw = w.w / 2; B.hd = w.d / 2;
         B.yaw = yaw; B.spin = spin;
         B.vx = vx; B.vz = vz;
-        B.base = w.base || 0;
-        B.top = (w.base || 0) + w.h;
+        B.base = (w.base || 0) + (w.launch ? launchAt(w.launch.phase, t) : 0);
+        B.top = B.base + w.h;
         B.src = w;
         if (w.sails) millSail(w.sails, t, B);
         return B;
@@ -4051,7 +4064,7 @@
             // not touch it. Vertical overlap first: it is the cheapest test,
             // and it needs none of the trigonometry.
             var crown = hc.real && w._foliage;
-            var height = b.y - (w.base || 0);
+            var height = b.y - (w.base || 0) - (w.launch ? launchAt(w.launch.phase, world.time) : 0);
             if (height - br >= (crown ? crown.top : w.h) || height + br <= 0) continue;
             if (crown) {
                 dx = b.x - (w.x + w.w / 2); dz = b.z - (w.z + w.d / 2);
@@ -5996,7 +6009,7 @@
         foliage: foliage,
         TRUNK: TRUNK,
         inSweep: inSweep,
-        inOrbit: inOrbit,
+        inOrbit: inOrbit, launchAt: launchAt, LAUNCH: LAUNCH,
         maskHas: maskHas,
         padHeight: padHeight,
         padContains: padContains,

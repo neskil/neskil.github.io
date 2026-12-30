@@ -9376,7 +9376,7 @@
                has a break to read rather than a straight roll — the owner's
                "bigger greens" and "short game too easy" (RATINGS → meta,
                point 2). */
-            /* v1.613.0: it was 19 units and a nine iron, and the owner had it at
+            /* v1.614.0: it was 19 units and a nine iron, and the owner had it at
                4. The knoll has gone eighteen further off, over a loch, and
                something lives in the loch. Its humps come up and go down on
                the line: a ball that comes down on one is thrown on to
@@ -9398,7 +9398,7 @@
                 p.field = (p.field || []).concat([{ terrace: [KX, KZ], a: KA, n: 2, step: 3.2, r0: 4.0, w: 0.75, p: 2.6 }]);
             });
             var sand = coast(inlay(ground, 18.6, 28.4, 2.4, snd, 1.4), 0.13, 8371);
-            var pot = coast(inlay(ground, 6.4, 29.9, 1.4, snd, 1.2), 0.1, 8372);
+            var pot = coast(inlay(ground, 5.6, 30.6, 1.4, snd, 1.2), 0.1, 8372);
             var loch = pond(ground, mere(6, 20.9, 18, 6.4, 2.2, 8375));
             var green = inlay(ground, KX, KZ, 3.6, grn);
             sculptGreen(ground, green, [knob(10.5, 42.2, 2.2, 0.16), knob(14.6, 36.8, 1.5, 0.11)]);
