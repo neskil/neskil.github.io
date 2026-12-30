@@ -173,6 +173,7 @@ window.G3 = window.G3 || {};
         T = {
             blob: new THREE.IcosahedronGeometry(1, 0),
             ball: new THREE.IcosahedronGeometry(1, 1),
+            round: new THREE.IcosahedronGeometry(1, 2),
             tuft: new THREE.SphereGeometry(1, 5, 3).toNonIndexed(),
             box: new THREE.BoxGeometry(1, 1, 1).toNonIndexed(),
             post: new THREE.CylinderGeometry(1, 1, 1, 6).toNonIndexed(),
@@ -574,6 +575,12 @@ window.G3 = window.G3 || {};
             var target = hole.aim || hole.cup;
             var yaw = it.at ? it.yaw : Math.atan2(target.x - tee.x, target.z - tee.z);
             bear(b, col, it.x, g.y, it.z, yaw);
+            return;
+        }
+        if (hole.scenery && lifeScale(hole) < 1) {
+            // A painted ball the size of a fist or two, spiked down into the grass.
+            b.add(T.post, DARK, it.x, g.y + 0.03, it.z, 0.016, 0.08, 0.016);
+            b.add(it.at ? T.ball : T.round, MARKER[it.variant % MARKER.length], it.x, g.y + 0.115, it.z, 0.085, 0.08, 0.085);
             return;
         }
         b.add(T.post, DARK, it.x, g.y + (top - g.y) / 2, it.z, 0.025, top - g.y, 0.025);

@@ -7247,7 +7247,8 @@
         if (hole.cannon) DW.addCannon(g, hole);
         if (hole.skate) DW.addSkate(g, hole);
         if (hole.striker) DW.addStriker(g, hole);
-        if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
+        if (hole.geyser && hole.geyser.hot) DW.addHotGeyser(g, hole);
+        else if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
         if (R.fans && R.fans.length) DW.addHatches(g, hole);
         if (hole.coaster) DW.addCoaster(g, hole, theme);
@@ -9500,7 +9501,7 @@
         if (R.twins) DW.stepTwins(world, dt);
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
-        if (R.geyser) DW.stepGeyser(world);
+        if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);
         if (R.cannon) DW.stepCannon(world);
@@ -9851,7 +9852,7 @@
     function shadowRests(world) {
         R.shadowTick = ((R.shadowTick || 0) + 1) & 1023;
         if (!R.sun || !R.sun.shadow || !R.sun.shadow.map) return false;
-        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser || R.dragon || R.saucer || R.cannon || R.striker || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
+        if (!world || world.moving || world.warping || world.ride || R.wheel || R.geyser && !R.geyser.hot || R.dragon || R.saucer || R.cannon || R.striker || R.horde || R.fans && R.fans.length || R.replay || R.movers.length || (R.bells && R.bells.busy)) return false;
         return (R.shadowTick & 1) === 1;
     }
 
