@@ -2080,6 +2080,13 @@
                     assert('bush ' + v + (lo ? ' low' : '') + ' stays light', g.index.count / 3 < (lo ? 200 : 520), false, g.index.count / 3);
                 });
             });
+            // Past the stakes a made-up long course is meadow (render-land.js), and a desert, a mini hole and a real course are not.
+            [['parkland', 3, true], ['whinstone', 3, true], ['redstone', 3, false], ['sveg', 2, false]].forEach(function (w) {
+                var c = G3.courseById(w[0]), n = 0;
+                R.buildHole(c.holes[w[1]], c.theme, null);
+                R.state.scene.traverse(function (o) { if (o.material && o.material.defines && 'MEADOW' in o.material.defines) n++; });
+                assert(w[0] + ': the country is ' + (w[2] ? '' : 'not ') + 'meadow', w[2] ? n > 1 : n === 0, false, n);
+            });
             // Mist on the ground (render-mist.js): over the land, none on a green or by the tee, none in a desert.
             ['parkland', 'dunmore', 'redstone'].forEach(function (id) {
                 var c = G3.courseById(id), h = c.holes[3], under = 0, bad = 0, n = 0;

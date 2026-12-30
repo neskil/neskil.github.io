@@ -1714,6 +1714,8 @@
        twenty-nine draws of the same rock. */
     function bareGround(theme) {
         var S = R.surf;
+        if (S.bareGround && S.bareMeadow !== R.meadow) S.bareGround = null;     // the same colours, laid for a hole of another kind
+        S.bareMeadow = R.meadow;
         return S.bareGround || (S.bareGround = DW.groundMaterial(theme));
     }
 
