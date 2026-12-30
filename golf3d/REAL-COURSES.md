@@ -1548,7 +1548,7 @@ and its tee is on the only mat the photo shows.
   Falsterbo has it since its channels were drawn (they were half empty before).
 - **Ponds with a sharp edge: `photo: { cutBanks: true }`** (v1.459.0; the
   owner: "the water … to have a bit of a sharper edge"). The bank drops steeply
-  to water half a metre down, the water is dark and solid to its line
+  to the water (`pondDrop`, under Sönnertorp), the water is dark and solid to its line
   (`CRISP` in `WATER_FS`), the shoreline is packed finer, and the ground under
   it is drawn at 0.25 units, or the line comes out as saw teeth. Needs `level`.
   Landeryd's three have it too (v1.461.0: "similar improvements"), and since
@@ -1668,9 +1668,14 @@ What was new about it, for the next club:
   `bendTrees`: five or fewer within 19 m) over to its lee, stem and all, under
   a crown combed to one side (`render-trees.js` → `combed`). The west wind is a
   guess off the coast, the owner's photo shows only that they lean one way.
-- `pondDrop` is how far under its bank a cut pond lies, 0.09 (half a metre)
-  unless said. At 0.035 the pit is shallow too, so the shore runs gently into
-  the water. Sönnertorp's scan has the ponds nearly level with the grass.
+- `pondDrop` is how far under its bank a cut pond lies, 0.045 (25 cm) unless
+  said, on every scanned club since v1.640.0: the laser has 20 to 50 cm at the
+  edge of nearly every pond, and half a metre straight down was a black wall.
+  Where the edge of its box has a low spot the pond lies deeper by itself, down
+  to 0.09 (`layLaserWater`). Check with `G3.audit.hole` → `water-spills`.
+- **Ponds whose boxes overlap come out of the bake as one, at the lowest bank of
+  them all.** Falsterbo 2's lay 1.2 m down with the marsh's channels. `pondsApart`
+  (courses.js) gives one that stands by itself its own level.
 - Every cut pond has tussocks along its line where the bank is rough
   (`dressPonds`, render.js), but not where `edging` is over 0.6. The banks'
   heights were right all along (laser, 17 clubs: 0.2 to 0.7 m a metre out); it
