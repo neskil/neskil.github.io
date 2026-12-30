@@ -634,6 +634,11 @@
                     tone(f, 0.32, 'sine', 0.26 * p, f * 0.55);
                     noise(0.05, 500, 1, 0.06 * p, 'lowpass');
                     break;
+                case 'taiko':         // the great drum: a skin two metres across and the wood behind it
+                    tone(f, 1.3, 'sine', 0.5, f * 0.62);
+                    tone(f * 1.6, 0.35, 'sine', 0.22, f * 0.9);
+                    noise(0.09, 420, 0.8, 0.22, 'lowpass');
+                    break;
                 case 'snare':
                     noise(0.2, 1900, 0.7, 0.16 * p);
                     tone(f, 0.08, 'triangle', 0.06 * p, f * 0.8);

@@ -214,7 +214,8 @@
         // A geyser: spread over its beat, close enough to catch it blowing.
         if (hole.geyser) {
             this.waits = [];
-            for (i = 0; i < 12; i++) this.waits.push(+(hole.geyser.every * i / 12).toFixed(3));
+            var beats = hole.geyser.hot ? 3 : 12;      // a long hole's basin holds the ball until it blows
+            for (i = 0; i < beats; i++) this.waits.push(+(hole.geyser.every * i / beats).toFixed(3));
         }
         // A dragon's jaws: spread over their beat.
         if (hole.dragon) {

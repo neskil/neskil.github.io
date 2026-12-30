@@ -14341,6 +14341,25 @@
         });
     }
 
+    /* The great drum on Two Valleys: its middle, how wide and how high its
+       skin is, how far it leans to the left (it throws a ball the way it
+       leans) and how far back, which shows the skin to the tee, and the throw
+       over the brook (hakone 5). */
+    var TAIKO = { x: 12.6, z: 31, r: 2.5, y: 3.2, lean: 0.17, back: 0.14, up: 17, tx: 22, tz: 11.5, keep: 0.1 };
+    function taiko(D) {
+        var p = pad(D.x - D.r, D.z - D.r, 2 * D.r, 2 * D.r, D.y + D.lean * D.r - D.back * D.r, 'wood');
+        p.r = p.rIn = D.r;
+        p.sx = -D.lean;
+        p.sz = D.back;
+        p.stands = true;
+        p.spring = D.up;
+        p.throws = { x: D.tx, z: D.tz, keep: D.keep };
+        p.note = { f: 62, voice: 'taiko' };
+        p.key = true;
+        return p;
+    }
+    // Caldera Crossing's geyser: its basin on the island, its beat, and the throw to the far shore (hakone 2).
+    var CALDERA = { x: 35, z: 41, flat: 0.8, flank: 3.7, deep: 0.72, r: 1.9, every: 7, blow: 0.6, up: 16, tx: 8.4, tz: 13.0, keep: 0.4 };
     var CRIMSON = { x: 31, z: 40, shelf: 0.3, front: 0.24 };
     var hakone = function () { return [
         (function () {
@@ -14420,7 +14439,11 @@
                the west meadow and east along the far shore; the bold line
                leaps off the bluff onto a volcanic island standing out in
                open jade water, then carries the north bay to the shrine. */
-            var isle = butte(34, 38, 9.2, 9.0, 1.4, { wild: 0.08, facets: true });
+            var isle = butte(34.6, 39.4, 7.9, 7.8, 1.4, { wild: 0.08, facets: true });
+            // The geyser's basin, which gathers a ball that lands in it.
+            var V = CALDERA;
+            isle.res = 0.3;
+            isle.bumps = [mesa(V.x, V.z, V.flat, V.flank, -V.deep)];
             var land = commons(0, [
                 [{ d: 8, y: 4.5 },    [6, rgh], [12, fwy], [44, rgh]],
                 [{ d: 8, sz: -0.5 },  [62, rgh]],
@@ -14428,7 +14451,7 @@
                 // Rough round the hot springs, so the far shore is two landings.
                 [14,                  [5, rgh], [28, fwy], [17, rgh], [7, fwy], [5, rgh]],
                 [{ d: 4, sz: 0.5 },   [62, rgh]],
-                [12,                  [34, rgh], [22, fwy], [6, rgh]],
+                [23,                  [34, rgh], [22, fwy], [6, rgh]],
                 [6,                   [62, rgh]]
             ], { m: 14, multi: true });
             var field = [].concat(
@@ -14436,8 +14459,8 @@
                 massif(82, 42, 10, 2.8, 5),
                 // A knoll on the far shore where the second finishes, and a
                 // bank round the back right of the green (v1.515.0).
-                [hill(12, 88, 5, 0.9), hill(26, 87, 4.2, 0.65),
-                 channel(48, 92, 10.6, 4.2, 0.8, 1.5, Math.PI - 0.45)]
+                [hill(12, 88, 5, 0.9), hill(26, 93, 4.2, 0.65),
+                 channel(48, 103, 10.6, 4.2, 0.8, 1.5, Math.PI - 0.45)]
             );
             var g = carve(scoop(land.pads, { seed: 9821 }), field);
             // Deep multi-lobe volcanic caldera filling the entire east-central basin.
@@ -14456,46 +14479,49 @@
             var fallRock = basalt(67, 42, 7.6, 13, 14.0, 4, 0);
             return hak({
                 name: 'Caldera Crossing', par: 5,
-                blurb: 'A volcanic caldera lake fills the valley. Follow the sweeping crescent shore in three, or leap onto the island and cut across the water. Three hot springs wait where that second comes down.',
+                blurb: 'A volcanic caldera lake fills the valley. Follow the shore round it in three, or drive at the geyser on the island: a ball that stops in its basin is thrown over the water when it next blows.',
                 pads: g.concat([
                     isle,
-                    lay(isle, 34, 38, 6.0, 5.8, 'fairway')
+                    lay(isle, 34.7, 39.6, 5.9, 5.8, 'fairway')
                 ],
                     fallRock,
                     basalt(-8, 76, 7.0, 8.5, 12.6, 5),
-                    basalt(66, 94, 7.2, 6.8, 13.0, 6), [
+                    basalt(66, 103, 7.2, 6.8, 13.0, 6), [
                     inlay(g, 19.5, 73, 1.5, snd, 1.3),
                     // A small crater in the middle of it, and the pin on the rim beyond.
-                    tourGreen(g, 48, 92, 5.6, 4.7, { seed: 9833, wild: 0.05, bumps: [spine(44.0, 96.5, 51.4, 97.9, 3.1, 0.20), terrace(46.6, 91.4, 0.6, 2.9, -0.24)] }),
-                    inlay(g, 40.6, 88.4, 1.4, snd, 1.2),
-                    inlay(g, 56.6, 94.6, 1.4, snd, 1.7)
+                    tourGreen(g, 48, 103, 5.6, 4.7, { seed: 9833, wild: 0.05, bumps: [spine(44.0, 107.5, 51.4, 108.9, 3.1, 0.20), terrace(46.6, 102.4, 0.6, 2.9, -0.24)] }),
+                    inlay(g, 40.6, 99.4, 1.4, snd, 1.2),
+                    inlay(g, 52.4, 96.6, 2.4, snd, 1.3),     // on the line in from where the geyser throws a ball
+
+                    inlay(g, 56.6, 105.6, 1.4, snd, 1.7)
                 ]),
                 // Crescent-shaped boundary hugging the tee bluff, caldera basin and NE shrine plateau.
                 fence: [
-                    { x: -2, z: -2, w: 30, d: 86 },
-                    { x: 24, z: 18, w: 38, d: 66 },
-                    { x: 28, z: 80, w: 34, d: 24 }
+                    { x: -2, z: -2, w: 30, d: 97 },
+                    { x: 24, z: 18, w: 38, d: 77 },
+                    { x: 28, z: 80, w: 34, d: 35 }
                 ],
                 water: [lake].concat(pools),
+                geyser: { hot: true, cx: V.x, cz: V.z, r: V.r, every: V.every, blow: V.blow, warn: 2.4, up: V.up, x: V.tx, z: V.tz, keep: V.keep },
                 decor: [
-                    toro(7.5, 3.5, { yaw: 0 }),
-                    toro(16.5, 3.5, { yaw: 0 }),
+                    toro(11, 2.4, { yaw: 0 }),
+                    toro(20, 2.4, { yaw: 0 }),
                     torii(47.5, 39, { yaw: -0.45, scale: 1.45 }),
                     torii(26, 80, { yaw: 0 }),
                     boat(25, 55, { yaw: 0.9 }),
                     spill(fallRock, { yaw: -Math.PI / 2, w: 2.4 }),
-                    shrine(48, 105, { yaw: Math.PI, scale: 1.15 }),
-                    pagoda(16, 92, { yaw: 0.3 })
+                    shrine(48, 116, { yaw: Math.PI, scale: 1.15 }),
+                    pagoda(16, 100, { yaw: 0.3 })
                 ],
                 extra: [].concat(
                     forest(-4.5, 32, 2.6, 20, 11, 9825, { fir: true, gap: 2.5, clear: wet }),
                     forest(-4, 62, 2.4, 8, 7, 9827, { fir: true, gap: 2.5, clear: wet.concat([keep(-8, 76, 9.5)]) }),
-                    forest(24, 93, 5.0, 3.2, 7, 9829, { gap: 2.4 }),
+                    forest(24, 103, 5.0, 3.2, 7, 9829, { gap: 2.4 }),
                     forest(62, 74, 2.4, 9, 6, 9831, { fir: true, gap: 2.5, clear: wet }),
                     crags(20.5, 19, 1.1, 3, 9833, { s: 1.1, h: 0.8 }),
                     crags(56, 74, 1.2, 3, 9835, { s: 1.1, h: 0.8 })
                 ),
-                tee: { x: 12, z: 4.5 }, cup: { x: 51.2, z: 93.3 }
+                tee: { x: 15.5, z: 4.5 }, cup: { x: 51.2, z: 104.3 }
             });
         })(),
 
@@ -14693,10 +14719,13 @@
             var fallRock = basalt(56, 62, 6.4, 6.8, 12.6, 14, 0);
             return hak({
                 name: 'Two Valleys', par: 4,
-                blurb: 'A dogleg left round a basalt spur, and a brook across the far valley where a full drive runs out. Bite off what you dare, lay up, or go up the right-hand valley — then a big green with the pin on its top tier.',
+                blurb: 'The green is round the corner to the left, behind the rock. Land your drive on the great drum and it throws the ball over the brook. Or go over the rock yourself, and mind the water where a full drive runs out.',
                 pads: g.concat(spurTop,
                     basalt(45, 7, 6.8, 6.2, 11.4, 13),
                     fallRock, [
+                    taiko(TAIKO),
+                    inlay(g, 8.2, 32.4, 1.6, snd, 2.0),
+                    inlay(g, 17.0, 33.4, 1.5, snd, 1.9),
                     inlay(g, 19.5, 48, 1.4, snd, 1.2),
                     green,
                     inlay(g, 48.4, 49.3, 1.7, snd, 1.2),
@@ -14727,7 +14756,7 @@
                     crags(21, 56, 1.1, 2, 9895, { s: 1.0, h: 0.7 })
                 ),
                 // The first look is up the near valley, not into the spur that hides the flag.
-                aim: { x: 13, z: 32 },
+                aim: { x: TAIKO.x, z: TAIKO.z },
                 tee: { x: 12, z: -3.5 }, cup: { x: 45.2, z: 58.6 }
             });
         })(),

@@ -4476,6 +4476,13 @@
        settles at the pad has nothing left to give and behaves like ground.
        Bounded, deterministic, and the reason a trampoline cannot hold a shot
        open until MAX_SHOT_SECONDS closes it. */
+    /* A pad with a `throws` (the great drum on Hakone's Two Valleys) sends the
+       ball one way, { x, z }, whatever way it came: a target, not a floor. */
+    function throwOff(pad, b) {
+        if (!pad.throws) return;
+        b.vx = b.vx * pad.throws.keep + pad.throws.x;
+        b.vz = b.vz * pad.throws.keep + pad.throws.z;
+    }
     function springKick(world, pad) {
         if (!pad || !pad.spring) return 0;
         var v = pad.spring * Math.pow(C.SPRING_DECAY, world.sprung);
@@ -5147,6 +5154,7 @@
                         world.grounded = false;
                         world.sprung++;
                         b.vy = roll;
+                        throwOff(next.pad, b);
                         events.land = true;
                         events.sprung = next.pad;
                         if (next.pad.note) events.keyed = next.pad;
@@ -5262,6 +5270,7 @@
                     // on the way somewhere, not a thing you land in.
                     world.sprung++;
                     b.vy = kick;
+                    throwOff(land.pad, b);
                     events.sprung = land.pad;
                     if (land.pad.note) events.keyed = land.pad;
                 } else {
