@@ -14341,6 +14341,23 @@
         });
     }
 
+    /* The great drum on Two Valleys: its middle, how wide and how high its
+       skin is, how far it leans to the left (it throws a ball the way it
+       leans) and how far back, which shows the skin to the tee, and the throw
+       over the brook (hakone 5). */
+    var TAIKO = { x: 12.6, z: 31, r: 2.5, y: 3.2, lean: 0.17, back: 0.14, up: 17, tx: 22, tz: 11.5, keep: 0.1 };
+    function taiko(D) {
+        var p = pad(D.x - D.r, D.z - D.r, 2 * D.r, 2 * D.r, D.y + D.lean * D.r - D.back * D.r, 'wood');
+        p.r = p.rIn = D.r;
+        p.sx = -D.lean;
+        p.sz = D.back;
+        p.stands = true;
+        p.spring = D.up;
+        p.throws = { x: D.tx, z: D.tz, keep: D.keep };
+        p.note = { f: 62, voice: 'taiko' };
+        p.key = true;
+        return p;
+    }
     // Caldera Crossing's geyser: its basin on the island, its beat, and the throw to the far shore (hakone 2).
     var CALDERA = { x: 35, z: 41, flat: 0.8, flank: 3.7, deep: 0.72, r: 1.9, every: 7, blow: 0.6, up: 16, tx: 8.4, tz: 13.0, keep: 0.4 };
     var CRIMSON = { x: 31, z: 40, shelf: 0.3, front: 0.24 };
@@ -14702,10 +14719,13 @@
             var fallRock = basalt(56, 62, 6.4, 6.8, 12.6, 14, 0);
             return hak({
                 name: 'Two Valleys', par: 4,
-                blurb: 'A dogleg left round a basalt spur, and a brook across the far valley where a full drive runs out. Bite off what you dare, lay up, or go up the right-hand valley — then a big green with the pin on its top tier.',
+                blurb: 'The green is round the corner to the left, behind the rock. Land your drive on the great drum and it throws the ball over the brook. Or go over the rock yourself, and mind the water where a full drive runs out.',
                 pads: g.concat(spurTop,
                     basalt(45, 7, 6.8, 6.2, 11.4, 13),
                     fallRock, [
+                    taiko(TAIKO),
+                    inlay(g, 8.2, 32.4, 1.6, snd, 2.0),
+                    inlay(g, 17.0, 33.4, 1.5, snd, 1.9),
                     inlay(g, 19.5, 48, 1.4, snd, 1.2),
                     green,
                     inlay(g, 48.4, 49.3, 1.7, snd, 1.2),
@@ -14736,7 +14756,7 @@
                     crags(21, 56, 1.1, 2, 9895, { s: 1.0, h: 0.7 })
                 ),
                 // The first look is up the near valley, not into the spur that hides the flag.
-                aim: { x: 13, z: 32 },
+                aim: { x: TAIKO.x, z: TAIKO.z },
                 tee: { x: 12, z: -3.5 }, cup: { x: 45.2, z: 58.6 }
             });
         })(),
