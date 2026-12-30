@@ -7089,6 +7089,7 @@
         R.wheel = null;
         R.geyser = null;
         R.taiko = null;
+        R.flume = null;
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
@@ -9505,6 +9506,7 @@
         if (R.mole) DW.stepMole(world, dt);
         if (R.wheel) DW.stepWheel(world);
         if (R.taiko) DW.stepTaiko(world);
+        if (R.flume) DW.stepFlume(world);
         if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);

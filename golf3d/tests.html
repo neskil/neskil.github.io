@@ -4525,6 +4525,19 @@
                 assert('…and from anywhere round the crater a soft putt gets over', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The Avenue's hollow tree: a ball left anywhere in it is carried
+               through and out over the burn, dry. */
+            (function () {
+                var h = G3.courseById('emberwood').holes[1], q = h.flume, bad = [], i, k;
+                for (i = 0; i < 12; i++) for (k = -1; k <= 1; k++) {
+                    var w = P.createWorld(h, { x: q.x + k * q.half * 0.8, z: q.z0 + 1 + i * (q.z1 - q.z0 - 2) / 11 }, 0);
+                    P.launch(w, i * 2.4, 2.5, 0, 0);
+                    P.settle(w, 30);
+                    if (w.moving || w.out || w.splash || w.ball.z < 68) bad.push([i, k, w.ball.x.toFixed(1), w.ball.z.toFixed(1)].join());
+                }
+                assert('The Avenue: the hollow tree sends a ball over the burn, dry', bad.length === 0, bad.join(' / '));
+            })();
+
             /* Two Valleys' drum: whatever way a ball comes down on it, it is
                thrown over the brook and stays in play. */
             (function () {
@@ -9438,7 +9451,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['spires', 'zip', 'cake', 'millpond', 'sundial'];
+                var ids = ['spires', 'zip', 'cake', 'sundial'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9460,8 +9473,13 @@
                     P.surfaceTop(c, c.tee.x, c.tee.z).y > 25 && bw.ball.y < 1 && bw.ball.z > 105 && bw.ball.z < 146, [bw.ball.x, bw.ball.y, bw.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 var mill = PW.byId('millpond').hole, mara = PW.byId('mara').hole, lake = PW.byId('natron').hole;
                 var wood = G3.lab.clubById('wood3'), iron = G3.lab.clubById('iron5');
-                assert('Mill Meadow: the stream catches a short iron, while a drive clears it',
-                    G3.lab.shoot(mill, iron, 0, iron.power).splash && G3.lab.shoot(mill, d, 0, d.power).ball.z > 48);
+                var mLine = Math.atan2(mill.aim.x - mill.tee.x, mill.aim.z - mill.tee.z);
+                var dry = G3.lab.shoot(mill, d, mLine, d.power), wet = G3.lab.shoot(mill, iron, mLine, iron.power * 0.75);
+                assert('Mill Meadow: the stream catches a short shot, while a drive clears it to the fairway', wet.splash && !dry.splash && dry.ball.z > 40 && dry.ball.z < 60,
+                    [wet.ball.z, dry.ball.x, dry.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                assert('…its mill, bridge and houses are lifted out of their world and solid', !mill.place && ['mill', 'bridge', 'houseblue', 'housered', 'houseviolet'].every(function (k) {
+                    return G3.REMIX[k] && mill.remix.some(function (e) { return e.k === k; }) && mill.walls.some(function (w) { return w.of === k; });
+                }) && P.surfaceTop(mill, 8.8, 23.6).y > 0.5, P.surfaceTop(mill, 8.8, 23.6).y);
                 var mAim = Math.atan2(mara.cup.x - mara.tee.x, mara.cup.z - mara.tee.z);
                 var over = G3.lab.shoot(mara, d, mAim, d.power), short = G3.lab.shoot(mara, iron, mAim, iron.power);
                 assert('Mara Crossing: a full driver carries the river to the top of the cliff, a five iron does not',
