@@ -11288,6 +11288,16 @@ compiling on the frame something happened. Five changes:
   land's over `STRIP_FADE` (render-horizon.js). At full height it was a lip a
   hand high over bare dark ground. The coarse map's water only colours the
   property's last few metres, or a dry field has a pond in it (Sveg 1).
+- **The open rough is lumpy** (v1.622.0; the owner pointed at the grass of the
+  Ocarina of Time remake). `render-rough.js`: tussocks, seed heads, yarrow and
+  buttercups as crossed cards, in drifts (two noises) on a real course's rough,
+  out to 22 units, with **Trees & grass** on Detailed. They sway with `DW.GUST`,
+  lean out of `DW.WAKE`, and none stands over the ball or on the eye's line to it.
+  A look only. Learned: the lawn's shells hide the lowest 4 hundredths of a unit
+  of anything standing in it; tufts narrower than their spacing are dots on a
+  carpet, so they are wide and thick enough to run together; `P.waterAt` answers
+  for a lake's whole box, so ask for the height as well; and the fairway sheet's B
+  is above zero in long grass and fields too, which have plants of their own.
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
   trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
   `gridOf` works out one grid from the scanned trees: forest where they stand

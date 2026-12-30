@@ -7037,6 +7037,7 @@
         DW.syncCanopy(theme, hole);
         DW.syncFairwayEdge(hole);
         DW.syncForest(theme, hole);
+        R.roughTheme = theme;
         DW.setGrass(hole);
         if (drawnLong(hole)) wetBanks(hole);
         var W = G3.weather;
