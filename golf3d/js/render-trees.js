@@ -1766,7 +1766,13 @@
         if (!spec || !hole.open || !hole.fence || hole.stakes === false || hole.portal) return;
         var fences = P.fenceRects(hole), b = hole.bounds, reach = spec.reach || 30, land = DW.landRound(hole);
         var tee = hole.tee || { x: (b.minX + b.maxX) / 2, z: b.minZ };
-        var buildings = (hole.decor || []).filter(function (d) { return d.kind === 'farmhouse'; });
+        // No tree through a house: a circle for each, and four along the manor.
+        var buildings = [];
+        (hole.decor || []).forEach(function (d) {
+            var r = { farmhouse: 3.5, chalet: 3.6, pagoda: 3.4, shrine: 4.2 }[d.kind];
+            if (r) buildings.push({ x: d.x, z: d.z, r: r });
+            if (d.kind === 'manor') [-9, -3, 3, 9].forEach(function (u) { buildings.push({ x: d.x + u, z: d.z + 1.5, r: 7 }); });
+        });
         var via = null; (hole.walls || []).forEach(function (w) { if (w.viaduct) via = w.viaduct; });
         var ice = null; (hole.walls || []).forEach(function (w) { if (w.glacier) ice = w.glacier; });
         var mix = woodsMix(hole);
@@ -1825,7 +1831,7 @@
                 if (h3 >= want) continue;
                 // Keep the added woodland clear of roofs and their yards.
                 for (var bi = 0; bi < buildings.length; bi++) {
-                    if (Math.hypot(x - buildings[bi].x, z - buildings[bi].z) < 3.5) break;
+                    if (Math.hypot(x - buildings[bi].x, z - buildings[bi].z) < buildings[bi].r) break;
                 }
                 if (bi < buildings.length) continue;
                 // On the ground wherever it is: the rough past the stakes,
