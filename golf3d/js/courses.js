@@ -1708,6 +1708,13 @@
                 cell.pad.east = east.pad.west =
                     { r: r, s: 1, lo: cell.x0 + MOW_LEAST, hi: east.x1 - MOW_KEEP };
             }
+            /* Ground with no hump on it is drawn as a plain box, which knows
+               nothing of a mown side: the pad next door stopped at the curve,
+               the box at its own straight edge, and its bare wall stood in the
+               gap (Hakone 5). An empty list has it drawn as ground is. */
+            [W && west, cell, E && east].forEach(function (c) {
+                if (c && !c.pad.bumps) c.pad.bumps = [];
+            });
         }
     }
 
