@@ -215,6 +215,32 @@ const LIST = {
         const r = new T.BufferGeometry(); r.setAttribute('position', P); r.setAttribute('color', C); r.setIndex(g.index);
         return r;
     })()`]])),
+    /* The finned rockets of Launch Row, and the pad with its mast that one stands
+       on. The world prints them in dots, with the red on a plate of its own: here
+       the red is painted on. aRig is [which, part]: 1 the ship, 0 the pad, 2 its arms. */
+    ...Object.fromEntries([['rocketred', 'needle', 4, [0.86, 0.09, 0.05]], ['rocketblue', 'teardrop', 4, [0.03, 0.24, 0.62]], ['launchpad', 'needle', 4, [0.9, 0.3, 0.04]]].map(([k, fleet, fins, red]) => [k, ['parts/four-colour-launch.js', `(async () => {
+        lib.row = lib.row || await lib.open('parts/four-colour-launch.js', 'addShip, addPad');
+        const style = m.makeStyle(), G = m.makeGeo(), none = { add() {} }, rng = core.makeRng(9), pad = ${k === 'launchpad'}, red = ${JSON.stringify(red)};
+        const V = { fleet: '${fleet}', fins: ${fins}, finPhase: Math.PI / 4, radius: ${fleet === 'needle' ? 6.2 : 7}, low: 0.6, fat: 1, noseAt: 0.82, finSpan: 11, finH: 32, belt1: 0.2, belt2: 0.6, portAt: 0.68, portR: 2.2, bandTurn: 0,
+            height: 90, mastOff: 22, mastH: 78, armsAt: [0.3, 0.58, 0.84], armReach: [7.4, 7.4, 6] };
+        if (pad) lib.row.addPad(G, style, 0, 0, 0, 1, V, rng); else lib.row.addShip(G, m.makeGeo(), { y: none, c: none }, style, 0, 0, 0, 1, V, rng);
+        const g = G.build(), A = g.attributes, keep = [], at = new Map(), n = A.position.count, near = (i, c) => Math.abs(A.color.getX(i) - c.r) + Math.abs(A.color.getY(i) - c.g) + Math.abs(A.color.getZ(i) - c.b) < 0.02;
+        const P = [], C = [], ink = style.ink;
+        for (let f = 0; f < g.index.count; f += 3) {
+            const v = [0, 1, 2].map((q) => g.index.getX(f + q));
+            if (v.some((i) => (pad ? ![0, 2].includes(A.aRig.getY(i)) : A.aRig.getY(i) !== 1))) continue;
+            v.forEach((i) => {
+                if (!at.has(i)) {
+                    const y = A.position.getY(i), r = Math.hypot(A.position.getX(i), A.position.getZ(i));
+                    let c = near(i, ink.black) ? [0.03, 0.03, 0.035] : near(i, ink.yellow) ? red : near(i, ink.cyan) ? [0.1, 0.5, 0.7] : near(i, ink.orange) ? [0.9, 0.3, 0.05] : pad ? (y < 1 ? [0.5, 0.48, 0.45] : [0.75, 0.16, 0.07]) : [0.82, 0.83, 0.85];
+                    at.set(i, P.length / 3); P.push(A.position.getX(i), y, A.position.getZ(i)); C.push(...c);
+                }
+                keep.push(at.get(i));
+            });
+        }
+        const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('color', new T.Float32BufferAttribute(C, 3)); o.setIndex(keep);
+        return o;
+    })()`]])),
     knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
     palm: ['kit/flora.js', "m.palmGeometry({ rng: core.makeRng(3), height: 12, detail: 'mid' })"],
     mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']

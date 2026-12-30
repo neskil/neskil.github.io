@@ -481,7 +481,7 @@
         for (i = 0; i < hole.walls.length; i++) {
             var w = hole.walls[i];
             if (w.bend) { if (arcs.indexOf(w.bend) < 0) arcs.push(w.bend); continue; }
-            if (w.move || w.spin || w.swing || w.sails || w.orbit || w.tri || w.ghost) continue;
+            if (w.move || w.spin || w.swing || w.sails || w.orbit || w.launch || w.tri || w.ghost) continue;
             if (w.kind === 'unseen' || w.kind === 'slingback' || w.kind === 'train' || w.kind === 'load' || w.kind === 'pendulum') continue;
             if (!(w.h > 0.12)) continue;
             var B = P.wallBox(w, 0);

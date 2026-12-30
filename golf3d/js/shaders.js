@@ -1374,8 +1374,8 @@
         // The forest floor as render-forest.js lays it: berry shrub and two
         // growths of the course's own on needles, with straw along the edge.
         '#ifdef TURF_RICH',
-        '    vec3 leafC = mix(vec3(0.165, 0.115, 0.063), vec3(0.340, 0.262, 0.150), clamp(0.5 + soA.b * 1.1 + soB.b * 0.5, 0.0, 1.0));',
-        '    leafC *= (1.0 + soA.g * 1.5 + soB.g * 0.9) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
+        '    vec3 leafC = mix(vec3(0.165, 0.115, 0.063), vec3(0.340, 0.262, 0.150), clamp(0.5 + soA.b * 1.3 + soB.r * 0.3, 0.0, 1.0));',
+        '    leafC *= (1.0 + soA.g * 1.6 + soB.r * 0.35) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
         '#endif',
         '    if (forestA.w > 0.5) {',
         '      vec4 grows = texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0));',
@@ -1385,7 +1385,7 @@
         '      fFloor = mix(fFloor, FLOOR_STRAW, strawK);',
         '      fFloor *= (0.80 + 0.40 * turfNoise(vTurf.xz * 0.72 - vec2(4.2, 13.7))) * (0.45 + 0.55 * dot(diffuseColor.rgb, vec3(0.33)) / 0.25);',
         '#ifdef TURF_RICH',
-        '      float lit = smoothstep(0.42, 0.62, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9 + (0.5 - grows.g) * 0.5);',
+        '      float lit = smoothstep(0.42, 0.62, 0.46 + (turf - 0.5) * 0.35 + soA.g * 0.55 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 1.2 + (0.5 - grows.g) * 0.5);',
         '      fFloor = mix(fFloor * (1.0 + soG * 0.6), leafC, lit * 0.8);',
         '      bare = (0.45 + 0.55 * lit) * smoothstep(0.10, 0.34, grows.r) * wild;',
         '#endif',
@@ -1397,7 +1397,7 @@
         '      float duffK = smoothstep(0.35, 0.75, texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r) * wild;',
         '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.72, 0.62, 0.50), rDry), duffK);',
         '#ifdef TURF_RICH',
-        '      float fall = smoothstep(0.40, 0.60, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9);',
+        '      float fall = smoothstep(0.40, 0.60, 0.46 + (turf - 0.5) * 0.35 + soA.g * 0.55 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 1.2);',
         '      bare = duffK * (0.25 + 0.75 * fall);',
         '      diffuseColor.rgb = mix(diffuseColor.rgb, leafC, duffK * (0.15 + 0.7 * fall) * (1.0 - 0.6 * above * nearG));',
         '#endif',

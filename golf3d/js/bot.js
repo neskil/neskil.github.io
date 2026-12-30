@@ -195,7 +195,7 @@
            once a turn, so on a ring hole the waits are spread over the
            slowest ring's whole turn. */
         var turn = 0, surf = 0;
-        hole.walls.forEach(function (wl) { if (wl.orbit) turn = Math.max(turn, 2 * Math.PI / Math.abs(wl.orbit.w)); });
+        hole.walls.forEach(function (wl) { if (wl.orbit) turn = Math.max(turn, 2 * Math.PI / Math.abs(wl.orbit.w)); if (wl.launch) turn = Math.max(turn, P.LAUNCH.T); });
         if (turn) {
             this.waits = [];
             for (i = 0; i < 12; i++) this.waits.push(+(turn * i / 12).toFixed(3));
@@ -527,7 +527,7 @@
     }
 
     function moving(hole) {
-        return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit; }) ||
+        return hole.walls.some(function (wl) { return wl.move || wl.spin || wl.swing || wl.sails || wl.orbit || wl.launch; }) ||
             !!(hole.crusts && hole.crusts.length) || !!hole.hours || !!hole.mole || !!hole.wheel || !!hole.geyser || !!hole.dragon ||
             hole.pads.some(function (p) { return p.surf; });
     }

@@ -2213,7 +2213,6 @@
         ]
     });
 
-    PLACES.sundial = ['stair-that-points-at-the-pole', { u: 0.3 }];
 
     /* Remixed: the tower itself, on a lawn of the game's own at sunset. It
        stands across the line with its feet apart, so the second shot goes in
@@ -2275,14 +2274,58 @@
         ]
     });
 
+    /* Remixed (v1.613.0): the finned rockets of Launch Row, in a canyon of the
+       game's own. It was The Shadow Stair, and keeps what was best there: a tee
+       high up and a long drop. ROCKETS are [x, z, phase]: the first two stand
+       either side of the line, and a ball meets one wherever it is on its way
+       up (physics.launchAt). */
+    var ROCKETS = { size: 0.13, red: [[4.7, 40, 6], [-9.5, 62, 16], [15, 74, 1]], blue: [[0, 46.6, 12.5], [12.5, 57, 19], [-16, 82, 9]] };
+    function rocketWalls(K) {
+        var s = K.size, all = [];
+        [['rocketred', K.red], ['rocketblue', K.blue]].forEach(function (f) {
+            f[1].forEach(function (q) {
+                // The fins, the hull and the nose: [half as wide, from, to], in the ship's own metres.
+                [[10, 0, 20], [6.6, 20, 62], [3, 62, 92]].forEach(function (b) {
+                    var w = 2 * b[0] * s, r = wall(q[0] - w / 2, q[1] - w / 2, w, w, (b[2] - b[1]) * s, { base: PLAIN + b[1] * s, kind: 'unseen' });
+                    r.launch = { phase: q[2] }; r.of = f[0]; all.push(r);
+                });
+                // Its mast stays.
+                all.push(Object.assign(wall(q[0] + (q[0] > 0 ? 22 : -22) * s - 0.4, q[1] - 0.4, 0.8, 0.8, 80 * s, { base: PLAIN, kind: 'unseen' }), { of: 'launchpad' }));
+            });
+        });
+        return all;
+    }
+    var PLAIN = -2.4;
     add({
-        id: insideAt('sundial'), title: 'The Shadow Stair', world: 'The Sundial Stair', kind: 'bizarre', tier: 3,
-        caption: 'A sundial the size of a town, and its pointer is a stair up into the sky. You tee off from the stair.',
+        id: 'sundial', title: 'The Countdown', world: 'Launch Row', kind: 'wild', tier: 3,
+        caption: 'The tee is on a red cliff high over a rocket field. They lift off one by one, and the flag is between them.',
         theme: 'sundial',
-        hole: inside('sundial', {
-            name: 'The Shadow Stair', par: 3, tee: { x: -1, z: 59 }, cup: { x: -12.8, z: 6 }, teePitch: 0.45, green: [-17, 1.5, -8.5, 10],
-            blurb: 'Straight down the stair to the green at its foot. Fly it all the way, or drop it short and let it bounce down the steps.'
-        })
+        hole: (function () {
+            var top = A.butte(0, -2.5, 6.4, 6.6, 13, { wild: 0.07 });
+            var plain = A.butte(0, 58, 26, 33, PLAIN, { wild: 0.08 });
+            // The green first: what is laid after it lies on the ground its contours run out into.
+            var green = A.tourGreen([plain], 1.4, 57.4, 5.2, 5, { seed: 9681, wild: 0.06, host: plain, bumps: [A.knob(-1.6, 59.6, 2.4, 0.26), A.terrace(3, 58.6, 1.8, 3.6, 0.26)] });
+            return A.redrock({
+                name: 'The Countdown', par: 3,
+                blurb: 'A long way down, and the way in is between two rockets. A rocket on its pad stops a ball. Wait for the lift-off and there is nothing there.',
+                pads: [top, plain, A.ledge(top, 4, 2.2, 5)].concat(
+                    A.temple(37, 40, 8, 9, { seed: 4, lean: 0.7 }), A.temple(-38, 66, 9, 12, { seed: 12, lean: -0.6 }), [
+                    A.lay(top, 0, -1.2, 3.4, 4, 'fairway'),
+                    A.lay(plain, 0, 38, 7, 7, 'fairway'),
+                    A.lay(plain, 6, 50.6, 2.2, 1.4, 'sand', { wild: 0.05 }),
+                    A.lay(plain, -6.2, 56.5, 1.6, 2.2, 'sand', { wild: 0.05 })
+                ], [green]),
+                fence: { x: -24, z: -9, w: 48, d: 98 },
+                extra: rocketWalls(ROCKETS),
+                tee: { x: 0, z: 3.1 }, cup: { x: 2.6, z: 58 }
+            });
+        }()),
+        pitch: 0.46,
+        remix: [
+            { k: 'rocketred', launch: ROCKETS.red, size: ROCKETS.size },
+            { k: 'rocketblue', launch: ROCKETS.blue, size: ROCKETS.size },
+            { k: 'launchpad', at: ROCKETS.red.concat(ROCKETS.blue).map(function (q) { return [q[0], q[1], ROCKETS.size, q[0] > 0 ? 0 : Math.PI, PLAIN + 0.07]; }) }
+        ]
     });
 
     /* Remixed: the galleon's own hull, masts and rags, on a flowery jungle
@@ -2554,11 +2597,11 @@
             grass: ['#6f9f4c', '#659444'], rail: 0x5a4636
         },
         sundial: {
-            sky: [0x7fb4dc, 0xffe6bd], fog: 0xffe0b0,
-            sun: 0xffefc4, sunPos: [-10, 9, -6], ambient: 0xdcc8a8, ambientI: 0.7,
-            grass: ['#e0a860', '#d69e57'], rail: 0x8f4a34, birds: false,
-            surroundY: -7, surround: 'floor', floor: '#e2ae6c',
-            water: 0x4a86a0, side: '#b87c48'
+            // Remixed: a dry, bright morning off the cover of a space pulp.
+            base: 'canyon',
+            sky: [0x1f86b8, 0xffe9b8], fog: 0xf6dcae,
+            sun: 0xfff0c8, sunPos: [-9, 11, -7], ambient: 0xc8bcb0, ambientI: 0.66,
+            grass: ['#7fae4c', '#72a043'], ground: '#c08a56'
         },
         galleon: {
             // Remixed: a jungle clearing, warm and hazy.

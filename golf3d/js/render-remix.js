@@ -9,6 +9,7 @@
      { board: [x, z, files, ranks, square] }                 a chessboard mown into the grass
      { k: 'chessrook', slide: 'chessrook', size, hue }       one that goes with a wall that moves (`wall.of`)
      { k: 'humpback', ring: [x, z, r], w, y, n, size, phase, bob }   swimmers going round (x, z), y up; `bob`: in and out of the sea
+     { k: 'rocketred', launch: [[x, z, phase], …], size }     rockets that lift off and come up again (physics.launchAt)
      { k: 'wildebeest', path: [[x, z], …], n, size, speed, spread, sink, gait }   a herd on the move
 
    `size` is a multiple of the model's own; `y` is worked out from the ground
@@ -166,8 +167,74 @@
         R.movers.push({ mesh: mesh, pod: function (t) { mesh.rotation.y = turn.value = (t * E.w) % (2 * Math.PI); } });
     }
 
+    /* Rockets, with their fire and their smoke. Every puff knows when it is let
+       go: those on the ground at the lift-off, those of the trail as the tail
+       goes by. All of it hangs on the solver's clock. */
+    var PUFFS = 84;
+    function launch(group, E, groundAt) {
+        var L = P.LAUNCH, n = E.launch.length, seed = 17, clock = { value: 0 }, i, j;
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        var ship = new THREE.InstancedMesh(model(E.k), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n);
+        ship.castShadow = true;
+        // The flame: white at the bell, then yellow, then red, to a point.
+        var fg = new THREE.CylinderGeometry(0.42, 0.02, 1, 12, 8, true), p = fg.attributes.position, c = [], v, w;
+        fg.translate(0, -0.5, 0);
+        for (i = 0; i < p.count; i++) {
+            v = -p.getY(i); w = 1 + 1.5 * v * (1 - v);
+            p.setX(i, p.getX(i) * w); p.setZ(i, p.getZ(i) * w);
+            c.push(1, Math.max(0.12, 0.95 - v * 0.95), Math.max(0.02, 0.8 - v * 2.4));
+        }
+        fg.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+        var fire = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), n);
+        var pg = new THREE.IcosahedronGeometry(1, 1), a = new Float32Array(n * PUFFS * 4), b = new Float32Array(n * PUFFS * 2);
+        var pm = new THREE.MeshLambertMaterial({ color: 0xfff4e6, emissive: 0x6a5a52 }), smoke = new THREE.InstancedMesh(pg, pm, n * PUFFS);
+        E.launch.forEach(function (q, k) {
+            for (j = 0; j < PUFFS; j++) {
+                var o = k * PUFFS + j, t = rnd() * 6.2832, low = j < 40, h = low ? 0 : (j - 40) * 0.72;
+                // [bearing, how far it is blown, let go at, its size], [how high it starts, phase]
+                a.set([t, low ? 0.9 + rnd() * 2.3 : 0.3, L.go - 0.9 + (low ? rnd() * 2.6 : 0.9 + Math.pow(h / 0.9, 1 / 2.6)), low ? 0.5 + rnd() * 0.6 : 0.6 + rnd() * 0.45], o * 4);
+                b.set([h, q[2]], o * 2);
+                set(smoke, o, q[0], groundAt(q[0], q[1]) + 0.2, q[1], 1, 0);
+            }
+        });
+        // Lumpy, or it is a string of beads.
+        var pn = pg.attributes.normal;
+        for (i = 0, p = pg.attributes.position; i < p.count; i++) {
+            pn.setXYZ(i, p.getX(i) + 0.35 * Math.sin(p.getY(i) * 5), p.getY(i) + 0.35 * Math.sin(p.getZ(i) * 5 + 1), p.getZ(i) + 0.35 * Math.sin(p.getX(i) * 5 + 2));
+            v = 1 + 0.16 * Math.sin(p.getX(i) * 5 + 1) * Math.sin(p.getY(i) * 4.3) + 0.12 * Math.sin(p.getZ(i) * 6.1 + p.getX(i) * 2);
+            p.setXYZ(i, p.getX(i) * v, p.getY(i) * v, p.getZ(i) * v);
+        }
+        pg.setAttribute('aPuff', new THREE.InstancedBufferAttribute(a, 4));
+        pg.setAttribute('aFrom', new THREE.InstancedBufferAttribute(b, 2));
+        pm.onBeforeCompile = function (s) {
+            s.uniforms.uClock = clock;
+            s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPuff; attribute vec2 aFrom; uniform float uClock;')
+                .replace('#include <begin_vertex>', ['#include <begin_vertex>',
+                    'float age = mod(uClock + aFrom.y, ' + L.T.toFixed(1) + ') - aPuff.z, k = clamp(age / 6., 0., 1.), out1 = 1. - exp(-age * 1.5);',
+                    'transformed *= age < 0. || k >= 1. ? 0. : aPuff.w * (.35 + 1.1 * out1) * (1. - k * k);',
+                    'transformed += vec3(cos(aPuff.x) * aPuff.y * out1, aFrom.x + aPuff.w * .5 + age * .22, sin(aPuff.x) * aPuff.y * out1);',
+                    // None of it round the eye, or the picture is white. (Three gives a Lambert no cameraPosition.)
+                    'vec3 mid = instanceMatrix[3].xyz + vec3(cos(aPuff.x) * aPuff.y * out1, aFrom.x + age * .22, sin(aPuff.x) * aPuff.y * out1);',
+                    'transformed = mix(mid - instanceMatrix[3].xyz, transformed, smoothstep(5., 11., length((modelViewMatrix * vec4(mid, 1.)).xyz)));'].join('\n'));
+        };
+        pm.customProgramCacheKey = function () { return 'remix-smoke'; };
+        [ship, fire, smoke].forEach(function (m) { m.frustumCulled = false; group.add(m); });
+        R.movers.push({ mesh: ship, pod: function (t) {
+            clock.value = t % L.T;
+            E.launch.forEach(function (q, k) {
+                var y = groundAt(q[0], q[1]) + P.launchAt(q[2], t), u = (t + q[2]) % L.T - L.go, lit = Math.max(0, Math.min(1, (u + 0.9) / 0.9)) * (u < L.away ? 1 : 0);
+                set(ship, k, q[0], y, q[1], E.size, q[3] || 0);
+                _m.makeScale(E.size / 0.13, lit * E.size / 0.13 * (u < 0 ? 0.5 : 1 + Math.min(4, u * 2.2)) * (0.92 + 0.08 * Math.sin(t * 47)), E.size / 0.13);
+                _m.setPosition(q[0], y + 3.6 * E.size, q[1]);
+                fire.setMatrixAt(k, _m);
+            });
+            ship.instanceMatrix.needsUpdate = fire.instanceMatrix.needsUpdate = true;
+        } });
+    }
+
     function stand(group, hole, E, k, groundAt) {
             if (E.ring) { pod(group, E); return; }
+            if (E.launch) { launch(group, E, groundAt); return; }
             var geo = model(E.k), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), mesh, i;
             if (E.hue) sided(mat);
             else if (geo.attributes.aNeck) swaying(mat);

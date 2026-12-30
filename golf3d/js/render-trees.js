@@ -922,7 +922,11 @@
        weathering. Each goes where it is thinner than a pixel (`bkFar`). */
     var BARK_SKIN = {
         birch: [
-            'float bkW = smoothstep(0.14, 0.42, vColor.r);',
+            // The black foot climbs the white in cracked tongues, and ends in chips.
+            'float bkL = clamp((vColor.r - 0.075) / 0.56, 0.0, 1.0);',
+            'float bkQ = bkNo(vec2(bkU * 7.0, bkV * 6.0), 7.0) * 0.6 + bkNo(vec2(bkU * 19.0, bkV * 26.0), 19.0) * 0.4;',
+            'float bkW = smoothstep(-0.08, 0.08, bkL - 0.2 - 1.5 * (bkQ - 0.36)) * step(0.001, bkL);',
+            'diffuseColor.rgb = mix(vec3(0.05, 0.046, 0.042), diffuseColor.rgb * 0.64 / max(vColor.r, 0.05), bkW);',
             'float bkM = bkNo(vec2(bkU * 5.0, bkV * 5.0), 5.0);',
             'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.74, 0.71, 0.66), vec3(1.0, 0.99, 0.97), bkM), bkW);',
             // A scar where a branch was: a dark lens with drooping ends, taller towards the foot.
@@ -931,13 +935,15 @@
             'float bkR2 = bkH(bkI2 + 7.0);',
             'bkF2.y += abs(bkF2.x) * 0.5 - 0.1 + 0.16 * (bkNo(vec2(bkU * 18.0, bkV * 60.0), 18.0) - 0.5);',
             'float bkS = 1.0 - smoothstep(0.55, 1.0, length(bkF2 / vec2(0.44, 0.1 + 0.2 * bkR2)));',
-            'bkS *= step(0.34, bkR2) * (1.0 - smoothstep(0.02, 0.07, bkFar));',
+            'bkS *= step(0.2, bkR2) * (1.0 - smoothstep(0.07, 0.2, bkFar));',
+            // Some way off the marks run together into dark bands.
+            'float bkBd = smoothstep(0.56, 0.7, bkNo(vec2(bkU * 2.0, bkV * 3.1), 2.0)) * smoothstep(0.02, 0.07, bkFar) * (1.0 - smoothstep(0.12, 0.3, fwidth(bkV)));',
             // The dashes round the stem.
             'vec2 bkC3 = vec2(bkU * 6.0, bkV * 34.0); bkC3.x += bkH(vec2(3.0, floor(bkC3.y)));',
             'vec2 bkF3 = fract(bkC3) - 0.5; float bkR3 = bkH(vec2(mod(floor(bkC3.x), 6.0), floor(bkC3.y)));',
             'float bkD = step(0.5, bkR3) * (1.0 - smoothstep(0.1, 0.2, abs(bkF3.y))) * (1.0 - smoothstep(0.15, 0.2 + 0.28 * bkR3, abs(bkF3.x)));',
             'bkD *= 1.0 - smoothstep(0.006, 0.018, bkFar);',
-            'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.019, 0.017), bkW * max(bkS * 0.95, bkD * 0.8));'
+            'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.019, 0.017), bkW * max(max(bkS * 0.95, bkD * 0.8), bkBd * 0.62));'
         ],
         pine: [
             'float bkO = smoothstep(0.30, 0.50, vColor.r);',
@@ -965,6 +971,8 @@
                     'vBark = vec4(normal, position.y);',
                     '#ifdef USE_INSTANCING',
                     'vBark.w *= length(instanceMatrix[1].xyz);',
+                    // No two stems marked alike.
+                    'vBark.w += floor(fract(dot(instanceMatrix[3].xz, vec2(0.371, 0.713))) * 23.0);',
                     '#endif'].join('\n'));
             sh.fragmentShader = sh.fragmentShader
                 .replace('#include <common>', ['#include <common>\nvarying vec4 vBark;',
@@ -999,7 +1007,7 @@
                 ]).join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|bark5-' + kind; };
+        m.customProgramCacheKey = function () { return key + '|bark6-' + kind; };
         return m;
     }
     /* A broadleaf's stem, one unit tall and one unit thick at the foot, which
