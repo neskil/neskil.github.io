@@ -473,8 +473,12 @@
        first. Dropped, it left bare wedges between a bunker and the edge of a
        fairway (Blossom 5, until v1.529.2). */
     var RIM_TUCK = 0.03;
+    /* A green's drawn rim is a chain of chords, up to this far inside its
+       curve. Turf cut on the curve itself left the pale bed bare along each
+       of them, as a white line round the green (Parkland 5). Not at sand,
+       whose lip the grass must not hang over. */
+    var TURF_TUCK = 0.05;
     function cutRound(geo, discs, cx, cz, cy, turf, pockets) {
-        var tuck = turf ? 0 : RIM_TUCK;
         var idx = geo.index.array, pos = geo.attributes.position, n0 = pos.count, keep = [], made = {}, count = n0;
         // How far outside the nearest rim a point is; under it is < 0.
         function off(x, z, who) {
@@ -484,7 +488,7 @@
                 dx = x - d.x - d.w / 2; dz = z - d.z - d.d / 2;
                 o = Math.sqrt(dx * dx + dz * dz);
                 if (o > d.r + 6) continue;
-                o -= P.padRadius(d, Math.atan2(dz, dx)) - tuck;
+                o -= P.padRadius(d, Math.atan2(dz, dx)) - (!turf ? RIM_TUCK : d.kind === 'sand' ? 0 : TURF_TUCK);
                 if (o < least) { least = o; if (who) who.at = d; }
             }
             return least;
