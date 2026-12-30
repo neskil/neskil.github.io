@@ -9481,6 +9481,7 @@
                 assert('Queen\'s Gambit is remixed: the rook at rest on the line stops a full wood, and once it has slid over the same wood goes by',
                     !chess.place && chess.remix.every(function (e) { return e.board || G3.REMIX[e.k]; }) && pastRook(1) < 67 && pastRook(8) > 80,
                     [pastRook(1), pastRook(8)].map(function (n) { return n.toFixed(1); }).join());
+                assert('Zip It: the slider is drawn at the moment it was sampled at, or it is solid somewhere else', PW.byId('zip').hole.place.u === 0.5);
                 var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z), five = G3.lab.shoot(dial, iron, line, iron.power * 0.7);
                 assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
                     P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,

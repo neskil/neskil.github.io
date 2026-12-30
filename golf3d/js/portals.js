@@ -1785,7 +1785,7 @@
         return id;
     }
     PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
-    PLACES.zip = ['the-valley-unzips', { u: 0.3 }];
+    PLACES.zip = ['the-valley-unzips', { u: 0.5 }];
     PLACES.spires = ['three-shadows-each', { u: 0.5 }];
 
     add({

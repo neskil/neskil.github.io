@@ -6693,6 +6693,11 @@ said. Aim the tee shot past the thing, not at it, but keep
 it in the picture. A world whose ground is moved in a shader (Heavy Things on
 a Sheet) cannot be sampled this way.
 
+**A thing that moves is sampled where it is at u 0.5** (`forge-sample.mjs`), so
+its `PLACES` entry must say `u: 0.5` too. Zip It said 0.3: the slider was drawn
+26 units nearer the tee than the solid one, and a ball could lie inside it, all
+black (fixed in v1.605.1).
+
 A placed hole whose world's ground moves is given an `at` too, with no
 baked ground: The Maelstrom (v1.221.2). The search casts a ray down at the
 moment it runs, and over the whirlpool the boot found the sea three units
