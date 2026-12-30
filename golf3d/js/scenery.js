@@ -244,11 +244,11 @@
     var CROPS = {
         wheat: { h: 0.155, stands: true, stalk: ['#cfa858', '#b1883e', '#dfc078'], gap: '#7d5f2c', wheel: '#75582c' },
         oats: { h: 0.165, stands: true, stalk: ['#a3a457', '#86903f', '#bdb673'], gap: '#56642e', wheel: '#565428' },
-        beet: { h: 0.085, stalk: ['#47702f', '#3b6127', '#588040'], gap: '#3c4a26', wheel: '#4f4129', rows: 10, leafy: true },
-        stubble: { h: 0.06, cell: 1.3, stalk: ['#cfb377', '#b99a5e', '#dcc48d'], gap: '#8f7445', wheel: '#9c8250', rows: 26, bales: true },
+        beet: { h: 0.085, cell: 1.3, tall: 1.45, stands: true, stalk: ['#3a6127', '#2c4d1d', '#4a7433'], gap: '#2c2f1a', wheel: '#4a3b27', rows: 10, leafy: true },
+        stubble: { h: 0.048, cell: 1.1, tall: 1.12, stands: true, still: true, stalk: ['#bfa164', '#a38549', '#d3b97e'], gap: '#6d5735', wheel: '#8a7046', rows: 26, bales: true },
         // Ploughed, or sown and not up yet. A sheet this low wants the finer
         // `cell`: at 2.6 the ground came up through it on a slope.
-        soil: { h: 0.055, cell: 1.3, stalk: ['#79603f', '#644d33', '#8a6f4d'], gap: '#523e2a', wheel: '#493826', rows: 18 }
+        soil: { h: 0.055, cell: 1.3, still: true, stalk: ['#6a5238', '#574229', '#7d6446'], gap: '#40301f', wheel: '#3d2e1e', rows: 14, clods: true }
     };
     // Its colour from afar, for where the field goes on past the property (render-horizon.js).
     G3.cropTone = function (kind) { return CROPS[kind].stalk[0]; };
@@ -305,7 +305,28 @@
                 g.beginPath(); g.moveTo(x, yy + wy); g.lineTo(x + Math.cos(an) * ln, yy + wy + Math.sin(an) * ln); g.stroke();
             }
         }
-        g.globalAlpha = 0.75;
+        // Chaff the combine left in swaths, and earth turned over in furrows.
+        if (K.bales) for (i = 0; i < 9000; i++) {
+            var sw = (Math.floor(rnd() * 4) + 0.5 + (rnd() + rnd() - 1) * 0.3) * W / 4, sa = rnd() * 6.3, sy = rnd() * W;
+            g.strokeStyle = i % 3 ? K.stalk[2] : K.stalk[0]; g.globalAlpha = 0.3 + rnd() * 0.4; g.lineWidth = 0.8 + rnd();
+            g.beginPath(); g.moveTo(sw, sy); g.lineTo(sw + Math.cos(sa) * 8, sy + Math.sin(sa) * 8); g.stroke();
+        }
+        if (K.clods) {
+            for (i = 0; i < rows; i++) {
+                var fx = i * W / rows, fw = W / rows, fg = g.createLinearGradient(fx, 0, fx + fw, 0);
+                fg.addColorStop(0, 'rgba(22,14,7,0.75)'); fg.addColorStop(0.3, 'rgba(22,14,7,0.1)');
+                fg.addColorStop(0.65, 'rgba(160,130,95,0.28)'); fg.addColorStop(1, 'rgba(22,14,7,0.6)');
+                g.globalAlpha = 1; g.fillStyle = fg; g.fillRect(fx, 0, fw + 1, W);
+            }
+            for (i = 0; i < 5200; i++) {
+                var cx = rnd() * W, cy = rnd() * W, cr = 1.2 + rnd() * rnd() * 7;
+                g.globalAlpha = 0.85; g.fillStyle = 'rgba(26,17,9,0.8)';
+                g.beginPath(); g.ellipse(cx + cr * 0.3, cy + cr * 0.35, cr, cr * 0.8, rnd() * 3, 0, 7); g.fill();
+                g.fillStyle = K.stalk[i % 3];
+                g.beginPath(); g.ellipse(cx, cy, cr * 0.85, cr * 0.62, rnd() * 3, 0, 7); g.fill();
+            }
+        }
+        g.globalAlpha = K.clods ? 0 : 0.75;
         g.fillStyle = K.wheel;
         // A pair of wheelings 1.9 m apart, 0.45 m wide.
         [-1, 1].forEach(function (s) { g.fillRect(W / 2 + s * W * 0.04 - W * 0.01, 0, W * 0.02, W); });
@@ -325,22 +346,76 @@
         cv.width = W; cv.height = H;
         g = G3.paper(cv);
         g.lineCap = 'round';
-        var N = K.stands ? 620 : 420;
-        if (K.stands) { g.fillStyle = K.gap; g.fillRect(0, H * 0.52, W, H); }
+        function done() {
+            var t = G3.paperTex(cv);
+            t.wrapS = THREE.RepeatWrapping;
+            t.anisotropy = 4;
+            t.userData = { keep: true };
+            return (cropTex[key] = t);
+        }
+        // Drawn on both sides of the seam, so that the strip repeats.
+        function twice(x, r, draw) { for (var w = -W; w <= W; w += W) if (x + w > -r && x + w < W + r) draw(x + w); }
+        if (K.clods) {
+            // Turned earth: lumps upon lumps, lit from above.
+            for (i = 0; i < 700; i++) {
+                var d = i / 700, r = 5 + rnd() * 11 * (1 - d * 0.4), cy = 34 + d * 84 + rnd() * 22, tl = rnd() * 3, sh2 = rnd();
+                twice(rnd() * W, 30, function (x) {
+                    g.fillStyle = K.gap; g.beginPath(); g.ellipse(x, cy + 2.5, r, r * 0.7, tl, 0, 7); g.fill();
+                    g.fillStyle = K.stalk[i % 3]; g.globalAlpha = 0.55 + 0.45 * sh2;
+                    g.beginPath(); g.ellipse(x - 1, cy - 1, r * 0.8, r * 0.45, tl, 0, 7); g.fill(); g.globalAlpha = 1;
+                });
+            }
+            return done();
+        }
+        if (K.leafy) {
+            // Beet: a rosette of long, wavy leaves to each plant, pale along the rib.
+            g.fillStyle = K.gap; g.fillRect(0, H * 0.72, W, H);
+            for (i = 0; i < 330; i++) {
+                var b = i / 330, a2 = (rnd() - 0.5) * 2.3, ln2 = 62 + rnd() * 48 - Math.abs(a2) * 14, wd = 9 + rnd() * 7, c2 = b < 0.35 ? K.gap : K.stalk[i % 3];
+                twice(Math.floor(rnd() * 11) * W / 11 + (rnd() - 0.5) * 16, 130, function (x) {
+                    g.save(); g.translate(x, H + 4); g.rotate(a2);
+                    g.fillStyle = c2; g.beginPath(); g.moveTo(0, 0);
+                    g.bezierCurveTo(-3, -ln2 * 0.35, -wd * 1.25, -ln2 * 0.5, -wd * 0.8, -ln2 * 0.82);
+                    g.quadraticCurveTo(-wd * 0.3, -ln2 * 1.02, 0, -ln2);
+                    g.quadraticCurveTo(wd * 0.6, -ln2 * 0.96, wd * 0.8, -ln2 * 0.75);
+                    g.bezierCurveTo(wd * 1.1, -ln2 * 0.5, 3, -ln2 * 0.35, 0, 0); g.fill();
+                    if (b > 0.35) {
+                        g.strokeStyle = '#7f9e5c'; g.globalAlpha = 0.6; g.lineWidth = 1.8;
+                        g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -ln2 * 0.86); g.stroke(); g.globalAlpha = 1;
+                    }
+                    g.restore();
+                });
+            }
+        } else if (K.bales) {
+            // Stubble: tufts of straws cut off level, a hand apart, and loose straw among them.
+            g.fillStyle = K.gap; g.fillRect(0, H * 0.7, W, H);
+            for (i = 0; i < 800; i++) {
+                var tx = Math.floor(rnd() * 23) * W / 23 + (rnd() + rnd() - 1) * 13, tp = 14 + rnd() * 46, le = (rnd() - 0.5) * 34;
+                g.lineWidth = 1.7; g.strokeStyle = i < 400 ? K.gap : K.stalk[i % 3];
+                twice(tx, 20, function (x) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + le, tp); g.stroke(); });
+            }
+            for (i = 0; i < 160; i++) {
+                var ly = 74 + rnd() * 50, la = (rnd() - 0.5) * 1.2;
+                g.lineWidth = 1.6; g.strokeStyle = K.stalk[i % 3];
+                twice(rnd() * W, 40, function (x) { g.beginPath(); g.moveTo(x, ly); g.lineTo(x + Math.cos(la) * 34, ly + Math.sin(la) * 34); g.stroke(); });
+            }
+        }
+        var own = K.leafy || K.bales, N = own ? 0 : 620;
+        if (!own) { g.fillStyle = K.gap; g.fillRect(0, H * 0.52, W, H); }
         for (i = 0; i < N; i++) {
             // Back to front: the ones behind are in the others' shade.
-            var near = i / N, x = rnd() * W, top = K.stands ? 10 + rnd() * rnd() * 46 : 4 + rnd() * rnd() * 52, lean = (rnd() - 0.4) * 16;
+            var near = i / N, x = rnd() * W, top = 10 + rnd() * rnd() * 46, lean = (rnd() - 0.4) * 16;
             g.globalAlpha = 1;
             for (var wx = -W; wx <= W; wx += W) {
                 if (x + wx < -30 || x + wx > W + 30) continue;
                 g.strokeStyle = near < 0.45 ? K.gap : K.stalk[i % 3];
-                g.lineWidth = K.rows ? 6 : 1.5;
+                g.lineWidth = 1.5;
                 g.beginPath(); g.moveTo(x + wx, H); g.quadraticCurveTo(x + wx, top + 30, x + wx + lean, top); g.stroke();
                 g.fillStyle = near < 0.3 ? K.gap : K.stalk[(i + 1) % 3];
                 if (oat) for (var o = 0; o < 6; o++) {       // a loose, hanging head
                     g.beginPath(); g.ellipse(x + wx + lean + (o % 2 ? 1 : -1) * (2 + o * 0.9), top + 2 + o * 3.4, 1.5, 3.1, (o % 2 ? -1 : 1) * 0.35, 0, 7); g.fill();
                 } else {
-                    g.beginPath(); g.ellipse(x + wx + lean * 1.15, top + 5, K.rows ? 10 : 2.5, K.rows ? 10 : 9, lean * 0.03, 0, 7); g.fill();
+                    g.beginPath(); g.ellipse(x + wx + lean * 1.15, top + 5, 2.5, 9, lean * 0.03, 0, 7); g.fill();
                 }
             }
         }
@@ -349,18 +424,14 @@
         sh.addColorStop(0, 'rgba(30,26,10,0)'); sh.addColorStop(1, 'rgba(30,26,10,0.55)');
         g.globalCompositeOperation = 'source-atop'; g.fillStyle = sh; g.fillRect(0, 0, W, H);
         g.globalCompositeOperation = 'source-over';
-        var t = G3.paperTex(cv);
-        t.wrapS = THREE.RepeatWrapping;
-        t.anisotropy = 4;
-        t.userData = { keep: true };
-        return (cropTex[key] = t);
+        return done();
     }
     /* Standing corn moves: the wind's waves run over it as light and dark, the
        same ones that go through the rough (DW.GUST), and the stalks bend with
        them. Broad patches besides, where it has grown thicker or been flattened. */
-    function cropMat(map, cut, stands) {
+    function cropMat(map, cut, K) {
         var m = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: cut, alphaToCoverage: !!cut });
-        if (!stands) return m;
+        var gust = K.still ? '0.0' : K.leafy ? '0.4 * turfGust(vCropP)' : 'turfGust(vCropP)';
         m.onBeforeCompile = function (sh) {
             sh.uniforms.uGust = G3.draw.GUST;
             sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCropP;\n' + G3.shaders.GUST)
@@ -368,14 +439,14 @@
                     'vCropP = (modelMatrix * vec4(position, 1.0)).xz;',
                     // Rows in from the edge (`uv.x` past 500) sink into the sheet some way
                     // off, where each was a pale dash on the hillside.
-                    cut ? 'if (uv.x > 500.0) transformed.y -= 0.14 * uv.y * smoothstep(9.0, 20.0, distance(cameraPosition.xz, vCropP));\ntransformed.xz += uGust.xy * uv.y * (0.05 * turfGust(vCropP) + 0.008 * sin(uGust.z * 2.3 + vCropP.x * 3.1 + vCropP.y * 2.3));' : ''].join('\n'));
+                    cut ? 'if (uv.x > 500.0) transformed.y -= ' + (K.h * (K.tall || 0.9)).toFixed(4) + ' * uv.y * smoothstep(9.0, 20.0, distance(cameraPosition.xz, vCropP));\ntransformed.xz += uGust.xy * uv.y * (0.05 * ' + gust + (K.still ? '' : ' + 0.008 * sin(uGust.z * 2.3 + vCropP.x * 3.1 + vCropP.y * 2.3)') + ');' : ''].join('\n'));
             sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCropP;\n' + G3.shaders.GUST)
                 .replace('#include <color_fragment>', ['#include <color_fragment>',
                     'float cpB = sin(vCropP.x * 0.31 + 1.9 * sin(vCropP.y * 0.23)) * sin(vCropP.y * 0.37 + 1.6 * sin(vCropP.x * 0.17));',
                     'float cpS = sin(vCropP.x * 1.7 + 2.0 * sin(vCropP.y * 1.1)) * sin(vCropP.y * 2.1 + 1.7 * sin(vCropP.x * 0.9));',
-                    'diffuseColor.rgb *= 0.96 + 0.09 * cpB + 0.05 * cpS + 0.34 * turfGust(vCropP);'].join('\n'));
+                    'diffuseColor.rgb *= 0.96 + 0.09 * cpB + 0.05 * cpS + 0.34 * ' + gust + ';'].join('\n'));
         };
-        m.customProgramCacheKey = function () { return 'crop' + (cut ? 1 : 0); };
+        m.customProgramCacheKey = function () { return 'crop' + (cut ? 1 : 0) + K.h + (K.still ? 's' : ''); };
         return m;
     }
     // Rows of standing stalks in from the edge, thinner the further in: they
@@ -428,7 +499,7 @@
                 });
             }
             // Stalks round the edge, two deep, near the hole.
-            if (K.h > 0.05) (K.stands ? STAND_ROWS : EDGE_ROWS).forEach(function (into, row) {
+            if (K.stands || K.h > 0.05) (K.stands ? STAND_ROWS : EDGE_ROWS).forEach(function (into, row) {
                 var e = row ? inset(f, into) : f, s = 0;
                 for (i = 0; i < n; i++) {
                     var q = (i + 1) % n, ax = e[i * 2], az = e[i * 2 + 1], X = e[q * 2] - ax, Z = e[q * 2 + 1] - az, len = Math.hypot(X, Z), st = Math.max(1, Math.round(len / 0.9));
@@ -444,7 +515,7 @@
                         }
                         var y0 = y(x0, z0), y1 = y(x1, z1);
                         if (y0 === null || y1 === null) continue;
-                        var hh = K.h * (K.stands ? 1.3 + 0.22 * hash(x0, z1) : 1.22 + row * 0.1), v = tone(x0, z0) * (row > 2 ? 0.86 : row ? 1 : 0.92);
+                        var hh = K.h * (K.stands ? (K.tall || 1.3) + 0.22 * hash(x0, z1) : 1.1 + row * 0.1), v = tone(x0, z0) * (K.clods ? 0.55 : K.bales && row < 2 ? 0.66 : row > 2 ? 0.86 : row ? 1 : 0.92);
                         // Both ways round, as two faces: a double-sided one
                         // turns its normal over behind and goes dark.
                         var A = [x0, y0, z0, s0, 0], B = [x1, y1, z1, s1, 0], C = [x1, y1 + hh, z1, s1, 1], D = [x0, y0 + hh, z0, s0, 1];
@@ -498,7 +569,7 @@
                 // The stalks take the light the sheet behind them takes.
                 g.setAttribute('normal', new THREE.Float32BufferAttribute(q[3] || q[0].map(function (v, a) { return a % 3 === 1 ? 1 : 0; }), 3));
                 g.computeBoundingSphere();
-                var mesh = new THREE.Mesh(g, cropMat(q[4], q[5], CROPS[kind].stands));
+                var mesh = new THREE.Mesh(g, cropMat(q[4], q[5], CROPS[kind]));
                 mesh.name = e ? 'scenery-crop-edge' : 'scenery-crop';
                 mesh.receiveShadow = !e;
                 mesh.renderOrder = 1.5;     // after the grass, like the ground
