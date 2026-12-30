@@ -4091,8 +4091,10 @@ paddy: still, silver-olive water, rice in rows along the terrace
 (render.js → `plantPaddies`, one instanced draw a hole, only where there is
 water) and fieldstones all the way round (`laid`, scenery.js → `shoreStones`).
 `azalea` is a bank of clipped azaleas, out past the stakes and behind the tee
-because the ball passes through it. White flowers, not pink: the owner does not
-like the pink. The shapes were made from written descriptions of Japanese rice
+because the ball passes through it. Its leaves are the made-up courses' bush
+leaves (`DW.sprigMat`), laid up the round like shingles so it still reads as cut;
+as smooth balls with white dots they looked like plastic. White flowers, not pink:
+the owner does not like the pink. The shapes were made from written descriptions of Japanese rice
 terraces and clipped azalea gardens; this box could not open the photographs.
 
 **Stone-walled terraces (v1.553.0).** The Terraces' banks are stepped like

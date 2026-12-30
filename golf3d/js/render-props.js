@@ -520,51 +520,107 @@
     }
 
     /* Clipped azaleas, the way a Japanese garden keeps them (karikomi):
-       round cushions grown into one another, tight as a hedge, with a scatter
-       of white flowers on the crowns. One mesh, its colours in its vertices. */
+       round cushions grown into one another, tight as a hedge. Each is a dark
+       heart of leaves over leaves with short sprigs lying up it like shingles,
+       cut to one round, and white flowers in handfuls on the crown. */
     function addAzalea(dg, d) {
         var rolls = 0;
         function roll() { return DW.treeHash(d.x * 1.3 + rolls++ * 0.77, d.z * 0.9); }
-        var pos = [], nrm = [], col = [], idx = [], n = 7, k, i, v = new THREE.Vector3(), t1 = new THREE.Vector3(), t2 = new THREE.Vector3();
-        var leaf = new THREE.Color(), shade = new THREE.Color(0x1f4420), bloom = new THREE.Color(0xfbf4ee);
-        for (k = 0; k < n; k++) {
-            var r = 0.62 + 0.5 * roll(), cx = (k - (n - 1) / 2) * 0.95 + (roll() - 0.5) * 0.3, cz = (k % 2 ? 0.55 : -0.3) + (roll() - 0.5) * 0.3;
-            var ball = new THREE.SphereGeometry(1, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), p = ball.attributes.position, base = pos.length / 3;
-            leaf.setHex(k % 3 ? 0x3f7a34 : 0x4f8a3a);
-            for (i = 0; i < p.count; i++) {
-                v.fromBufferAttribute(p, i);
-                var up = Math.max(0, v.y), h = DW.treeHash(v.x * 9.1 + k, v.z * 7.3 + v.y * 5.7);
-                nrm.push(v.x, v.y, v.z);
-                v.multiplyScalar(1 + (h - 0.5) * 0.07);
-                pos.push(cx + v.x * r, v.y * r * 0.78, cz + v.z * r);
-                var c = shade.clone().lerp(leaf, Math.min(1, 0.2 + up * 0.75 + (h - 0.5) * 0.7));
-                col.push(c.r, c.g, c.b);
-            }
-            for (i = 0; i < ball.index.count; i++) idx.push(ball.index.getX(i) + base);
-            ball.dispose();
-            // The flowers: small flat stars lying on the crown, thicker towards the top.
-            for (i = 0; i < 60; i++) {
-                var az = roll() * Math.PI * 2, tip = Math.sqrt(roll()) * 1.15, sz = 0.028 + 0.026 * roll();
-                v.set(Math.sin(tip) * Math.cos(az), Math.cos(tip), Math.sin(tip) * Math.sin(az));
-                t1.set(-Math.sin(az), 0, Math.cos(az)); t2.crossVectors(v, t1);
-                base = pos.length / 3;
-                for (var e = 0; e < 4; e++) {
-                    var s1 = (e === 0 ? 1 : e === 2 ? -1 : 0) * sz, s2 = (e === 1 ? 1 : e === 3 ? -1 : 0) * sz;
-                    pos.push(cx + v.x * r * 1.04 + t1.x * s1 + t2.x * s2, v.y * r * 0.82 + t1.y * s1 + t2.y * s2, cz + v.z * r * 1.04 + t1.z * s1 + t2.z * s2);
-                    nrm.push(v.x, v.y, v.z);
-                    col.push(bloom.r, bloom.g, bloom.b);
-                }
-                idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-            }
+        function sheet() { return { pos: [], nrm: [], col: [], uv: [], idx: [] }; }
+        function vert(S, p, n, c, u, v) {
+            var l = Math.hypot(n[0], n[1], n[2]) || 1;
+            S.pos.push(p[0], p[1], p[2]); S.nrm.push(n[0] / l, n[1] / l, n[2] / l); S.col.push(c[0], c[1], c[2]); S.uv.push(u, v);
+            return S.pos.length / 3 - 1;
         }
-        var geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        geo.setIndex(idx);
-        var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-        m.castShadow = m.receiveShadow = true;
-        dg.add(m);
+        function mesh(S, mat) {
+            var geo = new THREE.BufferGeometry();
+            [['position', S.pos, 3], ['normal', S.nrm, 3], ['color', S.col, 3], ['uv', S.uv, 2]].forEach(function (a) {
+                geo.setAttribute(a[0], new THREE.Float32BufferAttribute(a[1], a[2]));
+            });
+            geo.setIndex(S.idx);
+            var m = new THREE.Mesh(geo, mat);
+            m.castShadow = S === L;      // the flowers' own shade would lie in the leaves'
+            m.receiveShadow = true;
+            dg.add(m);
+        }
+        var L = sheet(), F = sheet(), M = [], n = 7, FLAT = 0.8, k;
+        for (k = 0; k < n; k++) M.push([(k - (n - 1) / 2) * 0.95 + (roll() - 0.5) * 0.3, (k % 2 ? 0.55 : -0.3) + (roll() - 0.5) * 0.3, 0.62 + 0.5 * roll()]);
+        M.forEach(function (m, mi) {
+            var r = m[2], tint = mi % 3 ? [0.33, 0.62, 0.27] : [0.41, 0.69, 0.29], i, j;
+            // On the round, at height `up` (1 the crown) and `a` about it, `f` of the way out.
+            function at(up, a, f) {
+                var o = Math.sqrt(Math.max(0, 1 - up * up));
+                f *= 1 + 0.035 * Math.sin(a * 3 + mi) * o + 0.03 * Math.sin(a * 5 + up * 6 + mi * 2);
+                return [m[0] + Math.cos(a) * o * r * f, up * r * f * FLAT, m[1] + Math.sin(a) * o * r * f];
+            }
+            // How far in under a neighbour: dark there, and nothing grows.
+            function deep(p) {
+                var w = 0;
+                M.forEach(function (q) { if (q !== m) w = Math.max(w, 1 - Math.hypot(p[0] - q[0], p[1] / FLAT, p[2] - q[1]) / q[2]); });
+                return Math.max(0, w);
+            }
+            function lit(p, k2) {
+                var v = (0.42 + 0.62 * Math.min(1, p[1] / 0.75)) * (1 - 0.5 * Math.min(1, deep(p) * 2.5)) * k2;
+                return [tint[0] * v, tint[1] * v, tint[2] * v];
+            }
+            // The heart, each patch with the whole of the leafy half on it, turned over now and then.
+            var SEG = 12, RINGS = 5;
+            for (j = 0; j < RINGS; j++) for (i = 0; i < SEG; i++) {
+                var flip = roll() < 0.5, q = [];
+                [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(function (c) {
+                    var up = Math.cos((j + c[1]) / RINGS * 1.75), p = at(up, (i + c[0]) / SEG * 6.2832, 0.95);
+                    if (j + c[1] === RINGS) p[1] = -0.45;       // into the ground, where it falls away
+                    q.push(vert(L, p, [p[0] - m[0], p[1] + 0.1, p[2] - m[1]], lit(p, 0.95), 0.51 + 0.48 * (flip ? 1 - c[0] : c[0]), 0.01 + 0.98 * c[1]));
+                });
+                L.idx.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+            }
+            var many = Math.round(115 * r * r) + 24, off = roll() * 6.28;
+            for (i = 0; i < many; i++) {
+                var up = 1 - (i + 0.5) / many * 1.14, a = off + i * 2.39996, foot = at(up, a, 0.93);
+                if (deep(foot) > 0.12) continue;
+                var o = Math.sqrt(Math.max(0, 1 - up * up)), out = [Math.cos(a) * o, up, Math.sin(a) * o];
+                // Up the side and a little out; on the crown whichever way it likes.
+                var way = up > 0.75 ? roll() * 6.28 : a + Math.PI + (roll() - 0.5) * 1.1, w = up > 0.75 ? 1 : up;
+                var g = [Math.cos(way) * w + out[0] * 0.5, Math.max(0, o) + out[1] * 0.5, Math.sin(way) * w + out[2] * 0.5], gl = Math.hypot(g[0], g[1], g[2]);
+                var sx = g[1] * out[2] - g[2] * out[1], sy = g[2] * out[0] - g[0] * out[2], sz = g[0] * out[1] - g[1] * out[0], sl = Math.hypot(sx, sy, sz) || 1;
+                var len = 0.24 + 0.08 * roll(), wide = len * 0.55, tone = 0.95 + 0.3 * roll(), turn = roll() < 0.5, c4 = [];
+                [[-1, 0], [1, 0], [1, 1], [-1, 1]].forEach(function (c) {
+                    var p = [foot[0] + sx / sl * wide * c[0] + g[0] / gl * len * c[1], foot[1] + sy / sl * wide * c[0] + g[1] / gl * len * c[1], foot[2] + sz / sl * wide * c[0] + g[2] / gl * len * c[1]];
+                    c4.push(vert(L, p, [out[0], out[1] + 0.25, out[2]], lit(p, tone * (c[1] ? 1.22 : 0.8)), (c[0] < 0) !== turn ? 0.004 : 0.496, c[1] ? 0.996 : 0.004));
+                });
+                L.idx.push(c4[0], c4[1], c4[2], c4[0], c4[2], c4[3]);
+            }
+            // Flowers by the handful, five petals each, thicker towards the top.
+            var posies = Math.round(20 * r) + 4;
+            for (j = 0; j < posies; j++) {
+                var pa = roll() * 6.28, pu = 1 - 0.72 * Math.pow(roll(), 1.3), some = 4 + Math.floor(roll() * 5);
+                for (i = 0; i < some; i++) {
+                    var fu = Math.max(0.1, Math.min(0.999, pu + (roll() - 0.5) * 0.18)), fa = pa + (roll() - 0.5) * 0.30 / Math.max(0.3, Math.sqrt(1 - fu * fu)) / r, c0 = at(fu, fa, 1.10);
+                    if (deep(c0) > 0) continue;
+                    var fo = Math.sqrt(1 - fu * fu), N = [Math.cos(fa) * fo + (roll() - 0.5) * 0.7, fu + 0.15, Math.sin(fa) * fo + (roll() - 0.5) * 0.7], nl = Math.hypot(N[0], N[1], N[2]);
+                    var A = new THREE.Vector3(N[0] / nl, N[1] / nl, N[2] / nl), B = new THREE.Vector3(-Math.sin(fa), 0, Math.cos(fa)), C = new THREE.Vector3().crossVectors(A, B).normalize();
+                    B.crossVectors(C, A);
+                    var sz2 = 0.027 + 0.011 * roll(), spin = roll() * 6.28, mid = vert(F, c0, N, [0.80, 0.84, 0.62], 0, 0), e, h;
+                    for (e = 0; e < 5; e++) {
+                        var rim = [];
+                        for (h = -1; h <= 1; h += 2) {
+                            var t = spin + e * 1.2566 + h * 0.56, u = Math.cos(t) * sz2, v2 = Math.sin(t) * sz2, cup = 0.35 * sz2;
+                            rim.push(vert(F, [c0[0] + B.x * u + C.x * v2 + A.x * cup, c0[1] + B.y * u + C.y * v2 + A.y * cup, c0[2] + B.z * u + C.z * v2 + A.z * cup], N, [0.97, 0.95, 0.91], 0, 0));
+                        }
+                        F.idx.push(mid, rim[0], rim[1]);
+                    }
+                }
+            }
+        });
+        mesh(L, DW.sprigMat());
+        var petal = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        // A flower seen from its back has the light of its front, or the crown is dotted with brown.
+        petal.onBeforeCompile = function (sh) {
+            sh.vertexShader = sh.vertexShader.replace('#include <lights_lambert_vertex>',
+                '#include <lights_lambert_vertex>\n#ifdef DOUBLE_SIDED\nvLightBack = vLightFront;\nvIndirectBack = vIndirectFront;\n#endif');
+        };
+        petal.customProgramCacheKey = function () { return 'azalea-petal'; };
+        mesh(F, petal);
     }
 
     function addGardenProp(dg, kind) {
