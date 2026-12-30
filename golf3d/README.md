@@ -11493,6 +11493,11 @@ compiling on the frame something happened. Five changes:
   the owner named above. Judge a stone from half a unit off, not from the tee.
   The rocks *in play* there (Tyresö's knolls, `erratics`) are the same granite, one
   mesh a hole (`S.outcrops`, `real`), since v1.636.0.
+- **A low broadleaf on a real course is a shrub** (`addTree` → `shrub`, `SHRUB_H`):
+  what the scan found under 1.25 units is `bushShape`, about as wide as it is high.
+  Drawn as a tree, only its height shrank and a bush of 2 m had a crown 6 m wide,
+  flat as ivy. The ball meets what it always did (`physics.foliage`). Judge leaves at
+  a phone's own pixels (a tile of 2400), not in a small tile: they turn to foil there.
 - **Bare rock in the ground is painted, not modelled** (`scenery.rock`, seven
   clubs). Its material mark (64) goes on *wider* than its colour, with `grow`, as
   the paths' does. Laid with a plain `fill`, the mark blended with the turf's at
