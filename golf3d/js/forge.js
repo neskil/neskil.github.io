@@ -391,7 +391,7 @@
         'emberwood:4': ['1.542.0', '2026-12-25T06:16Z', 'Three staggered bunkers across the landing: stop short, find a gap or carry them.'],
         'alpine:0': ['1.511.0', '2026-12-23T19:12Z', 'The pin is on a small plateau: short of it runs back towards a stream that now bends round the green.'],
         'alpine:2': ['1.604.2', '2026-12-30T00:10Z', 'A glacier comes down beside the hole. Land on its ice and the ball slides on down the valley. The towers of ice stand clear of the flag now.'],
-        'alpine:4': ['1.542.0', '2026-12-25T06:16Z', 'A much bigger green with more shape, sand on the safe side and firs up the right.'],
+        'alpine:4': ['1.610.0', '2026-12-30T04:50Z', 'A steep snowfield beside the fairway. Land a ball on it and it breaks loose, and the avalanche carries the ball down the hole. The green is about 100 m further away.'],
         'alpine:5': ['1.517.0', '2026-12-23T22:29Z', 'The stream slants across the landing, and the green bends round a bunker with the pin behind the sand. The green has a dip at the front right as well.'],
         'keys:1': ['1.517.0', '2026-12-23T22:29Z', 'A dip across the middle of a longer green, and a dune across the low road. The green has a hollow at the front as well.'],
         'keys:2': ['1.594.0', '2026-12-29T16:06Z', 'An old ship lies broken in two in the lagoon, and the flag is through the break. The hole is a long par 3 now.'],

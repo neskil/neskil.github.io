@@ -4525,6 +4525,21 @@
                 assert('…and from anywhere round the crater a soft putt gets over', bad.length === 0, bad.join(' / '));
             })();
 
+            /* Knife Edge's avalanche: wherever a ball comes down on the snow, it
+               goes down with it and is left on grass, in play and nearer. */
+            (function () {
+                var h = G3.courseById('alpine').holes[4], q = h.avalanche, bad = [], n = 0, x, z;
+                for (x = q.x - q.rx; x <= q.x + q.rx; x += 2) for (z = q.z - q.rz; z <= q.z + q.rz; z += 2) {
+                    if (!P.onSnow(q, x, z)) continue;
+                    var w = P.createWorld(h, { x: x, z: z }, 0);
+                    P.launch(w, x + z, 1, 0, 0);
+                    P.settle(w, 30);
+                    n++;
+                    if (w.moving || w.out || w.splash || P.onSnow(q, w.ball.x, w.ball.z) || Math.hypot(w.ball.x - q.tx, w.ball.z - q.tz) > 4) bad.push([x.toFixed(1), z.toFixed(1), w.ball.x.toFixed(1), w.ball.z.toFixed(1)].join());
+                }
+                assert('Knife Edge: the avalanche takes every ball off the snow and down the hole', n > 60 && bad.length === 0, n + ' ' + bad.join(' / '));
+            })();
+
             /* The Whins' ring of stones: what lies still anywhere on its floor's
                slope has gone down the rift, and every ball leaves it alike. */
             (function () {

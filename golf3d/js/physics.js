@@ -1920,6 +1920,55 @@
             events.flung = true;
         }
     }
+    /* An avalanche (`hole.avalanche`, Knife Edge): a steep field of snow, an
+       oval `rx` by `rz` about (x, z) with a ragged rim (snowRim). A ball that
+       touches it stops dead, the slab breaks, and after half a second it goes
+       down with the snow towards (tx, tz), `fan` to a side by how far along
+       the field it came down, and is left there. */
+    var SNOW = { wait: 0.55, g: 9, slow: 1.7 };
+    function snowRim(a) { return 1 + 0.07 * Math.sin(3 * a + 1) + 0.05 * Math.sin(5 * a + 4); }
+    function onSnow(q, x, z) {
+        var u = (x - q.x) / q.rx, v = (z - q.z) / q.rz;
+        return Math.hypot(u, v) < snowRim(Math.atan2(v, u)) - 0.03;
+    }
+    // How far down a run of length L the snow is, 0 to 1, `t` seconds after it was touched.
+    function snowRunAt(q, L, t) {
+        t = Math.max(0, t - SNOW.wait);
+        var up = Math.min(q.pace / SNOW.g, Math.sqrt(L / SNOW.g)), s = t < up ? SNOW.g * t * t / 2 : SNOW.g * up * up / 2 + SNOW.g * up * (t - up);
+        // Eased out over the last of it, as the ground flattens.
+        s /= L;
+        return s < 0.6 ? s : 1 - 0.4 * Math.exp(-(s - 0.6) / 0.4);
+    }
+    function snowRun(q, w) { return snowRunAt(q, w.L, w.t); }
+    function meetSnow(world, events) {
+        var q = world.hole.avalanche, b = world.ball, r = G3.ballR(world.hole), s;
+        if (!onSnow(q, b.x, b.z)) return false;
+        s = surfaceTop(world.hole, b.x, b.z);
+        if (!s || b.y - r > s.y + 0.12) return false;
+        var tx = q.tx + q.fan * (b.z - q.z) / q.rz, tz = q.tz;
+        world.aboard = { t: 0, x0: b.x, z0: b.z, tx: tx, tz: tz, L: Math.hypot(tx - b.x, tz - b.z) };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+        events.land = true;
+        events.avalanche = true;
+        return true;
+    }
+    function rideSnow(world, dt, events) {
+        var q = world.hole.avalanche, w = world.aboard, b = world.ball, was = snowRun(q, w), u, s;
+        w.t += dt;
+        u = snowRun(q, w);
+        var dx = (w.tx - w.x0) / w.L, dz = (w.tz - w.z0) / w.L, v = (u - was) * w.L / dt;
+        b.x = w.x0 + dx * u * w.L; b.z = w.z0 + dz * u * w.L;
+        s = surfaceTop(world.hole, b.x, b.z);
+        if (s) b.y = s.y + G3.ballR(world.hole);
+        b.vx = dx * v; b.vz = dz * v; b.vy = 0;
+        world.grounded = true; world.inAir = false; world.moving = true; world.slowFor = 0;
+        if (w.t > SNOW.wait + 0.5 && v < SNOW.slow) {
+            world.aboard = null;
+            events.snowOff = true;
+            // The carry ended on the snow. Said only now: the camera comes down close to a ball that has landed, and this ride wants room.
+            if (!world.firstLand) world.firstLand = { x: w.x0, y: b.y, z: w.z0 };
+        }
+    }
     function rideWheel(world, dt, events) {
         var q = world.hole.wheel, w = world.aboard, b = world.ball, br = G3.ballR(world.hole), was = { x: b.x, y: b.y, z: b.z };
         var gold = w.car === 0, off = w.at + (gold ? 0.5 : q.off) * q.cars * q.every, u;
@@ -4946,12 +4995,13 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
         if (hole.geyser) blowBall(world, events);
         if (hole.flume) rideFlume(world, dt, events);
+        if (hole.avalanche && meetSnow(world, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -6008,7 +6058,8 @@
         loopBase: loopBase,
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
-        cannonYaw: cannonYaw, cannonShot: cannonShot, CANNON: CANNON,
+        cannonYaw: cannonYaw,
+        snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
