@@ -337,7 +337,7 @@
         'lyngvik:2': ['1.554.0', '2026-12-25T23:53Z', 'A winding stream across the fairway where a full drive finishes, a tee up on a dune, and dunes between the holes.'],
         'lyngvik:4': ['1.601.0', '2026-12-29T22:00Z', 'A windmill stands where the drive flies past, and its sails stop a ball. Time the shot between them, or go round.'],
         'lyngvik:5': ['1.554.0', '2026-12-25T23:53Z', 'Two bunkers staggered where the drive finishes, and a tee up on a dune.'],
-        'hakone:1': ['1.554.0', '2026-12-25T23:53Z', 'Three steaming hot springs lie where a second shot from the island comes down. Lay up on either side of them.'],
+        'hakone:1': ['1.605.0', '2026-12-30T01:10Z', 'A geyser on the island in the lake. Land in its basin, and the next eruption throws the ball over the water. The green is further away.'],
         'blossom:1': ['1.553.0', '2026-12-25T23:30Z', 'The banks between the shelves are rice terraces now: narrow curving steps behind real stone walls. Fly them, or a low ball comes back off.'],
         'world-road:0': ['1.604.0', '2026-12-29T22:40Z', 'A new hole: a yellow brick road winds through standing poppies to the gate of the green city. The ground is the game\'s own.'],
         'world-zip:0': ['1.561.0', '2026-12-26T06:20Z', 'A new long hole: up a zip that closes on the fairway, to a flag behind the slider.'],
