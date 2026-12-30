@@ -1454,7 +1454,13 @@
         '  vec3 soA = texture2D(soilMap, vTurf.xz * mix(6.5, 2.9, step(0.9, TURF_RICH))).rgb - 0.5;',
         '  vec3 soB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vTurf.xz * 0.71).rgb - 0.5;',
         '  vec3 soC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 0.19).rgb - 0.5;',
+        '#ifdef LONG_FLOOR',
+        // Tussocks are light and shade here: the leaves of the picture laid this large were pale scales, like lichen.
+        '  float soT = (turfNoise(vTurf.xz * 2.3 + soB.rg * 0.5) - 0.5) * (1.0 - smoothstep(0.12, 0.45, px));',
+        '  float soG = soA.r * 1.15 + soB.r * 0.45 + soT * 0.62 + (turf - 0.5) * 0.22;',
+        '#else',
         '  float soG = soA.r * 1.05 + soB.r * 0.35 + soB.g * 0.5 + soC.g * 0.6;',
+        '#endif',
         '  diffuseColor.rgb *= 1.0 + soG * lies * min(TURF_RICH, mix(1.0, 0.34, fwy));',
         '#endif',
         /* Under the trees of a made-up long course: fallen leaves and cushions

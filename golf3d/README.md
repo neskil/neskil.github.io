@@ -10266,6 +10266,10 @@ above came out as mint. What changed, and what turns each part off:
   across a level fairway (Whinstone 2), so the flatter the eye meets a sheet the
   less of them is left (`flat0`, render-mist.js), only broad drifts. An even veil
   was wrong too: it greyed the grass, so it is thin, with clear places in it.
+- **Long grass has no leaves in its tussocks** (`LONG_FLOOR` in `TURF_FS_BODY`):
+  a tussock is noise pushed about by the blades. The leaf channel of `soilMap`
+  laid at the two larger sizes was a rough of pale round scales, like lichen,
+  seen from a ball in it (Hakone 1). Real courses still use it.
 - **Mountains are broad hewn planes** (`RG_CRAG`, shaders.js; `textures.planes`):
   blocks taller than wide, with a few smaller ones broken out, and snow that
   stops at the edge of one. The finer picture (`textures.crag`) laid small made a
