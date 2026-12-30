@@ -250,11 +250,16 @@
         '  }',
         // high thin cloud, over the rest
         '  vec2 cq = d.xz*reach(h,2.6)*0.36+drift*0.4+13.0;',
-        '  vec2 w = vec2(latticeNoise(cq*1.3),latticeNoise(cq*1.3+5.2))-0.5;',
-        '  vec2 r = vec2(cq.x*0.86+cq.y*0.5, cq.y*0.86-cq.x*0.5)+w*0.9;',
-        '  float ci = latticeNoise(r*vec2(0.9,2.4))*0.42+latticeNoise(M1*r*vec2(1.2,3.2)+3.0)*0.20+latticeNoise(r*vec2(3.1,11.0)+8.0)*0.22*lod+latticeNoise(r*vec2(6.0,27.0)+2.0)*0.16*lod;',
-        '  float ma = latticeNoise(M2*cq*0.8+40.0)*0.6+latticeNoise(M3*cq*1.7+20.0)*0.4;',
-        '  ci = smoothstep(0.42,0.95,ci+ (ma-0.5)*0.9)*cirrus;',
+        /* Combed one way by the wind up there: long fibres with a slow bend, in
+           patches that thin out at both ends. Pushed about by a noise as strong
+           as they are wide they folded over, and the sky was marbled paper. */
+        '  vec2 w = vec2(latticeNoise(cq*0.45),latticeNoise(cq*0.45+5.2))-0.5;',
+        '  vec2 r = vec2(cq.x*0.86+cq.y*0.5, cq.y*0.86-cq.x*0.5)+w*vec2(0.6,0.75);',
+        '  r.y += (latticeNoise(r*vec2(1.6,2.2)+11.0)-0.5)*0.10;',
+        '  float fib = latticeNoise(r*vec2(0.55,3.4)+3.0)*0.40+latticeNoise(r*vec2(1.1,9.0)+8.0)*0.27+latticeNoise(r*vec2(2.1,23.0)+2.0)*0.20*lod+latticeNoise(r*vec2(4.3,51.0)+6.0)*0.13*lod+0.165*(1.0-lod);',
+        '  float ma = latticeNoise(r*vec2(0.62,1.05)+40.0)*0.66+latticeNoise(M3*cq*1.5+20.0)*0.34;',
+        '  float body = smoothstep(0.46,0.80,ma);',
+        '  float ci = body*smoothstep(0.35,0.74,fib+(body-0.5)*0.25)*0.85*cirrus;',
         '  gl_FragColor = vec4(sun, amb, ci, 1.0-T);',
         '}'
     ].join('\n');

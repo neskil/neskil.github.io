@@ -9825,6 +9825,10 @@ rolling underside once the deck closes. Thin high cloud lies over the fine days.
   and one a frame after that. The dome looks the map up, which is less work than the old
   noise was. The map keeps light and not colour, so the weather still tints it.
 - **It is kept** while the weather and the sun stay the same, from hole to hole.
+- **Thin high cloud is combed one way**, in long fibres with a slow bend and
+  patches that thin out. The noise that bends it must stay weaker than the
+  patches are wide: stronger, it folded them over and the sky looked like
+  marbled paper.
 - **The wind slides it.** Past `SLID` the clouds would start to look stretched,
   so the next map is drawn behind, from where they have got to, and faded in.
 - **The square root of the height goes up the map**, because a golfer sees the
