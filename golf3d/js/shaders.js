@@ -1230,6 +1230,7 @@
         'const float LOD_FAR = ' + TURF_LOD.far.toFixed(4) + ';',
         'const float LOD_TONE = ' + TURF_LOD.tone.toFixed(4) + ';',
         'const float TONE_MIN = ' + TURF_LOD.toneMin.toFixed(3) + ';',
+        'const float EDGE_ON = 0.10;',
         LATTICE,
         'float turfNoise(vec2 p){ return latticeNoise(p); }',
         ''
@@ -1479,6 +1480,15 @@
         '  float aFw = fwidth(diffuseColor.a);',
         '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
         '  diffuseColor.a = mix(diffuseColor.a, 1.0, solid);',
+        /* Closed, the layers are sheets, and over a rise the eye looks in
+           between them: against the pale sand behind, the grass was a stack of
+           thin stripes (Vreta 9). So the stack comes down to its floor, tips
+           first, as the ground turns edge on; they are all one colour there. */
+        '#ifdef REAL_FLOOR',
+        '  float edgeOn = abs(dot(normalize(cross(dFdx(vTurf), dFdy(vTurf))), normalize(along)));',
+        // Only near: from 14 units on some lawns have no floor (updateLOD), and the pale soil showed.
+        '  if (shellF > 0.05 && solid > 0.0 && edgeOn < EDGE_ON * (0.4 + 0.6 * shellF) * (1.0 - smoothstep(7.0, 11.0, length(along)))) discard;',
+        '#endif',
         // Closing the gaps is only half of it: what covers the ground out
         // there is the top shell, and the top shell is the lit tip of a stand
         // of grass rather than the whole of one. `shellFar` is what takes

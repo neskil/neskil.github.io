@@ -9357,6 +9357,11 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   at the country. A strip of solid turf in `bunker-fringe` runs from the rim out
   under the ground (Vreta 7). Running the sand itself on instead left white chips
   in the grass. To tell which it is, hide the `surround` meshes: a hole changes.
+- **Grass over a rise is not a stack of stripes.** Some way off the shells close
+  into sheets, and against pale sand behind a crest one looked in between them
+  (Vreta 9). On a real course they drop out, tips first, where the ground is
+  edge on (`EDGE_ON`, shaders.js), inside 11 units only: past `solidFrom` some
+  lawns are drawn without their floor, and the soil showed pale.
 - **The rolled edge of a real bunker** has its own grass (`DW.rimGrass`,
   render-grass.js): the ground's tufts and dry drifts, laid by the same place in
   the world, so the colour runs on across the edge. As plain fins it was a flat
