@@ -10266,6 +10266,10 @@ above came out as mint. What changed, and what turns each part off:
   across a level fairway (Whinstone 2), so the flatter the eye meets a sheet the
   less of them is left (`flat0`, render-mist.js), only broad drifts. An even veil
   was wrong too: it greyed the grass, so it is thin, with clear places in it.
+- **Long grass has no leaves in its tussocks** (`LONG_FLOOR` in `TURF_FS_BODY`):
+  a tussock is noise pushed about by the blades. The leaf channel of `soilMap`
+  laid at the two larger sizes was a rough of pale round scales, like lichen,
+  seen from a ball in it (Hakone 1). Real courses still use it.
 - **Mountains are broad hewn planes** (`RG_CRAG`, shaders.js; `textures.planes`):
   blocks taller than wide, with a few smaller ones broken out, and snow that
   stops at the edge of one. The finer picture (`textures.crag`) laid small made a
@@ -10279,6 +10283,8 @@ above came out as mint. What changed, and what turns each part off:
   strips. Anything that runs `computeVertexNormals` on it after (a tilted pad's
   shear) must round it again. The hewn blocks of the boulders came out as round
   spots at this size.
+  Right under it, thin layers and grains of sand take over from the picture
+  (`close` in `strataOn`), which was round smears there (Redstone 4).
 - **The lagoon at Coral Keys** (`SHOAL`, shaders.js; `DW.shoalMap`,
   render-ground.js): the hole's sheet of sea reads a small map of how near a
   beach each place is, and goes from pale sand to turquoise to the deep under its
