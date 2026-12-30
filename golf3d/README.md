@@ -10135,6 +10135,14 @@ above came out as mint. What changed, and what turns each part off:
   render-grass.js; turf, forest floor and shrub). `getShadowMask()` takes the
   fill lamp's light too, so rough under a wood had only the sky's and was near
   black from the ball. About a fifth comes through, greener.
+- **What grows on the forest floor is broken up per pixel** (`REAL_ROUGH` in
+  shaders.js, `wF`). The map's cells are metres wide, so from the approach
+  needles and moss lay in flat patches with one clean edge. Keep the blend wide
+  (0.12 to 0.92): a tight one made every green full strength. The carpet's rim
+  tint (`uRim`) stays near the rough's own green, or a yellow strip runs along
+  the wood.
+- **The lowest spruce boughs level out above the turf** (`fillTree`, `tipLow`).
+  Drooping into it, the ground cut them off in a straight line.
 - **The forest floor opens round the ball, not above it** (`carpet`,
   render-forest.js). It lies higher than the ball, so whatever is well over the
   eye's line shows above the ball and hides nothing; cutting it all away, and the

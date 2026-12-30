@@ -674,8 +674,11 @@
                 var t = 1 - Math.pow(1 - k / 13, 1.4), y = 0.13 + 0.83 * t, R0 = 0.032 + 0.43 * Math.pow(1 - t, 0.9), many = [9, 8, 8, 8, 7, 7, 6, 5, 5, 4, 4, 4, 3][k], turn = rnd() * 6.28;
                 for (j = 0; j < many; j++) {
                     var az = turn + (j + (rnd() - 0.5) * 0.4) / many * 6.283, R1 = R0 * (0.85 + rnd() * 0.3), cx = Math.cos(az), cz = Math.sin(az), tilt = (rnd() - 0.5) * 0.5;
+                    /* The lowest boughs level out over the grass. Let into it,
+                       the ground cut them off in one straight line. */
+                    var tipLow = 0.055 + 0.03 * ((j * 7 % 5) / 4);
                     var lit = (0.6 + 0.34 * t) * (0.88 + rnd() * 0.24);
-                    boughCard(G, [cx * R1 * 0.12, y + 0.02, cz * R1 * 0.12], [cx * R1, y - R1 * (0.2 + rnd() * 0.12 + 0.35 * t), cz * R1],
+                    boughCard(G, [cx * R1 * 0.12, y + 0.02, cz * R1 * 0.12], [cx * R1, Math.max(tipLow, y - R1 * (0.2 + rnd() * 0.12 + 0.35 * t)), cz * R1],
                         [-cz * Math.cos(tilt), Math.sin(tilt) * 0.35, cx * Math.cos(tilt)], R1 * 0.4, [cx * 0.5, 1, cz * 0.5],
                         [lit * 0.42, lit * 0.42, lit * 0.42], [lit * 1.08, lit * 1.08, lit * 1.08], B);
                 }
