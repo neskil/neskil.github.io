@@ -4578,6 +4578,32 @@
                 assert('…and the red bridge holds a ball between its rails', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The whirlwind: whatever lies in the sand it goes along is taken
+               up and thrown on, wherever it is at the time, and past the end
+               of the sand a ball is just a ball. */
+            (function () {
+                var h = G3.courseById('whinstone').holes[1], q = h.whirl, bad = [], n = 0, a, t;
+                function run(x, z, t0) {
+                    var w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0);
+                    P.launch(w, 0, 10, 0.5, 0);
+                    w.time = t0;
+                    w.ball.x = x; w.ball.z = z; w.ball.y = q.y + 3; w.ball.vx = w.ball.vz = 0; w.ball.vy = -3;
+                    for (var k = 0; k < 9000 && w.moving; k++) P.advance(w, G3.CONFIG.SIM_DT, {});
+                    return w;
+                }
+                [[29, 0], [22.5, -2.4], [33, 3], [26, 1.5], [35, -1]].forEach(function (o) {
+                    [0, 3, 6].forEach(function (t0) {
+                        var w = run(o[0], q.z + o[1], t0), s = P.surfaceTop(h, w.ball.x, w.ball.z);
+                        n++;
+                        if (w.moving || w.aboard || w.ball.z < 70 || w.ball.z > 95 || !s || s.pad.kind !== 'fairway') bad.push(o.concat([t0, w.ball.x.toFixed(1), w.ball.z.toFixed(1)]).join());
+                    });
+                });
+                assert('The Punchbowl: the whirlwind takes what lies in its sand, and throws it on to the fairway beyond', n === 15 && bad.length === 0, bad.join(' / '));
+                assert('…and not what lies past the end of it', run(q.x1 + 4, q.z, 0).ball.z < q.z + 8, '');
+                for (t = 0, bad = []; t < q.every; t += 0.25) { a = P.whirlAt(q, t); if (a[0] < q.x0 - 0.01 || a[0] > q.x1 + 0.01 || Math.abs(a[1] - q.z) > 1) bad.push(a.join()); }
+                assert('…with its foot always on its line', bad.length === 0, bad.join(' / '));
+            })();
+
             /* The trebuchet: whatever comes down in its yard or against the
                frame is hurled over the gorge, and beside it a ball stays. */
             (function () {

@@ -71,7 +71,9 @@
     var COVER = [['reed', 230], ['heath', 207], ['sand', 180]], COVERED = { 230: 1, 207: 1, 180: 1 };
     var GROWN = { 230: 1, 207: 1, 190: 1, 201: 1, 182: 1 }, VERGED = EDGE + 0.6;     // how far from a path a patch is itself again
     /* `at(i, j)` is a texel's place; `keepOff(n)` says the texel is mown and
-       stays so: a path OSM draws over a fairway or a tee stops at its edge. */
+       stays so: a path OSM draws over a fairway or a tee stops at its edge.
+       `through` (a path's fourth) is a real road the holes are played across,
+       and stops only at what `keepOff(n, true)` holds: a tee or a bunker. */
     S.paint = function (sc, rgba, nx, nz, x0, z0, cx, cz, keepOff) {
         var i, j, n, k;
         function fill(f, b, a) {
@@ -189,7 +191,7 @@
                         continue;
                     }
                     // The mown side has the material too, or the ramp down to it passes through a field's and stains the edge yellow.
-                    if (keepOff(n)) { if (!rgba[n * 4 + 2]) rgba[n * 4 + 3] = a; continue; }
+                    if (keepOff(n, p[3])) { if (!rgba[n * 4 + 2]) rgba[n * 4 + 3] = a; continue; }
                     var b = Math.round(255 * Math.max(0, Math.min(1, 0.5 - d / (2 * EDGE))));
                     if (b >= rgba[n * 4 + 2] || grown || rgba[n * 4 + 3] === 255) rgba[n * 4 + 3] = a;
                     if (b > rgba[n * 4 + 2] || grown) rgba[n * 4 + 2] = b;

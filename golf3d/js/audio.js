@@ -614,6 +614,13 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // Up in the whirlwind: air going round, faster and faster.
+        whirl: function () {
+            noise(3.6, 420, 0.8, 0.3);
+            noise(1.2, 700, 1.6, 0.14);
+            tone(150, 3.5, 'sine', 0.05, 420);
+            tone(226, 3.4, 'triangle', 0.025, 640);
+        },
         // The trebuchet: a ball in the leather, then the trigger, the weight coming down and the air torn.
         treb: function () {
             noise(0.12, 700, 0.8, 0.2, 'lowpass');

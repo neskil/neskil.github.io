@@ -409,7 +409,7 @@
         'dunmore:2': ['1.537.0', '2026-12-25T02:33Z', 'The green is about twice as big.'],
         'dunmore:4': ['1.508.0', '2026-12-23T18:51Z', 'The burn slants across where a big second shot comes down, so you lay up or go for it. The green is a turtle shell.'],
         'dunmore:5': ['1.625.0', '2026-12-30T15:20Z', 'An old castle stood across the gorge, and its trebuchet still works: drive into the yard and it hurls your ball over. Longer, with a new green.'],
-        'whinstone:1': ['1.517.0', '2026-12-23T22:29Z', 'The stream now slants across the landing, short to carry on the left and long on the right, and a ridge splits the green in two. The green has a hollow at the back left as well.'],
+        'whinstone:1': ['1.628.0', '2026-12-30T17:10Z', 'A whirlwind goes to and fro over a bed of sand past the stream: drive into the sand and it picks your ball up and throws it on over the dunes. Much longer, with two new bunkers short of the green.'],
         'whinstone:3': ['1.507.0', '2026-12-23T18:44Z', 'A bigger green shaped like a turtle shell: a miss runs off it, towards the stream too.'],
         'whinstone:4': ['1.523.0', '2026-12-24T03:19Z', 'Both islands slope down to the water in grass, where they had a bare step round them. Two knobs on the island green, with the pin in the gap between them. The green has a third knob at the front right as well.'],
         'whinstone:5': ['1.507.0', '2026-12-23T18:44Z', 'A two-tier green: the pin is up on the far tier with the water behind.'],

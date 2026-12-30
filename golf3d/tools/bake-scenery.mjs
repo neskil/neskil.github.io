@@ -62,13 +62,12 @@ const TRACED = {
     vardsberg: [
         [12, 0, [[543771.4, 6474841.2], [543759.4, 6474833.2]]], [6, 0, [[543777.5, 6474852.4], [543771.4, 6474833.2], [543760.2, 6474818.8]]], [2, 0, [[543758.6, 6474806.0], [543784.2, 6474787.6]]]
     ],
-    // The car park, and the road through the course, which is asphalt.
+    // The car park. The two roads through the course are OSM's own (`through`).
     bastad: [
         [20, 0, [[363651, 6256146], [363709, 6256157]]],
         [20, 0, [[363654, 6256128], [363711, 6256139]]],
         [20, 0, [[363656, 6256110], [363711, 6256121]]],
         [12, 0, [[363673, 6256080], [363689, 6256064], [363721, 6256095]]],
-        [4.6, 0, [[363731, 6256048], [363747, 6256006], [363766, 6255955], [363785, 6255904], [363799, 6255856], [363789, 6255808], [363773, 6255763], [363771, 6255725], [363779, 6255680], [363798, 6255603], [363808, 6255552], [363817, 6255498], [363837, 6255469], [363875, 6255430]]]
     ],
     // The club's road and its two car parks, and the farm track down from the top.
     sonnertorp: [
@@ -327,6 +326,9 @@ const EXTRAS = {
        landmark, and is drawn after films shot there; that the farm round the
        clubhouse is whitewashed is a pick. */
     bastad: {
+        /* Two paved roads run right through the course, fairways and all (the
+           2022 aerial). OSM says nothing of their surface. A place on each. */
+        through: [[363849, 6256213], [363738, 6256030]],
         runs: [['hedge', [[363713.8, 6256157.8], [363724.7, 6256108.4]]]],
         looks: [[363500, 6255990, 363715, 6256105, 'none']],
         buildings: [[363851.9, 6255840.4, 10.5, 5.5, 172, 'whiteTile'], [363846.9, 6255840.1, 6, 4.3, 84, 'whiteTile'],
@@ -926,7 +928,12 @@ function bake(id) {
         if (t.railway === 'rail') for (const l of clip(line, W, H)) rails.push(flat(l, r2));
         else if (WIDTH[t.highway] && t.area !== 'yes') {
             const kind = HARD.test(t.surface || '') || /^(motorway|trunk|tertiary|secondary|primary|residential)(_link)?$/.test(t.highway) ? 0 : 1;
-            for (const l of clip(line, W, H)) paths.push([r2((+t.width || WIDTH[t.highway]) / F.m), kind, flat(l, r2)]);
+            // A paved road the holes are played across (`through`) is not cut at the mown edge, as a line on the map is.
+            const near = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1e-9))); return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); };
+            const over = (X.through || []).some((g) => { const p = game(...g); return line.some((q, i) => i && near(p, line[i - 1], q) * F.m < 6); });
+            // …and the footpath drawn along it is the same road.
+            if (over && /^(path|footway|cycleway)$/.test(t.highway)) continue;
+            for (const l of clip(line, W, H)) paths.push([r2((+t.width || WIDTH[t.highway]) / F.m), over ? 0 : kind, flat(l, r2), ...(over ? [1] : [])]);
             const big = /^(motorway|trunk|primary|secondary|tertiary)(_link)?$/.test(t.highway), w = +t.width || WIDTH[t.highway];
             if (big || t.highway === 'unclassified' && HARD.test(t.surface || ''))
                 for (const l of clip(line, W, H)) lanes.push({ w: r2(w / F.m), marks: !big ? 0 : w >= 6 ? 2 : 1, way: t.oneway === 'yes' || t.highway === 'motorway' ? 1 : 2, v: r2((+t.maxspeed || 50) / 3.6 / F.m), l: flat(l, r2) });

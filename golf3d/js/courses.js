@@ -7185,57 +7185,52 @@
           }), bank);
         })(),
         (function () {
+          /* v1.628.0 (the owner: "too short or driver is too long"): the
+             green has gone forty-four units further off, and between it and
+             the burn is a blowout, a hollow of bare sand a full drive comes
+             down in, with a whirlwind that goes to and fro along it. A ball
+             in the sand waits for it, goes up in it and is thrown out over
+             the dunes, a pitch short of the bowl. */
+          var WIND = { x0: 22.5, x1: 35.5, z: 49.4, every: 8.5, tx: 26.5, tz: 81, ty: 0.4, fly: 2.1, lean: 1 };
           /* The burn comes in from the left stakes early, slants up through
-             the landing and turns away up the right of the bowl, so the
-             further right the drive the longer the carry. */
-          var line = [[57, 29.5], [48, 31.5], [41, 36.8], [35, 42.2], [28, 44.2], [21, 42.4], [15, 44.5], [10.5, 50], [2, 53]];
-          var lobes = burn(line, 2.1, 1.2, 3319);
-          var ground;
-          return build({
-            /* A bowl of dunes round the green, and a burn that slants across
-               the landing (it was a bar ruled across the hole at z 37 that
-               every full drive flew). Down the left the carry is short and
-               the drive runs out on the spur off the bowl's rim; down the
-               right the water is ten units further on, just where that drive
-               comes down. Or lay up short of it on the right and carry it with
-               the second, a club or two more. */
-            name: 'The Punchbowl', par: 4, open: true,
-            blurb: 'A burn slants across the landing: a short carry down the left, a long one down the right. Then a green in a bowl of dunes, with a ridge through it.',
-            pads: ground = moor({
-                tee: { x: 30, z: 10 }, seed: 3313, n: 52,
-                area: { x: 3, z: 3, w: 54, d: 80 },
+             the landing and turns away up the right, so the further right
+             the drive the longer the carry. */
+          var line = [[57, 23.5], [48, 25.5], [41, 30.8], [35, 35.4], [28, 37.4], [21, 37.8], [15, 40.5], [10.5, 46], [2, 50]];
+          var ground = moor({
+                tee: { x: 30, z: 10 }, seed: 3313, n: 84,
+                area: { x: 3, z: 3, w: 54, d: 122 },
                 r: 5, rMax: 10, grad: 0.20,
                 strips: [
-                    [28, [16, rgh], [24, fwy], [20, rgh]],
-                    [9, [16, rgh], [15, fwy], [29, rgh]],
-                    [8, [60, rgh]],
-                    [39, [20, rgh], [22, fwy], [18, rgh]]
+                    [24, [16, rgh], [24, fwy], [20, rgh]],
+                    [36, [60, rgh]],
+                    [30, [17, rgh], [19, fwy], [24, rgh]],
+                    [38, [60, rgh]]
                 ],
-                flat: [keep(28, 62, 13), keep(38, 24, 3.6), keep(46.5, 47.5, 6), keep(11, 31, 6),
-                       keep(30, 22, 8), keep(29, 34, 8)]
+                flat: [keep(28, 106, 13), keep(22, 49.4, 5), keep(29, 49.4, 5), keep(36, 49.4, 5), keep(46.5, 45, 4), keep(33.8, 94.6, 4), keep(22.6, 92.5, 4),
+                       keep(30, 20, 8), keep(29, 30, 6), keep(28, 66, 5), keep(26, 78, 5)]
                     .concat(line.map(function (q) { return keep(q[0], q[1], 5); })),
                 /* The bowl is authored rather than scattered: a ring of humps
                    standing round the green, close enough to run together into
                    one rim and far enough out that none of their tails reaches
-                   the green itself. The dune field is kept away from all of
-                   it, so this is the only thing shaping the ground there. */
-                /* v1.398.0 (landform pass; RATINGS: "driver too long"): a
-                   spur runs off the bowl's front rim into the landing from
-                   the left, where the drives finish (x 32–37, z 45–48), so
-                   the full drive ends on a sidehill shoulder, kicked right.
-                   Throttle it, or take the right side. */
-                // The tee stands on a low dune, so the water shows from it.
-                bumps: ring(28, 62, 12.5, 6.5, 1.3, 8).concat([trough(45, 40, 35, 50, 4.0, 0.6), mesa(30, 10, 2.0, 6, 1.3)]),
+                   the green itself. The one in front is left out, for the flag to
+                   show from the tee. The tee stands on a dune, so the burn and
+                   the sand both show from it. */
+                bumps: ring(28, 106, 12.5, 6.5, 1.3, 8).filter(function (b, i) { return i !== 6; }).concat([mesa(30, 10, 2.7, 8, 3.4), trough(16, 58, 40, 57, 4.4, 0.8), hill(13, 48, 6, 1.5), hill(45, 50, 6, 1.4)]),
                 /* Two hollows with a ridge between them, on the slant: the
                    bowl feeds a ball in, but only one side has the pin. */
-                green: { x: 28, z: 62, rx: 5.9, rz: 5.8, seed: 3331, wild: 0.03, bumps: [knob(32.9, 65.1, 3.8, -0.30),
-                    spine(31.7, 57.3, 24.5, 66.9, 2.9, 0.24)
+                green: { x: 28, z: 106, rx: 5.9, rz: 5.8, seed: 3331, wild: 0.03, bumps: [knob(32.9, 109.1, 3.8, -0.30),
+                    spine(31.7, 101.3, 24.5, 110.9, 2.9, 0.24)
                 ] },
-                inlays: [[38, 24, 2.2, snd, 1.6]]
-            }),
-            water: [pond(ground, lobes)],
-            fence: widen({ x: 12, z: 4, w: 36, d: 76 }, 6, 6),   // wider since v1.234.0
-            tee: { x: 30, z: 10 }, cup: { x: 24.7, z: 59.6 }
+                inlays: [[29, 49.4, 9.2, snd, 3.3], [33.8, 94.6, 2.2, snd, 1.5], [22.6, 92.5, 2.0, snd, 1.5]]
+          });
+          return build({
+            name: 'The Punchbowl', par: 4, open: true,
+            blurb: 'A whirlwind goes to and fro over the sand past the burn. Drive into the sand and it picks your ball up and throws it on over the dunes. The green is in a bowl, with a ridge through it.',
+            pads: ground,
+            water: [pond(ground, burn(line, 2.1, 1.2, 3319))],
+            whirl: Object.assign({ y: G3.physics.surfaceTop({ pads: ground }, 29, 49.4).y }, WIND),
+            fence: widen({ x: 12, z: 4, w: 36, d: 118 }, 6, 6),   // wider since v1.234.0
+            tee: { x: 30, z: 10 }, cup: { x: 24.7, z: 103.6 }
           });
         })(),
         build({

@@ -14,6 +14,7 @@
     DW.addGong = addGong;
     DW.addAshlar = addAshlar;
     DW.ashlarMap = ashlarMap;
+    DW.puffMap = puffMap;
     DW.addViaduct = addViaduct;
     DW.addArch = addArch;
     DW.stepSteam = stepSteam;
