@@ -12414,42 +12414,51 @@
             });
         })(),
         (function () {
-            /* The bowl. A long par four to a wide green in the lap of a bank
-               that runs round its back and its right: a ball on the bank is
-               fed down towards the flag, and the straight way in is over a
-               bunker. */
+            /* The bowl. Off a bank, down a long meadow with a waste of sand
+               across it, to a wide green in the lap of a bank that runs round
+               its back and its right. A mole the size of a house has its hill
+               where the drive comes down (`hole.delver`, v1.634.0): it takes the
+               ball along under the sand and throws it up on the far side. */
             var park = commons(-13, [
-                [{ d: 18, y: 2.9 },    [7, rgh], [9, fwy], [8, rgh]],
-                [{ d: 3, sz: -0.8 },   [24, rgh]],
-                [14,                   [6, rgh], [12, fwy], [6, rgh]],
-                [14,                   [5, rgh], [14, fwy], [5, rgh]],
-                [8,                    [6, rgh], [12, fwy], [6, rgh]],
-                [24,                   [24, rgh]]
+                [{ d: 8, y: 3.8 },     [7, rgh], [9, fwy], [8, rgh]],
+                [{ d: 5, sz: -0.68 },  [24, rgh]],
+                [16,                   [5, rgh], [14, fwy], [5, rgh]],
+                [22,                   [2.5, rgh], [18, fwy], [3.5, rgh]],
+                [12,                   [24, rgh]],
+                [18,                   [5, rgh], [14, fwy], [5, rgh]],
+                [7,                    [6, rgh], [12, fwy], [6, rgh]],
+                [29,                   [24, rgh]]
             ], { f: 14 });
-            /* v1.542.0: the rim was ten even mounds in a circle, which hid the
-               green from the tee and which the owner had called dull on The Dell.
-               One bank sweeps round the back and the right now, a lower one
-               stands on the left, and the front is open but for the sand. */
-            var field = [backstop(12, 56, 11.4, 4.8, 1.9, -0.75, 1.75), hill(0.4, 58.5, 5.0, 1.5), hill(2.4, 50.6, 3.4, 0.8), hill(12, 32, 4.4, 0.65)]
-                .concat(massif(-11, 30, 11, 2.3, 5), massif(35, 30, 11, 2.3, 5));
+            /* One bank sweeps round the back and the right of the green, a
+               lower one stands on the left, and the front is open but for the
+               sand (v1.542.0: the ring of ten mounds before it was dull). */
+            var field = [backstop(12, 88, 11.4, 4.8, 1.9, -0.75, 1.75), hill(0.4, 90.5, 5.0, 1.5), hill(2.4, 82.6, 3.4, 0.8), hill(22.6, 62, 4.4, 0.9), hill(1.4, 66, 4.0, 0.8)]
+                .concat(massif(-11, 40, 11, 2.3, 5), massif(35, 44, 11, 2.3, 5));
             var ground = shape(park.pads, field);
             return bloom({
                 name: 'The Bowl', par: 4, long: true, shaped: true, open: true,
-                blurb: 'A wide green under a sweep of banks, open at the front between two bunkers. Use the bank on the right to feed it in, or go straight at the pin over the sand.',
+                blurb: 'Drive to the molehill on the right. The mole takes your ball along under the sand and throws it up on the far side. Then a wide green under a sweep of banks.',
                 pads: ground.concat([
                     // A ridge splits the floor of the bowl in two, and the pin is on a small shelf behind the sand.
-                    tourGreen(ground, 12, 56, 6.2, 5.8, { seed: 8767, wild: 0.04, bumps: [spine(8.6, 50.4, 11.2, 62.0, 3.0, 0.25), terrace(16.0, 54.6, 1.5, 2.9, 0.2)] }),
-                    inlay(ground, 13.6, 48.0, 1.7, snd, 1.4),
-                    inlay(ground, 7.6, 47.6, 1.3, snd, 1.1)
+                    tourGreen(ground, 12, 88, 6.2, 5.8, { seed: 8767, wild: 0.04, bumps: [spine(8.6, 82.4, 11.2, 94.0, 3.0, 0.25), terrace(16.0, 86.6, 1.5, 2.9, 0.2)] }),
+                    inlay(ground, 13.6, 80.0, 1.7, snd, 1.4),
+                    inlay(ground, 7.6, 79.6, 1.3, snd, 1.1),
+                    // The waste: three big pits with tongues of rough between them.
+                    inlay(ground, 4.4, 44.6, 3.0, snd, 2.4),
+                    inlay(ground, 11.6, 43.4, 3.0, snd, 2.2),
+                    inlay(ground, 18.8, 45.0, 3.0, snd, 2.4)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 extra: [].concat(
-                    forest(-3.5, 28, 2.4, 22, 11, 8761, { gap: 2.4 }),
-                    forest(27.5, 28, 2.4, 22, 11, 8763, { gap: 2.4 }),
-                    forest(12, 70, 9, 2.4, 8, 8765, { gap: 2.4 })
+                    forest(-3.5, 44, 2.4, 38, 18, 8761, { gap: 2.4 }),
+                    forest(27.5, 44, 2.4, 38, 18, 8763, { gap: 2.4 }),
+                    forest(12, 102, 9, 2.4, 8, 8765, { gap: 2.4 })
                 ),
-                tee: { x: 11.5, z: -10 }, cup: { x: 15.9, z: 54.6 },
-                decor: [sign(9, -9.9, { yaw: 0.2 })]
+                tee: { x: 11.5, z: -7.5 }, cup: { x: 15.9, z: 86.6 },
+                delver: { x: 7.4, z: 30.5, rest: 0, drop: 5, T: 5.4, tx: 13.2, tz: 59, fly: 1.3, pts: [
+                    [7.4, 0, 30.5], [9.2, 0, 35], [6, 0, 39.5], [6.6, 0, 44.5], [10.4, 0, 48], [9.4, 0, 53.2],
+                    [6.4, 0, 55], [3.4, 0, 50], [2.2, 0, 41], [3, 0, 33]] },
+                decor: [sign(9, -7.4, { yaw: 0.2 })]
             });
         })()
     ]; };
