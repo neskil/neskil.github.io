@@ -6789,7 +6789,9 @@ The smoke shrinks to nothing round the eye, or a lift-off beside the ball is a
 white picture. That is measured in view space: three gives a Lambert material no
 `cameraPosition`, and it reads as nought without a word. **A bunker on a butte**
 goes in the rough, not in the fairway: laid in both, the turf of one of them
-grows through the sand.
+grows through the sand. So does one laid with `inlay`: both are discs a hair over the
+ground, and the fairway is drawn over the sand (the owner on Round the Galleon,
+v1.634.1: "Broken bunker"). Six had it; tests.html asks every one now.
 
 Off the Cake is the twelfth (v1.616.0) and the last hole that lay on a world's
 own ground: only Across the Shell does now, so nothing calls `inside()` and

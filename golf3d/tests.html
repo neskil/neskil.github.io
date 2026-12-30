@@ -9753,6 +9753,19 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
+                // The owner on Round the Galleon: "Broken bunker". It lay half in the fairway, which is drawn over the sand.
+                var buried = [];
+                ['castle', 'spires', 'zip', 'cake', 'road', 'millpond', 'natron', 'mara', 'galleon', 'sundial', 'chess', 'tower'].forEach(function (id) {
+                    var pads = PW.byId(id).hole.pads;
+                    pads.forEach(function (s) {
+                        if (s.kind !== 'sand' || !s.inlay) return;
+                        for (var a = 0; a < 48; a++) {
+                            var x = s.x + s.w / 2 + Math.cos(a / 24 * Math.PI) * s.w / 2 * (a % 2 ? 0.98 : 0.6), z = s.z + s.d / 2 + Math.sin(a / 24 * Math.PI) * s.d / 2 * (a % 2 ? 0.98 : 0.6);
+                            if (P.padContains(s, x, z) && pads.some(function (p) { return p !== s && p.inlay && p.kind !== 'sand' && P.padContains(p, x, z); })) { buried.push(id + ' ' + x.toFixed(1) + ',' + z.toFixed(1)); return; }
+                        }
+                    });
+                });
+                assert('Inside the worlds: every bunker lies clear of the fairways and the greens', !buried.length, buried.join('; '));
                 // Remixed: the cake's top storey, the village, and the little cake in the chocolate.
                 var c = PW.byId('cake').hole, d = G3.bagFor(c).filter(function (k) { return k.id === 'driver'; })[0];
                 function fromVillage(id, k) {
