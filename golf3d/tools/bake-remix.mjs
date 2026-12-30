@@ -241,6 +241,82 @@ const LIST = {
         const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(P, 3)); o.setAttribute('color', new T.Float32BufferAttribute(C, 3)); o.setIndex(keep);
         return o;
     })()`]])),
+
+    /* The bakery of the muffins that look back: its tiered cake, its gingerbread
+       and its dog, and sweets made here to stand with them. `lib.sugar()` is the
+       world's own drawing pen, keeping only points, faces and the baked colour
+       (its openness laid in, and the icing's lines all drawn). */
+    ...Object.fromEntries([
+        // Its cherry is set back and the rosettes left off in front, so there is room to tee off from the top.
+        ['bigcake', `const at = m.frame(0, 0, 0), add = S.add;
+            S.add = (V, I, C, kind, q) => {
+                const mid = [0, 1, 2].map((k) => V.reduce((t, v) => t + v[k], 0) / V.length);
+                if (kind === m.MAT.gloss) V = V.map((v) => [v[0], v[1], v[2] - 120]);
+                else if (kind === m.MAT.icing && V.length === 54 && mid[1] > 700 && mid[2] > 60) return;
+                else if (kind === m.MAT.icing && V.length === 54 && mid[1] > 700) V = V.map((v) => [v[0], v[1] - 6, v[2]]);
+                add(V, I, C, kind, q);
+            };
+            m.cake(S, at, [0, 1], m.COL.drop);`],
+        // The low cake the green lies on: 100 across the middle to its edge, 22 high. Whipped cream round the back.
+        ['tart', `const T0 = m.frame(0, 0, 0), T = Math.PI * 2, dr = (a) => 7 + 5 * Math.pow(Math.abs(Math.sin(a * 13)), 0.6) + 2 * Math.sin(a * 5);
+            m.lathe(S, T0, [[118, -30], [118, -4], [122, -1], [118, 2], [100, 2]], 72, m.MAT.tin, { c: m.COL.flour, insideY: -10 });
+            m.lathe(S, T0, [[102, 0], [103, 6], [103, 16], [101, 21], [97, 22]], 96, m.MAT.crumb, { col: (a, k) => (k === 1 || k === 2 ? m.COL.golden : m.COL.pale), insideY: 8 });
+            m.lathe(S, T0, [[104.5, 10], [105, 18], [102, 23], [94, 23.4], [92, 21]], 208, m.MAT.icing, { c: m.COL.roofPink, y: (a, k) => (k === 0 ? 6 - dr(a) : 0), insideY: 14 });
+            for (let i = 0; i < 40; i++) { const a = (i + 0.5) / 40 * T; m.ball(S, T0, [105 * Math.cos(a), 3.4, 105 * Math.sin(a)], [3.6, 3.6, 3.6], 8, 5, m.MAT.glass, { c: m.COL.drop[i % 5] }); }
+            for (let i = 0; i < 15; i++) { const a = (0.04 + 0.92 * i / 14) * Math.PI, x = 97 * Math.cos(a), z = 97 * Math.sin(a);
+                m.lathe(S, m.frame(x, 22, z, i), [[6.6, 0], [7.4, 2], [5.6, 4.6], [5.8, 5.6], [3.4, 8], [3.2, 9], [0, 12]], 14, m.MAT.icing, { c: m.COL.icing, r: (b) => 1 + 0.1 * Math.sin(b * 5), insideY: 4 });
+                if (i % 2) m.ball(S, m.frame(x, 22, z), [0, 12.6, 0], [3, 2.9, 3], 10, 7, m.MAT.gloss, { c: m.COL.cherry }); }`],
+        // Three houses, their fronts to +z: about 60 wide, 80 high.
+        ...[['gingerpink', 0.7, 3], ['gingerwhite', 0.5, 8], ['gingerchoc', 0.95, 12]].map(([k, roof, seed]) => [k, `const T0 = m.frame(0, 0, 0), rng = core.makeRng(${seed}), first = [0.6, ${roof}]; let n = 0;
+            const W = 56, H = 44, D = 62, R = H + W * 0.55, f = D / 2 + 1, C = m.COL, white = C.icing;
+            m.house(S, T0, W, H, D, [0, 1], () => (n < 2 ? first[n++] : rng()));
+            const up = () => [0, 0, 1], line = (p, w) => m.pipe(S, p.map((q) => [q[0], q[1], f]), up, w || 2.6, 1.6, null, white);
+            // A door with a round top, its frame piped; icing up the gable; a knob; round windows; sweets on it.
+            const arch = (w, h, x, y) => { const p = [[x - w, y]]; for (let i = 0; i <= 8; i++) p.push([x - w * Math.cos(i / 8 * Math.PI), y + h + w * Math.sin(i / 8 * Math.PI)]); p.push([x + w, y]); return p; };
+            m.prism(S, T0, arch(7.5, 15, 0, 0), D / 2 - 1, D / 2 + 1.8, C.roofChoc, C.gingerDark);
+            line(arch(9.4, 15, 0, 0));
+            for (const x of [-17, 17]) { const c = []; for (let i = 0; i <= 12; i++) c.push([x + 6.4 * Math.cos(i / 6 * Math.PI), 20 + 6.4 * Math.sin(i / 6 * Math.PI)]); m.prism(S, T0, c.slice(0, 12), D / 2 - 1, D / 2 + 1, C.glass, C.glass, m.MAT.glass); line(c); line([[x - 6, 20], [x + 6, 20]], 1.6); line([[x, 14], [x, 26]], 1.6); }
+            for (const s of [-1, 1]) { const p = []; for (let i = 0; i <= 12; i++) { const t = i / 12; p.push([s * (W / 2 - 1 - t * (W / 2 - 3)), H - 2 + t * (R - H - 1) - 2.6 * Math.abs(Math.sin(t * Math.PI * 4))]); } line(p, 3.4); }
+            for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42; m.ball(S, T0, [22 * Math.sin(a), 27 + 22 * Math.cos(a) - 4, f + 1], [2.8, 2.8, 2.2], 9, 6, m.MAT.glass, { c: C.drop[i] }); }
+            m.ball(S, T0, [4.6, 11, f + 2], [1.3, 1.3, 1.3], 8, 5, m.MAT.glass, { c: C.drop[1] });
+            // Drops along the ridge, a chimney with cream on it, and snow of sugar at the foot.
+            for (let i = 0; i < 6; i++) m.gumdrop(S, m.frame(0, R - 0.6, -D / 2 + 6 + i * 10), 3.4, 5.4, C.drop[i % 5]);
+            m.slab(S, m.frame(16, H + 2, -12), 9, 26, 9, [C.ginger, C.gingerPale]);
+            m.lathe(S, m.frame(16, H + 27, -12), [[7, 0], [7.6, 2], [5, 4.6], [0, 7]], 12, m.MAT.icing, { c: white, insideY: 2 });`]),
+        ['gingerman', `let n = 0; m.cookieMan(S, m.frame(0, 0, 0), 1, [0, 1], () => [0.7, 0.1, 0.5, 0.9][n++ % 4], m.COL.drop);`],
+        // White, so that a hole can paint each (render-remix → hue).
+        ['gumdrop', `m.lathe(S, m.frame(0, 0, 0), [[0.94, 0], [1, 0.2], [0.93, 0.55], [0.72, 0.9], [0.36, 1.1], [0, 1.16]], 18, m.MAT.glass, { col: (a, k) => m.mix([0.62, 0.62, 0.62], [1, 1, 1], k / 5), insideY: 0.5 });`],
+        /* A stick of 1 across: the stripe is cut in, not painted, so it stays sharp. */
+        ['candycane', `const N = 24, L = 11, B = 2.1, at = (u, a) => {
+                const f = Math.min(Math.PI, Math.max(0, (u - L) / B)), end = Math.max(0, u - L - Math.PI * B);
+                const c = [B - B * Math.cos(f), Math.min(u, L) + B * Math.sin(f) - end, 0], o = [-Math.cos(f), Math.sin(f)];
+                return [c[0] + 0.5 * Math.cos(a) * o[0], c[1] + 0.5 * Math.cos(a) * o[1], 0.5 * Math.sin(a)];
+            }, all = L + Math.PI * B + 1.4, M = 44, tw = 1.25;
+            for (let i = 0; i < N; i++) {
+                const q = i % 8, c = q < 4 ? [0.8, 0.02, 0.04] : q === 5 ? [0.85, 0.12, 0.14] : [0.95, 0.93, 0.9], V = [], I = [];
+                for (let j = 0; j <= M; j++) for (const e of [0, 1]) V.push(at(all * j / M, (i + e) / N * Math.PI * 2 + all * j / M * tw));
+                for (let j = 0; j < M; j++) { const a = 2 * j; I.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+                S.add(V, I, V.map(() => c), 4);
+                S.add([at(all, 0), at(all, Math.PI), V[2 * M], V[2 * M + 1]].map((v, k) => (k === 0 ? [2 * B, L - 1.8, 0] : v)), [0, 2, 3], [c, c, c, c], 4);
+            }`],
+        // A disc of 1 on a stick, its two colours wound out from the middle and cut in as well.
+        ...[['lollyred', [0.85, 0.03, 0.08], [1, 0.72, 0.78]], ['lollyblue', [0.05, 0.3, 0.75], [0.98, 0.93, 0.6]], ['lollygreen', [0.12, 0.55, 0.16], [1, 0.95, 0.85]]].map(([k, a, b]) => [k, `const N = 24, K = 14, cy = 3.6, two = [${JSON.stringify(a)}, ${JSON.stringify(b)}];
+            m.lathe(S, m.frame(0, 0, 0), [[0.09, 0], [0.09, 2.8]], 8, m.MAT.paper, { c: [0.92, 0.9, 0.86] });
+            for (const s of [-1, 1]) for (let i = 0; i < N; i++) {
+                const V = [], I = [], c = two[Math.floor(i / 4) % 2].map((x) => x * (i % 4 === 0 ? 0.82 : 1));
+                for (let j = 0; j <= K; j++) for (const e of [0, 1]) { const r = j / K, t = (i + e) / N * Math.PI * 2 + s * 3.4 * r; V.push([r * Math.cos(t), cy + r * Math.sin(t), s * 0.17 * Math.sqrt(1.0001 - r ** 6)]); }
+                for (let j = 0; j < K; j++) { const q = 2 * j; I.push(q, q + 1, q + 3, q, q + 3, q + 2); }
+                S.add(V, I, V.map(() => c), 4, { inside: [0, cy, 0] });
+            }`]),
+        // One muffin of the tin is a chihuahua, looking out of its paper case.
+        ['pupcake', `const T0 = m.frame(0, 0, 0), H = m.HEAD, tilt = -H.look, put = (g, f) => { const sh = lib.pen(); g(sh); sh.V.forEach((v, i) => { const p = f(v); S.V.push(p); S.C.push(sh.C[i]); }); sh.I.forEach((i) => S.I.push(i + S.V.length - sh.V.length)); };
+            m.paperCase(S, T0, m.CASES[2], 1);
+            put((q) => m.dogNeck(q), (v) => [v[0], v[1] + 20, v[2]]);
+            const head = (v) => [v[0], v[1] + 270, v[2] + 20];
+            put((q) => m.dogHead(q), head);
+            for (const s of [-1, 1]) m.ball(S, T0, head([s * H.eye[0] + 8, H.eye[1] + 9, H.eye[2] + 21]), [6.5, 6.5, 4], 10, 6, m.MAT.gloss, { c: [1, 1, 1] });
+            for (const s of [-1, 1]) put((q) => m.dogEar(q), (v) => { const a = s * H.tuck, x = v[0] * Math.cos(a) - v[1] * Math.sin(a), y = v[0] * Math.sin(a) + v[1] * Math.cos(a); return head([s * H.ear[0] + x, H.ear[1] + y, H.ear[2] + v[2]]); });`]
+    ].map(([k, how]) => [k, ['parts/muffins-that-look-back.js', `(() => { const S = lib.pen(); ${how}; return lib.sugar(S); })()`]])),
     knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
     palm: ['kit/flora.js', "m.palmGeometry({ rng: core.makeRng(3), height: 12, detail: 'mid' })"],
     mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']
@@ -271,6 +347,26 @@ const out = await page.evaluate(async (LIST) => {
         async open(path, names) {
             const at = location.origin + S + path, src = (await (await fetch(at)).text()).replace(/from '(\.[^']+)'/g, (q, r) => "from '" + new URL(r, at) + "'");
             return import(URL.createObjectURL(new Blob([src + '\nexport { ' + names + ' };'], { type: 'text/javascript' })));
+        },
+        // A pen for the bakery (parts/muffins-that-look-back.js), and what it drew.
+        pen() {
+            const S = { V: [], C: [], I: [], add(V, I, C, kind, q = {}) {
+                const n = S.V.length, o = q.inside;
+                V.forEach((v, i) => { const c = C[i] || C[0], a = q.ao == null ? 1 : typeof q.ao === 'number' ? q.ao : q.ao[i]; S.V.push(v); S.C.push(c.map((x) => x * (0.45 + 0.55 * a))); });
+                for (let t = 0; t < I.length; t += 3) {
+                    let [a, b, c] = [I[t], I[t + 1], I[t + 2]];
+                    const A = new T.Vector3(...V[a]), N = new T.Vector3(...V[b]).sub(A).cross(new T.Vector3(...V[c]).sub(A));
+                    if (N.lengthSq() < 1e-12) continue;
+                    if (o && N.dot(A.add(new T.Vector3(...V[b])).add(new T.Vector3(...V[c])).divideScalar(3).sub(new T.Vector3(...o))) < 0) [b, c] = [c, b];
+                    S.I.push(n + a, n + b, n + c);
+                }
+            } };
+            return S;
+        },
+        sugar(S) {
+            const g = new T.BufferGeometry();
+            g.setAttribute('position', new T.Float32BufferAttribute(S.V.flat(), 3)); g.setAttribute('color', new T.Float32BufferAttribute(S.C.flat(), 3)); g.setIndex(S.I);
+            return g;
         },
         rng: (name) => core.makeRng(core.hashSeed('hill:' + name + ':7')),
         ctx: (core) => ({ core, seed: 7, yield: async () => {}, noise: core.makeNoise && core.makeNoise(7), quality: { detail: 1 } }),

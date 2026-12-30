@@ -1,6 +1,1 @@
-{
-  "cake": {
-    "world": "muffins-that-look-back", "tee": [0, 1500], "cup": [0, 3130], "scale": 15, "W": 116, "past": 70,
-    "things": { "floor": -60, "over": 0.9 }, "trunks": "none", "smooth": 0
-  }
-}
+{}

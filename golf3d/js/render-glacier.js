@@ -20,6 +20,67 @@
         return f > -pad && f < 125 + pad && Math.abs(t) < G.half * (1 + Math.max(0, f) * 0.012) + 2 + 3 * Math.min(1, Math.max(0, f) / 14) + pad;
     };
 
+    /* Glacier ice in the fragment: the big planes are broken by the rock picture
+       (CRAG_GLSL), clear blue shows in the clefts, a year's snow lies over the
+       last in bands with a little grit between, and what faces up is white. */
+    var ICE_FS = [
+        'varying vec3 vIce;', 'uniform vec3 uCragSun;', G3.shaders.CRAG_GLSL,
+        'float icH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }',
+        'float icN(vec3 p) {',
+        '    vec3 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f);',
+        '    return mix(mix(mix(icH(i), icH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(icH(i + vec3(0.0, 1.0, 0.0)), icH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),',
+        '        mix(mix(icH(i + vec3(0.0, 0.0, 1.0)), icH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(icH(i + vec3(0.0, 1.0, 1.0)), icH(i + vec3(1.0)), f.x), f.y), f.z);',
+        '}',
+        'vec3 iceAt(vec3 own, vec3 p, inout vec3 glow) {',
+        '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
+        '    vec3 toEye = normalize(-(viewMatrix[3].xyz * mat3(viewMatrix)) - p);',
+        '    if (dot(n, toEye) < 0.0) n = -n;',
+        '    float wob = icN(p * 0.8), fine = icN(p * 3.1);',
+        '    float steep = 1.0 - smoothstep(0.42, 0.72, n.y + (wob - 0.5) * 0.35);',
+        '    vec2 big = cragRock(p * vec3(0.16, 0.10, 0.16), n, uCragSun), small = cragRock(p.zyx * 0.47, n.zyx, uCragSun.zyx);',
+        '    float high = big.x * 0.6 + small.x * 0.4;',
+        // Splits run down the face: thin, and clear blue inside.
+        '    float split = abs(icN(vec3(p.x * 0.9 + wob * 0.7, p.y * 0.16, p.z * 0.9)) - 0.5);',
+        '    float cleft = clamp(smoothstep(0.62, 0.22, high) + 0.8 * (1.0 - smoothstep(0.01, 0.07, split)), 0.0, 1.0) * steep;',
+        '    float lay = p.y * 1.5 + wob * 1.1 + 0.4 * sin(p.x * 0.23 + p.z * 0.19), yr = fract(lay);',
+        '    float band = smoothstep(0.0, 0.12, yr) * (1.0 - smoothstep(0.16, 0.42, yr));',
+        '    float worn = dot(own, vec3(0.33));',
+        '    vec3 c = mix(own, vec3(worn) * vec3(0.90, 1.0, 1.06), 0.62) * 0.9;',
+        '    c = mix(c, vec3(0.09, 0.31, 0.50), 0.7 * cleft);',
+        '    c *= 1.0 - steep * band * mix(0.05, 0.24, icH(vec3(floor(lay), 2.0, 5.0)));',
+        '    c = mix(c, vec3(0.95, 0.97, 1.0) * (0.86 + 0.16 * fine) * (0.4 + 0.65 * worn), (1.0 - steep) * 0.85);',
+        '    c *= (0.72 + 0.5 * high) * (1.0 + clamp(big.y * 0.7 + small.y * 0.6, -0.42, 0.4) * mix(0.35, 1.0, steep));',
+        // Light comes through where the ice is thin, bluest in the splits; and a wet face catches the sun.
+        '    glow = vec3(0.02, 0.07, 0.12) * steep * (0.35 + cleft);',
+        '    vec3 nn = normalize(n + (vec3(fine, wob, icN(p.zxy * 2.7)) - 0.5) * 0.5);',
+        '    glow += vec3(0.5) * steep * pow(max(0.0, dot(reflect(-toEye, nn), uCragSun)), 28.0);',
+        '    return c;',
+        '}', ''
+    ].join('\n');
+    function iceMat(sides) {
+        var m = new THREE.MeshLambertMaterial({ vertexColors: true, side: sides, emissive: 0x0c1c24 });
+        m.extensions = { derivatives: true };
+        m.onBeforeCompile = function (sh) {
+            sh.uniforms.uCragSun = DW.LEAF_U.sunDir; sh.uniforms.uCrag = { value: G3.textures.crag() };
+            sh.vertexShader = 'varying vec3 vIce;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n    vIce = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+            sh.fragmentShader = ICE_FS + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n    vec3 icGlow = vec3(0.0);\n    diffuseColor.rgb = iceAt(diffuseColor.rgb, vIce, icGlow);\n    totalEmissiveRadiance += icGlow;');
+        };
+        m.customProgramCacheKey = function () { return 'glacier'; };
+        return m;
+    }
+    /* Part facet, part rounded: each corner's light leans on the mean of the
+       faces that meet there. All facet, the ice was folded paper. */
+    function soften(geo, k) {
+        var p = geo.attributes.position.array, n = geo.attributes.normal.array, sum = {}, i, key, s, l;
+        function at(i) { return Math.round(p[i] * 50) + ',' + Math.round(p[i + 1] * 50) + ',' + Math.round(p[i + 2] * 50); }
+        for (i = 0; i < p.length; i += 3) { s = sum[key = at(i)] || (sum[key] = [0, 0, 0]); s[0] += n[i]; s[1] += n[i + 1]; s[2] += n[i + 2]; }
+        for (i = 0; i < p.length; i += 3) {
+            s = sum[at(i)]; l = Math.hypot(s[0], s[1], s[2]) || 1;
+            n[i] += (s[0] / l - n[i]) * k; n[i + 1] += (s[1] / l - n[i + 1]) * k; n[i + 2] += (s[2] / l - n[i + 2]) * k;
+            l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l;
+        }
+    }
+
     DW.addGlacier = function (group, G) {
         var pos = [], col = [];
         function tri(a, b, c, deep) {
@@ -43,8 +104,8 @@
             geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
             geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
             geo.computeVertexNormals();
-            // Ice passes light on: a little of its own blue keeps the shaded side from going grey.
-            var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: sides, emissive: 0x16303c }));
+            soften(geo, 0.7);
+            var mesh = new THREE.Mesh(geo, iceMat(sides));
             mesh.castShadow = mesh.receiveShadow = true;
             group.add(mesh);
             pos = []; col = [];
@@ -95,12 +156,12 @@
 
         // The towers: leaning, broken-topped, a skirt of rubble round each.
         function tower(cx, cz, w, h, yaw, base, seed) {
-            var n = 7, m = 4, ring = [], q, p;
+            var n = 14, m = 9, ring = [], q, p;
             for (p = 0; p <= m; p++) {
                 var up = p / m, r = w * 0.62 * (1 - 0.42 * up * up), one = [];
                 for (q = 0; q < n; q++) {
-                    var an = yaw + (q + (h3(q, seed, 1) - 0.5) * 0.7) / n * Math.PI * 2, rr = r * (0.82 + 0.36 * h3(q, seed, p + 2));
-                    one.push([cx + Math.cos(an) * rr + 0.1 * h * up * up, base - 0.6 + (h + 0.6) * up * (p === m ? 0.72 + 0.5 * h3(q, seed, 9) : 1), cz + Math.sin(an) * rr]);
+                    var an = yaw + (q + (h3(q, seed, 1) - 0.5) * 0.7) / n * Math.PI * 2, rr = r * (0.8 + 0.26 * h3(q >> 1, seed, 3) + 0.14 * h3(q, seed, p + 2) + 0.12 * noise(q * 0.7, up * 3, seed));
+                    one.push([cx + Math.cos(an) * rr + 0.1 * h * up * up, base - 0.6 + (h + 0.6) * up * (p === m ? 0.78 + 0.3 * h3(q >> 1, seed, 9) + 0.12 * h3(q, seed, 8) : 1), cz + Math.sin(an) * rr]);
                 }
                 ring.push(one);
             }
