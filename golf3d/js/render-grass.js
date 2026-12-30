@@ -786,7 +786,32 @@
                was. */
             ice: (function () {
                 var m = tops(tex.ice, 90 + wet * 40, 0xdff0ff, 0xffffff);
-                if (theme.ice) m.color.multiply(new THREE.Color(theme.ice));   // glacier ice, bluer than a rink
+                if (theme.ice) {   // glacier ice, bluer than a rink: old snow in drifts over blue ice, with cracks and grit
+                    m.color.multiply(new THREE.Color(theme.ice));
+                    m.extensions = { derivatives: true };
+                    m.onBeforeCompile = function (sh) {
+                        cupHoleShader.call(m, sh);
+                        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nfloat gsH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+                            'float gsN(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3.0 - 2.0 * f); return mix(mix(gsH(i), gsH(i + vec2(1.0, 0.0)), f.x), mix(gsH(i + vec2(0.0, 1.0)), gsH(i + 1.0), f.x), f.y); }')
+                            .replace('#include <map_fragment>', ['#include <map_fragment>', '{',
+                                '  vec2 gp = vCupW.xz; float px = max(fwidth(gp.x), fwidth(gp.y));',
+                                '  float ga = gsN(gp * 0.35), gb = gsN(gp * 1.3 + 7.0), gc = gsN(gp * 5.0);',
+                                '  float gd = mix(gsN(gp * 17.0), 0.5, smoothstep(0.02, 0.06, px)), ge = mix(gsN(gp * mat2(0.8, 0.6, -0.6, 0.8) * 61.0), 0.5, smoothstep(0.005, 0.016, px));',
+                                // Old snow, granular, with a ragged edge to the bare ice.
+                                '  float lie = ga * 0.50 + gb * 0.26 + gc * 0.14 + gd * 0.07 + ge * 0.05, drift = smoothstep(0.50, 0.56 + px, lie);',
+                                // Cracks: long ones, and a net of fine ones between. A noise's half-way line, crooked by a finer noise.
+                                '  vec2 gw = gp + 0.22 * vec2(gc, gsN(gp * 5.0 + 11.0)) + 0.04 * vec2(gd, ge);',
+                                '  float l1 = abs(gsN(gw * vec2(0.62, 0.34)) - 0.5) / 0.62, l2 = abs(gsN(gw * vec2(1.5, 2.3) + 5.0) - 0.5) / 2.0;',
+                                '  float crack = (1.0 - smoothstep(0.004, 0.012 + px, l1)) + 0.6 * (1.0 - smoothstep(0.002, 0.006 + px, l2)) * (1.0 - smoothstep(0.02, 0.08, px));',
+                                '  vec3 bareIce = mix(vec3(0.14, 0.31, 0.41), vec3(0.31, 0.48, 0.56), gb * 0.6 + gc * 0.4) * (0.86 + 0.2 * gd + 0.1 * ge);',
+                                '  bareIce = mix(bareIce, vec3(0.06, 0.20, 0.30), min(1.0, crack) * 0.85);',
+                                '  vec3 snow = vec3(0.53, 0.58, 0.625) * (0.86 + 0.1 * gc + 0.1 * gd + 0.12 * ge);',
+                                // A drift is thick in the middle and shows the ice at its rim.
+                                '  diffuseColor.rgb = mix(bareIce, snow, drift * (0.72 + 0.28 * smoothstep(0.56, 0.66, lie)));',
+                                '}'].join('\n'));
+                    };
+                    m.customProgramCacheKey = function () { return 'glaciersheet'; };
+                }
                 return m;
             }()),
             /* Glass, for the grid world: dark, glossy and faintly lit from

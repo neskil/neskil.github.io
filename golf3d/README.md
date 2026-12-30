@@ -5105,7 +5105,10 @@ drive stops short of it. The ball meets twenty boxes stepped up the icefall
 (kind `serac`) and one a tower; `render-glacier.js` draws the fall, its sides
 and face in one mesh, and the towers in a second, one-sided, so a camera close
 behind a ball at a tower's foot sees through it. `DW.onGlacier` keeps the woods
-off it. The theme's `ice` tints the sheet. The slide made the hole half a stroke
+off it. The ice itself is painted in the fragment (`iceAt`, v1.615.0): the rock
+picture breaks the big planes, clear blue shows in the splits, bands lie across
+and snow on what faces up, and the corners' normals are part rounded (`soften`).
+The theme's `ice` tints the sheet, which gets snow drifts and cracks with it. The slide made the hole half a stroke
 easier, so the green went twenty-two units on: 4.47 by the bot, 4.54 before.
 
 **The wreck** (The Atoll, Coral Keys 3, v1.594.0). `courses.wreck` puts an old
