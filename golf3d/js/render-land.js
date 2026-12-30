@@ -883,7 +883,7 @@
             rgRock: { value: col(R.rock || '#6f737a') }, rgSnow: { value: col(R.snow || '#f2f6fa') },
             rgWood: { value: col(R.forest || '#2e4a34') }, rgSand: { value: col(R.sand || '#e3d3a0') },
             rgBands: { value: bands },
-            rgSun: DW.LEAF_U.sunDir, uCrag: { value: R.soft && !R.moor ? null : G3.textures.crag() }, uCrowns: { value: R.jungle || R.crowns ? G3.textures.crowns() : null }, rgClear: { value: R.clear || 1 },
+            rgSun: DW.LEAF_U.sunDir, uCrag: { value: R.soft && !R.moor ? null : G3.textures.planes() }, uCrowns: { value: R.jungle || R.crowns ? G3.textures.crowns() : null }, rgClear: { value: R.clear || 1 },
             rgCarve: { value: R.jungle ? 0.9 : R.soft ? 0.35 : R.patchy ? 0.45 : R.bands ? 0.75 : 0.9 },
             rgDay: { value: DW.R.theme && DW.R.weather ? DW.sunBalance(DW.R.theme, DW.R.weather).day : 0 },
             // The heights: snow, trees, beach; and the peak, or 0 without beds.

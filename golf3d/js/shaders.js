@@ -1869,6 +1869,12 @@
         CRAG_GLSL,
         'uniform sampler2D uCrowns;',
         '#endif',
+        // On a crag the snow stops at the edge of a plane, or its rim is airbrushed.
+        '#ifdef RG_CRAG',
+        '#define SNOW_LIES 0.455',
+        '#else',
+        '#define SNOW_LIES 0.4',
+        '#endif',
         '#ifdef RG_FIELDS',
         'float rgHash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }',
         '#endif',
@@ -1888,8 +1894,12 @@
         '  float sunlit = 0.0;',
         '#endif',
         '#ifdef RG_CRAG',
-        '  vec2 big = cragRock(vRange.xyz * 0.021 + vec3(broad, mid, -broad) * 0.05, rn, rgSun), small = cragRock(vRange.zyx * 0.083, rn.zyx, rgSun.zyx);',
-        '  float high = big.x * 0.65 + small.x * 0.35, lit3 = big.y * 0.8 + small.y * 0.5;',
+        /* Broad hewn planes, taller than wide, with a few smaller ones broken out
+           of them (textures.planes). The finer picture of rock laid small made
+           a whole range look like crumpled foil. */
+        '  vec3 cp = vRange.xyz * vec3(0.0165, 0.0095, 0.0165) + vec3(broad, mid * 0.6, -broad) * 0.05;',
+        '  vec2 big = cragRock(cp, rn, rgSun), small = cragRock(cp.zyx * 2.7 + 0.3, rn.zyx, rgSun.zyx);',
+        '  float high = big.x * 0.72 + small.x * 0.28, lit3 = big.y * 0.95 + small.y * 0.32;',
         '#endif',
         '  if (rgLine.w < 0.0) {',
         // Bedded rock: level, a little warped, and a shade darker on the risers.
@@ -1902,8 +1912,8 @@
         '    hill = rgRock * (0.98 + broad * 0.3 + mid * 0.22 + fine * 0.14);',
         '#ifdef RG_CRAG',
         // Dark in the clefts; and the snow lies in the lee of the ribs, on faces not quite steep enough to shed it.
-        '    hill *= 0.62 + 0.76 * high;',
-        '    flat_ += (0.5 - high) * 0.42;',
+        '    hill *= 0.70 + 0.52 * high;',
+        '    flat_ += (0.5 - high) * 0.75;',
         '#else',
         // Steep rock is cracked down the fall of it, in light and dark ribs.
         '    float along = vRange.x * 0.8 + vRange.z * 0.6, across = vRange.z * 0.8 - vRange.x * 0.6;',
@@ -1956,7 +1966,7 @@
         '#else',
         '    hill = mix(hill, rgWood * (1.0 + mid * 0.34 + fine * 0.3), wood);',
         '#endif',
-        '    float snow = smoothstep(-0.012, 0.03, (y - rgLine.x) / peak + wob) * smoothstep(0.4, 0.5, flat_ + 0.3 * (y - rgLine.x) / peak);',
+        '    float snow = smoothstep(-0.012, 0.03, (y - rgLine.x) / peak + wob) * smoothstep(SNOW_LIES, 0.5, flat_ + 0.3 * (y - rgLine.x) / peak);',
         '    hill = mix(hill, rgSnow * (0.98 + fine * 0.05), snow);',
         '    hill = mix(hill, rgSand * (1.0 + fine * 0.08), 1.0 - smoothstep(-0.15, 0.15, y - rgLine.z - broad * 1.2 - mid * 0.6));',
         '  }',
