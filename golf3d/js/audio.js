@@ -614,6 +614,12 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // The mountain train: two strokes of the bell and its horn, then wheels over the joints for a leg.
+        tozan: function () { tone(1320, 0.5, 'sine', 0.16); tone(2640, 0.3, 'sine', 0.05); setTimeout(function () { tone(1320, 0.6, 'sine', 0.16); tone(2640, 0.3, 'sine', 0.05); }, 260); },
+        tozanGo: function () {
+            tone(392, 0.28, 'triangle', 0.13); tone(494, 0.28, 'triangle', 0.11);
+            for (var k = 0; k < 7; k++) [0, 90].forEach(function (d) { setTimeout(function () { noise(0.05, 700, 2.2, 0.2); tone(118, 0.05, 'square', 0.05); }, 260 + k * 310 + d); });
+        },
         // The mole: earth on the move under the grass, then a burst of it.
         delve: function () { for (var k = 0; k < 21; k++) setTimeout(function () { noise(0.26, 150 + 90 * Math.random(), 0.9, 0.34); if (Math.random() < 0.5) noise(0.05, 900, 1.2, 0.08); }, k * 200); },
         delveUp: function () { noise(0.5, 260, 0.7, 0.5); tone(70, 0.3, 'sine', 0.3, 45); },

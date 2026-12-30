@@ -2053,11 +2053,13 @@
     /* The rocks in play on a made-up long hole (courses.crag), given as their
        bodies (physics.wallBox): one worn stone as wide and as high as what the
        ball meets, a couple of small ones fallen at its foot, all of a hole's
-       in one mesh. They were three faceted lumps each until v1.559.0. */
-    S.outcrops = function (group, list, theme) {
+       in one mesh. They were three faceted lumps each until v1.559.0, and on
+       the real courses (Tyresö's knolls) until v1.636.0. */
+    S.outcrops = function (group, list, theme, real) {
         _c = _c || new THREE.Color();
         var t = new Tris(), tint = new THREE.Color(theme.rock || (theme.ridge && theme.ridge.cap) || 0x8b8578)
             .lerp(new THREE.Color(0x77736a), 0.35).multiplyScalar(0.78).getHex();
+        if (real) tint = undefined;      // a real course's are the granite its loose boulders are
         list.forEach(function (B) {
             var s = Math.max(B.hw, B.hd), rnd = seeded(Math.round(B.cx * 41 + B.cz * 7)), foot = B.base + 0.3, h = B.top - foot, r = s * 1.12, i, a, q;
             stone(t, B.cx, foot + h * 0.1, B.cz, r, h * 0.95 / r, rnd, rnd() < 0.5, s > 0.9 ? 2 : 1, tint);
@@ -2067,7 +2069,8 @@
                 stone(t, B.cx + Math.cos(a) * s * 0.98, foot + q * 0.2, B.cz + Math.sin(a) * s * 0.98, q, 0.8, rnd, rnd() < 0.5, 0, tint);
             }
         });
-        rough(t.mesh(group, 'outcrops', true, false));
+        if (real) weather(t.mesh(group, 'outcrops', true, false, stoneSkin()));
+        else rough(t.mesh(group, 'outcrops', true, false));
     };
 
     // Boulders of [{ x, y, z, r, tall, moss }] in one mesh, coarse or `fine` (render-forest.js).
