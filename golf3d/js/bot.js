@@ -260,7 +260,7 @@
             // directions unless jammed against an obstacle: no putter from
             // 25+ m out, no lofted full-bag sweep when already putting on the
             // green, and no shooting backwards away from the flag.
-            var openLong = !!(hole.long && hole.open && !hole.wells && !hole.warps && !hole.loops && !opts.score);
+            var openLong = !!(hole.long && hole.open && !hole.wells && (!hole.warps || hole.warps[0].sky) && !hole.loops && !opts.score);
             var blocked = openLong && blockedLie(hole, from, cup, time);
             var onGreen = openLong && self.lie === 'green' && self.here < 6;
             var hasPutter = onGreen && this.bag.some(function (c) { return c.loft === 0; });
