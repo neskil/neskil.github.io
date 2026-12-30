@@ -1,7 +1,7 @@
 /* Things lifted out of the Portals worlds (tools/bake-remix.mjs → remix/<name>.js)
    and stood on a hole drawn by the game itself. `hole.remix` is a list of
 
-     { k: 'elephant', at: [[x, z, size, yaw, y], …] }          standing still
+     { k: 'elephant', at: [[x, z, size, yaw, y], …] }          standing still (`turn`: about its own axle, radians a second)
      { strew: [[x, z, rx, rz], …], n, colours, size, keep: [[x, z, r], …] }   flowers, in ovals, off the mown grass
      { road: [[x, z], …], w }                                yellow brick along a line
      { jets: [[x, z, height], …] }                           a fountain's plume at each
@@ -81,8 +81,8 @@
     }
 
     var _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
-    function set(mesh, i, x, y, z, size, yaw, pitch) {
-        _e.set(pitch || 0, yaw || 0, 0, 'YXZ');
+    function set(mesh, i, x, y, z, size, yaw, pitch, roll) {
+        _e.set(pitch || 0, yaw || 0, roll || 0, 'YXZ');
         _m.compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.set(size, size, size));
         mesh.setMatrixAt(i, _m);
     }
@@ -131,6 +131,8 @@
             } else if (E.at) {
                 mesh = new THREE.InstancedMesh(geo, mat, E.at.length);
                 E.at.forEach(function (a, j) { set(mesh, j, a[0], a[4] === undefined ? groundAt(a[0], a[1]) : a[4], a[1], a[2], a[3]); });
+                // `turn` radians a second about its own axle: a mill's wheel.
+                if (E.turn) R.jets.push({ value: 0, wheel: function (t) { var a = E.at[0]; set(mesh, 0, a[0], a[4], a[1], a[2], a[3], 0, t * E.turn); mesh.instanceMatrix.needsUpdate = true; } });
                 // The tree or beast is where its instances are, not where its model is.
                 mesh.frustumCulled = false;
             } else {
@@ -362,7 +364,7 @@
         H.mesh.instanceMatrix.needsUpdate = true;
     }
     DW.stepRemix = function (dt) {
-        (R.jets || []).forEach(function (t) { t.value = (t.value + dt) % 3600; });
+        (R.jets || []).forEach(function (t) { t.value = (t.value + dt) % 3600; if (t.wheel) t.wheel(t.value); });
         for (var i = 0; i < (R.herds || []).length; i++) step(R.herds[i], dt);
     };
 }());

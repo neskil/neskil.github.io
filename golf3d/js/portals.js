@@ -1937,17 +1937,72 @@
         ]
     });
 
-    PLACES.millpond = ['hill-of-round-doors', { u: 0.35 }];
-
+    /* Remixed: the mill, the bridge and the round-doored houses of that hill, in
+       a valley of the game's own. The houses face the tee over the green, and
+       two more stand by the fairway. [model, x, z, yaw, size] */
+    var DOORS = [['houseblue', 2, 100, 0.12], ['housered', 13, 102.4, 0], ['houseviolet', 24, 100.4, -0.1], ['houseviolet', 7.5, 113.6, 0.08], ['houseblue', 19, 114.4, -0.05], ['housered', 30, 113, -0.2],
+        ['housered', -3, 58, 0.8], ['houseblue', 33, 64, -0.8]], DOOR = 0.52, MILL = { x: 18.7, z: 30.6, s: 0.3 }, SPAN = { x: 8.8, z: 23.6, s: 0.22, y: -0.6 };
+    function doorWalls(q) {
+        // The front is seven metres and a half either side, the mound eleven deep, the garden fence five in front.
+        var c = Math.cos(q[3]), n = Math.sin(q[3]), out = [];
+        function box(x, z, w, d, h) {
+            var X = q[1] - (x * c + z * n) * DOOR, Z = q[2] - (-x * n + z * c) * DOOR;
+            var b = wall(X - w * DOOR / 2, Z - d * DOOR / 2, w * DOOR, d * DOOR, h * DOOR + 1, { base: q[5] - 1, yaw: q[3], kind: 'unseen' });
+            b.of = q[0]; out.push(b);
+        }
+        box(0, -3.4, 13, 6.4, 5); box(0, -7.6, 9, 4, 3.4); box(0, -3, 7, 5, 6.6);
+        return out;
+    }
     add({
-        id: insideAt('millpond'), title: 'Mill Meadow', world: 'The Hill of Round Doors', kind: 'wild', tier: 2,
-        caption: 'A stone bridge crosses the mill stream below a village of turf roofs.',
+        id: 'millpond', title: 'Mill Meadow', world: 'The Hill of Round Doors', kind: 'wild', tier: 2,
+        caption: 'Over the stream by the old water mill, and up to a village of round doors. The flag is at the foot of its gardens.',
         theme: 'millpond',
-        hole: inside('millpond', {
-            name: 'Mill Meadow', par: 4, tee: { x: 6, z: 17 }, cup: { x: 5, z: 91 }, teePitch: 0.2,
-            green: [0, 86, 10, 96],
-            blurb: 'Drive across the stream beside the bridge, then climb. The green is a shelf in front of the round doors, and it falls away on the right.'
-        })
+        hole: (function () {
+            var field = [].concat(A.massif(-26, 40, 14, 3.6, 5), A.massif(58, 48, 14, 3.8, 5), A.massif(52, 100, 15, 4.6, 5), A.massif(-24, 100, 14, 4.4, 5),
+                [hill(7, 44, 7, 0.5), hill(24, 48, 7, 0.45), hill(13, 58, 6, 0.4), hill(3, 70, 6, 0.4)]);
+            var park = A.commons(-3, [
+                [{ d: 11, y: 0.7 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 3.4, sz: -0.2059, reach: [0.4, 2] }, [30, 'rough']],
+                [57.6, [30, 'rough']],
+                [{ d: 10, sz: 0.22, reach: [1.4, 3] }, [30, 'rough']],
+                [26, [30, 'rough']],
+                [{ d: 6, sz: 0.4, reach: [0.8, 2.2] }, [30, 'rough']],
+                [18, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 22, mow: 14401 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 61 }), field);
+            var stream = A.pond(ground, A.burn([[-26, 28], [-14, 25], [-3, 23.4], [9, 23.6], [18, 24.4], [27, 24.6], [36, 22], [46, 24], [56, 21]], 4.3, 0.8, 9911));
+            var lawn = [[11, 41, 7, 6], [12, 48.6, 8, 6.4], [13, 55, 8.4, 6], [11.4, 61, 7.6, 5.4], [13, 85, 7.4, 2.6]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.07, 9913 + i);
+            });
+            var green = A.coast(A.inlay(ground, 13, 91, 7.6, 'green', 5), 0.07, 9931);
+            A.sculptGreen(ground, green, [A.knob(8, 93, 3.4, 0.26), A.knob(18.6, 89.2, 3.2, 0.22), A.terrace(13, 94, 1.8, 3.8, 0.22)]);
+            function deck(z, y, sz) { return Object.assign(pad(SPAN.x - 0.95, z, 1.9, 7, y, 'wood', 0, sz), { hover: true }); }
+            var h = A.build({
+                name: 'Mill Meadow', par: 4, long: true, shaped: true, open: true,
+                blurb: 'Drive over the stream, with the mill on your left. Then climb to the green at the garden gates: too long, and you are knocking on a door.',
+                pads: ground.concat(lawn, [green, deck(SPAN.z - 7, 0.1, 0.08), deck(SPAN.z, 0.66, -0.08),
+                    A.coast(A.inlay(ground, 4.8, 87.4, 1.9, 'sand', 1.7), 0.09, 9941), A.coast(A.inlay(ground, 21.6, 93, 1.8, 'sand', 2.1), 0.09, 9943), A.coast(A.inlay(ground, 21.4, 54, 2, 'sand', 1.6), 0.09, 9945)]),
+                fence: A.widen(park.fence, 14, 14), water: [stream],
+                extra: [].concat(
+                    [[-0.86, 0.22], [0.86, 0.22]].map(function (e) { return Object.assign(wall(SPAN.x + e[0] - 0.11, SPAN.z - 7, 0.22, 14, 1.6, { base: -0.7, kind: 'unseen' }), { of: 'bridge' }); }),
+                    [Object.assign(wall(MILL.x - 9.6 * MILL.s, MILL.z - 10.5 * MILL.s, 19.2 * MILL.s, 21 * MILL.s, 8.6, { base: -0.6, kind: 'unseen' }), { of: 'mill' })],
+                    A.forest(-14, 12, 4, 14, 9, 9951, { gap: 2.6 }), A.forest(43, 10, 4, 10, 8, 9953, { gap: 2.6 }), A.forest(-14, 70, 4, 9, 8, 9955, { gap: 2.6 }), A.forest(44, 74, 4, 9, 8, 9957, { gap: 2.6 })),
+                tee: { x: 14, z: 7.4 }, cup: { x: 12, z: 90.4 }, aim: { x: 11.2, z: 50 }
+            });
+            // The houses stand where the ground is, so they come after it.
+            DOORS.forEach(function (q) { q[5] = G3.physics.surfaceTop(h, q[1], q[2]).y; doorWalls(q).forEach(function (w) { h.walls.push(w); }); });
+            return h;
+        }()),
+        pitch: 0.08,
+        remix: ['houseblue', 'housered', 'houseviolet'].map(function (k) {
+            return { k: k, at: DOORS.filter(function (q) { return q[0] === k; }).map(function (q) { return [q[1], q[2], DOOR, Math.PI + q[3], q[5]]; }) };
+        }).concat([
+            { k: 'mill', at: [[MILL.x, MILL.z, MILL.s, Math.PI, -0.25]] },
+            { k: 'millwheel', at: [[MILL.x, MILL.z - 15.5 * MILL.s, MILL.s, Math.PI, 5.5 * MILL.s - 0.25]], turn: 0.4 },
+            { k: 'bridge', at: [[SPAN.x, SPAN.z, SPAN.s, 0, SPAN.y]] },
+            { strew: [[0, 41, 5, 6], [28, 44, 5, 6], [2, 62, 6, 8], [25, 70, 6, 9], [22, 16, 5, 1.8], [2, 16, 4, 1.8]], n: 800, size: 0.24,
+                colours: ['#fff6e0', '#f7d23c', '#e36aa8', '#8a63d6', '#ffffff'], keep: [[14, 8, 9]] }
+        ])
     });
 
     /* Remixed (v1.602.0): the first Mara Crossing lay on the Mara world's own
@@ -2353,11 +2408,11 @@
         },
         // Inside the worlds (2026-12-26): what each looks like with its world switched off.
         millpond: {
-            sky: [0x8ec6df, 0xffeaca], fog: 0xffeaca,
-            sun: 0xffe1a0, sunPos: [-8, 8, -5], ambient: 0xc0d4c2, ambientI: 0.8,
-            grass: ['#7fa844', '#749f40'], rail: 0xb49c76, birds: false,
-            surroundY: -7, surround: 'floor', floor: '#699447',
-            water: 0x44787b, side: '#766344'
+            // Remixed: a clear spring morning.
+            base: 'parkland',
+            sky: [0x5fa4d8, 0xf4eed4], fog: 0xe2ecd8,
+            sun: 0xfff0c8, sunPos: [9, 12, -7], ambient: 0xb4cacc, ambientI: 0.62,
+            grass: ['#74b44c', '#69a944'], rail: 0x8a6a44, water: 0x4f8fa4
         },
         // Remixed: Redstone's red rock over a dry gold plain, late in the day, with low tablelands far off.
         mara: {
