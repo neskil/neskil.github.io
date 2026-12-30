@@ -649,7 +649,12 @@
             shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
                 '  float aFw = fwidth(diffuseColor.a);',
                 '#ifdef FIN_FAR',
-                '  diffuseColor.rgb = mix(diffuseColor.rgb, vColor * FIN_FAR * (0.72 + 0.62 * vUv.y), 0.62 * smoothstep(0.004, 0.022, max(fwidth(vUv.x), fwidth(vUv.y))));',
+                // Dark at the root, straw at the tips and a few broad strands: in one
+                // tone a tuft some way off was a smooth green fan cut out of paper.
+                '  float fFar = smoothstep(0.004, 0.022, max(fwidth(vUv.x), fwidth(vUv.y)));',
+                '  float fStrand = 0.5 + 0.5 * sin(vUv.x * 41.0 + 2.6 * sin(vUv.x * 17.0 + vFin.x * 3.0) + vUv.y * 2.0);',
+                '  vec3 fTone = vColor * FIN_FAR; fTone = mix(fTone, vec3(0.50, 0.44, 0.25) * dot(vColor, vec3(0.36)), 0.65 * fStrand * smoothstep(0.25, 0.8, vUv.y));',
+                '  diffuseColor.rgb = mix(diffuseColor.rgb, fTone * (0.52 + 0.80 * vUv.y) * (0.80 + 0.36 * fStrand), 0.62 * fFar);',
                 '#endif',
                 '  if (turfNest.w > 0.0) {',
                 '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
