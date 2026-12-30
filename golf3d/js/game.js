@@ -10520,8 +10520,8 @@
             '★★★'.slice(0, n) + '<i>' + '★★★'.slice(n) + '</i></span>';
     }
 
-    /* The grid: one card for each, and the same card for all of them — the
-       plan of its first hole over its own sky, a tag in its kind's colour,
+    /* The grid: one card for each, and the same card for all of them — a
+       picture of the course, a tag in its kind's colour,
        its name, and three pips for its stars. Every tab is this grid,
        narrowed. Pressing a card does not start anything: it opens that
        card's page (drawDetail), which is where a round is started — the way
@@ -10603,7 +10603,13 @@
         var canvas = document.createElement('canvas');
         canvas.className = 'cc-map';
         if (o.real) {
-            canvas.dataset.flag = o.key;
+            // A missing still can show the club flag without fetching terrain.
+            canvas.width = 352;
+            canvas.height = 220;
+            G3.flag.card(canvas, o.key);
+            G3.flag.whenFont(function () {
+                if (canvas.isConnected) G3.flag.card(canvas, o.key);
+            });
             return canvas;
         }
         canvas.dataset.course = o.key;
@@ -10611,32 +10617,25 @@
         return canvas;
     }
 
-    // Only the grid uses baked first-hole plans. A card must not build six
-    // holes just to draw one. Its detail page still uses the live minimap.
+    // The grid uses baked views of real clubs and plans of made-up Long
+    // courses. Only the detail page needs to load a club's ground.
     function cardPicture(o) {
-        if (o.real || o.group !== 'long') return cardCanvas(o);
+        if (o.group !== 'long') return cardCanvas(o);
         var img = document.createElement('img');
         img.className = 'cc-map';
         img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
         img.onerror = function () {
-            // A missing preview (including a newly authored course) can
-            // still draw its original plan when it reaches the viewport.
             if (!img.isConnected) return;
             var canvas = cardCanvas(o);
             img.replaceWith(canvas);
-            planWhenSeen(canvas);
+            if (!o.real) planWhenSeen(canvas);
         };
         img.src = 'assets/course-cards/' + o.key + '.webp?v=' + G3.VERSION;
         return img;
     }
 
-    /* One card of the grid: the plan of its first hole over its own sky, a
-       tag in its kind's colour, its name and three pips. Pressing it opens
-       its page. A real course shows its flag instead of a plan, because a
-       plan is drawn from the club's ground, and scrolling the grid fetched
-       and built every club there is. Its page still draws its holes. */
     function pickCard(o) {
         var el = document.createElement('button');
         el.type = 'button';
@@ -11479,12 +11478,6 @@
         }, { rootMargin: '220px' });
         planEyes.observe(c);
     }
-    function drawFlagCard(c) {
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        c.width = Math.round(c.clientWidth * dpr);
-        c.height = Math.round(c.clientHeight * dpr);
-        G3.flag.card(c, c.getAttribute('data-flag'));
-    }
     function drawPlans() {
         if (!G3.minimap) return;
         var gen = ++drawPlansGen;
@@ -11493,18 +11486,13 @@
         planQueue.length = 0;
         requestAnimationFrame(function () {
             if (gen !== drawPlansGen) return;
-            var cells = $('menu').querySelectorAll('canvas[data-course], canvas[data-flag]'), k = 0;
+            var cells = $('menu').querySelectorAll('canvas[data-course]'), k = 0;
             function step() {
                 if (gen !== drawPlansGen) return;
                 var t0 = performance.now();
                 while (k < cells.length) {
                     var c = cells[k++];
                     if (!c.clientWidth) continue;
-                    if (c.hasAttribute('data-flag')) {
-                        drawFlagCard(c);
-                        if (performance.now() - t0 > 8) { requestAnimationFrame(step); return; }
-                        continue;
-                    }
                     var id = c.getAttribute('data-course');
                     var course = G3.courseById(id);
                     if (!G3.clubReady(course) || (G3.courseBuilt && !G3.courseBuilt(course))) {
@@ -11519,11 +11507,6 @@
                 }
             }
             step();
-            // The flags' type is a web font: paint them again once it is in.
-            if (G3.flag) G3.flag.whenFont(function () {
-                if (gen !== drawPlansGen) return;
-                [].forEach.call($('menu').querySelectorAll('canvas[data-flag]'), function (c) { if (c.clientWidth) drawFlagCard(c); });
-            });
         });
     }
 

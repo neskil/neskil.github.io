@@ -31,6 +31,13 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Real course previews** — `game.js → cardPicture` now lazy-loads a
+  WebP cropped from each share render. The 41 images total 455,600 bytes.
+  At 390 px with the 3D frame paused, Everything and Long game showed
+  all 41 cards. Scrolling and a forced flag fallback added no club
+  requests beyond the quest's Vårdsberg preload. Selecting Tyresö Back 9
+  fetched its ground. Regenerate with `bake-course-cards.mjs --real`.
+
 - **Daylight and long-course grass (v1.587.0)** — Lights, fog, sky and grade
   now scale with `DW.sunBalance`, and three.js's shadow chunks carry the cloud
   shade (README → "A day has a bright side"). Fog colour comes from

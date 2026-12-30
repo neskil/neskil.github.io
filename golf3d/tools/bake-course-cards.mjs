@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// node golf3d/tools/bake-course-cards.mjs [--check]
-// Render the same first-hole map as the picker, without starting WebGL.
-// Only made-up Long courses need this. Real cards use flags.
+// node golf3d/tools/bake-course-cards.mjs [--real] [--check]
+// Bake opening-hole maps, or crop the released clubs' share pictures.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { withPage } from '../../tools/chrome.mjs';
+import { shareCourses } from './bake-share.mjs';
 
 const out = new URL('../assets/course-cards/', import.meta.url);
 const check = process.argv.includes('--check');
@@ -21,7 +21,44 @@ function renderCards() {
     return JSON.stringify(images);
 }
 
+// bake-share.mjs puts the title plate at y=460 on a 1200 × 630 still.
+// Frame a 16:10 view above it (or to its right at Tyresö).
+async function realCard(src, left = 240, top = 0) {
+    const still = new Image();
+    still.src = src;
+    await still.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 352;
+    canvas.height = 220;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.filter = 'contrast(1.1) saturate(1.18)';
+    ctx.drawImage(still, left, top, 720, 450, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/webp', 0.84);
+}
+
+async function realCards(page) {
+    const images = {};
+    const crops = {
+        tyreso: [480, 175], 'tyreso-back': [350], 'atvidaberg-back': [410],
+        'omberg-back': [440], omberg: [0], loftahammar: [50], 'falsterbo-back': [180],
+        'landeryd-back': [370], 'mariestad-back': [390], 'appelgarden-back': [160]
+    };
+    for (const { id } of shareCourses()) {
+        const file = new URL('../../assets/og/golf3d/' + id + '.jpg', import.meta.url);
+        const src = 'data:image/jpeg;base64,' + readFileSync(file).toString('base64');
+        const { result, exceptionDetails } = await page.send('Runtime.evaluate', {
+            expression: `(${realCard})('${src}', ...${JSON.stringify(crops[id] || [])})`,
+            awaitPromise: true, returnByValue: true
+        });
+        if (exceptionDetails) throw new Error('Could not render ' + id + ': ' + result.description);
+        images[id] = result.value;
+    }
+    return images;
+}
+
 const cards = await withPage(30000, async page => {
+    if (process.argv.includes('--real')) return realCards(page);
     for (const name of ['config', 'themes', 'physics', 'courses', 'minimap']) {
         const source = readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8');
         if (!await page.evaluate(source + '\ntrue')) throw new Error('Could not load ' + name);

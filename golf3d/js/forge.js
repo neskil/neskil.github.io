@@ -397,7 +397,7 @@
         'keys:2': ['1.594.0', '2026-12-29T16:06Z', 'An old ship lies broken in two in the lagoon, and the flag is through the break. The hole is a long par 3 now.'],
         'keys:3': ['1.517.0', '2026-12-23T22:29Z', 'A bank round the back of a bigger green, and a dune where the drive finishes. The green has a mound at the front as well.'],
         'keys:4': ['1.542.0', '2026-12-25T06:16Z', 'A bigger green with a hollow at the front left, and a grove of palms on the straight line in.'],
-        'keys:5': ['1.619.0', '2026-12-30T11:41Z', 'A big surf wave rolls up the bay every few seconds. A drive into the bay floats until the next one, rides it and is thrown out on the beach below the green. The dry way is the long arm on the right. The hole is about 160 m longer.'],
+        'keys:5': ['1.620.0', '2026-12-30T11:41Z', 'A big surf wave rolls up the bay every few seconds. A drive into the bay floats until the next one, rides it and is thrown out on the beach below the green. The dry way is the long arm on the right. The hole is about 160 m longer.'],
         'redstone:0': ['1.517.0', '2026-12-23T22:29Z', 'A dry wash runs across the green on the slant, with the pin behind it. The green has a mound at the back as well.'],
         'redstone:1': ['1.592.0', '2026-12-29T14:52Z', 'A huge red rock arch stands over the fairway now, and the tee is further back. Drive through it.'],
         'redstone:2': ['1.517.0', '2026-12-23T22:29Z', 'Two knobs on the green, with the pin in the gap between them. The green has a low ridge along the back as well.'],
