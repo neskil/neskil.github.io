@@ -5378,6 +5378,8 @@
         R.sunSpan = span;
         R.sunAt = null;
         DW.LEAF_U.sunDir.value.copy(R.sunDir);
+        DW.LEAF_U.fineK.value = DW.rich() ? 1 : 0;
+        DW.LEAF_U.fine.value = DW.rich() ? DW.needleMap() : null;
         DW.LEAF_U.sunCol.value.copy(DW.lin(weather.warm || theme.sun)).multiplyScalar(0.85 * (weather.sun || 0));
 
         var fill = new THREE.DirectionalLight(skyLight, 0.16 + weather.cloud * 0.10);
