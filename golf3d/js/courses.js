@@ -11017,6 +11017,8 @@
         return build(Object.assign({ long: true, shaped: true, open: true }, h));
     }
 
+    // Knife Edge's snowfield on the flank of the mountain, and where its avalanche runs out.
+    var AVALANCHE = { x: 23.5, z: 38, rx: 8.6, rz: 12, tx: 10.5, tz: 54.5, fan: 2.2, pace: 13 };
     var alpine = function () { return [
         (function () {
             /* The perch. The tee is on a granite crag seven and a half units
@@ -11261,10 +11263,11 @@
                 [{ d: 17, sz: -0.06 }, [3, rgh], [10, fwy], [11, rgh]],
                 [{ d: 17, sz: -0.05 }, [2, rgh], [10, fwy], [12, rgh]],
                 [{ d: 12, sz: -0.05 }, [1.5, rgh], [10, fwy], [12.5, rgh]],
+                [18,                   [1.5, rgh], [10, fwy], [12.5, rgh]],
                 [12,                   [1.5, rgh], [10, fwy], [12.5, rgh]],
                 [4,                    [24, rgh]]
-            ], { m: 12, w: 1.5 });
-            var field = massif(30, 10, 5, 1.8, 5).concat([hill(19, 24, 2.6, 0.4), hill(17, 64, 3, -0.35)]);
+            ], { m: 12, w: 1.5, e: 26 });
+            var field = massif(30, 10, 5, 1.8, 5).concat([hill(35, 39, 21, 10.5), hill(17, 82, 3, -0.35)]);
             var g = shape(tilt(land.pads, 0.07, 0, 0, 0), field);
             /* The valley floor under the drop, and the tarn laid into it.
                v1.214.0 put a rectangle of water there with nothing round it,
@@ -11276,39 +11279,41 @@
                the edge comes down in the tarn along the middle of the hole
                and on the out-of-play shore at its ends, and either way is
                played again. */
-            var pit = pad(-34, -12, 32.5, 92, -5.1, 'rough');
+            var pit = pad(-34, -12, 32.5, 110, -5.1, 'rough');
             pit.oob = true;
-            var tarn = pond([pit], mere(-9, 34, 10.5, 40, 2.6, 9761));
+            var tarn = pond([pit], mere(-9, 40, 10.5, 46, 2.6, 9761));
             // A shoulder on the safe side, falling to the pin on the side of the drop.
-            var green = tourGreen(g, 7.6, 61, 6.2, 5.9, { seed: 9753, bumps: [
-                knob(10.4, 62.6, 3.9, 0.16), knob(9.6, 56.4, 3.0, -0.1)
+            var green = tourGreen(g, 7.6, 79, 6.2, 5.9, { seed: 9753, bumps: [
+                knob(10.4, 80.6, 3.9, 0.16), knob(9.6, 74.4, 3.0, -0.1)
             ] });
             return alp({
                 name: 'Knife Edge', par: 4, tight: true,
-                blurb: 'Down the crest of a ridge with the mountain falling away on one side, to a wide green out on the edge with sand on the safe side.',
+                blurb: 'Land a ball on the snowfield and the whole slope comes down with it, most of the way to the green. Or keep to the crest, with the mountain falling away on one side.',
                 pads: g.concat([
-                    peak(28.2, 42, 5.0, 9.0, 9.5, 16.5, 83),
-                    peak(28.4, 27.5, 4.8, 8.0, 9.5, 13.6, 89),
+                    peak(39, 46, 5.4, 11.0, 20.5, 28, 83),
+                    peak(38, 15.5, 5.0, 6.5, 12, 18.5, 89),
+                    coast(inlay(g, AVALANCHE.x, AVALANCHE.z, AVALANCHE.rx * 0.93, 'ice', AVALANCHE.rz * 0.93), 0.04, 9771),
                     green,
                     // Sand on the side everybody bails to (v1.542.0).
-                    inlay(g, 13.6, 53.6, 1.7, snd, 1.3),
+                    inlay(g, 13.6, 71.6, 1.7, snd, 1.3),
                     inlay(g, 6.4, 37.4, 1.7, snd, 1.3),
                     pit
                 ]),
                 // The property runs over the lip to the far shore of the tarn.
-                fence: { x: land.fence.x - 34, z: land.fence.z - 16, w: land.fence.w + 34, d: land.fence.d + 32 },
+                fence: { x: land.fence.x - 34, z: land.fence.z - 16, w: land.fence.w + 45, d: land.fence.d + 32 },
                 water: [tarn],
-                decor: [cairn(-0.8, 14), cairn(-0.7, 33), cairn(-0.9, 52, { scale: 1.2 })],
+                avalanche: AVALANCHE,
+                decor: [cairn(-0.8, 14), cairn(-0.7, 33), cairn(-0.9, 60, { scale: 1.2 })],
                 extra: [].concat(
-                    forest(30, 62, 4, 5, 6, 9741, { fir: true }),
-                    forest(29, 12, 3, 4, 5, 9745, { fir: true }),
-                    forest(15, 45, 1.6, 2.6, 3, 9751, { fir: true, gap: 1.8 }),
-                    crags(21, 27, 1.6, 4, 9743, { s: 1.2, h: 0.9 }),
+                    forest(27, 75, 5, 6, 8, 9741, { fir: true }),
+                    forest(27, 12, 4, 4, 6, 9745, { fir: true }),
+                    forest(19, 63, 2.2, 3, 4, 9751, { fir: true, gap: 1.8 }),
+                    crags(19, 20, 1.6, 4, 9743, { s: 1.2, h: 0.9 }),
                     crags(-0.9, 23, 0.5, 2, 9747, { s: 0.7, h: 0.5 }),
                     crags(-0.9, 43, 0.5, 2, 9749, { s: 0.8, h: 0.6 }),
-                    [cairnStone(-0.8, 14), cairnStone(-0.7, 33), cairnStone(-0.9, 52, 1.2)]
+                    [cairnStone(-0.8, 14), cairnStone(-0.7, 33), cairnStone(-0.9, 60, 1.2)]
                 ),
-                tee: { x: 9, z: -4 }, cup: { x: 3.9, z: 60.8 }
+                tee: { x: 9, z: -4 }, aim: { x: 14, z: 38 }, cup: { x: 3.9, z: 78.8 }
             });
         })(),
         (function () {

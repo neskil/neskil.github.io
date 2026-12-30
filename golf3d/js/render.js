@@ -7091,6 +7091,7 @@
         R.taiko = null;
         R.flume = null;
         R.henge = null;
+        R.avalanche = null;
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
@@ -7253,6 +7254,7 @@
         if (hole.cannon) DW.addCannon(g, hole);
         if (hole.skate) DW.addSkate(g, hole);
         if (hole.striker) DW.addStriker(g, hole);
+        if (hole.avalanche) DW.addAvalanche(g, hole, hole.avalanche);
         if (hole.geyser && hole.geyser.hot) DW.addHotGeyser(g, hole);
         else if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
@@ -9511,6 +9513,7 @@
         if (R.taiko) DW.stepTaiko(world);
         if (R.flume) DW.stepFlume(world);
         if (R.henge) DW.stepHenge(world);
+        if (R.avalanche) DW.stepAvalanche(world);
         if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);

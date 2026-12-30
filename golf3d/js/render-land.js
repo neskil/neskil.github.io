@@ -817,7 +817,7 @@
             rgRock: { value: col(R.rock || '#6f737a') }, rgSnow: { value: col(R.snow || '#f2f6fa') },
             rgWood: { value: col(R.forest || '#2e4a34') }, rgSand: { value: col(R.sand || '#e3d3a0') },
             rgBands: { value: bands },
-            rgSun: DW.LEAF_U.sunDir, uCrag: { value: R.soft ? null : G3.textures.crag() }, uCrowns: { value: R.jungle ? G3.textures.crowns() : null }, rgClear: { value: R.clear || 1 },
+            rgSun: DW.LEAF_U.sunDir, uCrag: { value: R.soft && !R.moor ? null : G3.textures.crag() }, uCrowns: { value: R.jungle || R.crowns ? G3.textures.crowns() : null }, rgClear: { value: R.clear || 1 },
             rgCarve: { value: R.jungle ? 0.9 : R.soft ? 0.35 : R.patchy ? 0.45 : R.bands ? 0.75 : 0.9 },
             rgDay: { value: DW.R.theme && DW.R.weather ? DW.sunBalance(DW.R.theme, DW.R.weather).day : 0 },
             // The heights: snow, trees, beach; and the peak, or 0 without beds.
@@ -830,7 +830,7 @@
         for (k in u) shader.uniforms[k] = u[k];
         shader.vertexShader = SH.RANGE_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.RANGE_VS_BODY);
-        shader.fragmentShader = (this.userData.crag ? '#define RG_CRAG\n' : '') + (this.userData.jungle ? '#define RG_JUNGLE\n' : '') + SH.RANGE_FS_HEAD +
+        shader.fragmentShader = (this.userData.crag ? '#define RG_CRAG\n' : '') + this.userData.cover + SH.RANGE_FS_HEAD +
             shader.fragmentShader.replace('#include <color_fragment>', SH.RANGE_FS_BODY)
                 .replace('#include <fog_fragment>', SH.RANGE_FS_FOG);
     }
@@ -940,10 +940,11 @@
         var mat = new THREE.MeshLambertMaterial();
         mat.userData.range = rangeUniforms(R, base);
         mat.userData.crag = !R.soft;
-        mat.userData.jungle = !!R.jungle;
+        // What grows on it (themes.js): forest to the treeline, crowns on a soft hill's woods, farmland, or heather and rock.
+        mat.userData.cover = ['jungle', 'crowns', 'fields', 'moor'].map(function (k) { return R[k] ? '#define RG_' + k.toUpperCase() + '\n' : ''; }).join('');
         mat.extensions = { derivatives: true };
         mat.onBeforeCompile = rangeShader;
-        mat.customProgramCacheKey = function () { return 'range' + (R.soft ? '' : ':crag') + (R.jungle ? ':jungle' : ''); };
+        mat.customProgramCacheKey = function () { return 'range' + (R.soft ? '' : ':crag') + mat.userData.cover; };
         var mesh = new THREE.Mesh(geo, mat);
         mesh.position.set(cx, 0, cz);
         group.add(mesh);

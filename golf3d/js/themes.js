@@ -175,7 +175,7 @@
             /* Wooded downs round the park (v1.310.0): round-shouldered hills
                rather than crags, grass on the tops and the forest climbing
                them from the valley (render.addRange, `soft`). */
-            range: { peak: 30, depth: 120, gap: 14, rise: 34, soft: true, scale: 1.3, snowline: 9, treeline: 0.55,
+            range: { peak: 30, depth: 120, gap: 14, rise: 34, soft: true, crowns: true, clear: 0.75, scale: 1.3, snowline: 9, treeline: 0.55,
                 rock: '#4f7a3c', snow: '#ffffff', forest: '#2a5226' },
             // A brook through the woods beyond the green (render.addCreek).
             creek: { w: 1.4, mud: 0x4f4632, stone: 0x8c877c, reeds: 0x6b8a3c }
@@ -250,7 +250,7 @@
                 density: 0.9, conifer: 0.6, h: [3.4, 6.4], reach: 40,
                 leaf: [0x2a5530, 0x35663a, 0x2f5f36, 0x3d7040, 0x2a5530, 0x35663a, 0xb5442a, 0xf3ede6]
             },
-            range: { peak: 34, depth: 110, gap: 10, rise: 36, soft: true, scale: 1.1, snowline: 0.78, treeline: 0.7,
+            range: { peak: 34, depth: 110, gap: 10, rise: 36, soft: true, crowns: true, clear: 0.75, scale: 1.1, snowline: 0.78, treeline: 0.7,
                 rock: '#5d6e58', snow: '#f4f6f8', forest: '#2c5530' }
         },
         /* Hakone Peaks: Japanese volcanic highlands — misty mountain ridges,
@@ -335,7 +335,7 @@
                has few trees, but a horizon of none read as a lawn. */
             woods: { density: 0.16, conifer: 0.9, h: [2.4, 4.2], reach: 50, leaf: [0x3a5634, 0x44603a, 0x334b30] },
             // …and the grassy hills inland behind the dunes.
-            range: { peak: 20, depth: 110, gap: 22, rise: 34, soft: true, scale: 1.5, snowline: 9, treeline: 0.3,
+            range: { peak: 20, depth: 110, gap: 22, rise: 34, soft: true, crowns: true, fields: true, clear: 0.45, scale: 1.5, snowline: 9, treeline: 0.18,
                 rock: '#6e8a52', snow: '#ffffff', forest: '#40603a' },
             // A burn out to the sea, between sandy banks.
             creek: { w: 1.5, mud: 0x8c7d58, stone: 0x9a978c, reeds: 0xa59c68 }
@@ -370,7 +370,7 @@
                 trees: 0.12, conifer: 1, leaf: [0x35573a, 0x4d7444], density: 0.7
             },
             woods: { density: 0.42, conifer: 1, h: [3, 5.2], reach: 54, leaf: [0x33553a, 0x4a7242, 0x5d8448] },
-            range: { peak: 16, depth: 110, gap: 22, rise: 30, soft: true, scale: 1.4, snowline: 99, treeline: 0.55,
+            range: { peak: 16, depth: 110, gap: 22, rise: 30, soft: true, crowns: true, fields: true, clear: 0.5, scale: 1.4, snowline: 99, treeline: 0.55,
                 rock: '#6a8452', snow: '#ffffff', forest: '#3d5e3a' },
             creek: { w: 1.4, mud: 0x7d7352, stone: 0x9a978c, reeds: 0xb3a66c }
         },
@@ -549,8 +549,8 @@
             /* Moorland fells behind the heath (v1.310.0): heather-brown
                slopes with grey scree on the faces, a darker band of pine
                on the lower ground. */
-            range: { peak: 34, depth: 120, gap: 12, rise: 30, soft: true, snowline: 9, treeline: 0.32,
-                rock: '#6c5a6c', snow: '#ffffff', forest: '#33492f' },
+            range: { peak: 34, depth: 120, gap: 12, rise: 30, soft: true, crowns: true, moor: true, clear: 0.62, snowline: 9, treeline: 0.32,
+                rock: '#6c5a6c', snow: '#ffffff', forest: '#20351f' },
             // A peaty beck across the moor.
             creek: { w: 1.2, mud: 0x3f3328, stone: 0x7e7884, reeds: 0x7b7a46 }
         },

@@ -4545,6 +4545,7 @@
         if (ev.lamp && A.bell) A.bell(2, 4);
         if (ev.roof && A.pop) A.pop(10);
         if (ev.fired) { if (A.thump) A.thump(); if (A.pop) A.pop(12); }
+        if (ev.avalanche && A.avalanche) A.avalanche();
         if (ev.flung) { if (A.thump) A.thump(); if (A.pop) A.pop(P.speedOf(b)); }
         if (ev.erupt) { if (A.thump) A.thump(); if (state.world.hole.geyser.hot && A.splash) A.splash(); else if (A.pop) A.pop(P.speedOf(b)); }
         if (ev.wheelOff) { if (ev.wheelOff > 1 && A.bell) A.bell(2, 3); else if (A.thump) A.thump(); }
