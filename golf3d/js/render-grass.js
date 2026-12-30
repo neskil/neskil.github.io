@@ -534,7 +534,32 @@
            mountains behind it (CRAG_GLSL, shaders.js): blocks and clefts out
            of a picture of rock, bright towards the sun and dark away from it.
            And the snow lies where it can: a steep face keeps the bed below. */
-        if (crag) src.push(
+        /* …or fluted (`crag: 'fluted'`), the boulders' calm look on a mountain:
+           tall ribs of dark rock with sharp edges, one colour, lit by which way
+           each side of a rib faces. The beds went round Hakone's cones as
+           courses of masonry. Moss lies in drifts where a face leans back. */
+        if (crag === 'fluted') src.push(
+            'uniform vec3 uCragSun;', SH.CRAG_GLSL,
+            'float rkRib(vec3 p) { return 1.0 - abs(2.0 * rkN(p) - 1.0); }',
+            'float rkFlute(vec3 p) {',
+            '    p.xz += 0.5 * sin(p.y * 0.23 + p.zx * 0.4) + 0.13 * sin(p.y * 1.3 + p.zx * 1.1);',
+            // Ribs break off and start again, or a cliff is a curtain.
+            '    p.y += 1.3 * rkN(p * vec3(0.5, 0.35, 0.5) + 11.0);',
+            '    return rkRib(p * vec3(0.62, 0.13, 0.62)) + 0.45 * rkRib(p * vec3(1.45, 0.42, 1.45) + 5.0) + 0.13 * rkRib(p * vec3(3.6, 1.5, 3.6) + 9.0);',
+            '}',
+            'vec3 cragAt(vec3 p) {',
+            '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
+            '    vec3 s = uCragSun - n * dot(uCragSun, n); s /= max(length(s), 0.2);',
+            '    float high = rkFlute(p), rise = high - rkFlute(p + s * 0.2), grit = cragRock(p * 0.5, n, uCragSun).x;',
+            '    vec3 c = strataAt(p) * 1.3 * (0.72 + 0.30 * high) * (1.0 + clamp(2.0 * rise, -0.36, 0.36)) * (0.86 + 0.28 * grit);',
+            // An upright cliff is broken blocks, as a mountain's face: in ribs it hung like a curtain (Hakone 3).
+            '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
+            '    vec3 wall = strataAt(p) * 1.1 * (0.84 + 0.5 * (big.x * 0.65 + small.x * 0.35)) * (1.0 + clamp(big.y * 0.65 + small.y * 0.4, -0.38, 0.32));',
+            '    c = mix(wall, c, smoothstep(0.02, 0.07, abs(n.y)));',
+            '    float moss = smoothstep(0.62, 0.86, n.y * 0.55 + rkN(p * vec3(0.7, 0.5, 0.7)) * 0.75 + (grit - 0.5) * 0.3);',
+            '    return mix(c, vec3(0.13, 0.21, 0.10) * (0.7 + 0.5 * grit + 0.2 * high), 0.7 * moss);',
+            '}', '');
+        else if (crag) src.push(
             'uniform vec3 uCragSun;', SH.CRAG_GLSL,
             'vec3 cragAt(vec3 p) {',
             '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',

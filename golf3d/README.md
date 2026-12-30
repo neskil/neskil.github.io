@@ -11351,7 +11351,10 @@ compiling on the frame something happened. Five changes:
   on in the shader. The first version was the crags' own picture in strong light
   and dark, and the owner called it "a bit uncanny valley": what works on a
   mountain is a photograph wrapped round a lump beside the ball.
-  It is on the rocks in play, the
+  Hakone's cones are `crag: 'fluted'` (strataOn, render-grass.js): tall ribs with
+  moss where a face leans back, and broken blocks on an upright cliff, where ribs
+  hung like a curtain. The canyon's level beds were bricks round a cone.
+  The hewn stone is on the rocks in play, the
   shore stones, the creek's stones, the cairns, the rocks past the stakes and
   the field walls (life.js, `wall`, whose stones are a batch of their own, with
   their normals eased so they are not folded paper). Real courses keep theirs.

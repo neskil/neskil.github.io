@@ -293,7 +293,7 @@
                 [-99, '#22262c'], [-3.0, '#2e343c'], [0.5, '#3b424b'], [3.5, '#464e57'],
                 [6.8, '#3d454e'], [9.8, '#545d66'], [12.5, '#68717a']
             ],
-            crag: true
+            crag: 'fluted'       // no beds: round a cone they were courses of masonry (strataOn)
         },
         links: {
             air: 1.3,
