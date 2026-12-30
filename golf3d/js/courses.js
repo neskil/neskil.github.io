@@ -14399,6 +14399,22 @@
             d.y = y + 0.05;
         });
     }
+    /* The rails of a bridge that arches, along both sides of a road: `kerb`'s
+       are one level box to a bend, so these are short chords that climb with
+       it. Unseen, because the bridge is drawn whole (render-ryu.js). */
+    function handrails(p, tall) {
+        var P = G3.physics, L = p.lane, n = 14, out = [], A = [0, 0, 0, 0], B = [0, 0, 0, 0];
+        [1, -1].forEach(function (side) {
+            for (var k = 0; k < n; k++) {
+                P.lanePoint(L, L.length * k / n, A); P.lanePoint(L, L.length * (k + 1) / n, B);
+                var o = side * (L.hw - 0.1), x0 = A[0] + A[2] * o, z0 = A[1] + A[3] * o, x1 = B[0] + B[2] * o, z1 = B[1] + B[3] * o;
+                var y0 = P.padHeight(p, x0, z0), y1 = P.padHeight(p, x1, z1), d = Math.hypot(x1 - x0, z1 - z0);
+                out.push(bank((x0 + x1) / 2, (z0 + z1) / 2, d + 0.1, Math.atan2(-(z1 - z0), x1 - x0),
+                    { t: 0.2, base: Math.min(y0, y1) - 0.2, h: Math.abs(y1 - y0) + tall + 0.2, kind: 'unseen' }));
+            }
+        });
+        return out;
+    }
     // `ground` is what the crag stands on (the gorge floor on Crimson Bridge).
     function basalt(cx, cz, rx, rz, top, seed, aim, ground) {
         return hakCrag(cx, cz, rx, rz, (ground || 0) + top * 0.14, top * 1.1, seed, aim);
@@ -14487,7 +14503,22 @@
     }
     // Caldera Crossing's geyser: its basin on the island, its beat, and the throw to the far shore (hakone 2).
     var CALDERA = { x: 35, z: 41, flat: 0.8, flank: 3.7, deep: 0.72, r: 1.9, every: 7, blow: 0.6, up: 16, tx: 8.4, tz: 13.0, keep: 0.4 };
-    var CRIMSON = { x: 31, z: 40, shelf: 0.3, front: 0.24 };
+    /* Crimson Bridge: the green, and the dragon's line (hakone 3). The line is
+       the coil in the pool, up the neck to the head (`rest`), out over the
+       front of the gorge, round behind the crag on the right, under the
+       bridge, up and round to the fairway (`drop`), and back to the pool. */
+    var CRIMSON = { x: 27, z: 93, shelf: 0.3, front: 0.24, ryu: (function () {
+        var x = 13.5, z = 43, y = -0.3, pts = [], k, a, r;
+        for (k = 0; k < 9; k++) {
+            a = 0.4 + k * 0.785; r = 2.7 - k * 0.12;
+            pts.push([x + Math.cos(a) * r, y - 0.75 + k * 0.13 + 0.3 * Math.sin(k * 1.9), z + Math.sin(a) * r]);
+        }
+        pts.push([x + 0.5, y + 1.5, z + 1.0], [x, y + 2.9, z + 0.2], [x, y + 3.5, z - 1.4],
+            [x - 1, y + 4.6, z - 7], [x - 8, 7, z - 9], [x - 18, 10, z - 4], [x - 25, 12, 51], [x - 19, 13, 63],
+            [x - 5, 9, 66], [x + 7, 2, 60], [32.3, -1.3, 57.8], [43, 0.6, 59], [49, 7, 66], [46, 12.5, 76], [36, 11, 78],
+            [27.5, 6.0, 72.5], [22, 5.0, 69], [15, 8, 62], [15, 9, 53], [19.5, 4.5, 46]);
+        return { x: x, z: z, top: 0.1, r: 3.2, T: 9.5, pts: pts, rest: 11, drop: 24 };
+    })() };
     var hakone = function () { return [
         (function () {
             /* 1. Twin Passes (Par 4, 52 × 72, diamond-flared pass).
@@ -14653,75 +14684,85 @@
         })(),
 
         (function () {
-            /* 3. Crimson Bridge (Par 3, 52 × 60 basalt gorge).
-               Elevated basalt plateaus over a roaring mountain river gorge.
-               Fire diagonally off the high western crag straight across the
-               drop at the green, or lay up onto the eastern bench and roll
-               across the sweeping curved mountain bridge.
+            /* 3. Crimson Bridge (Par 4, 56 × 113 basalt gorge).
+               Off the lip of a high crag over a river gorge. Below it to the
+               right is a pool with a dragon in it (physics.js, "the dragon
+               of the gorge"), which flies the ball to the fairway in front of
+               the green; to the left a plateau, and the crimson bridge from
+               there over to the green's own.
 
-               Longer and shaped since v1.472.0 (the owner's 3/10: too easy
-               and short, visual bugs): the green's mesa ten units further
-               off and bigger, a false front, the pin on the back shelf and a
-               bunker right. Which visual bugs is not known. A shaped mesa
+               The owner's 3/10 was a par 3 forty units long, "too easy and
+               short, some visual bugs, but has potential": from the tee the
+               crag hid the gorge, and the bridge was a strip of grass. Longer
+               in v1.472.0 and again, to a par 4, in v1.623.0. A shaped mesa
                hid the green laid on it until it was cut out under it
-               (render-ground.js → cutUnder). The bot with hands 2.17 → 2.46, never wet. */
-            var D = CRIMSON;
-            var tee = butte(10, 6, 7.6, 6.6, 6.4, { wild: 0.06, facets: true });
-            var bench = butte(30, 18.5, 7.6, 6.6, 2.6, { wild: 0.06, facets: true });
-            var mesa_ = butte(D.x, D.z, 11.6, 10.4, 1.9, { wild: 0.06, facets: true });
-            var bridge = road({ x: 32.5, z: 21.8, dir: 0.40, w: 3.6, y: 2.25, kind: 'fairway' },
-                [['arc', 14.5, -0.80]]);
+               (render-ground.js → cutUnder). */
+            var D = CRIMSON, R = D.ryu;
+            var tee = butte(10, 5.4, 7.6, 6.6, 9.4, { wild: 0.06, facets: true });
+            var bench = butte(31, 41, 8.6, 9.2, 1.7, { wild: 0.06, facets: true });
+            var mesa_ = butte(D.x + 1, D.z - 7.5, 12.8, 19.8, 1.9, { wild: 0.06, facets: true });
+            var gate = butte(R.x, R.z, 5.7, 5.6, R.top, { wild: 0.03, facets: true });
+            var bridge = road({ x: 32.0, z: 47.0, dir: 0.18, w: 3.4, y: 1.95, kind: 'wood' },
+                [['arc', 32, -0.70, { kerb: 'both' }]]);
             bridge.hover = true;
-            // Its pinnacles are turned off the waterfall's lip.
-            var fallRock = basalt(-1, 38, 7.2, 8.5, 13.2, 8, Math.PI, HAK_FLOOR);
+            // A drum bridge: up over the middle of the gorge.
+            bridge.bumps = [hill(32.6, 57.8, 9.5, 0.9)];
+            // The crag the dragon flies round.
+            var fallRock = basalt(-1, 50, 7.2, 8.5, 13.2, 8, Math.PI, HAK_FLOOR);
             var green = lay(mesa_, D.x + 0.4, D.z + 1.4, 6.8, 5.8, 'green', { wild: 0.05 });
             // Keep a strip of mesa between the bunker and the waved green.
             var trap = lay(mesa_, D.x - 8.65, D.z + 0.2, 1.7, 1.5, 'sand', { wild: 0.05 });
+            var short_ = lay(mesa_, D.x - 2.6, D.z - 8.2, 2.5, 1.3, 'sand', { wild: 0.1 });
             /* The green's shape is the mesa's: a top shelf at the back with
-               the pin on it, a false front down to the gorge, and a
-               hollow off the bench side for the ball that comes over the
-               bridge without the weight. */
+               the pin on it, a false front, and a hollow on the bridge side
+               for the ball that comes over it without the weight. */
             var form = [
                 terrace(D.x - 3.4, D.z + 4.0, 1.6, 4.0, D.shelf),
                 hill(D.x + 2.4, D.z - 2.6, 5.0, -D.front)
             ];
             green.bumps = form.slice(); green.res = 0.32; green.sculpted = true;
-            mesa_.bumps = (mesa_.bumps || []).concat(form); mesa_.res = 0.32;
+            mesa_.bumps = (mesa_.bumps || []).concat(form); mesa_.res = 0.6;
             trap.bumps = (trap.bumps || []).concat(form);
-            return hakGorge({
-                name: 'Crimson Bridge', par: 3,
-                blurb: 'Off a high basalt crag across a river gorge. Carry the whole canyon straight at the flag, or play out to the east bench and cross the curved bridge.',
+            var pool = pond([gate], [[R.x, R.z, 3.7, 1.1]]);
+            var h = hakGorge({
+                name: 'Crimson Bridge', par: 4,
+                blurb: 'Off a high crag into a river gorge. Drop the drive in the dragon\'s pool and it flies your ball up to the green. Or play left to the plateau, and over the red bridge.',
                 pads: [
-                    tee, bench, mesa_, bridge,
+                    tee, bench, mesa_, gate, bridge,
                     ledge(tee, 2.6, 2.0, 9841),
                     ledge(mesa_, 2.0, 1.8, 9843)
                 ].concat(
-                    basalt(D.x + 4, D.z + 13, 9.6, 6.4, 12.4, 7, undefined, HAK_FLOOR),
+                    basalt(D.x + 4, D.z + 18, 9.6, 6.4, 12.4, 7, undefined, HAK_FLOOR),
                     fallRock,
-                    basalt(46, 2, 6.8, 6.6, 11.6, 9, undefined, HAK_FLOOR), [
-                    lay(tee, 10, 7.5, 2.4, 2.0, 'fairway'),
-                    lay(bench, 30, 18.5, 4.8, 4.2, 'fairway'),
-                    trap, green
+                    basalt(51, 22, 6.8, 6.6, 11.6, 9, undefined, HAK_FLOOR), [
+                    lay(tee, 10.2, 8.0, 4.0, 3.5, 'fairway'),
+                    lay(bench, 31, 41, 5.8, 6.4, 'fairway'),
+                    lay(mesa_, D.x - 0.5, D.z - 18, 6.6, 6.6, 'fairway'),
+                    trap, short_, green
                 ]),
-                fence: { x: -2, z: -4, w: 52, d: 60 },
-                river: { pts: [[-12, 27.5], [6, 26.5], [19, 26.8], [33, 28.5], [47, 31.0], [59, 32.5]], r: 2.0, depth: 0.85, seed: 9845 },
+                fence: { x: -3, z: -4, w: 56, d: 113 },
+                river: { pts: [[66, 60], [48, 57.5], [33, 58], [23.5, 55], [20.6, 46], [20.6, 36], [14, 29.5], [2, 28], [-14, 27]], r: 1.9, depth: 0.85, seed: 9845 },
                 decor: [
                     toro(6.0, 5.0, { yaw: 0.4 }),
-                    toro(14.0, 4.2, { yaw: 0.4 }),
-                    torii(34.2, 22.4, { yaw: -0.25 }),
-                    toro(D.x - 1.2, D.z - 7.6, { yaw: 0 }),
-                    toro(D.x + 4.2, D.z - 7.0, { yaw: 0 }),
-                    spill(fallRock, { yaw: Math.PI / 2, w: 2.0 }),
-                    pagoda(D.x + 15.5, D.z + 1, { yaw: -0.5 }),
-                    shrine(D.x - 9, D.z + 13, { yaw: Math.PI - 0.3 })
+                    toro(14.6, 8.2, { yaw: 0.4 }),
+                    torii(32.0, 46.6, { yaw: 0.1 }),
+                    toro(D.x + 6.8, D.z - 21.6, { yaw: 0 }),
+                    toro(D.x - 1.4, D.z - 24.4, { yaw: 0 }),
+                    pagoda(D.x + 18, D.z + 1, { yaw: -0.5 }),
+                    shrine(D.x - 9, D.z + 18, { yaw: Math.PI - 0.3 })
                 ],
                 extra: [].concat(
-                    crags(6.2, 3.0, 1.0, 3, 9847, { s: 1.0, h: 0.8 }),
-                    crags(32.8, 16.5, 0.9, 2, 9849, { s: 0.9, h: 0.7 }),
-                    [tree(14.0, 3.2, { fir: true }), tree(25.5, 17.2, { fir: true }), tree(D.x + 9.2, D.z + 3, { fir: true })]
+                    handrails(bridge, 0.62),
+                    crags(6.4, 3.4, 0.9, 3, 9847, { s: 1.0, h: 0.8 }),
+                    crags(37.2, 38, 0.9, 2, 9849, { s: 0.9, h: 0.7 }),
+                    [tree(14.0, 3.2, { fir: true }), tree(37, 44.5, { fir: true }), tree(26, 35.2, { fir: true }), tree(D.x + 9.8, D.z + 3, { fir: true }), tree(D.x + 10.6, D.z - 4, { fir: true })]
                 ),
-                tee: { x: 10, z: 7.5 }, cup: { x: D.x - 3.4, z: D.z + 3.9 }
+                tee: { x: 10.4, z: 10.9 }, cup: { x: D.x - 3.4, z: D.z + 3.9 }
             });
+            h.water.push(pool);
+            h.ryu = Object.assign({}, R, { y: pool.y });
+            h.redBridge = bridge;
+            return h;
         })(),
 
         (function () {
