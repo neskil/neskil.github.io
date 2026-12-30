@@ -166,7 +166,9 @@
         // Beach, heather and reed marsh.
         COVER.forEach(function (c) { grow(patches(sc, c[0]), 255, 128, c[1], true); });
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
-        (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
+        // Bare rock by the same hand: filled by the texel, its mark ran out through
+        // gravel's at the edge, and every outcrop was a puddle with a sandy rim.
+        grow(sc.rock || [], 255, 128, 64, true);
         // Under a crop the ground is bare earth, with no turf on it.
         (sc.crops || []).forEach(function (c) { if (c.kind !== 'pasture') fill(inset(c.p, VERGE + 0.2), 255, 128); });
         (sc.paths || []).concat((sc.rocks || []).map(function (l) { return [ROCK * 2, 2, l]; })).forEach(function (p) {

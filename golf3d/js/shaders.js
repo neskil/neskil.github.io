@@ -1213,14 +1213,27 @@
             '    scCol *= 1.0 + 0.24 * smoothstep(0.62, 0.70, scFm.b) * (1.0 - smoothstep(0.78, 0.86, scFm.b));',
             '    scCol *= 1.0 - 0.10 * smoothstep(0.72, 0.90, scFm.b) * (0.5 + scLn) * smoothstep(0.35, 0.5, scGv);',
             '  }',
-            // Bare rock: grey granite, darker in its hollows, moss in the damp ones.
+            /* Bare rock, ground smooth by the ice: weathered granite, dark in its
+               hollows, with grain close to, a few cracks where something grows,
+               grey lichen, and moss and thin soil in from the edge (scFm.b is
+               how far in). Quiet on purpose: pale and even it was a puddle. */
             '  float scRk = smoothstep(0.12, 0.2, scFm.a) * (1.0 - smoothstep(0.3, 0.4, scFm.a));',
             '  if (scRk > 0.0) {',
-            '    vec2 scR = ' + pos + '.xz;',
-            '    float scW = sin(scR.x * 3.1 + sin(scR.y * 2.3) * 1.3) * sin(scR.y * 3.7 + sin(scR.x * 1.9) * 1.6) + 0.45 * sin(scR.x * 9.7 + scR.y * 4.1) * sin(scR.y * 8.3 - scR.x * 3.0);',
-            '    vec3 scG = mix(vec3(0.25, 0.25, 0.245), vec3(0.44, 0.435, 0.42), 0.5 + 0.4 * scW) * (0.88 + 0.24 * scN);',
-            '    scG = mix(scG, vec3(0.2, 0.235, 0.105), smoothstep(0.45, 0.8, sin(scR.x * 1.7 + 2.0) * sin(scR.y * 2.1 + scR.x) - 0.3 * scW));',
+            '    vec2 scR = ' + pos + '.xz, scA = scR * 1.1 + 0.25 * scN, scAi = floor(scA), scAf = scA - scAi; scAf *= scAf * (3.0 - 2.0 * scAf);',
+            '    vec2 scE = scR * mat2(0.8, 0.6, -0.6, 0.8) * 13.0, scEi = floor(scE), scEf = scE - scEi; scEf *= scEf * (3.0 - 2.0 * scEf);',
+            '    vec2 scT = scE + vec2(0.45, 0.30), scTi = floor(scT), scTf = scT - scTi; scTf *= scTf * (3.0 - 2.0 * scTf);',
+            '    float scBig = SC_NOISE(scA, scAi, scAf), scMid = SC_NOISE(scE, scEi, scEf), scRel = scMid - SC_NOISE(scT, scTi, scTf);',
+            '    vec3 scG = mix(vec3(0.185, 0.182, 0.172), vec3(0.315, 0.306, 0.285), 0.55 * scBig + 0.45 * scN) * (1.0 + 0.55 * scRel);',
+            '    if (scPx < 0.012) {',
+            '      vec2 scP = scR * 120.0, scPi = floor(scP), scPf = scP - scPi; scPf *= scPf * (3.0 - 2.0 * scPf);',
+            '      scG *= 1.0 + 0.45 * (SC_NOISE(scP, scPi, scPf) - 0.5) * (1.0 - smoothstep(0.002, 0.012, scPx));',
+            '    }',
+            '    scG = mix(scG, vec3(0.335, 0.345, 0.285), 0.4 * smoothstep(0.62, 0.74, 0.65 * scMid + 0.5 * scN));',
+            '    float scCr = 1.0 - smoothstep(0.006, 0.05, abs(scBig + 0.10 * scMid - 0.52));',
+            '    float scMs = max(0.75 * scCr, 1.0 - smoothstep(0.50, 0.76, scFm.b + 0.34 * (scMid - 0.5) + 0.42 * (scBig - 0.5)));',
+            '    scG = mix(scG, mix(vec3(0.088, 0.098, 0.036), vec3(0.120, 0.165, 0.048), scMid) * (0.75 + 0.5 * scN), 0.88 * scMs);',
             '    scCol = mix(scCol, scG, scRk);',
+            '    scDry *= 1.0 - scRk;',
             '  }',
             // Ground cover by the sea (scenery.js, COVER): beach sand, heather, reeds.
             // Heather and reeds stand in the turf, so they colour it and the grass stays.
