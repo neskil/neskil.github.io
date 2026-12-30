@@ -4552,6 +4552,10 @@
         if (ev.treb && A.treb) A.treb();
         if (ev.whirl && A.whirl) A.whirl();
         if (ev.giant && A.giant) A.giant();
+        if (ev.frog && A.frog) A.frog();
+        if (ev.frogLeap && A.frogLeap) A.frogLeap();
+        if (ev.frogDown && A.frogDown) A.frogDown();
+        if (ev.frogSpit && A.frogSpit) A.frogSpit();
         if (ev.giantSwing && A.giantSwing) A.giantSwing();
         if (ev.heave && A.heave) A.heave();
         if (ev.cloth && A.cloth) A.cloth();

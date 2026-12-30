@@ -2106,6 +2106,47 @@
         }
     }
 
+    /* The frog (`hole.frog`, Twin Lakes). It sits on a lily pad at (x, z), on
+       water at `y`. What comes down within its reach is taken on the tongue
+       and swallowed; it leaps to the pad at (x1, z1), water at `y1`, and spits
+       the ball at (tx, tz), ground at `ty`, `fly` seconds off. */
+    var FROG = { reach: 5.2, high: 3.2, snap: 0.18, gulp: 0.42, off: 1.15, leap: 1.45, up: 8, sit: 0.85, mouth: 2.9, out: 2.6 };
+    // The middle of the frog's pad-side `t` seconds after the catch: x, y, z, and how far through the leap.
+    function frogAt(q, t) {
+        var u = Math.max(0, Math.min(1, (t - FROG.off) / FROG.leap));
+        return [q.x + (q.x1 - q.x) * u, q.y + (q.y1 - q.y) * u + FROG.up * 4 * u * (1 - u), q.z + (q.z1 - q.z) * u, u];
+    }
+    function meetFrog(world, dt, events) {
+        var q = world.hole.frog, b = world.ball;
+        if (b.vy > 0.5 || b.y > q.y + FROG.high || b.y < q.y - 0.6 || Math.hypot(b.x - q.x, b.z - q.z) > FROG.reach) return false;
+        world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
+        events.land = true;
+        events.frog = true;
+        return true;
+    }
+    function rideFrog(world, dt, events) {
+        var q = world.hole.frog, w = world.aboard, b = world.ball, was = w.t, p, u, L;
+        w.t += dt;
+        p = frogAt(q, w.t);
+        // Held on the tongue, in along it, and then inside.
+        u = Math.max(0, Math.min(1, (w.t - FROG.snap) / (FROG.gulp - FROG.snap)));
+        b.x = w.x + (p[0] - w.x) * u; b.y = w.y + (p[1] + FROG.mouth - 0.4 - w.y) * u; b.z = w.z + (p[2] - w.z) * u;
+        b.vx = b.vy = b.vz = 0;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        if (was < FROG.off && w.t >= FROG.off) events.frogLeap = true;
+        if (was < FROG.off + FROG.leap && w.t >= FROG.off + FROG.leap) events.frogDown = true;
+        if (w.t >= FROG.off + FROG.leap + FROG.sit) {
+            world.aboard = null;
+            L = Math.hypot(q.tx - q.x1, q.tz - q.z1);
+            b.x += (q.tx - q.x1) / L * FROG.out; b.z += (q.tz - q.z1) / L * FROG.out;
+            b.vx = (q.tx - b.x) / q.fly; b.vz = (q.tz - b.z) / q.fly;
+            b.vy = (q.ty - b.y) / q.fly + gravityOf(world.hole) * q.fly / 2;
+            events.flung = true;
+            events.frogSpit = true;
+        }
+    }
+
     /* The giant (`hole.giant`, Long Ling). He stands `side` to the left of a
        trodden dish at (x, z), on ground at `y`. What rolls into the dish goes
        to the middle of it, what flies into him drops at his feet, and
@@ -5462,7 +5503,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5477,6 +5518,7 @@
         if (hole.treb && meetTreb(world, dt, events)) return;
         if (hole.whirl && meetWhirl(world, dt, events)) return;
         if (hole.giant && meetGiant(world, dt, events)) return;
+        if (hole.frog && meetFrog(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -6539,7 +6581,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
