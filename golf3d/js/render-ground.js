@@ -1397,6 +1397,7 @@
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.computeVertexNormals();
+        roundRock(geo, 3);
         var mesh = new THREE.Mesh(geo, R.surf.side);
         mesh.position.set(cx, cy, cz);
         mesh.castShadow = true;

@@ -583,27 +583,45 @@
             var n, r, x, y;
             g.fillStyle = tint;
             g.fillRect(0, 0, s, s);
-            // Three scales: boulders, stones, gravel.
-            var passes = [[46, 26, 0.10, 0.05], [220, 11, 0.13, 0.07], [900, 4, 0.15, 0.09]];
-            for (var p = 0; p < passes.length; p++) {
-                var count = passes[p][0], big = passes[p][1];
-                for (n = 0; n < count; n++) {
-                    r = big * (0.35 + Math.random() * 0.65);
-                    x = Math.random() * s; y = Math.random() * s;
-                    g.fillStyle = 'rgba(0,0,0,' + (Math.random() * passes[p][2]) + ')';
-                    g.beginPath();
-                    g.arc(x, y, r, 0, 6.283);
-                    g.fill();
-                    // The lit side of the same stone, offset rather than
-                    // concentric: a ring round a shadow is a bubble, a crescent
-                    // beside one is a rock with the sun on it.
-                    g.fillStyle = 'rgba(255,255,255,' + (Math.random() * passes[p][3]) + ')';
-                    g.beginPath();
-                    g.arc(x - r * 0.30, y - r * 0.30, r * 0.62, 0, 6.283);
-                    g.fill();
+            // Across an edge it is drawn again on the other side, or the tile shows a cut.
+            function wrap(x, y, m, fn) {
+                for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+                    var X = x + a * s, Y = y + b * s;
+                    if (X > -m && Y > -m && X < s + m && Y < s + m) fn(X, Y);
                 }
             }
-            for (n = 0; n < 9000; n++) {
+            // Three scales: drifts, patches, gravel. The two large ones have no
+            // outline: as discs they were a floor of flat oval spots seen from a
+            // ball on it (Hoodoo Bend 1).
+            [[46, 60, 0.10, 0.07], [170, 24, 0.09, 0.06]].forEach(function (q) {
+                for (n = 0; n < q[0]; n++) {
+                    r = q[1] * (0.45 + Math.random() * 0.55);
+                    var c = n & 1 ? '255,255,255,' : '0,0,0,', a = (0.3 + 0.7 * Math.random()) * q[n & 1 ? 3 : 2];
+                    wrap(Math.random() * s, Math.random() * s, r, function (X, Y) {
+                        var soft = g.createRadialGradient(X, Y, 0, X, Y, r);
+                        soft.addColorStop(0, 'rgba(' + c + a + ')');
+                        soft.addColorStop(0.5, 'rgba(' + c + a * 0.55 + ')');
+                        soft.addColorStop(1, 'rgba(' + c + '0)');
+                        g.fillStyle = soft;
+                        g.fillRect(X - r, Y - r, r * 2, r * 2);
+                    });
+                }
+            });
+            // Pebbles: uneven, each on its own shade with the sun on one side.
+            for (n = 0; n < 850; n++) {
+                r = 0.8 + 3.4 * Math.pow(Math.random(), 3);
+                var k, pts = [], turn = Math.random() * 6.283, deep = 0.10 + Math.random() * 0.12, pale = 0.05 + Math.random() * 0.12;
+                for (k = 0; k < 6; k++) pts.push([Math.cos(turn + k * 1.047) * r * (0.7 + 0.5 * Math.random()), Math.sin(turn + k * 1.047) * r * (0.55 + 0.4 * Math.random())]);
+                wrap(Math.random() * s, Math.random() * s, 8, function (X, Y) {
+                    [[r * 0.3, r * 0.35, 'rgba(0,0,0,' + deep + ')'], [0, 0, 'rgba(255,255,255,' + pale + ')']].forEach(function (d) {
+                        g.fillStyle = d[2];
+                        g.beginPath();
+                        pts.forEach(function (q) { g.lineTo(X + d[0] + q[0], Y + d[1] + q[1]); });
+                        g.fill();
+                    });
+                });
+            }
+            for (n = 0; n < 14000; n++) {
                 g.fillStyle = Math.random() < 0.5
                     ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.09)';
                 g.fillRect(Math.random() * s | 0, Math.random() * s | 0, 1, 1);

@@ -10284,7 +10284,9 @@ above came out as mint. What changed, and what turns each part off:
   shear) must round it again. The hewn blocks of the boulders came out as round
   spots at this size.
   Right under it, thin layers and grains of sand take over from the picture
-  (`close` in `strataOn`), which was round smears there (Redstone 4).
+  (`close` in `strataOn`), which was round smears there (Redstone 4). The floor
+  below (`rockTexture`) has drifts with no outline and uneven pebbles: as discs
+  they were flat oval spots seen from a ball on it.
 - **The lagoon at Coral Keys** (`SHOAL`, shaders.js; `DW.shoalMap`,
   render-ground.js): the hole's sheet of sea reads a small map of how near a
   beach each place is, and goes from pale sand to turquoise to the deep under its
