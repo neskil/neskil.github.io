@@ -2283,6 +2283,15 @@
         return g;
     }
 
+    /* A rush on a made-up course is the lawn's green, a shade deeper, and one in
+       seven has gone to straw. All of them were one mustard yellow, a row of fans
+       beside any lawn (Whinstone 4). */
+    function rushTint(r, dry) {
+        var c = new THREE.Color((R.theme && R.theme.grass || ['#6f9a45'])[0]), v = (0.92 + 0.32 * r) / Math.max(c.g, 0.3);
+        c.setRGB(c.r * v * 1.12, c.g * v, c.b * v * 1.25);
+        return dry ? c.lerp(new THREE.Color(1.75, 1.5, 1.15), 0.6) : c;
+    }
+
     /* The same tussocks round a real course's cut ponds, in the rough only:
        with a clean line all the way round, the water was a hole punched in
        the lawn. Thick in runs, thin between, none where stones or sleepers
@@ -2296,7 +2305,6 @@
         DW._fe.set(0, r * 6.28, 0);
         DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(s * (1.05 + 0.4 * h2), s * (0.85 + 0.5 * h1), s * (1.05 + 0.4 * h1)));
         DW._fm.setPosition(x, y - 0.012 - 0.035 * s, z);     // rooted: on a bank its lower side hung free
-        R.bankTufts.shore = true;
         R.bankTufts.push({ m: DW._fm.clone(), x: x, y: y, z: z, c: new THREE.Color(v * (dry ? 1.15 : 0.88), v * (dry ? 1.02 : 1), v * (dry ? 0.8 : 0.72)).multiplyScalar(1 - wet * 0.2) });
     }
     function dressPonds(hole) {
@@ -2323,7 +2331,7 @@
     // The tussocks along a stream's banks: crossed cards, no shadow of their own.
     function plantBanks(group) {
         if (R.bankTufts && R.bankTufts.length) {
-            buildInstancedChunks(group, tuftGeo(), DW.standingGrass(R.bankTufts.shore ? G3.shoreCard() : G3.bankCard()), R.bankTufts, 'bank-tufts', {
+            buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.shoreCard()), R.bankTufts, 'bank-tufts', {
                 castShadow: false, receiveShadow: true, yOff: 0.1, yRad: 0.3, padR: 0.5, maxDist: 70
             });
         }
@@ -4423,11 +4431,11 @@
                         var b1 = DW.treeHash(px * 5.1 + bt, pz * 3.3 + side), b2 = DW.treeHash(pz * 4.7 - bt, px * 2.9 - side);
                         var vx = px + nx * (d0 + 0.3 * b1) + nz * (b2 - 0.5) * 0.7, vz = pz + nz * (d0 + 0.3 * b1) - nx * (b2 - 0.5) * 0.7, vs = top(vx, vz);
                         if (!vs || vs.pad.kind !== 'rough') continue;
-                        var bs2 = (1.9 + 1.4 * b2) * (0.7 + 0.5 * reedy), bv = 0.95 + 0.3 * b1;
+                        var b3 = DW.treeHash(vx * 2.9, vz * 4.3), bs2 = (1.5 + 1.5 * b2 * b2 + 0.5 * b3) * (0.7 + 0.5 * reedy);
                         DW._fe.set(0, b1 * 6.28, 0);
-                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(bs2, bs2 * 1.4, bs2));
-                        DW._fm.setPosition(vx, Math.max(vs.y, w.y) - 0.02, vz);
-                        R.bankTufts.push({ m: DW._fm.clone(), x: vx, y: vs.y, z: vz, c: new THREE.Color(bv * 0.92, bv, bv * 0.8).multiplyScalar(1 - wet * 0.2) });
+                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(bs2 * 1.25, bs2 * (0.95 + 0.6 * b3), bs2 * 1.25));
+                        DW._fm.setPosition(vx, Math.max(vs.y, w.y) - 0.03 - 0.045 * bs2, vz);
+                        R.bankTufts.push({ m: DW._fm.clone(), x: vx, y: vs.y, z: vz, c: rushTint(b1, b3 < 0.14).multiplyScalar(1 - wet * 0.2) });
                     }
                 } else if (reedy > 0.5 && h1 < 0.8 && !belts) {
                     var nb = (5 + Math.floor(h1 * 7)) * (slim ? 2 : 1), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
@@ -4948,11 +4956,11 @@
                     var rcx = pts[k][0] + nx * d * side, rcz = pts[k][1] + nz * d * side;
                     // Not a real course's: tufts of rush, as along the streams in play. The cones stood like stakes.
                     for (q = 0; made && q < 3; q++) {
-                        var t1 = DW.treeHash(rcx * 5.1 + q, rcz * 3.3), t2 = DW.treeHash(rcz * 4.7 - q, rcx * 2.9), ts = (1.7 + 1.3 * t2) * (0.7 + 0.5 * reedy), tv = 0.95 + 0.3 * t1;
+                        var t1 = DW.treeHash(rcx * 5.1 + q, rcz * 3.3), t2 = DW.treeHash(rcz * 4.7 - q, rcx * 2.9), ts = (1.5 + 1.5 * t2 * t2) * (0.7 + 0.5 * reedy);
                         px = rcx + (t1 - 0.5) * 1.1; pz = rcz + (t2 - 0.5) * 1.1;
-                        DW._fm.makeRotationY(t1 * 6.28); DW._fm.scale(DW._fs.set(ts, ts * 1.5, ts));
-                        DW._fm.setPosition(px, hAt(px, pz) - 0.02, pz);
-                        rushes.push({ m: DW._fm.clone(), x: px, y: hAt(px, pz), z: pz, c: new THREE.Color(tv * 0.74, tv * 0.92, tv * 0.62).multiplyScalar(1 - wet * 0.2) });
+                        DW._fm.makeRotationY(t1 * 6.28); DW._fm.scale(DW._fs.set(ts * 1.25, ts * (0.95 + 0.6 * t1), ts * 1.25));
+                        DW._fm.setPosition(px, hAt(px, pz) - 0.03 - 0.045 * ts, pz);
+                        rushes.push({ m: DW._fm.clone(), x: px, y: hAt(px, pz), z: pz, c: rushTint(t1, t2 < 0.14).multiplyScalar(0.94 - wet * 0.2) });
                     }
                     if (made) continue;
                     for (var q = 0; q < nb; q++) {
@@ -4967,7 +4975,7 @@
                 }
             }
         }
-        if (rushes.length) buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.bankCard()), rushes, 'creek-rushes', {
+        if (rushes.length) buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.shoreCard()), rushes, 'creek-rushes', {
             castShadow: false, receiveShadow: true, yOff: 0.3, yRad: 0.8, padR: 1, maxDist: 110
         });
         var reedGreen = spec.reeds ? new THREE.Color(spec.reeds).lerp(new THREE.Color(0x4f7a32), 0.6) : null;

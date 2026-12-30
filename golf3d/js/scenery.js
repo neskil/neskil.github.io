@@ -606,7 +606,6 @@
     var REEDS = { near: 30, step: 0.4, most: 6000, w: 0.44, h: 0.3 };
     // A whole bed of them, in summer: this year's green leaves among last year's straw.
     var REED_BED = { near: 30, step: 0.36, most: 6000, w: 0.5, h: 0.34, card: reedCard, mixed: 0.6 }, reedTex = null;
-    var bankTex = null;
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125, far: '0.57, 0.505, 0.25', hem: 0.6 }, hayTex = null;
     // Wild grass in July: waist high at its best, plumes nodding all one way (Sönnertorp).
     var GOLD = { near: 26, step: 0.29, most: 7000, w: 0.64, h: 0.185, card: goldCard, one: true, far: '0.545, 0.455, 0.245', hem: 0.6 }, goldTex = null;
@@ -730,45 +729,10 @@
         reedTex.userData = { keep: true };
         return reedTex;
     }
-    /* What stands along a ditch or a stream in July: long blades arching both
-       ways out of one tussock, dark at the foot, last year's straw between and
-       a few brown heads above it. */
-    function bankCard() {
-        if (bankTex) return bankTex;
-        var W = 1024, H = 512, cv = document.createElement('canvas'), g, i, k, rnd = seeded(631);
-        var LAYERS = [
-            [170, 0.62, ['#232c14', '#2b3518', '#1f2712'], 8],
-            [190, 0.78, ['#43522a', '#4d5c2b', '#3b4a22', '#5b5a30'], 7],
-            [190, 0.90, ['#5a6b33', '#4d5f2b', '#69773b', '#777a42', '#857546'], 6]
-        ];
-        cv.width = W; cv.height = H;
-        g = G3.paper(cv);
-        g.lineCap = 'round';
-        LAYERS.forEach(function (L, n) {
-            for (i = 0; i < L[0]; i++) {
-                // Out of the middle, leaning further the further out.
-                var u = (rnd() + rnd()) - 1, x = W * (0.5 + 0.24 * u), tall = L[1] * (0.42 + 0.5 * rnd()) * (1 - 0.4 * u * u), lean = u * 180 * tall + (rnd() - 0.5) * 130 * tall;
-                blade(g, x, H - 90 * u * u - 14 * rnd(), x + lean * 1.25, H * (1 - tall) + Math.abs(lean) * 0.45, L[3] + rnd() * 3, L[2][Math.floor(rnd() * L[2].length)], n ? 'rgba(190,200,120,0.13)' : null, 14 + rnd() * 26);
-            }
-        });
-        // Rush and sedge in flower above it: narrow, loose and brown.
-        for (i = 0; i < 15; i++) {
-            var sx = W * (0.34 + 0.32 * rnd()), st = H * (0.04 + 0.26 * rnd()), sl = (sx / W - 0.5) * 260 + (rnd() - 0.5) * 60;
-            g.strokeStyle = i % 2 ? '#7d7a45' : '#6b6f3a'; g.lineWidth = 2.2;
-            g.beginPath(); g.moveTo(sx, H); g.quadraticCurveTo(sx, (st + H) / 2, sx + sl, st); g.stroke();
-            g.fillStyle = i % 3 ? '#745c3c' : '#93815a';
-            for (k = 0; k < 13; k++) { g.beginPath(); g.ellipse(sx + sl * (1 - k * 0.012) + (k % 2 ? 2.4 : -2.4) * (0.4 + k * 0.06), st + k * 4, 1.7, 4.6, k % 2 ? -0.45 : 0.45, 0, 7); g.fill(); }
-        }
-        footShade(g, W, H, 0.45);
-        bankTex = G3.paperTex(cv);
-        bankTex.anisotropy = 4;
-        bankTex.userData = { keep: true };
-        return bankTex;
-    }
-    G3.bankCard = bankCard;
-    /* The same for a real course's banks, where hundreds stand in a row and are
-       seen from far off: ragged, open at the sides, and rooted along the whole
-       foot. Round-footed and full to the edges, they were pompoms on a string. */
+    /* What stands along a bank, a ditch or a stream: long blades out of several
+       tussocks, dark at the foot, last year's straw between and a few brown
+       heads above. Ragged, open at the sides, and rooted along the whole foot:
+       round-footed and full to the edges, they were pompoms on a string. */
     var shoreTex = null;
     G3.shoreCard = function () {
         if (shoreTex) return shoreTex;

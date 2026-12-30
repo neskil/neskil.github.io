@@ -9383,7 +9383,7 @@ which is all that is left of it from afar.
   are for the made-up courses: at life size they read as pale teeth. Where each stands and how big it is
   is `shoreTuft`'s, for the ponds too: uneven, darker than the lawn and rooted
   below it. All one size, pale and round at the foot, they were pompoms on a
-  string. The made-up courses' streams keep `bankCard`. Tyresö's
+  string. The made-up courses' streams have them too, in their own lawn's green (`rushTint`, render.js). Tyresö's
   creek keeps its own `sedge`.
 
   **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to
@@ -9444,7 +9444,7 @@ shows the other one.
   The turf's crossed blades were tried for it and looked like moss. The painted
   whole spruce behind the near boughs takes the same tile.
 - **Reeds and bank tussocks are pointed blades** (`blade`, `reedCard`,
-  `bankCard` in scenery.js). A stroke of one width with a round end is a noodle
+  `shoreCard` in scenery.js). A stroke of one width with a round end is a noodle
   once the camera stands beside it. Three layers from the back forwards, the foot
   rising towards the card's sides (a flat foot cuts the water in a ruled line)
   and `footShade` over the lot. `FIN_FAR` was tried on the reed bed: it washed
