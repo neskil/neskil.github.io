@@ -994,11 +994,12 @@
 
     /* Broken rock, tiling: blocks inside blocks, each a plane leaning its own
        way with a step down to its neighbour. Red and green are which way the
-       stone faces, blue is how high it stands (CRAG_GLSL, shaders.js). */
-    function cragTexture() {
+       stone faces, blue is how high it stands (CRAG_GLSL, shaders.js).
+       `crowns` draws a wood from above in the same way: domes, packed. */
+    function cragTexture(crowns) {
         var S = 256, H = new Float32Array(S * S), px = new Uint8Array(S * S * 4), x, y, o, i, j;
         function hash(a, b, c) { var v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); }
-        [[5, 4, 1], [12, 9, 0.5], [29, 23, 0.22]].forEach(function (oct, n) {
+        (crowns ? [[13, 13, 1], [37, 37, 0.3]] : [[5, 4, 1], [12, 9, 0.5], [29, 23, 0.22]]).forEach(function (oct, n) {
             var U = oct[0], V = oct[1], cells = [];
             for (j = 0; j < V; j++) for (i = 0; i < U; i++) cells.push({
                 x: hash(i, j, n), y: hash(i, j, n + 9), h: hash(i, j, n + 17), a: hash(i, j, n + 23) - 0.5, b: hash(i, j, n + 31) - 0.5
@@ -1010,7 +1011,7 @@
                 for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) {
                     var c = cells[(cv + j + V) % V * U + (cu + i + U) % U], dx = u - cu - i - c.x, dy = v - cv - j - c.y;
                     var d = dx * dx + dy * dy;
-                    if (d < best) { best = d; pick = c.h + dx * c.a * 1.3 + dy * c.b * 1.3 - d * 0.25; }
+                    if (d < best) { best = d; pick = crowns ? c.h * 0.5 + 1.1 * Math.sqrt(Math.max(0, 1 - d * 1.5)) : c.h + dx * c.a * 1.3 + dy * c.b * 1.3 - d * 0.25; }
                 }
                 H[y * S + x] += pick * oct[2];
             }
@@ -1044,6 +1045,7 @@
 
     G3.textures = {
         crag: function () { return extras.crag || (extras.crag = cragTexture()); },
+        crowns: function () { return extras.crowns || (extras.crowns = cragTexture(true)); },
         SCALE: SCALE,
         SHELL_SCALE: SHELL_SCALE,
         MOW: MOW,
