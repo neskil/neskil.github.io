@@ -22,6 +22,10 @@ window.G3.REMIX = {
     chesshorse: {"s":34.0347,"tris":3641,"runs":false},
     chessrook: {"s":29.9,"tris":2560,"runs":false},
     chesspawn: {"s":22.0999,"tris":2040,"runs":false},
+    longneck: {"s":14.6964,"tris":3508,"runs":false},
+    longarch: {"s":15.3138,"tris":3508,"runs":false},
+    longdrink: {"s":10.65,"tris":3508,"runs":false},
+    diplo: {"s":17.65,"tris":3120,"runs":true},
     knight: {"s":28.55,"tris":4368,"runs":false},
     palm: {"s":12.9677,"tris":796,"runs":false},
     mammoth: {"s":3.4357,"tris":2881,"runs":true}

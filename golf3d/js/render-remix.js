@@ -36,6 +36,8 @@
             for (i = 0; i < l.length; i++) leg[i] = i % 4 ? l[i] / 1000 : l[i];
             geo.setAttribute('aLeg', new THREE.BufferAttribute(leg, 4));
         }
+        // How far along the neck a point is: the long necks sway.
+        if (M.n) geo.setAttribute('aNeck', new THREE.BufferAttribute(bytes(M.n, Uint8Array), 1, true));
         geo.userData.shared = true;
         return (made[k] = geo);
     }
@@ -116,9 +118,24 @@
         return m;
     }
 
+    // A neck that swings slowly, each animal in its own time.
+    function swaying(m) {
+        var time = { value: 0 };
+        m.onBeforeCompile = function (s) {
+            s.uniforms.uSway = time;
+            s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aNeck; uniform float uSway;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sw = uSway + instanceMatrix[3].x * 1.7 + instanceMatrix[3].z;\n' +
+                    'transformed.x += aNeck * aNeck * .55 * sin(sw * .45); transformed.y += aNeck * aNeck * .22 * sin(sw * .31);');
+        };
+        m.customProgramCacheKey = function () { return 'remix-sway'; };
+        R.jets.push(time);
+        return m;
+    }
+
     function stand(group, hole, E, k, groundAt) {
             var geo = model(E.k), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), mesh, i;
             if (E.hue) sided(mat);
+            else if (geo.attributes.aNeck) swaying(mat);
             if (E.slide) {
                 mesh = new THREE.InstancedMesh(geo, mat, 1);
                 set(mesh, 0, 0, 0, 0, E.size, Math.PI);
