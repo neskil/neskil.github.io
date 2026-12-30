@@ -1720,6 +1720,7 @@
        on the fairway, a stone that leans over it. What stands is hard, at the
        height it stands (tools/world-hole.mjs bakes it; tour-ground.js →
        `things`), and the world's water is water. README → "Inside the worlds".
+       All of them are remixed since v1.614.0 (below), so no hole uses `inside` now.
 
        `green` is [x0, z0, x1, z1]; `fair` a list of [x, z] with `fairW`, the
        fairway where the rest is `rough` (only where the world itself shows the
@@ -1784,17 +1785,93 @@
         PLACES[id][1].at = G && G.at;
         return id;
     }
-    PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
-
+    /* Remixed: the bakery's cake, its gingerbread and its dog, in a country of
+       sweets on the game's own ground, with sweets of our own standing in it
+       (tools/bake-remix.mjs). It kept what was best in the first Off the Cake:
+       the tee is on the top storey. CAKE is where it stands and its size, then
+       its storeys as [half as wide, top], in its own metres. The green lies on
+       a second, low cake (TART) in a lake of chocolate. */
+    var CAKE = { x: 15, z: -1, s: 0.03, y: -0.1, tiers: [[600, 48], [519, 304], [379, 534], [249, 744]] };
+    var TART = { x: 21, z: 88, s: 0.078, y: -0.35 };
+    // [model, x, z, yaw off facing the tee, size]
+    var GINGER = [['gingerpink', 1.5, 47, 0.85], ['gingerchoc', -1.5, 57.5, 1.1], ['gingerwhite', 1, 68, 1.35], ['gingerwhite', 25.5, 41, -0.7], ['gingerpink', 29, 52, -1], ['gingerchoc', 30.5, 63, -1.2],
+        ['gingerpink', 10, 112, 0.2], ['gingerwhite', 21, 115, 0], ['gingerchoc', 32, 112, -0.2]], GINGER_S = 0.092;
+    var BAKERS = [[6.4, 78.4, 0.5, 0.034], [3.6, 76.4, 0.7, 0.026], [33.4, 78, -0.5, 0.034], [15.6, 104, 0.1, 0.036], [26.6, 104, -0.1, 0.036]];
+    var CANES = [[6.2, 40, 0.5, 0], [20.6, 36, 0.55, Math.PI], [7.6, 74, 0.5, 0], [24.6, 72, 0.5, Math.PI], [33, 88, 0.6, Math.PI], [8.4, 92, 0.6, 0]];
+    var LOLLIES = { lollyred: [[2.6, 38, 1.5, 0.5], [27.6, 72, 1.7, -0.5], [38, 101, 1.9, -0.3]], lollyblue: [[23.6, 32.6, 1.4, -0.4], [0.4, 79, 1.6, 0.5], [40.6, 88, 2, -0.4]], lollygreen: [[-1.6, 41, 1.8, 0.6], [32, 70, 1.4, -0.6], [36, 84, 1.6, -0.6]] };
+    var PUP = { x: 0.5, z: 101, s: 0.03 };
+    function gingerWalls(q, y) {
+        // 56 wide, 62 deep and 44 to the eaves, then the gable in two steps.
+        return [[56, 66, 0, 44], [38, 64, 44, 58], [18, 64, 58, 76]].map(function (b) {
+            var w = b[0] * GINGER_S, d = b[1] * GINGER_S;
+            return Object.assign(wall(q[1] - w / 2, q[2] - d / 2, w, d, (b[3] - b[2]) * GINGER_S + (b[2] ? 0 : 1), { base: y + b[2] * GINGER_S - (b[2] ? 0 : 1), yaw: q[3], kind: 'unseen' }), { of: q[0] });
+        });
+    }
     add({
-        id: insideAt('cake'), title: 'Off the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
-        caption: 'The tee is on top of a three-storey cake, and the hole is a street of gingerbread houses far below.',
+        id: 'cake', title: 'Off the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
+        caption: 'The tee is on top of a giant cake, over a gingerbread village. The flag is on a smaller cake in a lake of chocolate.',
         theme: 'cake',
-        hole: inside('cake', {
-            name: 'Off the Cake', par: 4, tee: { x: 0.5, z: 68 }, cup: { x: 0, z: 152 }, teePitch: 0.5, green: [-4.5, 146.5, 4.5, 157],
-            blurb: 'Off the top of the cake and down the street. The houses stand close on both sides, so keep it straight.'
-        })
+        hole: (function () {
+            var field = [].concat(A.massif(-26, 44, 14, 3.4, 5), A.massif(58, 50, 14, 3.8, 5), A.massif(56, 104, 15, 4.2, 5), A.massif(-24, 104, 14, 4, 5),
+                [hill(9, 44, 6, 0.35), hill(18, 54, 6, 0.4), hill(8, 62, 6, 0.35)]);
+            var park = A.commons(-20, [
+                [40, [30, 'rough']],
+                [58, [30, 'rough']],
+                [{ d: 28, sz: 0.0001 }, [30, 'rough']],
+                [18, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 22, mow: 14601 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 67 }), field);
+            var lake = A.pond(ground, A.mere(21, 88, 17, 14, 1.7, 9971).concat([[18, 79, 5, 0.7], [22.5, 78, 4.4, 0.7], [13.6, 81, 4, 0.5]]));
+            lake.syrup = true;
+            var lawn = [[14, 41, 5.4, 6], [13.4, 48.6, 6.4, 6], [12.4, 56, 6.6, 6], [13.4, 63.6, 6.2, 5.6], [15.6, 69.6, 5.4, 4]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.07, 9973 + i);
+            });
+            // Its storeys, a hair under the icing, and the lawn on the top one.
+            function storey(x, z, r, y, kind) { return Object.assign(A.butte(x, z, r, r, y, { wild: 0, kind: kind }), { weathered: false }); }
+            var tiers = CAKE.tiers.map(function (t) { return storey(CAKE.x, CAKE.z, t[0] * CAKE.s, CAKE.y + t[1] * CAKE.s - 0.05, 'wood'); });
+            var island = storey(TART.x, TART.z, 101 * TART.s, TART.y + 22 * TART.s - 0.02, 'rough');
+            var green = A.tourGreen([island], TART.x, TART.z - 0.3, 6.7, 6.7, { seed: 9983, wild: 0.015, host: island,
+                bumps: [A.knob(TART.x - 3.4, TART.z + 1.6, 2.4, 0.24), A.terrace(TART.x + 1.6, TART.z + 1.4, 1.8, 2.6, 0.24)] });
+            var h = A.build({
+                name: 'Off the Cake', par: 4, long: true, shaped: true, open: true,
+                blurb: 'Off the top of the cake and down the village street. Then over the chocolate to the little cake: whipped cream round the back stops a ball, and nothing stops a short one.',
+                pads: ground.concat(lawn, tiers, [storey(CAKE.x, CAKE.z + 2.6, 4.2, CAKE.y + 749 * CAKE.s + 0.06, 'fairway'), island, green,
+                    A.coast(A.inlay(ground, 7, 52, 1.6, 'sand', 2), 0.09, 9985), A.coast(A.inlay(ground, 20.2, 61, 1.7, 'sand', 2.1), 0.09, 9987)]),
+                fence: A.widen(park.fence, 14, 14), water: [lake],
+                extra: [].concat(A.forest(-14, 20, 5, 14, 10, 9991, { gap: 2.8 }), A.forest(44, 20, 5, 14, 10, 9993, { gap: 2.8 }), A.forest(-14, 80, 4, 12, 9, 9995, { gap: 2.8 }), A.forest(47, 82, 4, 12, 9, 9997, { gap: 2.8 })),
+                tee: { x: CAKE.x, z: CAKE.z + 5.6 }, cup: { x: TART.x + 1.6, z: TART.z + 1.4 }, aim: { x: 13.4, z: 60 }
+            });
+            function at(x, z) { return G3.physics.surfaceTop(h, x, z).y; }
+            function post(x, z, w, high, of) { h.walls.push(Object.assign(wall(x - w / 2, z - w / 2, w, w, high + 1, { base: at(x, z) - 1, kind: 'unseen' }), { of: of })); }
+            GINGER.forEach(function (q) { h.walls.push.apply(h.walls, gingerWalls(q, at(q[1], q[2]))); });
+            BAKERS.forEach(function (q) { post(q[0], q[1], 50 * q[3], 98 * q[3], 'gingerman'); });
+            CANES.forEach(function (q) { post(q[0], q[1], 1.1 * q[2], 12 * q[2], 'candycane'); });
+            Object.keys(LOLLIES).forEach(function (k) { LOLLIES[k].forEach(function (q) { post(q[0], q[1], 0.3 * q[2], 2.6 * q[2], k); }); });
+            post(PUP.x, PUP.z, 270 * PUP.s, 380 * PUP.s, 'pupcake');
+            // The whipped cream round the back of the green.
+            for (var i = 0; i < 15; i++) {
+                var t = (0.04 + 0.92 * i / 14) * Math.PI, w = 12 * TART.s;
+                h.walls.push(Object.assign(wall(TART.x - 97 * TART.s * Math.cos(t) - w / 2, TART.z + 97 * TART.s * Math.sin(t) - w / 2, w * 1.4, w, 11 * TART.s, { base: TART.y + 21 * TART.s, yaw: Math.PI / 2 + t, kind: 'unseen' }), { of: 'tart' }));
+            }
+            return h;
+        }()),
+        pitch: 0.42,
+        remix: ['gingerpink', 'gingerwhite', 'gingerchoc'].map(function (k) {
+            return { k: k, at: GINGER.filter(function (q) { return q[0] === k; }).map(function (q) { return [q[1], q[2], GINGER_S, Math.PI + -q[3]]; }) };
+        }).concat(Object.keys(LOLLIES).map(function (k) {
+            return { k: k, at: LOLLIES[k].map(function (q) { return [q[0], q[1], q[2], q[3]]; }) };
+        }), [
+            { k: 'bigcake', at: [[CAKE.x, CAKE.z, CAKE.s, 0, CAKE.y]] },
+            { k: 'tart', at: [[TART.x, TART.z, TART.s, 0, TART.y]] },
+            { k: 'gingerman', at: BAKERS.map(function (q) { return [q[0], q[1], q[3], Math.PI - q[2]]; }) },
+            { k: 'candycane', at: CANES.map(function (q) { return [q[0], q[1], q[2], q[3]]; }) },
+            { k: 'pupcake', at: [[PUP.x, PUP.z, PUP.s, Math.PI - 0.12]] },
+            { k: 'gumdrop', at: [[7.6, 45, 1], [6.2, 63, 1.2], [21, 47.6, 1.1], [22.4, 66, 0.9], [7, 71.6, 1.3], [10, 74.6, 0.8], [28.4, 76, 1.2], [12, 105, 1.3], [30.6, 104, 1.1], [0, 74, 1.5], [34, 58, 1.4], [-4.6, 50, 1.6]],
+                hue: ['#e5484d', '#f2b632', '#4fb36b', '#3f8fe0', '#e66bb0', '#f2b632', '#e5484d', '#3f8fe0', '#4fb36b', '#e66bb0', '#e5484d', '#f2b632'] },
+            { strew: [[14, 34, 8, 3], [2, 62, 5, 9], [26, 57, 4, 9], [18, 77, 9, 2.4]], n: 700, size: 0.2, colours: ['#e5484d', '#f2b632', '#4fb36b', '#3f8fe0', '#ffffff', '#e66bb0'] }
+        ])
     });
+
     /* Remixed (v1.609.0): the long-necked dinosaurs of the Jurassic ford, in a
        valley of the game's own. It was Under the Leaning Stone, on a world that
        took longer to draw than any other. LONG is [model, x, z, size, yaw]; a
@@ -2629,11 +2706,15 @@
             range: { peak: 9, depth: 110, gap: 26, rise: 40, soft: true, scale: 1.6, snowline: 99, treeline: 0, rock: '#cc9f62', snow: '#ffffff', forest: '#cc9f62' }
         },
         cake: {
-            sky: [0x9fd0f0, 0xfff1dc], fog: 0xfff1dc,
-            sun: 0xfff2d8, sunPos: [10, 13, -6], ambient: 0xe6dcd6, ambientI: 0.75,
-            grass: ['#7fa6cf', '#f1e6cf'], rail: 0xfaf6ea,
-            surroundY: -7, surround: 'floor', floor: '#4f7fb8',
-            water: 0xf4ead0, side: '#e8dcc0', birds: false
+            // Remixed: a country of sweets. The woods are candy floss, the far hills ice cream.
+            base: 'parkland',
+            sky: [0x4fb0ee, 0xffe2ec], fog: 0xffdfe8,
+            sun: 0xfff0d0, sunPos: [10, 12, -7], ambient: 0xd8d0e8, ambientI: 0.62,
+            grass: ['#7fc46a', '#74ba62'], sand: '#f6e6c8', rail: 0xfaf6ea, water: 0x5a2d0e, side: '#8a5a38', floor: '#6fae62',
+            ridge: { colour: '#d9a3bf', cap: '#fff4f0', peak: 9, rough: 0.35 },
+            fringe: { shrubs: [{ shape: 'bush', colour: 0xe88ab4, size: 0.6 }, { shape: 'bush', colour: 0xf4b6d0, size: 0.5 }, { shape: 'bush', colour: 0xb99ae0, size: 0.6 }], trees: 0.34, conifer: 0, leaf: [0xf09cc0, 0xf8c4d8], density: 0.5 },
+            woods: { density: 0.7, conifer: 0, h: [3.4, 6], reach: 62, leaf: [0xf0609c, 0xf787b4, 0xfaa6c8, 0xf0609c, 0x9c7ce6] },
+            range: { peak: 30, depth: 120, gap: 14, rise: 34, soft: true, crowns: false, clear: 1, scale: 1.3, snowline: 0.62, treeline: 0, rock: '#e39ab8', snow: '#fff6ee', forest: '#d98cae' }
         },
         spires: {
             // Remixed: a warm, hazy Jurassic morning.

@@ -3466,7 +3466,7 @@
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
         var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp), calm = !!(opts && opts.calm);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '');
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '') + (opts && opts.syrup ? '|syrup' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         // A hand of water over mud: silver and olive, not the blue of a pond.
@@ -3481,6 +3481,7 @@
         if (flow) defs.FLOW = '';
         if (crisp) defs.CRISP = '';
         if (calm) defs.CALM = '';
+        if (opts && opts.syrup) defs.SYRUP = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -4230,7 +4231,7 @@
         if (shored && !sheet) return;
         if (sheet) {
             var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
-                crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) || !!w.paddy, paddy: !!w.paddy, hot: !!w.hot });
+                crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) || !!w.paddy, paddy: !!w.paddy, hot: !!w.hot, syrup: !!w.syrup });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });

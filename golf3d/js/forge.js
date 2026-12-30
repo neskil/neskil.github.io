@@ -298,7 +298,7 @@
         'world-mara:0': ['1.602.0', '2026-12-29T21:15Z', 'Rebuilt after "This looks bad": red cliffs, a river and turf of the game\'s own, with only the animals and trees taken from the world. A full drive reaches the clifftop, the rock in the river is the safe way.'],
         'world-sundial:0': ['1.613.0', '2026-12-30T05:20Z', 'The Shadow Stair is now The Countdown: from a high cliff down to a flag between rockets that lift off one by one.'],
         'world-castle:0': ['1.603.0', '2026-12-29T22:00Z', 'A new hole: the castle has an open gate and a low front wall, a four-armed giant stands guard, and mammoths march on it. The ground is the game\'s own.'],
-        'world-cake:0': ['1.590.0', '2026-12-29T14:12Z', 'A new hole in the cake world, Off the Cake: tee off from the very top of the cake, over the edge and down a street of gingerbread houses.'],
+        'world-cake:0': ['1.614.0', '2026-12-30T06:10Z', 'Off the Cake is rebuilt: still off the top of a giant cake, now over a gingerbread village to a green on a smaller cake in a lake of chocolate.'],
         'world-galleon:0': ['1.604.0', '2026-12-29T22:40Z', 'A new hole: the galleon lies across the line. Go round her, or fly a full wood over her deck between the masts. The ground is the game\'s own.'],
         'world-tower:0': ['1.606.0', '2026-12-30T00:28Z', 'A new hole: Paris at sunset. Drive between the fountains, then play in under the arches of the tower to a flag on the far side.'],
         'world-spires:0': ['1.609.0', '2026-12-30T03:17Z', 'Under the Leaning Stone is now Under the Long Necks: over a ford, under a giant dinosaur, to a flag beneath two crossed necks.'],

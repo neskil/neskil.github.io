@@ -6349,7 +6349,7 @@ is the place.
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
 | Under the Long Necks | The Long Necks' Ford | Inside the worlds, remixed (it was Under the Leaning Stone). A par four over a ford and under a dinosaur. |
 | The Whale Road | After Rain, the Whales | Inside the worlds, remixed (it was Zip It). A par five over three islands, with whales swimming round the last. |
-| Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
+| Off the Cake | Which One Is the Dog | Inside the worlds, remixed. A par four from the top of a giant cake, down past a gingerbread village to a green on a smaller cake in a lake of chocolate. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
 | The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
@@ -6585,7 +6585,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
 | Under the Long Necks, par 4 | a dinosaur across the line, 18 units tall (remixed, below) | The gap between its legs is 6 units wide and 6.7 high: a full driver goes under the belly, a leg stops it. |
 | The Whale Road, par 5 | three humpbacks 10 units long, on a ring of 14 round the flag (remixed, below) | They swim at the height an iron flies (3.8 to 6.3 up) and one is in the way about a third of the time. |
-| Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
+| Off the Cake, par 4 | a cake 25 units high, a gingerbread village, a second cake (remixed, below) | The tee is on the top storey, 22 up. A drive falls 60 units into a street nine wide; then 25 over chocolate to a green 1.4 up, open in front, whipped cream behind. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
 | The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
@@ -6758,6 +6758,17 @@ white picture. That is measured in view space: three gives a Lambert material no
 `cameraPosition`, and it reads as nought without a word. **A bunker on a butte**
 goes in the rough, not in the fairway: laid in both, the turf of one of them
 grows through the sand.
+
+Off the Cake is the twelfth (v1.614.0) and the last hole that lay on a world's
+own ground: only Across the Shell does now, so nothing calls `inside()` and
+`tools/world-holes.json` is empty. The cake, the gingerbread and the chihuahua
+are the bakery's, drawn with a pen of ours (`lib.pen`, `lib.sugar`); the canes,
+lollipops and gumdrops are made in the bake, their stripes cut into the mesh so
+they stay sharp. Each storey of the cake is a `butte` a hair under the icing,
+and the turf on top a disc a hair over it. The lake is chocolate by
+`water.syrup` (the SYRUP branch of `WATER_FS`): opaque, slow folds, a third of
+the mirror. Brown `theme.water` alone came out grey, because pond water is
+mostly sky.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
