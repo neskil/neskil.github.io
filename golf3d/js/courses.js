@@ -14822,14 +14822,16 @@
         })(),
 
         (function () {
-            /* 4. Switchback Ridge (Par 5, 64 × 98, S-shaped climb).
-               A mountain road climbing nearly five units in sweeping terraces:
-               SE tee up to the west bench, then forking round a deep mountain
+            /* 4. Switchback Ridge (Par 5, 64 × 112, S-shaped climb).
+               Off a bank (v1.635.0: from the old tee nothing showed but lawn),
+               up the terraces, with a mountain train that zigzags up the east
+               side (`hole.tozan`). Up to the west bench, then forking round a deep mountain
                tarn — either threading the narrow west ridge shortcut or taking
                the wide east switchback — converging on the NW summit green. */
-            var land = commons(0, [
-                [{ d: 8, y: 0.0 },    [44, rgh], [14, fwy], [6, rgh]],
-                [{ d: 12, sz: 0.12 }, [38, rgh], [20, fwy], [6, rgh]],
+            var land = commons(-14, [
+                [{ d: 10, y: 5.2 },   [44, rgh], [14, fwy], [6, rgh]],
+                [{ d: 6, sz: -0.66 }, [64, rgh]],
+                [18,                  [34, rgh], [24, fwy], [6, rgh]],
                 [16,                  [6, rgh], [48, fwy], [10, rgh]],
                 [{ d: 12, sz: 0.14 }, [6, rgh], [12, fwy], [20, rgh], [20, fwy], [6, rgh]],
                 [20,                  [5, rgh], [11, fwy], [25, rgh], [17, fwy], [6, rgh]],
@@ -14848,29 +14850,31 @@
             var wet = clearOf(tarnLobes, 1.0);
             return hak({
                 name: 'Switchback Ridge', par: 5,
-                blurb: 'A mountain climb in sweeping terraces. Follow the wide east switchback round the high tarn, or thread the narrow west ridge trail to the summit.',
+                blurb: 'Drive to the little red mountain train and it takes your ball up the slope in a zigzag. Or climb the terraces yourself, on either side of the high tarn.',
                 pads: g.concat(
                     basalt(18, 9, 7.2, 5.8, 9.8, 10),
                     basalt(56, 86, 7.6, 7.0, 14.0, 11),
                     basalt(-9, 82, 6.8, 7.6, 13.2, 12), [
                     inlay(g, 13.5, 31, 1.5, snd, 1.3),
-                    inlay(g, 48, 54, 1.6, snd, 1.3),
+                    inlay(g, 45.4, 56.5, 1.6, snd, 1.3),
                     // The last step of the climb is on the green: a front half and a top one.
                     tourGreen(g, 17, 84.6, 5.6, 4.7, { seed: 9877, wild: 0.05, bumps: [knob(19.9, 79.9, 3.8, -0.27), terrace(15.6, 86.6, 1.7, 3.7, 0.28)] }),
-                    inlay(g, 25.2, 82.2, 1.4, snd, 1.2)
+                    inlay(g, 25.2, 82.2, 1.4, snd, 1.2),
+                    // In the way of what runs in from the train.
+                    inlay(g, 21.8, 75.2, 2.1, snd, 1.3)
                 ]),
                 // S-shaped boundary following the climbing switchback from SE to NW.
                 fence: [
-                    { x: 32, z: -2, w: 32, d: 38 },
+                    { x: 32, z: -16, w: 32, d: 52 },
                     { x: -1, z: 18, w: 66, d: 58 },
                     { x: -1, z: 72, w: 41, d: 26 }
                 ],
                 water: [tarn],
                 decor: [
-                    toro(46.5, 3.0, { yaw: 0 }),
-                    toro(55.5, 3.0, { yaw: 0 }),
+                    toro(46.5, -9.6, { yaw: 0 }),
+                    toro(55.5, -9.6, { yaw: 0 }),
                     torii(4.0, 28, { yaw: Math.PI / 2 }),
-                    torii(60.0, 58, { yaw: Math.PI / 2 }),
+                    torii(60.0, 71, { yaw: Math.PI / 2 }),
                     pagoda(39, 86, { yaw: -0.4 }),
                     shrine(17, 96.5, { yaw: Math.PI })
                 ],
@@ -14882,7 +14886,8 @@
                     crags(22.5, 48, 1.2, 3, 9873, { s: 1.1, h: 0.8 }),
                     crags(38.5, 62, 1.2, 3, 9875, { s: 1.0, h: 0.7 })
                 ),
-                tee: { x: 51, z: 4 }, cup: { x: 15.6, z: 86.6 }
+                tee: { x: 51, z: -9 }, cup: { x: 15.6, z: 86.6 },
+                tozan: { legs: [[41, 27, 52, 35.5], [39.5, 43.5, 52, 35.5], [39.5, 43.5, 52, 48.5]], tx: 52.5, tz: 53, fly: 1.4 }
             });
         })(),
 

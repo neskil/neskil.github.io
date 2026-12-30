@@ -2250,6 +2250,78 @@
         }
     }
 
+    /* The mountain train (`hole.tozan`, Switchback Ridge). Each of `legs` is
+       [x, z, x1, z1] from its left end to its right, both ends lying along x,
+       so the train's nose always points to +x: up the first leg forwards, the
+       second backwards, the third forwards. `d` is how far from the left end
+       the wagon stands. What comes down by the train hops into the wagon; at
+       the top it is tipped out at (tx, tz), `fly` seconds off. */
+    var TOZAN = { reach: 5, high: 4, mid: 2.2, load: 0.9, leg: 2.35, wait: 0.4, tip: 0.5, bed: 1.85, car: 4.7 };
+    var tozanFor = null, tozanLegs = null;
+    function tozanTrack(q) {
+        if (tozanFor === q) return tozanLegs;
+        tozanLegs = q.legs.map(function (l) {
+            var n = 60, p = [], s = [0], i, u, m = (l[2] - l[0]) * 1.5;
+            for (i = 0; i <= n; i++) {
+                u = i / n;
+                var h = u * u * (3 - 2 * u), a = u * (1 - u) * (1 - u), b = u * u * (u - 1);
+                p.push([l[0] + (l[2] - l[0]) * h + m * (a + b), l[1] + (l[3] - l[1]) * h]);
+                if (i) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+            }
+            return { p: p, s: s, length: s[n] };
+        });
+        tozanFor = q;
+        return tozanLegs;
+    }
+    // A point of the line: x, z and the way +x along it; past the right end it runs straight on.
+    function tozanPoint(q, leg, d) {
+        var L = tozanTrack(q)[leg], n = L.s.length - 1, i = 1, u, a, b, k;
+        if (d >= L.length) return [L.p[n][0] + d - L.length, L.p[n][1], 1, 0];
+        if (d <= 0) return [L.p[0][0] + d, L.p[0][1], 1, 0];
+        while (L.s[i] < d) i++;
+        a = L.p[i - 1]; b = L.p[i]; u = (d - L.s[i - 1]) / (L.s[i] - L.s[i - 1]); k = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, (b[0] - a[0]) / k, (b[1] - a[1]) / k];
+    }
+    function tozanEnd(q) { return TOZAN.load + q.legs.length * (TOZAN.leg + TOZAN.wait) - TOZAN.wait; }
+    // Where the wagon is `t` seconds after the ball got in: the leg, and how far from its left end.
+    function tozanRun(q, t) {
+        var k = Math.max(0, Math.min(q.legs.length - 1, Math.floor((t - TOZAN.load) / (TOZAN.leg + TOZAN.wait))));
+        var u = Math.max(0, Math.min(1, (t - TOZAN.load - k * (TOZAN.leg + TOZAN.wait)) / TOZAN.leg)), L = tozanTrack(q)[k].length;
+        u = 0.5 * u + 0.5 * u * u * (3 - 2 * u);
+        return [k, L * (k % 2 ? 1 - u : u)];
+    }
+    function tozanGround(hole, x, z) { var s = surfaceTop(hole, x, z); return s ? s.y : 0; }
+    function meetTozan(world, dt, events) {
+        var q = world.hole.tozan, b = world.ball;
+        if (b.vy > 0.5 || Math.hypot(b.x - q.legs[0][0] - TOZAN.mid, b.z - q.legs[0][1]) > TOZAN.reach) return false;
+        if (b.y > tozanGround(world.hole, q.legs[0][0], q.legs[0][1]) + TOZAN.high) return false;
+        world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
+        events.land = true;
+        events.tozan = true;
+        return true;
+    }
+    function rideTozan(world, dt, events) {
+        var q = world.hole.tozan, w = world.aboard, b = world.ball, was = w.t, x = b.x, y = b.y, z = b.z, r, p, u, k, end = tozanEnd(q), g;
+        w.t += dt;
+        r = tozanRun(q, w.t);
+        p = tozanPoint(q, r[0], r[1]);
+        // A hop into the wagon.
+        u = Math.max(0, Math.min(1, (w.t - 0.1) / (TOZAN.load - 0.35)));
+        b.x = w.x + (p[0] - w.x) * u; b.z = w.z + (p[1] - w.z) * u;
+        b.y = w.y + (tozanGround(world.hole, p[0], p[1]) + TOZAN.bed - w.y) * u + 12 * u * (1 - u);
+        b.vx = (b.x - x) / dt; b.vy = (b.y - y) / dt; b.vz = (b.z - z) / dt;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        for (k = 0; k < q.legs.length; k++) { g = TOZAN.load + k * (TOZAN.leg + TOZAN.wait) - 0.15; if (was < g && w.t >= g) events.tozanGo = true; }
+        if (w.t >= end + TOZAN.tip) {
+            world.aboard = null;
+            g = tozanGround(world.hole, q.tx, q.tz); u = (w.x - q.legs[0][0] - TOZAN.mid) * 0.5;
+            b.vx = (q.tx + u - b.x) / q.fly; b.vz = (q.tz - b.z) / q.fly;
+            b.vy = (g - b.y) / q.fly + gravityOf(world.hole) * q.fly / 2;
+            events.flung = true;
+        }
+    }
+
     /* The giant (`hole.giant`, Long Ling). He stands `side` to the left of a
        trodden dish at (x, z), on ground at `y`. What rolls into the dish goes
        to the middle of it, what flies into him drops at his feet, and
@@ -5606,7 +5678,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.delver ? rideDelver : hole.goose ? rideGoose : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.tozan ? rideTozan : hole.delver ? rideDelver : hole.goose ? rideGoose : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5624,6 +5696,7 @@
         if (hole.frog && meetFrog(world, dt, events)) return;
         if (hole.goose && meetGoose(world, dt, events)) return;
         if (hole.delver && meetDelver(world, dt, events)) return;
+        if (hole.tozan && meetTozan(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -6686,7 +6759,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, DELVER: DELVER, delverRun: delverRun, delverUp: delverUp, delverAt: delverAt, GOOSE: GOOSE, gooseAt: gooseAt, gooseRun: gooseRun, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, TOZAN: TOZAN, tozanTrack: tozanTrack, tozanPoint: tozanPoint, tozanRun: tozanRun, tozanEnd: tozanEnd, DELVER: DELVER, delverRun: delverRun, delverUp: delverUp, delverAt: delverAt, GOOSE: GOOSE, gooseAt: gooseAt, gooseRun: gooseRun, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
