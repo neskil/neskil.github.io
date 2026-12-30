@@ -9376,37 +9376,45 @@
                has a break to read rather than a straight roll — the owner's
                "bigger greens" and "short game too easy" (RATINGS → meta,
                point 2). */
-            var KX = 12.2, KZ = 22.2, KA = 1.5;
-            var field = massif(-7, 26, 13, 2.6, 5)
-                .concat(massif(28, 13, 8, 1.3, 4));
+            /* v1.613.0: it was 19 units and a nine iron, and the owner had it at
+               4. The knoll has gone eighteen further off, over a loch, and
+               something lives in the loch. Its humps come up and go down on
+               the line: a ball that comes down on one is thrown on to
+               the green. The dry way is the grass on the left. */
+            var KX = 12.2, KZ = 40.3, KA = 1.5;
+            var field = massif(-9, 44, 13, 2.6, 5)
+                .concat(massif(38, 32, 8, 1.3, 4));
             var heath = commons(0, [
-                [{ d: 5, y: 3.1 },      [6, rgh], [8, fwy], [6, rgh]],
-                [{ d: 3, sz: -0.8 },    [20, rgh]],
-                [{ d: 4, sz: -0.1 },    [20, rgh]],
-                [20,                    [20, rgh]]
-            ], { w: 16, e: 16 });
+                [{ d: 4, y: 4.9 },      [6, rgh], [8, fwy], [14, rgh]],
+                [{ d: 4, sz: -1.04 },   [28, rgh]],
+                [{ d: 4, sz: -0.1 },    [28, rgh]],
+                [15,                    [22, rgh], [6, fwy]],
+                [26,                    [28, rgh]]
+            ], { w: 18, e: 14 });
             var ground = shape(scoop(heath.pads, { seed: 5 }), field);
             ground.forEach(function (p) {
-                if (p.z < 11.9 || p.inlay) return;
+                if (p.z < 26.9 || p.inlay) return;
                 p.y += KA;
                 p.field = (p.field || []).concat([{ terrace: [KX, KZ], a: KA, n: 2, step: 3.2, r0: 4.0, w: 0.75, p: 2.6 }]);
             });
+            var sand = coast(inlay(ground, 18.6, 28.4, 2.4, snd, 1.4), 0.13, 8371);
+            var pot = coast(inlay(ground, 6.4, 29.9, 1.4, snd, 1.2), 0.1, 8372);
+            var loch = pond(ground, mere(6, 20.9, 18, 6.4, 2.2, 8375));
             var green = inlay(ground, KX, KZ, 3.6, grn);
-            sculptGreen(ground, green, [knob(10.5, 24.1, 2.2, 0.16)]);
+            sculptGreen(ground, green, [knob(10.5, 42.2, 2.2, 0.16), knob(14.6, 36.8, 1.5, 0.11)]);
             return build({
-                name: 'The Waste', par: 3, long: true, shaped: true, open: true,
-                blurb: 'Off a shelf, over the waste, to a big green on the top of a soft two-tier knoll. Short is a tier down; long is off the back; the green breaks off a knob behind it.',
-                pads: ground.concat([
-                    coast(inlay(ground, 10, 10, 8, snd, 2.0), 0.13, 8371),
-                    green
-                ]),
-                fence: widen(heath.fence, 4, 4),
+                name: 'The Loch', par: 3, long: true, shaped: true, open: true,
+                blurb: 'Over the water to a big green on a soft knoll. Something lives in the loch: catch one of its humps while it is up and it throws your ball on to the green.',
+                pads: ground.concat([sand, pot, green]),
+                fence: widen(heath.fence, 6, 6),
                 woods: { back: 3 },
+                water: [loch],
+                monster: { at: [10.9, 13.9, 16.6], z: 21, neck: 8.5, tail: 18.5, y: loch.y, every: 7, tx: 11, tz: 38.6, lean: 0.9, up: 10, fly: 1.17 },
                 extra: [].concat(
-                    crags(-5, 19, 3.5, 6, 8353, { s: 1.4, h: 1.1 }),
-                    crags(25, 12, 3.2, 4, 8363, { s: 1.3, h: 1.0 })
+                    crags(-7, 34, 3.5, 6, 8353, { s: 1.4, h: 1.1 }),
+                    crags(27, 33, 3.2, 4, 8363, { s: 1.3, h: 1.0 })
                 ),
-                tee: { x: 10, z: 2.5 }, cup: { x: 13.4, z: 21.4 }
+                tee: { x: 10, z: 2.9 }, cup: { x: 14, z: 39.7 }
             });
         })(),
         (function () {

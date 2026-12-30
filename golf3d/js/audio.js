@@ -599,6 +599,12 @@
             tone(f, 0.09, 'triangle', 0.07);
             noise(0.025, 1900 + (i % 3) * 300, 1.4, 0.07);
         },
+        // The monster, struck on the back: a slap of wet hide and a surprised low call.
+        monster: function () {
+            noise(0.14, 520, 0.8, 0.2, 'lowpass');
+            tone(150, 0.9, 'sawtooth', 0.05, 62);
+            tone(76, 1.2, 'sine', 0.2, 118);
+        },
         // A slab of snow breaking away, and the roar of it going down.
         avalanche: function () {
             noise(0.12, 1500, 0.7, 0.16);

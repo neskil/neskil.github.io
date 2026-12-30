@@ -432,7 +432,7 @@
         'clockwork:4': ['1.472.0', '2026-12-22T15:24Z', 'The camera: the cup is in view from the tee, and the seat stays by the ball on the wall and ceiling.'],
         'parkland:4': ['1.585.0', '2026-12-29T01:53Z', 'The green is two plateaus with a deep trench between them, and the pin is on the far one.'],
         'parkland:5': ['1.578.0', '2026-12-28T04:14Z', 'One big lake with an island of fairway in it: drive on to the island, or stay dry and be left with a long second.'],
-        'dunmore:3': ['1.377.1', '2026-12-08T18:28Z', 'A smoother hill up to a bigger green.'],
+        'dunmore:3': ['1.613.0', '2026-12-30T05:20Z', 'Now called The Loch: a much longer shot over water with a monster in it. Its humps rise and sink. Land on one while it is up and it throws your ball on to the green.'],
         'quarry:0': ['1.392.0', '2026-12-09T03:22Z', 'Starts with the mallet.'],
         'quarry:3': ['1.392.0', '2026-12-09T03:22Z', 'The putter comes to hand on the top.'],
         'world-globe:0': ['1.368.0', '2026-12-08T12:56Z', 'A frozen pond, an open rim, and nothing clipping through.'],
