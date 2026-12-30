@@ -9386,8 +9386,10 @@ this section keeps — nothing the ball cannot feel stands where it plays.
 - **Long grass is tussocks** (`hayCard`, scenery.js): three to a card, narrow
   and dark at the foot and fanning out above. Painted right out to its sides, a
   card met the ground in a straight line and the gaps between cards were boxes.
-  The dark inside darkens the small copies of the picture, so `far` brightens a
-  card again once its stems are finer than a pixel. Between them the ground takes
+  The dark inside darkens the small copies of the picture, and a field
+  of them was gravel from a tee, so a card goes over to one straw colour (`far`)
+  once its stems are finer than a pixel. Towards the edge of a field they are
+  lower and fewer (`hem`), or it ends like a hedge. Between them the ground takes
   the turf's own tufts over the litter (`PATH_TURF`).
 - **Grass over a rise is not a stack of stripes.** Some way off the shells close
   into sheets, and against pale sand behind a crest one looked in between them

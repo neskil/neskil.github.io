@@ -606,7 +606,7 @@
             shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
                 '  float aFw = fwidth(diffuseColor.a);',
                 '#ifdef FIN_FAR',
-                '  diffuseColor.rgb *= mix(1.0, FIN_FAR, smoothstep(0.006, 0.024, max(fwidth(vUv.x), fwidth(vUv.y))));',
+                '  diffuseColor.rgb = mix(diffuseColor.rgb, vColor * FIN_FAR * (0.72 + 0.62 * vUv.y), 0.62 * smoothstep(0.004, 0.022, max(fwidth(vUv.x), fwidth(vUv.y))));',
                 '#endif',
                 '  if (turfNest.w > 0.0) {',
                 '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
@@ -673,7 +673,7 @@
     // small copies of the picture average the sunlit ones with the shade inside.
     DW.standingGrass = function (map, far) {
         var mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: 0.42, alphaToCoverage: true });
-        if (far) mat.defines = { FIN_FAR: far.toFixed(2) };
+        if (far) mat.defines = { FIN_FAR: 'vec3(' + far + ')' };
         mat.extensions = { derivatives: true };
         mat.onBeforeCompile = finShader('rough');
         mat.customProgramCacheKey = function () { return 'fin-sway'; };

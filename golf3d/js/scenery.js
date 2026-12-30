@@ -479,7 +479,7 @@
     // A whole bed of them, in summer: this year's green leaves among last year's straw.
     var REED_BED = { near: 30, step: 0.36, most: 6000, w: 0.5, h: 0.34, card: reedCard }, reedTex = null;
     var bankTex = null;
-    var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125, far: 1.38 }, hayTex = null;
+    var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125, far: '0.57, 0.505, 0.25', hem: 0.6 }, hayTex = null;
     // Wild grass in July: waist high at its best, plumes nodding all one way (Sönnertorp).
     var GOLD = { near: 26, step: 0.29, most: 7000, w: 0.46, h: 0.175, card: goldCard, one: true }, goldTex = null;
     // Heather is ankle to shin high, and as wide as it is close.
@@ -639,7 +639,9 @@
                 var x = (gx + hash(gx, gz)) * K.step, z = (gz + hash(gz, gx + 9)) * K.step, d = lineDist(x, z);
                 // Thinner the further off, where the paint does the work.
                 if (d > K.near || hash(gx + 5, gz * 3) < d / K.near - 0.35 || !P.inField(q, x, z)) continue;
-                spots.push([d, x, z]);
+                var hem = 1;
+                if (K.hem && !lush) for (hem = i = 0; i < 6; i++) hem += P.inField(q, x + K.hem * Math.sin(i * 1.047), z + K.hem * Math.cos(i * 1.047)) ? 1 / 6 : 0;
+                spots.push([d, x, z, hem]);
             }
         });
         spots.sort(function (a, b) { return a[0] - b[0]; });
@@ -673,6 +675,11 @@
             var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.45 + 0.55 * smooth(x * 0.22 + 7, z * 0.22) : 0;
             if (lush) v *= 0.86;
             if (K.dark) v *= K.dark;
+            // Lower and thinner towards the edge (`hem`), or a field ends like a hedge.
+            if (s[3] < 1) {
+                if (hash(z + 1, x) > 0.45 + 0.6 * s[3]) return;
+                big *= 0.5 + 0.5 * s[3];
+            }
             for (k = 0; k < 2; k++, a += 1.57) {
                 var dx = Math.sin(a) * K.w * big / 2, dz = Math.cos(a) * K.w * big / 2, h = K.h * big;
                 pos.push(x - dx, g - 0.01, z - dz, x + dx, g - 0.01, z + dz, x + dx, g + h, z + dz, x - dx, g + h, z - dz);
