@@ -29,10 +29,5 @@
   "sundial": {
     "world": "stair-that-points-at-the-pole", "tee": [70, -60], "cup": [-50, 440], "scale": 5, "W": 70, "past": 16,
     "things": { "open": 9, "over": 0.9 }, "bare": 0, "trunks": "none", "smooth": 0
-  },
-  "chess": {
-    "world": "country-in-squares", "tee": [0, 130], "cup": [-45, -400], "scale": 5, "W": 56, "past": 16,
-    "things": { "open": 16, "over": 6 }, "trunks": "low", "smooth": 2,
-    "wetWorld": [{ "line": [-250, -3, 200, -3], "r": 8 }, { "line": [-250, -108, 200, -108], "r": 8 }, { "line": [-250, -213, 200, -213], "r": 8 }, { "line": [-250, -318, 200, -318], "r": 8 }]
   }
 }

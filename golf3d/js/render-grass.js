@@ -513,32 +513,30 @@
             '    return c * bed * stain * crack;',
             '}', '');
         /* A crag is a handful of big planes, which is what the ball meets, and
-           lit as they are they were folded paper. So it is carved like the
-           mountains behind it (rgRelief, shaders.js): clefts and ledges as a
-           height in the shader, bright towards the sun and dark away from it.
+           lit as they are they were folded paper. So it is broken like the
+           mountains behind it (CRAG_GLSL, shaders.js): blocks and clefts out
+           of a picture of rock, bright towards the sun and dark away from it.
            And the snow lies where it can: a steep face keeps the bed below. */
         if (crag) src.push(
-            'uniform vec3 uCragSun;',
-            'float cgFold(vec3 p) { return 1.0 - abs(2.0 * rkN(p) - 1.0); }',
-            'float cgHigh(vec3 p) { return cgFold(p * vec3(0.62, 0.24, 0.62)) + 0.5 * cgFold(p * vec3(1.5, 0.8, 1.5) + 3.7) + 0.24 * cgFold(p * vec3(3.6, 2.6, 3.6) - 8.2); }',
+            'uniform vec3 uCragSun;', SH.CRAG_GLSL,
             'vec3 cragAt(vec3 p) {',
             '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
-            '    vec3 q = p + (rkN(p * 0.5) - 0.5) * vec3(1.6, 0.8, -1.6);',
             '    float steep = 1.0 - smoothstep(0.35, 0.7, abs(n.y) + (rkN(p * 1.7) - 0.5) * 0.3);',
-            '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));',
-            '    vec3 along = uCragSun - n * dot(uCragSun, n);',
-            '    along /= max(length(along), 0.25);',
-            '    float cut = cgHigh(q) - cgHigh(q + along * 0.3);',
-            '    return c * (1.0 + clamp(cut * 1.1, -0.45, 0.32) * mix(0.35, 1.0, steep));',
+            '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
+            '    float high = big.x * 0.65 + small.x * 0.35;',
+            crag === 'snow' ? '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));' :
+                // Bedded: hard beds stand out pale over the soft ones' shade, all the way round.
+                '    vec3 c = strataAt(p + vec3(0.0, (high - 0.5) * 0.5, 0.0));\n    float lay = p.y * 1.9 + high * 0.5 + 0.3 * sin(p.x * 0.21 + p.z * 0.17), ledge = fract(lay);\n    c *= mix(1.0, (0.8 + 0.34 * rkH(vec3(floor(lay), 3.0, 7.0))) * (1.0 - 0.3 * smoothstep(0.72, 0.97, ledge)) * (1.0 + 0.12 * smoothstep(0.2, 0.0, ledge)), steep);',
+            '    return c * mix(1.0, ' + (crag === 'snow' ? '0.62 + 0.76' : '0.78 + 0.66') + ' * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep));',
             '}', '');
-        var key = (crag ? 'crag:' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
+        var key = (crag ? 'crag:' + crag + ':' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):
            a bench face under Redstone's fourth green slants through the
            shaft, and once the long cup was cut shallower (v1.397.0) its rock
            showed on the cup's floor. */
         mat.onBeforeCompile = function (sh) {
             cupHoleShader.call(mat, sh);
-            if (crag) sh.uniforms.uCragSun = DW.LEAF_U.sunDir;
+            if (crag) { sh.uniforms.uCragSun = DW.LEAF_U.sunDir; sh.uniforms.uCrag = { value: G3.textures.crag() }; }
             sh.vertexShader = 'varying vec3 vStrata;\n' + sh.vertexShader.replace('#include <project_vertex>',
                 '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;');
             sh.fragmentShader = src.join('\n') + sh.fragmentShader.replace('#include <color_fragment>',
