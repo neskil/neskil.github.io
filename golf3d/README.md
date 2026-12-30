@@ -11428,6 +11428,9 @@ compiling on the frame something happened. Five changes:
   and ran in streaks on every steep face, then relief, lichen, cracks and moss.
   A drystone wall's core is its own mesh (`piled`), broken into stones with dark
   joints; before, it was smooth slabs between the round stones.
+  Keep it quiet: in the first version (v1.632.1) the granite's specks were as
+  big as eggs beside the ball and the joints were black lines, the same fault
+  the owner named above. Judge a stone from half a unit off, not from the tee.
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.

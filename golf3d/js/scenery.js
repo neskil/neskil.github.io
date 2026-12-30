@@ -1187,33 +1187,33 @@
                         '}'].join('\n') : ''].join('\n'))
                 .replace('#include <map_fragment>', [
                     'vec3 stN = normalize(vStN), stW = pow(abs(stN), vec3(4.0)); stW /= stW.x + stW.y + stW.z;',
-                    'vec3 stQ = vStP * 3.3;',
+                    'vec3 stQ = vStP * 9.0;',
                     'vec3 stG = texture2D(map, stQ.zy).rgb * stW.x + texture2D(map, stQ.xz).rgb * stW.y + texture2D(map, stQ.xy).rgb * stW.z;',
-                    'diffuseColor.rgb *= stG * stG * 1.25;'].join('\n'))
+                    'diffuseColor.rgb *= mix(vec3(0.80), stG, 0.55);'].join('\n'))
                 .replace('#include <color_fragment>', ['#include <color_fragment>',
                     'float stPx = max(length(dFdx(vStP)), length(dFdy(vStP)));',
                     'float stFi = 1.0 - smoothstep(0.012, 0.035, stPx);',
                     'float stB = stNo(vStP * 7.0 + 3.0), stM = stNo(vStP * 23.0);',
-                    'diffuseColor.rgb *= 0.74 + 0.5 * stB;',
+                    'diffuseColor.rgb *= 0.84 + 0.3 * stB;',
                     piled ? ['float stJ = 1.0 - smoothstep(0.03, 0.09, stPx);',
                         'vec2 stK = stCell(vStP * vec3(8.0, 10.5, 8.0) + 0.5 * (stB - 0.5));',
-                        'diffuseColor.rgb *= mix(0.72, (0.55 + 0.75 * fract(stK.x * 7.7)) * smoothstep(0.02, 0.30, stK.y + 0.06 * stM), stJ);'].join('\n') : '',
+                        'diffuseColor.rgb *= mix(0.72, (0.74 + 0.42 * fract(stK.x * 7.7)) * mix(0.24, 1.0, smoothstep(0.0, 0.22, stK.y + 0.10 * (stM - 0.5))), stJ);'].join('\n') : '',
                     'if (stFi > 0.01) {',
                     // Hollows and knobs: brighter where it rises to the light.
                     '  float stR = stM - stNo(vStP * 23.0 + vec3(0.2, 0.55, 0.12)) + 0.55 * (stNo(vStP * 61.0) - stNo(vStP * 61.0 + vec3(0.2, 0.55, 0.12)));',
-                    '  diffuseColor.rgb *= clamp(1.0 - 0.6 * stR * stFi, 0.62, 1.4);',
+                    '  diffuseColor.rgb *= clamp(1.0 - 0.38 * stR * stFi, 0.74, 1.25);',
                     '  float stC = abs(stNo(vStP * vec3(3.1, 4.3, 3.1) + 11.0) + 0.09 * stM - 0.545);',
-                    '  diffuseColor.rgb *= 1.0 - 0.34 * stFi * smoothstep(0.35, 0.6, stM) * (1.0 - smoothstep(0.002, 0.016, stC));',
+                    '  diffuseColor.rgb *= 1.0 - 0.22 * stFi * smoothstep(0.35, 0.6, stM) * (1.0 - smoothstep(0.002, 0.016, stC));',
                     '}',
                     // Lichen, pale, in crusts with a ragged edge.
                     'float stL = smoothstep(0.60, 0.67, stNo(vStP * 11.0 + 31.0) + 0.22 * (stM - 0.5) + 0.05 * stN.y);',
-                    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.31, 0.25) * (0.7 + 0.5 * stM), 0.62 * stL);',
+                    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.31, 0.25) * (0.7 + 0.5 * stM), 0.30 * stL);',
                     // Moss from the top down, where the stone stands long enough in shade.
-                    'float stV = smoothstep(0.62, 0.80, 0.62 * stN.y + 0.42 * stB + 0.26 * (stM - 0.5));',
-                    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.060, 0.090, 0.018) * (0.55 + 0.95 * stM), 0.85 * stV);'
+                    'float stV = smoothstep(0.60, 0.92, 0.62 * stN.y + 0.42 * stB + 0.26 * (stM - 0.5));',
+                    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.076, 0.026) * (0.7 + 0.6 * stM), 0.7 * stV);'
                 ].join('\n'));
         };
-        m.customProgramCacheKey = function () { return 'stone-real4' + (piled ? 'p' : ''); };
+        m.customProgramCacheKey = function () { return 'stone-real6' + (piled ? 'p' : ''); };
         return mesh;
     }
 
