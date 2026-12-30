@@ -10259,7 +10259,9 @@ above came out as mint. What changed, and what turns each part off:
   the Ocarina of Time remake's ground smoke): up to four layers of one instanced
   mesh that follows the land, thick in hollows, thin over water so a hazard still
   reads, none on a green or by the tee. How much is the sky's (`SKY`) times the
-  theme's `groundMist` (none in the canyons). It is parted round the ball and
+  theme's `groundMist`: Dunmore, Bellwater and Hakone have it in any weather, the
+  other courses only on a misty morning, the canyons never (the owner: "Not all
+  maps need the ground fog. Only select ones"). It is parted round the ball and
   along the way it has just come (`DW.WAKE`), and closes again. The layers only
   ever heave upwards: a trough lets the ground through in hard ovals, which is
   what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
