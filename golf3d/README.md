@@ -6337,7 +6337,7 @@ is the place.
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
 | Under the Long Necks | The Long Necks' Ford | Inside the worlds, remixed (it was Under the Leaning Stone). A par four over a ford and under a dinosaur. |
-| Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
+| The Whale Road | After Rain, the Whales | Inside the worlds, remixed (it was Zip It). A par five over three islands, with whales swimming round the last. |
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
@@ -6573,7 +6573,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | --- | --- | --- |
 | Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
 | Under the Long Necks, par 4 | a dinosaur across the line, 18 units tall (remixed, below) | The gap between its legs is 6 units wide and 6.7 high: a full driver goes under the belly, a leg stops it. |
-| Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
+| The Whale Road, par 5 | three humpbacks 10 units long, on a ring of 14 round the flag (remixed, below) | They swim at the height an iron flies (3.8 to 6.3 up) and one is in the way about a third of the time. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
@@ -6728,6 +6728,15 @@ seam belongs to neither and left a slit of sky. The world's cliff runs on for
 ever; `top` and `bend` round it off into a hill that stands by itself. `templeWalls`
 is in the front's own metres, so a change of size is one number. The door is
 open, the cup is inside it, and the end wall sends a hard shot back out.
+
+The Whale Road is the tenth (v1.611.0) and took over Zip It. Its islands are Coral
+Keys' own kind (`A.isles`), and `pod` (`render-remix.js`) swims a `ring` of
+animals round a point: the body is bent to the circle in the shader and a wave
+runs down it. The turn is `physics.wallBox`'s `orbit`, and `podWalls` puts four
+boxes along each whale on that same turn, so a whale is solid where it is drawn.
+`orbit.air` says the ring passes overhead: without it a ball lying under the
+ring never counts as at rest. The dolphins off the tee are `bob`, and not solid. The
+builders are the world's own secret, so the bake opens them (`lib.open`).
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees

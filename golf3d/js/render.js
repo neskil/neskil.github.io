@@ -8679,6 +8679,7 @@
                 m.rotor.rotation.z = t * m.wall.sails.speed + (m.wall.sails.phase || 0);
                 continue;
             }
+            if (m.pod) { m.pod(t); continue; }      // whales (render-remix.js)
             if (m.dial) {
                 // A ring turns by the angle physics.wallBox turns its chords by.
                 m.mesh.rotation.y = t * m.wall.orbit.w + (m.wall.orbit.phase || 0);

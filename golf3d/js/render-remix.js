@@ -8,6 +8,7 @@
      { lamps: [[x, z], …], size }                            gas lamps, lit
      { board: [x, z, files, ranks, square] }                 a chessboard mown into the grass
      { k: 'chessrook', slide: 'chessrook', size, hue }       one that goes with a wall that moves (`wall.of`)
+     { k: 'humpback', ring: [x, z, r], w, y, n, size, phase, bob }   swimmers going round (x, z), y up; `bob`: in and out of the sea
      { k: 'wildebeest', path: [[x, z], …], n, size, speed, spread, sink, gait }   a herd on the move
 
    `size` is a multiple of the model's own; `y` is worked out from the ground
@@ -132,7 +133,41 @@
         return m;
     }
 
+    /* Swimmers on a ring. The body is bent round the circle, and a wave runs down
+       it to the flukes. The turn is the solver's own (physics.wallBox's orbit),
+       so a whale is solid where it is drawn: portals.js → podWalls. */
+    function pod(group, E) {
+        var geo = model(E.k), m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), time = { value: 0 }, L = G3.REMIX[E.k].s * 2, side = E.w < 0 ? 1 : -1, i;
+        var turn = { value: 0 }, mesh = new THREE.InstancedMesh(geo, m, E.n);
+        m.onBeforeCompile = function (s) {
+            s.uniforms.uSwim = time; s.uniforms.uTurn = turn;
+            s.uniforms.uPod = { value: new THREE.Vector4(E.ring[2] / E.size, side, L, (E.bob || 0) / E.size) };
+            s.vertexShader = s.vertexShader.replace('#include <common>', [
+                '#include <common>', 'uniform float uSwim, uTurn; uniform vec4 uPod;',
+                'vec4 swim(vec3 p) {',      // where a point is, and the angle round the ring
+                '  float me = atan(instanceMatrix[2].x, instanceMatrix[2].z), f = p.z / uPod.z, w = clamp(.24 - f, 0., 1.2), out1 = max(0., abs(p.x) / uPod.z - .1);',
+                '  p.y += uPod.z * (.075 * w * w * sin(f * 3.6 + uSwim + me * 3.) + .55 * out1 * (.25 + sin(uSwim * .5 + me * 2.)) * step(0., f));',
+                '  float a = p.z / uPod.x, r = uPod.x + uPod.y * p.x;',
+                '  if (uPod.w > 0.) p.y += uPod.w * sin((me + uTurn - uPod.y * a) * 3.);',
+                '  return vec4(uPod.y * r * cos(a), p.y, r * sin(a), a * uPod.y);',
+                '}'].join('\n'))
+                .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec4 sw = swim(position);\n{ float c = cos(sw.w), n = sin(sw.w); objectNormal = vec3(objectNormal.x * c - objectNormal.z * n, objectNormal.y, objectNormal.z * c + objectNormal.x * n); }')
+                .replace('#include <begin_vertex>', 'vec3 transformed = swim(position).xyz;');
+            // Lit from the sea as well, or a white belly is the green of the ground light.
+            s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(.34, .24, .32);');
+        };
+        m.customProgramCacheKey = function () { return 'remix-pod'; };
+        for (i = 0; i < E.n; i++) set(mesh, i, 0, 0, 0, E.size, (E.phase || 0) + i / E.n * 2 * Math.PI);
+        mesh.position.set(E.ring[0], E.y, E.ring[1]);
+        mesh.frustumCulled = false; mesh.castShadow = false;
+        group.add(mesh);
+        R.jets.push(time);
+        time.rate = E.beat || 1.6;
+        R.movers.push({ mesh: mesh, pod: function (t) { mesh.rotation.y = turn.value = (t * E.w) % (2 * Math.PI); } });
+    }
+
     function stand(group, hole, E, k, groundAt) {
+            if (E.ring) { pod(group, E); return; }
             var geo = model(E.k), mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), mesh, i;
             if (E.hue) sided(mat);
             else if (geo.attributes.aNeck) swaying(mat);
@@ -381,7 +416,7 @@
         H.mesh.instanceMatrix.needsUpdate = true;
     }
     DW.stepRemix = function (dt) {
-        (R.jets || []).forEach(function (t) { t.value = (t.value + dt) % 3600; if (t.wheel) t.wheel(t.value); });
+        (R.jets || []).forEach(function (t) { t.value = (t.value + dt * (t.rate || 1)) % 3600; if (t.wheel) t.wheel(t.value); });
         for (var i = 0; i < (R.herds || []).length; i++) step(R.herds[i], dt);
     };
 }());
