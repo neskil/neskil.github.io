@@ -628,6 +628,35 @@
         return mat;
     }
 
+    /* The rolled edge of a real course's bunker (render-bunkers.js). Its solid
+       turf was one flat colour, an olive band round the sand, and the blades on
+       its far side showed their unlit backs as a dark sawtooth. It takes the
+       ground's own tufts and dry drifts (shaders.js → TURF_FS_BODY), laid by the
+       same place in the world so they run on across the edge, and every blade is
+       lit as its upper side. */
+    DW.rimGrass = function () {
+        var mat = finMaterial(R.surf.shells.rough, 'rough'), fin = mat.onBeforeCompile, rich = DW.rich();
+        if (rich) mat.defines = { TURF_RICH: '' };
+        mat.onBeforeCompile = function (shader) {
+            fin(shader);
+            if (rich) shader.uniforms.soilMap = soilMap();
+            shader.fragmentShader = 'uniform sampler2D soilMap;\n' + G3.shaders.ROUGH_ENDS + G3.shaders.LATTICE +
+                shader.fragmentShader.split('gl_FrontFacing').join('true').replace('#include <color_fragment>', [
+                '#include <color_fragment>',
+                '  float rDry = smoothstep(0.34, 0.74, latticeNoise(vFin.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + latticeNoise(vFin.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
+                '  float grain = 0.0;',
+                '#ifdef TURF_RICH',
+                '  vec3 soA = texture2D(soilMap, vFin.xz * 6.5).rgb - 0.5;',
+                '  vec3 soB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vFin.xz * 2.1).rgb - 0.5;',
+                '  grain = (soA.r * 1.3 + soB.r * 0.8) * mix(1.0, 0.35, smoothstep(0.05, 0.4, vUv.y));',
+                '#endif',
+                '  diffuseColor.rgb *= mix(ROUGH_LUSH, ROUGH_DRY, rDry) * RIM_TONE * (1.0 + grain);'
+            ].join('\n')).replace('void main() {', 'const vec3 RIM_TONE = vec3(0.85, 0.87, 0.76);\nvoid main() {');
+        };
+        mat.customProgramCacheKey = function () { return 'fin-rim'; };
+        return mat;
+    };
+
     // Cards of long grass (scenery.js): the fins' shader, one side a face.
     DW.standingGrass = function (map) {
         var mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: 0.42, alphaToCoverage: true });

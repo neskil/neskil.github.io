@@ -96,7 +96,7 @@ your task. Don’t start a second copy of the refactor.
   Knistad. The two clubs draw like the other real ones (267 to 358 on Android).
   Clouds, arcade towers, magnet strips and the hour cup's face were drawn a
   piece at a time and are fused; a magnet's arcs are drawn only while they
-  crackle. Under the Leaning Stone: README, "A world can cost far more".
+  crackle. Under the Leaning Stone (remixed since, v1.609.0): README, "A world can cost far more".
   The one putter's shadow is 2,000 triangles more than the old one's on every
   mini hole, which the new baseline takes in.
 - **Bunkers and woods by distance, 2026-12-29** — the turf edge round the

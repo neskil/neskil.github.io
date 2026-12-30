@@ -308,7 +308,7 @@
             fGeo.setAttribute('color', new THREE.Float32BufferAttribute(fCol, 3));
             fGeo.setIndex(fIdx);
             bunkerLod(fGeo, lodFringe);
-            var fMesh = new THREE.Mesh(fGeo, R.surf.fins.rough);
+            var fMesh = new THREE.Mesh(fGeo, real ? DW.rimGrass() : R.surf.fins.rough);
             fMesh.name = 'bunker-fringe';
             fMesh.receiveShadow = true;
             fMesh.visible = DW.shellCountFor() > 0;
