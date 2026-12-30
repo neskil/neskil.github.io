@@ -9333,6 +9333,12 @@ a tree is the same outline in a third of the triangles, since a dense course has
 25 000 of them, and each tree fades from one to the other (`woodFade`). A spruce in play is the same function
 with `near`: nine tiers of sagging boughs. The old crossed boughs hung like rags.
 
+**Leaves in full sun stay green on a real course** (2026-12-30). Pale crowns
+and bushes burnt out to a whitish mint, as if in frost (Knistad 7, Vårdsberg 3).
+`leafify` rolls off a leaf's light above a lawn's, on real holes only
+(`LEAF_U.calm`, set in `lights()`). Clamp the light at nought before dividing by
+it: far leaves can come out just below, and the division then sparks white.
+
 **Trees that glittered as the camera came in** (2026-12-30; the owner: "trees
 shimmer on the approach shot. Perhaps lod stuff"). A still never shows it: take
 frames a hundredth of a unit apart and difference them, where anything that

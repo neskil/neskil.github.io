@@ -1107,7 +1107,7 @@
     var LEAF_U = DW.LEAF_U = {
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
         sunCol: { value: new THREE.Color(0xfff2d6) },
-        fine: { value: null }, leaves: { value: null }, fineK: { value: 0 }, cut: { value: 0.1 }      // needles close to, on the detailed look
+        fine: { value: null }, leaves: { value: null }, fineK: { value: 0 }, cut: { value: 0.1 }, calm: { value: 0 }      // needles close to, on the detailed look
     };
     /* A tree in front of the camera is see-through on a real course while a
        shot is set up (the owner: "Camera being stuck in a tree", then "show
@@ -1175,6 +1175,7 @@
             sh.uniforms.soilMap = LEAF_U.leaves;
             sh.uniforms.uFine = LEAF_U.fineK;
             sh.uniforms.uCut = LEAF_U.cut;
+            sh.uniforms.uCalm = LEAF_U.calm;
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;\nvarying vec4 vLfW;')
                 .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, aLeaf);\n#endif')
@@ -1210,7 +1211,7 @@
                the leaves run together: what the smaller copies of the picture
                lose of their edge is given back, or the crown thins out. */
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nuniform sampler2D uNeedles;\nuniform sampler2D soilMap;\nuniform float uFine;\nuniform float uCut;\nvarying vec4 vLfW;')
+                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nuniform sampler2D uNeedles;\nuniform sampler2D soilMap;\nuniform float uFine;\nuniform float uCut;\nuniform float uCalm;\nvarying vec4 vLfW;')
                 .replace('#include <alphatest_fragment>', LEAF_CUT)
                 .replace('#include <map_fragment>', [
                     'vec4 lfT = texture2D(map, vUv);',
@@ -1293,10 +1294,19 @@
                     'float lfS = lfN.x * uLeafSunDir.x + lfN.y * uLeafSunDir.z;',
                     'diffuseColor.rgb *= lfT.r * (1.0 + 0.7 * lfS) * (1.0 + vec3(0.14, 0.0, -0.2) * lfN.x);'
                 ].join('\n'))
+                /* A leaf in full sun is still green. Much brighter than the turf the
+                   film burns it out, and pale crowns stood as if in frost: the
+                   light over a mown lawn's is taken down, the colour kept. */
+                .replace('#include <envmap_fragment>', ['#include <envmap_fragment>',
+                    'outgoingLight = max(outgoingLight, vec3(0.0));',   // below nought, the division sparks white
+                    'float lfLum = dot(outgoingLight, vec3(0.30, 0.59, 0.11)), lfOver = max(0.0, lfLum - LF_KNEE);',
+                    'outgoingLight *= mix(1.0, (lfLum - lfOver + LF_ROOM * (1.0 - exp(-lfOver / LF_ROOM))) / max(lfLum, 1e-4), uCalm);',
+                    'outgoingLight = max(vec3(0.0), mix(vec3(dot(outgoingLight, vec3(0.30, 0.59, 0.11))), outgoingLight, 1.0 + 0.1 * uCalm * smoothstep(0.0, LF_ROOM, lfOver)));'
+                ].join('\n').replace(/LF_KNEE/g, '0.13').replace(/LF_ROOM/g, '0.2'))
                 .replace('gl_FragColor.a = pkA;', 'gl_FragColor.a = pkA * lfCov;');
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard15'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard17'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
