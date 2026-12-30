@@ -10283,6 +10283,8 @@ above came out as mint. What changed, and what turns each part off:
   strips. Anything that runs `computeVertexNormals` on it after (a tilted pad's
   shear) must round it again. The hewn blocks of the boulders came out as round
   spots at this size.
+  Right under it, thin layers and grains of sand take over from the picture
+  (`close` in `strataOn`), which was round smears there (Redstone 4).
 - **The lagoon at Coral Keys** (`SHOAL`, shaders.js; `DW.shoalMap`,
   render-ground.js): the hole's sheet of sea reads a small map of how near a
   beach each place is, and goes from pale sand to turquoise to the deep under its

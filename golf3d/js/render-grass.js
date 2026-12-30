@@ -622,6 +622,16 @@
             '    float worn = 1.0 + 0.14 * smoothstep(0.35, 0.95, ledge) - 0.26 * smoothstep(0.22, 0.0, ledge) * runs - 0.10 * smoothstep(0.9, 1.0, ledge) * runs;',
             '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);',
             '    c *= 1.0 + clamp(1.5 * rise, -0.26, 0.26) * mix(0.4, 1.0, steep);',
+            // Right under the wall: thin layers and grains of sand, each gone before it is finer
+            // than a pixel, in place of the picture, which was round smears there (Redstone 4).
+            '    float px = max(length(dFdx(p)), length(dFdy(p))), close = 1.0 - smoothstep(0.006, 0.02, px);',
+            '    if (close > 0.0) {',
+            '        float thin = rkN(vec3(p.x * 1.3, y * 13.0 + 2.0 * rkN(p * 2.3), p.z * 1.3)) - 0.5;',
+            '        vec3 q = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60) * p;',
+            '        float sand = (rkN(q * 21.0) - 0.5) * 0.6 + (rkN(q.zxy * 57.0 + 3.0) - 0.5) * (1.0 - smoothstep(0.004, 0.010, px));',
+            '        c *= 1.0 + close * (0.26 * thin * steep + 0.24 * sand);',
+            '        grit = mix(grit, 0.45, close * 0.85);',
+            '    }',
             '    return c * (0.80 + 0.36 * block) * (0.91 + 0.22 * grit);',
             '}', '');
         else if (crag) src.push(
