@@ -1352,6 +1352,7 @@
     /* Leaf-card bushes for another module's dressing (life.js → shrub):
        `list` of { x, y, z, s, yaw, hex }, s the bush's half-width, its
        foot at y. One instanced draw per variant, coloured per bush. */
+    var SPRIG = 1.9;            // the sprigs are painted grey: what brings a bush back to its own colour
     R.leafBushes = function (group, list, opts) {
         var o = opts || {};
         var by = [[], [], []], v, i, it, c = new THREE.Color();
@@ -1359,9 +1360,10 @@
         var casting = [];
         for (v = 0; v < 3; v++) {
             if (!by[v].length) continue;
-            var mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-            mat.color.multiplyScalar(1.3);
-            addSway(mat, 0.03, 0.1);
+            // Not a real course's: painted sprigs (render-bushes.js).
+            var mat = o.made ? DW.sprigMat() : leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+            mat.color.multiplyScalar(o.made ? SPRIG : 1.3);
+            if (!o.made) addSway(mat, 0.03, 0.1);
             var entries = [];
             for (i = 0; i < by[v].length; i++) {
                 it = by[v][i];
@@ -1374,8 +1376,8 @@
                 });
             }
             if (o.cast !== false) casting = casting.concat(entries);
-            DW.buildInstancedChunks(group, bushShape(v, o.lo || R.quality === 'low'), mat, entries, 'shrub-cards', {
-                castShadow: false, receiveShadow: true, depth: leafDepth(), yOff: 0.6, yRad: 1.5, padR: 2, maxDist: o.maxDist || 95
+            DW.buildInstancedChunks(group, (o.made ? DW.sprigBush : bushShape)(v, o.lo || R.quality === 'low'), mat, entries, 'shrub-cards', {
+                castShadow: false, receiveShadow: true, depth: o.made ? null : leafDepth(), yOff: 0.6, yRad: 1.5, padR: 2, maxDist: o.maxDist || 95
             });
         }
         castBushes(group, casting);
@@ -1593,23 +1595,15 @@
         return Math.sin(x * 0.31 + 1.9 * Math.sin(z * 0.17 + 2)) + Math.sin(z * 0.27 + 1.7 * Math.sin(x * 0.21 + 0.5));
     }
 
-    function fringeShapes() {
+    function fringeShapes(made) {
         var heather = wildCards(2.3, 1), tussock = wildCards(1.9, 1.15);
-        var rock = new THREE.DodecahedronGeometry(1, 0);
-        rock.scale(1, 0.55, 0.8); rock.translate(0, 0.2, 0);
-        // A spray of small blossoms, not one chip.
-        var chip = new THREE.TetrahedronGeometry(0.34, 0).toNonIndexed(), cp = chip.attributes.position, bp = [], bn = [], bi, bj;
-        for (bi = 0; bi < 8; bi++) for (bj = 0; bj < cp.count; bj++) {
-            var br = Math.sqrt((bi + 0.3) / 8) * 1.25, ba = bi * 2.4;
-            bp.push(cp.getX(bj) + Math.cos(ba) * br, cp.getY(bj) + 0.5 * Math.sin(bi * 1.9) - 0.3 * br, cp.getZ(bj) + Math.sin(ba) * br);
-            bn.push(cp.getX(bj) * 0.6, 0.5, cp.getZ(bj) * 0.6);
-        }
-        var bloom = new THREE.BufferGeometry();
-        bloom.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
-        bloom.setAttribute('normal', new THREE.Float32BufferAttribute(bn, 3));
+        var rock = made ? DW.fieldStone() : new THREE.DodecahedronGeometry(1, 0);
+        if (!made) { rock.scale(1, 0.55, 0.8); rock.translate(0, 0.2, 0); }
+        var bloom = DW.blossoms(12, 0.42);
+        bloom.scale(1.6, 1.6, 1.6);
         var out = { heather: heather, tussock: tussock, rock: rock, bloom: bloom };
         for (var v = 0; v < 3; v++) {
-            out['bush' + v] = bushShape(v, R.quality === 'low');
+            out['bush' + v] = (made ? DW.sprigBush : bushShape)(v, R.quality === 'low');
             out['ftreeC' + v] = treeShape('conifer', v + 3, R.quality === 'low');
             out['ftreeB' + v] = treeShape('broadleaf', v + 3, R.quality === 'low');
         }
@@ -1629,7 +1623,7 @@
         if (!isFinite(minX)) return;
 
         var wet = R.weather ? (R.weather.wet || 0) : 0;
-        var shapes = fringeShapes();
+        var made = !G3.realHole(hole), shapes = fringeShapes(made);
         if (theme.wild) shapes.wild = shapes[theme.wild.shape];
         var lots = {};
         function put(shape, colour, x, y, z, sx, sy, sz, yaw) {
@@ -1756,9 +1750,9 @@
                 // The foliage takes the colour per instance, so the bark keeps its own.
                 // A bush's cards brightened, as cardLeaf's are: the baked shade
                 // darkens them, and the theme's colour was for a lit solid.
-                mat = leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
-                if (card) mat.color.multiplyScalar(1.3);
-                addSway(mat, /^ftreeC/.test(lot.shape) ? 0.028 : card ? 0.036 : 0.044, card ? 0.1 : 0.25, card ? 0.85 : 0.75);
+                mat = card && made ? DW.sprigMat() : leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+                if (card) mat.color.multiplyScalar(made ? SPRIG : 1.3);
+                if (!card || !made) addSway(mat, /^ftreeC/.test(lot.shape) ? 0.028 : card ? 0.036 : 0.044, card ? 0.1 : 0.25, card ? 0.85 : 0.75);
             } else {
                 mat = new THREE.MeshLambertMaterial({
                     color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
@@ -1789,7 +1783,7 @@
             if (card) casting = casting.concat(entries);
             DW.buildInstancedChunks(group, shapes[lot.shape], mat, entries, lot.shape === 'wild' ? 'wild-plants' : 'fringe-' + lot.shape, {
                 castShadow: lot.shape !== 'bloom' && lot.shape !== 'wild' && !card, receiveShadow: true,
-                depth: ftree ? leafDepth() : null, yOff: card ? 0.6 : 2, yRad: card ? 1.5 : 4, padR: 3,
+                depth: ftree && !(card && made) ? leafDepth() : null, yOff: card ? 0.6 : 2, yRad: card ? 1.5 : 4, padR: 3,
                 maxDist: lot.shape === 'wild' ? 60 : (card || !ftree) ? 95 : 0
             });
         }

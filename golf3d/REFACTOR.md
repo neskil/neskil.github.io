@@ -31,8 +31,10 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
-- **Real course previews** — `game.js → cardPicture` now lazy-loads a
-  WebP cropped from each share render. The 41 images total 455,600 bytes.
+- **Real course previews** — `game.js → cardPicture` lazy-loads a WebP
+  from a dedicated still or the share render. Falsterbo now shows the
+  clubhouse and the lighthouse. Checked both grids at 390 px and
+  reproduced all 41 cards (470,000 bytes) with `--real --check`.
   At 390 px with the 3D frame paused, Everything and Long game showed
   all 41 cards. Scrolling and a forced flag fallback added no club
   requests beyond the quest's Vårdsberg preload. Selecting Tyresö Back 9
@@ -124,6 +126,9 @@ your task. Don’t start a second copy of the refactor.
   twigs") draw 3 to 9% more triangles on the real courses, and 14% more shadow
   triangles and 9 MB more geometry on Ashdown 2, which has little to begin with.
   The baseline takes it in; the Simple setting is without it.
+- **Ashdown 2 is longer, 2026-12-30** — 29 more units of hole for the balloon
+  (README, "The balloon") are 45,000 triangles and some 20 draws; the balloon
+  itself is 5,000 and four. The baseline for that hole takes it in.
 - **Young pines are whole trees, 2026-12-29** — a pine under 1.7 units is a cone
   of boughs (`youngPine`), merged with the other crowns rather than instanced as
   a grown pine: up to 10 MB and some four draws on Sveg 1. The light conifer

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // node golf3d/tools/bake-course-cards.mjs [--real] [--check]
-// Bake opening-hole maps, or crop the released clubs' share pictures.
+// Bake opening-hole maps, or use a custom still or share picture for each club.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { withPage } from '../../tools/chrome.mjs';
 import { shareCourses } from './bake-share.mjs';
@@ -23,7 +23,7 @@ function renderCards() {
 
 // bake-share.mjs puts the title plate at y=460 on a 1200 × 630 still.
 // Frame a 16:10 view above it (or to its right at Tyresö).
-async function realCard(src, left = 240, top = 0) {
+async function realCard(src, crop) {
     const still = new Image();
     still.src = src;
     await still.decode();
@@ -33,7 +33,12 @@ async function realCard(src, left = 240, top = 0) {
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
     ctx.filter = 'contrast(1.1) saturate(1.18)';
-    ctx.drawImage(still, left, top, 720, 450, 0, 0, canvas.width, canvas.height);
+    if (crop) {
+        const [left, top = 0] = crop;
+        ctx.drawImage(still, left, top, 720, 450, 0, 0, canvas.width, canvas.height);
+    } else {
+        ctx.drawImage(still, 0, 0, canvas.width, canvas.height);
+    }
     return canvas.toDataURL('image/webp', 0.84);
 }
 
@@ -41,14 +46,17 @@ async function realCards(page) {
     const images = {};
     const crops = {
         tyreso: [480, 175], 'tyreso-back': [350], 'atvidaberg-back': [410],
-        'omberg-back': [440], omberg: [0], loftahammar: [50], 'falsterbo-back': [180],
+        'omberg-back': [440], omberg: [0], loftahammar: [50],
         'landeryd-back': [370], 'mariestad-back': [390], 'appelgarden-back': [160]
     };
     for (const { id } of shareCourses()) {
-        const file = new URL('../../assets/og/golf3d/' + id + '.jpg', import.meta.url);
+        // A dedicated 16:10 turntable shot has no title plate to crop off.
+        const shot = new URL('./course-views/' + id + '.jpg', import.meta.url);
+        const crop = existsSync(shot) ? null : crops[id] || [240];
+        const file = crop ? new URL('../../assets/og/golf3d/' + id + '.jpg', import.meta.url) : shot;
         const src = 'data:image/jpeg;base64,' + readFileSync(file).toString('base64');
         const { result, exceptionDetails } = await page.send('Runtime.evaluate', {
-            expression: `(${realCard})('${src}', ...${JSON.stringify(crops[id] || [])})`,
+            expression: `(${realCard})('${src}', ${JSON.stringify(crop)})`,
             awaitPromise: true, returnByValue: true
         });
         if (exceptionDetails) throw new Error('Could not render ' + id + ': ' + result.description);

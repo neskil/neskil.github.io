@@ -524,7 +524,7 @@
                 if (g !== null && Math.abs(g - p.y) < 0.4 && clear(x, z, 1.2)) list.push({ x: x, y: g - 0.05, z: z, s: 0.18 + rnd() * 0.26, yaw: rnd() * 6.28, hex: pick(SCRUB) });
             }
         });
-        if (list.length) R.leafBushes(group, list, { lo: true, cast: false });
+        if (list.length) R.leafBushes(group, list, { lo: true, cast: false, made: true });
     }
 
     // A pointed window, `r` half its width, standing on its sill.

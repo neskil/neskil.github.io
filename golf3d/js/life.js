@@ -565,9 +565,10 @@ window.G3 = window.G3 || {};
                 a = rnd() * Math.PI * 2;
                 k = Math.sqrt(rnd());
                 // Over the clump like a cap: high in the middle, down at the sides.
-                dst.add(T.head, i % 4 ? 0xf3c623 : 0xe0a818, it.x + Math.cos(a) * it.r * 0.95 * k,
+                var pea = !G3.realHole(hole) && G3.draw && G3.draw.blossoms && (T.pea || (T.pea = G3.draw.blossoms(4, 0.5))), ps = pea ? 0.085 : 0.075;
+                dst.add(pea || T.head, i % 4 ? 0xf3c623 : 0xe0a818, it.x + Math.cos(a) * it.r * 0.95 * k,
                     g.y + it.r * (1.12 - 0.6 * k * k + 0.1 * rnd()), it.z + Math.sin(a) * it.r * 0.95 * k,
-                    0.075, 0.06, 0.075, 0, 0, 0, sw);
+                    ps, ps * 0.9, ps, pea ? i * 2.4 : 0, 0, 0, sw);
             }
         }
     }
@@ -3882,7 +3883,7 @@ window.G3 = window.G3 || {};
         b.addTo(group, false, true);
         flat.addTo(group, false, false);
         flora.addTo(group, false, false, 0.17);
-        if (b.bushes.length) G3.render.leafBushes(group, b.bushes);
+        if (b.bushes.length) G3.render.leafBushes(group, b.bushes, real ? null : { made: true });
         if (b.straw && b.straw.length) G3.draw.strawStands(group, b.straw);
         flock(group, hole, look);
         ducks(group, hole, sea);

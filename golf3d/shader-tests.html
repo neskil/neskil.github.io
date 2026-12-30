@@ -99,6 +99,7 @@
     <script src="js/render-houses.js"></script>
     <script src="js/render-glacier.js"></script>
     <script src="js/render-mist.js"></script>
+    <script src="js/render-bushes.js"></script>
     <script src="js/remix-data.js"></script>
     <script src="js/render-remix.js"></script>
     <script src="js/render-gristmill.js"></script>
@@ -110,6 +111,7 @@
     <script src="js/render-monster.js"></script>
     <script src="js/render-mill.js"></script>
     <script src="js/render-breaker.js"></script>
+    <script src="js/render-balloon.js"></script>
     <script src="js/render-chain.js"></script>
     <script src="js/render-land.js"></script>
     <script src="js/render-horizon.js"></script>
@@ -2068,6 +2070,15 @@
                 assert(id + ': the fringe grows on every long hole (' + n + ' clumps)', n > 6 * 40, n);
                 assert(id + ': and none of it within ' + fringeOut + ' of the stakes', worst >= fringeOut,
                     worst.toFixed(2));
+            });
+            // Bushes of the made-up courses (render-bushes.js): on the ground, whole numbers, no more than they may cost.
+            [0, 1, 2].forEach(function (v) {
+                [false, true].forEach(function (lo) {
+                    var g = G3.draw.sprigBush(v, lo), p = g.attributes.position, y0 = 9, y1 = -9, ok = true, k;
+                    for (k = 0; k < p.count; k++) { y0 = Math.min(y0, p.getY(k)); y1 = Math.max(y1, p.getY(k)); ok = ok && isFinite(p.getX(k) + p.getY(k) + p.getZ(k)); }
+                    assert('bush ' + v + (lo ? ' low' : '') + ' reaches into the ground and about a unit up', ok && y0 < -0.1 && y1 > 0.7 && y1 < 1.5, false, y0.toFixed(2) + ' ' + y1.toFixed(2));
+                    assert('bush ' + v + (lo ? ' low' : '') + ' stays light', g.index.count / 3 < (lo ? 200 : 520), false, g.index.count / 3);
+                });
             });
             // Mist on the ground (render-mist.js): over the land, none on a green or by the tee, none in a desert.
             ['parkland', 'dunmore', 'redstone'].forEach(function (id) {
