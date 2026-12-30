@@ -482,6 +482,11 @@ node golf3d/tools/bake-scenery.mjs landeryd landeryd-classic vesterby
   Gravel is smooth noise at two sizes, the stones fading before they are finer
   than a pixel (`PATH_GLSL`, shaders.js). It was one flat grey to a 21 cm square,
   which from standing height made every path a floor of tiles.
+- **A path stops at mown grass, a road the hole is played across does not.**
+  `through` (`EXTRAS`) names a place on each such road off the aerial: it is
+  baked as asphalt with a fourth value, 1, and only tees and bunkers stop it.
+  Båstad has two, which were stubs at every fairway edge, and each was in twice,
+  OSM's line as gravel under a traced one as asphalt. Don't trace a road OSM has.
 - **Boards, tiles and sheet metal are drawn in the shader** (`cladding`,
   scenery.js) off the place in the world, so a building has no texture and no
   draw of its own. A face takes what `t.clad` says while it is laid (`cladOf`

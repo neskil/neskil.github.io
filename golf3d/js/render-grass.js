@@ -436,7 +436,7 @@
                         }
                     }
                 });
-                G3.scenery.paint(sc, rgba, nx, nz, x0, z0, cx, cz, function (n) { return bare[n] || d[n] < 0.25 || sd[n] < 0.2; });
+                G3.scenery.paint(sc, rgba, nx, nz, x0, z0, cx, cz, function (n, through) { return bare[n] || !through && d[n] < 0.25 || sd[n] < 0.2; });
             }
             if (DW.fwyEdge.tex) DW.fwyEdge.tex.dispose();
             var tex = new THREE.DataTexture(rgba, nx, nz, THREE.RGBAFormat);
