@@ -1056,6 +1056,8 @@
     var RIM_SET = '#ifdef FWY_RIM\nvRim = fwyRim;\n#endif';
     var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\nuniform sampler2D canopyMap;\nuniform vec4 canopyBox;\nuniform vec4 forestA;\nuniform float shellH;\nuniform float shellF;\n';
     var FOREST_SINK = { k: 0.86, from: 0.10, to: 0.50 };
+    // …and the same over the leaves under a made-up course's trees (LONG_WOOD).
+    var BED_SINK = { k: 0.78, from: 0.40, to: 0.75 };
     var TURF_VS_BODY = [
         '#include <begin_vertex>',
         RIM_SET,
@@ -1069,6 +1071,12 @@
         '\t\tvec3 toEye = -(viewMatrix[3].xyz * mat3(viewMatrix)) - vTurf; float eyeD = max(length(toEye), 1e-3);',
         '\t\tfloat down = 0.94 * shellH * shellF * (1.0 - smoothstep(0.09, 0.28, dot(normalize(mat3(modelMatrix) * normal), toEye / eyeD))) * (1.0 - smoothstep(7.0, 11.0, eyeD));',
         '\t\ttransformed.y -= down; vTurf.y -= down;',
+        '\t}',
+        '#endif',
+        '#ifdef LONG_WOOD',
+        '\tif (canopyBox.z > 0.0 && shellF > 0.0) {',
+        '\t\tfloat bedS = shellH * shellF * ' + BED_SINK.k.toFixed(2) + ' * smoothstep(' + BED_SINK.from.toFixed(2) + ', ' + BED_SINK.to.toFixed(2) + ', texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r);',
+        '\t\ttransformed.y -= bedS; vTurf.y -= bedS;',
         '\t}',
         '#endif',
         // No grass stands on a forest floor: the lawn comes down to the ground there (render-forest.js, turfUp).
@@ -1443,6 +1451,29 @@
         '  vec3 soC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 0.19).rgb - 0.5;',
         '  float soG = soA.r * 1.05 + soB.r * 0.35 + soB.g * 0.5 + soC.g * 0.6;',
         '  diffuseColor.rgb *= 1.0 + soG * lies * min(TURF_RICH, mix(1.0, 0.34, fwy));',
+        '#endif',
+        /* Under the trees of a made-up long course: fallen leaves and cushions
+           of moss, and the grass down to a tuft here and there (render-grass.js,
+           leafBed). Broken up at its edge, so it runs out leaf by leaf into the
+           rough. The leaves lie on the lowest shell, as in REAL_ROUGH. */
+        '#ifdef LONG_WOOD',
+        '  if (canopyBox.z > 0.0) {',
+        '    float bed = texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r;',
+        '    if (bed > 0.02) {',
+        '      float bedA = turfNoise(vTurf.xz * 1.1 + 3.1) - 0.5, bedB = turfNoise(vTurf.xz * 3.9 + 8.3) - 0.5;',
+        '      float edge = bed + bedA * 0.45 + bedB * 0.30 * (1.0 - smoothstep(0.08, 0.30, px)), leafK = 0.0;',
+        '#ifdef TURF_RICH',
+        '      edge += soA.g * 0.30; leafK = soA.g * 1.3 + soB.r * 0.25 + soA.b * 0.35;',
+        '#endif',
+        '      float under = smoothstep(0.40, 0.62, edge) * smoothstep(0.02, 0.12, bed);',
+        '      float moss = smoothstep(-0.03, 0.18, bedB * 0.7 - bedA * 0.6 + leafK * 0.12);',
+        '      vec3 lie = mix(forestA.rgb * (1.0 + leafK), vec3(0.195, 0.270, 0.085) * (1.0 + leafK * 0.35), moss * 0.8);',
+        '      float up = step(0.05, shellF) * (1.0 - smoothstep(0.02, 0.06, px));',
+        '      diffuseColor.rgb = mix(diffuseColor.rgb, lie, under * (0.88 - 0.55 * up));',
+        '      float stand = smoothstep(0.56, 0.72, turfNoise(vTurf.xz * 4.3 + 11.0) * 0.6 + turfNoise(vTurf.xz * 15.0) * 0.4);',
+        '      diffuseColor.a *= 1.0 - step(0.05, shellF) * under * (1.0 - 0.85 * stand);',
+        '    }',
+        '  }',
         '#endif',
         '#ifdef REAL_ROUGH',
         // From above and across the hole it is lush in the hollows and dry on
@@ -3541,7 +3572,7 @@
         WATER_FS: WATER_FS,
         LAVA_FS: LAVA_FS,
         TURF_VS_HEAD: TURF_VS_HEAD,
-        TURF_VS_BODY: TURF_VS_BODY, FOREST_SINK: FOREST_SINK,
+        TURF_VS_BODY: TURF_VS_BODY, FOREST_SINK: FOREST_SINK, BED_SINK: BED_SINK,
         RELIEF_VS_HEAD: RELIEF_VS_HEAD,
         RELIEF_VS_BODY: RELIEF_VS_BODY,
         TURF_FS_HEAD: TURF_FS_HEAD,

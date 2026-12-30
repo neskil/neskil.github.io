@@ -7053,6 +7053,7 @@
         }
         R.joins = null;
         DW.addRemix(g, hole);
+        DW.leafBed(theme);
         if (R.outcrops && R.outcrops.length) G3.scenery.outcrops(g, R.outcrops, theme);
         standAll(g);
         DW.castTrees(g);

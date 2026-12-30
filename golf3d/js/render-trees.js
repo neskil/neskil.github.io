@@ -2592,7 +2592,7 @@
         }
 
         // Its foot, for the shade there (render-figure.js): how thick, and how high it is bare.
-        if (R.trunkFeet) R.trunkFeet.push({ x: B.cx, y: B.base, z: B.cz, r: trunkR * (wall.pine || wall.birch ? 0.45 : 1.1), h: h * 0.42 });
+        if (R.trunkFeet) R.trunkFeet.push({ x: B.cx, y: B.base, z: B.cz, r: trunkR * (wall.pine || wall.birch ? 0.45 : 1.1), h: h * 0.42, crown: crown });
 
         var top = B.base + h;
         var i, mesh, geo, plainLeaf;

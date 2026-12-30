@@ -310,6 +310,45 @@
         return out;
     };
 
+    /* The ground in the trees of a made-up long course: how far under their
+       crowns each place is, in a map over the hole, off the trees as they were
+       just built. The turf paints fallen leaves and moss by it (LONG_WOOD,
+       shaders.js) and the blades round the ball thin out. It is the turf
+       itself and not a sheet over it, so no edge of it stands up from low down. */
+    var LEAF_BED = { green: [0.262, 0.194, 0.105], autumn: [0.470, 0.265, 0.095] }, BED_N = 192;
+    DW.leafBed = function (theme) {
+        var feet = R.trunkFeet || [], i, j, k, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, far = 5;
+        R.leafBed = null;
+        if (R.bedTex) { R.bedTex.dispose(); R.bedTex = null; }
+        if (!R.crownsTogether || feet.length < 3) return;
+        feet.forEach(function (t) { x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); z0 = Math.min(z0, t.z); z1 = Math.max(z1, t.z); });
+        x0 -= far; z0 -= far; x1 += far; z1 += far;
+        var N = BED_N, dx = (x1 - x0) / N, dz = (z1 - z0) / N, sum = new Float32Array(N * N), d = new Uint8Array(N * N * 4);
+        feet.forEach(function (t) {
+            var r = Math.max(1.1, Math.min(2.4, t.crown * 1.15)), out = r * 2;
+            for (k = Math.max(0, Math.floor((t.z - out - z0) / dz)); k < N && z0 + k * dz < t.z + out; k++) {
+                for (j = Math.max(0, Math.floor((t.x - out - x0) / dx)); j < N && x0 + j * dx < t.x + out; j++) {
+                    var ax = x0 + (j + 0.5) * dx - t.x, az = z0 + (k + 0.5) * dz - t.z;
+                    sum[k * N + j] += Math.exp(-(ax * ax + az * az) / (r * r));
+                }
+            }
+        });
+        for (i = 0; i < N * N; i++) { d[i * 4] = 255 * (1 - Math.exp(-sum[i])); d[i * 4 + 3] = 255; }
+        // Nothing at the rim, which is what the clamped map gives everywhere beyond.
+        for (i = 0; i < N; i++) d[i * 4] = d[(N * (N - 1) + i) * 4] = d[i * N * 4] = d[(i * N + N - 1) * 4] = 0;
+        var tex = R.bedTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+        tex.minFilter = tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        R.canopyMap.value = tex;
+        R.canopyBox.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
+        var c = new THREE.Color(theme && theme.leaf ? theme.leaf[0] : 0), hue = c.r > c.g ? LEAF_BED.autumn : LEAF_BED.green;
+        R.forestA.value.set(hue[0], hue[1], hue[2], 0);
+        R.leafBed = function (x, z) {
+            j = Math.floor((x - x0) / dx); k = Math.floor((z - z0) / dz);
+            return j < 0 || k < 0 || j >= N || k >= N ? 0 : d[(k * N + j) * 4] / 255;
+        };
+    };
+
     // Laser canopy cover texture (the baked ground's `canopy`), which says
     // where the rough is forest floor: Sveg's tallhed, Tyresö's woods.
     function syncCanopy(theme, hole) {
@@ -1050,6 +1089,7 @@
                 // …and no blade over a Home Turf bunker (syncFairwayEdge).
                 if (R.sandFlush) mat.defines.SAND_CUT = '';
                 if (DW.grassStyle === GRASS.long && kind !== 'green') mat.defines.LONG_FLOOR = '';
+                if (DW.grassStyle === GRASS.long && kind === 'rough') mat.defines.LONG_WOOD = '';
                 // Heather or fescue in drifts (themes.js, wild).
                 var wildTurf = kind === 'rough' && DW.grassStyle === GRASS.long && R.theme && R.theme.wild;
                 if (wildTurf) mat.defines.TURF_WILD = 'vec3(' + wildTurf.turf.map(function (v) { return v.toFixed(3); }).join(', ') + ')';
@@ -2401,6 +2441,8 @@
                     kind = pad.kind;
                     if ((kind !== 'rough' && kind !== 'fairway') || pad.mat || pad.teeGrass || (pad.oob && !pad.lawn && !R.meadow)) continue;
                     if (R.brickAt && R.brickAt(tx, tz)) continue;   // the yellow road (render-remix.js)
+                    // Under the trees of a made-up course a blade here and there (leafBed).
+                    if (R.leafBed && kind === 'rough' && bladeHash(ix, iz, r * 31 + 17) < 0.86 * bladeSmooth01((R.leafBed(tx, tz) - 0.34) / 0.3)) continue;
 
                     fwy = kind === 'fairway' ? 1 : 0;
                     if (fwyData) {

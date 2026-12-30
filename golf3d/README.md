@@ -10239,6 +10239,14 @@ above came out as mint. What changed, and what turns each part off:
   beach each place is, and goes from pale sand to turquoise to the deep under its
   own ripples. It was a flat turquoise band laid on top. Its reflection is
   blurred: sharp, the hills came back as dark cut-out patches.
+- **Leaves and moss lie under the trees of a made-up long course** (`DW.leafBed`,
+  render-grass.js; `LONG_WOOD`, shaders.js). A map over the hole says how far
+  under the crowns each place is, off the trees as built; the rough paints it and
+  its layers sink there (`BED_SINK`), and the blades by the ball thin out. It is
+  the turf, not a sheet laid on it, so no edge stands up from a low camera. The
+  colour follows the theme's first leaf: russet where that is red. A root's foot
+  goes down through the grass to the slab (render-roots.js, `addFoot`), or the
+  bare trunk shows below it as a second stump.
 - **Steam off a hot spring** (`DW.steamVeil`, render-mist.js): one upright sheet
   facing the eye with wisps climbing it, over Hakone 2's pools and its geyser.
   Soft round sprites hung there as smudges. Thinner the nearer the eye, since a
