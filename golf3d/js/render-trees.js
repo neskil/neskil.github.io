@@ -1097,7 +1097,7 @@
             sh.uniforms.uLeafSunDir = LEAF_U.sunDir;
             sh.uniforms.uLeafSunCol = LEAF_U.sunCol;
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;')
+                .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;\nvarying vec4 vLfW;')
                 .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, aLeaf);\n#endif')
                 .replace('#include <lights_lambert_vertex>', [
                     '#include <lights_lambert_vertex>',
@@ -1106,6 +1106,7 @@
                     'lWp = instanceMatrix * lWp;',
                     '#endif',
                     'lWp = modelMatrix * lWp;',
+                    'vLfW = vec4(lWp.xyz, 1.0 - abs(normalize(transformedNormal).z));',
                     // From the eye to the leaf, against the way to the sun. r128 gives a Lambert no cameraPosition.
                     'float lDot = clamp(dot(normalize(lWp.xyz + viewMatrix[3].xyz * mat3(viewMatrix)), uLeafSunDir), 0.0, 1.0), lBack = lDot * lDot * lDot;',
                     'vec3 lTrans = uLeafSunCol * ((0.06 + 0.34 * lBack) * aLeaf);',
@@ -1130,7 +1131,7 @@
                the leaves run together: what the smaller copies of the picture
                lose of their edge is given back, or the crown thins out. */
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;')
+                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nvarying vec4 vLfW;')
                 .replace('#include <map_fragment>', [
                     'vec4 lfT = texture2D(map, vUv);',
                     'vec2 lfN = (lfT.gb - 0.502) * 2.0;',
@@ -1140,12 +1141,26 @@
                     'vec3 lfF = normalize(cross(dFdx(vPeek), dFdy(vPeek)));',
                     'float lfEdge = abs(dot(lfF, normalize(vPeek)));',
                     'if (dot(lfT.gb, lfT.gb) > 0.0 && lfEdge < 0.22) diffuseColor.a *= smoothstep(0.08, 0.22, lfEdge);',
+                    /* The boughs of a leafy crown, where it stands in the world (before
+                       the wind): hollows of shade between them, and bays of sky where
+                       one falls on the rim. Some way off a card's own leaves are one
+                       even tone, and without these the crown was carved foam. */
+                    'float lfPine = step(vUv.y, 0.5) * step(vUv.x, 0.5);',
+                    'if (vUv.x > 0.75 || lfPine > 0.5 || (vUv.x < 0.25 && vUv.y > 0.5)) {',
+                    '  vec3 lfP = vLfW.xyz * 13.0;',
+                    '  float lfB = dot(sin(lfP), cos(lfP.yzx * 1.13 + 1.7));',
+                    '  lfP = vec3(lfP.x * 0.8 + lfP.z * 0.6, lfP.y, lfP.z * 0.8 - lfP.x * 0.6) * 2.7;',
+                    '  lfB = lfB * 0.6 + 0.45 * dot(sin(lfP), cos(lfP.yzx * 1.13));',
+                    '  float lfFar = smoothstep(0.3, 1.6, lfMip);',
+                    '  diffuseColor.rgb *= mix(1.0, mix(0.46, 1.34, smoothstep(-0.9, 0.8, lfB)), lfFar);',
+                    '  diffuseColor.a *= 1.0 - lfFar * (1.0 - smoothstep(0.0, 0.3, lfB + 0.85 - 0.95 * vLfW.w * vLfW.w * (1.0 - 0.5 * lfPine)));',
+                    '}',
                     'float lfS = lfN.x * uLeafSunDir.x + lfN.y * uLeafSunDir.z;',
                     'diffuseColor.rgb *= lfT.r * (1.0 + 0.7 * lfS) * (1.0 + vec3(0.14, 0.0, -0.2) * lfN.x);'
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard7'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard8'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
