@@ -11362,6 +11362,10 @@ compiling on the frame something happened. Five changes:
   Hakone's cones are `crag: 'fluted'` (strataOn, render-grass.js): tall ribs with
   moss where a face leans back, and broken blocks on an upright cliff, where ribs
   hung like a curtain. The canyon's level beds were bricks round a cone.
+  The canyon's own beds (`crag: true`) are uneven, dip a little and die out along
+  the face, since even ledges made Redstone 2's arch a brick one. The woods past
+  the stakes go blue before pale and never all the way on a clear day
+  (`DW.farAir`, render-trees.js); in full fog they were grey cut-outs.
   The hewn stone is on the rocks in play, the
   shore stones, the creek's stones, the cairns, the rocks past the stakes and
   the field walls (life.js, `wall`, whose stones are a batch of their own, with

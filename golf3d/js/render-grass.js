@@ -567,9 +567,18 @@
             '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
             '    float high = big.x * 0.65 + small.x * 0.35;',
             crag === 'snow' ? '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));' :
-                // Bedded: hard beds stand out pale over the soft ones' shade, all the way round.
-                '    vec3 c = strataAt(p + vec3(0.0, (high - 0.5) * 0.5, 0.0));\n    float lay = p.y * 1.9 + high * 0.5 + 0.3 * sin(p.x * 0.21 + p.z * 0.17), ledge = fract(lay);\n    c *= mix(1.0, (0.8 + 0.34 * rkH(vec3(floor(lay), 3.0, 7.0))) * (1.0 - 0.3 * smoothstep(0.72, 0.97, ledge)) * (1.0 + 0.12 * smoothstep(0.2, 0.0, ledge)), steep);',
-            '    return c * mix(1.0, ' + (crag === 'snow' ? '0.62 + 0.76' : '0.78 + 0.66') + ' * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep));',
+                /* Bedded: sandstone in layers of uneven depth, each weathered round,
+                   dipping a little and dying out along the face. Even ledges
+                   all the way round made the arch (Redstone 2) a brick one. */
+                [
+                    '    vec3 c = strataAt(p + vec3(0.0, (high - 0.5) * 0.9, 0.0));',
+                    '    float y = p.y + 0.07 * p.x - 0.05 * p.z + 0.5 * sin(p.x * 0.17 + p.z * 0.13) + 0.35 * high;',
+                    '    float lay = y * 0.85 + 1.5 * rkN(vec3(3.0, y * 0.55, 8.0)) + 0.35 * rkN(p * vec3(0.5, 0.3, 0.5)), bedN = floor(lay), ledge = lay - bedN;',
+                    '    float runs = smoothstep(0.38, 0.62, rkN(vec3(p.x * 0.32, bedN * 5.0, p.z * 0.32)));',
+                    '    float worn = 1.0 + 0.16 * smoothstep(0.35, 0.95, ledge) - 0.30 * smoothstep(0.22, 0.0, ledge) * runs - 0.12 * smoothstep(0.9, 1.0, ledge) * runs;',
+                    '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);'
+                ].join('\n'),
+            '    return c * mix(1.0, ' + (crag === 'snow' ? '0.62 + 0.76' : '0.90 + 0.42') + ' * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep)' + (crag === 'snow' ? '' : ' * 0.5') + ');',
             '}', '');
         var key = (crag ? 'crag:' + crag + ':' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):
