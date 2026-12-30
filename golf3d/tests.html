@@ -4548,6 +4548,36 @@
                 assert('…and the brook below the wheel is water', run(1.2, 33.8, 0).wet, '');
             })();
 
+            /* The dragon: what comes down in its pool is flown to the fairway in
+               front of the green, and the line it flies clears the ground. */
+            (function () {
+                var h = G3.courseById('hakone').holes[2], q = h.ryu, bad = [], low = [], n = 0, t, p, g, L = P.ryuTrack(q);
+                function run(x, y, z, vx, vz) {
+                    var w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0);
+                    P.launch(w, 0, 10, 0.5, 0);
+                    w.ball.x = x; w.ball.z = z; w.ball.y = y; w.ball.vx = vx; w.ball.vz = vz; w.ball.vy = -3;
+                    for (var k = 0; k < 9000 && w.moving; k++) P.advance(w, G3.CONFIG.SIM_DT, {});
+                    return w;
+                }
+                [[0, 0], [2.9, 0], [-2.9, 0], [0, 2.9], [0, -2.9], [1, 1]].forEach(function (o) {
+                    var w = run(q.x + o[0], q.y + 3, q.z + o[1], 0, 0), s = P.surfaceTop(h, w.ball.x, w.ball.z);
+                    n++;
+                    if (w.moving || w.aboard || w.ball.z < 70 || !s || s.pad.kind !== 'fairway') bad.push([o, w.ball.x.toFixed(1), w.ball.z.toFixed(1)].join());
+                });
+                assert('Crimson Bridge: the dragon takes what comes down in its pool, and sets it down on the fairway', n === 6 && bad.length === 0, bad.join(' / '));
+                for (t = 1.6; t < q.T; t += 0.05) {
+                    p = P.ryuAt(L, P.ryuHead(q, t), []); g = P.surfaceUnder ? P.surfaceUnder(h, p[0], p[2], p[1]) : null;
+                    if (g && p[1] - g.y < 1.5) low.push(t.toFixed(2) + ' ' + (p[1] - g.y).toFixed(1));
+                }
+                assert('…along a line clear of the ground', low.length === 0, low.slice(0, 4).join(' / '));
+                bad = [];
+                [3, -3].forEach(function (v) {
+                    var w = run(33.4, 3.2, 57.8, v, 0), s = P.surfaceTop(h, w.ball.x, w.ball.z);
+                    if (w.ball.y < 1.5) bad.push([v, w.ball.x.toFixed(1), w.ball.y.toFixed(1), w.ball.z.toFixed(1)].join());
+                });
+                assert('…and the red bridge holds a ball between its rails', bad.length === 0, bad.join(' / '));
+            })();
+
             /* The balloon: whatever comes down in the hollow or against the
                envelope is flown up the meadow, and beside it a ball is just a
                ball on the grass. */
@@ -9464,6 +9494,15 @@
                         })) return;
                         // A dragon's cheeks (addDragon): either side of the mouth its path starts in.
                         if (h.dragon && Math.abs(Math.abs(cx - h.dragon.path.pts[0].x) - 0.9) < 0.05 && Math.abs(cz - h.dragon.path.pts[0].z) < 1.2) return;
+                        // The rails of a bridge (courses.handrails): along the two sides of its road.
+                        if (h.redBridge) {
+                            var at = [0, 0, 0, 0], L = h.redBridge.lane, k, near = false;
+                            for (k = 0; k <= 60 && !near; k++) {
+                                P.lanePoint(L, L.length * k / 60, at);
+                                near = Math.abs(Math.hypot(cx - at[0], cz - at[1]) - L.hw + 0.1) < 0.05;
+                            }
+                            if (near) return;
+                        }
                         // A lighthouse's wall (addStriker): round the tower.
                         if (h.striker && Math.abs(Math.hypot(cx - h.striker.tx, cz - h.striker.tz) - h.striker.r) < 0.05) return;
                         var on = h.walls.some(function (t) {

@@ -976,6 +976,13 @@ pit, but its dry sides keep their own ground: the hill behind Vidbynäs North 11
 was planed off until 2026-12-26. Measured then, 336 greens are 8 cm off on average;
 the worst stand in the water, where the game needs a strip of turf.
 
+**Water in the land round a course is a sheet of its own** (`waterSheet`,
+render-horizon.js, 2026-12-30). The map says what each point is, not where a shore
+goes: blue painted on the points ran up every bank in peaks ("what's with the blue
+here?", Sveg 1). The points are now sunk as the bank's colour, and a level sheet, a
+step wider than they are, lies over them, so the ground coming up through it is the
+shore. Look at Sveg 1 from (55, -2) towards (80, -30).
+
 **A field at the property's edge goes on past it** (2026-12-28). Crops are traced
 to the edge and stopped there, against bright meadow, on 13 clubs. `addLand`
 (render-horizon.js) now asks on every bearing which crop stands just inside and

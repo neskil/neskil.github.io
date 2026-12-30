@@ -377,7 +377,7 @@
         'tyreso:6': ['1.534.0', '2026-12-25T02:11Z', 'The kiosk stands by the bridge behind the tee. The green has its real shape.'],
         'apogee:1': ['1.532.0', '2026-12-24T23:57Z', 'A slide that snakes, with a rail only on the outside of each bend. Too hard goes over the open side.'],
         'hakone:0': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green split by a ridge like the valley is by the peak, with the pin on the left half. The green has a hollow on the right as well.'],
-        'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
+        'hakone:2': ['1.623.0', '2026-12-30T13:43Z', 'A dragon lies in a pool in the gorge. Drop your drive in there and it flies your ball round the crag and up to the green. It is a long par 4 now, with a real red bridge.'],
         'hakone:3': ['1.517.0', '2026-12-23T22:29Z', 'The last step of the climb is on the green: a front half, and a top one with the pin. The green has a hollow at the front left as well.'],
         'hakone:5': ['1.515.0', '2026-12-23T19:34Z', 'A wider ring of mounds and a bigger, domed green with the pin on top.'],
         'blossom:0': ['1.615.0', '2026-12-30T06:20Z', 'A giant water wheel. Drive into the mill pond and the stream carries your ball to the wheel, up over the top and down a wooden chute. The green is about 125 m further away.'],

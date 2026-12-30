@@ -1991,6 +1991,75 @@
         return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * Math.max(0, Math.min(1, (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])));
     }
 
+    /* The dragon of the gorge (`hole.ryu`, Crimson Bridge). It lies coiled in
+       a pool, and a ball that comes down in there is its pearl: it takes the
+       ball up, flies it round the hole and sets it down at `drop`. `pts` is
+       one closed line, the coil first: the body lies along it behind the head
+       wherever the head is, so asleep and flying are the same sum. The head
+       rests at point `rest` and lets go at point `drop`. */
+    var RYU = { wake: 0.9, claw: 0.95, per: 14, wide: 4.4 }, ryuFor = null, ryuLine = null;
+    function ryuTrack(q) {
+        if (ryuFor === q) return ryuLine;
+        var n = q.pts.length, i, j, k, u, p = [], s = [0], L = { p: p, s: s };
+        for (i = 0; i <= n * RYU.per; i++) {
+            j = Math.floor(i / RYU.per) % n; u = i % RYU.per / RYU.per;
+            var a = q.pts[(j + n - 1) % n], b = q.pts[j], c = q.pts[(j + 1) % n], d = q.pts[(j + 2) % n], v = [];
+            for (k = 0; k < 3; k++) v.push(0.5 * (2 * b[k] + (c[k] - a[k]) * u + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * u * u + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * u * u * u));
+            p.push(v);
+            if (i) s.push(s[i - 1] + Math.hypot(v[0] - p[i - 1][0], v[1] - p[i - 1][1], v[2] - p[i - 1][2]));
+        }
+        L.length = s[s.length - 1]; L.rest = s[q.rest * RYU.per]; L.drop = s[q.drop * RYU.per];
+        ryuFor = q; ryuLine = L;
+        return L;
+    }
+    // The point `s` along that line, which goes round and round.
+    function ryuAt(L, s, out) {
+        s = (s % L.length + L.length) % L.length;
+        var lo = 0, hi = L.s.length - 1, m, u;
+        while (hi - lo > 1) { m = (lo + hi) >> 1; if (L.s[m] <= s) lo = m; else hi = m; }
+        u = (s - L.s[lo]) / (L.s[hi] - L.s[lo] || 1);
+        for (m = 0; m < 3; m++) out[m] = L.p[lo][m] + (L.p[hi][m] - L.p[lo][m]) * u;
+        return out;
+    }
+    // Where its head is along the line, `t` seconds after it took the ball.
+    function ryuHead(q, t) {
+        var L = ryuTrack(q), u = Math.max(0, Math.min(1, (t - RYU.wake) / (q.T - RYU.wake)));
+        // Away gently, and slowing to a glide for the landing.
+        return L.rest + (L.drop - L.rest) * (0.55 * u + 0.45 * u * u * (3 - 2 * u)) ;
+    }
+    var _ry = [0, 0, 0];
+    function meetRyu(world, dt, events) {
+        var q = world.hole.ryu, b = world.ball, d = Math.hypot(b.x - q.x, b.z - q.z), y = b.y - G3.ballR(world.hole) - q.y;
+        // In the water, or against the coils and the neck that stand out of it.
+        if (d > q.r || y > (d < 1.5 ? 3.6 : 0.5)) {
+            // The rock round the pool is wet, and what lies on it slides in.
+            if (world.grounded && d < RYU.wide && y < 1) {
+                d = Math.max(0.1, d); b.vx += (-(b.x - q.x) / d * 2.4 - b.vx) * Math.min(1, dt * 3); b.vz += (-(b.z - q.z) / d * 2.4 - b.vz) * Math.min(1, dt * 3);
+                world.slowFor = 0;
+            }
+            return false;
+        }
+        world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+        events.land = true;
+        events.ryu = true;
+        return true;
+    }
+    function rideRyu(world, dt, events) {
+        var q = world.hole.ryu, w = world.aboard, b = world.ball, x = b.x, y = b.y, z = b.z, e, L = ryuTrack(q);
+        w.t += dt;
+        ryuAt(L, ryuHead(q, w.t), _ry);
+        e = Math.min(1, w.t / RYU.wake); e = e * e * (3 - 2 * e);
+        b.x = w.x + (_ry[0] - w.x) * e; b.y = w.y + (_ry[1] - RYU.claw - w.y) * e; b.z = w.z + (_ry[2] - w.z) * e;
+        b.vx = (b.x - x) / dt; b.vy = (b.y - y) / dt; b.vz = (b.z - z) / dt;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        if (w.t >= q.T) {
+            world.aboard = null;
+            b.vx = 0; b.vy = 0; b.vz = 1.5;
+            events.flung = true;
+        }
+    }
+
     /* The hot-air balloon (`hole.balloon`, Long Meadow). It stands at (x, z)
        on ground at `y`, its envelope a ball of radius `R` with its middle `up`
        over that. A ball that flies into the envelope drops down the side of
@@ -5243,7 +5312,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5254,6 +5323,7 @@
         if (hole.mill && meetMill(world, events)) return;
         if (hole.breaker && meetWave(world, events)) return;
         if (hole.balloon && meetBalloon(world, dt, events)) return;
+        if (hole.ryu && meetRyu(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -5773,6 +5843,7 @@
             if (settled && lie && lie.pad.raft && lie.pad.raft.tilt && world.slowFor < LEAN.still) settled = false;
             // On a beach it is waiting for the next wave.
             if (settled && lie && (lie.pad.surf || lie.pad.river)) settled = false;
+            if (settled && hole.ryu && Math.hypot(b.x - hole.ryu.x, b.z - hole.ryu.z) < RYU.wide && b.y < hole.ryu.y + 1.5) settled = false;
             if (settled && hole.balloon && Math.hypot(b.x - hole.balloon.x, b.z - hole.balloon.z) < BALLOON.wide) settled = false;
             // A see-saw is on its way one way or the other.
             if (settled && lie && (lie.pad.saw || lie.pad.leaf)) settled = false;
@@ -6312,7 +6383,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,

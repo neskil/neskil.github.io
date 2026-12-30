@@ -2512,6 +2512,25 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* With the dragon (`hole.ryu`): along the same line a little way back, off
+       its side and over it, so that it never looks through rock the dragon has
+       not flown past. It stays where the ball was let go until it is down. */
+    var _rv = [0, 0, 0], _rn = [0, 0, 0];
+    function ryuView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, q = hole.ryu, D = G3.director, L = P.ryuTrack(q), A, B, w, s, x, z, d, u;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on && on.t > 0.5 ? dt / 1.3 : -dt / 1.6)));
+        if (on) T.upAt = on.t;
+        if (!(w = ease5(T.up)) || T.upAt === undefined) return;
+        s = P.ryuHead(q, T.upAt); P.ryuAt(L, Math.max(L.rest - 3, s - 9), _rv); P.ryuAt(L, Math.max(L.rest - 1, s - 6), _rn);
+        x = _rn[0] - _rv[0]; z = _rn[2] - _rv[2]; d = Math.hypot(x, z) || 1;
+        // Close in behind it where it goes low, which is under the bridge.
+        u = Math.max(0, Math.min(1, (_rv[1] - 1) / 5));
+        B = D.pose(_rv[0] - z / d * (1.2 + 4.8 * u), _rv[1] + 1.1 + 3.7 * u, _rv[2] + x / d * (1.2 + 4.8 * u), ball.x, ball.y + 0.9, ball.z);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+    }
     /* In the balloon's basket (`hole.balloon`) the planned view is under the
        envelope. It stands off behind and to the left, far enough back for the
        whole of it, and lets the meadow go by below. */
@@ -2573,6 +2592,7 @@
         if (hole.mill) millView(T, hole.mill, ball, dt, o);
         if (hole.breaker) surfView(T, hole.breaker, ball, dt, o);
         if (hole.balloon) balloonView(T, hole, ball, dt, o);
+        if (hole.ryu) ryuView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
