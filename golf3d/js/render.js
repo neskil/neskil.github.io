@@ -5277,6 +5277,9 @@
         if (weather.low && !weather.lift && bal.day) {
             skyLight.lerp(new THREE.Color(0xb4cdc4), 0.55);
             graze = Math.max(1, Math.min(1.4, 0.66 * Math.hypot(theme.sunPos[0], theme.sunPos[2]) / theme.sunPos[1]));
+        } else if (bal.day && !G3.realHole(hole)) {
+            // By day too, by a little: Dunmore under its low sun was dark green to black.
+            graze = 1 + 0.6 * bal.day * Math.max(0, Math.min(0.5, 0.66 * Math.hypot(theme.sunPos[0], theme.sunPos[2]) / theme.sunPos[1] - 1));
         }
         syncClouds(theme, weather);
         var amb = new THREE.HemisphereLight(skyLight, new THREE.Color(0x3c4436).lerp(new THREE.Color(0x8a8a66), bal.day), theme.ambientI * weather.amb * bal.sky * graze);

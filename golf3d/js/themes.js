@@ -291,7 +291,8 @@
             strata: [
                 [-99, '#22262c'], [-3.0, '#2e343c'], [0.5, '#3b424b'], [3.5, '#464e57'],
                 [6.8, '#3d454e'], [9.8, '#545d66'], [12.5, '#68717a']
-            ]
+            ],
+            crag: true
         },
         links: {
             air: 1.3,
@@ -682,7 +683,8 @@
                 [-99, '#4b3b37'], [-3.3, '#7a5337'], [-2.3, '#86795b'], [-1.1, '#927461'],
                 [-0.2, '#a9553a'], [1.6, '#b3603e'], [2.4, '#a24d33'], [4.2, '#b8683f'],
                 [5.4, '#8f402b'], [6.8, '#d9c49b'], [8.0, '#b7946a'], [9.2, '#cfb68e']
-            ]
+            ],
+            crag: true
         },
         /* Hoodoo country, on a clear morning: the canyon's own ground gone
            pale. Where Redstone is deep red under a dusty sky, this is orange,
@@ -707,7 +709,8 @@
                 [0.2, '#e0905e'], [1.3, '#efc09a'], [2.0, '#dc8352'], [3.2, '#e79c6c'],
                 [4.1, '#f3d8bc'], [4.8, '#dd8a5c'], [6.0, '#eeb68c'], [6.8, '#e2966a'],
                 [7.8, '#f6e4cf'], [9.0, '#edbf99'], [10.2, '#f7e9d8']
-            ]
+            ],
+            crag: true
         },
         /* Bellwater: a mountain lake. Dark slate water, turf on grey rock,
            pale abbey stone and bronze bells (render-bells.js). */
@@ -783,7 +786,7 @@
                 [-99, '#55585d'], [-2.5, '#63666b'], [1.2, '#6e7176'], [3.4, '#5e6166'],
                 [5.0, '#76797e'], [7.6, '#84878c'], [10.0, '#eef2f6']
             ],
-            crag: true          // its cliffs are carved, not flat planes (strataOn)
+            crag: 'snow'        // its cliffs are carved, not flat planes, and white only where snow would lie (strataOn)
         },
         /* The yard where the ball weighs a different amount on every hole, and
            the palette has one job: to make that look like a reason rather than
