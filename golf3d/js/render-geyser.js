@@ -7,7 +7,7 @@
     'use strict';
     var G3 = window.G3, DW = G3.draw, R = DW.R, P = G3.physics;
 
-    var SPRAY = 340, BOIL = 90, STEAM = 46, WISPS = 9, G = 13, TALL = 15.5, RUN = 1.9;
+    var SPRAY = 340, BOIL = 90, STEAM = 46, G = 13, TALL = 15.5, RUN = 1.9;
 
     function cell(i, j) { var n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return n - Math.floor(n); }
     function noise(x, y) {
@@ -82,14 +82,14 @@
             group.add(c);
             return c;
         }
-        R.geyser = { hot: true, q: q, y: y, steam: cloud(STEAM + WISPS, 0.3, 3), spray: cloud(SPRAY + BOIL, 0.62, 4) };
+        R.geyser = { hot: true, q: q, y: y, steam: cloud(STEAM, 0.3, 3), spray: cloud(SPRAY + BOIL, 0.62, 4), veil: DW.steamVeil(group, q.cx, y + 0.1, q.cz, 4.4, 3.4, 0.55) };
         // Water in the sun and in its own shade, so that the column has a round.
         var i, a, k, c = new THREE.Color();
         for (i = 0; i < SPRAY + BOIL; i++) {
             a = rnd(i) * 6.283; k = i < SPRAY ? 0.72 + 0.17 * Math.cos(a - 2.4) + 0.14 * rnd(i + 2100) : 0.95;
             R.geyser.spray.setColorAt(i, c.setRGB(k * 0.93, k * 0.985, k * 1.03));
         }
-        for (i = 0; i < STEAM + WISPS; i++) { k = 0.8 + 0.2 * rnd(i + 2600); R.geyser.steam.setColorAt(i, c.setRGB(k * 0.97, k, k * 1.02)); }
+        for (i = 0; i < STEAM; i++) { k = 0.8 + 0.2 * rnd(i + 2600); R.geyser.steam.setColorAt(i, c.setRGB(k * 0.97, k, k * 1.02)); }
         DW.stepHotGeyser({ time: 0 });
     };
     var _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -132,11 +132,7 @@
             put(S.steam, i, q.cx + (rnd(i + 850) - 0.5) * 0.9 + 4.2 * u * u + 0.7 * u, S.y + y + 1.5 * u, q.cz + (rnd(i + 870) - 0.5) * 0.9 + u, k, k);
         }
         // And what always lies over the spring.
-        for (i = 0; i < WISPS; i++) {
-            u = t / 7 + i / WISPS; u -= Math.floor(u);
-            k = (0.9 + 1.5 * u) * Math.sin(Math.PI * u);
-            put(S.steam, STEAM + i, q.cx + Math.sin(i * 2.4) * 1.1 + u * 1.1, S.y + 0.35 + u * 1.7, q.cz + Math.cos(i * 1.7) * 1.1, k, k);
-        }
+        S.veil(t);
         S.spray.instanceMatrix.needsUpdate = true;
         S.steam.instanceMatrix.needsUpdate = true;
     };

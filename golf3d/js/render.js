@@ -3476,7 +3476,7 @@
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
         var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp), calm = !!(opts && opts.calm);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '') + (opts && opts.syrup ? '|syrup' : '') + (opts && opts.brook ? '|brook' : '');
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '') + (opts && opts.syrup ? '|syrup' : '') + (opts && opts.brook ? '|brook' : '') + (opts && opts.shoal ? '|shoal' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         // A hand of water over mud: silver and olive, not the blue of a pond.
@@ -3493,6 +3493,7 @@
         if (calm) defs.CALM = '';
         if (opts && opts.syrup) defs.SYRUP = '';
         if (opts && opts.brook) defs.BROOK = '';
+        if (opts && opts.shoal) defs.SHOAL = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -3518,6 +3519,7 @@
                 envMap: { value: envRT ? envRT.texture : null },
                 envMix: { value: 0 },
                 envAt: { value: R.waterEnvAt || (R.waterEnvAt = new THREE.Vector4(0, 0, 0, 45)) },
+                shoalMap: { value: null }, shoalAt: { value: new THREE.Vector4() },
                 cupHole: R.cupHole,
                 ripN: R.ripN, ripA: R.ripA, ripB: R.ripB
             },
@@ -4279,7 +4281,12 @@
                 group.add(mesh);
             }
         } else {
-            var top = waterMaterial(theme, { alpha: 0.86 });
+            // The sea round islands knows where they are (shoalMap).
+            var shoal = hole ? DW.shoalMap(hole) : null, top = waterMaterial(theme, { alpha: shoal ? 1 : 0.86, shoal: !!shoal });
+            if (shoal) {
+                top.uniforms.shoalMap.value = shoal.map; top.uniforms.shoalAt.value.copy(shoal.at);
+                top.addEventListener('dispose', function () { shoal.map.dispose(); });
+            }
             var sides = theme.surround === 'water' ? new THREE.MeshBasicMaterial({ visible: false }) : murk;
             // Box material order: +x, -x, +y, -y, +z, -z.
             var mesh2 = new THREE.Mesh(new THREE.BoxGeometry(w.w, depth, w.d),
@@ -7159,6 +7166,7 @@
         R.ryu = null;
         R.treb = null;
         R.whirl = null;
+        R.giant = null;
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
@@ -7332,6 +7340,7 @@
         if (hole.ryu) DW.addRyu(g, hole.ryu);
         if (hole.treb) DW.addTreb(g, hole.treb);
         if (hole.whirl) DW.addWhirl(g, hole.whirl);
+        if (hole.giant) DW.addGiant(g, hole.giant);
         if (hole.redBridge) DW.addRedBridge(g, hole.redBridge);
         if (hole.geyser && hole.geyser.hot) DW.addHotGeyser(g, hole);
         else if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
@@ -9599,6 +9608,7 @@
         if (R.ryu) DW.stepRyu(world, dt);
         if (R.treb) DW.stepTreb(world);
         if (R.whirl) DW.stepWhirl(world);
+        if (R.giant) DW.stepGiant(world);
         if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);

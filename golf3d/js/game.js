@@ -3116,6 +3116,7 @@
         void card.offsetWidth;
         card.classList.add('show');
         placeSwingCard();
+        tagBarsAt = 0;
         drawCardSwipe();
     }
 
@@ -3222,6 +3223,7 @@
     function hideSwingCard() {
         clearTimeout(cardFade);
         $('swing-card').hidden = true;
+        tagBarsAt = 0;
         $('swing-card').classList.remove('fading');
         $('swipe').classList.remove('carded', 'roomy');
         $('stage').classList.remove('stats-away');
@@ -4551,6 +4553,8 @@
         if (ev.ryu && A.ryu) A.ryu();
         if (ev.treb && A.treb) A.treb();
         if (ev.whirl && A.whirl) A.whirl();
+        if (ev.giant && A.giant) A.giant();
+        if (ev.giantSwing && A.giantSwing) A.giantSwing();
         if (ev.heave && A.heave) A.heave();
         if (ev.cloth && A.cloth) A.cloth();
         if (ev.breaker && A.breaker) A.breaker();
@@ -6890,12 +6894,13 @@
     }
     /* The lowest edge of the controls standing over x0…x1, so the tag hangs
        under them and never behind one. Measured four times a second. */
-    var tagBars = [], tagBarsAt = 0;
+    var tagBars = [], tagBarsAt = 0, tagCard = null;
     function barsFoot(x0, x1, h) {
         var now = performance.now();
         if (now - tagBarsAt > 250) {
             tagBarsAt = now;
             var top = $('stage').getBoundingClientRect();
+            tagCard = cardBox(top);
             tagBars = ['stage-hud', 'view-toggle', 'club-chip', 'view-seg', 'view-panel', 'aim-reset', 'lie-chip', 'shot-stats'].map(function (id) {
                 var r = $(id).getBoundingClientRect();
                 return r.width ? [r.left - top.left, r.right - top.left, r.bottom - top.top] : null;
@@ -6904,6 +6909,22 @@
         return tagBars.reduce(function (y, b) {
             return b[0] < x1 + 6 && b[1] > x0 - 6 && b[2] < h * 0.45 ? Math.max(y, b[2]) : y;
         }, 0);
+    }
+    // The shot card's place on the stage. By its seat in the lane, because it slides in.
+    function cardBox(st) {
+        var card = $('swing-card'), lane = $('swipe');
+        if (card.hidden || !card.offsetWidth) return null;
+        var lr = lane.getBoundingClientRect(), x = lr.left - st.left + lane.clientLeft + card.offsetLeft, y = lr.top - st.top + lane.clientTop + card.offsetTop;
+        return { x0: x, x1: x + card.offsetWidth, y0: y, y1: y + card.offsetHeight };
+    }
+    /* Clear of the shot card: over it, or beside it where the card reaches up
+       to the controls (a phone on its side). */
+    function offCard(x, y, w, h, under, wide) {
+        var c = tagCard, g = 8;
+        if (!c || x + w + g <= c.x0 || x >= c.x1 + g || y + h + g <= c.y0 || y >= c.y1 + g) return [x, y];
+        if (c.y0 - h - g >= under) return [x, c.y0 - h - g];
+        if (c.x0 - w - g >= 10) return [c.x0 - w - g, y];
+        return c.x1 + g + w <= wide - 10 ? [c.x1 + g, y] : [x, y];
     }
     var TAG_NEAR = 30;          // metres: past this the tag stays over the flag
     function syncPinTag() {
@@ -6997,6 +7018,9 @@
                 cy = Math.round(Math.max(108, p.h * 0.26, barsFoot(cx, cx + tw, p.h) + 10));
             }
         }
+        // With the turn button under it (placeFind), the two move together.
+        var clear = offCard(cx, cy, tw, find.on && find.lost && side && !pinTag.near ? th + 12 + (find.h || 44) : th, under, p.w);
+        cx = clear[0]; cy = clear[1];
         if (side !== pinTag.side) {
             pinTag.side = side;
             pinTag.el.classList.toggle('to-left', side === 'left');

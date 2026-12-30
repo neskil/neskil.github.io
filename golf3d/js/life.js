@@ -1837,41 +1837,6 @@ window.G3 = window.G3 || {};
         });
     }
 
-    /* Steam lying on warm water: `smoke` seen from close by, where its round
-       puffs show as balls. One soft patch, always facing the camera, so there
-       is no edge to see. */
-    var steamTex = null;
-    function steam(group, x, y, z, size) {
-        if (!steamTex) {
-            var c = document.createElement('canvas'), g = c.getContext('2d'), f;
-            c.width = c.height = 64;
-            f = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-            f.addColorStop(0, 'rgba(255,255,255,1)');
-            f.addColorStop(0.45, 'rgba(255,255,255,0.42)');
-            f.addColorStop(1, 'rgba(255,255,255,0)');
-            g.fillStyle = f;
-            g.fillRect(0, 0, 64, 64);
-            steamTex = new THREE.CanvasTexture(c);
-            steamTex.userData = { shared: true };
-        }
-        var n = 5, puffs = [], i, m;
-        for (i = 0; i < n; i++) {
-            m = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false }));
-            group.add(m);
-            puffs.push(m);
-        }
-        rig({
-            step: function (t) {
-                for (var k = 0; k < n; k++) {
-                    var age = (t / 9 + k / n) % 1, p = puffs[k], sc = size * (0.45 + age * 0.8);
-                    p.position.set(x + Math.sin(k * 2.4) * size * 0.3 + age * size * 0.5, y + sc * 0.22 + age * 1.6, z + Math.cos(k * 2.4) * size * 0.3);
-                    p.scale.set(sc, sc * 0.8, 1);
-                    p.material.opacity = 0.22 * Math.sin(Math.PI * age);
-                }
-            }
-        });
-    }
-
     // Things that rise and are let go of: balloons, mostly.
     function risers(group, x, y, z, o) {
         var items = [], i;
@@ -3907,7 +3872,8 @@ window.G3 = window.G3 || {};
         ducks(group, hole, sea);
         // Steam off a hot spring, thin enough to putt through and see the flag.
         (hole.water || []).forEach(function (p) {
-            if (p.hot) steam(group, p.x + p.w / 2, p.y, p.z + p.d / 2, Math.max(p.w, p.d) * 0.7);
+            var size = Math.max(p.w, p.d);
+            if (p.hot) rig({ step: G3.draw.steamVeil(group, p.x + p.w / 2, p.y, p.z + p.d / 2, size, Math.min(3.4, 1.4 + size * 0.28), 0.5) });
         });
         butterflies(group, hole, hole.dressing);
         L.update(0, 0);

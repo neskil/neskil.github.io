@@ -2078,7 +2078,7 @@
         // Going up it is on its way out of it.
         if (b.vy < 3 && h < WHIRL.high && d < (h < 1.5 ? WHIRL.r : whirlWide(h) + 0.5)) {
             world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
-            b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+            b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
             events.land = true;
             events.whirl = true;
             return true;
@@ -2106,6 +2106,62 @@
         }
     }
 
+    /* The giant (`hole.giant`, Long Ling). He stands `side` to the left of a
+       trodden dish at (x, z), on ground at `y`. What rolls into the dish goes
+       to the middle of it, what flies into him drops at his feet, and
+       GIANT.hit seconds later he hits it at (tx, tz), ground at `ty`, `fly`
+       seconds off. render-giant.js swings by the same clock. */
+    var GIANT = { hit: 3.1, load: 0.6, side: 4.1, foot: 1.25, wide: 5.2, r: 0.7, body: 2.3, high: 9.4 };
+    function meetGiant(world, dt, events) {
+        var q = world.hole.giant, b = world.ball, L = Math.hypot(q.tx - q.x, q.tz - q.z), ux = (q.tx - q.x) / L, uz = (q.tz - q.z) / L;
+        var dx = b.x - q.x, dz = b.z - q.z, d = Math.hypot(dx, dz), y = b.y - G3.ballR(world.hole) - q.y, n, k, fx, fz, e;
+        if (b.vy > 3) return false;     // he has just hit it
+        if (d < GIANT.r && y < 0.9) {
+            world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+            b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
+            events.land = true;
+            events.giant = true;
+            return true;
+        }
+        // Left of the throw is (uz, -ux).
+        fx = q.x + uz * GIANT.side; fz = q.z - ux * GIANT.side;
+        if (world.grounded && y < 1.5) {
+            for (k = -1; k < 2; k += 2) {       // round his feet, not through them
+                n = Math.hypot(b.x - fx - ux * GIANT.foot * k, b.z - fz - uz * GIANT.foot * k);
+                if (n < 1 && n > 0.001) { e = 1 / n; b.x += (b.x - fx - ux * GIANT.foot * k) * (e - 1); b.z += (b.z - fz - uz * GIANT.foot * k) * (e - 1); }
+            }
+            if (d < GIANT.wide) {
+                n = Math.min(1, dt * 3);
+                b.vx += (-dx / d * 3 - b.vx) * n; b.vz += (-dz / d * 3 - b.vz) * n;
+                world.slowFor = 0;
+            }
+            return false;
+        }
+        n = Math.hypot(b.x - fx, b.z - fz);
+        if (n < GIANT.body && y > 0.6 && y < GIANT.high) {
+            // Off his chest, and down in front of him.
+            b.vx = -uz * 2.6; b.vz = ux * 2.6; b.vy = Math.min(b.vy, 0); world.spin = world.lift = world.air = 0;
+            if (!world.struck) events.land = true;
+            world.struck = true;
+        } else world.struck = false;
+        return false;
+    }
+    function rideGiant(world, dt, events) {
+        var q = world.hole.giant, w = world.aboard, b = world.ball, r = G3.ballR(world.hole), was = w.t, e;
+        w.t += dt;
+        e = Math.min(1, w.t / GIANT.load); e = e * e * (3 - 2 * e);
+        b.x = w.x + (q.x - w.x) * e; b.z = w.z + (q.z - w.z) * e; b.y = w.y + (q.y + r - w.y) * e;
+        b.vx = b.vy = b.vz = 0;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        if (was < GIANT.hit - 0.45 && w.t >= GIANT.hit - 0.45) events.giantSwing = true;
+        if (w.t >= GIANT.hit) {
+            world.aboard = null;
+            b.vx = (q.tx - b.x) / q.fly; b.vz = (q.tz - b.z) / q.fly;
+            b.vy = (q.ty - b.y) / q.fly + gravityOf(world.hole) * q.fly / 2;
+            events.flung = true;
+        }
+    }
+
     /* The trebuchet (`hole.treb`, The Ravine). A ball that comes down in the
        yard round (x, z) runs to its pouch, one that hits the frame drops into
        it, and it is hurled at (tx, tz), where the ground is `ty`: `fly`
@@ -2123,7 +2179,7 @@
         var q = world.hole.treb, b = world.ball, dx = b.x - q.x, dz = b.z - q.z, d = Math.hypot(dx, dz), y = b.y - G3.ballR(world.hole) - q.y, n;
         if (d < TREB.r && y < (d < 1 ? 5.4 : 0.9)) {
             world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
-            b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+            b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
             events.land = true;
             events.treb = true;
             return true;
@@ -5406,7 +5462,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5420,6 +5476,7 @@
         if (hole.ryu && meetRyu(world, dt, events)) return;
         if (hole.treb && meetTreb(world, dt, events)) return;
         if (hole.whirl && meetWhirl(world, dt, events)) return;
+        if (hole.giant && meetGiant(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -5940,6 +5997,7 @@
             // On a beach it is waiting for the next wave.
             if (settled && lie && (lie.pad.surf || lie.pad.river)) settled = false;
             if (settled && hole.ryu && Math.hypot(b.x - hole.ryu.x, b.z - hole.ryu.z) < RYU.wide && b.y < hole.ryu.y + 1.5) settled = false;
+            if (settled && hole.giant && b.y < hole.giant.y + 1.5 && Math.hypot(b.x - hole.giant.x, b.z - hole.giant.z) < GIANT.wide) settled = false;
             if (settled && hole.whirl && inWhirlsWay(hole.whirl, b)) settled = false;
             if (settled && hole.treb && Math.hypot(b.x - hole.treb.x, b.z - hole.treb.z) < TREB.wide && b.y < hole.treb.y + 1.5) settled = false;
             if (settled && hole.balloon && Math.hypot(b.x - hole.balloon.x, b.z - hole.balloon.z) < BALLOON.wide) settled = false;
@@ -6481,7 +6539,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,
