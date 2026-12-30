@@ -1093,7 +1093,7 @@
     var LEAF_U = DW.LEAF_U = {
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
         sunCol: { value: new THREE.Color(0xfff2d6) },
-        fine: { value: null }, fineK: { value: 0 }      // needles close to, on the detailed look
+        fine: { value: null }, leaves: { value: null }, fineK: { value: 0 }      // needles close to, on the detailed look
     };
     /* A tree in front of the camera is see-through on a real course while a
        shot is set up (the owner: "Camera being stuck in a tree", then "show
@@ -1144,6 +1144,7 @@
             sh.uniforms.uLeafSunDir = LEAF_U.sunDir;
             sh.uniforms.uLeafSunCol = LEAF_U.sunCol;
             sh.uniforms.uNeedles = LEAF_U.fine;
+            sh.uniforms.soilMap = LEAF_U.leaves;
             sh.uniforms.uFine = LEAF_U.fineK;
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;\nvarying vec4 vLfW;')
@@ -1180,7 +1181,7 @@
                the leaves run together: what the smaller copies of the picture
                lose of their edge is given back, or the crown thins out. */
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nuniform sampler2D uNeedles;\nuniform float uFine;\nvarying vec4 vLfW;')
+                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nuniform sampler2D uNeedles;\nuniform sampler2D soilMap;\nuniform float uFine;\nvarying vec4 vLfW;')
                 .replace('#include <map_fragment>', [
                     'vec4 lfT = texture2D(map, vUv);',
                     'vec2 lfN = (lfT.gb - 0.502) * 2.0;',
@@ -1214,6 +1215,20 @@
                     '  lfP = vec3(lfP.x * 0.8 + lfP.z * 0.6, lfP.y, lfP.z * 0.8 - lfP.x * 0.6) * 2.7;',
                     '  lfB = lfB * 0.6 + 0.45 * dot(sin(lfP), cos(lfP.yzx * 1.13));',
                     '  float lfFar = smoothstep(0.3, 1.6, lfMip);',
+                    /* Leaves to sense at any distance. The picture's own have run
+                       together, so the turf's scattered leaves (soilMap) are laid
+                       over at whatever size makes one some six pixels, each
+                       doubling of the distance fading into the next. They fray the
+                       hollows too, which were round holes in foam. */
+                    '  float lfK = uFine * smoothstep(0.02, 0.7, lfMip);',
+                    '  if (lfK > 0.01) {',
+                    '    float lfO = floor(lfMip);',
+                    '    vec2 lfU = vUv * vec2(4.6, 2.3) * exp2(-lfO);',
+                    '    float lfL = (mix(texture2D(soilMap, lfU).g, texture2D(soilMap, lfU * 0.5 + 0.31).g, lfMip - lfO) - 0.5) * lfK;',
+                    '    lfB += lfL * 2.6;',
+                    '    diffuseColor.rgb *= (1.0 + 1.9 * lfL) * (1.0 - 0.12 * lfK);',
+                    '    diffuseColor.a = clamp(diffuseColor.a + (lfL * 1.5 - 0.10 * lfK) * step(0.05, diffuseColor.a), 0.0, 1.0);',
+                    '  }',
                     '  diffuseColor.rgb *= mix(1.0, mix(0.46, 1.34, smoothstep(-0.9, 0.8, lfB)), lfFar);',
                     '  diffuseColor.a *= 1.0 - lfFar * (1.0 - smoothstep(0.0, 0.3, lfB + 0.85 - 0.95 * vLfW.w * vLfW.w * (1.0 - 0.5 * lfPine)));',
                     '}',
@@ -1222,7 +1237,7 @@
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard11'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard13'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
