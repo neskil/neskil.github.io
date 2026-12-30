@@ -379,12 +379,15 @@
     function uniforms() { return { turfNest: R.nest, turfSight: R.sight, uBand: { value: new THREE.Vector2(1, 2) }, uClear: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) } }; }
     // `aFloor`: mask, berry, heather, lichen. `aRise`: how much of the height is shrub, which lies down round the ball and the golfer.
     function carpet(T) {
-        var m = new THREE.MeshLambertMaterial({ map: T.needles, vertexColors: true }), u = m.userData.u = uniforms();
+        /* Seen from below as well: it lies a hand over the ground, and with the eye
+           under a crest the sight line goes in beneath its edge. One-sided, that
+           was a dark slot with the trees behind showing through. */
+        var m = new THREE.MeshLambertMaterial({ map: T.needles, vertexColors: true, side: THREE.DoubleSide }), u = m.userData.u = uniforms();
         u.uBerry = { value: T.berry }; u.uA = { value: T.a }; u.uB = { value: T.b };
         u.uRim = { value: new THREE.Color() };
         m.onBeforeCompile = function (sh) {
             Object.keys(u).forEach(function (k) { sh.uniforms[k] = u[k]; });
-            sh.vertexShader = sh.vertexShader
+            sh.vertexShader = '#undef DOUBLE_SIDED\n' + sh.vertexShader
                 .replace('#include <common>', '#include <common>\nattribute vec4 aFloor;\nattribute float aRise;\n' + CLEAR + 'varying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;\nvarying vec3 vLie;')
                 .replace('#include <begin_vertex>', ['#include <begin_vertex>',
                     'vFloor = aFloor;',
@@ -392,7 +395,7 @@
                     'transformed.y -= aRise * (1.0 - smoothstep(0.16, 0.5, length(vOff.xy)) * smoothstep(0.3, 0.8, length(vOff.zw)));',
                     'vLie = transformed;'].join('\n'))
                 .replace('#include <project_vertex>', '#include <project_vertex>\nvFar = smoothstep(uBand.x, uBand.y, length(mvPosition.xyz));');
-            sh.fragmentShader = sh.fragmentShader
+            sh.fragmentShader = '#undef DOUBLE_SIDED\n' + sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nuniform vec3 uRim;\nuniform sampler2D uBerry;\nuniform sampler2D uA;\nuniform sampler2D uB;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\nvarying vec3 vLie;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
                 .replace('#include <map_fragment>', [
                     'vec3 fNeed = texture2D(map, vUv * 1.8).rgb;',
@@ -427,7 +430,7 @@
                     'diffuseColor.rgb *= fCol;'].join('\n'));
             DW.leafLight(sh);
         };
-        m.customProgramCacheKey = function () { return 'forest-carpet5'; };
+        m.customProgramCacheKey = function () { return 'forest-carpet6'; };
         return m;
     }
     // One clump: three cards crossed. `aSeat`: x, y, z, height. `aLook`: turn, tile, shade, width.
@@ -456,10 +459,13 @@
                     'vShade = aLook.z * mix(0.55, 1.12, position.y);'].join('\n'));
             sh.fragmentShader = '#undef DOUBLE_SIDED\n' + sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying float vShade;')
-                .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= vShade;');
+                .replace('#include <map_fragment>', ['#include <map_fragment>', 'diffuseColor.rgb *= vShade;',
+                    // Small, a tile's stems run together into a solid box: a ragged mound instead.
+                    'float sU = fract(vUv.x * 4.0), sTop = 0.12 + 3.2 * sU * (1.0 - sU) + 0.16 * sin(sU * 37.0 + vShade * 90.0);',
+                    'diffuseColor.a *= 1.0 - smoothstep(0.012, 0.045, fwidth(vUv.y)) * smoothstep(sTop - 0.12, sTop + 0.05, vUv.y);'].join('\n'));
             DW.leafLight(sh);
         };
-        m.customProgramCacheKey = function () { return 'forest-sprigs'; };
+        m.customProgramCacheKey = function () { return 'forest-sprigs2'; };
         return m;
     }
     function clump() {

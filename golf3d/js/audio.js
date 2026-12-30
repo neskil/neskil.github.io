@@ -614,6 +614,16 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // The frog: a slap of the tongue and a gulp, a croak as it goes, the pad taking its weight, and a pop.
+        frog: function () {
+            noise(0.07, 2200, 1.2, 0.35);
+            setTimeout(function () { tone(260, 0.16, 'sine', 0.25, 90); }, 330);
+        },
+        frogLeap: function () {
+            for (var i = 0; i < 7; i++) setTimeout(function () { tone(118, 0.045, 'sawtooth', 0.09, 104); noise(0.04, 480, 3, 0.12); }, i * 42);
+        },
+        frogDown: function () { noise(0.5, 620, 0.7, 0.4); tone(86, 0.25, 'sine', 0.2, 52); },
+        frogSpit: function () { tone(190, 0.12, 'sine', 0.3, 520); noise(0.08, 1300, 1, 0.3); },
         // The giant: stone grinding on stone and a deep hum, then the tree through the air and the crack of it.
         giant: function () {
             noise(1.7, 130, 0.9, 0.4);
