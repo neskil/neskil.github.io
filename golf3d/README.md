@@ -11415,6 +11415,11 @@ compiling on the frame something happened. Five changes:
   foot, under one granite texture. The underside is left out, which pays for
   the finer shape near play. `S.boulders` lays a
   list of them for the forest floor.
+  On a real course they are weathered in the shader (`weather`, 2026-12-30):
+  granite laid on from three sides, since the mesh's own uv looks straight down
+  and ran in streaks on every steep face, then relief, lichen, cracks and moss.
+  A drystone wall's core is its own mesh (`piled`), broken into stones with dark
+  joints; before, it was smooth slabs between the round stones.
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.
