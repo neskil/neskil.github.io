@@ -380,7 +380,7 @@
         'hakone:2': ['1.515.0', '2026-12-23T19:34Z', 'The pin is on a shelf on the right now, over the bunker, and the green is smoother.'],
         'hakone:3': ['1.517.0', '2026-12-23T22:29Z', 'The last step of the climb is on the green: a front half, and a top one with the pin. The green has a hollow at the front left as well.'],
         'hakone:5': ['1.515.0', '2026-12-23T19:34Z', 'A wider ring of mounds and a bigger, domed green with the pin on top.'],
-        'blossom:0': ['1.517.0', '2026-12-23T22:29Z', 'Both brooks bend. The first slants to where the drive lands, so the carry is short on one side and long on the other, and the pin sits between two knobs. The green has a dip at the front right as well.'],
+        'blossom:0': ['1.615.0', '2026-12-30T06:20Z', 'A giant water wheel. Drive into the mill pond and the stream carries your ball to the wheel, up over the top and down a wooden chute. The green is about 125 m further away.'],
         'blossom:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross. The green has a mound at the front left as well.'],
         'blossom:3': ['1.588.0', '2026-12-29T03:34Z', 'The green on the table is bigger, with two raised corners and a low valley between them. The pin is on the far corner.'],
         'blossom:4': ['1.588.0', '2026-12-29T03:34Z', 'A new green on the slant, wrapped round a pot bunker. Pass the trees on the sandy side and it opens up; from the other side the pin is behind the sand.'],

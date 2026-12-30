@@ -7096,6 +7096,7 @@
         R.henge = null;
         R.avalanche = null;
         R.monster = null;
+        R.mill = null;
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
@@ -7260,6 +7261,7 @@
         if (hole.striker) DW.addStriker(g, hole);
         if (hole.avalanche) DW.addAvalanche(g, hole, hole.avalanche);
         if (hole.monster) DW.addMonster(g, hole.monster);
+        if (hole.mill) DW.addMill(g, hole.mill);
         if (hole.geyser && hole.geyser.hot) DW.addHotGeyser(g, hole);
         else if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
@@ -9520,6 +9522,7 @@
         if (R.henge) DW.stepHenge(world);
         if (R.avalanche) DW.stepAvalanche(world);
         if (R.monster) DW.stepMonster(world, dt);
+        if (R.mill) DW.stepMill(world);
         if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);
