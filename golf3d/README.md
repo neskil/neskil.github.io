@@ -9261,6 +9261,9 @@ move only to the new tree model, it looks so much better."
   where the scars faded out after a few metres: they stay until a stem is a few
   pixels wide, then run together into bands (`bkBd`). The marks are moved along
   each stem by where it stands, or a row of birches has them all at one height.
+  Keep a scar wider than it is tall, scattered round the stem and brown-grey in
+  it: tall, black and in one row they were windows in a white pipe (the owner:
+  "the birch tree look hollow?").
   The black foot near by is render-roots.js's (`KIND.birch`).
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
