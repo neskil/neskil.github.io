@@ -1786,7 +1786,6 @@
     }
     PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
     PLACES.zip = ['the-valley-unzips', { u: 0.5 }];
-    PLACES.spires = ['three-shadows-each', { u: 0.5 }];
 
     add({
         id: insideAt('cake'), title: 'Off the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
@@ -1797,15 +1796,69 @@
             blurb: 'Off the top of the cake and down the street. The houses stand close on both sides, so keep it straight.'
         })
     });
+    /* Remixed (v1.609.0): the long-necked dinosaurs of the Jurassic ford, in a
+       valley of the game's own. It was Under the Leaning Stone, on a world that
+       took longer to draw than any other. LONG is [model, x, z, size, yaw]; a
+       yaw of nothing looks up the hole, and a quarter turn to the left. */
+    var LONG = [['longneck', 12.4, 63, 1.2, Math.PI / 2], ['longdrink', -2, 27, 0.9, 0.5], ['longarch', 21.4, 107.2, 1.1, -Math.PI / 2], ['longarch', -1.4, 105.4, 1.1, Math.PI / 2], ['longneck', 38, 86, 1, 2.6], ['longneck', -12, 74, 0.8, 1.2]];
+    function longWalls(q, y) {
+        var c = Math.cos(q[4]), n = Math.sin(q[4]), s = q[3], out = [];
+        // A box in the animal's own metres: across it, along it, and from y0 up to y1.
+        function box(x, z, w, d, y0, y1) {
+            var b = wall(q[1] + (x * c + z * n) * s - w * s / 2, q[2] + (-x * n + z * c) * s - d * s / 2, w * s, d * s, (y1 - y0) * s + (y0 ? 0 : 0.5), { base: y + y0 * s - (y0 ? 0 : 0.5), yaw: q[4], kind: 'unseen' });
+            b.of = q[0]; out.push(b);
+        }
+        [-1.17, 1.17].forEach(function (x) { box(x, -3.25, 1.3, 1.4, 0, 6); box(x, 3.25, 1.2, 1.3, 0, 6.4); });
+        box(0, -0.3, 3, 8.6, 5.6, 8.3); box(0, -6.2, 1, 3.4, 4.2, 6); box(0, -9, 0.4, 2.6, 3.4, 4.6);
+        // The neck in five pieces, along the line it is posed on (tools/bake-remix.mjs).
+        var pose = { longneck: [0, 1], longarch: [-0.2, 1.4], longdrink: [-1.75, 1.12] }[q[0]], i, u, a, Y, Z;
+        for (i = 0; i < 5; i++) {
+            u = (i + 0.5) / 5; a = Math.min(1, u / 0.6); a = pose[0] * a * a * (3 - 2 * a);
+            Y = 5.45 * pose[1] * u; Z = 4.15 * pose[1] * u;
+            var up = 8.3 + Y * Math.cos(a) + Z * Math.sin(a), on = 4.4 + Z * Math.cos(a) - Y * Math.sin(a), r = 0.95 - 0.5 * u;
+            box(0, on, r * 2, 1.5, up - 0.75 * pose[1], up + 0.75 * pose[1]);
+        }
+        return out;
+    }
     add({
-        id: insideAt('spires'), title: 'Under the Leaning Stone', world: 'Three Shadows Each', kind: 'alien', tier: 2,
-        caption: 'A par four on a salt flat under three suns. The stone has been about to fall for a million years.',
+        id: 'spires', title: 'Under the Long Necks', world: 'The Long Necks\' Ford', kind: 'wild', tier: 2,
+        caption: 'Dinosaurs as tall as towers have stopped to feed. The flag is under two crossed necks, and one stands in the way.',
         theme: 'spires',
-        hole: inside('spires', {
-            name: 'Under the Leaning Stone', par: 4, tee: { x: 9, z: 18 }, cup: { x: -11, z: 76 }, teePitch: 0.12, green: [-17, 72, -5, 82],
-            aim: { x: 8, z: 58 }, clear: [[9, 18, 8, 60, 3]],
-            blurb: 'Drive through the gap between the lake and the foot of the stone. The deeper you get, the less water there is on the way to the green on the far shore.'
-        })
+        hole: (function () {
+            var field = [].concat(A.massif(-26, 48, 14, 3.8, 5), A.massif(56, 54, 14, 4, 5), A.massif(52, 108, 14, 4.4, 5), A.massif(-26, 104, 14, 4, 5),
+                [hill(6, 42, 7, 0.45), hill(25, 47, 7, 0.45), hill(27, 74, 6, 0.4), hill(1, 80, 6, 0.4), hill(12, 76, 6, 0.3)]);
+            var park = A.commons(-3, [
+                [{ d: 11, y: 0.7 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 3.4, sz: -0.2059, reach: [0.4, 2] }, [30, 'rough']],
+                [111, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 24, mow: 14501 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 67 }), field);
+            var river = A.pond(ground, A.burn([[-26, 26], [-14, 28.6], [-3, 33], [4, 31], [12, 25.6], [21, 23], [30, 24.6], [40, 22], [56, 25]], 4.2, 0.8, 9961));
+            var lawn = [[14, 43, 8, 6.4], [13.6, 51, 8.6, 6.4], [12, 70, 9, 6], [10, 78.6, 7.4, 6], [10, 87, 8, 4]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.07, 9963 + i);
+            });
+            var green = A.coast(A.inlay(ground, 10, 95, 7.4, 'green', 5.2), 0.07, 9971);
+            A.sculptGreen(ground, green, [A.knob(5, 97, 3.4, 0.26), A.knob(15.4, 93, 3.2, 0.22), A.terrace(10, 98.4, 1.8, 3.8, 0.22)]);
+            var h = A.build({
+                name: 'Under the Long Necks', par: 4, long: true, shaped: true, open: true,
+                blurb: 'Drive over the ford. Then keep it low, under the belly or the tail, or go all the way round. Its legs are as hard as trees.',
+                pads: ground.concat(lawn, [green,
+                    A.coast(A.inlay(ground, 2, 91.6, 2, 'sand', 1.8), 0.09, 9981), A.coast(A.inlay(ground, 18.6, 97, 1.8, 'sand', 2.2), 0.09, 9983), A.coast(A.inlay(ground, 23, 50, 2, 'sand', 1.7), 0.09, 9985)]),
+                fence: A.widen(park.fence, 14, 14), water: [river],
+                extra: [].concat(A.forest(-15, 50, 4, 10, 9, 9987, { gap: 2.6 }), A.forest(44, 34, 4, 14, 10, 9989, { gap: 2.6 }), A.forest(12, 122, 18, 3.5, 16, 9991, { gap: 2.4 })),
+                tee: { x: 15, z: 7.4 }, cup: { x: 9, z: 94.6 }, aim: { x: 13, z: 48 }
+            });
+            LONG.forEach(function (q) { q[5] = G3.physics.surfaceTop(h, q[1], q[2]).y - 0.1; longWalls(q, q[5]).forEach(function (w) { h.walls.push(w); }); });
+            return h;
+        }()),
+        pitch: -0.02,
+        remix: ['longneck', 'longarch', 'longdrink'].map(function (k) {
+            return { k: k, at: LONG.filter(function (q) { return q[0] === k; }).map(function (q) { return [q[1], q[2], q[3], q[4], q[5]]; }) };
+        }).concat([
+            { k: 'diplo', path: [[-70, 150], [-30, 142], [10, 138], [50, 141], [90, 150]], n: 7, size: 1, speed: 0.9, spread: 5, gait: 0.35 },
+            { k: 'palm', at: [[-6, 40, 0.5, 0.3], [30, 37, 0.55, 2.1], [35, 60, 0.6, 1.2], [-8, 60, 0.55, 4], [31, 98, 0.6, 5], [-11, 94, 0.6, 2.7], [33, 16, 0.5, 0.9], [0, 13, 0.45, 3.3]] },
+            { strew: [[3, 47, 5, 6], [26, 58, 5, 6], [-2, 86, 5, 8], [24, 84, 5, 8], [22, 17, 5, 1.8]], n: 500, size: 0.22, colours: ['#f7e08a', '#ffffff', '#e8a13c'], keep: [[15, 8, 9]] }
+        ])
     });
     add({
         id: insideAt('zip'), title: 'Zip It', world: 'The Valley Unzips', kind: 'bizarre', tier: 2,
@@ -2468,12 +2521,11 @@
             water: 0xf4ead0, side: '#e8dcc0', birds: false
         },
         spires: {
-            sky: [0x6f9fc0, 0xf0d2c0], fog: 0xe6c4b4,
-            sun: 0xfff0dc, sunPos: [-9, 12, 7], ambient: 0xd0a898, ambientI: 0.7,
-            grass: ['#b98570', '#ad7a66'], rail: 0x8a5a48,
-            cloudLum: 0.4, birds: false,
-            surroundY: -7, surround: 'floor', floor: '#a8745f',
-            water: 0x24506f, side: '#7a5242'
+            // Remixed: a warm, hazy Jurassic morning.
+            base: 'parkland',
+            sky: [0x4f9ab4, 0xf6e6c0], fog: 0xdfe6cc,
+            sun: 0xffeec0, sunPos: [10, 10, -6], ambient: 0xb0cabc, ambientI: 0.62,
+            grass: ['#74a848', '#689c40'], rail: 0x7a5c40, water: 0x4f8a8c
         },
         zip: {
             sky: [0x5f86b8, 0xdfe8f2], fog: 0xcddbea,

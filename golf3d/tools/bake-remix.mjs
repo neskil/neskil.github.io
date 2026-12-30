@@ -141,6 +141,31 @@ const LIST = {
         const g = m.pieceGeometry('${k === 'horse' ? 'knight' : k}', 1);
         return lib.join([{ g, cell: 0.12, tint: (i, a) => [[0.86, 0.86, 0.86], [1, 0.62, 0.1], [0.05, 0.05, 0.05]][Math.round(a.aMat.getX(i))] }]);
     })()`]])),
+    /* The long necks of the Jurassic ford, posed here on their own: `long` stands
+       with its head up, `arch` reaches out for another's, `drink` has it down at
+       the water, and `diplo` walks. aRig is [part, how far along it]: 1 the neck,
+       3 to 6 the legs, 7 the eyes, whose colour is a direction there. */
+    ...Object.fromEntries([['longneck', 1, 0, 1], ['longarch', 1, -0.2, 1.4], ['longdrink', 1, -1.75, 1.12], ['diplo', 0, 0.05, 1, 'legs']].map(([k, who, pitch, len, legs]) => [k, ['parts/sauropod-ford.js', `(async () => {
+        lib.ford = lib.ford || (await m.buildHero({ ...lib.ctx(core), rng: core.makeRng(5) }, { count: 14 })).object.children.slice(0, 2).map((q) => q.geometry);
+        const g = new T.BufferGeometry(), q = lib.ford[${who}], n = q.attributes.position.count, B = ${who} ? [8.3, 4.4, 5.45, 4.15] : [4.36, 3.7, 0.89, 7.9], hips = ${who} ? [[6.05, -3.25], [6.7, 3.25]] : [[4.3, -2.5], [3.9, 2.6]];
+        const P = q.attributes.position.clone(), C = q.attributes.color.clone(), R = q.attributes.aRig, A = new Float32Array(n * 3), V = new Float32Array(n * 3), W = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const part = R.getX(i), t = R.getY(i);
+            const k = 1 + 0.16 * Math.sin(P.getZ(i) * 2.6 + Math.sin(P.getX(i) * 1.7 + P.getY(i)) * 1.3);   // the world lit its hide itself: brighter here, with bands
+            C.setXYZ(i, C.getX(i) * 2.3 * k, C.getY(i) * 2 * k, C.getZ(i) * 1.4 * k);
+            if (part === 7) C.setXYZ(i, 0.02, 0.015, 0.01);
+            if (part === 1 || part === 7) {
+                const u = part === 7 ? 1 : t, a = ${pitch} * core.smoothstep(0, 0.6, u), c = Math.cos(a), s = Math.sin(a);
+                const y = P.getY(i) - B[0] + B[2] * (${len} - 1) * u, z = P.getZ(i) - B[1] + B[3] * (${len} - 1) * u;
+                P.setXYZ(i, P.getX(i), y * c + z * s + B[0], z * c - y * s + B[1]); W[i] = u;
+            } else if (part >= 3 && part <= 6) {
+                const h = hips[(part - 3) % 2]; A[i * 3 + 1] = t; A[i * 3 + 2] = 1; V.set([part < 5 ? 1 : -1, h[0], h[1]], i * 3);
+            }
+        }
+        g.setAttribute('position', P); g.setAttribute('color', C); g.setIndex(q.index);
+        g.setAttribute('aAnim', new T.BufferAttribute(A, 3)); g.setAttribute('aPivot', new T.BufferAttribute(V, 3)); g.setAttribute('aNeck', new T.BufferAttribute(W, 1));
+        return g;
+    })()`, legs]])),
     knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
     palm: ['kit/flora.js', "m.palmGeometry({ rng: core.makeRng(3), height: 12, detail: 'mid' })"],
     mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']
@@ -217,6 +242,7 @@ const out = await page.evaluate(async (LIST) => {
             }
             res[name].l = b64(l);
         }
+        if (g.attributes.aNeck && !res[name].l) res[name].n = b64(Uint8Array.from(g.attributes.aNeck.array, (v) => Math.round(v * 255)));
         res[name].tris = ix.length / 3;
     }
     return res;

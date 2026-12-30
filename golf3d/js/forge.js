@@ -301,7 +301,7 @@
         'world-cake:0': ['1.590.0', '2026-12-29T14:12Z', 'A new hole in the cake world, Off the Cake: tee off from the very top of the cake, over the edge and down a street of gingerbread houses.'],
         'world-galleon:0': ['1.604.0', '2026-12-29T22:40Z', 'A new hole: the galleon lies across the line. Go round her, or fly a full wood over her deck between the masts. The ground is the game\'s own.'],
         'world-tower:0': ['1.606.0', '2026-12-30T00:28Z', 'A new hole: Paris at sunset. Drive between the fountains, then play in under the arches of the tower to a flag on the far side.'],
-        'world-spires:0': ['1.586.0', '2026-12-29T03:28Z', 'New tee and green. Drive through the gap between the leaning stone and the lake, then carry the water to a green on its far shore.'],
+        'world-spires:0': ['1.609.0', '2026-12-30T03:17Z', 'Under the Leaning Stone is now Under the Long Necks: over a ford, under a giant dinosaur, to a flag beneath two crossed necks.'],
         'world-natron:0': ['1.586.0', '2026-12-29T03:28Z', 'The island has a natural shore with bays now, and the water comes in towards the pin.'],
         'world-chess:0': ['1.605.0', '2026-12-30T00:20Z', 'A new hole: a par four on a lawn mown in chess squares, among men as tall as trees. The red rook slides across your line and back.'],
         'icehouse:4': ['1.574.0', '2026-12-28T03:19Z', 'A new hole, The Bonspiel: curling. Putt it soft, then rub the screen to sweep the ice so the ball keeps running. Rub on one side to turn it round the stones.'],

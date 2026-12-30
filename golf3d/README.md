@@ -6336,7 +6336,7 @@ is the place.
 | The Iron River | Black Glass and Lava | Sculpted. A par four off the bridge over the lava canyon to a green far below on the east bank. |
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
-| Under the Leaning Stone | Three Shadows Each | Inside the worlds. A par four between a lake and the foot of a leaning stone. |
+| Under the Long Necks | The Long Necks' Ford | Inside the worlds, remixed (it was Under the Leaning Stone). A par four over a ford and under a dinosaur. |
 | Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
@@ -6572,7 +6572,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Hole | The thing | The question |
 | --- | --- | --- |
 | Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
-| Under the Leaning Stone, par 4 | a stone that leans over the way in | The gap is ten units, where the drive lands. The green is across the lake: the deeper the drive, the drier the second. |
+| Under the Long Necks, par 4 | a dinosaur across the line, 18 units tall (remixed, below) | The gap between its legs is 6 units wide and 6.7 high: a full driver goes under the belly, a leg stops it. |
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
@@ -6711,6 +6711,16 @@ slope and start another past it. And the eye at the tee is only 0.45 above the
 ground and 4 behind the ball, so a raised tee hides what lies below it (water 30
 out from a tee 4.6 up was gone): to show a stream, keep the tee low (0.7) and the
 water wide and near, 10 to 20 out.
+
+Under the Long Necks is the eighth (v1.609.0), and the first to change its world:
+Under the Leaning Stone lay on the one that was slowest to draw. The four poses
+of the dinosaurs are made in `bake-remix.mjs` from the ford's own rig (`aRig`),
+and `n` in the data is how far along the neck a point is, which `swaying` in
+`render-remix.js` moves. Their hide was lit by its own shader there, so it came
+out near black here and is baked twice as bright. `longWalls` builds the solid
+part from the same pose. A ball beside a leg had the camera inside it:
+`clearOfThings` (`render-camera.js`) brings the seat in, on every remixed hole,
+until nothing tall with a `wall.of` stands between it and the ball.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -9349,6 +9359,11 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   at the country. A strip of solid turf in `bunker-fringe` runs from the rim out
   under the ground (Vreta 7). Running the sand itself on instead left white chips
   in the grass. To tell which it is, hide the `surround` meshes: a hole changes.
+- **The rolled edge of a real bunker** has its own grass (`DW.rimGrass`,
+  render-grass.js): the ground's tufts and dry drifts, laid by the same place in
+  the world, so the colour runs on across the edge. As plain fins it was a flat
+  olive band with painted streaks, and the blades on the far side showed their
+  unlit backs as a dark sawtooth; here every blade is lit as its upper side.
 - **Deeper bunkers**, two ways. The sand is an inlay and must lie flush (see
   "Round greens and oval bunkers"), so `courses.lips` raises the *grass*:
   a ring of raised cosines just outside each long-game bunker, taller at the

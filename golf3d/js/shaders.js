@@ -3321,6 +3321,7 @@
         BLACKHOLE_FS: BLACKHOLE_FS,
         TURF_LOD: TURF_LOD,
         LATTICE: LATTICE,
+        ROUGH_ENDS: ROUGH_ENDS,
         SKY_VS: SKY_VS,
         SKY_FS: SKY_FS,
         CLOUD_FS: CLOUD_FS,
