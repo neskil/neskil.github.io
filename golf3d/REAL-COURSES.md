@@ -1073,6 +1073,9 @@ the floor in the game shows is set by the game's own grid (one height per
 
 ## Byvallen, Svegs GK
 
+Its long grass is a `meadow` (green in the straw): all straw it lay beside hole 1
+like a rug, and in the club's June pictures there is no straw on the course.
+
 All nine share `svegGround()`. The [scorecard](README.md#home-turf-real-holes-v13990)
 uses club lengths. The game uses the distance to the pin, which can differ
 from the route around a dogleg. The hand-built estate is preserved at

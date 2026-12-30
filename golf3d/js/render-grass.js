@@ -310,6 +310,45 @@
         return out;
     };
 
+    /* The ground in the trees of a made-up long course: how far under their
+       crowns each place is, in a map over the hole, off the trees as they were
+       just built. The turf paints fallen leaves and moss by it (LONG_WOOD,
+       shaders.js) and the blades round the ball thin out. It is the turf
+       itself and not a sheet over it, so no edge of it stands up from low down. */
+    var LEAF_BED = { green: [0.262, 0.194, 0.105], autumn: [0.470, 0.265, 0.095] }, BED_N = 192;
+    DW.leafBed = function (theme) {
+        var feet = R.trunkFeet || [], i, j, k, x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, far = 5;
+        R.leafBed = null;
+        if (R.bedTex) { R.bedTex.dispose(); R.bedTex = null; }
+        if (!R.crownsTogether || feet.length < 3) return;
+        feet.forEach(function (t) { x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); z0 = Math.min(z0, t.z); z1 = Math.max(z1, t.z); });
+        x0 -= far; z0 -= far; x1 += far; z1 += far;
+        var N = BED_N, dx = (x1 - x0) / N, dz = (z1 - z0) / N, sum = new Float32Array(N * N), d = new Uint8Array(N * N * 4);
+        feet.forEach(function (t) {
+            var r = Math.max(1.1, Math.min(2.4, t.crown * 1.15)), out = r * 2;
+            for (k = Math.max(0, Math.floor((t.z - out - z0) / dz)); k < N && z0 + k * dz < t.z + out; k++) {
+                for (j = Math.max(0, Math.floor((t.x - out - x0) / dx)); j < N && x0 + j * dx < t.x + out; j++) {
+                    var ax = x0 + (j + 0.5) * dx - t.x, az = z0 + (k + 0.5) * dz - t.z;
+                    sum[k * N + j] += Math.exp(-(ax * ax + az * az) / (r * r));
+                }
+            }
+        });
+        for (i = 0; i < N * N; i++) { d[i * 4] = 255 * (1 - Math.exp(-sum[i])); d[i * 4 + 3] = 255; }
+        // Nothing at the rim, which is what the clamped map gives everywhere beyond.
+        for (i = 0; i < N; i++) d[i * 4] = d[(N * (N - 1) + i) * 4] = d[i * N * 4] = d[(i * N + N - 1) * 4] = 0;
+        var tex = R.bedTex = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+        tex.minFilter = tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        R.canopyMap.value = tex;
+        R.canopyBox.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
+        var c = new THREE.Color(theme && theme.leaf ? theme.leaf[0] : 0), hue = c.r > c.g ? LEAF_BED.autumn : LEAF_BED.green;
+        R.forestA.value.set(hue[0], hue[1], hue[2], 0);
+        R.leafBed = function (x, z) {
+            j = Math.floor((x - x0) / dx); k = Math.floor((z - z0) / dz);
+            return j < 0 || k < 0 || j >= N || k >= N ? 0 : d[(k * N + j) * 4] / 255;
+        };
+    };
+
     // Laser canopy cover texture (the baked ground's `canopy`), which says
     // where the rough is forest floor: Sveg's tallhed, Tyresö's woods.
     function syncCanopy(theme, hole) {
@@ -559,6 +598,32 @@
             '    float moss = smoothstep(0.62, 0.86, n.y * 0.55 + rkN(p * vec3(0.7, 0.5, 0.7)) * 0.75 + (grit - 0.5) * 0.3);',
             '    return mix(c, vec3(0.13, 0.21, 0.10) * (0.7 + 0.5 * grit + 0.2 * high), 0.7 * moss);',
             '}', '');
+        /* Sandstone: layers of uneven depth, each weathered round, dipping a
+           little and dying out along the face (even ledges all the way round
+           made Redstone 2's arch a brick one), its face worn into soft swells with
+           creases between them. It wore the photo-like picture of the
+           mountains at first, stretched and blurred on a wall one stands under. */
+        else if (crag === true) src.push(
+            'uniform vec3 uCragSun;', 'varying vec3 vStrataN;', SH.CRAG_GLSL,
+            'float rkSwell(vec3 p) {',
+            '    p += 0.45 * (rkN(p * 0.8 + 3.0) - 0.5);',
+            '    float a = abs(2.0 * rkN(p * vec3(0.38, 0.95, 0.38)) - 1.0), b = abs(2.0 * rkN(p.zxy * vec3(1.05, 1.05, 2.6) + 5.0) - 1.0), c = rkN(p * vec3(3.4, 5.2, 3.4) + 9.0);',
+            '    return 0.55 * sqrt(a + 0.04) + 0.30 * sqrt(b + 0.03) + 0.15 * c;',
+            '}',
+            'vec3 cragAt(vec3 p) {',
+            '    vec3 n = normalize(vStrataN);',
+            '    float steep = 1.0 - smoothstep(0.35, 0.7, abs(n.y) + (rkN(p * 1.7) - 0.5) * 0.3);',
+            '    vec3 s = uCragSun - n * dot(uCragSun, n); s /= max(length(s), 0.3);',
+            '    float block = rkSwell(p), rise = block - rkSwell(p + s * 0.16), grit = cragRock(p * 0.9, n, uCragSun).x;',
+            '    vec3 c = strataAt(p + vec3(0.0, (block - 0.5) * 0.5, 0.0));',
+            '    float y = p.y + 0.07 * p.x - 0.05 * p.z + 0.5 * sin(p.x * 0.17 + p.z * 0.13) + 0.22 * block;',
+            '    float lay = y * 0.85 + 1.5 * rkN(vec3(3.0, y * 0.55, 8.0)) + 0.35 * rkN(p * vec3(0.5, 0.3, 0.5)), bedN = floor(lay), ledge = lay - bedN;',
+            '    float runs = smoothstep(0.38, 0.62, rkN(vec3(p.x * 0.32, bedN * 5.0, p.z * 0.32)));',
+            '    float worn = 1.0 + 0.14 * smoothstep(0.35, 0.95, ledge) - 0.26 * smoothstep(0.22, 0.0, ledge) * runs - 0.10 * smoothstep(0.9, 1.0, ledge) * runs;',
+            '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);',
+            '    c *= 1.0 + clamp(1.5 * rise, -0.26, 0.26) * mix(0.4, 1.0, steep);',
+            '    return c * (0.80 + 0.36 * block) * (0.91 + 0.22 * grit);',
+            '}', '');
         else if (crag) src.push(
             'uniform vec3 uCragSun;', SH.CRAG_GLSL,
             'vec3 cragAt(vec3 p) {',
@@ -566,19 +631,8 @@
             '    float steep = 1.0 - smoothstep(0.35, 0.7, abs(n.y) + (rkN(p * 1.7) - 0.5) * 0.3);',
             '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
             '    float high = big.x * 0.65 + small.x * 0.35;',
-            crag === 'snow' ? '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));' :
-                /* Bedded: sandstone in layers of uneven depth, each weathered round,
-                   dipping a little and dying out along the face. Even ledges
-                   all the way round made the arch (Redstone 2) a brick one. */
-                [
-                    '    vec3 c = strataAt(p + vec3(0.0, (high - 0.5) * 0.9, 0.0));',
-                    '    float y = p.y + 0.07 * p.x - 0.05 * p.z + 0.5 * sin(p.x * 0.17 + p.z * 0.13) + 0.35 * high;',
-                    '    float lay = y * 0.85 + 1.5 * rkN(vec3(3.0, y * 0.55, 8.0)) + 0.35 * rkN(p * vec3(0.5, 0.3, 0.5)), bedN = floor(lay), ledge = lay - bedN;',
-                    '    float runs = smoothstep(0.38, 0.62, rkN(vec3(p.x * 0.32, bedN * 5.0, p.z * 0.32)));',
-                    '    float worn = 1.0 + 0.16 * smoothstep(0.35, 0.95, ledge) - 0.30 * smoothstep(0.22, 0.0, ledge) * runs - 0.12 * smoothstep(0.9, 1.0, ledge) * runs;',
-                    '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);'
-                ].join('\n'),
-            '    return c * mix(1.0, ' + (crag === 'snow' ? '0.62 + 0.76' : '0.90 + 0.42') + ' * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep)' + (crag === 'snow' ? '' : ' * 0.5') + ');',
+            '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));',
+            '    return c * mix(1.0, 0.62 + 0.76 * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep));',
             '}', '');
         var key = (crag ? 'crag:' + crag + ':' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):
@@ -588,8 +642,8 @@
         mat.onBeforeCompile = function (sh) {
             cupHoleShader.call(mat, sh);
             if (crag) { sh.uniforms.uCragSun = DW.LEAF_U.sunDir; sh.uniforms.uCrag = { value: G3.textures.crag() }; }
-            sh.vertexShader = 'varying vec3 vStrata;\n' + sh.vertexShader.replace('#include <project_vertex>',
-                '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+            sh.vertexShader = 'varying vec3 vStrata;\n' + (crag === true ? 'varying vec3 vStrataN;\n' : '') + sh.vertexShader.replace('#include <project_vertex>',
+                '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (crag === true ? '\n    vStrataN = mat3(modelMatrix) * normal;' : ''));
             sh.fragmentShader = src.join('\n') + sh.fragmentShader.replace('#include <color_fragment>',
                 '#include <color_fragment>\n    diffuseColor.rgb = ' + (crag ? 'cragAt' : 'strataAt') + '(vStrata);');
         };
@@ -1050,6 +1104,7 @@
                 // …and no blade over a Home Turf bunker (syncFairwayEdge).
                 if (R.sandFlush) mat.defines.SAND_CUT = '';
                 if (DW.grassStyle === GRASS.long && kind !== 'green') mat.defines.LONG_FLOOR = '';
+                if (DW.grassStyle === GRASS.long && kind === 'rough') mat.defines.LONG_WOOD = '';
                 // Heather or fescue in drifts (themes.js, wild).
                 var wildTurf = kind === 'rough' && DW.grassStyle === GRASS.long && R.theme && R.theme.wild;
                 if (wildTurf) mat.defines.TURF_WILD = 'vec3(' + wildTurf.turf.map(function (v) { return v.toFixed(3); }).join(', ') + ')';
@@ -2401,6 +2456,8 @@
                     kind = pad.kind;
                     if ((kind !== 'rough' && kind !== 'fairway') || pad.mat || pad.teeGrass || (pad.oob && !pad.lawn && !R.meadow)) continue;
                     if (R.brickAt && R.brickAt(tx, tz)) continue;   // the yellow road (render-remix.js)
+                    // Under the trees of a made-up course a blade here and there (leafBed).
+                    if (R.leafBed && kind === 'rough' && bladeHash(ix, iz, r * 31 + 17) < 0.86 * bladeSmooth01((R.leafBed(tx, tz) - 0.34) / 0.3)) continue;
 
                     fwy = kind === 'fairway' ? 1 : 0;
                     if (fwyData) {

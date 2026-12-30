@@ -3969,7 +3969,7 @@ What is new to draw:
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
 
-**The wild geese (v1.631.0, `hole.goose`, Back Down, Lyngvik 3).** A flock on the fairway a full drive out, left of the line to the flag so the flag stays in view: a white goose with a boy in a red cap on its back (Selma Lagerlöf's, 1906) and six grey ones. What comes down within `GOOSE.reach` of the white one it picks up (`physics.meetGoose`), carries round the windmill and lets go of past the burn, flying the way the hole goes (`rideGoose`). Its line is a closed one in `LYNG.goose.pts`, run by the dragon's `ryuTrack`, so after the drop the flock flies on home along the rest of it. Drawn in `js/render-geese.js`: seven geese of nine parts, an instanced mesh each, so nine draws for the flock and one for the boy; each wing is two sheets, the outer a beat behind the inner. `gooseView` keeps at least eighteen units off, because the chord across a bend is short and the camera flew into the wings. A line that turns one way all round reads far better from behind than one that doubles back. The hole's tee moved back to z 104 and the property's fence with it, between the second green's dune and the wood. Bot with hands 3.4 → 3.3 on a hole 100 m longer.
+**The wild geese (v1.633.0, `hole.goose`, Back Down, Lyngvik 3).** A flock on the fairway a full drive out, left of the line to the flag so the flag stays in view: a white goose with a boy in a red cap on its back (Selma Lagerlöf's, 1906) and six grey ones. What comes down within `GOOSE.reach` of the white one it picks up (`physics.meetGoose`), carries round the windmill and lets go of past the burn, flying the way the hole goes (`rideGoose`). Its line is a closed one in `LYNG.goose.pts`, run by the dragon's `ryuTrack`, so after the drop the flock flies on home along the rest of it. Drawn in `js/render-geese.js`: seven geese of nine parts, an instanced mesh each, so nine draws for the flock and one for the boy; each wing is two sheets, the outer a beat behind the inner. `gooseView` keeps at least eighteen units off, because the chord across a bend is short and the camera flew into the wings. A line that turns one way all round reads far better from behind than one that doubles back. The hole's tee moved back to z 104 and the property's fence with it, between the second green's dune and the wood. Bot with hands 3.4 → 3.3 on a hole 100 m longer.
 
 **The frog (v1.630.0, `hole.frog`, Twin Lakes, Blossom Brook 5).** A bullfrog five units high on a lily pad in the first lake. What comes down within `FROG.reach` of it is taken on the tongue (`physics.meetFrog`), swallowed, carried over to the pad in the second lake and spat on up the fairway (`rideFrog`); a ball on its way up is let past. `frogAt(q, t)` says where it is through the leap, for the ball, the camera and the picture. The picture (`js/render-frog.js`) is one skin over a few meshes: the body with the lower jaw, the top of the head on a hinge, the throat, and the hind legs twice, folded and stretched, one of them shown at a time. After the spit it goes home by itself, backwards along the same leap. The pads and lotus stand only where the bed is well under the water. Small parts are built with few faces, because the hole is the heaviest on the course. The hole is 25 units longer and the tee on a bank. Bot with hands 4.17 → 3.98.
 
@@ -4120,7 +4120,7 @@ short holes crossing at the ends.
 | --- | --- | --- | --- |
 | 1 | Neighbours | 4 | 62 — up the first strip, the third beside you, pot bunkers in the middle |
 | 2 | Over the Top | 3 | 28 — up on to the biggest dune, a bunker at the foot of each side (v1.581.0) |
-| 3 | Back Down | 4 | 85 — down the second strip towards the clubhouse, over the burn, or by wild goose (v1.631.0) |
+| 3 | Back Down | 4 | 85 — down the second strip towards the clubhouse, over the burn, or by wild goose (v1.633.0) |
 | 4 | The Mere | 3 | 25 — all over the pond, which goes on round the front and left of the green (v1.581.0); OB lawn past it |
 | 5 | The Long Strip | 5 | 84 — up the third strip, between the windmill's turning sails or round them, over the burn, then round one huge bunker |
 | 6 | Manor Home | 4 | 64 — home down the last strip to the white house |
@@ -9330,10 +9330,28 @@ and narrow as the owner's Sveg photos have it.
 stands it on three crossed cards, two pictures by turns: one picture crossed with
 itself is a mirror image, and reads as a totem pole. Skirts of boughs, or
 leaf cards on top, give it a body from the flyover. Near by the leafy one is three
-bush clumps instead (`foliageClump`, `finer` over 2), since painted cards fold. A cell of wood past `CANOPY.far`
-swaps to the same outline in a third of the triangles (`lod` in `registerCull`),
-since a dense course has 25 000 of them. A spruce in play is the same function
+bush clumps instead (`foliageClump`, `finer` over 2), since painted cards fold. Past `CANOPY.fade`
+a tree is the same outline in a third of the triangles, since a dense course has
+25 000 of them, and each tree fades from one to the other (`woodFade`). A spruce in play is the same function
 with `near`: nine tiers of sagging boughs. The old crossed boughs hung like rags.
+
+**Leaves in full sun stay green on a real course** (2026-12-30). Pale crowns
+and bushes burnt out to a whitish mint, as if in frost (Knistad 7, Vårdsberg 3).
+`leafify` rolls off a leaf's light above a lawn's, on real holes only
+(`LEAF_U.calm`, set in `lights()`). Clamp the light at nought before dividing by
+it: far leaves can come out just below, and the division then sparks white.
+
+**Trees that glittered as the camera came in** (2026-12-30; the owner: "trees
+shimmer on the approach shot. Perhaps lod stuff"). A still never shows it: take
+frames a hundredth of a unit apart and difference them, where anything that
+still changes is not movement. Three causes. A leaf's edge was a whole pixel on
+or off; it now covers a share of the pixel's samples (`LEAF_CUT`). The leaves laid
+over at a size for the distance sat at another place in the picture at each
+size, so they jumped along the line where two sizes meet: two sizes, even and odd, each
+change only where the other is all that shows (`lfEv`, `lfOd`; `textureGrad`
+does it too, at a third more drawing time on Umeå 7). And a square of closed wood
+changed model in one frame (`woodFade`). A target without samples, the pond's
+cube, needs `LEAF_U.cut` at a half, or every leaf in it is fat.
 
 **A bunker is cut into the turf** (2026-12-29). On the real courses the turf stands
 `sand.roll` proud of the sand, rolls over the edge (`ROLL`, render-bunkers.js) and
@@ -9827,6 +9845,10 @@ rolling underside once the deck closes. Thin high cloud lies over the fine days.
   and one a frame after that. The dome looks the map up, which is less work than the old
   noise was. The map keeps light and not colour, so the weather still tints it.
 - **It is kept** while the weather and the sun stay the same, from hole to hole.
+- **Thin high cloud is combed one way**, in long fibres with a slow bend and
+  patches that thin out. The noise that bends it must stay weaker than the
+  patches are wide: stronger, it folded them over and the sky looked like
+  marbled paper.
 - **The wind slides it.** Past `SLID` the clouds would start to look stretched,
   so the next map is drawn behind, from where they have got to, and faded in.
 - **The square root of the height goes up the map**, because a golfer sees the
@@ -10244,11 +10266,27 @@ above came out as mint. What changed, and what turns each part off:
   across a level fairway (Whinstone 2), so the flatter the eye meets a sheet the
   less of them is left (`flat0`, render-mist.js), only broad drifts. An even veil
   was wrong too: it greyed the grass, so it is thin, with clear places in it.
+- **A canyon's wall is worn sandstone** (`crag: true`; `strataOn`, `rkSwell`,
+  render-grass.js; `roundRock`, render-ground.js): long flat swells with creases
+  between them, lit by which way each leans, over the beds. Up close the crag
+  picture was a stretched photo. The wall's triangles share their light where they
+  meet, as each lit alone was a paper fold, and a gully's slivers a comb of
+  strips. Anything that runs `computeVertexNormals` on it after (a tilted pad's
+  shear) must round it again. The hewn blocks of the boulders came out as round
+  spots at this size.
 - **The lagoon at Coral Keys** (`SHOAL`, shaders.js; `DW.shoalMap`,
   render-ground.js): the hole's sheet of sea reads a small map of how near a
   beach each place is, and goes from pale sand to turquoise to the deep under its
   own ripples. It was a flat turquoise band laid on top. Its reflection is
   blurred: sharp, the hills came back as dark cut-out patches.
+- **Leaves and moss lie under the trees of a made-up long course** (`DW.leafBed`,
+  render-grass.js; `LONG_WOOD`, shaders.js). A map over the hole says how far
+  under the crowns each place is, off the trees as built; the rough paints it and
+  its layers sink there (`BED_SINK`), and the blades by the ball thin out. It is
+  the turf, not a sheet laid on it, so no edge stands up from a low camera. The
+  colour follows the theme's first leaf: russet where that is red. A root's foot
+  goes down through the grass to the slab (render-roots.js, `addFoot`), or the
+  bare trunk shows below it as a second stump.
 - **Steam off a hot spring** (`DW.steamVeil`, render-mist.js): one upright sheet
   facing the eye with wisps climbing it, over Hakone 2's pools and its geyser.
   Soft round sprites hung there as smudges. Thinner the nearer the eye, since a
@@ -11387,6 +11425,14 @@ compiling on the frame something happened. Five changes:
   foot, under one granite texture. The underside is left out, which pays for
   the finer shape near play. `S.boulders` lays a
   list of them for the forest floor.
+  On a real course they are weathered in the shader (`weather`, 2026-12-30):
+  granite laid on from three sides, since the mesh's own uv looks straight down
+  and ran in streaks on every steep face, then relief, lichen, cracks and moss.
+  A drystone wall's core is its own mesh (`piled`), broken into stones with dark
+  joints; before, it was smooth slabs between the round stones.
+  Keep it quiet: in the first version (v1.632.1) the granite's specks were as
+  big as eggs beside the ball and the joints were black lines, the same fault
+  the owner named above. Judge a stone from half a unit off, not from the tee.
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.
