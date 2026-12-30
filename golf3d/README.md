@@ -9227,6 +9227,9 @@ shows the other one.
   in `TURF_FS`. The define `TURF_RICH` is its strength: 1 in the rough, 0.3 on a
   tee or fairway, 0.16 on a green. At full strength a tee had blades as long as
   the rough's, which shows only from the ball: look at `views=tee` too.
+- Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
+  shell had it at first, and the stack of copies smeared into stripes from
+  standing height. The shells above drop out there but for a few tufts.
 
 ### The grid under the grass (v1.519.0)
 
