@@ -262,7 +262,8 @@ tournament's venues has it.
 picture, or `check-site.mjs` fails. Pick a view off a contact sheet (the
 address is in `tools/bake-share.mjs`), add it to `CAMERAS` there, run
 `node golf3d/tools/bake-share.mjs --shoot <id>` and look at the picture.
-README → "Share links" has the reasons.
+Then run `node golf3d/tools/bake-course-cards.mjs --real` and check the
+[picker crop](README.md#the-picker-everything-side-by-side) before committing both images.
 
 ## 7. Quality: how far a course has been taken
 

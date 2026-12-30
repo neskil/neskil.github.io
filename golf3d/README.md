@@ -7044,7 +7044,9 @@ small quiet plates side by side, moved down from the top on the owner's ask
 to make them less prominent. Each group is a brass caps heading
 (`.menu-sec`) with one plain line under it. On a phone the tiles stay compact
 (the owner liked it compact): three, then two, each with a few words
-(`.sh-short`) in place of its full line (`.sh-sub`, desktop only).
+(`.sh-short`) in place of its full line (`.sh-sub`, desktop only). The six
+tiles of *Something different* are flatter still there: the icon on the left
+and 46 px tall, on the owner's ask.
 
 It opens on **Everything** (v1.154.0): one grid in which a tour hole and a
 six-hole course are the same card — a sky over its ground, a tag in its
@@ -7054,9 +7056,8 @@ equally pickable"; a tab apiece still made one of them the default and the
 other a detour. The kind tabs remain for the hole-by-hole view of a course.
 
 **And it is a level select** (v1.155.0). Every tab is the same grid of the
-same card — the plan of the first hole over the theme's sky, a tag, the name,
-three pips for its stars (a real course shows its flag instead of a plan,
-since a plan needs the club's whole ground, `flag.js → card`) — and pressing a card opens that card's page
+same card — a first-hole plan or a view of the real club, a tag, the name,
+three pips for its stars — and pressing a card opens that card's page
 (`drawDetail`): what it is, holes/par/best/stars, one large **Play**, and
 every hole as a plan to start on. Two presses for anything, worlds and
 courses alike; the detailed list the kind tabs used to show is gone, and so
@@ -7066,13 +7067,16 @@ behind the ⚙ in the corner of its own tile, not a tab or a link on the start p
 that scrolls sideways on a phone. A bar under the title is every star there
 is; *Keep playing* is pinned to the bottom.
 
-**Long course previews.** The Long game and Everything grids load a small
-WebP of each made-up Long course's opening hole. The browser can scroll the
-grid without constructing terrain. A missing file falls back to the live
-plan when the card comes into view. The course page always uses live plans.
-Run `node golf3d/tools/bake-course-cards.mjs` after editing a first hole or
-the map renderer. It uses the same scripts as the game in headless Chromium
-and draws 352 × 220 cards with phone-sized tee and flag markers. Add
+**Long course previews.** The Long game and Everything grids lazy-load
+352 × 220 WebPs so scrolling needs no club terrain. The course page always
+uses live plans. If an image fails, a real course falls back to its flag
+and a made-up course draws its plan when it comes into view.
+
+Run `node golf3d/tools/bake-course-cards.mjs` after editing a made-up
+course's first hole or the map renderer. Use `--real` after updating the
+[share pictures](#share-links). This crops each club or back nine's render
+to leave out the title plate. Check the framing in the grid and adjust
+`crops` in the tool for views that need a different focal point. Add
 `--check` to compare bytes without writing. Use the same browser build for
 that check because canvas rendering and WebP encoding can vary.
 
@@ -11275,6 +11279,13 @@ compiling on the frame something happened. Five changes:
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.
+- **The rough runs out onto the land** (v1.619.0). Where it ends past the
+  stakes on a course with a real horizon, the blades get lower over the last
+  `THIN_OUT` (render-grass.js) and the ground past them starts in the rough's own
+  colour (`R.roughTone`), with the turf's blades on it, and turns into the
+  land's over `STRIP_FADE` (render-horizon.js). At full height it was a lip a
+  hand high over bare dark ground. The coarse map's water only colours the
+  property's last few metres, or a dry field has a pond in it (Sveg 1).
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
   trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
   `gridOf` works out one grid from the scanned trees: forest where they stand
@@ -11286,6 +11297,11 @@ compiling on the frame something happened. Five changes:
   Loftahammar) has heather and lichen, `wood` (Umeå, Åda, Mariestad, Tyresö,
   Vidbynäs) moss, and leaf litter with fern where broadleaves stand. A course
   of mostly broadleaf keeps its turf, and so does a grove under `GROVE`.
+  It lies on the ground (since v1.619.0): it used to lie on the tips of the
+  rough, 23 cm up, and hovered at its edge while the golfer stood in it to the
+  ankles (the owner on Sveg 3: "it floats above the real ground"). So the
+  grass's own layers sink under it (`FOREST_SINK` in shaders.js), and whatever
+  is laid on the grass asks `DW.turfUp` how high that is.
   Its edge bends (the owner on Loftahammar 3: "Don't like the jagged edge"):
   a club's wood is baked in 7 m cells and the mower's cut is narrower than a
   step of the grid, so either one read point by point is a staircase. The wood
