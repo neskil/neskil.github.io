@@ -11448,6 +11448,14 @@ compiling on the frame something happened. Five changes:
   Keep it quiet: in the first version (v1.632.1) the granite's specks were as
   big as eggs beside the ball and the joints were black lines, the same fault
   the owner named above. Judge a stone from half a unit off, not from the tee.
+- **Bare rock in the ground is painted, not modelled** (`scenery.rock`, seven
+  clubs). Its material mark (64) goes on *wider* than its colour, with `grow`, as
+  the paths' does. Laid with a plain `fill`, the mark blended with the turf's at
+  the edge, passed through the value that means gravel, and drew a sandy rim
+  round every outcrop: the rock looked like a grey puddle. The stone is the
+  "Bare rock" block of `PATH_GLSL`.
+- **Seed heads in the rough** (`render-rough.js`) need stems thick enough to
+  survive the smaller mip levels, or only the pale heads are left, afloat.
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.

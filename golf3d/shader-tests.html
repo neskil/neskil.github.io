@@ -154,9 +154,21 @@
         for (var pi = 0; pi < PARTS; pi++) partLoad.push(0);
         function mine(i) { return i % PARTS === PART; }
 
-        function section(name, cost) {
+        // The least loaded part takes the next piece of work. Every part deals
+        // the same list in the same order, so each piece runs exactly once.
+        function deal(cost) {
             var to = partLoad.indexOf(Math.min.apply(null, partLoad));
             partLoad[to] += cost || 1;
+            return to;
+        }
+        /* The heaviest section is dealt first, though it runs last: dealt in its
+           turn it landed on top of a full part, which ran twice as long as the
+           rest and hit CI's time limit (2026-12-30). */
+        var LAST = 'FRAME PERFORMANCE & SHARED PLATE', dealt = {};
+        dealt[LAST] = deal(200);
+
+        function section(name, cost) {
+            var to = name in dealt ? dealt[name] : deal(cost);
             if (to !== PART) return false;
             heading(name);
             return true;
@@ -2815,6 +2827,11 @@
                 });
                 Object.keys(hit).forEach(function (k) { cupHalo.push(label + ' ' + k); });
             }
+            // Three to four minutes a part, so it evens out what the sections left.
+            function cupMine(hole) {
+                cups++;
+                return deal(G3.realHole(hole) ? 6 : 0.5) === PART;
+            }
             function cupShows(label, hole, theme) {
                 // A cup under a lake until its bells are rung (Low Tide) is looked
                 // at with them rung, the way it is played.
@@ -2868,18 +2885,18 @@
                 renderer.setSize(32, 32, false);
                 G3.COURSES.forEach(function (c) {
                     (c.holes || []).forEach(function (h, k) {
-                        if (h.cup && mine(cups++)) cupShows(c.id + ' ' + (k + 1), h, c.theme);
+                        if (h.cup && cupMine(h)) cupShows(c.id + ' ' + (k + 1), h, c.theme);
                     });
                 });
                 if (G3.portals) G3.portals.WORLDS.forEach(function (w) {
-                    if (mine(cups++)) cupShows('tour ' + w.id, w.hole, w.theme);
+                    if (cupMine(w.hole)) cupShows('tour ' + w.id, w.hole, w.theme);
                 });
             });
             renderer.shadowMap.autoUpdate = cupShadows;
             renderer.setPixelRatio(cupRatio);
             renderer.setSize(cupSize.x, cupSize.y, false);
             assert('looking straight down into the cup, ' + cupChecked + ' holes show the cup and not the turf over it',
-                cupRan.ok && cupHidden.length === 0 && cups >= 100 && cupChecked >= Math.floor(cups / PARTS),
+                cupRan.ok && cupHidden.length === 0 && cups >= 100 && cupChecked > 0,
                 (cupRan.err ? cupRan.err.message + ' · ' : '') + cupHidden.join(', '));
             assert('and no translucent patch hangs over any of them',
                 cupRan.ok && cupHalo.length === 0, cupHalo.slice(0, 12).join(', '));
@@ -3355,7 +3372,7 @@
                 pvRun.err ? pvRun.err.message : '');
         }
 
-        if (glOK && section('FRAME PERFORMANCE & SHARED PLATE', 30)) {
+        if (glOK && section(LAST)) {
             drainErrors();
             var hPerf = G3.courseById('works').holes[0];
             R.buildHole(hPerf, 'works', null);
