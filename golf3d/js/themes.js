@@ -331,6 +331,8 @@
                 ],
                 density: 0.6
             },
+            // Pale fescue in drifts through the rough in play (render-trees.js, wildAt).
+            wild: { shape: 'tussock', colours: [0x6f8a3c, 0x64853a, 0x868c48], size: 0.32, thick: 1.1, turf: [0.37, 0.47, 0.17] },
             /* Wind-bent pine in clumps on the far dunes (v1.310.0): a links
                has few trees, but a horizon of none read as a lawn. */
             woods: { density: 0.16, conifer: 0.9, h: [2.4, 4.2], reach: 50, leaf: [0x3a5634, 0x44603a, 0x334b30] },
@@ -544,6 +546,8 @@
                 ],
                 trees: 0.16, conifer: 1, leaf: [0x2f5a36, 0x3b6b3a], density: 0.65
             },
+            // Heather in drifts through the rough in play.
+            wild: { shape: 'heather', colours: [0x7d4f86, 0x8c5f90, 0x5f6a48], size: 0.36, thick: 1.0, turf: [0.29, 0.29, 0.23] },
             // A heath with Scots pine in clumps on it, not a forest.
             woods: { density: 0.5, conifer: 0.85, h: [3, 5.4], reach: 56, leaf: [0x2f5a36, 0x3b6b3a, 0x34502f] },
             /* Moorland fells behind the heath (v1.310.0): heather-brown

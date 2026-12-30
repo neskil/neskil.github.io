@@ -3960,6 +3960,10 @@ What is new to draw:
 | 5 | Knife Edge | 4 | Since v1.610.0 a snowfield on the mountain east of the landing: a drive on to it sets off an avalanche that takes the ball down to z 54, and the green is eighteen units further on. Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
+**The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
+
+**The monster (v1.614.0, `hole.monster`, The Loch, Dunmore Heath 4).** Three humps lie across the loch on the line to the flag and rise and sink one after the other, seven seconds round (`physics.humpTop`, on `world.time`, so the bot and the replay see the same ones). A ball that comes down on one that is up is thrown to the right half of the green (`rideMonster`), one that comes down where it is under is in the water. It is thrown beside the pin on purpose: aimed at the pin it was an ace machine. No `firstLand` on a hump, or the director closes in and flies through its head. The picture is `js/render-monster.js`: `limb` puts a skin over a line of points, and the head turns after the ball. In `limb`, `belly` is for anything that runs up or towards the tee; without it the skin of a head folds flat. Bot with hands 2.27 → 2.47.
+
 **The avalanche (v1.610.0, `hole.avalanche`).** From the tee Knife Edge was a lawn in front of the mountains. A hill of 10.5 on a radius of 21 now stands east of the landing with an oval of snow on its flank. A ball that touches the snow stops, the slab breaks, and after half a second it goes down with it (`physics.meetSnow`, `rideSnow`; the ride is `world.aboard`, so nothing else acts on the ball). The course is a function of where it was touched, so the bot and the replay see the same ride. `firstLand` is only set at the end of it: the director brings the camera down close to a ball that has landed, and close up there was no avalanche to see. The picture is `js/render-avalanche.js`: blocks break out only where there is snow and none within 0.8 of the ball, and powder fades near the camera. Bot with hands 3.37 → 3.63.
 
 **Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a central hump (replaced by the diagonal ridge in v1.570.0), Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
@@ -4016,7 +4020,7 @@ Each hole is a shape no other long course had:
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Two Brooks | 4 | A brook on the slant where a full drive off the bluff comes down: a short carry on the right, on to a knoll, and a long one on the left. A second bends round the front of the green. |
+| 1 | Two Brooks | 4 | Since v1.615.0 a water wheel stands in the first brook, right of the line. A drive into the mill pond above it floats to the wheel, goes up over it and down a chute, and is left with a long iron. Short of the pond is safe and far; sand waits past it. The second brook bends round the front of the green, twenty-three units further on than it was. |
 | 2 | The Terraces | 5 | Off a bluff and up four shelves a unit and a half apart, each bank between them four narrow treads behind stone walls (v1.553.0). Since v1.545.0 the top three each hold a flooded rice paddy, from the right, the left and the left: past the first on the left, past the second on the right, and the pin is open from there; or fly them. The bluff is there so all three show from the tee. Bot with hands 4.08 → 4.71, a splash every three or four rounds (none before). |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13). Since v1.542.0 the pond is close enough to catch a full drive (3.06 → 3.25). Since v1.588.0 the green on the table is a double plateau (3.37 → 3.54).
@@ -5076,7 +5080,7 @@ climbs like every other one here:
 | 1 | Bell Heather | 4 | Over a crest to the bells — two pot bunkers seven deep where a full drive runs out, with a neck of fairway under two units wide between them. Thread it, go round, or stop short; then a climb to a green on a shelf with a hollow off its right. Since v1.591.0 the drive goes under a railway viaduct. |
 | 2 | Gorse Corner | 4 | A real dogleg right off a knoll. Round the corner (three quarters of a drive — a full one runs into the bunker at the top) and an approach down the length of a wide, shallow green; or a full drive over the burn and the gorse on to the strip of fairway inside the corner, which only a full one carries, and an approach across the green's shallow side. The hillside falls away to the left. |
 | 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
-| 4 | The Waste | 3 | Off a shelf, over the waste, to a big round green (radius 3.6) on the top of a soft two-tier knoll right of the line, a low knob behind it to putt across (v1.377.1; the punchbowl went in v1.333.0). |
+| 4 | The Loch | 3 | Until v1.614.0 it was The Waste, a nine iron on to a mound. Now a wood over a loch to the same soft two-tier knoll (radius 3.6 green, a low knob behind and one short of the pin), a bunker in front on each side. A monster lies across the water; the dry way is the fairway on the left. |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
 | 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
 
@@ -5135,7 +5139,7 @@ phone, or the tee view cuts its top off.
 are about twice the area, with a pond along the back of the first; Bell Heather
 and The Ravine have more trees near the green, and The Ravine a third bunker.
 
-**Sculpted greens (v1.508.0, PLAN.md §0).** Bell Heather is two tiers on the slant, Gorse Corner a kidney round a pot bunker, The Beacon an amphitheatre bank shedding to the tarn, The Waste the knoll it had since v1.377.1, Long Ling a turtleback and The Ravine a ridge up the middle. The human bot went from 18.7 to 20.0 against par 24.
+**Sculpted greens (v1.508.0, PLAN.md §0).** Bell Heather is two tiers on the slant, Gorse Corner a kidney round a pot bunker, The Beacon an amphitheatre bank shedding to the tarn, The Waste (now The Loch) the knoll it had since v1.377.1, Long Ling a turtleback and The Ravine a ridge up the middle. The human bot went from 18.7 to 20.0 against par 24.
 
 Bell Heather's crest and every bunker and green on the course sit inside one
 flat row, so a landform's skirt is not spending a gradient the fairway has
@@ -6937,6 +6941,9 @@ the beautiful landscape", and "the scorecard it self was great all in". So:
 - **All in**: the hole's card (`#hole-score` in the banner, `drawHoleScore`) and
   the round's (`#scorecard`). A score is ringed under par and boxed over it,
   twice for two or more (`scoreMark`). The hole's card shows the nine it is in.
+  The round's card fits one phone screen without scrolling, down to 360 by 640
+  (the owner, 2026-12-30: "Make this fit on mobile?"): nine holes or more get
+  `.nine` and tighter rows. Eighteen scrolls.
 - **A light touch**: the stroke card has the paper and one pencilled word, the
   grade. Its bars are solid, thick, framed at full length and start in one
   column, because the mock-up's pencil strokes were "a bit hard to read". Its stock
@@ -9339,6 +9346,22 @@ shows the other one.
   copy lay on top with leaves four times as long, and the drift's cut the litter
   into islands shaped like a leaf. Now a leaf decides for itself at the edge
   (`soA.g` in `fall` and `lit`), so litter thins out one leaf at a time.
+- **The ground round a trunk takes its detail from `soilMap` too**
+  (render-roots.js, `uFine`). Its own sheet is 512 pixels over up to 11 m, so
+  anything drawn on it is 2 cm a pixel: chips came out as long as a hand and
+  roots 25 cm wide. The sheet now gives only the lie of the land (tone, roots,
+  the ragged edge); crumbs, needles and leaves are read in world space at the
+  turf's own size, and the bark's cracks are pushed about by the same picture.
+  The patch must stay solid by the stem, or the pale trunk below shows through.
+- **A bough nearer than its picture was drawn for gets needles of its own**
+  (`needleMap`, `lfNear` in `leafify`). A bough is metres of 256 pixels, and by
+  the ball it was cut paper. A repeating tile of small twigs shades it, frays its
+  edge and opens gaps, only where an atlas pixel is larger than a screen pixel.
+  The turf's crossed blades were tried for it and looked like moss. The painted
+  whole spruce behind the near boughs takes the same tile.
+- **The carpet opens for the ball as a cone** the size of the ball's outline
+  (render-forest.js). The grass's sight line is three balls wide with a flat
+  floor, and on a closed carpet that was a box of bare ground round the ball.
 - Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
   shell had it at first, and the stack of copies smeared into stripes from
   standing height. The shells above drop out there but for a few tufts.
@@ -10066,6 +10089,18 @@ above came out as mint. What changed, and what turns each part off:
   hedges and copses under the open tops (Whinstone, Lyngvik), `moor` heather in
   patches with grey rock where it is steep (Dunmore). Heights are measured from
   `rgLine.y`, the treeline: `rgLine.z` is minus a million without a beach.
+- **Wild rough** (`theme.wild`, made-up long courses): heather at Dunmore,
+  fescue at Whinstone, in drifts through the rough in play. `wildAt`
+  (render-trees.js) places the low plants and `TURF_WILD` (shaders.js) colours
+  the turf under them; it is one formula written twice, so change both. Scenery
+  only: the ball rolls through, none stand by the tee, and they shrink away from
+  the ball and the last of the line to the eye (`partPlants`). They are painted
+  cards (`wildTex`, the fringe's heather and tussocks too): spikes of geometry
+  looked like crystals from a ball among them. They cast no shadow, which was
+  most of what they cost.
+- **A long course's rough has a floor** (`LONG_FLOOR`): the lowest layer is
+  closed and the ones above go where the ground is seen edge on, or a tee's rim
+  shows them as stacked lines.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
   By day too, by a little (Dunmore was dark green to black).

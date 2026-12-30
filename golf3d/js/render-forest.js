@@ -386,16 +386,16 @@
                     'if (fray < ' + EDGE.toFixed(2) + ' || vFar + (nL + fBerry.g - 0.75) * 0.7 * step(0.001, vFar) > 0.97 || turfSight.w <= 0.0 && ball < 0.006 + nL * 0.012 + fBerry.g * 0.036) discard;',
                     // Open along the eye's line to the ball, or the near rim of its clearing hides it.
                     'if (turfSight.w > 0.0 && turfNest.w > 0.0) {',
-                    '  vec2 sab = turfSight.xz - turfNest.xz;',
-                    '  float st = clamp(dot(vLie.xz - turfNest.xz, sab) / max(dot(sab, sab), 1e-4), 0.0, 1.0);',
-                    '  float over = vLie.y - mix(turfNest.y, turfSight.y, st);',
-                    // Only what hides the ball: what is higher shows above it, and cut away it left a slot of bare ground.
-                    '  if (length(vLie.xz - turfNest.xz - sab * st) < turfSight.w * (0.42 + nL * 0.25 + fBerry.g * 0.7) && over > 0.0 && over < turfSight.w * (0.55 + fBerry.g * 0.6)) discard;',
+                    // The ball's own outline and a ragged leaf more: a band as wide as the grass's sight line left a box of bare ground round it.
+                    '  float sR = turfSight.w / 3.0;',
+                    '  vec3 sB = turfNest.xyz + vec3(0.0, sR, 0.0), sab = turfSight.xyz - sB, sP = vLie - sB;',
+                    '  float st = dot(sP, sab) / max(dot(sab, sab), 1e-4);',
+                    '  if (st > 0.0 && length(sP - sab * st) < sR * (1.0 - st) * (0.95 + nL * 0.35 + fBerry.g * 0.9)) discard;',
                     '}',
                     'diffuseColor.rgb *= fCol;'].join('\n'));
             DW.leafLight(sh);
         };
-        m.customProgramCacheKey = function () { return 'forest-carpet'; };
+        m.customProgramCacheKey = function () { return 'forest-carpet2'; };
         return m;
     }
     // One clump: three cards crossed. `aSeat`: x, y, z, height. `aLook`: turn, tile, shade, width.

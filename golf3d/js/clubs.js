@@ -19,7 +19,7 @@
         "chain": [{"name":"First Domino","par":2},{"name":"Beat the Row","par":2},{"name":"Heads Up","par":2},{"name":"Music Box","par":2},{"name":"Short Fuse","par":3},{"name":"The Whole Works","par":3}],
         "parkland": [{"name":"Opening Drive","par":4},{"name":"Long Meadow","par":5},{"name":"The Elbow","par":4},{"name":"Over the Water","par":3},{"name":"The Dell","par":3},{"name":"Homeward","par":4}],
         "whinstone": [{"name":"The Whins","par":4},{"name":"The Punchbowl","par":4},{"name":"The Sandhill","par":4},{"name":"Burnside","par":4},{"name":"The Ait","par":3},{"name":"Elbow Point","par":5}],
-        "dunmore": [{"name":"Bell Heather","par":4},{"name":"Gorse Corner","par":4},{"name":"The Beacon","par":4},{"name":"The Waste","par":3},{"name":"Long Ling","par":5},{"name":"The Ravine","par":4}],
+        "dunmore": [{"name":"Bell Heather","par":4},{"name":"Gorse Corner","par":4},{"name":"The Beacon","par":4},{"name":"The Loch","par":3},{"name":"Long Ling","par":5},{"name":"The Ravine","par":4}],
         "redstone": [{"name":"First Cut","par":4},{"name":"The Rim","par":4},{"name":"Stone Bridge","par":3},{"name":"Long Way Round","par":4},{"name":"Switchback","par":5},{"name":"Redstone","par":5}],
         "hoodoo": [{"name":"Banana","par":4},{"name":"Behind the Door","par":3},{"name":"Stop Dead","par":3},{"name":"Off the Wall","par":3},{"name":"Slalom","par":5},{"name":"Corkscrew","par":4}],
         "bellwater": [{"name":"Knock First","par":3},{"name":"Low Tide","par":3},{"name":"Let It Sleep","par":3},{"name":"Two Birds","par":3},{"name":"While It Hums","par":4},{"name":"Full Peal","par":5}],

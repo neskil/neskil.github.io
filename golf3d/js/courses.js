@@ -399,6 +399,21 @@
         return out;
     }
 
+    /* The boxes of a water wheel (`hole.mill`): a stepped disc, thin, and the
+       trestles under its chute. What rests on the disc is carried off by it. */
+    function millWheel(q, ground) {
+        var out = [[1, 0.42], [0.72, 0.74], [0.36, 1]].map(function (s) {
+            return wall(q.x - q.R * s[0], q.z - 0.55, 2 * q.R * s[0], 1.1, 2 * q.R * s[1], { base: q.hub - q.R * s[1], kind: 'mill' });
+        });
+        q.legs.forEach(function (z) {
+            var c = G3.physics.millChute(q, z), y = ground(c[0], z);
+            out.push(wall(c[0] - 0.75, z - 0.12, 0.24, 0.24, c[1] - y + 0.8, { base: y - 1, kind: 'mill' }),
+                     wall(c[0] + 0.51, z - 0.12, 0.24, 0.24, c[1] - y + 0.8, { base: y - 1, kind: 'mill' }));
+        });
+        q.feet = q.legs.map(function (z) { var c = G3.physics.millChute(q, z); return ground(c[0], z); });
+        return out;
+    }
+
     /* A ring of standing stones (The Whins). `q.stones` are [turn from +z
        towards +x, height, width]; `q.gates` are pairs of neighbours that carry
        a lintel. One box to a stone and one to a lintel; the first carries the
@@ -9376,37 +9391,45 @@
                has a break to read rather than a straight roll — the owner's
                "bigger greens" and "short game too easy" (RATINGS → meta,
                point 2). */
-            var KX = 12.2, KZ = 22.2, KA = 1.5;
-            var field = massif(-7, 26, 13, 2.6, 5)
-                .concat(massif(28, 13, 8, 1.3, 4));
+            /* v1.614.0: it was 19 units and a nine iron, and the owner had it at
+               4. The knoll has gone eighteen further off, over a loch, and
+               something lives in the loch. Its humps come up and go down on
+               the line: a ball that comes down on one is thrown on to
+               the green. The dry way is the grass on the left. */
+            var KX = 12.2, KZ = 40.3, KA = 1.5;
+            var field = massif(-9, 44, 13, 2.6, 5)
+                .concat(massif(38, 32, 8, 1.3, 4));
             var heath = commons(0, [
-                [{ d: 5, y: 3.1 },      [6, rgh], [8, fwy], [6, rgh]],
-                [{ d: 3, sz: -0.8 },    [20, rgh]],
-                [{ d: 4, sz: -0.1 },    [20, rgh]],
-                [20,                    [20, rgh]]
-            ], { w: 16, e: 16 });
+                [{ d: 4, y: 4.9 },      [6, rgh], [8, fwy], [14, rgh]],
+                [{ d: 4, sz: -1.04 },   [28, rgh]],
+                [{ d: 4, sz: -0.1 },    [28, rgh]],
+                [15,                    [22, rgh], [6, fwy]],
+                [26,                    [28, rgh]]
+            ], { w: 18, e: 14 });
             var ground = shape(scoop(heath.pads, { seed: 5 }), field);
             ground.forEach(function (p) {
-                if (p.z < 11.9 || p.inlay) return;
+                if (p.z < 26.9 || p.inlay) return;
                 p.y += KA;
                 p.field = (p.field || []).concat([{ terrace: [KX, KZ], a: KA, n: 2, step: 3.2, r0: 4.0, w: 0.75, p: 2.6 }]);
             });
+            var sand = coast(inlay(ground, 18.6, 28.4, 2.4, snd, 1.4), 0.13, 8371);
+            var pot = coast(inlay(ground, 5.6, 30.6, 1.4, snd, 1.2), 0.1, 8372);
+            var loch = pond(ground, mere(6, 20.9, 18, 6.4, 2.2, 8375));
             var green = inlay(ground, KX, KZ, 3.6, grn);
-            sculptGreen(ground, green, [knob(10.5, 24.1, 2.2, 0.16)]);
+            sculptGreen(ground, green, [knob(10.5, 42.2, 2.2, 0.16), knob(14.6, 36.8, 1.5, 0.11)]);
             return build({
-                name: 'The Waste', par: 3, long: true, shaped: true, open: true,
-                blurb: 'Off a shelf, over the waste, to a big green on the top of a soft two-tier knoll. Short is a tier down; long is off the back; the green breaks off a knob behind it.',
-                pads: ground.concat([
-                    coast(inlay(ground, 10, 10, 8, snd, 2.0), 0.13, 8371),
-                    green
-                ]),
-                fence: widen(heath.fence, 4, 4),
+                name: 'The Loch', par: 3, long: true, shaped: true, open: true,
+                blurb: 'Over the water to a big green on a soft knoll. Something lives in the loch: catch one of its humps while it is up and it throws your ball on to the green.',
+                pads: ground.concat([sand, pot, green]),
+                fence: widen(heath.fence, 6, 6),
                 woods: { back: 3 },
+                water: [loch],
+                monster: { at: [10.9, 13.9, 16.6], z: 21, neck: 8.5, tail: 18.5, y: loch.y, every: 7, tx: 11, tz: 38.6, lean: 0.9, up: 10, fly: 1.17 },
                 extra: [].concat(
-                    crags(-5, 19, 3.5, 6, 8353, { s: 1.4, h: 1.1 }),
-                    crags(25, 12, 3.2, 4, 8363, { s: 1.3, h: 1.0 })
+                    crags(-7, 34, 3.5, 6, 8353, { s: 1.4, h: 1.1 }),
+                    crags(27, 33, 3.2, 4, 8363, { s: 1.3, h: 1.0 })
                 ),
-                tee: { x: 10, z: 2.5 }, cup: { x: 13.4, z: 21.4 }
+                tee: { x: 10, z: 2.9 }, cup: { x: 14, z: 39.7 }
             });
         })(),
         (function () {
@@ -12029,14 +12052,20 @@
             /* Two brooks. One crosses where a full drive off the bluff comes
                down, so the drive is the club that stops short of it; the
                second runs right across the front of the green, so the
-               approach has to carry it and not much more. */
+               approach has to carry it and not much more.
+
+               v1.615.0: from the tee it was a lawn. The first brook turns a
+               wheel seven units across now, and opens into a mill pond on the
+               line above it: a ball in the pond floats to the wheel, goes over
+               it and comes down a chute most of the way to the second brook.
+               Twenty-three units longer for it. Below the wheel the brook is a brook. */
             var park = commons(0, [
                 [{ d: 5, y: 2.0 },     [8, rgh], [9, fwy], [9, rgh]],
                 [{ d: 3, sz: -0.55 },  [26, rgh]],
                 [11,                   [6, rgh], [13, fwy], [7, rgh]],
                 [11,                   [5, rgh], [14, fwy], [7, rgh]],
                 [12,                   [26, rgh]],
-                [5,                    [7, rgh], [13, fwy], [6, rgh]],
+                [28,                   [7, rgh], [13, fwy], [6, rgh]],
                 [7,                    [26, rgh]],
                 [12,                   [5, rgh], [14, fwy], [7, rgh]],
                 [4,                    [26, rgh]]
@@ -12045,27 +12074,36 @@
                 // A knoll on the short-carry side, where a drive over the brook comes down.
                 [hill(8.4, 44.4, 3.3, 0.42)]);
             var ground = shape(scoop(park.pads, { seed: 93 }), field);
-            var one = burn([[-11, 33.2], [1, 32.4], [7, 33.2], [12, 36.0], [16, 38.6], [21, 39.4], [37, 38.6]], 1.6, 0.8, 8701);
-            var two = burn([[-11, 49.4], [1, 49.6], [7, 51.2], [12, 51.8], [17, 50.6], [22, 49.2], [37, 49.6]], 1.3, 0.7, 8703);
+            var RACE = [[-11, 33.4], [1, 33.8], [7.6, 34.3], [10, 34.6], [15, 36.4], [21, 38.2], [37, 38.0]];
+            var one = burn(RACE, 1.6, 0.8, 8701);
+            // The mill pond.
+            one.push([12.8, 35.6, 2.4, 0.9], [15.4, 36.5, 2.3, 0.9], [18, 37.4, 2.0, 0.7]);
+            var two = burn([[-11, 72.4], [1, 72.6], [7, 74.2], [12, 74.8], [17, 73.6], [22, 72.2], [37, 72.6]], 1.3, 0.7, 8703);
             var brook1 = pond(ground, one), brook2 = pond(ground, two);
             var wet = clearOf(one).concat(clearOf(two));
+            var mill = { x: 7.6, z: 34.3, R: 3.7, y: brook1.y, hub: brook1.y + 3.35, up: 18.5, race: RACE, every: 6.5, n: 12,
+                c0: [7.6, brook1.y + 6.85, 34.8], c1: [10.6, brook1.y + 4.6, 46], out: 8, toss: 1.6, legs: [37.4, 41.2, 45.2] };
+            function level(x, z) { return G3.physics.surfaceTop({ pads: ground }, x, z).y; }
             return bloom({
                 name: 'Two Brooks', par: 4, long: true, shaped: true, open: true,
-                blurb: 'A brook where the drive comes down and another across the front of the green. Stop short of the first; carry the second.',
+                blurb: 'Aim for the mill pond: the brook takes your ball to the wheel, and the wheel sends it down the chute. Or stop short, and carry the second brook in front of the green.',
                 pads: ground.concat([
                     // Two knobs, and the pin in the saddle behind the near one.
-                    tourGreen(ground, 12, 60.0, 5.5, 4.6, { seed: 8711, wild: 0.05, bumps: [spine(9.5, 58.6, 10.5, 55.0, 2.9, -0.19), knob(14.6, 57.6, 2.6, 0.19), knob(8.0, 63.0, 2.4, 0.18)] }),
-                    inlay(ground, 4.4, 60.4, 1.4, snd, 1.3)
+                    tourGreen(ground, 12, 83.0, 5.5, 4.6, { seed: 8711, wild: 0.05, bumps: [spine(9.5, 81.6, 10.5, 78.0, 2.9, -0.19), knob(14.6, 80.6, 2.6, 0.19), knob(8.0, 86.0, 2.4, 0.18)] }),
+                    // Past the pond, for the drive that is too long for it.
+                    coast(inlay(ground, 14.4, 41.6, 2.4, snd, 1.5), 0.12, 8712),
+                    inlay(ground, 4.4, 83.4, 1.4, snd, 1.3)
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [brook1, brook2],
+                mill: mill,
                 extra: [].concat(
-                    forest(-3.5, 24, 2.4, 18, 10, 8705, { gap: 2.4, clear: wet }),
-                    forest(29.5, 26, 2.4, 18, 10, 8707, { gap: 2.4, clear: wet }),
-                    forest(1.5, 42, 0.8, 3, 2, 8709, { gap: 2.2, clear: wet }),
-                    [tree(3, 68), tree(21, 68)]
+                    forest(-3.5, 24, 2.4, 40, 18, 8705, { gap: 2.4, clear: wet }),
+                    forest(29.5, 26, 2.4, 40, 18, 8707, { gap: 2.4, clear: wet }),
+                    millWheel(mill, level),
+                    [tree(3, 91), tree(21, 91)]
                 ),
-                tee: { x: 12.5, z: 2.5 }, cup: { x: 13.2, z: 61.9 },
+                tee: { x: 12.5, z: 2.5 }, cup: { x: 13.2, z: 84.9 },
                 decor: [sign(10, 2.6, { yaw: 0.2 })]
             });
         })(),

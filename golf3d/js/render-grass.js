@@ -76,6 +76,7 @@
        average a half, so what a smaller copy loses is contrast and not light.
        shaders.js lays it at three sizes, turned, and no tile shows. */
     var _soil = null;
+    DW.soilMap = soilMap;
     function soilMap() {
         if (_soil) return _soil;
         var S = 512, seed = 11, i, k;
@@ -978,6 +979,10 @@
                 if (traced && kind === 'fairway') mat.defines.FWY_RIM = '';
                 // …and no blade over a Home Turf bunker (syncFairwayEdge).
                 if (R.sandFlush) mat.defines.SAND_CUT = '';
+                if (DW.grassStyle === GRASS.long && kind !== 'green') mat.defines.LONG_FLOOR = '';
+                // Heather or fescue in drifts (themes.js, wild).
+                var wildTurf = kind === 'rough' && DW.grassStyle === GRASS.long && R.theme && R.theme.wild;
+                if (wildTurf) mat.defines.TURF_WILD = 'vec3(' + wildTurf.turf.map(function (v) { return v.toFixed(3); }).join(', ') + ')';
                 /* What that layer has to be multiplied by to arrive at the
                    stack's far colour, which is the only way a per-layer
                    material can converge on a colour that is not its own. */

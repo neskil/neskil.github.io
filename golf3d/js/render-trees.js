@@ -50,6 +50,8 @@
     var FRINGE_STEP = 0.85;     // the sampling grid, in units
     var FRINGE_OUT = 1.3;       // never nearer the stakes than this
     var FRINGE_MAX = 900;       // clumps on one hole, at most
+    var WILD_STEP = 0.62;       // the same two for the low plants in the rough in play
+    var WILD_MAX = 1400;
     // Made fresh each hole: disposeGroup takes the geometry with the hole.
     /* ── leaf-card trees (v1.315.0) ──────────────────────────────────────
 
@@ -355,6 +357,42 @@
         _atlas.anisotropy = DW.rich() ? 8 : 2;
         return _atlas;
     }
+
+    /* Spruce twigs from a hand's breadth off, in a tile that repeats: a brown
+       stalk with straight needles off both sides, one over the next. Red is how
+       light it is, green how much is needle and not the gap between. */
+    var _needles = null;
+    DW.needleMap = function () {
+        if (_needles) return _needles;
+        var S = 512, cv = document.createElement('canvas'), rnd = tseed(77), i, a, b, q, e;
+        cv.width = cv.height = S;
+        var g = G3.paper(cv);
+        g.fillStyle = 'rgb(70,0,0)'; g.fillRect(0, 0, S, S);
+        g.lineCap = 'round';
+        function twig(len, tilt, lit, needles) {
+            g.rotate(tilt);
+            g.strokeStyle = 'rgb(' + Math.round(60 + 60 * lit) + ',255,0)'; g.lineWidth = 2.6;
+            g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len); g.stroke();
+            needles.forEach(function (n) {
+                var y = -len * n[0], l = 24 * (1 - 0.4 * n[0] * n[0]) * n[2], x1 = n[1] * l * (0.6 + 0.24 * n[3]), y1 = y - l * (0.85 - 0.35 * n[3]);
+                g.strokeStyle = 'rgb(' + Math.round(Math.min(255, (78 + 96 * n[3] + 46 * n[0]) * lit)) + ',255,0)'; g.lineWidth = 1.7;
+                g.beginPath(); g.moveTo(0, y); g.lineTo(x1, y1); g.stroke();
+            });
+        }
+        for (i = 0; i < 120; i++) {
+            var x = rnd() * S, y = rnd() * S, len = 70 + rnd() * 70, tilt = (rnd() < 0.5 ? -1 : 1) * (0.1 + rnd() * 0.75), lit = 0.55 + 0.7 * i / 120, nd = [];
+            for (q = 0; q < len / 5; q++) for (e = -1; e <= 1; e += 2) nd.push([(q + rnd() * 0.7) / (len / 5), e, 0.75 + rnd() * 0.5, rnd()]);
+            for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) {
+                var X = x + a * S, Y = y + b * S;
+                if (X < -170 || X > S + 170 || Y < -170 || Y > S + 170) continue;
+                g.save(); g.translate(X, Y); twig(len, tilt, lit, nd); g.restore();
+            }
+        }
+        _needles = G3.paperTex(cv);
+        _needles.wrapS = _needles.wrapT = THREE.RepeatWrapping;
+        _needles.anisotropy = 8;
+        return _needles;
+    };
 
     function TreeBuilder() { this.p = []; this.n = []; this.c = []; this.u = []; this.l = []; this.i = []; this.count = 0; }
     TreeBuilder.prototype.v = function (p, n, c, uv, leaf) {
@@ -1054,7 +1092,8 @@
        translucency so backlit crowns glow warmly rather than going flat dark. */
     var LEAF_U = DW.LEAF_U = {
         sunDir: { value: new THREE.Vector3(0, 1, 0) },
-        sunCol: { value: new THREE.Color(0xfff2d6) }
+        sunCol: { value: new THREE.Color(0xfff2d6) },
+        fine: { value: null }, fineK: { value: 0 }      // needles close to, on the detailed look
     };
     /* A tree in front of the camera is see-through on a real course while a
        shot is set up (the owner: "Camera being stuck in a tree", then "show
@@ -1104,6 +1143,8 @@
             peek(sh);
             sh.uniforms.uLeafSunDir = LEAF_U.sunDir;
             sh.uniforms.uLeafSunCol = LEAF_U.sunCol;
+            sh.uniforms.uNeedles = LEAF_U.fine;
+            sh.uniforms.uFine = LEAF_U.fineK;
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nattribute float aLeaf;\nuniform vec3 uLeafSunDir;\nuniform vec3 uLeafSunCol;\nvarying vec4 vLfW;')
                 .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n\tvColor.xyz = color.xyz * mix(vec3(1.0), instanceColor.xyz, aLeaf);\n#endif')
@@ -1139,16 +1180,29 @@
                the leaves run together: what the smaller copies of the picture
                lose of their edge is given back, or the crown thins out. */
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nvarying vec4 vLfW;')
+                .replace('#include <common>', '#include <common>\nuniform vec3 uLeafSunDir;\nuniform sampler2D uNeedles;\nuniform float uFine;\nvarying vec4 vLfW;')
                 .replace('#include <map_fragment>', [
                     'vec4 lfT = texture2D(map, vUv);',
                     'vec2 lfN = (lfT.gb - 0.502) * 2.0;',
                     'vec2 lfPx = max(abs(dFdx(vUv)), abs(dFdy(vUv))) * vec2(1024.0, 512.0);',
                     'float lfMip = max(0.0, log2(max(max(lfPx.x, lfPx.y), 1.0)));',
+                    /* Needles from nearer than the picture was drawn for: a bough is
+                       some metres of 256 pixels, and by the ball it was cut paper.
+                       Twigs at their own size (needleMap) lie along its two sides,
+                       fray its edge and leave shade between them. */
+                    'float lfNear = uFine * (1.0 - smoothstep(0.35, 0.95, min(lfPx.x, lfPx.y)));',
+                    'bool lfWhole = vUv.y < 0.5 && vUv.x > 0.5 && vUv.x < 0.75;',      // the painted tree behind the boughs
+                    'if (lfNear > 0.01 && (lfWhole || (vUv.y > 0.5 && vUv.x > 0.25 && vUv.x < 0.5))) {',
+                    '  vec2 lfQ = vec2(abs(vUv.x - 0.375) * 4.0, (vUv.y - 0.5) * 2.0);',
+                    '  lfQ = lfWhole ? vec2(vUv.x * 36.0, -vUv.y * 44.0) : mat2(0.82, 0.57, -0.57, 0.82) * lfQ * 4.4 + step(0.375, vUv.x) * 0.37;',
+                    '  vec2 lfD = texture2D(uNeedles, lfQ).rg;',
+                    '  lfT.r *= mix(1.0, (0.36 + 1.7 * lfD.r) * mix(0.6, 1.0, lfD.g), lfNear);',
+                    '  lfT.a = clamp(lfT.a - (lfWhole ? 0.7 : 0.56) * (1.0 - lfD.g) * lfNear, 0.0, 1.0);',
+                    '}',
                     'diffuseColor.a *= min(1.0, lfT.a * (1.0 + 0.3 * lfMip));',
                     'vec3 lfF = normalize(cross(dFdx(vPeek), dFdy(vPeek)));',
                     'float lfEdge = abs(dot(lfF, normalize(vPeek)));',
-                    'if (dot(lfT.gb, lfT.gb) > 0.0 && lfEdge < 0.22) diffuseColor.a *= smoothstep(0.08, 0.22, lfEdge);',
+                    'if (dot(lfT.gb, lfT.gb) > 0.0 && lfEdge < 0.22 + 0.2 * lfNear) diffuseColor.a *= smoothstep(0.08 + 0.08 * lfNear, 0.22 + 0.2 * lfNear, lfEdge);',
                     /* The boughs of a leafy crown, where it stands in the world (before
                        the wind): hollows of shade between them, and bays of sky where
                        one falls on the rim. Some way off a card's own leaves are one
@@ -1168,7 +1222,7 @@
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|leafcard8'; };
+        m.customProgramCacheKey = function () { return key + '|leafcard11'; };
         return m;
     }
     // A leaf material of cards in the colour of a plain one (addTree's
@@ -1364,11 +1418,84 @@
     }
     DW.castTrees = castTrees;
 
+    // No plant stands over the ball or in the last four units of the line from it to the eye.
+    function partPlants(m) {
+        m.onBeforeCompile = function (sh) {
+            sh.uniforms.turfNest = R.nest;
+            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 turfNest;')
+                .replace('#include <begin_vertex>', ['#include <begin_vertex>', '#ifdef USE_INSTANCING', 'if (turfNest.w > 0.0) {',
+                    '  vec2 ppEye = -(viewMatrix[3].xyz * mat3(viewMatrix)).xz - turfNest.xz, ppAt = instanceMatrix[3].xz - turfNest.xz;',
+                    '  ppEye *= min(1.0, 4.0 / max(length(ppEye), 1e-3));',
+                    '  float ppT = clamp(dot(ppAt, ppEye) / max(dot(ppEye, ppEye), 1e-4), 0.0, 1.0);',
+                    '  transformed *= smoothstep(0.35, 1.0, length(ppAt - ppEye * ppT));', '}', '#endif'].join('\n'));
+        };
+        m.customProgramCacheKey = function () { return 'part'; };
+        return m;
+    }
+    /* Heather in flower, or fescue: painted sprigs on three crossed cards, dark
+       at the foot. Solid sprigs were crystals from a ball lying among them. */
+    var _wildTex = {};
+    function wildTex(kind) {
+        if (_wildTex[kind]) return _wildTex[kind];
+        var W = 512, H = 256, cv = document.createElement('canvas'), g, i, k, rnd = tseed(kind === 'heather' ? 41 : 73), pick = function (l) { return l[Math.floor(rnd() * l.length)]; };
+        cv.width = W; cv.height = H;
+        g = G3.paper(cv);
+        g.lineCap = 'round';
+        var n = kind === 'heather' ? 250 : 190;
+        for (i = 0; i < n; i++) {
+            var u = (rnd() + rnd()) - 1, deep = i / n, x = W * (0.5 + (kind === 'heather' ? 0.3 : 0.4) * u);
+            var tall = (0.5 + 0.45 * rnd()) * (1 - (kind === 'heather' ? 0.5 : 0.25) * u * u) * (0.75 + 0.25 * (1 - deep)), top = H * (1 - tall), tx = x + u * W * 0.13 + (rnd() - 0.5) * 34;
+            if (kind === 'heather') {
+                g.strokeStyle = deep < 0.35 ? '#22281a' : pick(['#3a4326', '#465030', '#4a3a2c']); g.lineWidth = 2.2;
+                g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x, (top + H) / 2, tx, top); g.stroke();
+                // Leaves close along the stem, then the bells up the top half of it.
+                var bare = rnd() < 0.18, tone = deep < 0.35 ? ['#4a3550', '#553c58'] : pick([['#8a5a92', '#a06fa6'], ['#95649a', '#b080b0'], ['#7c5086', '#93649b']]);
+                for (k = 0; k < 26; k++) {
+                    var t = 0.25 + 0.75 * k / 25, q = (1 - t) * (1 - t), bx = x * (q + 2 * t * (1 - t)) + tx * t * t, by = H * q + (top + H) * t * (1 - t) + top * t * t;
+                    var w = t < 0.55 || bare ? 3.4 : 4.6 * (1.25 - 0.8 * (t - 0.55) / 0.45);
+                    g.fillStyle = t < 0.55 || bare ? pick(deep < 0.35 ? ['#2a321d', '#313a22'] : ['#4c5a30', '#5a6838', '#424f2a']) : pick(tone);
+                    g.beginPath(); g.ellipse(bx + (k % 2 ? 1 : -1) * w * 0.8, by, w * 0.8, 3.4, k % 2 ? 0.6 : -0.6, 0, 7); g.fill();
+                }
+            } else {
+                g.strokeStyle = deep < 0.3 ? '#2f4a1e' : pick(['#4f7a30', '#5b8638', '#688c3c', '#426a2a', '#879050']); g.lineWidth = 1.7 + rnd();
+                g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + (tx - x) * 0.1, (top + H) / 2, tx + u * 24, top); g.stroke();
+                if (deep > 0.75) {
+                    g.fillStyle = pick(['#a59d62', '#918a55']);
+                    for (k = 0; k < 7; k++) { g.beginPath(); g.ellipse(tx + u * 24 + (k % 2 ? 1.6 : -1.6), top + k * 4.5, 1.7, 4.4, 0, 0, 7); g.fill(); }
+                }
+            }
+        }
+        var t2 = G3.paperTex(cv);
+        t2.anisotropy = 4;
+        t2.userData = { keep: true };
+        return (_wildTex[kind] = t2);
+    }
+    function wildCards(w, h) {
+        var pos = [], uv = [], nor = [], col = [], idx = [], k, i, n = 0;
+        for (k = 0; k < 3; k++) {
+            var a = k * 1.047 + 0.2, dx = Math.cos(a) * w / 2, dz = Math.sin(a) * w / 2;
+            pos.push(-dx, 0, -dz, dx, 0, dz, dx, h, dz, -dx, h, -dz);
+            uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+            for (i = 0; i < 4; i++) { nor.push(0, 1, 0); var f = i < 2 ? 0.6 : 1.1; col.push(f, f, f); }
+            // Both ways round: a double-sided face goes dark behind.
+            idx.push(n, n + 1, n + 2, n, n + 2, n + 3, n, n + 2, n + 1, n, n + 3, n + 2);
+            n += 4;
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(idx);
+        return g;
+    }
+    // Where heather or fescue has taken the rough: the same drift as shaders.js, TURF_WILD.
+    function wildAt(x, z) {
+        return Math.sin(x * 0.31 + 1.9 * Math.sin(z * 0.17 + 2)) + Math.sin(z * 0.27 + 1.7 * Math.sin(x * 0.21 + 0.5));
+    }
+
     function fringeShapes() {
-        var heather = new THREE.DodecahedronGeometry(1, 0);
-        heather.scale(1, 0.34, 1); heather.translate(0, 0.18, 0);
-        var tussock = new THREE.ConeGeometry(0.7, 1, 5, 1, true);
-        tussock.translate(0, 0.5, 0);
+        var heather = wildCards(2.3, 1), tussock = wildCards(1.9, 1.15);
         var rock = new THREE.DodecahedronGeometry(1, 0);
         rock.scale(1, 0.55, 0.8); rock.translate(0, 0.2, 0);
         var bloom = new THREE.TetrahedronGeometry(1, 0);
@@ -1395,6 +1522,7 @@
 
         var wet = R.weather ? (R.weather.wet || 0) : 0;
         var shapes = fringeShapes();
+        if (theme.wild) shapes.wild = shapes[theme.wild.shape];
         var lots = {};
         function put(shape, colour, x, y, z, sx, sy, sz, yaw) {
             var key = shape + colour;
@@ -1487,7 +1615,32 @@
             }
         }
 
-        var key, lot, mesh, i, mat, casting = [];
+        /* The rough in play, where the ground is wild (theme.wild): low plants,
+           thick in the middle of a patch and gone at its edge. The turf under
+           them takes the patch's colour, and they bow out of the way of the
+           ball and of the eye on it (partPlants). */
+        var wild = G3.sizes(hole).kind === 'long' && theme.wild, tee = hole.tee || hole.start || {}, low = 0;
+        for (gx = minX; wild && gx <= maxX && low < WILD_MAX; gx += WILD_STEP) {
+            for (gz = minZ; gz <= maxZ && low < WILD_MAX; gz += WILD_STEP) {
+                h1 = treeHash(gx * 2.31 + 1.7, gz * 1.77 - 3.9);
+                h2 = treeHash(gz * 2.13 - 4.1, gx * 1.91 + 6.3);
+                x = gx + (h1 - 0.5) * WILD_STEP; z = gz + (h2 - 0.5) * WILD_STEP;
+                n = wildAt(x, z);
+                h3 = treeHash(x * 3.71 - 2.3, z * 2.17 + 5.4);
+                if (n < 0.6 || h3 > (n - 0.6) * wild.thick) continue;
+                if (Math.abs(x - tee.x) < 3 && Math.abs(z - tee.z) < 3) continue;
+                if (DW.fenceDist(fences, x, z) >= FRINGE_OUT) continue;
+                s = groundAt(x, z);
+                if (!s || edgeNear(x, z, 0.4) || (R.creekAt && R.creekAt(x, z, 0.5))) continue;
+                h4 = treeHash(z * 1.53 + 3.1, x * 2.77 - 1.6);
+                size = wild.size * (0.7 + 0.6 * h1);
+                put('wild', wild.colours[Math.floor(h4 * wild.colours.length)], x, s.y, z, size, size * (0.8 + 0.4 * h2), size, h4 * 6.28);
+                low++;
+            }
+        }
+        R.wildPlants = low;
+
+        var key, lot, mesh, i, mat, casting = [], fc = new THREE.Color(), _white = new THREE.Color(0xffffff);
         for (key in lots) {
             lot = lots[key];
             var ftree = /^(ftree|bush)/.test(lot.shape), card = /^bush/.test(lot.shape);
@@ -1503,10 +1656,20 @@
                     color: new THREE.Color(lot.colour).multiplyScalar(1 - wet * 0.22),
                     vertexColors: !!shapes[lot.shape].attributes.color
                 });
-                if (lot.shape === 'tussock') addSway(mat, 0.07, 0.05, 0.85);
+                // Painted plants: the lot's colour only leans on the picture's own.
+                var painted = lot.shape === 'wild' ? theme.wild.shape : lot.shape;
+                if (painted === 'heather' || painted === 'tussock') {
+                    mat.map = wildTex(painted);
+                    mat.alphaTest = 0.35; mat.alphaToCoverage = true;
+                    fc.setHex(lot.colour);
+                    var peak = Math.max(fc.r, fc.g, fc.b);
+                    mat.color.setRGB(fc.r / peak, fc.g / peak, fc.b / peak).lerp(_white, 0.7).multiplyScalar((painted === 'heather' ? 0.68 : 0.8) * (1 - wet * 0.22));
+                }
+                if (lot.shape === 'wild') addSway(partPlants(mat), 0.06, 0.05, 0.6);
+                else if (lot.shape === 'tussock') addSway(mat, 0.07, 0.05, 0.85);
                 else if (lot.shape === 'bloom') addSway(mat, 0.036, -0.45, 0.7);
             }
-            var entries = [], fc = new THREE.Color(), _fp = new THREE.Vector3();
+            var entries = [], _fp = new THREE.Vector3();
             for (i = 0; i < lot.m.length; i++) {
                 _fp.setFromMatrixPosition(lot.m[i]);
                 var colObj = null;
@@ -1516,10 +1679,10 @@
                 entries.push({ m: lot.m[i], x: _fp.x, y: _fp.y, z: _fp.z, c: colObj });
             }
             if (card) casting = casting.concat(entries);
-            DW.buildInstancedChunks(group, shapes[lot.shape], mat, entries, 'fringe-' + lot.shape, {
-                castShadow: lot.shape !== 'bloom' && !card, receiveShadow: true,
+            DW.buildInstancedChunks(group, shapes[lot.shape], mat, entries, lot.shape === 'wild' ? 'wild-plants' : 'fringe-' + lot.shape, {
+                castShadow: lot.shape !== 'bloom' && lot.shape !== 'wild' && !card, receiveShadow: true,
                 depth: ftree ? leafDepth() : null, yOff: card ? 0.6 : 2, yRad: card ? 1.5 : 4, padR: 3,
-                maxDist: (card || !ftree) ? 95 : 0
+                maxDist: lot.shape === 'wild' ? 60 : (card || !ftree) ? 95 : 0
             });
         }
         castBushes(group, casting);

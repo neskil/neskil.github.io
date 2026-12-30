@@ -1474,7 +1474,7 @@
         '  diffuseColor.rgb *= 1.0 + (0.036 + 0.018 * back) * (smoothstep(-0.5, 0.5, pass) - 0.5) * (1.0 - smoothstep(0.03, 0.08, px));',
         '#endif',
         '#endif',
-        '#ifdef REAL_FLOOR',
+        '#if defined( REAL_FLOOR ) || defined( LONG_FLOOR )',
         '  if (shellF < 0.05) diffuseColor.a = 1.0;',
         '#endif',
         '  if (turfBladeZone.w > 0.0 && shellH > 0.005) {',
@@ -1498,7 +1498,7 @@
            between them: against the pale sand behind, the grass was a stack of
            thin stripes (Vreta 9). So the stack comes down to its floor, tips
            first, as the ground turns edge on; they are all one colour there. */
-        '#ifdef REAL_FLOOR',
+        '#if defined( REAL_FLOOR ) || defined( LONG_FLOOR )',
         '  float edgeOn = abs(dot(normalize(cross(dFdx(vTurf), dFdy(vTurf))), normalize(along)));',
         // Only near: from 14 units on some lawns have no floor (updateLOD), and the pale soil showed.
         '  if (shellF > 0.05 && solid > 0.0 && edgeOn < EDGE_ON * (0.4 + 0.6 * shellF) * (1.0 - smoothstep(7.0, 11.0, length(along)))) discard;',
@@ -1609,6 +1609,13 @@
         '#else',
         '  if ( diffuseColor.a < ALPHATEST ) discard;',
         '#endif',
+        '#endif',
+        // Heather or fescue in the rough in play, in the drifts the plants stand in (render-trees.js, wildAt).
+        '#ifdef TURF_WILD',
+        '  float wd = sin(vTurf.x * 0.31 + 1.9 * sin(vTurf.z * 0.17 + 2.0)) + sin(vTurf.z * 0.27 + 1.7 * sin(vTurf.x * 0.21 + 0.5));',
+        '  float wn = turfNoise(vTurf.xz * 2.1 + 5.0) - 0.5;',
+        '  float wk = smoothstep(0.35, 1.05, wd + wn * 1.3 + (turf - 0.5) * 0.9);',
+        '  diffuseColor.rgb = mix(diffuseColor.rgb, TURF_WILD * (dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * 3.0 + 0.10) * (0.85 + 0.5 * wn), wk * 0.6);',
         '#endif',
         // The made-up long courses (GRASS.long.patches) drift between lush and
         // dry in broad patches. The strength is in the uniform, so that no
