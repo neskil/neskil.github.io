@@ -9927,15 +9927,17 @@ above came out as mint. What changed, and what turns each part off:
   course whose theme names no `rough`: one cold green for all of them did not
   match the yellower lawns. The earth under it is darkened to the shade of the
   grass, or it shows as pale chips where the blades thin out at a pond.
-- **Mountains are carved, not folded** (`rgRelief`, shaders.js). The mesh is lit
-  smooth, and gullies too small for it are a height in the shader, bright
-  towards the sun and dark away from it. They run down the fall of the slope;
-  `rgCarve` says how deeply. Crags get a finer grid for the skyline.
-- **Crags are carved the same way** (`theme.crag`, `strataOn`). The ball meets a
-  few big planes, so the shape stays and the clefts are light only. Snow lies
-  where a face is gentle; a steep one keeps the rock below it.
+- **Mountains and cliffs wear one picture of broken rock** (`cragTexture`,
+  textures.js; `CRAG_GLSL`, shaders.js): blocks inside blocks, made once, laid on
+  from three sides at two sizes, lit by which way each stone faces. The shape the
+  ball meets is as it was. Folded noise was tried first and drew curtains, marble
+  and walnut. `theme.crag` turns it on for a course's cut faces (`strataOn`):
+  `'snow'` whitens only where a face is gentle (Alpenglow), `true` adds ledges bed
+  by bed (Redstone, its arch, Hoodoo Bend, Hakone). Ranges have it unless `soft`,
+  which keep `rgRelief`; `rgCarve` says how deep.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
+  By day too, by a little (Dunmore was dark green to black).
 - **Turf seen along the ground** (`slant`, shaders.js). A stack of grass layers
   is flat strips from there, and tufts painted on the ground are streaks. Low
   over it the layers share one colour (made-up courses; `REAL_FLOOR` has its

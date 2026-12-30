@@ -992,7 +992,58 @@
         return rocks[key];
     }
 
+    /* Broken rock, tiling: blocks inside blocks, each a plane leaning its own
+       way with a step down to its neighbour. Red and green are which way the
+       stone faces, blue is how high it stands (CRAG_GLSL, shaders.js). */
+    function cragTexture() {
+        var S = 256, H = new Float32Array(S * S), px = new Uint8Array(S * S * 4), x, y, o, i, j;
+        function hash(a, b, c) { var v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); }
+        [[5, 4, 1], [12, 9, 0.5], [29, 23, 0.22]].forEach(function (oct, n) {
+            var U = oct[0], V = oct[1], cells = [];
+            for (j = 0; j < V; j++) for (i = 0; i < U; i++) cells.push({
+                x: hash(i, j, n), y: hash(i, j, n + 9), h: hash(i, j, n + 17), a: hash(i, j, n + 23) - 0.5, b: hash(i, j, n + 31) - 0.5
+            });
+            for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+                // The blocks' own edges wander, or they are cut with a ruler.
+                var u = x / S * U + 0.16 * Math.sin(6.2832 * (y / S * V + n * 0.3)), v = y / S * V + 0.13 * Math.sin(6.2832 * (x / S * U + n * 0.7));
+                var cu = Math.floor(u), cv = Math.floor(v), best = 9, pick = 0;
+                for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) {
+                    var c = cells[(cv + j + V) % V * U + (cu + i + U) % U], dx = u - cu - i - c.x, dy = v - cv - j - c.y;
+                    var d = dx * dx + dy * dy;
+                    if (d < best) { best = d; pick = c.h + dx * c.a * 1.3 + dy * c.b * 1.3 - d * 0.25; }
+                }
+                H[y * S + x] += pick * oct[2];
+            }
+        });
+        // Two rounds of wear, so a step is a slope a few pixels wide.
+        for (o = 0; o < 2; o++) {
+            var W = H.slice();
+            for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+                H[y * S + x] = (W[y * S + x] * 2 + W[y * S + (x + 1) % S] + W[y * S + (x + S - 1) % S] + W[(y + 1) % S * S + x] + W[(y + S - 1) % S * S + x]) / 6;
+            }
+        }
+        var lo = Infinity, hi = -Infinity;
+        for (i = 0; i < H.length; i++) { lo = Math.min(lo, H[i]); hi = Math.max(hi, H[i]); }
+        function lean(g) { return Math.round(127.5 - 127.5 * g / Math.sqrt(1 + g * g)); }
+        for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+            i = (y * S + x) * 4;
+            px[i] = lean((H[y * S + (x + 1) % S] - H[y * S + (x + S - 1) % S]) * 9);
+            px[i + 1] = lean((H[(y + 1) % S * S + x] - H[(y + S - 1) % S * S + x]) * 9);
+            px[i + 2] = Math.round(255 * (H[y * S + x] - lo) / (hi - lo));
+            px[i + 3] = 255;
+        }
+        var t = new THREE.DataTexture(px, S, S, THREE.RGBAFormat);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.magFilter = THREE.LinearFilter;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps = true;
+        t.anisotropy = Math.min(4, maxAniso);
+        t.needsUpdate = true;
+        return t;
+    }
+
     G3.textures = {
+        crag: function () { return extras.crag || (extras.crag = cragTexture()); },
         SCALE: SCALE,
         SHELL_SCALE: SHELL_SCALE,
         MOW: MOW,

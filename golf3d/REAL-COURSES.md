@@ -1634,6 +1634,10 @@ What was new about it, for the next club:
 - `pondDrop` is how far under its bank a cut pond lies, 0.09 (half a metre)
   unless said. At 0.035 the pit is shallow too, so the shore runs gently into
   the water. Sönnertorp's scan has the ponds nearly level with the grass.
+- Every cut pond has tussocks along its line where the bank is rough
+  (`dressPonds`, render.js), but not where `edging` is over 0.6. The banks'
+  heights were right all along (laser, 17 clubs: 0.2 to 0.7 m a metre out); it
+  was the clean line that made a pond look like a hole punched in the lawn.
 
 ## Landeryds GK, Masters (quality 2)
 
