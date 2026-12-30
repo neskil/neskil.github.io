@@ -597,6 +597,9 @@
                 ].join('\n'));
             shader.fragmentShader = 'varying vec3 vFin;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\n' + shader.fragmentShader.replace('#include <alphatest_fragment>', [
                 '  float aFw = fwidth(diffuseColor.a);',
+                '#ifdef FIN_FAR',
+                '  diffuseColor.rgb *= mix(1.0, FIN_FAR, smoothstep(0.006, 0.024, max(fwidth(vUv.x), fwidth(vUv.y))));',
+                '#endif',
                 '  if (turfNest.w > 0.0) {',
                 '    float nd = length(vFin.xz - turfNest.xz) / turfNest.w;',
                 '    if (nd < 1.0 && vFin.y > turfNest.y + turfNest.w * mix(0.1, 0.85, smoothstep(0.3, 1.0, nd))) discard;',
@@ -658,8 +661,11 @@
     };
 
     // Cards of long grass (scenery.js): the fins' shader, one side a face.
-    DW.standingGrass = function (map) {
+    // `far`: how much a card brightens once its stems are finer than a pixel. The
+    // small copies of the picture average the sunlit ones with the shade inside.
+    DW.standingGrass = function (map, far) {
         var mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: 0.42, alphaToCoverage: true });
+        if (far) mat.defines = { FIN_FAR: far.toFixed(2) };
         mat.extensions = { derivatives: true };
         mat.onBeforeCompile = finShader('rough');
         mat.customProgramCacheKey = function () { return 'fin-sway'; };

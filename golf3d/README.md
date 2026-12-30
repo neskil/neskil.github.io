@@ -3957,8 +3957,10 @@ What is new to draw:
 | 2 | High Pasture | 4 | Up a rolling meadow with three glacier boulders where the drive stops (v1.559.0), the biggest over two units high: pick a side, or stop short and fly them. Then over the brook and up a bank to a shelf under a snow-capped cliff band. Bot with hands 3.38 → 3.56. |
 | 3 | Two Fords | 5 | Down a valley beside a glacier: a full drive comes down on the sheet of ice at its foot and slides on between the towers; the strip of fairway on the right holds, further back. The stream crosses short of the ice and beyond it, then two bunkers before the green. |
 | 4 | The Tarn | 4 | The waterfall feeds a long inlet between two fairways. Carry the lake to the narrow strip on the right for a 5-iron up the bank, or take the wide left side and fly the bunker with a 3-wood. A diagonal ridge divides the raised green, with the pin tucked behind it. |
-| 5 | Knife Edge | 4 | Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
+| 5 | Knife Edge | 4 | Since v1.610.0 a snowfield on the mountain east of the landing: a drive on to it sets off an avalanche that takes the ball down to z 54, and the green is eighteen units further on. Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
+
+**The avalanche (v1.610.0, `hole.avalanche`).** From the tee Knife Edge was a lawn in front of the mountains. A hill of 10.5 on a radius of 21 now stands east of the landing with an oval of snow on its flank. A ball that touches the snow stops, the slab breaks, and after half a second it goes down with it (`physics.meetSnow`, `rideSnow`; the ride is `world.aboard`, so nothing else acts on the ball). The course is a function of where it was touched, so the bot and the replay see the same ride. `firstLand` is only set at the end of it: the director brings the camera down close to a ball that has landed, and close up there was no avalanche to see. The picture is `js/render-avalanche.js`: blocks break out only where there is snow and none within 0.8 of the ball, and powder fades near the camera. Bot with hands 3.37 → 3.63.
 
 **Sculpted greens (v1.511.0, PLAN.md §0).** The Perch is a small plateau shedding to the water, High Pasture a false front over its bank, Two Fords a ridge up the middle, The Tarn a central hump (replaced by the diagonal ridge in v1.570.0), Knife Edge a shoulder falling to a pin on the drop's side and Alpenglow a kidney round its bunker. The green rows lie flatter (0.02 a unit, not 0.05 to 0.07) to leave slope for the contours. All five streams bend now, each a different way. The human bot went from 19.8 to 21.5 against par 24.
 
@@ -6343,7 +6345,7 @@ is the place.
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
 | Under the Long Necks | The Long Necks' Ford | Inside the worlds, remixed (it was Under the Leaning Stone). A par four over a ford and under a dinosaur. |
-| Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
+| The Whale Road | After Rain, the Whales | Inside the worlds, remixed (it was Zip It). A par five over three islands, with whales swimming round the last. |
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
@@ -6579,7 +6581,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | --- | --- | --- |
 | Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
 | Under the Long Necks, par 4 | a dinosaur across the line, 18 units tall (remixed, below) | The gap between its legs is 6 units wide and 6.7 high: a full driver goes under the belly, a leg stops it. |
-| Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
+| The Whale Road, par 5 | three humpbacks 10 units long, on a ring of 14 round the flag (remixed, below) | They swim at the height an iron flies (3.8 to 6.3 up) and one is in the way about a third of the time. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
@@ -6734,6 +6736,15 @@ seam belongs to neither and left a slit of sky. The world's cliff runs on for
 ever; `top` and `bend` round it off into a hill that stands by itself. `templeWalls`
 is in the front's own metres, so a change of size is one number. The door is
 open, the cup is inside it, and the end wall sends a hard shot back out.
+
+The Whale Road is the tenth (v1.611.0) and took over Zip It. Its islands are Coral
+Keys' own kind (`A.isles`), and `pod` (`render-remix.js`) swims a `ring` of
+animals round a point: the body is bent to the circle in the shader and a wave
+runs down it. The turn is `physics.wallBox`'s `orbit`, and `podWalls` puts four
+boxes along each whale on that same turn, so a whale is solid where it is drawn.
+`orbit.air` says the ring passes overhead: without it a ball lying under the
+ring never counts as at rest. The dolphins off the tee are `bob`, and not solid. The
+builders are the world's own secret, so the bake opens them (`lib.open`).
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -9372,6 +9383,12 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   at the country. A strip of solid turf in `bunker-fringe` runs from the rim out
   under the ground (Vreta 7). Running the sand itself on instead left white chips
   in the grass. To tell which it is, hide the `surround` meshes: a hole changes.
+- **Long grass is tussocks** (`hayCard`, scenery.js): three to a card, narrow
+  and dark at the foot and fanning out above. Painted right out to its sides, a
+  card met the ground in a straight line and the gaps between cards were boxes.
+  The dark inside darkens the small copies of the picture, so `far` brightens a
+  card again once its stems are finer than a pixel. Between them the ground takes
+  the turf's own tufts over the litter (`PATH_TURF`).
 - **Grass over a rise is not a stack of stripes.** Some way off the shells close
   into sheets, and against pale sand behind a crest one looked in between them
   (Vreta 9). On a real course they drop out, tips first, where the ground is

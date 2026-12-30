@@ -479,7 +479,7 @@
     // A whole bed of them, in summer: this year's green leaves among last year's straw.
     var REED_BED = { near: 30, step: 0.36, most: 6000, w: 0.5, h: 0.34, card: reedCard }, reedTex = null;
     var bankTex = null;
-    var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125 }, hayTex = null;
+    var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125, far: 1.38 }, hayTex = null;
     // Wild grass in July: waist high at its best, plumes nodding all one way (Sönnertorp).
     var GOLD = { near: 26, step: 0.29, most: 7000, w: 0.46, h: 0.175, card: goldCard, one: true }, goldTex = null;
     // Heather is ankle to shin high, and as wide as it is close.
@@ -591,33 +591,40 @@
         return bankTex;
     }
     G3.bankCard = bankCard;
-    /* Drawn at twice the size of its neighbours, or a stalk was as thick as a
-       finger close to: fine stems leaning every way out of a green foot, narrow
-       loose heads, and gaps up between them. */
+    /* One tussock and what grows round it, painted from the back forwards and
+       finer than its neighbours: a card is two metres wide, so a stem is 3 mm at
+       two pixels. The foot is dark and spreads out of the middle. Painted out
+       to both sides, every card met the ground in a straight line and the gaps
+       between them were boxes; and all in one tone, the stems ran together
+       into a pale sheet. */
     function hayCard() {
         if (hayTex) return hayTex;
-        var W = 512, H = 256, cv = document.createElement('canvas'), g, i, k, rnd = seeded(211);
-        var tones = ['#b39a62', '#a48b52', '#bda873', '#8f8248', '#777b40'], foot = ['#5f6433', '#6f6c3a', '#7a7340'];
+        var W = 1024, H = 512, cv = document.createElement('canvas'), g, i, k, rnd = seeded(211);
+        // Back to front: the shade inside, the leaves, the stems in the sun.
+        var LAYERS = [
+            [300, 0.62, ['#23270f', '#2c2c14', '#1e240d'], 0],
+            [340, 0.66, ['#41481d', '#504e22', '#5a5528', '#3a421a'], 0],
+            [300, 0.84, ['#645a2b', '#746535', '#565a27'], 0.25],
+            [330, 1.00, ['#8c7440', '#a0874f', '#7a6838', '#ad9760', '#6d6632'], 0.6]
+        ];
         cv.width = W; cv.height = H;
         g = G3.paper(cv);
         g.lineCap = 'round';
-        // Blades low down, green and brown, which is what one sees between the stems.
-        for (i = 0; i < 260; i++) {
-            var bx = W * (0.05 + 0.9 * rnd()), bh = H * (0.16 + 0.3 * rnd()) * (1 - Math.pow(Math.abs(bx / W - 0.5) * 2, 4)), bl = (rnd() - 0.5) * 60;
-            g.strokeStyle = foot[Math.floor(rnd() * 3)];
-            g.lineWidth = 1.8 + rnd() * 1.4;
-            g.beginPath(); g.moveTo(bx, H); g.quadraticCurveTo(bx + bl * 0.2, H - bh, bx + bl, H - bh * (0.75 + 0.25 * rnd())); g.stroke();
-        }
-        for (i = 0; i < 300; i++) {
-            var x = W * (0.06 + 0.88 * rnd()), mid = 1 - Math.pow(Math.abs(x / W - 0.5) * 2, 3), top = H * (1 - (0.42 + 0.54 * rnd()) * (0.45 + 0.55 * mid)), lean = (rnd() - 0.5) * 76;
-            g.strokeStyle = g.fillStyle = tones[Math.floor(rnd() * (i < 110 ? 5 : 3))];
-            g.lineWidth = 1.3 + rnd() * 0.9;
-            g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x, (top + H) / 2, x + lean, top); g.stroke();
-            // A loose, narrow seed head on the tall ones, nodding the way the stem leans.
-            if (rnd() < 0.5) for (k = 0; k < 5; k++) {
-                g.beginPath(); g.ellipse(x + lean * (1 - k * 0.022) + (k % 2 ? 1.2 : -1.2), top + k * 4.2, 1.9, 4.2, lean * 0.009, 0, 7); g.fill();
+        LAYERS.forEach(function (L) {
+            for (i = 0; i < L[0]; i++) {
+                // Three tussocks to a card, the middle one the biggest.
+                var c = rnd(), u = (rnd() + rnd() + rnd()) / 1.5 - 1, mid = c < 0.5 ? 0.5 : c < 0.75 ? 0.24 : 0.77, x = W * (mid + u * (c < 0.5 ? 0.18 : 0.13));
+                var out = u, high = L[1] * (0.42 + 0.54 * rnd()) * (c < 0.5 ? 1 : 0.8) * (1 - 0.35 * Math.abs(out)), top = H * (1 - Math.max(0.1, high));
+                var lean = out * 150 * high + (rnd() - 0.5) * 120 * high, stem = rnd() < L[3];
+                g.strokeStyle = g.fillStyle = L[2][Math.floor(rnd() * L[2].length)];
+                g.lineWidth = L[3] ? 1.5 + rnd() * 0.9 : 2.2 + rnd() * 2;
+                g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + lean * 0.12, (top + H) / 2, x + lean, top + (stem ? 0 : 10 * rnd())); g.stroke();
+                // A loose, narrow head, nodding the way the stem leans.
+                if (stem) for (k = 0; k < 9; k++) {
+                    g.beginPath(); g.ellipse(x + lean * (1 - k * 0.02) + (k % 2 ? 1.7 : -1.7) * (0.4 + k * 0.09), top + k * 4.6, 1.5, 4.4, lean * 0.006 + (k % 2 ? -0.35 : 0.35), 0, 7); g.fill();
+                }
             }
-        }
+        });
         hayTex = G3.paperTex(cv);
         hayTex.anisotropy = 4;
         hayTex.userData = { keep: true };
@@ -688,7 +695,7 @@
         geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
         geo.setIndex(idx);
         geo.computeBoundingSphere();
-        var m = new THREE.Mesh(geo, G3.render.standingGrass((K.card || hayCard)()));
+        var m = new THREE.Mesh(geo, G3.render.standingGrass((K.card || hayCard)(), K.far));
         m.name = 'scenery-hay';
         m.receiveShadow = true;
         m.renderOrder = 1.6;        // after the turf it stands in

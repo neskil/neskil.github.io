@@ -1096,9 +1096,9 @@
             /* Between the stalks one sees last year's grass lying every way and
                the green coming up through it, not a smooth floor. Close to only:
                from afar the paint is the stalks. */
-            '  float scLit = scHay * (1.0 - smoothstep(5.0, 19.0, 1.0 / gl_FragCoord.w));',
+            '  float scLit = scHay * (1.0 - smoothstep(4.0, 14.0, 1.0 / gl_FragCoord.w));',
             '  if (scLit > 0.0) {',
-            '    vec2 scH1 = ' + pos + '.xz * vec2(19.0, 74.0) + 2.0 * scN, scH2 = ' + pos + '.xz * mat2(0.5, 0.86, -0.86, 0.5) * vec2(83.0, 17.0) - 2.0 * scN;',
+            '    vec2 scH1 = ' + pos + '.xz * vec2(34.0, 150.0) + 3.0 * scN, scH2 = ' + pos + '.xz * mat2(0.5, 0.86, -0.86, 0.5) * vec2(165.0, 31.0) - 3.0 * scN;',
             '    vec2 scI1 = floor(scH1), scI2 = floor(scH2), scF1 = scH1 - scI1, scF2 = scH2 - scI2;',
             '    float scMt = max(SC_NOISE(scH1, scI1, scF1), SC_NOISE(scH2, scI2, scF2));',
             '    vec3 scBed = mix(vec3(0.085, 0.10, 0.038), mix(vec3(0.30, 0.27, 0.14), vec3(0.18, 0.225, 0.08), max(scGr, 0.7 * scN)), smoothstep(0.32, 0.92, scMt));',
@@ -1179,6 +1179,10 @@
         PATH_GLSL('vTurf'),
         '    if (scPath > 0.5 && solid < 0.4 && scHt + scRd < 0.5) discard;',
         '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scStraw * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
+        // The turf's own blades and tufts (soilMap) over the litter, or it is a smooth floor between the tussocks.
+        '#ifdef TURF_RICH',
+        '    diffuseColor.rgb *= 1.0 + scHay * (soA.r * 1.4 + soB.r * 0.8 + soB.g * 0.5);',
+        '#endif',
         '    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.44, 0.46, 0.50) + vec3(0.006, 0.006, 0.004), scWet * (0.75 + 0.25 * scN));',
         '  }',
         '#endif'

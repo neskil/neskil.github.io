@@ -203,6 +203,18 @@ const LIST = {
         g.setAttribute('aNeck', new T.BufferAttribute(new Float32Array(pos.length / 3).fill(1), 1));
         return g;
     })()`]])),
+    /* The sky whales, nose along +z. Their colour is [shade, how much belly, how
+       much eye]: the world's shader mixes the skin from it, and so does this. */
+    ...Object.fromEntries([['humpback', [0.075, 0.1, 0.14], [0.95, 0.93, 0.86]], ['bluewhale', [0.16, 0.27, 0.38], [0.5, 0.6, 0.66]], ['dolphin', [0.13, 0.17, 0.23], [0.85, 0.82, 0.76]]].map(([k, top, belly]) => [k, ['parts/after-rain-the-whales-animals.js', `(async () => {
+        lib.pod = lib.pod || await lib.open('parts/after-rain-the-whales-animals.js', 'KINDS');
+        const g = lib.pod.KINDS.${k === 'bluewhale' ? 'blue' : k}.geo(core.makeRng(3)).geo, C = g.attributes.color.clone(), P = g.attributes.position, top = ${JSON.stringify(top)}, belly = ${JSON.stringify(belly)}, skin = core.makeNoise(5);
+        for (let i = 0; i < C.count; i++) {
+            const shade = C.getX(i), b = Math.min(1, C.getY(i)), e = C.getZ(i), mark = 1 + 0.5 * skin.n2(P.getZ(i) * 0.9 + 7, Math.atan2(P.getX(i), P.getY(i)) * 1.9) + 0.35 * skin.n2(P.getZ(i) * 2.3, P.getY(i) * 2.6 + P.getX(i));
+            C.setXYZ(i, ...[0, 1, 2].map((q) => (e > 0.95 ? 0.01 : (top[q] * mark * (1 - b) + belly[q] * b) * shade)));
+        }
+        const r = new T.BufferGeometry(); r.setAttribute('position', P); r.setAttribute('color', C); r.setIndex(g.index);
+        return r;
+    })()`]])),
     knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
     palm: ['kit/flora.js', "m.palmGeometry({ rng: core.makeRng(3), height: 12, detail: 'mid' })"],
     mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']
@@ -229,6 +241,11 @@ const out = await page.evaluate(async (LIST) => {
     const b64 = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); };
     const T = await import('three');
     const lib = {
+        // A part with something it keeps to itself let out of it.
+        async open(path, names) {
+            const at = location.origin + S + path, src = (await (await fetch(at)).text()).replace(/from '(\.[^']+)'/g, (q, r) => "from '" + new URL(r, at) + "'");
+            return import(URL.createObjectURL(new Blob([src + '\nexport { ' + names + ' };'], { type: 'text/javascript' })));
+        },
         rng: (name) => core.makeRng(core.hashSeed('hill:' + name + ':7')),
         ctx: (core) => ({ core, seed: 7, yield: async () => {}, noise: core.makeNoise && core.makeNoise(7), quality: { detail: 1 } }),
         /* Parts made one, each lightened: points in the same `cell` become one, and faces that vanish go. A point keeps

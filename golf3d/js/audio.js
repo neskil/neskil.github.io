@@ -599,6 +599,13 @@
             tone(f, 0.09, 'triangle', 0.07);
             noise(0.025, 1900 + (i % 3) * 300, 1.4, 0.07);
         },
+        // A slab of snow breaking away, and the roar of it going down.
+        avalanche: function () {
+            noise(0.12, 1500, 0.7, 0.16);
+            tone(58, 1.1, 'sine', 0.2);
+            noise(3.6, 190, 0.5, 0.42, 'lowpass');
+            noise(3.0, 700, 0.5, 0.09);
+        },
         // Something big and flat landing: a book, a door.
         thump: function () {
             tone(92, 0.22, 'sine', 0.2);
