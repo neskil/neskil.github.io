@@ -3007,7 +3007,7 @@
                both say they own, which would put surfaceUnder back to deciding
                by array order. Measured against the straight cells the hole was
                written in, since those are what x and w still say. */
-            var mown = 0, swing = 0, seamFault = '', seenMownPads = new Set();
+            var mown = 0, swing = 0, seamFault = '', boxedMown = '', seenMownPads = new Set();
             ALL.forEach(function (e) {
                 if (seenMownPads.has(e.hole.pads)) return;
                 seenMownPads.add(e.hole.pads);
@@ -3015,6 +3015,7 @@
                 ground.forEach(function (p) {
                     if (!p.west && !p.east) return;
                     mown++;
+                    if (!p.bumps && !p.field && !p.voids) boxedMown = e.course.id + '/' + e.hole.name;
                     var row = ground.filter(function (q) { return q.z < p.z + p.d && q.z + q.d > p.z; });
                     var k, z, x, nOld, nNew, q;
                     for (k = 0; k < 7 && !seamFault; k++) {
@@ -3049,6 +3050,9 @@
                 swing >= 0.5, 'at most ' + swing.toFixed(2));
             assert('a mown line leaves no ground uncovered and none claimed twice',
                 !seamFault, seamFault);
+            // Drawn as a plain box, a mown pad stops at its straight edge and
+            // leaves its wall standing in the gap (Hakone 5, v1.637.1).
+            assert('mown ground is drawn along its mown line, humps or not', !boxedMown, boxedMown);
 
             /* Hummocks dress the rough and must not turn it into something a
                ball will not stop on: whatever a hummock adds to the row it is
