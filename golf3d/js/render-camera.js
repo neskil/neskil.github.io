@@ -431,6 +431,26 @@
     }
     var SIGHT_TOP = 0.03;
 
+    /* How much of the way from the ball back to the seat is free of the things
+       stood on a remixed hole (`wall.of`, portals.js): 1 for all of it. Only what
+       stands on the ground and is too tall to look over counts. */
+    function clearOfThings(hole, bx, bz, px, y, pz) {
+        var share = 1, dx = px - bx, dz = pz - bz, len = Math.hypot(dx, dz) || 1, R0 = 0.35;
+        hole.walls.forEach(function (w) {
+            if (!w.of || w.move || w.base > y + 1 || w.base + w.h < y + 3) return;
+            var cx = w.x + w.w / 2, cz = w.z + w.d / 2, c = Math.cos(w.yaw || 0), n = Math.sin(w.yaw || 0);
+            var ox = (bx - cx) * c - (bz - cz) * n, oz = (bx - cx) * n + (bz - cz) * c, ux = dx * c - dz * n, uz = dx * n + dz * c;
+            var hx = w.w / 2 + R0, hz = w.d / 2 + R0, t0 = 0, t1 = 1;
+            [[ox, ux, hx], [oz, uz, hz]].forEach(function (q) {
+                if (Math.abs(q[1]) < 1e-6) { if (Math.abs(q[0]) > q[2]) t1 = -1; return; }
+                var a = (-q[2] - q[0]) / q[1], b = (q[2] - q[0]) / q[1];
+                t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
+            });
+            if (t0 < t1) share = Math.min(share, t0);
+        });
+        return Math.max(Math.min(1, 1.2 / len), share);
+    }
+
     /* …and over a rail or a board, on mini golf. The seat stands well over a
        kerb, but a shot goes round corners: watched from behind the kerb it
        has just turned past, the ball was under it (every hole played through
@@ -1138,6 +1158,11 @@
                 if (rz) share = Math.min(share, ((rz > 0 ? room.z1 : room.z0) - ball.z) / rz);
                 share = Math.max(0.25, share);
                 px = ball.x + rx * share; pz = ball.z + rz * share;
+            }
+            // Nor behind a dinosaur's leg, a tower's foot or a chessman: closer to the ball instead.
+            if (hole.remix) {
+                var near = clearOfThings(hole, ball.x, ball.z, px, ball.y, pz);
+                px = ball.x + (px - ball.x) * near; pz = ball.z + (pz - ball.z) * near;
             }
             py += easedLift(up);
             /* A long hole's look is never higher than the eye. At the foot of a

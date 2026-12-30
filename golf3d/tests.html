@@ -9451,7 +9451,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['spires', 'zip', 'cake', 'sundial'];
+                var ids = ['zip', 'cake', 'sundial'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9531,9 +9531,18 @@
                 assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
                     P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,
                     [five.ball.x, five.ball.y, five.ball.z].map(function (n) { return n.toFixed(1); }).join());
-                var leaning = PW.byId('spires').hole, longOne = G3.lab.shoot(leaning, d, Math.atan2(leaning.aim.x - leaning.tee.x, leaning.aim.z - leaning.tee.z), d.power);
-                assert('Under the Leaning Stone: the drive down the gap is dry, and the lake lies between it and the green',
-                    !longOne.splash && longOne.ball.z > 50 && P.waterAt(leaning, -5, 66), longOne.ball.x.toFixed(1) + ', ' + longOne.ball.z.toFixed(1));
+                // Remixed: the dinosaur across the hole lets a full wood through under its belly, and its leg stops one.
+                var necks = PW.byId('spires').hole;
+                function underBelly(x) {
+                    var w = P.createWorld(necks, { x: x, z: 48, y: P.surfaceTop(necks, x, 48).y + C.BALL_R }, 0), n;
+                    P.launch(w, 0, d.power, d.loft, d.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w.ball.z;
+                }
+                var overFord = G3.lab.shoot(necks, d, Math.atan2(necks.aim.x - necks.tee.x, necks.aim.z - necks.tee.z), d.power);
+                assert('Under the Long Necks: a drive clears the ford, the next goes under the belly, and a leg stops it',
+                    !necks.place && G3.REMIX.longneck && G3.REMIX.diplo.runs && !overFord.splash && overFord.ball.z > 40 && underBelly(12.4) > 80 && underBelly(8.5) < 64,
+                    [overFord.ball.z, underBelly(12.4), underBelly(8.5)].map(function (n) { return n.toFixed(1); }).join());
                 assert('Flamingo Point: the shore goes in under the water, with a bay in front of the pin',
                     P.padHeight(lake.pads[1], 2.5, 46.4) < 0.05 && !P.padContains(lake.pads[1], -7.5, 23.5) && P.surfaceTop(lake, lake.cup.x, lake.cup.z).y > 0.3);
                 // Remixed: a full driver goes in under one arch and out from under it, and a leg stops the same shot.
