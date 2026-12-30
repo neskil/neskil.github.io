@@ -157,6 +157,101 @@
         box(t, at, yaw, -7, 0.4, top + 1.9 * M, 0.8, 1.5, 0.8, 0x6d3a2a);
     };
 
+    /* The old barn left of Sveg's first hole, off the club's photographs and
+       the aerial: grey boards standing upright under a low roof of tin sheet,
+       and at the near end a shed that is open towards the course, on poles,
+       with the machine in it. `-w` looks at the course. */
+    S.svegbarn = function (t, q, y) {
+        var L = 16, W = 9.4, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k;
+        if (!g) return;
+        var foot = g.lo - 0.08, floor = g.lo + (g.hi - g.lo) * 0.5, top = floor + 3.5 * M, OLD = 0x433d35, DARK = 0x2f2923, TIN = 0x747977, POLE = 0x6b6153, STONE = 0x77756e;
+        hall(t, at, 11.4, W, foot, top, 2.5, 0.45, OLD, TIN, 2.3);
+        // Stones under the sill, and the boards a hand longer in some places than in others.
+        for (k = 0; k < 9; k++) box(t, at, yaw, -3.1 + k * 1.36, -W / 2 - 0.02, foot, 0.5, (floor - foot) / M + 0.12 + 0.16 * hash(k, 3), 0.75 + 0.4 * hash(k, 5), STONE);
+        // The doors the carts went in by: two leaves in darker boards, ledged and braced, on a rail.
+        for (i = 0; i < 2; i++) {
+            var a = 1.0 + i * 1.75, b = a + 1.68, lo = floor + 0.1 * M, hi = floor + 2.9 * M;
+            t.clad = 1; pane(t, at, false, -1, W / 2 + 0.03, a, b, lo, hi, i ? 0x3f372e : 0x393129); t.clad = 0;
+            [0.25, 1.35, 2.5].forEach(function (h) { pane(t, at, false, -1, W / 2 + 0.07, a + 0.05, b - 0.05, lo + h * M, lo + (h + 0.16) * M, POLE); });
+        }
+        box(t, at, yaw, 2.75, -W / 2 - 0.1, floor + 2.95 * M, 0.1, 0.12, 4.3, DARK);
+        // A small window with a pale frame, a hatch to the loft and a door in the gable.
+        pane(t, at, false, -1, W / 2 + 0.03, 6.1, 7.0, floor + 1.4 * M, floor + 2.2 * M, WHITE);
+        pane(t, at, false, -1, W / 2 + 0.06, 6.2, 6.9, floor + 1.5 * M, floor + 2.1 * M, GLASS);
+        pane(t, at, true, 1, 8.0, -0.7, 0.7, floor + 3.2 * M, floor + 4.6 * M, DARK);
+        pane(t, at, true, 1, 8.0, -1.2, 1.2, floor + 0.1 * M, floor + 2.3 * M, DARK);
+        // The patches: newer boards, and rust and a paler sheet on the roof.
+        t.clad = 1;
+        pane(t, at, false, -1, W / 2 + 0.015, -2.7, -1.5, floor + 0.2 * M, top - 0.1 * M, 0x5c5143);
+        t.clad = 0;
+        var run = W / 2 + 0.45, low = top - 0.45 * 2.5 * M / (W / 2), up = top + 2.5 * M + 0.012;
+        function sheet(u0, u1, k0, k1, hex) {
+            t.clad = 3;
+            t.quad(at(u0, -run * (1 - k0), low + (up - low) * k0 + 0.006), at(u1, -run * (1 - k0), low + (up - low) * k0 + 0.006), at(u1, -run * (1 - k1), low + (up - low) * k1 + 0.006), at(u0, -run * (1 - k1), low + (up - low) * k1 + 0.006), hex);
+            t.clad = 0;
+        }
+        sheet(-1.6, 0.3, 0.02, 0.48, 0x73675a); sheet(4.4, 6.2, 0.5, 0.98, 0x858a88); sheet(6.4, 7.3, 0.02, 0.5, 0x6f6052);
+        // The open shed: back and end in boards, a sloping sheet over it, poles in front and the dark behind them.
+        var e = -8.2, m = -3.4, fr = -W / 2 + 0.3, bk = W / 2 - 1.6, hiR = floor + 3.3 * M, loR = floor + 2.35 * M;
+        t.clad = 1;
+        t.quad(at(e, bk, foot), at(m, bk, foot), at(m, bk, loR), at(e, bk, loR), OLD);
+        t.quad(at(m, bk - 0.1, foot), at(e, bk - 0.1, foot), at(e, bk - 0.1, loR), at(m, bk - 0.1, loR), 0x2a241e);
+        t.quad(at(e, fr + 2.2, foot), at(e, bk, foot), at(e, bk, loR), at(e, fr + 2.2, loR + (hiR - loR) * 0.66), OLD);
+        t.quad(at(e + 0.1, bk, foot), at(e + 0.1, fr + 2.2, foot), at(e + 0.1, fr + 2.2, loR + (hiR - loR) * 0.66), at(e + 0.1, bk, loR), 0x2a241e);
+        t.clad = 3;
+        t.quad(at(e - 0.4, fr - 0.5, hiR + 0.03), at(m, fr - 0.5, hiR + 0.03), at(m, bk + 0.4, loR + 0.02), at(e - 0.4, bk + 0.4, loR + 0.02), TIN);
+        t.quad(at(m, fr - 0.5, hiR + 0.012), at(e - 0.4, fr - 0.5, hiR + 0.012), at(e - 0.4, bk + 0.4, loR), at(m, bk + 0.4, loR), 0x3a3631);
+        t.clad = 0;
+        t.quad(at(e, fr, floor + 0.01), at(m, fr, floor + 0.01), at(m, bk, floor + 0.01), at(e, bk, floor + 0.01), 0x4c4234);
+        box(t, at, yaw, (e + m) / 2, fr, hiR - 0.24 * M, 0.16, 0.24, m - e, POLE);
+        for (k = 0; k < 3; k++) box(t, at, yaw, e + 0.1 + k * 2.3, fr, foot, 0.17, (hiR - foot) / M - 0.1, 0.17, POLE);
+        // The machine: green, with a yellow deck, standing in out of the rain.
+        var u = -5.9;
+        box(t, at, yaw, u, -1.5, floor + 0.42 * M, 1.15, 0.7, 2.3, 0x2f5a2c);
+        box(t, at, yaw, u - 0.75, -1.5, floor + 0.95 * M, 0.95, 0.5, 1.0, 0x376b33);
+        box(t, at, yaw, u + 0.55, -1.5, floor + 1.1 * M, 0.55, 0.45, 0.5, 0xc7a52a);
+        box(t, at, yaw, u + 0.05, -2.7, floor + 0.22 * M, 1.1, 0.3, 1.9, 0xc7a52a);
+        [[-0.85, 0.75], [0.8, 0.95]].forEach(function (w) { [-0.68, 0.68].forEach(function (o) { box(t, at, yaw, u + w[0], -1.5 + o, floor, 0.24, w[1], w[1], 0x1d1c1b); }); });
+        // What gathers round a barn: planks on bearers, two pallets, a drum and a pole leaning on the wall.
+        for (k = 0; k < 4; k++) box(t, at, yaw, 9.9, -2.2 + (k % 2) * 0.08, floor + (0.12 + k * 0.13) * M, 1.0 - k * 0.12, 0.11, 3.4, [0x9b8a6d, 0x857660, 0x93836a, 0x7b6d59][k]);
+        for (k = 0; k < 3; k++) box(t, at, yaw, -9.5, 1.4 + k * 0.06, floor + (k * 0.17 - 0.05) * M, 1.0, 0.13, 1.2, k % 2 ? 0x8d7d64 : 0x9d8c70);
+        box(t, at, yaw, 8.6, 2.6, foot, 0.58, 1.0, 0.58, 0x3f5667);
+        var p = at(5.1, -W / 2 - 1.1, floor), r = at(5.5, -W / 2 - 0.05, floor + 3.1 * M);
+        t.quad(p, [p[0] + 0.016, p[1], p[2]], [r[0] + 0.016, r[1], r[2]], r, POLE);
+        t.quad([p[0] + 0.016, p[1], p[2]], p, r, [r[0] + 0.016, r[1], r[2]], POLE);
+    };
+    /* The farm behind it: two storeys of red boards with white corners, barred
+       windows, a chimney and a glazed porch. */
+    S.svegfarm = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k, f;
+        if (!g) return;
+        var foot = g.lo - 0.08, floor = g.hi + 0.25 * M, top = floor + 5.2 * M, RED = 0x7a2418;
+        hall(t, at, L, W, foot, top, 2.6, 0.45, RED, 0x3a3c40);
+        for (i = -1; i <= 1; i += 2) {
+            t.quad(at(-L / 2, i * (W / 2 + 0.04), foot), at(L / 2, i * (W / 2 + 0.04), foot), at(L / 2, i * (W / 2 + 0.04), floor), at(-L / 2, i * (W / 2 + 0.04), floor), 0x85837c);
+            for (f = 0; f < 2; f++) windows(t, at, i, W / 2 + 0.03, L, 3, 1.0, floor + (0.9 + f * 2.55) * M, floor + (2.2 + f * 2.55) * M);
+            for (f = 0; f < 2; f++) for (k = -1; k <= 1; k += 2) {
+                pane(t, at, true, i, L / 2 + 0.03, k * W * 0.24 - 0.6, k * W * 0.24 + 0.6, floor + (0.8 + f * 2.55) * M, floor + (2.3 + f * 2.55) * M, WHITE);
+                pane(t, at, true, i, L / 2 + 0.06, k * W * 0.24 - 0.48, k * W * 0.24 + 0.48, floor + (0.92 + f * 2.55) * M, floor + (2.18 + f * 2.55) * M, GLASS);
+            }
+            for (k = -1; k <= 1; k += 2) box(t, at, yaw, i * L / 2, k * W / 2, foot, 0.2, (top - foot) / M - 0.15, 0.2, WHITE);
+        }
+        box(t, at, yaw, L * 0.18, 0.3, top + 1.7 * M, 0.8, 1.7, 0.8, 0x7d4433);
+        hall(t, frame(at(0, -W / 2 - 1, 0)[0], at(0, -W / 2 - 1, 0)[2], yaw + Math.PI / 2), 2.2, 2.6, foot, floor + 2.3 * M, 0.9, 0.3, RED, 0x3a3c40);
+        pane(t, at, false, -1, W / 2 + 2.15, -0.5, 0.5, floor, floor + 2.05 * M, WHITE);
+    };
+    // A small red shed with a white window beside its door.
+    S.svegshed = function (t, q, y) {
+        var L = q[2] / M, W = q[3] / M, at = frame(q[0], q[1], q[4]), g = under(y, at, L, W), i;
+        if (!g) return;
+        hall(t, at, L, W, g.lo - 0.06, g.hi + 2.3 * M, 1.1, 0.3, 0x7a2418, 0x3a3c40);
+        for (i = -1; i <= 1; i += 2) {
+            pane(t, at, false, i, W / 2, 0.4, 1.3, g.hi + 0.9 * M, g.hi + 1.8 * M, WHITE);
+            pane(t, at, false, i, W / 2 + 0.03, 0.5, 1.2, g.hi + 1 * M, g.hi + 1.7 * M, GLASS);
+            pane(t, at, false, i, W / 2, -1.2, -0.35, g.lo, g.hi + 1.95 * M, WHITE);
+        }
+    };
+
     /* A new house on the slope above a green: black boarding, the living room
        a glazed gable a storey up, with the cars and the pillars under it. */
     S.black = function (t, q, y) {
