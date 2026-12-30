@@ -4549,6 +4549,8 @@
         if (ev.plop && A.plop) A.plop();
         if (ev.balloon && A.burner) A.burner();
         if (ev.ryu && A.ryu) A.ryu();
+        if (ev.treb && A.treb) A.treb();
+        if (ev.heave && A.heave) A.heave();
         if (ev.cloth && A.cloth) A.cloth();
         if (ev.breaker && A.breaker) A.breaker();
         if (ev.monster && A.monster) A.monster();

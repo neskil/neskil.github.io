@@ -13,6 +13,7 @@
     DW.addBell = addBell;
     DW.addGong = addGong;
     DW.addAshlar = addAshlar;
+    DW.ashlarMap = ashlarMap;
     DW.addViaduct = addViaduct;
     DW.addArch = addArch;
     DW.stepSteam = stepSteam;

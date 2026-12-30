@@ -614,6 +614,18 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // The trebuchet: a ball in the leather, then the trigger, the weight coming down and the air torn.
+        treb: function () {
+            noise(0.12, 700, 0.8, 0.2, 'lowpass');
+            tone(74, 1.2, 'sawtooth', 0.03, 96);
+            noise(1.1, 340, 6, 0.1);
+        },
+        heave: function () {
+            noise(0.07, 1500, 1.2, 0.3);
+            tone(110, 0.8, 'triangle', 0.14, 52);
+            noise(1.0, 620, 0.7, 0.3);
+            noise(0.5, 180, 0.7, 0.3, 'lowpass');
+        },
         // A balloon's burner, twice, and the wicker taking the weight.
         burner: function () {
             tone(130, 0.2, 'triangle', 0.08, 90);

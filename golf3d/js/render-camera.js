@@ -2531,6 +2531,23 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* In the trebuchet's pouch (`hole.treb`): from behind it and to the left,
+       the whole machine in the picture, until the ball is well on its way. */
+    function trebView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, q = hole.treb, D = G3.director, A, B, w, L = Math.hypot(q.tx - q.x, q.tz - q.z), x = (q.tx - q.x) / L, z = (q.tz - q.z) / L, g;
+        if (on) T.thrown = true;
+        // From when it is in the yard, or the planned view goes in through the timbers after it.
+        else if (!T.thrown && T.world.moving && ball.y < q.y + 7 && Math.hypot(ball.x - q.x, ball.z - q.z) < P.TREB.wide + 0.8) on = true;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.9 : -dt / 2.2)));
+        if (!(w = ease5(T.up))) return;
+        B = D.pose(q.x - x * 17 + z * 8, q.y + 5.2, q.z - z * 17 - x * 8, q.x + (ball.x - q.x) * 0.7, q.y + 3.6 + (ball.y - q.y - 3.6) * 0.32, q.z + (ball.z - q.z) * 0.7);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* In the balloon's basket (`hole.balloon`) the planned view is under the
        envelope. It stands off behind and to the left, far enough back for the
        whole of it, and lets the meadow go by below. */
@@ -2593,6 +2610,7 @@
         if (hole.breaker) surfView(T, hole.breaker, ball, dt, o);
         if (hole.balloon) balloonView(T, hole, ball, dt, o);
         if (hole.ryu) ryuView(T, hole, ball, dt, o);
+        if (hole.treb) trebView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);

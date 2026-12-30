@@ -414,6 +414,34 @@
         return out;
     }
 
+    /* A castle ruin (The Ravine): runs of wall broken down to different
+       heights and what is left of round towers. `parts` are
+       { x, z, yaw, L, t, tops } for a run, its middle, length and thickness and
+       the height of each even piece of it from the left, and { x, z, r, h, gap }
+       for a tower, broken lowest towards `gap`. The ball meets a box to a
+       piece and two crossed boxes to a tower; the first carries the shape for
+       render-treb.js. */
+    function ruin(parts, ground) {
+        var out = [];
+        parts.forEach(function (p) {
+            var i, n, w, u, x, z;
+            p.y = Infinity;
+            if (p.r) {
+                for (i = 0; i < 8; i++) p.y = Math.min(p.y, ground(p.x + p.r * Math.cos(i * 0.785), p.z + p.r * Math.sin(i * 0.785)));
+                for (i = 0; i < 2; i++) out.push(wall(p.x - p.r * 0.92, p.z - p.r * 0.92, p.r * 1.84, p.r * 1.84, p.h + 1, { base: p.y - 1, kind: 'ruin', yaw: i * Math.PI / 4 }));
+                return;
+            }
+            n = p.tops.length; w = p.L / n;
+            for (i = 0; i <= n; i++) { u = -p.L / 2 + i * w; p.y = Math.min(p.y, ground(p.x + Math.cos(p.yaw) * u, p.z - Math.sin(p.yaw) * u)); }
+            for (i = 0; i < n; i++) {
+                u = -p.L / 2 + (i + 0.5) * w; x = p.x + Math.cos(p.yaw) * u; z = p.z - Math.sin(p.yaw) * u;
+                out.push(wall(x - w / 2, z - p.t / 2, w, p.t, p.tops[i] + 1, { base: p.y - 1, kind: 'ruin', yaw: p.yaw }));
+            }
+        });
+        out[0].ruin = parts;
+        return out;
+    }
+
     /* A ring of standing stones (The Whins). `q.stones` are [turn from +z
        towards +x, height, width]; `q.gates` are pairs of neighbours that carry
        a lintel. One box to a stone and one to a lintel; the first carries the
@@ -9509,6 +9537,8 @@
             });
         })(),
         (function () {
+            // The pouch of the trebuchet, and where it sets the ball down.
+            var TREB = { x: 8.4, z: 43.5, tx: 15.5, tz: 84, ty: 2.4, fly: 2.2 };
             /* The ravine. It is not a water hazard and it is not a bunker: it
                is ground, two units below the ground either side of it, that
                you are perfectly entitled to play out of and will wish you had
@@ -9536,51 +9566,61 @@
                leaves the longer second over the bunker; the long carry right
                opens the green. The bunker guards the left of the approach and
                a tree the back right, where the two used to stand as a pair. */
-            /* Further down the hole, too: off the bluff a drive now flies
-               to z 40–45, so the gorge at 23 was carried by fifteen units and
-               never seen. It lies where a drive comes down, in rough of its
-               own: no fairway is written on its banks. */
-            var cut = gully([[-16, 32.6], [-5, 34.4], [4, 36.1], [12, 37.6], [21, 39.4], [36, 42.2]], 8305, { scale: 0.9 });
-            var field = massif(24, 12, 11, 1.8, 5)
-                .concat([hill(17.5, 27, 2.5, -0.6), hill(2.5, 59, 2.4, 0.5)]);
+            /* v1.625.0 (still 5 with the owner, "more undulated and some more
+               obstacles", and from the tee nobody saw a ravine): laid out
+               again, a third longer. The tee looks down on the gorge now and
+               its sheer side is the far one, bare rock over a burn, so it
+               shows. A castle stood across it: a yard with its trebuchet
+               still in it on the near lip, a tower and a wall by the green.
+               A drive into the yard is hurled over, and leaves a pitch; one
+               down the left stays on the grass and leaves a full second. */
+            var LIP = [[46, 58.6], [34, 60.2], [25, 62.4], [16, 61.6], [7, 63.4], [-3, 62.2], [-20, 64]];
+            var cut = gully(LIP, 8305, { scale: 1.05 });
+            var field = massif(33, 24, 10, 1.7, 5)
+                .concat([hill(20.5, 28, 5, 0.5), hill(11, 24, 4.5, -0.45), hill(3, 27, 5, 0.6), hill(21, 71, 4, 0.4), hill(9.5, 75, 4.5, 0.45), hill(TREB.x, TREB.z, 4.4, -0.45)]);
             var heath = commons(0, [
-                [{ d: 5, y: 3.6 },      [4, rgh], [9, fwy], [7, rgh]],
-                [{ d: 4, sz: -0.6 },    [20, rgh]],
-                [{ d: 6, sz: -0.2 },    [4, rgh], [9, fwy], [7, rgh]],
-                [7,                     [4, rgh], [9, fwy], [7, rgh]],
-                [12,                    [20, rgh]],
-                [{ d: 5, sz: 0.22 },    [20, rgh]],
-                [{ d: 4, sz: 0.13 },    [20, rgh]],
-                [3,                     [20, rgh]],
-                [5,                     [6, rgh], [11, fwy], [3, rgh]],
-                [{ d: 3, sz: 0.25 },    [7, rgh], [10, fwy], [3, rgh]],
-                [10,                    [8, rgh], [10, fwy], [2, rgh]],
-                [{ d: 3, sz: -0.3 },    [20, rgh]]
-            ], { e: 16 });
+                [{ d: 5, y: 5.2 },      [9, rgh], [10, fwy], [9, rgh]],
+                [{ d: 5, sz: -0.68 },   [28, rgh]],
+                [{ d: 6, sz: -0.2 },    [28, rgh]],
+                [{ d: 7, sz: -0.086 },  [28, rgh]],
+                [25,                    [12, rgh], [10, fwy], [6, rgh]],
+                [8,                     [28, rgh]],
+                [{ d: 6, sz: 0.3 },     [28, rgh]],
+                [{ d: 6, sz: 0.05 },    [28, rgh]],
+                [{ d: 11, sz: 0.03 },   [7, rgh], [14, fwy], [7, rgh]],
+                [{ d: 4, sz: 0.17 },    [28, rgh]],
+                [22,                    [28, rgh]]
+            ], { w: 16, e: 16 });
+            var ground = carve(shape(scoop(heath.pads, { seed: 13 }), field), cut, { rock: true });
+            var water = pond(ground, burn(LIP.map(function (p) { return [p[0], p[1] - 3.6]; }), 2.2, 1.1, 8311));
+            function level(x, z) { return G3.physics.surfaceTop({ pads: ground }, x, z).y; }
+            var sand = [inlay(ground, 5.8, 87.4, 1.6, snd, 2.1), inlay(ground, 22.7, 84.8, 1.7, snd, 1.3), inlay(ground, 22.6, 46.5, 2.2, snd, 1.5)];
+            // Two shelves and a hollow between: the pin is on the back one, on the left.
+            var green = tourGreen(ground, 15.6, 89.6, 5.4, 4.6, { seed: 8309, bumps: [knob(12.6, 87.2, 4.0, 0.25), terrace(18.2, 91.4, 1.7, 4.8, 0.24), spine(11.2, 92.2, 16.4, 86, 2.4, -0.05)] });
+            var castle = ruin([
+                { x: 2.4, z: 47.2, r: 1.7, h: 6.4, gap: 0.6 },
+                { x: 3, z: 42.4, yaw: Math.PI / 2, L: 6, t: 0.8, tops: [3.4, 3.4, 2.2, 1.2, 0.6] },
+                { x: 13, z: 49.4, yaw: 0.35, L: 3, t: 0.8, tops: [0.5, 1.0, 0.6] },
+                { x: 4.4, z: 95.6, r: 2.0, h: 8.6, gap: 2.4 },
+                { x: 8.6, z: 97.6, yaw: -0.25, L: 6.4, t: 0.9, tops: [4.6, 4.6, 3.2, 2.0, 2.6, 1.0] }
+            ], level);
             return build({
                 name: 'The Ravine', par: 4, long: true, shaped: true, open: true,
-                blurb: 'A gorge two units deep slants across the hole: carry it short on the right, or long on the left for the open line to the pin.',
-                pads: (function (g) {
-                    // A ridge up the middle, and the pin on the left of it.
-                    var green = tourGreen(g, 13.4, 59.4, 5.0, 3.7, { seed: 8309, bumps: [knob(7.7, 61.5, 3.8, -0.29),
-                        spine(12.3, 57.9, 15.5, 64.0, 3.0, 0.24)
-                    ] });
-                    return g.concat([
-                        inlay(g, 9.6, 48.5, 2.2, snd, 1.4),
-                        inlay(g, 17.6, 52.6, 1.7, snd, 1.2),
-                        green
-                    ]);
-                }(carve(shape(scoop(heath.pads, { seed: 13 }), field), cut, { rock: true }))),
+                blurb: 'An old castle stood across this gorge, and its trebuchet still works. Drive into the yard on the right and it hurls your ball over. Or keep left, and go over with your second.',
+                pads: ground.concat(sand, [green]),
                 fence: widen(heath.fence, 5, 5),
-                extra: [].concat(
-                    forest(1.7, 15, 0.5, 5, 3, 8299, { gap: 2.2 }),
-                    forest(-3, 34, 1.8, 18, 7, 8301, { gap: 2.6, clear: [keep(2.4, 27, 4.5)] }),
-                    forest(23, 34, 1.8, 18, 7, 8303, { gap: 2.6, clear: [keep(18.4, 48, 4)] }),
-                    crags(2.4, 27, 3, 5, 8291, { s: 1.2, h: 0.8 }),
-                    crags(18.4, 48, 2.6, 4, 8297, { s: 1.1, h: 0.75 }),
-                    [tree(21.6, 65.5), tree(12.4, 44.6), tree(5.4, 55.8), tree(4.8, 61.6), tree(9.8, 27.5)]
+                water: [water],
+                treb: Object.assign({ y: level(TREB.x, TREB.z) }, TREB),
+                extra: castle.concat(
+                    forest(-6, 26, 3.5, 20, 9, 8301, { gap: 2.6 }),
+                    forest(34, 34, 4, 22, 11, 8303, { gap: 2.6 }),
+                    forest(-3, 82, 3.5, 11, 7, 8299, { gap: 2.6 }),
+                    forest(29, 84, 3, 13, 8, 8297, { gap: 2.6 }),
+                    crags(25, 38, 3, 5, 8291, { s: 1.2, h: 0.8 }),
+                    crags(3, 72, 2.6, 4, 8293, { s: 1.2, h: 0.8 }),
+                    [tree(24.6, 78), tree(26, 53), tree(23.8, 94)]
                 ),
-                tee: { x: 9.5, z: 2.5 }, cup: { x: 16.9, z: 57.3 }
+                tee: { x: 14, z: 2.5 }, cup: { x: 18.0, z: 91.2 }
             });
         })()
     ]; };

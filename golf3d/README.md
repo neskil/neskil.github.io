@@ -3964,6 +3964,8 @@ What is new to draw:
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
 
+**The trebuchet (v1.625.0, `hole.treb`, The Ravine, Dunmore Heath 6).** From the tee nobody saw the ravine: it was rock on the near lip, which faces away. `gully` run the other way (its line written from high x to low) puts the sheer side across, and the tee stands five units up. The yard round the pouch gathers what gets to it (`physics.meetTreb`), `trebAt(u)` says where the arm, the sling and the pouch are through the swing, for the ball and the picture both, and the throw is aimed past its mark, because the air takes about ten units off it. `trebView` (render-camera.js) takes over as soon as the ball is in the yard: the planned view followed it in between the timbers. The ruin is `courses.ruin`, runs of wall and towers whose boxes are what the ball meets; both are drawn in `js/render-treb.js`. The rock of a carved gorge is cut along the line where the smooth slope passes `ROCK_NY` (`splitSteep`), not triangle by triangle, which was a saw's edge, and has the bedded stone of `strataOn`. Bot with hands 3.37 → about 3.5.
+
 **The dragon (v1.623.0, `hole.ryu`, Crimson Bridge, Hakone 3).** Not The Dragon on Cinder Cone (`hole.dragon`), which is a tube to roll through. `ryu.pts` is one closed line, the coil in the pool first, then the neck, the flight, and home again; `physics.ryuTrack` makes a curve of it and `ryuHead` says how far along it the head is. The skin (`js/render-ryu.js`) is laid along that line behind the head, so asleep, taking off and flying are the same sum and nothing has to be blended. The ball hangs `RYU.claw` under the head from `rest` to `drop`; the renderer flies it on home by itself afterwards. The camera (`ryuView`) goes along the same line nine units back, wide of it in the open and close in where it is low, or the bridge fills the frame. A mesh with `matrixAutoUpdate` off needs `matrixWorldNeedsUpdate` each time its matrix is set. The bridge is `hole.redBridge`, drawn whole; its rails are unseen short chords (`handrails`), since `kerb`'s are one level box to a bend and this one arches. The tee stands 1.1 units from the edge: any further back and the crag hides the whole gorge, which is how the old hole hid its own idea. Take the picture from the tee first on a hole that looks down.
 
 **The balloon (v1.622.0, `hole.balloon`, Long Meadow, Ashdown Park 2).** A hot-air balloon stands in a hollow where a drive to the right of the flag comes down. `physics.meetBalloon`: a ball that hits the envelope loses nearly all its pace and drops down the side of it, one on the ground within `BALLOON.wide` runs to the basket (friction alone stopped it on the slope), and one at the basket is aboard. `rideBalloon` flies it to `to` in `T` seconds along `balloonAt`, the sum the picture uses too. Nothing can rest on top of the envelope: it is pushed off. Its own seat for the camera is `balloonView`, twenty-odd units back, since nearer the envelope fills the frame. Picture: `js/render-balloon.js`; the far balloons are the same surface instanced. A group that moves needs `userData.moves` itself, not only its meshes, or `freezeStaticHole` leaves it on the ground. The hole is 29 units longer, because the flight saves a shot. Bot with hands 4.10 → 4.35.
@@ -5090,7 +5092,7 @@ climbs like every other one here:
 | 3 | The Beacon | 4 | Four units of climb, a pot bunker on the face of it where the drive stops, and over the top a green on the summit, banked towards the tarn beside it. A three-shotter for anybody: a driver off a slope of a fifth barely leaves the ground. |
 | 4 | The Loch | 3 | Until v1.614.0 it was The Waste, a nine iron on to a mound. Now a wood over a loch to the same soft two-tier knoll (radius 3.6 green, a low knob behind and one short of the pin), a bunker in front on each side. A monster lies across the water; the dry way is the fairway on the left. |
 | 5 | Long Ling | 5 | Over a shoulder and down the far side, then a choice: a burn slants across the hole just where a full second comes down (shorter to carry on the left). Lay up among the whorl, or go over it to a swale and a turtleback green with a pond beside it. |
-| 6 | The Ravine | 4 | Off a bluff three and a half units up, and a full drive just carries a bending gorge, rock on its near lip, between two and three units deep — anything less finishes on its floor. Lay up and the second is a full drive over it. The green is on a shelf behind a cross bunker, with the ground falling away behind. |
+| 6 | The Ravine | 4 | Off a bluff five units up, down on a gorge with a sheer far side and a burn in it. Since v1.625.0 a castle ruin stands on both sides of it, and a drive into the yard on the right is hurled over by its trebuchet, on to the fairway a pitch from the pin. Down the left stays on the near side and leaves a full second over the gorge. |
 
 **The windmill** (The Long Strip, Lyngvik 5, v1.601.0). `courses.gristmill` stands a
 whitewashed mill twenty-six units off the tee, where a full drive passes at the
@@ -9336,9 +9338,12 @@ of crowns seen from above. The leaf spray is dark at its twig and pale at its ti
 which is all that is left of it from afar.
 
   **A real stream has tussocks, not spikes.** `dressBurn` stands crossed cards
-  (`bank-tufts`, `bankCard` in scenery.js) along the banks of a scanned course's
+  (`bank-tufts`, `shoreCard` in scenery.js) along the banks of a scanned course's
   streams, in the rough only, thick where `reedy` is high. The three-sided cones
-  are for the made-up courses: at life size they read as pale teeth. Tyresö's
+  are for the made-up courses: at life size they read as pale teeth. Where each stands and how big it is
+  is `shoreTuft`'s, for the ponds too: uneven, darker than the lawn and rooted
+  below it. All one size, pale and round at the foot, they were pompoms on a
+  string. The made-up courses' streams keep `bankCard`. Tyresö's
   creek keeps its own `sedge`.
 
   **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to
@@ -11364,7 +11369,9 @@ compiling on the frame something happened. Five changes:
   lean out of `DW.WAKE`, and none stands over the ball or on the eye's line to it.
   A look only. Learned: the lawn's shells hide the lowest 4 hundredths of a unit
   of anything standing in it; tufts narrower than their spacing are dots on a
-  carpet, so they are wide and thick enough to run together; `P.waterAt` answers
+  carpet, so they are wide and thick enough to run together; one size an even
+  way apart, they were fans stuck in a lawn, so each drift has a heart, thick and
+  tall, with low ones round it (`heart`); `P.waterAt` answers
   for a lake's whole box, so ask for the height as well; and the fairway sheet's B
   is above zero in long grass and fields too, which have plants of their own.
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
