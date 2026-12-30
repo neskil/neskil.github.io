@@ -257,7 +257,7 @@
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.computeVertexNormals();
-        return geo;
+        return roundRock(geo);
     }
 
     /* …and the same wall on a cliff that is weathered (courses `cliff`,
@@ -304,7 +304,7 @@
         var geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
         geo.computeVertexNormals();
-        return geo;
+        return roundRock(geo, 6);
     }
 
     /* Cut the ground away under anything laid into it.
@@ -1323,6 +1323,62 @@
         }
         pos.needsUpdate = true;
         geo.computeVertexNormals();
+        roundRock(geo, 6);
+    }
+
+    /* A canyon's wall is lit as one worn face. Each triangle lit by its own
+       slope was a fold in paper, and the slivers of a gully a comb of light and
+       dark strips (Redstone 4, Hoodoo Bend 3). So where faces meet they share a
+       light, the larger the face the more of it, and only a real corner stays
+       one. `worn` rounds of a weathered wall's points taking after the ones next
+       to them do away with the comb. The shape the ball meets is as it was. */
+    var ROCK_CORNER = 0.25;
+    function roundRock(geo, worn) {
+        if (!R.theme || R.theme.crag !== true) return geo;
+        if (geo.index) { var flat = geo.toNonIndexed(); geo.setIndex(null); Object.keys(flat.attributes).forEach(function (k) { geo.setAttribute(k, flat.attributes[k]); }); }
+        var p = geo.attributes.position, nor = geo.attributes.normal, n = p.count, at = {}, face = [], keys = [], i, k, j;
+        for (i = 0; i < n; i += 3) {
+            var ax = p.getX(i), ay = p.getY(i), az = p.getZ(i), ux = p.getX(i + 1) - ax, uy = p.getY(i + 1) - ay, uz = p.getZ(i + 1) - az, wx = p.getX(i + 2) - ax, wy = p.getY(i + 2) - ay, wz = p.getZ(i + 2) - az;
+            var f = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx, 0];
+            f[3] = Math.hypot(f[0], f[1], f[2]);
+            face.push(f);
+            for (k = 0; k < 3; k++) {
+                var key = Math.round(p.getX(i + k) * 200) + ',' + Math.round(p.getY(i + k) * 200) + ',' + Math.round(p.getZ(i + k) * 200);
+                keys.push(key); (at[key] || (at[key] = [])).push(f);
+            }
+        }
+        for (i = 0; i < n; i++) {
+            var own = face[Math.floor(i / 3)], all = at[keys[i]], big = own, sx = 0, sy = 0, sz = 0;
+            for (j = 0; j < all.length; j++) if (all[j][3] > big[3] * 5) big = all[j];
+            for (j = 0; j < all.length; j++) {
+                var q = all[j];
+                if (q[0] * big[0] + q[1] * big[1] + q[2] * big[2] < ROCK_CORNER * q[3] * big[3]) continue;
+                sx += q[0]; sy += q[1]; sz += q[2];
+            }
+            var l = Math.hypot(sx, sy, sz);
+            if (l > 1e-9) nor.setXYZ(i, sx / l, sy / l, sz / l);
+        }
+        if (worn) {
+            // The upright faces only: the ground on top keeps its own light.
+            var N = {}, M, c;
+            for (i = 0; i < n; i++) if (Math.abs(face[Math.floor(i / 3)][1]) < 0.8 * face[Math.floor(i / 3)][3]) N[keys[i]] = [nor.getX(i), nor.getY(i), nor.getZ(i)];
+            for (; worn > 0; worn--) {
+                M = {};
+                for (i = 0; i < n; i++) {
+                    c = keys[i];
+                    if (!N[c]) continue;
+                    if (!M[c]) M[c] = N[c].slice();
+                    for (k = 1; k < 3; k++) {
+                        var o = N[keys[i - i % 3 + (i + k) % 3]];
+                        if (o) { M[c][0] += o[0]; M[c][1] += o[1]; M[c][2] += o[2]; }
+                    }
+                }
+                Object.keys(M).forEach(function (q) { var v = M[q], d = Math.hypot(v[0], v[1], v[2]) || 1; N[q] = [v[0] / d, v[1] / d, v[2] / d]; });
+            }
+            for (i = 0; i < n; i++) if (N[keys[i]] && Math.abs(face[Math.floor(i / 3)][1]) < 0.8 * face[Math.floor(i / 3)][3]) nor.setXYZ(i, N[keys[i]][0], N[keys[i]][1], N[keys[i]][2]);
+        }
+        nor.needsUpdate = true;
+        return geo;
     }
 
     /* A granite top for a crag nobody plays (courses `crown`): the cut
@@ -2139,6 +2195,7 @@
                   0, 0, 0, 1);
             geo.applyMatrix4(m);
             geo.computeVertexNormals();
+            if (pad.r && pad.weathered) roundRock(geo, 6);
         }
         // The tiling rides on the pad rather than on the texture, which is
         // what lets every pad of a kind share one material (buildSurfaces).
