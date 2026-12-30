@@ -117,7 +117,7 @@
             /* Coral Keys' horizon (v1.310.0): green volcanic islands standing
                apart in the sea, sand at the waterline (`patchy`, `beach`).
                Only an open hole draws a range, so the mini lagoon has none. */
-            range: { peak: 30, depth: 110, gap: 6, rise: 14, patchy: 0.46, beach: 0.9, snowline: 9, treeline: 0.45,
+            range: { peak: 30, depth: 110, gap: 6, rise: 14, patchy: 0.46, beach: 0.9, snowline: 9, treeline: 9,
                 jungle: true, clear: 0.42, rock: '#6a5238', forest: '#245226', sand: '#e6d6a4', snow: '#ffffff' }
         },
         highland: {
@@ -716,21 +716,22 @@
            pale abbey stone and bronze bells (render-bells.js). */
         mere: {
             air: 1.7,
-            sky: [0x3d6fa8, 0xf2dcc0],
-            fog: 0xe4d6c6,
+            sky: [0x2f74bd, 0xd3e2ea],
+            fog: 0xc6d6de,
             sun: 0xfff0dc, sunPos: [-13, 12, -7], ambient: 0xa9b8cc, ambientI: 0.66,
             grass: ['#77a856', '#6a9b4c'],
             rail: 0xcdbfa4,
             surroundY: -0.78, surround: 'water',
-            ridge: { colour: '#56636f', cap: '#cfc3b2', peak: 14, rough: 0.6 },
-            range: { peak: 34, depth: 110, gap: 26, rise: 18, patchy: 0.4, beach: 0.5, snowline: 0.82, treeline: 0.4,
-                rock: '#6b6f70', forest: '#3c5638', sand: '#8d8a7c', snow: '#efe9e2' },
+            ridge: { colour: '#56636f', cap: '#dfe6ea', peak: 14, rough: 0.6 },
+            range: { peak: 34, depth: 110, gap: 26, rise: 18, patchy: 0.4, beach: 0.5, snowline: 0.72, treeline: 0.5,
+                jungle: true, clear: 0.42, rock: '#5a5f64', forest: '#1c3a26', sand: '#8d8a7c', snow: '#efe9e2' },
             water: 0x2f6679,
             side: '#8d8878',
             strata: [
                 [-99, '#5d5f5a'], [-2.4, '#6a6a60'], [-1.5, '#77766a'], [-0.62, '#4d534b'],
                 [-0.45, '#8f8b7c'], [0.1, '#a39d8b'], [0.6, '#8a8678'], [1.1, '#b1aa96'], [1.7, '#979283']
-            ]
+            ],
+            crag: true
         },
         /* High country (Alpenglow Pass): clear thin air, a deep blue overhead
            paling to the snowfields on the horizon, and a high white sun that

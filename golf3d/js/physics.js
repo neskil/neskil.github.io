@@ -3171,7 +3171,7 @@
         var walls = hole.walls, i, w, o, dx, dz, br = G3.ballR(hole);
         for (i = 0; i < walls.length; i++) {
             w = walls[i]; o = w.orbit;
-            if (!o) continue;
+            if (!o || o.air) continue;      // (a whale goes by overhead)
             dx = x - o.x; dz = z - o.z;
             if (Math.abs(Math.sqrt(dx * dx + dz * dz) - o.r) < w.d / 2 + br) return true;
         }

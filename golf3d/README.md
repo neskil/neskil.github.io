@@ -3703,6 +3703,12 @@ the hole changes.
   unit of relief, where the others have 2.5 or more, so that check in
   `tests.html` skips holes with bells). The height is the stone and the lake.
 - **Stone goes down to -3** in the water, or it floats when the lake drops.
+- **The look** (the owner, 2026-12-30: "Nice more more!"): a clear mountain morning
+  with pine forest to a treeline (`range.jungle` with a `treeline`; Coral Keys'
+  is 9, none). The bells wear `bronzeMap`, wrapped by height, with a frieze and
+  letters. The curtain walls are `worn` blocks, damp at the foot, and the break
+  wanders a stone at a time, never over the box the ball meets. `overgrow` adds
+  ivy, bushes and heather: nothing solid, and none near a tee, cup, bell or gate.
 
 With `BOT_HANDS` over 8 rounds: 3.6, 3.8, 3.3, 2.5, 5.1 and 6.3, 24.6 against
 par 21. `tests.html` → "Bells" checks that each bell can be reached and changes
@@ -6339,11 +6345,11 @@ is the place.
 | The Nave | Kelp Cathedral | Sculpted. A par four down the trench, a half-pipe, to a shelf levelled into one bank. |
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
 | Under the Long Necks | The Long Necks' Ford | Inside the worlds, remixed (it was Under the Leaning Stone). A par four over a ford and under a dinosaur. |
-| Zip It | The Valley Unzips | Inside the worlds. A par five up a zip that closes on the fairway. |
+| The Whale Road | After Rain, the Whales | Inside the worlds, remixed (it was Zip It). A par five over three islands, with whales swimming round the last. |
 | Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
-| Flamingo Point | The Lake Takes Flight | A par three to a green on the salt flats of Lake Natron. |
+| The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
@@ -6575,11 +6581,11 @@ deal (`course.set`). Each is in the tour's deal as well.
 | --- | --- | --- |
 | Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
 | Under the Long Necks, par 4 | a dinosaur across the line, 18 units tall (remixed, below) | The gap between its legs is 6 units wide and 6.7 high: a full driver goes under the belly, a leg stops it. |
-| Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
+| The Whale Road, par 5 | three humpbacks 10 units long, on a ring of 14 round the flag (remixed, below) | They swim at the height an iron flies (3.8 to 6.3 up) and one is in the way about a third of the time. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
-| Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
+| The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
@@ -6604,8 +6610,7 @@ the first bake is slow. Then `add({ … inside(id, …) })` in portals.js.
 - `wetWorld` and `wetColour`: water, drawn as a line or ring, or by colour,
   because most worlds paint theirs. For a transparent sheet like the Mara,
   `waterLevel` sets the surface in world coordinates. Submerged samples
-  count as wet at that height. Flamingo Point uses two grass banks and
-  a hidden water rectangle over the world's level lake.
+  count as wet at that height.
 - `smooth`, `flat`, `level`: the ground between.
 - `bare`: the height of ground the rays miss (a plane drawn by a shader).
 - In portals.js, `out` marks boxes out of bounds: a place a ball can reach and
@@ -6723,6 +6728,23 @@ out near black here and is baked twice as bright. `longWalls` builds the solid
 part from the same pose. A ball beside a leg had the camera inside it:
 `clearOfThings` (`render-camera.js`) brings the seat in, on every remixed hole,
 until nothing tall with a `wall.of` stands between it and the ball.
+
+The Stone Kings is the ninth (v1.610.0) and took over Flamingo Point. The whole
+front is one bake of 35,000 faces: its kings at half a metre a cell, the bluff
+round them at a metre and a half, and the two overlap, because a face across the
+seam belongs to neither and left a slit of sky. The world's cliff runs on for
+ever; `top` and `bend` round it off into a hill that stands by itself. `templeWalls`
+is in the front's own metres, so a change of size is one number. The door is
+open, the cup is inside it, and the end wall sends a hard shot back out.
+
+The Whale Road is the tenth (v1.611.0) and took over Zip It. Its islands are Coral
+Keys' own kind (`A.isles`), and `pod` (`render-remix.js`) swims a `ring` of
+animals round a point: the body is bent to the circle in the shader and a wave
+runs down it. The turn is `physics.wallBox`'s `orbit`, and `podWalls` puts four
+boxes along each whale on that same turn, so a whale is solid where it is drawn.
+`orbit.air` says the ring passes overhead: without it a ball lying under the
+ring never counts as at rest. The dolphins off the tee are `bob`, and not solid. The
+builders are the world's own secret, so the bake opens them (`lib.open`).
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -9361,6 +9383,17 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   at the country. A strip of solid turf in `bunker-fringe` runs from the rim out
   under the ground (Vreta 7). Running the sand itself on instead left white chips
   in the grass. To tell which it is, hide the `surround` meshes: a hole changes.
+- **Long grass is tussocks** (`hayCard`, scenery.js): three to a card, narrow
+  and dark at the foot and fanning out above. Painted right out to its sides, a
+  card met the ground in a straight line and the gaps between cards were boxes.
+  The dark inside darkens the small copies of the picture, so `far` brightens a
+  card again once its stems are finer than a pixel. Between them the ground takes
+  the turf's own tufts over the litter (`PATH_TURF`).
+- **Grass over a rise is not a stack of stripes.** Some way off the shells close
+  into sheets, and against pale sand behind a crest one looked in between them
+  (Vreta 9). On a real course they drop out, tips first, where the ground is
+  edge on (`EDGE_ON`, shaders.js), inside 11 units only: past `solidFrom` some
+  lawns are drawn without their floor, and the soil showed pale.
 - **The rolled edge of a real bunker** has its own grass (`DW.rimGrass`,
   render-grass.js): the ground's tufts and dry drifts, laid by the same place in
   the world, so the colour runs on across the edge. As plain fins it was a flat

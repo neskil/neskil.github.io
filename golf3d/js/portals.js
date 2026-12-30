@@ -1785,7 +1785,6 @@
         return id;
     }
     PLACES.cake = ['muffins-that-look-back', { u: 0.3 }];
-    PLACES.zip = ['the-valley-unzips', { u: 0.5 }];
 
     add({
         id: insideAt('cake'), title: 'Off the Cake', world: 'Which One Is the Dog', kind: 'bizarre', tier: 2,
@@ -1860,15 +1859,60 @@
             { strew: [[3, 47, 5, 6], [26, 58, 5, 6], [-2, 86, 5, 8], [24, 84, 5, 8], [22, 17, 5, 1.8]], n: 500, size: 0.22, colours: ['#f7e08a', '#ffffff', '#e8a13c'], keep: [[15, 8, 9]] }
         ])
     });
+    /* Remixed (v1.611.0): the sky whales of a rainy city, over islands of the
+       game's own in an evening sea. It was Zip It. Three humpbacks swim round
+       the last island at the height an iron flies, and each is solid: a box for
+       every quarter of it, on the same turn it is drawn by (render-remix → pod). */
+    var PODS = {
+        humpback: { k: 'humpback', ring: [12, 111, 14], w: -0.2, y: 5.1, n: 3, size: 0.75 },
+        bluewhale: { k: 'bluewhale', ring: [-10, 66, 36], w: 0.055, y: 11.5, n: 3, size: 0.85, beat: 0.9 }
+    };
+    // How long each is in its own metres, and [along, half its width, belly, back] of it, nose first, in shares of that.
+    var WHALE = {
+        humpback: [14, [[0.33, 0.085, -0.11, 0.045], [0.12, 0.11, -0.125, 0.09], [-0.1, 0.09, -0.1, 0.11], [-0.31, 0.04, -0.06, 0.08]], 0.22],
+        bluewhale: [26, [[0.36, 0.06, -0.065, 0.03], [0.15, 0.07, -0.078, 0.055], [-0.08, 0.063, -0.065, 0.062], [-0.3, 0.035, -0.04, 0.05]], 0.23]
+    };
+    function podWalls(E) {
+        var W = WHALE[E.k], L = W[0] * E.size, side = E.w < 0 ? 1 : -1, r = E.ring[2], all = [], i;
+        for (i = 0; i < E.n; i++) W[1].forEach(function (q) {
+            var w = 2 * q[1] * L, d = W[2] * L, b = wall(E.ring[0] + side * r - w / 2, E.ring[1] - d / 2, w, d, (q[3] - q[2]) * L, { base: E.y + q[2] * L, kind: 'unseen' });
+            b.orbit = { x: E.ring[0], z: E.ring[1], w: E.w, r: r, phase: (E.phase || 0) + i / E.n * 2 * Math.PI - side * q[0] * L / r, air: true };
+            b.of = E.k; all.push(b);
+        });
+        return all;
+    }
     add({
-        id: insideAt('zip'), title: 'Zip It', world: 'The Valley Unzips', kind: 'bizarre', tier: 2,
-        caption: 'A par five up a pair of jeans, on the red lining where the zip is still open.',
+        id: 'zip', title: 'The Whale Road', world: 'After Rain, the Whales', kind: 'wild', tier: 3,
+        caption: 'Three islands in an evening sea, and whales swimming through the air between them. They go round the last flag at the height of an iron shot.',
         theme: 'zip',
-        hole: inside('zip', {
-            name: 'Zip It', par: 5, tee: { x: 0, z: 0 }, cup: { x: 0, z: 127 }, teePitch: 0.14, green: [-4.5, 122, 4.5, 132],
-            fair: [[0, 2, 34], [0, 30, 26], [0, 52, 20], [0, 72, 14], [0, 86, 12]], fairW: 12,
-            blurb: 'The lining is fairway and the denim is rough, and the zip closes on you all the way up. The flag is behind the slider: over it, or round it through the denim.'
-        })
+        hole: (function () {
+            var I = A.isles, head = I.cliff(15, 2.2, 4.4, 3.6, 0.8, { sheer: true });
+            var first = I.cliff(14, 41, 13, 19, 0.7, { sheer: true, wild: 0.08, bays: [[34, 30, 0.3, 0.4], [-4, 52, 0.22, 0.35]] });
+            var mid = I.cliff(24, 83, 10.5, 11.5, 1.2, { sheer: true, wild: 0.09, bays: [[8, 80, 0.25, 0.4]] });
+            var last = I.cliff(12, 111, 9.6, 8.6, 2, { sheer: true, wild: 0.07 });
+            A.shape([first], [A.hill(6.5, 36, 4.6, 0.7), A.hill(20.5, 48, 5, 0.8), A.hill(12, 53.5, 4, 0.35)]);
+            A.shape([mid], [A.hill(29, 87.5, 4.6, 0.8), A.hill(27.6, 76, 3.4, 0.5)]);
+            A.shape([last], [A.hill(12.5, 116.6, 2.8, 0.7)]);
+            var h = I.hole('The Whale Road', 5, 'Island to island. The whales swim round the last one at the height an iron flies: wait for the gap, or hit one and be sent back.', [
+                first, head, mid, last,
+                I.lay(head, 15, 2.6, 2.9, 2.6, 'fairway'),
+                I.lay(first, 13.6, 41, 5.4, 13.5, 'fairway'),
+                I.lay(first, 20.6, 38.4, 2, 2.7, 'sand', { wild: 0.05 }),
+                I.lay(first, 6.6, 47, 1.7, 2.3, 'sand', { wild: 0.05 }),
+                I.lay(mid, 22.6, 82.5, 5.2, 7, 'fairway'),
+                I.lay(mid, 28.6, 82, 1.8, 2.2, 'sand', { wild: 0.05 }),
+                A.tourGreen([last], 12, 110.4, 6, 5, { seed: 9671, wild: 0.05, host: last, bumps: [A.knob(8.6, 112.4, 2.6, 0.2), A.terrace(14, 112.6, 2, 4, 0.24)] }),
+                I.lay(last, 17.6, 106.6, 1.6, 1.3, 'sand', { wild: 0.05 })
+            ], [], { x: 15, z: 4.4 }, { x: 12.8, z: 110.6 });
+            h.walls = h.walls.concat(podWalls(PODS.humpback), podWalls(PODS.bluewhale));
+            h.aim = { x: 14, z: 44 };
+            return h;
+        }()),
+        pitch: 0.06,
+        remix: [
+            PODS.humpback, PODS.bluewhale,
+            { k: 'dolphin', ring: [17.6, 16.5, 4.4], w: -0.55, y: -1, n: 5, size: 0.6, bob: 2, beat: 5 }
+        ]
     });
 
     /* Remixed: the castle of the Not Giants plain and its four-armed knight on
@@ -2102,46 +2146,71 @@
         ]
     });
 
-    /* Lake Natron is level at world y = 0. The lake draws the water,
-       including the white salt rafts. Only the two grassy banks are dry.
-       The left shoulder is wide but leaves a chip over the ridge. */
-    PLACES.natron = ['natron-liftoff', { u: 0.3, at: { x: 0, y: 0, z: -190, yaw: Math.PI, scale: 2.4 } }];
+    /* Remixed (v1.610.0): the temple of the four seated kings, on the far bank
+       of a Nile of the game's own. It was Flamingo Point. The flag is in the
+       doorway: TEMPLE is the middle of its threshold, and its own metres run
+       out over the river and to the player's right. */
+    var TEMPLE = { x: 15, z: 97, s: 0.6 };
+    function templeWalls(K) {
+        var all = [];
+        function box(x0, x1, z0, z1, y0, y1) {
+            var s = K.s, q = wall(K.x - x1 * s, K.z - z1 * s, (x1 - x0) * s, (z1 - z0) * s, (y1 - y0) * s + (y0 ? 0 : 0.5), { base: y0 * s - (y0 ? 0 : 0.5), kind: 'unseen' });
+            q.of = 'kings'; all.push(q);
+        }
+        // The front either side of its door, over it and behind it, leaning back as it goes up.
+        [[3.75, 31], [-31, -3.75]].forEach(function (x) { box(x[0], x[1], -19, 0, 0, 10.5); });
+        box(-31, 31, -19, -1.6, 10.5, 24); box(-31, 31, -19, -2.4, 24, 34); box(-3.75, 3.75, -19, -16, 0, 10.5);
+        // The bluff, bending back on both sides (tools/bake-remix.mjs → bend).
+        [31, 36, 41, 46, 51, 56].forEach(function (x) {
+            var w = x === 56 ? 8 : 5, f = Math.max(0, x + w / 2 - 36) / 30, z = 2 - 22 * f * f, h = 34 - 30 * Math.pow(f, 1.6);
+            box(x, x + w, z - 12, z, 0, h); box(-x - w, -x, z - 12, z, 0, h);
+        });
+        // The kings: plinth, legs, body, head. The fourth is broken off at the breast.
+        [23, 11, -11, -23].forEach(function (x, k) {
+            box(x - 5.6, x + 5.6, 0, 11.7, 0, 2); box(x - 3.7, x + 3.7, 0, 9.4, 2, 12.4);
+            if (k < 3) { box(x - 4, x + 4, 0, 4.6, 12.4, 19); box(x - 2.4, x + 2.4, 0, 5, 19, 27); }
+        });
+        // …and what lies before him.
+        [[-12.2, 14.5, 2.4, 5], [-20.6, 19.3, 1.6, 4], [-34.5, 14.8, 1.6, 4.4], [-25.7, 18.9, 1.5, 3.2], [-17.7, 14.2, 1.6, 3.3], [-31.2, 19.4, 1.8, 3], [-28.7, 14.8, 1.8, 6], [-15, 19.4, 1.5, 4.6], [-23, 14.8, 1.9, 3.2]]
+            .forEach(function (b) { box(b[0] - b[2], b[0] + b[2], b[1] - b[2], b[1] + b[2], 0, b[3]); });
+        return all;
+    }
     add({
-        id: 'natron', title: 'Flamingo Point', world: 'The Lake Takes Flight', kind: 'wild', tier: 2,
-        caption: 'An island green in the pink salt water of Lake Natron, with flamingos on the flats.',
+        id: 'natron', title: 'The Stone Kings', world: 'Four Stone Kings over the River', kind: 'wild', tier: 3,
+        caption: 'Four kings, each as tall as a tower, have sat by the Nile for three thousand years. The flag is in their doorway.',
         theme: 'natron',
         hole: (function () {
-            /* Each shore runs down in grass and on under the salt water, and has
-               a coast with bays in it (v1.586.0; the point was a round slab).
-               The bay on the right bites in towards the bunker, so a shot at
-               the pin that is short is wet. */
-            function shore(x, z, r, y, rz, wave) {
-                var p = circle(x, z, r, 'fairway', y, rz);
-                p.inlay = false;
-                p.bumps = [A.channel(x, z, Math.min(r, rz), 4.2, -y - 0.25)];
-                if (wave) p.wave = wave;
-                return p;
-            }
-            var bank = shore(2.5, 34.5, 14, 0.55, 12.5, { bite: 0.12, terms: [[2, 0.05, 1], [3, 0.05, 2.2], [5, 0.02, 0.7]],
-                bays: [[Math.atan2(-9, -8), 0.2, 0.4], [Math.atan2(8, 9), 0.16, 0.35]] });
-            bank.rIn = 7;
-            bank.bumps.push(hill(8, 32, 4, 0.35), hill(-2, 39, 3.5, 0.24), hill(0, 34, 3.2, 0.13));
-            var green = A.inlay([bank], -1, 35, 5.6, 'green', 4.3);
-            green.bumps = bank.bumps;
-            green.y = bank.y;
-            var lake = A.rect(-24, -12, 50, 70, 0);
-            lake.ghost = true;
-            return world({
-                name: 'Flamingo Point', par: 3, long: true, grounded: true, plinth: 1,
-                blurb: 'The pin is on the right, behind a bay and a bunker. Or use the wide left bank and chip across the ridge.',
-                pads: [
-                    shore(0, -1, 8, 0.8, 9), bank, green,
-                    A.inlay([bank], -3.6, 29.8, 2.7, 'sand', 1.25),
-                    A.inlay([bank], 5.5, 37.8, 1.5, 'sand', 1.9)
-                ],
-                water: [lake], tee: { x: 0, z: 0 }, cup: { x: -4, z: 34.8 }
+            var field = [hill(2, 44, 8, 0.6), hill(28, 48, 8, 0.7), hill(34, 66, 9, 1), hill(-6, 62, 10, 1.1), hill(8, 66, 6, 0.2), hill(23, 74, 6, 0.35), hill(-14, 40, 9, 0.9), hill(46, 42, 9, 1), hill(50, 74, 10, 1.3), hill(-20, 82, 10, 1.3)];
+            var park = A.commons(-3, [
+                [{ d: 11, y: 0.7 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 3.4, sz: -0.2059, reach: [0.4, 2] }, [30, 'rough']],
+                [103, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 24, mow: 14601 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 71 }), field);
+            var nile = A.pond(ground, A.burn([[-28, 27], [-14, 25], [0, 26.5], [14, 25], [28, 26.6], [42, 25], [58, 27]], 6.6, 0.9, 9993));
+            var lawn = [[13, 41, 9, 5.6], [15.6, 49, 9, 6], [17, 57.6, 7.6, 6], [16, 67, 6.4, 6], [15, 76, 6, 6], [15, 83.4, 5.6, 4]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.07, 10001 + i);
             });
-        })()
+            var green = A.inlay(ground, 15, 95, 4.2, 'green', 9.4);
+            A.sculptGreen(ground, green, [A.knob(13.4, 88.4, 2.2, 0.12), A.knob(16.8, 91.6, 2, 0.1)]);
+            return A.build({
+                name: 'The Stone Kings', par: 4, long: true, shaped: true, open: true,
+                blurb: 'Drive over the Nile. Then thread it between the two middle kings and in at the door. Stone gives the ball straight back.',
+                pads: ground.concat(lawn, [green].concat([[3.4, 53, 3, 4.4], [27.6, 62, 3, 4.6], [6.4, 74, 2.8, 3.8], [23.4, 82, 2.6, 2.6], [6.6, 84, 2.4, 2]].map(function (q, i) {
+                    return A.coast(A.inlay(ground, q[0], q[1], q[2], 'sand', q[3]), 0.1, 10011 + i);
+                }))),
+                fence: A.widen(park.fence, 14, 14), water: [nile],
+                extra: templeWalls(TEMPLE),
+                tee: { x: 15, z: 7.4 }, cup: { x: 15, z: 98.4 }, aim: { x: 15, z: 48 }
+            });
+        }()),
+        pitch: -0.02,
+        remix: [
+            { k: 'kings', at: [[TEMPLE.x, TEMPLE.z, TEMPLE.s, Math.PI, 0]] },
+            { k: 'balloonred', at: [[-9, 92, 0.75, 0.2, 21], [44, 120, 0.8, 1, 30], [24, 150, 0.8, 2, 40]] },
+            { k: 'balloonblue', at: [[35, 78, 0.6, 0.4, 17], [-22, 130, 0.8, 1.4, 34]] },
+            { k: 'palm', at: [[1, 36, 0.6, 0.3], [-2.4, 38, 0.5, 2.1], [28, 36, 0.62, 1.2], [31.5, 38.4, 0.52, 4], [39, 36, 0.6, 5], [-13, 36, 0.62, 2.7], [4, 14.6, 0.5, 0.9], [27, 15, 0.55, 3.3], [36, 13, 0.6, 1.9], [-7, 13, 0.6, 5.2]] }
+        ]
     });
 
     PLACES.sundial = ['stair-that-points-at-the-pole', { u: 0.3 }];
@@ -2507,11 +2576,14 @@
             grass: ['#7ab352', '#70a84a'], rail: 0xb23c3c
         },
         natron: {
-            sky: [0x6faccf, 0xffe3d1], fog: 0xffd2c2,
-            sun: 0xffe6bc, sunPos: [6, 11, -4], ambient: 0xd8c5c9, ambientI: 0.8,
-            grass: ['#51975c', '#498c55'], rail: 0xf98a78, birds: false,
-            surroundY: -0.5, surround: 'floor', floor: '#ab4752',
-            water: 0xb34354, side: '#cf987b'
+            // Remixed: the Nile's green bank under a desert, in the early morning.
+            base: 'falsterbo',
+            sky: [0x4c94d0, 0xfbe2b8], fog: 0xf4deb6,
+            sun: 0xffe9bc, sunPos: [9, 9, -7], ambient: 0xc8bcae, ambientI: 0.66,
+            grass: ['#7da84a', '#719c42'], rough: '#c9a562', sand: '#e6c88e', floor: '#cfa864', side: '#b98a50',
+            water: 0x2f7f92, rail: 0x9a6a3c,
+            ridge: { colour: '#c79a5a', cap: '#deb878', peak: 6, rough: 0.35 },
+            range: { peak: 9, depth: 110, gap: 26, rise: 40, soft: true, scale: 1.6, snowline: 99, treeline: 0, rock: '#cc9f62', snow: '#ffffff', forest: '#cc9f62' }
         },
         cake: {
             sky: [0x9fd0f0, 0xfff1dc], fog: 0xfff1dc,
@@ -2528,12 +2600,13 @@
             grass: ['#74a848', '#689c40'], rail: 0x7a5c40, water: 0x4f8a8c
         },
         zip: {
-            sky: [0x5f86b8, 0xdfe8f2], fog: 0xcddbea,
-            sun: 0xffffff, sunPos: [8, 14, -5], ambient: 0xaebcd2, ambientI: 0.75,
-            grass: ['#c0392f', '#b03028'], rail: 0xc9a048,
-            birds: false,
-            surroundY: -7, surround: 'floor', floor: '#24416f',
-            water: 0x24416f, side: '#24416f'
+            // Remixed: islands in the evening, the sky all rose and gold.
+            base: 'lagoon',
+            sky: [0x6f8fce, 0xffd0b0], fog: 0xf2c4b4,
+            sun: 0xffd09a, sunPos: [10, 6.5, 9], ambient: 0xaaa4cc, ambientI: 0.74,
+            grass: ['#6fa556', '#64994d'], rough: '#8fa35a', sand: '#ecd2a4', side: '#8c7a78', rail: 0x8a7a9a, water: 0x3f7fa6,
+            range: { peak: 17, depth: 120, gap: 40, rise: 40, patchy: 0.52, soft: true, snowline: 99, treeline: 0, rock: '#8a7f9c', forest: '#7d7a92', sand: '#a898a4', snow: '#ffffff' },
+            strata: [[-99, '#5c5560'], [-0.24, '#3f3a44'], [0.0, '#8a7d80'], [0.3, '#756a72'], [0.62, '#9b8b88'], [1.0, '#7d7178'], [1.4, '#a59490'], [1.9, '#86797c']]
         },
         castle: {
             // Remixed: a park in the evening, gold behind the towers.

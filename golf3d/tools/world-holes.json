@@ -3,11 +3,6 @@
     "world": "muffins-that-look-back", "tee": [0, 1500], "cup": [0, 3130], "scale": 15, "W": 116, "past": 70,
     "things": { "floor": -60, "over": 0.9 }, "trunks": "none", "smooth": 0
   },
-  "zip": {
-    "world": "the-valley-unzips", "tee": [0, 20], "cup": [0, 650], "scale": 5, "W": 60, "past": 17,
-    "things": { "open": 9, "over": 1.5 }, "trunks": "low", "smooth": 1,
-    "solidColour": [[120, 90, 0, 255, 190, 95, 0.8]]
-  },
   "sundial": {
     "world": "stair-that-points-at-the-pole", "tee": [70, -60], "cup": [-50, 440], "scale": 5, "W": 70, "past": 16,
     "things": { "open": 9, "over": 0.9 }, "bare": 0, "trunks": "none", "smooth": 0

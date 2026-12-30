@@ -9354,7 +9354,7 @@
                         if (wl.world && h.place) return;
                         // A thing lifted out of a world (render-remix.js): somewhere inside the model it names.
                         if (wl.of && (h.remix || []).some(function (e) {
-                            return e.k === wl.of && ((e.slide === wl.of && !!wl.move) || (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; }));
+                            return e.k === wl.of && ((e.slide === wl.of && !!wl.move) || (!!e.ring && !!wl.orbit && wl.orbit.w === e.w && wl.orbit.r === e.ring[2]) || (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; }));
                         })) return;
                         // The strips round a window are the wall drawn off the first of them.
                         if (h.walls.some(function (t) {
@@ -9480,7 +9480,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['zip', 'cake', 'sundial'];
+                var ids = ['cake', 'sundial'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9519,8 +9519,6 @@
                     [toRock.ball.x, toRock.ball.y, toRock.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 assert('Remixed: everything Mara Crossing asks for has been lifted out of its world', !mara.place && mara.remix.length > 3 &&
                     mara.remix.every(function (e) { return G3.REMIX[e.k] && (e.at ? e.at.length : e.path.length > 2 && G3.REMIX[e.k].runs); }));
-                assert('Flamingo Point: a wood carries the lake, a five iron falls short',
-                    G3.lab.shoot(lake, iron, 0, iron.power).splash && !G3.lab.shoot(lake, wood, 0, wood.power).splash);
                 var set = G3.courseById('inside');
                 ['castle', 'galleon', 'chess', 'tower'].forEach(function (id) {
                     var h = PW.byId(id).hole, t = h.aim || h.cup;
@@ -9555,7 +9553,18 @@
                 assert('Queen\'s Gambit is remixed: the rook at rest on the line stops a full wood, and once it has slid over the same wood goes by',
                     !chess.place && chess.remix.every(function (e) { return e.board || G3.REMIX[e.k]; }) && pastRook(1) < 67 && pastRook(8) > 80,
                     [pastRook(1), pastRook(8)].map(function (n) { return n.toFixed(1); }).join());
-                assert('Zip It: the slider is drawn at the moment it was sampled at, or it is solid somewhere else', PW.byId('zip').hole.place.u === 0.5);
+                // Remixed: a five iron at the last flag flies at the height of the whales, so the same shot is stopped or home by the clock.
+                var pod = PW.byId('zip').hole;
+                function pastWhales(t) {
+                    var w = P.createWorld(pod, { x: 21.6, z: 85, y: P.surfaceTop(pod, 21.6, 85).y + C.BALL_R }, t), n, five = G3.lab.clubById('iron5'), far = 0;
+                    w.time = t;
+                    P.launch(w, Math.atan2(pod.cup.x - 21.6, pod.cup.z - 85), five.power, five.loft, five.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) { P.advance(w, 1 / 120); far = Math.max(far, w.ball.z); }
+                    return far;
+                }
+                assert('The Whale Road: a whale in the way stops a five iron, and the same shot goes by once it has swum on',
+                    !pod.place && ['humpback', 'bluewhale', 'dolphin'].every(function (k) { return G3.REMIX[k]; }) && pastWhales(0) > 105 && pastWhales(3.5) < 100,
+                    [pastWhales(0), pastWhales(3.5)].map(function (n) { return n.toFixed(1); }).join());
                 var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z), five = G3.lab.shoot(dial, iron, line, iron.power * 0.7);
                 assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
                     P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,
@@ -9572,8 +9581,16 @@
                 assert('Under the Long Necks: a drive clears the ford, the next goes under the belly, and a leg stops it',
                     !necks.place && G3.REMIX.longneck && G3.REMIX.diplo.runs && !overFord.splash && overFord.ball.z > 40 && underBelly(12.4) > 80 && underBelly(8.5) < 64,
                     [overFord.ball.z, underBelly(12.4), underBelly(8.5)].map(function (n) { return n.toFixed(1); }).join());
-                assert('Flamingo Point: the shore goes in under the water, with a bay in front of the pin',
-                    P.padHeight(lake.pads[1], 2.5, 46.4) < 0.05 && !P.padContains(lake.pads[1], -7.5, 23.5) && P.surfaceTop(lake, lake.cup.x, lake.cup.z).y > 0.3);
+                // Remixed: the drive clears the Nile, a short one does not; a low shot goes in at the temple door, and a king stops one.
+                function atDoor(x) {
+                    var w = P.createWorld(lake, { x: x, z: 80, y: P.surfaceTop(lake, x, 80).y + C.BALL_R }, 0), n, deep = 0;
+                    P.launch(w, 0, d.power * 0.8, d.loft, d.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) { P.advance(w, 1 / 120); deep = Math.max(deep, w.ball.z); }
+                    return deep;
+                }
+                assert('The Stone Kings: a drive clears the Nile and a short iron does not; the door is open and a king is stone',
+                    !lake.place && G3.REMIX.kings && !G3.lab.shoot(lake, d, 0, d.power).splash && G3.lab.shoot(lake, iron, 0, iron.power * 0.8).splash &&
+                    atDoor(14) > 99 && atDoor(14) < 107 && atDoor(8.4) < 92, [atDoor(14), atDoor(8.4)].map(function (n) { return n.toFixed(1); }).join());
                 // Remixed: a full driver goes in under one arch and out from under it, and a leg stops the same shot.
                 var iron2 = PW.byId('tower').hole;
                 function atTower(x) {

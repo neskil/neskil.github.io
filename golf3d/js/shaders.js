@@ -1096,9 +1096,9 @@
             /* Between the stalks one sees last year's grass lying every way and
                the green coming up through it, not a smooth floor. Close to only:
                from afar the paint is the stalks. */
-            '  float scLit = scHay * (1.0 - smoothstep(5.0, 19.0, 1.0 / gl_FragCoord.w));',
+            '  float scLit = scHay * (1.0 - smoothstep(4.0, 14.0, 1.0 / gl_FragCoord.w));',
             '  if (scLit > 0.0) {',
-            '    vec2 scH1 = ' + pos + '.xz * vec2(19.0, 74.0) + 2.0 * scN, scH2 = ' + pos + '.xz * mat2(0.5, 0.86, -0.86, 0.5) * vec2(83.0, 17.0) - 2.0 * scN;',
+            '    vec2 scH1 = ' + pos + '.xz * vec2(34.0, 150.0) + 3.0 * scN, scH2 = ' + pos + '.xz * mat2(0.5, 0.86, -0.86, 0.5) * vec2(165.0, 31.0) - 3.0 * scN;',
             '    vec2 scI1 = floor(scH1), scI2 = floor(scH2), scF1 = scH1 - scI1, scF2 = scH2 - scI2;',
             '    float scMt = max(SC_NOISE(scH1, scI1, scF1), SC_NOISE(scH2, scI2, scF2));',
             '    vec3 scBed = mix(vec3(0.085, 0.10, 0.038), mix(vec3(0.30, 0.27, 0.14), vec3(0.18, 0.225, 0.08), max(scGr, 0.7 * scN)), smoothstep(0.32, 0.92, scMt));',
@@ -1179,6 +1179,10 @@
         PATH_GLSL('vTurf'),
         '    if (scPath > 0.5 && solid < 0.4 && scHt + scRd < 0.5) discard;',
         '    diffuseColor.rgb = mix(mix(diffuseColor.rgb * mix(vec3(1.0), vec3(1.5, 1.22, 0.72), scDry), scStraw * (0.86 + 0.28 * scN), scHay), scCol, scPath);',
+        // The turf's own blades and tufts (soilMap) over the litter, or it is a smooth floor between the tussocks.
+        '#ifdef TURF_RICH',
+        '    diffuseColor.rgb *= 1.0 + scHay * (soA.r * 1.4 + soB.r * 0.8 + soB.g * 0.5);',
+        '#endif',
         '    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.44, 0.46, 0.50) + vec3(0.006, 0.006, 0.004), scWet * (0.75 + 0.25 * scN));',
         '  }',
         '#endif'
@@ -1230,6 +1234,7 @@
         'const float LOD_FAR = ' + TURF_LOD.far.toFixed(4) + ';',
         'const float LOD_TONE = ' + TURF_LOD.tone.toFixed(4) + ';',
         'const float TONE_MIN = ' + TURF_LOD.toneMin.toFixed(3) + ';',
+        'const float EDGE_ON = 0.10;',
         LATTICE,
         'float turfNoise(vec2 p){ return latticeNoise(p); }',
         ''
@@ -1479,6 +1484,15 @@
         '  float aFw = fwidth(diffuseColor.a);',
         '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
         '  diffuseColor.a = mix(diffuseColor.a, 1.0, solid);',
+        /* Closed, the layers are sheets, and over a rise the eye looks in
+           between them: against the pale sand behind, the grass was a stack of
+           thin stripes (Vreta 9). So the stack comes down to its floor, tips
+           first, as the ground turns edge on; they are all one colour there. */
+        '#ifdef REAL_FLOOR',
+        '  float edgeOn = abs(dot(normalize(cross(dFdx(vTurf), dFdy(vTurf))), normalize(along)));',
+        // Only near: from 14 units on some lawns have no floor (updateLOD), and the pale soil showed.
+        '  if (shellF > 0.05 && solid > 0.0 && edgeOn < EDGE_ON * (0.4 + 0.6 * shellF) * (1.0 - smoothstep(7.0, 11.0, length(along)))) discard;',
+        '#endif',
         // Closing the gaps is only half of it: what covers the ground out
         // there is the top shell, and the top shell is the lit tip of a stand
         // of grass rather than the whole of one. `shellFar` is what takes
@@ -1739,8 +1753,8 @@
         // The woods thin out towards their top instead of stopping.
         '    float wood = (1.0 - smoothstep(-0.05, 0.05, (y - rgLine.y) / peak + wob)) * smoothstep(0.5, 0.64, flat_);',
         '#ifdef RG_JUNGLE',
-        // Rainforest to the tops, crown by crown, and bare rock only where it is too steep for a tree.
-        '    wood = smoothstep(0.30, 0.42, vRange.w + mid * 0.2 + fine * 0.1);',
+        // Forest up to the treeline, crown by crown, and bare rock only where it is too steep for a tree.
+        '    wood = smoothstep(0.30, 0.42, vRange.w + mid * 0.2 + fine * 0.1) * (1.0 - smoothstep(-0.05, 0.05, (y - rgLine.y) / peak + wob));',
         '    vec2 tops = cragOf(uCrowns, vRange.xyz * 0.085 + vec3(mid, fine, -mid) * 0.05, rn, rgSun);',
         '    vec3 leafy = rgWood * mix(vec3(0.78, 0.92, 1.0), vec3(1.55, 1.32, 0.8), clamp(0.5 + broad * 1.1 + mid * 0.7, 0.0, 1.0));',
         '    hill = mix(hill, leafy * (0.34 + 1.0 * tops.x), wood);',
