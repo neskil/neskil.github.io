@@ -141,6 +141,9 @@
         return under ? P.lieOf(under.pad, hole) : null;
     }
 
+    // A ball that waits for a wave or a bucket, and then rides, is longer about it than any other shot.
+    function secondsOf(hole) { return hole.breaker || hole.mill ? 18 : SECONDS; }
+
     /* One candidate, played out in a throwaway world. */
     function trial(hole, from, yaw, power, loft, time, bite, opts) {
         var w = P.createWorld(hole, from, time);
@@ -176,7 +179,7 @@
         var self = this, fan = opts.fan || 16, cup = hole.cup, i;
         var base = Math.atan2(cup.x - from.x, cup.z - from.z);
         this.hole = hole; this.from = from; this.time = time; this.opts = opts;
-        this.seconds = opts.seconds || SECONDS;
+        this.seconds = opts.seconds || secondsOf(hole);
         this.dt = opts.dt || DT;
         this.sims = 0;
         // All four kinds of motion — a flipper (`swing`) and a windmill's
@@ -635,7 +638,7 @@
             c = this.queue[this.qi++];
             used++;
             w = trial(hole, from, c.yaw, c.power, c.club.loft, this.time, (c.club.bite || 0) * P.lieSpin(this.lie),
-                      { seconds: pl.opts.seconds || SECONDS, dt: pl.opts.dt || DT });
+                      { seconds: pl.opts.seconds || secondsOf(hole), dt: pl.opts.dt || DT });
             if (this.seed) {
                 this.seed.push({ yaw: c.yaw, club: c.club, power: c.power, world: w });
                 if (!pl.moves) pl.memo[memoKey(c.yaw, c.club, c.power, 0)] = w;
@@ -1018,7 +1021,7 @@
                 m.power = P.fromLie(m.power, shot.club, lieAt(hole, from));
                 var hit = trial(hole, from, m.yaw, m.power, shot.club.loft,
                                 time + shot.wait + late(hole, opts.hands, opts.rng || Math.random, shot.wait),
-                                (shot.club.bite || 0) * P.lieSpin(lieAt(hole, from)), { seconds: opts.seconds || SECONDS, dt: opts.dt || DT });
+                                (shot.club.bite || 0) * P.lieSpin(lieAt(hole, from)), { seconds: opts.seconds || secondsOf(hole), dt: opts.dt || DT });
                 if (hit) shot = { s: shot.s, yaw: m.yaw, power: m.power, club: shot.club,
                                   wait: shot.wait, world: hit, meant: shot, sims: shot.sims,
                                   planned: shot.planned };

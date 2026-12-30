@@ -4546,6 +4546,8 @@
         if (ev.roof && A.pop) A.pop(10);
         if (ev.fired) { if (A.thump) A.thump(); if (A.pop) A.pop(12); }
         if (ev.mill && A.mill) A.mill();
+        if (ev.plop && A.plop) A.plop();
+        if (ev.breaker && A.breaker) A.breaker();
         if (ev.monster && A.monster) A.monster();
         if (ev.avalanche && A.avalanche) A.avalanche();
         if (ev.flung) { if (A.thump) A.thump(); if (A.pop) A.pop(P.speedOf(b)); }

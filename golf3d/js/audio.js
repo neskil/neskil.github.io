@@ -605,6 +605,17 @@
             tone(420, 0.12, 'sine', 0.12, 180);
             tone(92, 0.9, 'triangle', 0.09, 70);
         },
+        // Into the bay, where it floats.
+        plop: function () {
+            noise(0.22, 1100, 0.7, 0.16, 'lowpass');
+            tone(460, 0.14, 'sine', 0.12, 170);
+        },
+        // A big wave picking the ball up: a long roar that swells and goes over.
+        breaker: function () {
+            noise(3.8, 260, 0.5, 0.34, 'lowpass');
+            noise(2.6, 900, 0.5, 0.1);
+            noise(1.2, 2600, 0.6, 0.05);
+        },
         // The monster, struck on the back: a slap of wet hide and a surprised low call.
         monster: function () {
             noise(0.14, 520, 0.8, 0.2, 'lowpass');
