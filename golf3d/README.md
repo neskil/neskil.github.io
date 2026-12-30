@@ -9198,7 +9198,11 @@ move only to the new tree model, it looks so much better."
   `BARK_SKIN`, by kind: a birch's black scars and dashes, a pine's orange
   flakes above grey plates. Colours there are linear and full sun is over 1, so
   a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
-  birch was a white pole all the way down.
+  birch was a white pole all the way down. So it was again some way off,
+  where the scars faded out after a few metres: they stay until a stem is a few
+  pixels wide, then run together into bands (`bkBd`). The marks are moved along
+  each stem by where it stands, or a row of birches has them all at one height.
+  The black foot near by is render-roots.js's (`KIND.birch`).
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
   by itself for coarse cards, made cauliflowers of them: hand it a copy of the

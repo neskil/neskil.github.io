@@ -39,7 +39,7 @@
     var KIND = {
         oak: { tint: [0.42, 0.34, 0.27], spread: 4.6, room: 0.22, tile: 0 },
         pine: { tint: [0.40, 0.31, 0.25], spread: 4.4, room: 0.3, tile: 1 },
-        birch: { tint: [0.36, 0.34, 0.32], spread: 4, room: 0.26, tile: 0 }
+        birch: { tint: [0.19, 0.18, 0.168], spread: 4, room: 0.26, tile: 0 }
     };
 
     /* One sheet of four: soil, straw, the ragged edge both are cut by, bark. */
