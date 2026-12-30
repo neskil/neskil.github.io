@@ -4554,6 +4554,9 @@
         if (ev.treb && A.treb) A.treb();
         if (ev.whirl && A.whirl) A.whirl();
         if (ev.giant && A.giant) A.giant();
+        if (ev.delve && A.squeak) A.squeak();
+        if (ev.delveDig && A.delve) A.delve();
+        if (ev.delveUp && A.delveUp) A.delveUp();
         if (ev.goose && A.goose) A.goose();
         if (ev.gooseUp && A.gooseUp) A.gooseUp();
         if (ev.frog && A.frog) A.frog();

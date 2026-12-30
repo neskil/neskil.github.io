@@ -384,7 +384,7 @@
         'blossom:2': ['1.517.0', '2026-12-23T22:29Z', 'A bigger green out in the lake, with a ridge on the shore side that the safe pitch has to cross. The green has a mound at the front left as well.'],
         'blossom:3': ['1.588.0', '2026-12-29T03:34Z', 'The green on the table is bigger, with two raised corners and a low valley between them. The pin is on the far corner.'],
         'blossom:4': ['1.630.0', '2026-12-30T19:40Z', 'A giant frog sits in the first lake: drive to it and it catches your ball with its tongue, leaps to the second lake and spits it on. The tee is higher, so you see the lakes, and the hole is longer.'],
-        'blossom:5': ['1.542.0', '2026-12-25T06:16Z', 'The ring of even mounds is gone. A bigger green under one sweeping bank, open at the front between two bunkers, and a longer hole.'],
+        'blossom:5': ['1.634.0', '2026-12-30T20:28Z', 'A giant mole in a miner\'s helmet stands in its hill where the drive lands: it takes your ball along under the sand and throws it up on the far side. The tee is on a bank and the hole about 160 m longer.'],
         'emberwood:0': ['1.585.0', '2026-12-29T01:53Z', 'The green leans away from a bank now: land on it from the narrow side and the ball rolls round behind the bunker to the pin. You see the flag from the tee.'],
         'emberwood:1': ['1.608.0', '2026-12-30T01:50Z', 'A giant hollow tree has fallen across the landing. Run your drive in under the roots and it shoots out over the burn. The green is further away.'],
         'emberwood:3': ['1.517.0', '2026-12-23T22:29Z', 'A bigger pond in the second corner, a knoll at each crossing, and the pin tucked behind the sand on a ridged green. The green has a hollow on the left as well.'],

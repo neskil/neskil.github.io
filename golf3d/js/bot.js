@@ -142,7 +142,7 @@
     }
 
     // A ball that waits for a wave or a bucket, and then rides, is longer about it than any other shot.
-    function secondsOf(hole) { return hole.breaker || hole.mill || hole.balloon || hole.ryu || hole.treb || hole.whirl || hole.giant || hole.frog || hole.goose ? 18 : SECONDS; }
+    function secondsOf(hole) { return hole.breaker || hole.mill || hole.balloon || hole.ryu || hole.treb || hole.whirl || hole.giant || hole.frog || hole.goose || hole.delver ? 18 : SECONDS; }
 
     /* One candidate, played out in a throwaway world. */
     function trial(hole, from, yaw, power, loft, time, bite, opts) {

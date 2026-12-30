@@ -614,6 +614,9 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // The mole: earth on the move under the grass, then a burst of it.
+        delve: function () { for (var k = 0; k < 21; k++) setTimeout(function () { noise(0.26, 150 + 90 * Math.random(), 0.9, 0.34); if (Math.random() < 0.5) noise(0.05, 900, 1.2, 0.08); }, k * 200); },
+        delveUp: function () { noise(0.5, 260, 0.7, 0.5); tone(70, 0.3, 'sine', 0.3, 45); },
         // The wild geese: a honk as the ball is taken, then the flock answering over the beat of wings.
         goose: function () { tone(330, 0.13, 'sawtooth', 0.12, 470); setTimeout(function () { tone(480, 0.24, 'sawtooth', 0.14, 310); }, 120); },
         gooseUp: function () {

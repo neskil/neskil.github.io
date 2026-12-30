@@ -2192,6 +2192,64 @@
         }
     }
 
+    /* The mole (`hole.delver`, The Bowl). It stands up out of its hill at
+       (x, z). What comes down within its reach it takes in its paws and goes
+       under with, along `pts` (a closed line, `ryuTrack`) to point `drop`;
+       there it comes up `T` seconds after the catch and throws the ball at
+       (tx, tz), `fly` seconds off. */
+    var DELVER = { reach: 4.4, high: 5.2, grab: 0.45, off: 1.25, deep: 1.1, tall: 2.9, arm: 1.9, up: 0.5, toss: 0.85 };
+    // How far along its line it is `t` seconds after the catch, and how far up out of the ground (1 to 0).
+    function delverRun(q, t) {
+        var L = ryuTrack(q), u = Math.max(0, Math.min(1, (t - DELVER.off) / (q.T - DELVER.off)));
+        return L.rest + (L.drop - L.rest) * (0.35 * u + 0.65 * u * u * (3 - 2 * u));
+    }
+    function delverUp(q, t) {
+        var u = t < q.T ? 1 - (t - DELVER.grab - 0.15) / (DELVER.off - DELVER.grab - 0.15) : (t - q.T) / DELVER.up;
+        u = Math.max(0, Math.min(1, u));
+        return u * u * (3 - 2 * u);
+    }
+    var _ml = [0, 0, 0];
+    // The point `s` along it, on the ground.
+    function delverAt(hole, s) {
+        ryuAt(ryuTrack(hole.delver), s, _ml);
+        var g = surfaceTop(hole, _ml[0], _ml[2]);
+        return [_ml[0], g ? g.y : hole.delver.y || 0, _ml[2]];
+    }
+    function meetDelver(world, dt, events) {
+        var q = world.hole.delver, b = world.ball, g;
+        if (b.vy > 0.5 || Math.hypot(b.x - q.x, b.z - q.z) > DELVER.reach) return false;
+        g = surfaceTop(world.hole, q.x, q.z);
+        if (b.y > g.y + DELVER.high) return false;
+        world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = world.lift = world.air = 0;
+        events.land = true;
+        events.delve = true;
+        return true;
+    }
+    function rideDelver(world, dt, events) {
+        var q = world.hole.delver, w = world.aboard, b = world.ball, was = w.t, p, u, k, L;
+        w.t += dt;
+        p = delverAt(world.hole, delverRun(q, w.t));
+        k = delverUp(q, w.t);
+        u = Math.max(0, Math.min(1, (w.t - 0.12) / (DELVER.grab - 0.12))); u = u * u * (3 - 2 * u);
+        // In its paws, out in front of it: to the tee at home, to the throw at the far end.
+        var fx = 0, fz = -1, side = (w.x - q.x) * 0.5;
+        if (w.t >= q.T) { fx = q.tx - p[0]; fz = q.tz - p[2]; L = Math.hypot(fx, fz); fx /= L; fz /= L; }
+        b.x = w.x + (p[0] + fx * DELVER.arm * k - w.x) * u; b.z = w.z + (p[2] + fz * DELVER.arm * k - w.z) * u;
+        b.y = w.y + (p[1] - DELVER.deep + (DELVER.deep + DELVER.tall) * k - w.y) * u;
+        b.vx = b.vy = b.vz = 0;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        if (was < DELVER.grab + 0.2 && w.t >= DELVER.grab + 0.2) events.delveDig = true;
+        if (was < q.T && w.t >= q.T) events.delveUp = true;
+        if (w.t >= q.T + DELVER.toss) {
+            world.aboard = null;
+            k = surfaceTop(world.hole, q.tx, q.tz).y;
+            b.vx = (q.tx + side - b.x) / q.fly; b.vz = (q.tz - b.z) / q.fly;
+            b.vy = (k - b.y) / q.fly + gravityOf(world.hole) * q.fly / 2;
+            events.flung = true;
+        }
+    }
+
     /* The giant (`hole.giant`, Long Ling). He stands `side` to the left of a
        trodden dish at (x, z), on ground at `y`. What rolls into the dish goes
        to the middle of it, what flies into him drops at his feet, and
@@ -5548,7 +5606,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.goose ? rideGoose : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.ryu ? rideRyu : hole.treb ? rideTreb : hole.giant ? rideGiant : hole.delver ? rideDelver : hole.goose ? rideGoose : hole.frog ? rideFrog : hole.whirl ? rideWhirl : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5565,6 +5623,7 @@
         if (hole.giant && meetGiant(world, dt, events)) return;
         if (hole.frog && meetFrog(world, dt, events)) return;
         if (hole.goose && meetGoose(world, dt, events)) return;
+        if (hole.delver && meetDelver(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -6627,7 +6686,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, GOOSE: GOOSE, gooseAt: gooseAt, gooseRun: gooseRun, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, TREB: TREB, WHIRL: WHIRL, GIANT: GIANT, FROG: FROG, frogAt: frogAt, DELVER: DELVER, delverRun: delverRun, delverUp: delverUp, delverAt: delverAt, GOOSE: GOOSE, gooseAt: gooseAt, gooseRun: gooseRun, whirlAt: whirlAt, whirlWide: whirlWide, trebAt: trebAt, trebSwing: trebSwing, ryuTrack: ryuTrack, ryuAt: ryuAt, ryuHead: ryuHead, RYU: RYU, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,

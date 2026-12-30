@@ -2531,6 +2531,24 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* With the mole (`hole.delver`): from behind and above, over the ridge it
+       throws up, and close enough to see its face at both ends. */
+    function delverView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, q = hole.delver, D = G3.director, A, B, w, p, g, u;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.7 : -dt / 1.8)));
+        if (on) T.upT = on.t;
+        if (!(w = ease5(T.up)) || T.upT === undefined) return;
+        p = P.delverAt(hole, P.delverRun(q, T.upT)); u = P.delverUp(q, T.upT);
+        g = on ? 0 : 1 - w;
+        // The bends of its line are its own: the camera goes up the middle.
+        B = D.pose(q.x + (p[0] - q.x) * 0.5 + 4, p[1] + 6.2 - 0.9 * u, p[2] - 15.5, p[0] + (ball.x - p[0]) * g, p[1] + 1 + 1.4 * u + (ball.y - p[1] - 2.4) * g, p[2] + (ball.z - p[2]) * g);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* With the wild geese (`hole.goose`): along their own line, some way
        behind the white one, a little above and outside the bend. */
     function gooseView(T, hole, ball, dt, o) {
@@ -2684,6 +2702,7 @@
         if (hole.giant) giantView(T, hole, ball, dt, o);
         if (hole.frog) frogView(T, hole, ball, dt, o);
         if (hole.goose) gooseView(T, hole, ball, dt, o);
+        if (hole.delver) delverView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
