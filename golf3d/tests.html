@@ -4578,6 +4578,37 @@
                 assert('…and the red bridge holds a ball between its rails', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The Dala horse: what comes down by it rides through the third,
+               over the pond and back, once, and is thrown on to its own fairway. */
+            (function () {
+                var h = G3.courseById('lyngvik').holes[0], q = h.dala, bad = [], n = 0, L = P.ryuTrack(q), s, p, was = null, jump = 0, wet = [], gy = P.surfaceTop(h, q.x, q.z).y;
+                function run(x, y, z) {
+                    var w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0), hits = 0;
+                    P.launch(w, 0, 10, 0.5, 0);
+                    w.ball.x = q.x + x; w.ball.z = q.z + z; w.ball.y = gy + y; w.ball.vx = w.ball.vz = 0; w.ball.vy = -3;
+                    for (var k = 0; k < 9000 && w.moving; k++) if (P.advance(w, G3.CONFIG.SIM_DT, {}).flung) hits++;
+                    w.hits = hits;
+                    return w;
+                }
+                [[0, 3, 0], [2.5, 3, 1.5], [-3, 3, -2], [4, 8, 0.3], [0, 14, 4.2], [-2.2, 6, 0]].forEach(function (o) {
+                    var w = run(o[0], o[1], o[2]), s = P.surfaceTop(h, w.ball.x, w.ball.z);
+                    n++;
+                    if (w.moving || w.aboard || w.hits !== 1 || w.ball.z < 31 || w.ball.z > 42 || !s || s.pad.kind !== 'fairway') bad.push(o.concat([w.hits, w.ball.x.toFixed(1), w.ball.z.toFixed(1)]).join());
+                });
+                assert('Neighbours: the Dala horse takes what comes to it, once, and throws it on to its own fairway', n === 6 && bad.length === 0, bad.join(' / '));
+                assert('…and not what comes down out of its reach', run(-P.DALA.reach - 1, 3, 0).hits === 0, '');
+                // One unbroken line, home again included, with its hooves over the pond and not in it.
+                for (s = L.rest; s <= L.rest + L.length; s += 0.25) {
+                    p = P.dalaAt(h, s);
+                    if (was) jump = Math.max(jump, Math.hypot(p[0] - was[0], p[1] - was[1], p[2] - was[2]));
+                    was = p;
+                    var ww = P.waterAt(h, p[0], p[2]), g = P.surfaceTop(h, p[0], p[2]);
+                    if (ww && g.y < ww.y && p[1] < ww.y + 0.6) wet.push(p[0].toFixed(1) + ',' + p[2].toFixed(1));
+                }
+                assert('…in one unbroken line, dry-shod', jump < 0.9 && wet.length === 0, 'longest step ' + jump.toFixed(2) + ' ' + wet.join(' / '));
+                assert('…and only on its own hole', G3.courseById('lyngvik').holes.filter(function (k) { return k.dala; }).length === 1, '');
+            })();
+
             /* The mountain train: what comes down by it rides up the zigzag,
                once, and is tipped out on the fairway above. */
             (function () {

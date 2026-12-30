@@ -3969,6 +3969,21 @@ What is new to draw:
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
 
+**The Dala horse (v1.637.0, Neighbours, `hole.dala`).** The hole runs beside
+the third, so the ride goes through it: a red wooden horse five metres to the
+saddle stands broadside a full drive out, a little left of the flag. What comes
+down within `DALA.reach` hops up, and it gallops along `LYNG.dala.pts` (the
+dragon's kind of line, heights over the ground) across the third, over the pond
+in one leap, and rears by its own fairway so the ball goes off its back.
+`physics.dalaAt(hole, s)` gives the hooves, the hop of the stride and the leap
+in one, so ball, model and test agree. `render-dala.js` cuts it from one board
+with rounded edges and paints it by a canvas laid flat on its side, as the real
+ones are made; its legs stay stiff. Lyngvik's ground now runs on south of the
+old first tee (`s: 46`, and a fence rectangle of its own): all six holes draw
+the same ground, so measure all six after touching it. A model with moving
+*groups* needs `userData.moves` on the groups too, not only on the meshes, or it
+stands still while the ball rides off.
+
 **The mountain train (v1.636.0, Switchback Ridge, `hole.tozan`).** Hakone's
 own railway climbs by reversing, so this hole does: a red railcar and a wagon
 of straw stand a full drive out, a little left of the flag. What comes down
@@ -4134,7 +4149,7 @@ short holes crossing at the ends.
 
 | # | Hole | Par | Length |
 | --- | --- | --- | --- |
-| 1 | Neighbours | 4 | 62 — up the first strip, the third beside you, pot bunkers in the middle |
+| 1 | Neighbours | 4 | 87 — up the first strip, or on the Dala horse through the third and over the pond |
 | 2 | Over the Top | 3 | 28 — up on to the biggest dune, a bunker at the foot of each side (v1.581.0) |
 | 3 | Back Down | 4 | 85 — down the second strip towards the clubhouse, over the burn, or by wild goose (v1.633.0) |
 | 4 | The Mere | 3 | 25 — all over the pond, which goes on round the front and left of the green (v1.581.0); OB lawn past it |
