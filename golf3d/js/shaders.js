@@ -1668,13 +1668,14 @@
        Gives the height, and how much more or less sun the stone gets. */
     var CRAG_GLSL = [
         'uniform sampler2D uCrag;',
-        'vec2 cragRock(vec3 p, vec3 n, vec3 sun) {',
+        'vec2 cragOf(sampler2D pic, vec3 p, vec3 n, vec3 sun) {',
         '  vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;',
-        '  vec3 a = texture2D(uCrag, p.zy).rgb, b = texture2D(uCrag, p.xz + 0.37).rgb, c = texture2D(uCrag, p.xy + 0.71).rgb;',
+        '  vec3 a = texture2D(pic, p.zy).rgb, b = texture2D(pic, p.xz + 0.37).rgb, c = texture2D(pic, p.xy + 0.71).rgb;',
         '  vec3 t = w.x * vec3(0.0, a.yx - 0.5) + w.y * vec3(b.x - 0.5, 0.0, b.y - 0.5) + w.z * vec3(c.xy - 0.5, 0.0);',
         '  t = t.xyz - n * dot(t, n);',
         '  return vec2(dot(w, vec3(a.z, b.z, c.z)), dot(t, sun) * 2.0);',
-        '}'
+        '}',
+        'vec2 cragRock(vec3 p, vec3 n, vec3 sun) { return cragOf(uCrag, p, n, sun); }'
     ].join('\n');
     var RANGE_VS_HEAD = 'attribute float steep;\nvarying vec4 vRange;\n';
     var RANGE_VS_BODY = [
@@ -1686,7 +1687,7 @@
         'uniform vec3 rgRock, rgSnow, rgWood, rgSand;',
         'uniform vec4 rgBands[6];',
         'uniform vec4 rgLine;',
-        'uniform float rgDay, rgCarve;',
+        'uniform float rgDay, rgCarve, rgClear;',
         'uniform vec3 rgSun;',
         LATTICE,
         // Gullies and spurs too small for the mesh, as a height.
@@ -1694,6 +1695,9 @@
         'float rgRelief(vec2 p){ return rgFold(p * 0.11) * 3.2 + rgFold(p * 0.27 + 3.7) * 1.5 + rgFold(p * 0.71 - 8.2) * 0.55; }',
         '#ifdef RG_CRAG',
         CRAG_GLSL,
+        '#endif',
+        '#ifdef RG_JUNGLE',
+        'uniform sampler2D uCrowns;',
         '#endif',
         ''
     ].join('\n');
@@ -1734,7 +1738,16 @@
         '#endif',
         // The woods thin out towards their top instead of stopping.
         '    float wood = (1.0 - smoothstep(-0.05, 0.05, (y - rgLine.y) / peak + wob)) * smoothstep(0.5, 0.64, flat_);',
+        '#ifdef RG_JUNGLE',
+        // Rainforest to the tops, crown by crown, and bare rock only where it is too steep for a tree.
+        '    wood = smoothstep(0.30, 0.42, vRange.w + mid * 0.2 + fine * 0.1);',
+        '    vec2 tops = cragOf(uCrowns, vRange.xyz * 0.085 + vec3(mid, fine, -mid) * 0.05, rn, rgSun);',
+        '    vec3 leafy = rgWood * mix(vec3(0.78, 0.92, 1.0), vec3(1.55, 1.32, 0.8), clamp(0.5 + broad * 1.1 + mid * 0.7, 0.0, 1.0));',
+        '    hill = mix(hill, leafy * (0.34 + 1.0 * tops.x), wood);',
+        '    lit3 = mix(lit3, tops.y * 1.1, wood);',
+        '#else',
         '    hill = mix(hill, rgWood * (1.0 + mid * 0.34 + fine * 0.3), wood);',
+        '#endif',
         '    float snow = smoothstep(-0.012, 0.03, (y - rgLine.x) / peak + wob) * smoothstep(0.4, 0.5, flat_ + 0.3 * (y - rgLine.x) / peak);',
         '    hill = mix(hill, rgSnow * (0.98 + fine * 0.05), snow);',
         '    hill = mix(hill, rgSand * (1.0 + fine * 0.08), 1.0 - smoothstep(-0.15, 0.15, y - rgLine.z - broad * 1.2 - mid * 0.6));',
@@ -1756,7 +1769,7 @@
     // By day a far hill goes blue before it goes pale, as the ridges behind it do.
     var RANGE_FS_FOG = [
         '#ifdef USE_FOG',
-        '	float rgAir = smoothstep(fogNear, fogFar, fogDepth);',
+        '	float rgAir = smoothstep(fogNear, fogFar, fogDepth) * rgClear;',
         '	vec3 rgBlue = mix(vec3(1.0), vec3(0.60, 0.76, 0.93), rgDay * smoothstep(max(rgLine.z, -20.0), max(rgLine.z, -20.0) + 6.0, vRange.y));',
         '	gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * rgBlue, rgAir * (1.0 - 0.25 * rgDay));',
         '#endif'

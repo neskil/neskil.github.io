@@ -9154,7 +9154,9 @@ move only to the new tree model, it looks so much better."
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
   trees, whose crowns `standAll` merges with their vertex colours and `aLeaf`
-  and gives a cut-out shadow. Palms keep the lagoon's palm model.
+  and gives a cut-out shadow. Coral Keys' palms are geometry (`palmShape`: leaflet by
+  leaflet, 17 fronds), and cast from a lighter one with broad leaflets; the mini
+  lagoon keeps its palm model.
   A conifer never wears a red, gold or white leaf (`turned`, v1.529.0): with
   boughs of needles it is a painted spruce. In a green wood that tree is a
   maple or a cherry instead; in Emberwood's the conifers stay green.
@@ -9946,6 +9948,10 @@ above came out as mint. What changed, and what turns each part off:
   `'snow'` whitens only where a face is gentle (Alpenglow), `true` adds ledges bed
   by bed (Redstone, its arch, Hoodoo Bend, Hakone). Ranges have it unless `soft`,
   which keep `rgRelief`; `rgCarve` says how deep.
+- **Coral Keys' islands are rainforest** (`range.jungle`, `RG_JUNGLE`): the same
+  way of laying a picture on, of packed tree crowns seen from above
+  (`textures.crowns`), with bare rock only where it is too steep for a tree.
+  `range.clear` thins the haze on a range: at 1 the islands were mint.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
   By day too, by a little (Dunmore was dark green to black).
