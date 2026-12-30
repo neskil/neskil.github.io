@@ -6355,7 +6355,7 @@ is the place.
 | The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
-| The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
+| The Countdown | Launch Row | Inside the worlds, remixed (it was The Shadow Stair). A par three from a high cliff down to a flag between rockets that lift off. |
 | Queen's Gambit | A Great Huge Game of Chess | Inside the worlds, remixed. A par four on a chessboard lawn, with a rook that slides across the line. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds, remixed. A par five in under the tower's arches at sunset, to a flag beyond a pool. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
@@ -6591,7 +6591,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
-| The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
+| The Countdown, par 3 | six finned rockets 12 units tall, on their pads (remixed, below) | The tee is 15 units up. A full drive a little left of the flag meets the blue rocket for two thirds of its round, and nothing after the lift-off. |
 | Queen's Gambit, par 4 | a rook seven units high that slides along its rank (remixed, below) | At rest on the line it stops even a full driver. Wait seven seconds, or play to the open side. |
 | Under the Iron Tower, par 5 | the tower across the line, 53 units high (remixed, below) | The arch is 12 units wide and 6.7 high: a full wood goes under, a high one meets the iron. |
 
@@ -6748,6 +6748,16 @@ boxes along each whale on that same turn, so a whale is solid where it is drawn.
 `orbit.air` says the ring passes overhead: without it a ball lying under the
 ring never counts as at rest. The dolphins off the tee are `bob`, and not solid. The
 builders are the world's own secret, so the bake opens them (`lib.open`).
+
+The Countdown is the eleventh (v1.613.0) and took over The Shadow Stair: its high
+tee stays, on a cliff. `physics.launchAt` is the whole of a rocket's round (it
+stands, lifts off, is gone, and comes up out of the pad), and both the walls
+(`wall.launch`) and `launch` in `render-remix.js` read it, fire and smoke too.
+The smoke shrinks to nothing round the eye, or a lift-off beside the ball is a
+white picture. That is measured in view space: three gives a Lambert material no
+`cameraPosition`, and it reads as nought without a word. **A bunker on a butte**
+goes in the rough, not in the fairway: laid in both, the turf of one of them
+grows through the sand.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -9316,6 +9326,11 @@ shows the other one.
   in `TURF_FS`. The define `TURF_RICH` is its strength: 1 in the rough, 0.3 on a
   tee or fairway, 0.16 on a green. At full strength a tee had blades as long as
   the rough's, which shows only from the ball: look at `views=tee` too.
+- **Fallen leaves are 4 to 7 cm** (`soilMap`, `leafC` in shaders.js), each over
+  its own shade. Only the finest of the three sizes draws them: the tussock's
+  copy lay on top with leaves four times as long, and the drift's cut the litter
+  into islands shaped like a leaf. Now a leaf decides for itself at the edge
+  (`soA.g` in `fall` and `lit`), so litter thins out one leaf at a time.
 - Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
   shell had it at first, and the stack of copies smeared into stripes from
   standing height. The shells above drop out there but for a few tufts.

@@ -343,7 +343,7 @@
     }
 
     var STRAW = [[0.62, 0.50, 0.28], [0.54, 0.42, 0.23], [0.68, 0.57, 0.36], [0.42, 0.43, 0.20]];
-    var NETTLE = [[0.22, 0.42, 0.13], [0.30, 0.52, 0.17], [0.17, 0.34, 0.11]];
+    var NETTLE = [[0.13, 0.235, 0.075], [0.175, 0.29, 0.095], [0.10, 0.185, 0.065]];
     var TWIG = [0.36, 0.27, 0.18];
     function addExtras(G, t, L) {
         if (!L.wide) return;
@@ -397,12 +397,12 @@
             return;
         }
         for (i = 0; i < 3; i++) twig(spot(0.15, 0.7), 0.12 + rnd() * 0.14);
-        for (i = 0; i < 7; i++) blade(spot(0.3, 0.7), 0.04 + rnd() * 0.03, 0.007, 0.03, NETTLE[1]);
+        for (i = 0; i < 12; i++) blade(spot(0.3, 0.7), 0.025 + rnd() * 0.03, 0.0035, 0.025, NETTLE[1]);
         if (rnd() < 0.55) for (i = 0; i < 2; i++) {
             var m = spot(0, 0.3);
-            for (j = 0; j < 11; j++) {
-                var na = j * 2.4 + rnd(), nr = 0.045 * Math.sqrt(j / 11), lift = 0.012 + (1 - j / 11) * 0.05;
-                leaf(m.x + Math.cos(na) * nr, m.y + lift, m.z + Math.sin(na) * nr, na, 0.032 + rnd() * 0.012, NETTLE[j % 3]);
+            for (j = 0; j < 20; j++) {
+                var na = j * 2.4 + rnd(), nr = 0.05 * Math.sqrt(j / 20), lift = 0.008 + (1 - j / 20) * 0.045 * (0.6 + 0.4 * rnd());
+                leaf(m.x + Math.cos(na) * nr, m.y + lift, m.z + Math.sin(na) * nr, na, 0.016 + rnd() * 0.01, NETTLE[j % 3]);
             }
         }
     }

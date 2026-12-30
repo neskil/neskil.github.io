@@ -117,14 +117,16 @@
         });
         var hues = [], litter = sheet(function (g) {
             g.fillStyle = grey(40); g.fillRect(0, 0, S, S);
-            for (i = 0; i < 1500; i++) {
-                var deep = i / 1500, L = { x: rnd() * S, y: rnd() * S, a: rnd() * 6.283, r: 9 + rnd() * 9, w: 0.5 + rnd() * 0.3, h: rnd() * 255, stick: rnd() < 0.05 };
+            // Four to seven centimetres long at the size the rough lays them (shaders.js), each over its own shade.
+            for (i = 0; i < 4200; i++) {
+                var deep = i / 4200, L = { x: rnd() * S, y: rnd() * S, a: rnd() * 6.283, r: 5 + rnd() * 5, w: 0.5 + rnd() * 0.3, h: rnd() * 255, stick: rnd() < 0.02 };
                 hues.push(L);
+                if (!L.stick) leaf(g, { x: L.x + 1.5, y: L.y + 2, a: L.a, r: L.r * 1.08, w: L.w }, grey(30), grey(30));
                 leaf(g, L, grey(56 + 110 * deep + (rnd() - 0.5) * 70), grey(40 + 90 * deep));
             }
         });
         function leaf(g, L, tone, vein) {
-            wrap(g, L.x, L.y, 80, function (c) {
+            wrap(g, L.x, L.y, 40, function (c) {
                 c.rotate(L.a);
                 if (L.stick) { c.strokeStyle = tone; c.lineWidth = 2.4; c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 5); c.stroke(); return; }
                 c.fillStyle = tone;
