@@ -605,6 +605,15 @@
             tone(420, 0.12, 'sine', 0.12, 180);
             tone(92, 0.9, 'triangle', 0.09, 70);
         },
+        // The dragon wakes: water, a rising growl, and a gong a long way off.
+        ryu: function () {
+            noise(1.1, 900, 0.5, 0.24, 'lowpass');
+            tone(62, 1.5, 'sawtooth', 0.1, 138);
+            tone(93, 1.4, 'triangle', 0.12, 196);
+            noise(1.8, 260, 0.8, 0.28, 'lowpass');
+            tone(196, 2.4, 'sine', 0.07, 192);
+            tone(294.7, 1.9, 'sine', 0.04, 290);
+        },
         // A balloon's burner, twice, and the wicker taking the weight.
         burner: function () {
             tone(130, 0.2, 'triangle', 0.08, 90);
