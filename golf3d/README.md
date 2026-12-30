@@ -3969,9 +3969,9 @@ What is new to draw:
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
 
-**The mountain train (v1.635.0, Switchback Ridge, `hole.tozan`).** Hakone's
+**The mountain train (v1.636.0, Switchback Ridge, `hole.tozan`).** Hakone's
 own railway climbs by reversing, so this hole does: a red railcar and a wagon
-of straw stand a full drive out, a little right of the flag. What comes down
+of straw stand a full drive out, a little left of the flag. What comes down
 within `TOZAN.reach` of the wagon hops in and rides `legs`, each `[x, z, x, z]`
 from its left end to its right, the middle one backwards. Then the tub tips and
 throws the ball at (`tx`, `tz`). The line is `physics.tozanPoint(q, leg, d)`:
