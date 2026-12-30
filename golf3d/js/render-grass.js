@@ -452,6 +452,11 @@
     }
 
     // The colour a blade sheet averages to, which is what its small mips draw.
+    // The rough's colour as it is seen from off, for ground that has to meet it.
+    DW.roughTone = function () {
+        var m = sheetMean(TX.shellFor('rough', true));
+        return R.surf.shells.rough.mean.clone().multiply(new THREE.Color(m[0] / 255, m[1] / 255, m[2] / 255));
+    };
     function sheetMean(tex) {
         if (tex.userData && tex.userData.mean) return tex.userData.mean;
         var c = tex.image, d = (c.data || c.getContext('2d').getImageData(0, 0, c.width, c.height).data), m = [0, 0, 0], n = 0, i;
@@ -2355,7 +2360,7 @@
                     if (!bestPad) continue;
                     pad = bestPad;
                     kind = pad.kind;
-                    if ((kind !== 'rough' && kind !== 'fairway') || pad.mat || pad.teeGrass || (pad.oob && !pad.lawn)) continue;
+                    if ((kind !== 'rough' && kind !== 'fairway') || pad.mat || pad.teeGrass || (pad.oob && !pad.lawn && !R.meadow)) continue;
                     if (R.brickAt && R.brickAt(tx, tz)) continue;   // the yellow road (render-remix.js)
 
                     fwy = kind === 'fairway' ? 1 : 0;

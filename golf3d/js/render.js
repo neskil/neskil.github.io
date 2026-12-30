@@ -7195,6 +7195,7 @@
         // A real course with its real land round it (render-horizon.js) has no
         // bank to a flat floor, and no range or ridges of its own.
         var skirt = hole.horizon ? null : DW.skirtPlan(hole, theme);
+        R.meadow = DW.isMeadow(hole, theme);
         DW.addSurround(og, hole, theme, skirt);
         DW.addSkirt(og, hole, theme, skirt);
         if (hole.horizon) {
@@ -7209,6 +7210,7 @@
         var i;
         // The country past the stakes is drawn as country (splitCountry).
         R.country = hole.open && hole.fence && hole.stakes !== false ? hole : null;
+        DW.layMeadow(hole);
         /* A `ghost` pad or water is ground the live world already draws — a
            tour hole sculpted to its world's own terrain is played on that
            terrain, and only its tee, fairway and green are laid over it. So

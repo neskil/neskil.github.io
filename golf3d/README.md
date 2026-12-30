@@ -10168,6 +10168,14 @@ above came out as mint. What changed, and what turns each part off:
   lowest ring starts above its origin; started at it, the heart showed bare.
   By the streams, `fieldStone` and tufts of rush took the place of flat chips
   and stakes, and gorse has folded petals (`DW.blossoms`).
+- **The meadow past the stakes** (`render-land.js`, `MEADOW`; made-up long
+  courses on a `floor`, `DW.isMeadow`): the country's material takes the
+  rough's own colour (`DW.roughTone`), its lush and dry and its wild patches at
+  the line where the rough stops, and goes over to the country's in tongues over
+  nine units, under a tile of painted grass. How far past the line a place is
+  comes from a small map drawn per hole (`DW.layMeadow`). The blades round the
+  ball grow out there too. It used to be one pale paint up to a clean line. The
+  sines for lush, dry and wild are copies of the turf's: change both.
 - **Ground mist** (`render-mist.js`, made-up long courses; the owner pointed at
   the Ocarina of Time remake's ground smoke): up to four layers of one instanced
   mesh that follows the land, thick in hollows, thin over water so a hazard still

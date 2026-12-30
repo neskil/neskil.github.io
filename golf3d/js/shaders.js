@@ -1876,6 +1876,9 @@
         'varying vec3 vSur;',
         LATTICE,
         'float surNoise(vec2 p){ return latticeNoise(p); }',
+        '#ifdef MEADOW',
+        'uniform sampler2D uPast, uMeadTile; uniform vec4 uPastBox; uniform vec3 uMeadRough;',
+        '#endif',
         ''
     ].join('\n');
 
@@ -1894,7 +1897,29 @@
         // between them run cool. Two percent either way is enough — any more
         // and a rock course starts looking like it is under a disco light.
         '	diffuseColor.rgb *= mix(vec3(1.05, 1.01, 0.93), vec3(0.93, 0.97, 1.04),',
-        '		smoothstep(0.30, 0.76, sBig * 0.7 + sMid * 0.3));'
+        '		smoothstep(0.30, 0.76, sBig * 0.7 + sMid * 0.3));',
+        /* A made-up long course's country is meadow (render-land.js): the
+           country's colour without its rock, the rough's by the line, and
+           grass over both, in two sizes so it does not tile. */
+        '#ifdef MEADOW',
+        '	vec4 mdA = texture2D(uMeadTile, vSur.xz * 1.05);',
+        '	vec4 mdB = texture2D(uMeadTile, mat2(0.80, 0.60, -0.60, 0.80) * vSur.xz * 0.29);',
+        '	float mdPast = texture2D(uPast, (vSur.xz - uPastBox.xy) * uPastBox.zw).r * 16.0 - 2.0;',
+        '	float mdK = smoothstep(0.0, 9.0, mdPast + (mdB.r - 0.5) * 5.0 + (sFine - 0.5) * 6.0);',
+        '	vec3 mdFar = texture2D(map, vUv, 8.0).rgb * (0.70 + 0.42 * sN);',
+        '	vec3 mdNear = uMeadRough * (0.96 + 0.22 * sFine);',
+        // …and its lush and dry (turfBiome), from the same sines.
+        '	float mdD = sin(vSur.x * 0.23 + 1.7 * sin(vSur.z * 0.13 + 1.0)) + sin(vSur.z * 0.19 + 1.5 * sin(vSur.x * 0.11 + 4.0));',
+        '	mdD = smoothstep(0.28, 0.74, (mdD * 0.25 + 0.5) * 0.72 + mdB.r * 0.28);',
+        '	mdNear = mix(mdNear, mix(mdNear * vec3(0.88, 0.88, 0.92), dot(mdNear, vec3(0.30, 0.59, 0.11)) * vec3(0.98, 1.09, 0.60), mdD * 0.6), 0.8);',
+        '	diffuseColor.rgb = mix(mdNear, mix(mdFar, mdNear, 0.2), mdK);',
+        '#ifdef TURF_WILD',        // the wild patches run on over the line, as in the turf
+        '	float mdW = smoothstep(0.35, 1.05, sin(vSur.x * 0.31 + 1.9 * sin(vSur.z * 0.17 + 2.0)) + sin(vSur.z * 0.27 + 1.7 * sin(vSur.x * 0.21 + 0.5)) + (sFine - 0.5) * 0.9);',
+        '	diffuseColor.rgb = mix(diffuseColor.rgb, TURF_WILD * (dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * 3.0 + 0.10), mdW * 0.6 * (1.0 - 0.6 * mdK));',
+        '#endif',
+        '	diffuseColor.rgb *= 0.48 + 0.62 * mdA.r + 0.46 * mdB.r;',
+        '	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.35, 1.16, 0.80), smoothstep(0.4, 0.8, mdA.b) * smoothstep(0.35, 0.7, sMid) * 0.3);',
+        '#endif'
     ].join('\n');
 
     /* The real land past a real course (render-horizon.js): the surround's own

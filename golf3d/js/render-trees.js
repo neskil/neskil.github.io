@@ -1599,7 +1599,7 @@
         var heather = wildCards(2.3, 1), tussock = wildCards(1.9, 1.15);
         var rock = made ? DW.fieldStone() : new THREE.DodecahedronGeometry(1, 0);
         if (!made) { rock.scale(1, 0.55, 0.8); rock.translate(0, 0.2, 0); }
-        var bloom = DW.blossoms(12, 0.42);
+        var bloom = DW.blossoms(18, 0.3);
         bloom.scale(1.6, 1.6, 1.6);
         var out = { heather: heather, tussock: tussock, rock: rock, bloom: bloom };
         for (var v = 0; v < 3; v++) {
