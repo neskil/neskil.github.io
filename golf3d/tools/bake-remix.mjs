@@ -76,6 +76,33 @@ const LIST = {
             { g: part('gems'), cell: 0.7, wide: 260, tint: (i, a) => near(i, a) && [0.5, 1, 0.6] }
         ]);
     })()`],
+    /* The Eiffel Tower, beam by beam from the world's own list of its iron: the
+       finest bars left out and the middling ones thickened, for a phone. */
+    tower: ['parts/iron-tower-first-night.js', `(() => {
+        const pos = [], col = [], idx = [], V = (x, y, z) => new T.Vector3(x, y, z);
+        const face = (q, c) => { const n = pos.length / 3; q.forEach((v) => { pos.push(v.x, v.y, v.z); col.push(...c); }); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+        const paint = (y) => m.paintAt(y).slice(0, 3).map((v, i) => v * [1.5, 1.9, 2.3][i]);
+        for (const e of m.towerMembers()) {
+            if (e.weight === 'fine' || /^archin.*post|crown:cross/.test(e.group)) continue;
+            const a = V(e.ax, e.ay, e.az), b = V(e.bx, e.by, e.bz), d = b.clone().sub(a).normalize(), k = e.weight === 'medium' ? 1.5 : 1.25;
+            const u = V(0, 1, 0).cross(d); if (u.lengthSq() < 0.01) u.set(1, 0, 0); u.normalize();
+            const w = d.clone().cross(u), at = (p, i, j) => p.clone().addScaledVector(u, i * e.w * k / 2).addScaledVector(w, j * e.h * k / 2), c = paint((e.ay + e.by) / 2);
+            [[1, 1, -1, 1], [-1, 1, -1, -1], [-1, -1, 1, -1], [1, -1, 1, 1]].forEach(([i, j, x, y], f) => face([at(a, i, j), at(a, x, y), at(b, x, y), at(b, i, j)], c.map((v) => v * [1, 0.86, 0.8, 0.92][f])));
+        }
+        const box = (h, y0, y1, c, hole = 0) => {
+            const s = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+            s.forEach((q, i) => { const r = s[(i + 1) % 4]; face([V(q[0] * h, y0, q[1] * h), V(q[0] * h, y1, q[1] * h), V(r[0] * h, y1, r[1] * h), V(r[0] * h, y0, r[1] * h)], c);
+                if (hole) { [y0, y1].forEach((y) => face([V(q[0] * h, y, q[1] * h), V(r[0] * h, y, r[1] * h), V(r[0] * hole, y, r[1] * hole), V(q[0] * hole, y, q[1] * hole)], c.map((v) => v * 0.7))); } });
+            if (!hole) [y0, y1].forEach((y) => face(s.map((q) => V(q[0] * h, y, q[1] * h)), c.map((v) => v * 0.7)));
+        };
+        const D = m.TOWER.decks, iron = paint(60), lit = [1, 0.66, 0.22];
+        box(D[0].half, D[0].floor - 3, D[0].floor, iron, D[0].voidHalf); box(D[0].half - 2.6, D[0].floor, D[0].floor + 5, lit, D[0].voidHalf + 2); box(D[0].half, D[0].floor + 5, D[0].floor + 6.4, iron, D[0].voidHalf);
+        box(D[1].half, D[1].floor - 2, D[1].floor, iron); box(D[1].half - 3, D[1].floor, D[1].floor + 4, lit); box(D[1].half - 1.5, D[1].floor + 4, D[1].floor + 5.2, iron);
+        box(D[2].half, D[2].floor - 5, D[2].floor, iron); box(D[2].half - 2, D[2].floor, D[2].floor + 4, lit); box(D[2].half - 1, D[2].floor + 4, D[2].floor + 5, iron);
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+        return g;
+    })()`],
     // Chessmen, in white with their gold: the hole says which side each is on.
     ...Object.fromEntries(['king', 'queen', 'bishop', 'horse', 'rook', 'pawn'].map((k) => ['chess' + k, ['parts/country-in-squares.js', `(() => {
         const g = m.pieceGeometry('${k === 'horse' ? 'knight' : k}', 1);

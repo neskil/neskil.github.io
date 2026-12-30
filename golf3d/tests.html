@@ -9411,7 +9411,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['spires', 'zip', 'cake', 'millpond', 'sundial', 'tower'];
+                var ids = ['spires', 'zip', 'cake', 'millpond', 'sundial'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9491,9 +9491,16 @@
                     !longOne.splash && longOne.ball.z > 50 && P.waterAt(leaning, -5, 66), longOne.ball.x.toFixed(1) + ', ' + longOne.ball.z.toFixed(1));
                 assert('Flamingo Point: the shore goes in under the water, with a bay in front of the pin',
                     P.padHeight(lake.pads[1], 2.5, 46.4) < 0.05 && !P.padContains(lake.pads[1], -7.5, 23.5) && P.surfaceTop(lake, lake.cup.x, lake.cup.z).y > 0.3);
-                var walk = G3.TOUR_GROUND.tower;
-                assert('Under the Iron Tower: the promenade is level, with no ridge where the crowd stands',
-                    [4, 5, 6, 7, 8].every(function (x) { return walk.h[(75 - walk.z0) * walk.nx + x - walk.x0] < 0.5; }));
+                // Remixed: a full driver goes in under one arch and out from under it, and a leg stops the same shot.
+                var iron2 = PW.byId('tower').hole;
+                function atTower(x) {
+                    var w = P.createWorld(iron2, { x: x, z: 52, y: P.surfaceTop(iron2, x, 52).y + C.BALL_R }, 0), n;
+                    P.launch(w, 0, d.power, d.loft, d.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w.ball.z;
+                }
+                assert('Under the Iron Tower is remixed: a full drive goes through between its feet, and a foot stops one',
+                    !iron2.place && G3.REMIX.tower && atTower(15) > 84 && atTower(8.6) < 73, [atTower(15), atTower(8.6)].map(function (n) { return n.toFixed(1); }).join());
                 // Remixed: the castle is solid, its gate is open, and an iron from the landing clears the low wall by the flag.
                 var yard = PW.byId('castle').hole, room = yard.seatRoom;
                 function inYard(b) { return b.x > room.x0 && b.x < room.x1 && b.z > room.z0 && b.z < room.z1; }
