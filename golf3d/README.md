@@ -10158,6 +10158,12 @@ above came out as mint. What changed, and what turns each part off:
   the wood.
 - **The lowest spruce boughs level out above the turf** (`fillTree`, `tipLow`).
   Drooping into it, the ground cut them off in a straight line.
+- **The forest floor is seen from below too** (`carpet`, `DoubleSide`). It lies a
+  hand over the ground, and a low camera under a crest looks in beneath its
+  edge: one-sided, that was a dark slot with the trees behind it (the owner at
+  Tyresö 6: "some hole in the ground you can see on low camera angle"). The
+  turntable does not lay the carpet: look in the game, with a low `pitch`. Its
+  sprigs end in a ragged mound once small, or their mips fill to a box.
 - **The forest floor opens round the ball, not above it** (`carpet`,
   render-forest.js). It lies higher than the ball, so whatever is well over the
   eye's line shows above the ball and hides nothing; cutting it all away, and the
