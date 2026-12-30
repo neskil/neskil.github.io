@@ -96,6 +96,7 @@
             side: '#8d7355'
         },
         lagoon: {
+            groundMist: 0.5,        // a warm sea: a breath of it (render-mist.js)
             air: 1.3,
             sky: [0x1f86c8, 0xbfe9f4],
             fog: 0xbfe9f4,
@@ -654,6 +655,7 @@
            course is every wall of every ravine, so it is doing real work
            rather than trimming an edge. */
         canyon: {
+            groundMist: 0,        // no mist lies in a desert (render-mist.js)
             air: 1.6,
             sky: [0x5c7fb4, 0xecd0ac],
             fog: 0xecd0ac,
@@ -695,6 +697,7 @@
            pink and cream in thin beds under a hard blue one, so the spires
            (courses.js `spire`) stand out against it all the way up. */
         hoodoo: {
+            groundMist: 0,        // as the canyon (render-mist.js)
             air: 1.6,
             sky: [0x2f74bd, 0xf3d9c6],
             fog: 0xf0d6c4,

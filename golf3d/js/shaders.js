@@ -1219,7 +1219,21 @@
     var FOREST_ENDS = 'const vec3 FLOOR_NEEDLES = vec3(0.35, 0.26, 0.17);\nconst vec3 FLOOR_BERRY = vec3(0.27, 0.35, 0.12);\n' +
         'const vec3 FLOOR_STRAW = vec3(0.50, 0.43, 0.24);\nuniform vec4 forestA;\nuniform vec4 forestB;';
 
+    /* Gusts running over the long grass of a made-up long course: bright crests
+       in patches, going the way the wind blows. The turf and the blades round
+       the ball both take it, so a wave crosses from one to the other. `g` is
+       DW.GUST: the way, how far the waves have come, how strong. */
+    var GUST = [
+        'uniform vec4 uGust;',
+        'float turfGust(vec2 p) {',
+        '  float s = dot(p, uGust.xy), c = dot(p, vec2(-uGust.y, uGust.x));',
+        '  float w = max(0.0, sin(s * 0.46 - uGust.z + 1.4 * sin(c * 0.21 + s * 0.05) + 0.7 * sin(c * 0.53 + 1.3)));',
+        '  return w * w * w * (0.35 + 0.65 * (0.5 + 0.5 * sin(s * 0.09 - uGust.z * 0.23 + 1.6 * sin(c * 0.07)))) * uGust.w;',
+        '}'
+    ].join('\n') + '\n';
+
     var TURF_FS_HEAD = [
+        GUST,
         ROUGH_ENDS,
         FOREST_ENDS,
         RIM_FS,
@@ -1634,6 +1648,7 @@
         '    float dry = smoothstep(0.28, 0.74, (drift * 0.25 + 0.5) * 0.72 + turf * 0.28);',
         '    vec3 straw = dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11)) * vec3(0.98, 1.09, 0.60);',
         '    diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vec3(0.88, 0.88, 0.92), straw, dry * 0.6), turfBiome * 2.0);',
+        '    diffuseColor.rgb *= 0.97 + vec3(0.30, 0.27, 0.16) * turfGust(vTurf.xz);',
         '  }'
     ].join('\n');
 
@@ -3168,6 +3183,7 @@
          aKind = (fwy, pineZ, straw, clumpShade) */
 
     var BLADE_VS_HEAD = [
+        GUST,
         'attribute vec4 aBlade;',
         'attribute vec4 aRoot;',
         'attribute vec4 aSpec;',
@@ -3370,6 +3386,7 @@
         // Subtle sunlit chartreuse tip warmth (suppressed in rain & at the outer rim).
         'vec3 bWarmTip = vec3(0.70, 0.86, 0.32) * (1.0 - uBladeWet * 0.24);',
         'bCol = mix(bCol, max(bCol, bWarmTip * 0.82), bT2 * 0.14 * (1.0 - uBladeWet) * (1.0 - bFwy * 0.55) * (1.0 - bSoft * 0.65));',
+        'if (uBladeS > 1.5) bCol *= mix(vec3(1.0), 0.97 + vec3(0.30, 0.27, 0.16) * turfGust(bRoot.xz), 1.0 - bFwy);',
         'vBladeCol = bCol;'
     ].join('\n');
 

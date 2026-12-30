@@ -201,6 +201,7 @@
         shader.uniforms.turfTrackW = R.trackW;
         shader.uniforms.shellH = this.userData.shellH;
         shader.uniforms.shellF = { value: this.userData.shellF || 0 };
+        shader.uniforms.uGust = DW.GUST;
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.canopyMap = R.canopyMap;
         if (this.defines && this.defines.TURF_RICH !== undefined) shader.uniforms.soilMap = soilMap();
@@ -2127,6 +2128,7 @@
             uBladeWet: { value: wet },
             uBladeBiome: { value: theme && theme.tallhed ? 2 : theme && theme.meadow ? 3 : 0 },
             forestA: R.forestA,
+            uGust: DW.GUST,
             uBladeMowK: { value: Math.PI / TX.MOW_WIDE },
             uBladeTrack: R.track,
             uBladeTrackBox: R.trackBox,
@@ -2147,7 +2149,7 @@
             sh.fragmentShader = SH.BLADE_FS_HEAD + sh.fragmentShader
                 .replace('#include <color_fragment>', SH.BLADE_FS_COLOR);
         };
-        mat.customProgramCacheKey = function () { return 'g3-grass-blades-5'; };
+        mat.customProgramCacheKey = function () { return 'g3-grass-blades-6'; };
         mat.userData.bladeUniforms = uniforms;
 
         var mesh = new THREE.Mesh(geo, mat);

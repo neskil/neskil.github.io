@@ -1991,6 +1991,71 @@
         return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * Math.max(0, Math.min(1, (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])));
     }
 
+    /* The big wave (`hole.breaker`, Round the Point): a crest across the bay
+       from x0 to x1 that comes in along +z at `v`, from z0 to z1, a new one
+       every `every` seconds. A ball that goes into the bay floats until the
+       next one gets to it, rides on its face, and is thrown out on the beach
+       where the wave breaks: at `out`, [x from, x to, z], by where it was
+       along the crest. A ball that flies into the wave is on it at once. */
+    var ROLL = { grow: 8, ahead: 0.5, up: 0.25, fly: 1.05, toss: 9.3, back: 6, front: 1.9, end: 3.5 };
+    function rollAt(q, t) { return q.z0 + q.v * (t - Math.floor(t / q.every) * q.every); }
+    // How high the crest is at x when it is at z = c.
+    function rollTall(q, x, c) {
+        function s(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+        return q.h * s((c - q.z0) / ROLL.grow) * (1 - s((c - q.z1) / ROLL.end)) * s((x - q.x0 + 0.6) / 4.4) * s((q.x1 - x) / 7) * (0.93 + 0.07 * Math.sin(x * 0.9 + 2));
+    }
+    // …and how far ahead of c, or behind it: a crest does not come in ruled, and both ends drag.
+    function rollBend(q, x, t) {
+        function s(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+        var a = s((q.x0 + 4 - x) / 4), b = s((x - q.x1 + 6) / 6);
+        return 0.5 * Math.sin(x * 0.42 + 1) + 0.18 * Math.sin(x * 1.1 - t * 0.7) - 1.6 * a * a - 2.4 * b * b;
+    }
+    function boardWave(world, events, leg) {
+        var b = world.ball;
+        world.aboard = { leg: leg, t: 0, x: b.x, s: 0 };
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+        events.land = true;
+        events[leg ? 'breaker' : 'plop'] = true;
+        return true;
+    }
+    function inBay(q, b) { return b.x > q.x0 - 1.2 && b.x < q.x1 - 0.8 && b.z > q.z0 + 5 && b.z < q.z1 + 1; }
+    function meetWave(world, events) {
+        var q = world.hole.breaker, b = world.ball, c, u, h;
+        if (world.grounded || !inBay(q, b)) return false;
+        c = rollAt(q, world.time); u = b.z - c;
+        if (u > ROLL.front || u < -ROLL.back || c > q.z1) return false;
+        h = rollTall(q, b.x, c) * (u > 0 ? 1 - u / ROLL.front : Math.pow(1 + u / ROLL.back, 2));
+        if (h < 0.5 || b.y - G3.ballR(world.hole) > q.y + h) return false;
+        return boardWave(world, events, u > -1.2 ? 1 : 0);
+    }
+    function rideBreaker(world, dt, events) {
+        var q = world.hole.breaker, w = world.aboard, b = world.ball, r = G3.ballR(world.hole), was = [b.x, b.y, b.z], c = rollAt(q, world.time), e = 1 - Math.exp(-dt * 6), u, x;
+        w.t += dt;
+        if (w.leg === 0) {
+            u = b.z - c;
+            // It feels the swell go under it.
+            b.y = q.y + r * 0.3 + 0.05 * Math.sin(w.t * 5) + (u < 0 ? rollTall(q, b.x, c) * Math.pow(Math.max(0, 1 + u / ROLL.back), 2) * 0.9 : 0);
+            if (u > 0 && u < 1.6) { w.leg = 1; w.t = 0; events.breaker = true; }
+        } else {
+            // Down the line and back, as a surfer does.
+            x = Math.max(q.x0 + 4.6, Math.min(q.x1 - 6, w.x)) + 1.2 * Math.sin(w.t * 1.7);
+            b.x += (x - b.x) * e;
+            b.z += q.v * dt + (c + rollBend(q, b.x, world.time) + ROLL.ahead - b.z) * e;
+            b.y += (q.y + rollTall(q, b.x, c) * ROLL.up + r - b.y) * e;
+            if (c >= q.z1) {
+                u = (b.x - q.x0) / (q.x1 - q.x0);
+                b.vx = (q.out[0] + (q.out[1] - q.out[0]) * u - b.x) / ROLL.fly;
+                b.vz = (q.out[2] - b.z) / ROLL.fly;
+                b.vy = ROLL.toss;
+                world.aboard = null; world.grounded = false; world.inAir = true; world.moving = true;
+                events.flung = true;
+                return;
+            }
+        }
+        b.vx = (b.x - was[0]) / dt; b.vy = (b.y - was[1]) / dt; b.vz = (b.z - was[2]) / dt;
+        world.grounded = true; world.inAir = false; world.moving = true; world.slowFor = 0;
+    }
+
     /* The monster in the loch (`hole.monster`, on Dunmore Heath): its humps,
        `at` along x on the line `z`, rise and sink one after the other, `every`
        seconds round, about the water's level `y`. A ball that comes down on
@@ -4641,6 +4706,7 @@
             if (cdx * cdx + cdz * cdz < G3.holeR(world.hole) * G3.holeR(world.hole)) return false;
         }
         if (world.hole.mill && inRace(world.hole.mill, b.x) && Math.abs(b.z - world.hole.mill.z) < 7) return boardMill(world, events, { leg: 0, t: 0 });
+        if (world.hole.breaker && inBay(world.hole.breaker, b)) return boardWave(world, events, 0);
         if (w.skim && skims(world, w, events)) return false;
         b.y = w.low === undefined ? w.y : w.low;
         b.vx = b.vy = b.vz = 0;
@@ -5106,7 +5172,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5115,6 +5181,7 @@
         if (hole.avalanche && meetSnow(world, events)) return;
         if (hole.monster) rideMonster(world, events);
         if (hole.mill && meetMill(world, events)) return;
+        if (hole.breaker && meetWave(world, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -6172,7 +6239,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,

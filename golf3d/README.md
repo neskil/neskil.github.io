@@ -107,6 +107,7 @@ them.
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
 | `js/render-houses.js` | Lyngvik's clubhouse, Alpenglow's chalet, the pagodas and shrines. Each is three meshes (plain, tiles, glass), coloured by the vertex; some windows are lit at dusk. |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
+| `js/render-mist.js` | The mist lying on the ground of the made-up long courses, the gusts over their grass and the ball's wake (Layout, "Ground mist"). |
 | `js/render-remix.js`, `js/remix-data.js`, `js/remix/` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
 | `js/render-gristmill.js` | The windmill on Lyngvik 5 (Layout, "The windmill"). |
 | `js/render-chain.js` | [Chain Reaction](#chain-reaction): the dominoes, the books that fall as bridges and doors, the seesaws, the cannon and the music box's key. |
@@ -1831,7 +1832,7 @@ being the three machine courses now first on the adventure shelf.
 | Hoodoo Bend | long | `hoodoo` | [Trick shots](#hoodoo-bend). Six holes among rock spires nothing flies, each built round one shot that is not a straight one: a fade, a draw, backspin, a bank off a slab, one bend each way, and a drive round either side of a tower. |
 | Bellwater | long | `mere` | [Bells](#bellwater). Six short holes round a ruined abbey in a lake. The ball rings a bronze bell and the hole changes: a gate drops, the lake drains, or a way in shuts. |
 | Chain Reaction | mini | `playroom` | [Machines](#chain-reaction). Six holes of giant toys on a playroom floor. The ball knocks over a domino and the row sets off a bridge, a door, a seesaw, a music box or a cannon. |
-| Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a tee on a rock in the sea and the mouth of a cove to the flag (v1.581.0), a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. **Sculpted greens (v1.510.0):** Landfall is a turtleback, The Shelf has a swale across the middle, The Atoll a hump with the pin in front of it (a par 3 since v1.594.0), Two Ways Home an amphitheatre bank, The Cape a false front and Round the Point a saddle. The greens are a third to a half bigger, and four landings have a dune where the drive finishes. The human bot went from 20.1 to 21.2 against par 24. |
+| Coral Keys | long | `lagoon` | One big island a hole (two on the par five), with the sea let into it as a cove, a bay or the lagoon inside a crescent, and every hole a choice between the carry and the way round: a tee on a rock in the sea and the mouth of a cove to the flag (v1.581.0), a shelf of turf above the beach, a key in the crook of a crescent, a lagoon between two islands, a Cape-style slanting shore, and a clifftop green round a point, where since v1.620.0 a surf wave in the bay carries the drive. Tees stand on headlands 2.6 up. `island`, `cliff` (with `sheer` for a sea cliff, render.addPad) and `lay` in courses.js; bays are dips in the disc's outline (`wave.bays`, physics.padRadius); the shallows are `render.addShelf`. Built to `tools/human-check.mjs` rather than to the perfect bot, which had scored the first version (a string of small keys) ten under while people found it too hard. **Sculpted greens (v1.510.0):** Landfall is a turtleback, The Shelf has a swale across the middle, The Atoll a hump with the pin in front of it (a par 3 since v1.594.0), Two Ways Home an amphitheatre bank, The Cape a false front and Round the Point a saddle. The greens are a third to a half bigger, and four landings have a dune where the drive finishes. The human bot went from 20.1 to 21.2 against par 24. |
 | Alpenglow Pass | long | `alpine` | A mountainside: off granite crags, up a pasture to a shelf under a snow-capped cliff band, down a valley over the glacier stream twice, across a tarn under a waterfall, along a ridge with the drop down one side, and down to the chalet. Firs, a chairlift, cairns, and peaks round every hole. |
 | Emberwood Vale | long | `autumn` | The park in October and the longest course: three par fives. Two fairways round a spinney, a hundred-unit avenue with a burn where two good shots finish, a dell with a brook in it, a switchback round two woods, a mill pond to bite off, and a drive over a lake from the top of the hill. |
 | Lyngvik Links | long | `nordic` | Six holes on **one** piece of Scandinavian links, side by side up and down four strips: you see the other holes, their flags and the white clubhouse from every tee, and a wild drive finishes on a neighbouring fairway rather than out of bounds. Golden fescue on the mounds between the holes. |
@@ -3961,6 +3962,8 @@ What is new to draw:
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
 **The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
+
+**The big wave (v1.620.0, `hole.breaker`, Round the Point, Coral Keys 6).** A crest across the bay comes in along +z every 6.8 seconds (`physics.rollAt`, `rollTall`, `rollBend`, on `world.time`). A ball that would drown in the bay floats instead (`drown` → `boardWave`), the next wave picks it up, it rides on the hollow face (`rideBreaker`) and is thrown out where the wave breaks, on the beach a pitch and a half short of the green. A ball that flies into the wave is on it at once (`meetWave`). Outside `x0`…`x1` the sea is a hazard as before. The wave comes from behind the ball, which is where the director sits, so `surfView` (render-camera.js) goes round to the open side and looks along it. Picture: `js/render-breaker.js`, one sheet bent every frame between two sections, `SWELL` and `CURL`, and one cloud of puffs. The lip needs streaks and grain in its foam: plain white read as plaster. The island is `headland`, a shore drawn by hand, because a bay cut into a disc is a wedge. The wait and the ride make a shot longer than the bot's 12 seconds, so it gets 18 here and on Two Brooks (`bot.js`, `secondsOf`); at 12 its shots were cut off in the air. Short approaches used to lie against the bare foot of the green's cliff, where the bot took twelve strokes; a bank of sand there gets them up. Bot with hands 3.57 → 3.65 on a longer hole.
 
 **The monster (v1.614.0, `hole.monster`, The Loch, Dunmore Heath 4).** Three humps lie across the loch on the line to the flag and rise and sink one after the other, seven seconds round (`physics.humpTop`, on `world.time`, so the bot and the replay see the same ones). A ball that comes down on one that is up is thrown to the right half of the green (`rideMonster`), one that comes down where it is under is in the water. It is thrown beside the pin on purpose: aimed at the pin it was an ace machine. No `firstLand` on a hump, or the director closes in and flies through its head. The picture is `js/render-monster.js`: `limb` puts a skin over a line of points, and the head turns after the ball. In `limb`, `belly` is for anything that runs up or towards the tee; without it the skin of a head folds flat. Bot with hands 2.27 → 2.47.
 
@@ -9439,8 +9442,9 @@ Three things decide how a drawn long course's ground meets what is laid in it
   A mesa is not lifted like an inlay (`discLift`): it lay level with its own
   bunkers.
 
-Mist on a long hole is fog alone: the drifting banks are flat sheets, and
-rolling ground cut them off in hard-edged ovals.
+The drifting banks of a mini golf mist are not used on a long hole: they are flat
+sheets, and rolling ground cut them off in hard-edged ovals. Made-up long courses
+have ground mist instead (render-mist.js), real ones the fog alone.
 
 ### More ground round the long game (v1.310.0)
 
@@ -10142,6 +10146,19 @@ above came out as mint. What changed, and what turns each part off:
   triangles than the flat spikes it replaced. The theme's straw only leans on
   the picture's colours; tinted outright it was yellow hay. Their streams grow
   the real courses' bank tussocks, bigger (`dressBurn`, `plantBanks`).
+- **Ground mist** (`render-mist.js`, made-up long courses; the owner pointed at
+  the Ocarina of Time remake's ground smoke): up to four layers of one instanced
+  mesh that follows the land, thick in hollows, thin over water so a hazard still
+  reads, none on a green or by the tee. How much is the sky's (`SKY`) times the
+  theme's `groundMist` (none in the canyons). It is parted round the ball and
+  along the way it has just come (`DW.WAKE`), and closes again. The layers only
+  ever heave upwards: a trough lets the ground through in hard ovals, which is
+  what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
+  two layers and Low none.
+- **The grass answers** (`DW.WAKE`, `DW.GUST`): heather, fescue and tall grass
+  lean out of the ball's way and come up again (`partPlants`), and gusts run over
+  the made-up rough as bright crests (`turfGust`, in the turf and the blades
+  both, or a wave stops at the edge of the patch).
 - **A long course's rough has a floor** (`LONG_FLOOR`): the lowest layer is
   closed and the ones above go where the ground is seen edge on, or a tee's rim
   shows them as stacked lines.

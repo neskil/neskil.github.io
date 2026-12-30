@@ -2512,6 +2512,21 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* In the bay with the big wave (`hole.breaker`) the planned view is behind
+       the ball, which is where the wave comes from. It goes round to the open
+       side instead, a little ahead of the ball, and looks along the wave. */
+    function surfView(T, q, ball, dt, o) {
+        var on = T.world.aboard, D = G3.director, A, B, w;
+        T.surf = Math.max(0, Math.min(1, (T.surf || 0) + (on ? dt / 1.7 : -dt / 1.9)));
+        if (on || !T.surfAt) T.surfAt = { x: ball.x, y: ball.y, z: ball.z };
+        if (!(w = ease5(T.surf))) return;
+        B = D.pose(T.surfAt.x + 8.4, q.y + 2.4, T.surfAt.z + 5.2, ball.x - 0.6, ball.y * 0.5 + 0.8, ball.z - 0.9);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        o.ey = Math.max(o.ey, q.y + 1.1);
+    }
     function ease5(u) { return u * u * u * (u * (u * 6 - 15) + 10); }
     // The aim that goes with where the camera has got round to, or null once it is there or let go of.
     function trackYaw() {
@@ -2540,6 +2555,7 @@
         var o = G3.director.sample(T.tr, t, T.out, T.fix);
         if (T.close) closeUp(T, hole, ball, t, dt, o);
         if (hole.mill) millView(T, hole.mill, ball, dt, o);
+        if (hole.breaker) surfView(T, hole.breaker, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
