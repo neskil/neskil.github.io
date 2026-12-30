@@ -11287,6 +11287,10 @@ compiling on the frame something happened. Five changes:
   ankles (the owner on Sveg 3: "it floats above the real ground"). So the
   grass's own layers sink under it (`FOREST_SINK` in shaders.js), and whatever
   is laid on the grass asks `DW.turfUp` how high that is.
+  The lawn's half-unit cells cut straight across the bottom of a ditch, up to
+  20 cm over the true ground, so in a hollow the floor lies on that chord too
+  (Loftahammar 4 had a slab of lawn through it). Its first metre is the rough's
+  green (`uRim`): pale straw to the very edge lay on the grass in chips.
   Its edge bends (the owner on Loftahammar 3: "Don't like the jagged edge"):
   a club's wood is baked in 7 m cells and the mower's cut is narrower than a
   step of the grid, so either one read point by point is a staircase. The wood
