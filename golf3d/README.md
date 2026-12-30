@@ -9268,6 +9268,9 @@ move only to the new tree model, it looks so much better."
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
   by itself for coarse cards, made cauliflowers of them: hand it a copy of the
   cell to keep the leaves.
+  Low shoots stand round the foot, or a bush tucks in under itself and hovers.
+  The sprig bushes of the made-up courses (render-bushes.js) were tried on the
+  real ones with smaller leaves (v1.622): painted ferns beside trees of leaves.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
@@ -10172,6 +10175,14 @@ above came out as mint. What changed, and what turns each part off:
   lowest ring starts above its origin; started at it, the heart showed bare.
   By the streams, `fieldStone` and tufts of rush took the place of flat chips
   and stakes, and gorse has folded petals (`DW.blossoms`).
+- **The meadow past the stakes** (`render-land.js`, `MEADOW`; made-up long
+  courses on a `floor`, `DW.isMeadow`): the country's material takes the
+  rough's own colour (`DW.roughTone`), its lush and dry and its wild patches at
+  the line where the rough stops, and goes over to the country's in tongues over
+  nine units, under a tile of painted grass. How far past the line a place is
+  comes from a small map drawn per hole (`DW.layMeadow`). The blades round the
+  ball grow out there too. It used to be one pale paint up to a clean line. The
+  sines for lush, dry and wild are copies of the turf's: change both.
 - **Ground mist** (`render-mist.js`, made-up long courses; the owner pointed at
   the Ocarina of Time remake's ground smoke): up to four layers of one instanced
   mesh that follows the land, thick in hollows, thin over water so a hazard still
@@ -11314,6 +11325,16 @@ compiling on the frame something happened. Five changes:
   land's over `STRIP_FADE` (render-horizon.js). At full height it was a lip a
   hand high over bare dark ground. The coarse map's water only colours the
   property's last few metres, or a dry field has a pond in it (Sveg 1).
+- **The open rough is lumpy** (v1.622.0; the owner pointed at the grass of the
+  Ocarina of Time remake). `render-rough.js`: tussocks, seed heads, yarrow and
+  buttercups as crossed cards, in drifts (two noises) on a real course's rough,
+  out to 22 units, with **Trees & grass** on Detailed. They sway with `DW.GUST`,
+  lean out of `DW.WAKE`, and none stands over the ball or on the eye's line to it.
+  A look only. Learned: the lawn's shells hide the lowest 4 hundredths of a unit
+  of anything standing in it; tufts narrower than their spacing are dots on a
+  carpet, so they are wide and thick enough to run together; `P.waterAt` answers
+  for a lake's whole box, so ask for the height as well; and the fairway sheet's B
+  is above zero in long grass and fields too, which have plants of their own.
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
   trees "it appears to be 'well kept grass'"). `render-forest.js`, a look only.
   `gridOf` works out one grid from the scanned trees: forest where they stand

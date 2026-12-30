@@ -274,6 +274,7 @@
         // island's cup goes down to the plain it floats over, and its floor
         // and the plain z-fought at the bottom of the hole.
         shader.uniforms.cupHole = R.cupHole;
+        if (this && this.defines && 'MEADOW' in this.defines) for (var k in MEADOW) shader.uniforms[k] = MEADOW[k];
         shader.vertexShader = SH.SUR_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.SUR_VS_BODY);
         shader.fragmentShader = 'uniform vec4 cupHole;\n#define CUP_GROW 0.99\n' + SH.SUR_FS_HEAD +
@@ -297,9 +298,74 @@
                 ? (theme.ground || '#9c8466')
                 : (theme.floor || '#3f4450'), theme.paving)
         });
+        if (R.meadow) {
+            mat.defines = { MEADOW: '' };
+            if (theme.wild) mat.defines.TURF_WILD = 'vec3(' + theme.wild.turf.map(function (v) { return v.toFixed(3); }).join(', ') + ')';
+        }
         mat.onBeforeCompile = surroundShader;
         return mat;
     }
+
+    /* Out here on a made-up long course is meadow (SUR_FS_BODY, MEADOW): by the
+       line where the rough stops it has the rough's own colour, and goes over
+       to the country's in tongues, a few units on. It was one flat, pale paint
+       up to a clean line. `uPast` says how far past that line a place is. */
+    var MEADOW = { uPast: { value: null }, uPastBox: { value: new THREE.Vector4() }, uMeadRough: { value: new THREE.Color() }, uMeadTile: { value: null } };
+    var PAST = 128, _tile = null;
+    DW.isMeadow = function (hole, theme) {
+        return !!(hole.open && hole.fence && hole.stakes !== false && theme.fringe && theme.surround === 'floor' && !theme.paving &&
+            !hole.horizon && !R.place && !R.fold.on && G3.sizes(hole).kind === 'long' && !G3.realHole(hole));
+    };
+    // Short grass from above, tuft by tuft, that tiles. Its mean is brought to a half.
+    function meadowTile() {
+        if (_tile) return _tile;
+        var S = 512, cv = document.createElement('canvas'), g, i, k, ox, oy, s = 77;
+        function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+        cv.width = cv.height = S;
+        g = G3.paper(cv);
+        g.fillStyle = 'rgb(58,58,58)'; g.fillRect(0, 0, S, S);
+        g.lineCap = 'round';
+        for (i = 0; i < 1500; i++) {
+            var x = rnd() * S, y = rnd() * S, deep = i / 1500, dry = rnd() < 0.12;
+            for (k = 0; k < 7; k++) {
+                var a = rnd() * 6.28, l = 9 + 20 * rnd(), v = Math.round(55 + 130 * deep * (0.6 + 0.4 * rnd()) + 30 * rnd()), bx = Math.cos(a) * l, by = Math.sin(a) * l, c = (rnd() - 0.5) * 9;
+                g.strokeStyle = 'rgb(' + v + ',' + v + ',' + (dry ? 220 : 40) + ')'; g.lineWidth = 1.4 + 1.5 * rnd();
+                for (ox = -S; ox <= S; ox += S) for (oy = -S; oy <= S; oy += S) {
+                    if (x + ox < -40 || x + ox > S + 40 || y + oy < -40 || y + oy > S + 40) continue;
+                    g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + bx * 0.5 + c, y + oy + by * 0.5 - c, x + ox + bx, y + oy + by); g.stroke();
+                }
+            }
+        }
+        var im = g.getImageData(0, 0, S, S), d = im.data, sum = 0;
+        for (i = 0; i < d.length; i += 4) sum += d[i];
+        sum = 127.5 / (sum / (S * S));
+        for (i = 0; i < d.length; i += 4) d[i] = Math.min(255, d[i] * sum);
+        g.putImageData(im, 0, 0);
+        _tile = G3.paperTex(cv);
+        _tile.wrapS = _tile.wrapT = THREE.RepeatWrapping;
+        _tile.anisotropy = 8;
+        _tile.userData = { keep: true };
+        return _tile;
+    }
+    DW.layMeadow = function (hole) {
+        var old = MEADOW.uPast.value;
+        if (old) { old.dispose(); MEADOW.uPast.value = null; }
+        if (!R.meadow) return;
+        var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, fences = P.fenceRects(hole), d = new Uint8Array(PAST * PAST * 4), i, k;
+        fences.forEach(function (f) { x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x + f.w); z0 = Math.min(z0, f.z); z1 = Math.max(z1, f.z + f.d); });
+        x0 -= 22; z0 -= 22; x1 += 22; z1 += 22;
+        for (k = 0; k < PAST; k++) for (i = 0; i < PAST; i++) {
+            var x = x0 + (i + 0.5) / PAST * (x1 - x0), z = z0 + (k + 0.5) / PAST * (z1 - z0), o = (k * PAST + i) * 4;
+            d[o] = Math.max(0, Math.min(255, (DW.fenceDist(fences, x, z) - DW.countryLine(x, z) + 2) / 16 * 255)); d[o + 3] = 255;
+        }
+        var t = new THREE.DataTexture(d, PAST, PAST, THREE.RGBAFormat);
+        t.magFilter = t.minFilter = THREE.LinearFilter;
+        t.needsUpdate = true;
+        MEADOW.uPast.value = t;
+        MEADOW.uPastBox.value.set(x0, z0, 1 / (x1 - x0), 1 / (z1 - z0));
+        MEADOW.uMeadRough.value.copy(DW.roughTone());
+        MEADOW.uMeadTile.value = meadowTile();
+    };
 
     /* ── the skirt ──────────────────────────────────────────────────────
 

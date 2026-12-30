@@ -1780,7 +1780,7 @@
 
     // Bushes and bracken at the foot of the trees along the hole, and a
     // boulder here and there; hugging the trunk, which is what stops a ball.
-    var LEAF = [0x47682f, 0x55773a, 0x3c5a2b, 0x6d7d38, 0x8a7434];
+    var LEAF = [0x47682f, 0x55773a, 0x3c5a2b, 0x6d7d38, 0x5f6a34];
     function undergrowth(t, bushes, trees, lineDist, y) {
         var near = [];
         trees.forEach(function (w) {
