@@ -166,50 +166,7 @@
             dg.add(m);
             return m;
         }
-        function hip(w, dd, h, x, y, z) {
-            // A hipped roof: a four-sided pyramid stretched over the block.
-            var g = new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1);
-            g.rotateY(Math.PI / 4);
-            g.scale(w, h, dd);
-            m = new THREE.Mesh(g, M.roof);
-            m.position.set(x, y + h / 2, z);
-            m.castShadow = true;
-            dg.add(m);
-        }
-        if (kind === 'manor') {
-            box(14, 0.6, 7.4, M.stone, 0, 0.0, 0);                    // plinth, sunk into the lawn
-            box(13, 5.2, 6.4, M.white, 0, 2.6, 0);                    // the main block
-            hip(13.8, 7.2, 2.6, 0, 5.2, 0);
-            for (k = -1; k <= 1; k += 2) {
-                box(4.2, 3.8, 5.2, M.white, k * 8.6, 1.9, -0.4);       // the wings
-                hip(4.8, 5.8, 1.7, k * 8.6, 3.8, -0.4);
-                box(0.5, 1.6, 0.5, M.white, k * 3.6, 7.0, -0.6);       // chimneys
-            }
-            // The colonnade and the pediment over it.
-            for (i = 0; i < 6; i++) {
-                m = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 4.4, 10), M.white);
-                m.position.set(-2.75 + i * 1.1, 2.6, 3.9);
-                m.castShadow = true;
-                dg.add(m);
-            }
-            box(6.6, 0.5, 1.8, M.white, 0, 5.05, 3.5);
-            var sh = new THREE.Shape();
-            sh.moveTo(-3.4, 0); sh.lineTo(3.4, 0); sh.lineTo(0, 1.4); sh.lineTo(-3.4, 0);
-            m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.8, bevelEnabled: false }), M.white);
-            m.position.set(0, 5.3, 2.6);
-            m.castShadow = true;
-            dg.add(m);
-            box(6.0, 0.25, 2.4, M.stone, 0, 0.42, 4.0);              // the steps
-            // Windows: two rows across the front, one on each wing.
-            for (k = 0; k < 2; k++) {
-                for (i = -5; i <= 5; i++) {
-                    if (Math.abs(i) < 3) continue;
-                    box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + k * 2.1, 3.22);
-                }
-            }
-            for (i = -1; i <= 1; i += 2) box(0.62, 1.15, 0.06, M.glass, i * 8.6, 1.8, 2.22);
-            for (i = -2; i <= 2; i++) box(0.62, 1.15, 0.06, M.glass, i * 1.1, 1.7 + 2.1, 3.22 + 0.001);
-        } else if (kind === 'pin') {
+        if (kind === 'pin') {
             var ph = d.long ? 1.08 : 2.4;
             var pr = d.long ? 0.015 : 0.030;
             m = new THREE.Mesh(new THREE.CylinderGeometry(pr * 0.9, pr, ph, 6), M.pole);
@@ -615,10 +572,6 @@
             red: new THREE.MeshLambertMaterial({ color: 0xc8402a }),
             black: new THREE.MeshLambertMaterial({ color: 0x2a2624 }),
             stone: new THREE.MeshLambertMaterial({ color: 0x9a968c }),
-            plaster: new THREE.MeshLambertMaterial({ color: 0xece4d4 }),
-            roof: new THREE.MeshLambertMaterial({ color: 0x3e4147 }),
-            timber: new THREE.MeshLambertMaterial({ color: 0x4f3424 }),
-            gold: new THREE.MeshLambertMaterial({ color: 0xd9a840 }),
             glow: new THREE.MeshBasicMaterial({ color: 0xffe2a8 })
         };
         var G = GARDEN, i, m;
@@ -654,66 +607,6 @@
             part(new THREE.BoxGeometry(0.44, 0.18, 0.2), G.glow, 0, 1.3, 0);
             part(new THREE.ConeGeometry(0.58, 0.32, 6), G.stone, 0, 1.63, 0);
             part(new THREE.SphereGeometry(0.11, 8, 6), G.stone, 0, 1.86, 0);
-        } else if (kind === 'pagoda') {
-            // A stone plinth, five storeys each a little smaller, a broad
-            // grey roof flaring over each, and the finial spire.
-            part(new THREE.BoxGeometry(4.2, 0.6, 4.2), G.stone, 0, 0.3, 0);
-            var y = 0.6, w = 3.0, hgt = 1.5;
-            for (i = 0; i < 5; i++) {
-                part(new THREE.BoxGeometry(w, hgt, w), i ? G.plaster : G.red, 0, y + hgt / 2, 0);
-                part(new THREE.BoxGeometry(w * 0.2, hgt * 0.95, w + 0.02), G.red, 0, y + hgt / 2, 0);
-                var roof = new THREE.CylinderGeometry(w * 0.42, w * 0.95, 0.42, 4, 1);
-                roof.rotateY(Math.PI / 4);
-                part(roof, G.roof, 0, y + hgt + 0.18, 0);
-                y += hgt + 0.36;
-                w *= 0.86; hgt *= 0.9;
-            }
-            part(new THREE.CylinderGeometry(0.07, 0.1, 2.4, 6), G.black, 0, y + 1.1, 0);
-            for (i = 0; i < 5; i++) part(new THREE.TorusGeometry(0.2, 0.04, 4, 10), G.black, 0, y + 0.5 + i * 0.3, 0).rotation.x = Math.PI / 2;
-        } else if (kind === 'shrine') {
-            // A mountain Shinto sanctuary (Hakone Peaks): stone plinth and
-            // steps, timber veranda, vermilion colonnade, lit shoji sanctum,
-            // swept tiled gable roof with gold chigi and katsuogi ridge billets.
-            part(new THREE.BoxGeometry(5.8, 0.8, 4.4), G.stone, 0, 0.1, 0);
-            part(new THREE.BoxGeometry(2.4, 0.34, 1.0), G.stone, 0, 0.22, 2.55);
-            part(new THREE.BoxGeometry(2.4, 0.18, 0.55), G.stone, 0, 0.08, 3.15);
-            part(new THREE.BoxGeometry(5.3, 0.24, 3.9), G.timber, 0, 0.62, 0);
-            part(new THREE.BoxGeometry(4.0, 2.1, 2.6), G.plaster, 0, 1.78, -0.15);
-            part(new THREE.BoxGeometry(1.7, 1.35, 0.08), G.glow, 0, 1.65, 1.17);
-            part(new THREE.BoxGeometry(1.85, 0.14, 0.12), G.timber, 0, 2.36, 1.18);
-            for (i = -2; i <= 2; i++) {
-                if (i === 0) continue;
-                part(new THREE.CylinderGeometry(0.11, 0.13, 2.25, 8), G.red, i * 1.18, 1.85, 1.65);
-            }
-            for (i = -1; i <= 1; i += 2) {
-                part(new THREE.CylinderGeometry(0.11, 0.13, 2.25, 8), G.red, i * 2.36, 1.85, -1.55);
-                part(new THREE.BoxGeometry(0.12, 0.12, 3.4), G.red, i * 2.48, 1.25, 0.05);
-            }
-            part(new THREE.BoxGeometry(5.2, 0.22, 0.22), G.red, 0, 2.95, 1.65);
-            // Swept tiled roof planes on front and back slopes.
-            for (i = -1; i <= 1; i += 2) {
-                var rp = new THREE.BoxGeometry(6.6, 0.18, 3.2, 10, 1, 6), rpos = rp.attributes.position;
-                for (var vi = 0; vi < rpos.count; vi++) {
-                    var rx = rpos.getX(vi) / 3.3, rz = (rpos.getZ(vi) * i + 1.6) / 3.2;
-                    rpos.setY(vi, rpos.getY(vi) + 0.32 * rx * rx * rx * rx + 0.22 * rz * rz);
-                }
-                rp.computeVertexNormals();
-                m = part(rp, G.roof, 0, 3.55, i * 1.28);
-                m.rotation.x = i * 0.44;
-            }
-            // Ridge beam, gold katsuogi billets, and crossed chigi finials.
-            part(new THREE.BoxGeometry(6.4, 0.34, 0.42), G.black, 0, 4.35, 0);
-            part(new THREE.BoxGeometry(6.55, 0.12, 0.46), G.gold, 0, 4.54, 0);
-            for (i = -1; i <= 1; i++) {
-                m = part(new THREE.CylinderGeometry(0.14, 0.14, 1.15, 8), G.gold, i * 1.45, 4.65, 0);
-                m.rotation.x = Math.PI / 2;
-            }
-            for (i = -1; i <= 1; i += 2) {
-                for (var s2 = -1; s2 <= 1; s2 += 2) {
-                    m = part(new THREE.BoxGeometry(0.14, 1.45, 0.18), G.gold, i * 2.55, 4.65, s2 * 0.22);
-                    m.rotation.x = -s2 * 0.48;
-                }
-            }
         }
     }
 
@@ -727,20 +620,7 @@
             dg.add(b);
             return b;
         }
-        if (kind === 'chalet') {
-            // White plaster below, dark timber above, a long low gable roof
-            // and a balcony across the front.
-            box(4.2, 1.5, 3.0, surf.buoyWhite, 0, 0.55, 0);
-            box(4.2, 1.3, 3.0, surf.wood, 0, 1.95, 0);
-            for (k = -1; k <= 1; k += 2) {
-                m = box(4.8, 0.14, 2.2, surf.metalDark, 0, 3.05, k * 0.86);
-                m.rotation.x = k * 0.62;
-            }
-            box(4.4, 0.08, 0.7, surf.woodPale, 0, 1.4, 1.78);
-            box(4.4, 0.4, 0.06, surf.woodPale, 0, 1.62, 2.12);
-            box(0.45, 0.9, 0.45, stone, 1.3, 3.3, -0.4);
-            for (i = -1; i <= 1; i++) box(0.5, 0.55, 0.05, surf.binBody, i * 1.3, 0.75, 1.52);
-        } else if (kind === 'cairn') {
+        if (kind === 'cairn') {
             for (i = 0; i < 4; i++) {
                 var sg = new THREE.DodecahedronGeometry(0.42 - i * 0.08, 0);
                 sg.scale(1, 0.55, 1);
@@ -1181,15 +1061,17 @@
         } else if (kind === 'skyline' || kind === 'cabinet' || kind === 'marquee' || kind === 'lamp' ||
                    kind === 'jukebox' || kind === 'claw' || kind === 'fruit') {
             addArcadeProp(dg, d, kind);
-        } else if (kind === 'chalet' || kind === 'cairn' || kind === 'lift' || kind === 'waterfall') {
+        } else if (kind === 'manor' || kind === 'chalet' || kind === 'pagoda' || kind === 'shrine') {
+            DW.addBuilding(dg, kind);
+        } else if (kind === 'cairn' || kind === 'lift' || kind === 'waterfall') {
             addAlpineProp(dg, d, kind, hole, theme);
-        } else if (kind === 'torii' || kind === 'toro' || kind === 'pagoda' || kind === 'shrine') {
+        } else if (kind === 'torii' || kind === 'toro') {
             addGardenProp(dg, kind);
             // A lantern is eight pieces and a pagoda twenty-odd: a draw a colour, not a draw a piece.
             DW.mergeStaticGroup(dg);
         } else if (kind === 'azalea') {
             addAzalea(dg, d);
-        } else if (kind === 'manor' || kind === 'pin' || kind === 'net' || kind === 'hedge' ||
+        } else if (kind === 'pin' || kind === 'net' || kind === 'hedge' ||
                    kind === 'farmhouse' || kind === 'footbridge' || kind === 'pylon' ||
                    kind === 'bale' || kind === 'bellpost' || kind === 'sleeper' || kind === 'svegpost') {
             addLyngProp(dg, d, kind, hole, theme);

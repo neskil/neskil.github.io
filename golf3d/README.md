@@ -105,6 +105,7 @@ them.
 | `js/render-figure.js` | The shade of the golfer, the ball and the feet of near trees and bushes on a real course. |
 | `js/render-bells.js` | [Bellwater](#bellwater): the bells, the bronze plate, the stone walls, the gates and the lake going down, and the seat a bell shot is watched from. |
 | `js/render-wreck.js` | The broken ship on Coral Keys 3 (Layout, "The wreck"). |
+| `js/render-houses.js` | Lyngvik's clubhouse, Alpenglow's chalet, the pagodas and shrines. Each is three meshes (plain, tiles, glass), coloured by the vertex; some windows are lit at dusk. |
 | `js/render-glacier.js` | The glacier on Alpenglow 3 (Layout, "The glacier"). |
 | `js/render-remix.js`, `js/remix-data.js`, `js/remix/` | Animals and trees lifted out of the Portals worlds, standing or running on a hole of the game's own ("Inside the worlds", "Remixed worlds"). The data is written by `tools/bake-remix.mjs`. |
 | `js/render-gristmill.js` | The windmill on Lyngvik 5 (Layout, "The windmill"). |
