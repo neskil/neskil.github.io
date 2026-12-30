@@ -7078,9 +7078,21 @@ Run `node golf3d/tools/bake-course-cards.mjs` after editing a made-up
 course's first hole or the map renderer. Use `--real` after updating the
 [share pictures](#share-links). This crops each club or back nine's render
 to leave out the title plate. Check the framing in the grid and adjust
-`crops` in the tool for views that need a different focal point. Add
-`--check` to compare bytes without writing. Use the same browser build for
+`crops` in the tool for views that need a different focal point.
+
+For a different camera altogether, save a 16:10 still from `turntable.html`
+as `tools/course-views/<course-id>.jpg` without a title. The same `--real`
+command uses the whole still for that card and leaves the share picture alone.
+Add `--check` to compare bytes without writing. Use the same browser build for
 that check because canvas rendering and WebP encoding can vary.
+
+Falsterbo's two stills use `turntable.html?tile=560&ratio=0.625&views=eye&ground=1`
+with these camera settings (holes counted within the nine).
+
+| Course | Hole | Weather | Eye | At |
+| --- | --- | --- | --- | --- |
+| `falsterbo` | 7 | clear | 110,3,109 | 103,0.6,106 |
+| `falsterbo-back` | 5 | golden | 142,4.5,148 | 147,1.2,139 |
 
 ## The forge: new tour holes made by a tool, and rated in dev mode
 
