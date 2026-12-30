@@ -76,6 +76,11 @@ const LIST = {
             { g: part('gems'), cell: 0.7, wide: 260, tint: (i, a) => near(i, a) && [0.5, 1, 0.6] }
         ]);
     })()`],
+    // Chessmen, in white with their gold: the hole says which side each is on.
+    ...Object.fromEntries(['king', 'queen', 'bishop', 'horse', 'rook', 'pawn'].map((k) => ['chess' + k, ['parts/country-in-squares.js', `(() => {
+        const g = m.pieceGeometry('${k === 'horse' ? 'knight' : k}', 1);
+        return lib.join([{ g, cell: 0.12, tint: (i, a) => [[0.86, 0.86, 0.86], [1, 0.62, 0.1], [0.05, 0.05, 0.05]][Math.round(a.aMat.getX(i))] }]);
+    })()`]])),
     knight: ['parts/plain-with-two-sides.js', 'm.giantGeometry()'],
     palm: ['kit/flora.js', "m.palmGeometry({ rng: core.makeRng(3), height: 12, detail: 'mid' })"],
     mammoth: ['parts/mammoth-midnight-sun.js', "m.mammothGeometry({ coat: '#6E4A34', skirt: '#A9693C', wool: '#CDA67A' })", 'legs']

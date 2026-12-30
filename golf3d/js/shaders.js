@@ -1359,6 +1359,10 @@
         // wider than one. The blades round the ball take the same drifts
         // (BLADE_VS_COLOR).
         '  float wild = 1.0 - fwy;',
+        // How bare the ground is there: leaves and soil lie on the lowest shell,
+        // and the ones above it keep only a tuft here and there. Painted on
+        // every shell they were a stack of copies, smeared into stripes.
+        '  float bare = 0.0, above = step(0.05, shellF), nearG = 1.0 - smoothstep(0.02, 0.06, px);',
         '  if (wild > 0.0) {',
         '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px)) * lies;',
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
@@ -1378,6 +1382,7 @@
         '#ifdef TURF_RICH',
         '      float lit = smoothstep(0.42, 0.62, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9 + (0.5 - grows.g) * 0.5);',
         '      fFloor = mix(fFloor * (1.0 + soG * 0.6), leafC, lit * 0.8);',
+        '      bare = (0.45 + 0.55 * lit) * smoothstep(0.10, 0.34, grows.r) * wild;',
         '#endif',
         '      diffuseColor.rgb = mix(diffuseColor.rgb, fFloor, smoothstep(0.10, 0.34, grows.r) * wild);',
         '    }',
@@ -1388,11 +1393,16 @@
         '      diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.60, 0.66, 0.52), vec3(0.72, 0.62, 0.50), rDry), duffK);',
         '#ifdef TURF_RICH',
         '      float fall = smoothstep(0.40, 0.60, 0.5 + soC.b * 0.6 + (turfNoise(vTurf.xz * 0.9 + 3.1) - 0.5) * 0.9);',
-        '      diffuseColor.rgb = mix(diffuseColor.rgb, leafC, duffK * (0.15 + 0.6 * fall));',
+        '      bare = duffK * (0.25 + 0.75 * fall);',
+        '      diffuseColor.rgb = mix(diffuseColor.rgb, leafC, duffK * (0.15 + 0.7 * fall) * (1.0 - 0.6 * above * nearG));',
         '#endif',
         '    }',
         '  }',
         '  float nearGrass = (1.0 - smoothstep(0.009, 0.042, px)) * lies;',
+        '  if (bare > 0.0) {',
+        '    float stand = smoothstep(0.56, 0.72, turfNoise(vTurf.xz * 4.3 + 11.0) * 0.6 + turfNoise(vTurf.xz * 15.0) * 0.4);',
+        '    diffuseColor.a *= 1.0 - above * bare * (1.0 - 0.85 * stand);',
+        '  }',
         // Skip both detail noise samples where their contribution is zero.
         '  if (nearGrass > 0.0) {',
         '    vec2 lawn = vTurf.xz + vec2(3.43, 9.21);',
