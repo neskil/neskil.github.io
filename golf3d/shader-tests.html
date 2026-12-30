@@ -116,6 +116,7 @@
     <script src="js/render-treb.js"></script>
     <script src="js/render-whirl.js"></script>
     <script src="js/render-giant.js"></script>
+    <script src="js/render-frog.js"></script>
     <script src="js/render-chain.js"></script>
     <script src="js/render-land.js"></script>
     <script src="js/render-horizon.js"></script>
@@ -2147,6 +2148,14 @@
                 t0 = performance.now(); G3.draw.shoalMap(h); t0 = performance.now() - t0;
                 assert('keys: the sea is a lagoon round its islands (map in ' + t0.toFixed(0) + ' ms)', near > 500 && mid > 500 && off > 100, near + ' ' + mid + ' ' + off);
             })();
+            // Leaves under the trees (DW.leafBed): by the trunks, none on the green or at the tee, and none on a hole of a real course.
+            [['parkland', 2], ['emberwood', 3]].forEach(function (q) {
+                var c = G3.courseById(q[0]), h = c.holes[q[1]], D = G3.draw.R, t = h.tee || h.start;
+                R.buildHole(h, c.theme, null);
+                var feet = D.trunkFeet, by = feet.filter(function (f) { return D.leafBed && D.leafBed(f.x, f.z) > 0.55; }).length;
+                assert(q[0] + ': leaves lie under the trees', feet.length > 5 && by === feet.length && D.canopyBox.value.z > 0, by + ' of ' + feet.length);
+                assert(q[0] + ': none on the green or the tee', !!D.leafBed && D.leafBed(h.cup.x, h.cup.z) < 0.4 && D.leafBed(t.x, t.z) < 0.4);
+            });
             // Hakone 2's hot pools and its geyser steam (DW.steamVeil), one sheet each.
             (function () {
                 var c = G3.courseById('hakone'), h = c.holes[1], n = 0, hot = (h.water || []).filter(function (p) { return p.hot; }).length;

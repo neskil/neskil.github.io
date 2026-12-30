@@ -12353,15 +12353,23 @@
                second from the right where the second does. Each pinches the
                fairway to the far side; play away from one and you are
                playing at the other. */
+            /* v1.630.0: from the tee it was a lawn with a line of blue in it,
+               and the easiest long hole there was. The tee is up on a bank now
+               and the lakes lie open below it, with a frog the size of a house
+               on a lily pad in the first: a drive it can reach it catches on
+               its tongue, takes along to the second lake and spits on up the
+               fairway. The green is twenty-five units further off. */
+            var FROG = { x: 9.0, z: 38.0, x1: 22.4, z1: 60.8, tx: 15.5, tz: 88, ty: 0.4, fly: 2.2 };
             var park = commons(0, [
-                [{ d: 5, y: 2.0 },     [11, rgh], [8, fwy], [11, rgh]],
-                [{ d: 3, sz: -0.5 },   [30, rgh]],
-                [20,                   [8, rgh], [14, fwy], [8, rgh]],
+                [{ d: 5, y: 4.6 },     [11, rgh], [8, fwy], [11, rgh]],
+                [{ d: 8, sz: -0.4 },   [30, rgh]],
+                [{ d: 9, sz: -0.155 }, [30, rgh]],
+                [6,                   [8, rgh], [14, fwy], [8, rgh]],
                 [16,                   [16, rgh], [10, fwy], [4, rgh]],
                 [8,                    [6, rgh], [18, fwy], [6, rgh]],
                 [16,                   [4, rgh], [9.5, fwy], [16.5, rgh]],
                 [8,                    [6, rgh], [18, fwy], [6, rgh]],
-                [12,                   [8, rgh], [14, fwy], [8, rgh]],
+                [37,                   [8, rgh], [14, fwy], [8, rgh]],
                 [{ d: 4, sz: 0.2 },    [8, rgh], [14, fwy], [8, rgh]],
                 [17,                   [8, rgh], [14, fwy], [8, rgh]],
                 [4,                    [30, rgh]]
@@ -12379,29 +12387,30 @@
             var wet = clearOf(west).concat(clearOf(east));
             return bloom({
                 name: 'Twin Lakes', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A par five zigzagging between two lakes that reach right in over the line, then trees to pass on one side or the other. The sandy side opens the green; from the easy side the pin is behind a pot bunker.',
+                blurb: 'A giant frog sits in the first lake. Drive to it and it catches your ball, leaps to the second lake and spits it on up the fairway. Or keep out of its reach and go between the lakes yourself. The sandy side opens the green; from the easy side the pin is behind a pot bunker.',
                 pads: ground.concat([
                     /* The Road Hole's green (St Andrews 17), v1.588.0: long,
                        thin, on the slant and wrapped round a pot. Past the
                        trees on the bunker's side it opens end on; from the
                        easy side the pin is across the thin of it, with the
                        pot in front and a hollow behind. */
-                    slantGreen(ground, 15.4, 99.6, 7.8, 0.92, 0.22, { seed: 8753, bays: [[20.2, 97.0, 0.14, 0.6]], bumps: [
-                        knob(20.4, 97.2, 3.6, -0.3), knob(12.2, 95.6, 3.4, 0.2), spine(7.5, 101.5, 11.8, 105.8, 3.2, -0.38)] }),
-                    inlay(ground, 20.3, 97.0, 1.9, snd, 1.6),
+                    slantGreen(ground, 15.4, 124.6, 7.8, 0.92, 0.22, { seed: 8753, bays: [[20.2, 122.0, 0.14, 0.6]], bumps: [
+                        knob(20.4, 122.2, 3.6, -0.3), knob(12.2, 120.6, 3.4, 0.2), spine(7.5, 126.5, 11.8, 130.8, 3.2, -0.38)] }),
+                    inlay(ground, 20.3, 122.0, 1.9, snd, 1.6),
                     inlay(ground, 11.6, 80.8, 2.0, snd, 1.6)
                 ]),
                 fence: widen(park.fence, 5, 5),
                 water: lakes,
+                frog: Object.assign({ y: lakes[0].y, y1: lakes[1].y }, FROG),
                 extra: [].concat(
                     forest(-3, 30, 2.4, 22, 10, 8745, { gap: 2.4, clear: wet }),
                     forest(33, 30, 2.4, 22, 10, 8747, { gap: 2.4, clear: wet }),
-                    forest(-3, 82, 2.4, 18, 9, 8749, { gap: 2.4, clear: wet }),
-                    forest(33, 88, 2.4, 14, 7, 8751, { gap: 2.4, clear: wet }),
+                    forest(-3, 92, 2.4, 26, 13, 8749, { gap: 2.4, clear: wet }),
+                    forest(33, 98, 2.4, 24, 12, 8751, { gap: 2.4, clear: wet }),
                     // Three maples on the crown of the hogback: past them on one side or the other.
-                    [tree(4, 110), tree(26, 110), tree(14.6, 71.4), tree(16.4, 73.2), tree(14.9, 75.2)]
+                    [tree(4, 135), tree(26, 135), tree(12.4, 71.4), tree(13.8, 73.4), tree(12.5, 75.4)]
                 ),
-                tee: { x: 15, z: 2.5 }, cup: { x: 19.0, z: 103.2 }
+                tee: { x: 14, z: 2.5 }, cup: { x: 19.0, z: 128.2 }
             });
         })(),
         (function () {

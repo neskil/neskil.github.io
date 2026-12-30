@@ -4578,6 +4578,29 @@
                 assert('…and the red bridge holds a ball between its rails', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The frog: what comes down within its reach it takes along to the
+               other lake and spits on up the fairway, and what does not is
+               left alone. */
+            (function () {
+                var h = G3.courseById('blossom').holes[4], q = h.frog, bad = [], n = 0;
+                function run(x, y, z) {
+                    var w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0), hits = 0;
+                    P.launch(w, 0, 10, 0.5, 0);
+                    w.ball.x = q.x + x; w.ball.z = q.z + z; w.ball.y = q.y + y; w.ball.vx = w.ball.vz = 0; w.ball.vy = -3;
+                    for (var k = 0; k < 9000 && w.moving; k++) if (P.advance(w, G3.CONFIG.SIM_DT, {}).frog) hits++;
+                    w.hits = hits;
+                    return w;
+                }
+                [[0, 3, 0], [3, 3, 1.5], [-3, 3, -2], [4, 8, 0.3], [0, 14, 4.6], [2, 6, -4]].forEach(function (o) {
+                    var w = run(o[0], o[1], o[2]), s = P.surfaceTop(h, w.ball.x, w.ball.z);
+                    n++;
+                    if (w.moving || w.aboard || w.hits !== 1 || w.ball.z < 76 || w.ball.z > 95 || !s || s.pad.kind !== 'fairway') bad.push(o.concat([w.hits, w.ball.x.toFixed(1), w.ball.z.toFixed(1)]).join());
+                });
+                assert('Twin Lakes: the frog takes what it can reach, once, and spits it on to the fairway past the second lake', n === 6 && bad.length === 0, bad.join(' / '));
+                assert('…and not what comes down out of its reach', run(P.FROG.reach + 1, 3, 0).hits === 0, '');
+                assert('…with a leaf in the water under it at both ends', [[q.x, q.z], [q.x1, q.z1]].every(function (p) { var s = P.surfaceTop(h, p[0], p[1]); return !s || s.y < q.y; }), '');
+            })();
+
             /* The giant: what rolls into his dish or hits him he plays on over
                the burn, once, and what stops short of it stays. */
             (function () {

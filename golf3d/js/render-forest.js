@@ -190,6 +190,8 @@
     // The tips of the grass over the ground at a point, for what is laid on them (render-roots.js).
     function turfUp(x, z, height) {
         var F = R.forest;
+        // The leaves under a made-up course's trees (render-grass.js, leafBed).
+        if (R.leafBed) height *= 1 - G3.shaders.BED_SINK.k * ease(G3.shaders.BED_SINK.from, G3.shaders.BED_SINK.to, R.leafBed(x, z));
         return F && F.on && F.grid ? height * (1 - G3.shaders.FOREST_SINK.k * sunk(at(F.grid, x, z, _u)[0])) : height;
     }
     // How high the shrubs stand over the grass at a point, `w` its grid.

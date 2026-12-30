@@ -327,7 +327,7 @@
         }
     }
 
-    function addFoot(G, t, L) {
+    function addFoot(G, t, L, hole) {
         var K = KIND[t.kind], r = L.r, high = Math.min(0.75, r * 8), flare = r * 2.6, turns = [], i, k;
         // A row of points on each root's back and one either side of it.
         ROOTS.forEach(function (q) { turns.push(q[0] - q[2] * 1.5, q[0], q[0] + q[2] * 1.5); });
@@ -349,7 +349,8 @@
                 var q = k % n, an = turns[q] + L.yaw, rad = s.r * 1.035 + r * reach[q] * out;
                 var px = s.x + Math.cos(an) * rad, pz = s.z + Math.sin(an) * rad, base = L.y;
                 if (f > 0) base += (groundAt(L, rad, an) + mound(L, rad) - L.y) * f;
-                if (row === ys.length - 1) base -= 0.03;
+                // Down through the grass on a made-up course, or the bare trunk shows under it as a second stump.
+                if (row === ys.length - 1) base -= hole.estate ? 0.03 : L.up + 0.03;
                 // The slope of the flare and the turn of the roots, near enough.
                 var side = (reach[(q + 1) % n] - reach[(q + n - 1) % n]) * out * 0.8, ny = 1.6 * reach[q] * Math.pow(f, 1.3);
                 var nx = Math.cos(an) + Math.sin(an) * side, nz = Math.sin(an) - Math.cos(an) * side, l = Math.hypot(nx, ny, nz);
@@ -480,7 +481,7 @@
             c.laid = true;
             return;
         }
-        for (i = 0; i < c.list.length; i++) if (c.lies[i]) addFoot(G, c.list[i], c.lies[i]);
+        for (i = 0; i < c.list.length; i++) if (c.lies[i]) addFoot(G, c.list[i], c.lies[i], hole);
         // The twigs and leaves last, so a low tier leaves them off the end.
         bare = G.i.length;
         for (i = 0; i < c.list.length; i++) if (c.lies[i]) addExtras(G, c.list[i], c.lies[i]);

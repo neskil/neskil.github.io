@@ -2531,6 +2531,23 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* With the frog (`hole.frog`): from the tee's side, far enough back for
+       its whole face, and along with it over to the other lake. */
+    function frogView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, q = hole.frog, D = G3.director, A, B, w, p, g;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.7 : -dt / 1.8)));
+        if (on) T.upT = on.t;
+        if (!(w = ease5(T.up)) || T.upT === undefined) return;
+        p = P.frogAt(q, T.upT);
+        g = on ? 0 : 1 - w;
+        B = D.pose(p[0] + 6.5, q.y + 5.6 + (p[1] - q.y) * 0.35, p[2] - 21, p[0] + (ball.x - p[0]) * g, p[1] + 2.6 + (ball.y - p[1] - 2.6) * g, p[2] + (ball.z - p[2]) * g);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* At the giant's feet (`hole.giant`): from behind and across the ball
        from him, far enough off for the whole of the swing, then after it. */
     function giantView(T, hole, ball, dt, o) {
@@ -2646,6 +2663,7 @@
         if (hole.treb) trebView(T, hole, ball, dt, o);
         if (hole.whirl) whirlView(T, hole, ball, dt, o);
         if (hole.giant) giantView(T, hole, ball, dt, o);
+        if (hole.frog) frogView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
