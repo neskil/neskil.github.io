@@ -964,14 +964,19 @@
             G.quad(v(-1, -1, u0, cell[1]), v(1, -1, u1, cell[1]), v(1, 1, u1, cell[3]), v(-1, 1, u0, cell[3]));
         }
         birchLimbs(variant).forEach(function (L, i) {
-            var n = 4, j, k, own = 0.84 + rnd() * 0.3;       // each limb its own tone, so one stands out from the next
+            var n = lo ? 5 : 4, j, k, own = 0.9 + rnd() * 0.18;       // each limb its own tone, so one stands out from the next
             for (j = 0; j < n; j++) {
                 var f = 0.34 + 0.72 * (j + rnd() * 0.5) / n, A = L.pts[0], B = L.pts[3], side = (rnd() - 0.5) * 0.11;
                 var x = B[0] * f - Math.sin(L.a) * side, z = B[2] * f + Math.cos(L.a) * side, y = A[1] + (B[1] - A[1]) * Math.min(1, f * 1.25);
                 var m = lo ? 1 : 2 + (rnd() < 0.25 + 0.9 * f * (1 - L.t) ? 1 : 0) + (j === n - 1 && L.t > 0.15 && L.t < 0.55 ? 1 : 0), hw = (lo ? 0.088 : 0.066) * (1 - 0.3 * L.t);
                 for (k = 0; k < m; k++) {
-                    card([x + (rnd() - 0.5) * 0.03, y + 0.02 - k * hw * 1.05, z + (rnd() - 0.5) * 0.03], rnd() * 6.28,
-                        hw * (1 - 0.13 * k), hw * (lo ? 1.3 : 1.05), own * (0.92 + rnd() * 0.16));
+                    // Strewn a little: straight under each other they hang like sausages from thirty metres.
+                    // Each still touches the one above, and none comes near the ground: a loose one floats.
+                    x += (rnd() - 0.5) * 0.045; z += (rnd() - 0.5) * 0.045;
+                    var low = y + 0.02 - k * hw * 0.95 - 0.035 * rnd();
+                    if (low < 0.27) break;
+                    card([x, low, z], rnd() * 6.28,
+                        hw * (1.05 - 0.2 * k) * (0.8 + 0.4 * rnd()), hw * (1 - 0.1 * k), own * (0.92 + rnd() * 0.16));
                 }
             }
         });

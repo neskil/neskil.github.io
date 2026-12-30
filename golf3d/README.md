@@ -11460,6 +11460,8 @@ compiling on the frame something happened. Five changes:
   Keep it quiet: in the first version (v1.632.1) the granite's specks were as
   big as eggs beside the ball and the joints were black lines, the same fault
   the owner named above. Judge a stone from half a unit off, not from the tee.
+  The rocks *in play* there (Tyresö's knolls, `erratics`) are the same granite, one
+  mesh a hole (`S.outcrops`, `real`), since v1.636.0.
 - **Bare rock in the ground is painted, not modelled** (`scenery.rock`, seven
   clubs). Its material mark (64) goes on *wider* than its colour, with `grow`, as
   the paths' does. Laid with a plain `fill`, the mark blended with the turf's at
