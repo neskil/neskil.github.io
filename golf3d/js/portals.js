@@ -2036,17 +2036,66 @@
         })()
     });
 
-    PLACES.tower = ['iron-tower-first-night', { u: 0.3 }];
     PLACES.sundial = ['stair-that-points-at-the-pole', { u: 0.3 }];
 
+    /* Remixed: the tower itself, on a lawn of the game's own at sunset. It
+       stands across the line with its feet apart, so the second shot goes in
+       under one arch and out under the other. In its own metres: `out` and
+       `in` are how far a leg reaches from the middle at a height. */
+    var IRON = { x: 15, z: 80, s: 0.17 };
+    function towerWalls(K) {
+        var s = K.s, all = [], out = function (y) { return y < 2.5 ? 60 : 59.4 - 0.5 * y; };
+        function box(x, z, w, d, y0, y1) {
+            var q = wall(K.x + (x - w / 2) * s, K.z + (z - d / 2) * s, w * s, d * s, (y1 - y0) * s + (y0 ? 0 : 0.5), { base: y0 * s - (y0 ? 0 : 0.5), kind: 'unseen' });
+            q.of = 'tower'; all.push(q);
+        }
+        [[0, 12], [12, 24], [24, 36], [36, 52]].forEach(function (y) {
+            var o = out((y[0] + y[1]) / 2), c = o - 7.5;
+            [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (q) { box(q[0] * c, q[1] * c, 15, 15, y[0], y[1]); });
+        });
+        // The iron over each arch: a round one of 37 metres, its middle 2.4 up.
+        [[-37, -31], [-31, -22], [-22, -11], [-11, 11], [11, 22], [22, 31], [31, 37]].forEach(function (b) {
+            var far = Math.max(Math.abs(b[0]), Math.abs(b[1])), y = far > 36 ? 14 : 2.4 + Math.sqrt(37 * 37 - far * far), f = out((y + 52) / 2) - 1.5, m = (b[0] + b[1]) / 2;
+            [1, -1].forEach(function (q) { box(m, q * f, b[1] - b[0], 5, y, 52); box(q * f, m, 5, b[1] - b[0], y, 52); });
+        });
+        box(0, 0, 71, 71, 53, 64);
+        return all;
+    }
     add({
-        id: insideAt('tower'), title: 'Under the Iron Tower', world: 'The Eiffel Tower by Gaslight', kind: 'city', tier: 3,
-        caption: 'Paris in 1889: down the gaslit gardens, past two fountains, to a flag between the tower\'s feet.',
+        id: 'tower', title: 'Under the Iron Tower', world: 'The Eiffel Tower by Gaslight', kind: 'city', tier: 3,
+        caption: 'Paris at sunset, with the lamps just lit. The flag is on the far side of the tower, and you can see it through the arches.',
         theme: 'tower',
-        hole: inside('tower', {
-            name: 'Under the Iron Tower', par: 5, tee: { x: 12, z: 2 }, cup: { x: 0, z: 109 }, teePitch: 0.08, green: [-6, 102, 6, 116],
-            blurb: 'The flag stands between the four feet. Keep off the fountains, then fly the last one in low under the arch.'
-        })
+        hole: (function () {
+            var field = [].concat(A.massif(-26, 60, 14, 2.6, 5), A.massif(58, 74, 14, 2.8, 5), A.massif(52, 20, 11, 1.8, 5),
+                [hill(4, 38, 7, 0.4), hill(28, 32, 7, 0.45), hill(19, 58, 6, 0.3), hill(5, 98, 6, 0.4), hill(27, 104, 6, 0.4)]);
+            var park = A.commons(-3, [
+                [{ d: 11, y: 2.2 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 8, sz: -0.275, reach: [0.8, 2.2] }, [30, 'rough']],
+                [120, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 28, mow: 14301 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 59 }), field);
+            var pools = [[6, 46, 3.6, 3.6], [25, 52, 3.6, 3.6], [16, 105, 7.4, 3.6]].map(function (q, i) { return A.pond(ground, A.mere(q[0], q[1], q[2], q[3], 1.4, 9811 + i)); });
+            var lawn = [[15, 34, 8, 8], [15.6, 45, 6, 8], [15, 57, 7.4, 7], [15, 70, 5, 9], [15, 84, 5, 9], [15, 95, 8.4, 5.4]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.05, 9821 + i);
+            });
+            var green = A.coast(A.inlay(ground, 15, 115.6, 7.6, 'green', 5.4), 0.06, 9831);
+            A.sculptGreen(ground, green, [A.knob(9.6, 118, 3.4, 0.26), A.knob(20.6, 113.6, 3.2, 0.2), A.terrace(15, 119, 1.8, 3.6, 0.22)]);
+            return A.build({
+                name: 'Under the Iron Tower', par: 5, long: true, shaped: true, open: true,
+                blurb: 'Drive between the fountains. Then keep it low and straight, in under one arch and out under the other.',
+                pads: ground.concat(lawn, [green,
+                    A.coast(A.inlay(ground, 6.4, 112.4, 1.9, 'sand', 1.7), 0.09, 9841), A.coast(A.inlay(ground, 24, 117, 1.8, 'sand', 2.2), 0.09, 9843)]),
+                fence: A.widen(park.fence, 14, 14), water: pools,
+                extra: towerWalls(IRON).concat(A.forest(-12, 14, 4, 22, 13, 9851, { gap: 2.6 }), A.forest(42, 34, 4, 22, 13, 9853, { gap: 2.6 }), A.forest(-14, 92, 5, 16, 11, 9855, { gap: 2.6 }), A.forest(44, 98, 5, 14, 11, 9857, { gap: 2.6 })),
+                tee: { x: 15, z: 7 }, cup: { x: 16, z: 115 }, aim: { x: 15, z: 48 }
+            });
+        }()),
+        pitch: 0.02,
+        remix: [
+            { k: 'tower', at: [[IRON.x, IRON.z, IRON.s, 0, -0.1]] },
+            { jets: [[6, 46, 2.6], [25, 52, 2.6], [10.6, 105, 2.2], [21.6, 105, 2.2]] },
+            { lamps: [[6.4, 25], [6, 33], [6.6, 40], [6.2, 53], [6, 60], [23.8, 25], [24.4, 33], [24, 41], [24.6, 59], [5.6, 97], [25, 97], [4.4, 107], [26.2, 107], [5.4, 119], [25, 120]], size: 1.3 }
+        ]
     });
 
     add({
@@ -2321,11 +2370,11 @@
             ridge: { colour: '#a9744a', cap: '#c08a58', peak: 5, rough: 0.4 }
         },
         tower: {
-            sky: [0x141a3a, 0x5a4a5e], fog: 0x40384e,
-            sun: 0xffd9a0, sunPos: [-7, 11, -6], ambient: 0x7a7aa0, ambientI: 0.75,
-            grass: ['#3f6f4a', '#396644'], rail: 0xb4633a, birds: false,
-            surroundY: -7, surround: 'floor', floor: '#3a3a4c',
-            water: 0x2c4a7c, side: '#4a4252'
+            // Remixed: sunset, the lawn still light enough to read.
+            base: 'parkland',
+            sky: [0x7e9cc8, 0xffdcae], fog: 0xf0cca4,
+            sun: 0xffc890, sunPos: [11, 6.5, -5], ambient: 0x9c9cc4, ambientI: 0.72,
+            grass: ['#6f9f4c', '#659444'], rail: 0x5a4636
         },
         sundial: {
             sky: [0x7fb4dc, 0xffe6bd], fog: 0xffe0b0,

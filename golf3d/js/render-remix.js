@@ -4,6 +4,8 @@
      { k: 'elephant', at: [[x, z, size, yaw, y], …] }          standing still
      { strew: [[x, z, rx, rz], …], n, colours, size, keep: [[x, z, r], …] }   flowers, in ovals, off the mown grass
      { road: [[x, z], …], w }                                yellow brick along a line
+     { jets: [[x, z, height], …] }                           a fountain's plume at each
+     { lamps: [[x, z], …], size }                            gas lamps, lit
      { board: [x, z, files, ranks, square] }                 a chessboard mown into the grass
      { k: 'chessrook', slide: 'chessrook', size, hue }       one that goes with a wall that moves (`wall.of`)
      { k: 'wildebeest', path: [[x, z], …], n, size, speed, spread, sink, gait }   a herd on the move
@@ -96,6 +98,8 @@
         hole.remix.forEach(function (E, k) {
             if (E.strew) { strew(group, hole, E, groundAt); return; }
             if (E.board) { board(group, hole, E.board, groundAt); return; }
+            if (E.jets) { jets(group, E.jets, groundAt); return; }
+            if (E.lamps) { lamps(group, E, groundAt); return; }
             if (E.road) { brick(group, E, groundAt); return; }
             // (Gone on to another hole before it came: that hole is not to have it.)
             fetchModel(E.k, function () { if (R.remixOf === hole) stand(group, hole, E, k, groundAt); });
@@ -155,6 +159,45 @@
             if (E.hue) E.hue.forEach(function (h, j) { mesh.setColorAt(j, new THREE.Color(h).convertSRGBToLinear()); });
             mesh.castShadow = true; mesh.receiveShadow = true;
             group.add(mesh);
+    }
+
+    // A fountain: drops thrown up and out, each on its own arc, over and over.
+    var DROPS = 520;
+    function jets(group, list, groundAt) {
+        var seed = 31, n = list.length * DROPS, a = new Float32Array(n * 4), geo = new THREE.OctahedronGeometry(0.017, 0), time = { value: 0 };
+        function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+        var mat = new THREE.MeshLambertMaterial({ color: 0xf4fbff, emissive: 0x8fa4b4, transparent: true, opacity: 0.7 }), mesh = new THREE.InstancedMesh(geo, mat, n);
+        list.forEach(function (q, j) {
+            for (var i = 0; i < DROPS; i++) {
+                var w = rnd() * 6.2832, ring = i % 3 ? 1 : 0.35;
+                a.set([Math.cos(w) * ring * (0.5 + rnd() * 0.3), Math.sin(w) * ring * (0.5 + rnd() * 0.3), q[2] * (ring < 1 ? 1 : 0.55) * (0.85 + rnd() * 0.15), rnd()], (j * DROPS + i) * 4);
+                set(mesh, j * DROPS + i, q[0], groundAt(q[0], q[1]) + 0.05, q[1], 1, 0);
+            }
+        });
+        geo.setAttribute('aJet', new THREE.InstancedBufferAttribute(a, 4));
+        mat.onBeforeCompile = function (o) {
+            o.uniforms.uJet = time;
+            // Up and back in 2·sqrt(2h/g); the drop is long while it is quick.
+            o.vertexShader = o.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aJet; uniform float uJet;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat life = 0.9 * sqrt(aJet.z), f = fract(uJet / life + aJet.w), k = f * 2. - 1.;\n' +
+                    'transformed.y *= 1. + 3. * abs(k); transformed *= 0.7 + 0.9 * f; transformed += vec3(aJet.x * f * 1.7, aJet.z * (1. - k * k), aJet.y * f * 1.7);');
+        };
+        mat.customProgramCacheKey = function () { return 'remix-jet'; };
+        mesh.frustumCulled = false;
+        group.add(mesh);
+        R.jets.push(time);
+    }
+
+    // Gas lamps: an iron post, and a globe that is its own light.
+    function lamps(group, E, groundAt) {
+        var post = new THREE.CylinderGeometry(0.03, 0.06, 1.3, 6), globe = new THREE.SphereGeometry(0.12, 10, 8);
+        post.translate(0, 0.65, 0); globe.translate(0, 1.4, 0);
+        [[post, new THREE.MeshLambertMaterial({ color: 0x2c332c })], [globe, new THREE.MeshBasicMaterial({ color: 0xffe2a4 })]].forEach(function (g, k) {
+            var mesh = new THREE.InstancedMesh(g[0], g[1], E.lamps.length);
+            E.lamps.forEach(function (q, j) { set(mesh, j, q[0], groundAt(q[0], q[1]) - 0.03, q[1], E.size, 0); });
+            mesh.frustumCulled = false; mesh.castShadow = !k;
+            group.add(mesh);
+        });
     }
 
     // The dark squares, laid over the grass and thin enough to see it through. Not on a green, sand or water.
@@ -318,5 +361,8 @@
         }
         H.mesh.instanceMatrix.needsUpdate = true;
     }
-    DW.stepRemix = function (dt) { for (var i = 0; i < (R.herds || []).length; i++) step(R.herds[i], dt); };
+    DW.stepRemix = function (dt) {
+        (R.jets || []).forEach(function (t) { t.value = (t.value + dt) % 3600; });
+        for (var i = 0; i < (R.herds || []).length; i++) step(R.herds[i], dt);
+    };
 }());
