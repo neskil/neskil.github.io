@@ -22,6 +22,7 @@
     DW.syncForest = syncForest;
     DW.stepForest = stepForest;
     DW.turfUp = turfUp;
+    DW.forestAt = function (x, z) { return R.forest && R.forest.grid ? at(R.forest.grid, x, z, _w)[0] : 0; };
 
     /* By lodProfile's tier, from the lowest: how far off the carpet and the
        sprigs are drawn, and from where the carpet has every other row only. */

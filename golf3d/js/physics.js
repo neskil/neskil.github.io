@@ -1991,6 +1991,77 @@
         return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * Math.max(0, Math.min(1, (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])));
     }
 
+    /* The hot-air balloon (`hole.balloon`, Long Meadow). It stands at (x, z)
+       on ground at `y`, its envelope a ball of radius `R` with its middle `up`
+       over that. A ball that flies into the envelope drops down the side of
+       it, one that rolls to the basket is aboard, and it is flown to `to`,
+       `T` seconds, and tipped out there. */
+    var BALLOON = { half: 0.75, burn: 1.1, tip: 1.3, wide: 4.8 };
+    // Where the floor of the basket is, `t` seconds after the ball came aboard.
+    function balloonAt(q, t) {
+        function s(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+        var u = s((t - BALLOON.burn) / (q.T - BALLOON.burn)), v = Math.max(0, Math.min(1, t / q.T));
+        return [q.x + (q.to[0] - q.x) * u - 2.2 * Math.sin(Math.PI * u) * Math.sin(Math.PI * u), q.y + (q.y1 + BALLOON.tip - q.y) * s((v - 0.4) / 0.6) + q.high * s((v - 0.06) / 0.4) * (1 - s((v - 0.52) / 0.48)), q.z + (q.to[1] - q.z) * u];
+    }
+    function meetBalloon(world, dt, events) {
+        var q = world.hole.balloon, b = world.ball, r = G3.ballR(world.hole), dx = b.x - q.x, dz = b.z - q.z, dy, d, n;
+        if (Math.abs(dx) < BALLOON.half && Math.abs(dz) < BALLOON.half && b.y - r < q.y + 1) {
+            world.aboard = { t: 0, x: b.x, y: b.y, z: b.z };
+            b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+            events.land = true;
+            events.balloon = true;
+            return true;
+        }
+        d = Math.hypot(dx, dz);
+        if (world.grounded && b.y < q.y + 2 && d < BALLOON.wide) {
+            // The hollow is worn smooth: what is in it goes to the basket.
+            n = Math.min(1, dt * 3);
+            b.vx += (-dx / d * 3.4 - b.vx) * n; b.vz += (-dz / d * 3.4 - b.vz) * n;
+            world.slowFor = 0;
+            return false;
+        }
+        if (b.y < q.y + 2) return false;
+        dy = b.y - q.y - q.up; d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        // Under its widest the envelope narrows to the basket, and a ball that
+        // has slid off it slowly follows it in.
+        n = Math.hypot(dx, dz);
+        if (dy < 0 && d > q.R + r && n > 1 && n < q.R + 2 && Math.hypot(b.vx, b.vz) < 6 && b.vy < 0 && world.inAir) {
+            d = Math.min(1, dt * 12);
+            b.vx += (-dx / n * 2 - b.vx) * d; b.vz += (-dz / n * 2 - b.vz) * d;
+            return false;
+        }
+        if (d > q.R + r) return false;
+        n = (b.vx * dx + b.vy * dy + b.vz * dz) / d;
+        if (n < -2) {
+            // Cloth full of air: it gives, and the ball has nothing left but its weight.
+            b.vx = (b.vx - n * dx / d) * 0.12; b.vz = (b.vz - n * dz / d) * 0.12; b.vy = Math.min(0, b.vy) * 0.25;
+            b.bite = 0; world.spin = 0; world.lift = 0;
+            events.cloth = true;
+        } else if (n < 0) { b.vx -= n * dx / d; b.vy -= n * dy / d; b.vz -= n * dz / d; }
+        // Nothing lies on the top of it.
+        n = Math.hypot(dx, dz) || 1;
+        b.vx += dx / n * 3 * dt; b.vz += (dz || 0.01) / n * 3 * dt;
+        // …and nothing slides off it fast enough to miss the hollow.
+        n = Math.max(1, Math.hypot(b.vx, b.vz) / 0.8);
+        b.vx /= n; b.vz /= n;
+        world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
+        b.x = q.x + dx / d * (q.R + r); b.y = q.y + q.up + dy / d * (q.R + r); b.z = q.z + dz / d * (q.R + r);
+        return false;
+    }
+    function rideBalloon(world, dt, events) {
+        var q = world.hole.balloon, w = world.aboard, b = world.ball, r = G3.ballR(world.hole), was = [b.x, b.y, b.z], p, e;
+        w.t += dt;
+        p = balloonAt(q, w.t); e = Math.min(1, w.t / 0.5);
+        b.x = w.x + (p[0] - w.x) * e; b.y = w.y + (p[1] + 0.68 + r - w.y) * e; b.z = w.z + (p[2] - w.z) * e;
+        b.vx = (b.x - was[0]) / dt; b.vy = (b.y - was[1]) / dt; b.vz = (b.z - was[2]) / dt;
+        world.grounded = true; world.inAir = false; world.moving = true; world.slowFor = 0;
+        if (w.t >= q.T) {
+            world.aboard = null; world.grounded = false; world.inAir = true;
+            b.vx = 0; b.vy = 1.5; b.vz = 2.6;
+            events.flung = true;
+        }
+    }
+
     /* The big wave (`hole.breaker`, Round the Point): a crest across the bay
        from x0 to x1 that comes in along +z at `v`, from z0 to z1, a new one
        every `every` seconds. A ball that goes into the bay floats until the
@@ -5172,7 +5243,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.breaker ? rideBreaker : hole.balloon ? rideBalloon : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5182,6 +5253,7 @@
         if (hole.monster) rideMonster(world, events);
         if (hole.mill && meetMill(world, events)) return;
         if (hole.breaker && meetWave(world, events)) return;
+        if (hole.balloon && meetBalloon(world, dt, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -5701,6 +5773,7 @@
             if (settled && lie && lie.pad.raft && lie.pad.raft.tilt && world.slowFor < LEAN.still) settled = false;
             // On a beach it is waiting for the next wave.
             if (settled && lie && (lie.pad.surf || lie.pad.river)) settled = false;
+            if (settled && hole.balloon && Math.hypot(b.x - hole.balloon.x, b.z - hole.balloon.z) < BALLOON.wide) settled = false;
             // A see-saw is on its way one way or the other.
             if (settled && lie && (lie.pad.saw || lie.pad.leaf)) settled = false;
             // …nor on a table where something is still rolling.
@@ -6239,7 +6312,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        millChute: millChute, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, balloonAt: balloonAt, BALLOON: BALLOON, rollAt: rollAt, rollTall: rollTall, rollBend: rollBend, ROLL: ROLL, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,

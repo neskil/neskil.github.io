@@ -111,6 +111,7 @@
     <script src="js/render-monster.js"></script>
     <script src="js/render-mill.js"></script>
     <script src="js/render-breaker.js"></script>
+    <script src="js/render-balloon.js"></script>
     <script src="js/render-chain.js"></script>
     <script src="js/render-land.js"></script>
     <script src="js/render-horizon.js"></script>
@@ -118,6 +119,7 @@
     <script src="js/render-figure.js"></script>
     <script src="js/render-roots.js"></script>
     <script src="js/render-forest.js"></script>
+    <script src="js/render-rough.js"></script>
     <script src="js/render-bunkers.js"></script>
     <script src="js/render-camera.js"></script>
     <script src="js/render.js"></script>
@@ -3701,6 +3703,35 @@
                     assert('…laid on the rough and nothing else, no higher than a knee', n > 200 && off === 0, off + ' of ' + n);
                     assert('…and on the ground in the middle of it, not on the tips of the grass', down < 0.015, down.toFixed(4));
                     assert('…and drawn nearer in on a lower tier', reach.low < reach.high * 0.5, JSON.stringify(reach));
+                })();
+                /* The tufts in the open rough (render-rough.js): on rough alone,
+                   none on a floor under trees, fewer on a lower tier. */
+                (function () {
+                    var clock = performance.now, was = R.state.quality, nature = R.state.nature, n = 0, off = 0, drawn = {}, at = R.state.camera.position.clone();
+                    var t = sh0.scenery.tees[0], x = t ? t.x : at.x, z = t ? t.z : at.z;
+                    R.setNature('rich');
+                    R.state.camera.position.set(x, at.y, z);
+                    performance.now = function () { return 0; };
+                    ['high', 'low'].forEach(function (q) {
+                        R.state.quality = q;
+                        for (var i = 0; i < 60; i++) G3.draw.stepRough(true, sh0, R.state.roughTheme, null);
+                        var F = R.state.roughTufts;
+                        drawn[q] = F && F.group.visible ? F.group.children.reduce(function (a, m) { return a + (m.visible ? m.geometry.instanceCount : 0); }, 0) : 0;
+                    });
+                    performance.now = clock;
+                    var F = R.state.roughTufts;
+                    F.group.children.forEach(function (m) {
+                        var q = m.geometry.attributes.aSeat;
+                        for (var v = 0; v < q.count; v += 5) {
+                            var on = P.surfaceTop(sh0, q.getX(v), q.getZ(v));
+                            n++;
+                            if (!on || on.pad.kind !== 'rough' || Math.abs(q.getY(v) - on.y) > 0.02 || G3.draw.forestAt(q.getX(v), q.getZ(v)) > 0.13) off++;
+                        }
+                    });
+                    assert('tufts stand in the open rough and nowhere else', n > 100 && off === 0, off + ' of ' + n);
+                    assert('…drawn nearer in on a lower tier', drawn.low < drawn.high * 0.7, JSON.stringify(drawn));
+                    assert('…and out of the way of the ball and the eye', F.mat.userData.u.turfNest === R.state.nest && F.mat.userData.u.turfSight === R.state.sight);
+                    R.state.quality = was; R.state.camera.position.copy(at); R.setNature(nature);
                 })();
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
