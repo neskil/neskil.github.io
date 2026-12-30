@@ -9380,6 +9380,13 @@ shows the other one.
   fern from across a fairway; `lfTw` lays the same twigs over it at whatever size
   keeps one some thirty pixels long, and flattens the painted leaflets under them
   (without that the fern shows through).
+- **A near spruce's tiers draw together towards the top** (`fillTree`, `near`) and
+  hang steeper there: evenly spread, the top was four tufts on a bare stem, and
+  boughs that lie flat are seen edge on from the fairway and vanish.
+- **What these rounds cost** (v1.604.1 to v1.617.1, software renderer, view from
+  behind the tee): no more triangles, frames 3 to 8% longer at Båstad 7 and 12,
+  Åda 7 and Umeå 7. About half is `lfK` and `lfTw`. Skipping the empty parts of
+  each card (`lfT.a`) gave nothing back. Not timed on a phone.
 - **Leaves to sense at any distance** (`lfL` in `leafify`). Past some 15 m the
   atlas's leaves average to one tone and `lfB`'s hollows were round holes in
   foam. The scattered leaves of `soilMap` are laid over in the card's own
