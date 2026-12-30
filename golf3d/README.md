@@ -10060,6 +10060,18 @@ above came out as mint. What changed, and what turns each part off:
   hedges and copses under the open tops (Whinstone, Lyngvik), `moor` heather in
   patches with grey rock where it is steep (Dunmore). Heights are measured from
   `rgLine.y`, the treeline: `rgLine.z` is minus a million without a beach.
+- **Wild rough** (`theme.wild`, made-up long courses): heather at Dunmore,
+  fescue at Whinstone, in drifts through the rough in play. `wildAt`
+  (render-trees.js) places the low plants and `TURF_WILD` (shaders.js) colours
+  the turf under them; it is one formula written twice, so change both. Scenery
+  only: the ball rolls through, none stand by the tee, and they shrink away from
+  the ball and the last of the line to the eye (`partPlants`). They are painted
+  cards (`wildTex`, the fringe's heather and tussocks too): spikes of geometry
+  looked like crystals from a ball among them. They cast no shadow, which was
+  most of what they cost.
+- **A long course's rough has a floor** (`LONG_FLOOR`): the lowest layer is
+  closed and the ones above go where the ground is seen edge on, or a tee's rim
+  shows them as stacked lines.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
   By day too, by a little (Dunmore was dark green to black).

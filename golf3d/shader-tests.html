@@ -2034,7 +2034,7 @@
                moment it crosses the stakes, so a plant well past them is one
                no ball in play can roll through. Every long theme that has a
                `fringe` grows one, and a drawn hole grows none. */
-            if (section('THE FRINGE', 33)) {
+            if (section('THE FRINGE', 35)) {
             var fringeOut = 1.29, _fm4 = new THREE.Matrix4(), _fv = new THREE.Vector3();
             function fenceDist(rects, x, z) {
                 var d = Infinity;
@@ -2064,6 +2064,25 @@
                 assert(id + ': the fringe grows on every long hole (' + n + ' clumps)', n > 6 * 40, n);
                 assert(id + ': and none of it within ' + fringeOut + ' of the stakes', worst >= fringeOut,
                     worst.toFixed(2));
+            });
+            // Heather and fescue in the rough in play (theme.wild): on the rough only, dry, and clear of the tee.
+            ['whinstone', 'dunmore'].forEach(function (id) {
+                var c = G3.courseById(id), n = 0, bad = 0;
+                c.holes.forEach(function (h) {
+                    R.buildHole(h, c.theme, null);
+                    R.state.scene.traverse(function (o) {
+                        if (!o.isInstancedMesh || o.name !== 'wild-plants') return;
+                        for (var i = 0; i < o.count; i++) {
+                            o.getMatrixAt(i, _fm4);
+                            _fv.setFromMatrixPosition(_fm4);
+                            var s = P.surfaceTop(h, _fv.x, _fv.z);
+                            if (!s || s.pad.kind !== 'rough' || P.waterAt(h, _fv.x, _fv.z) ||
+                                Math.abs(_fv.x - h.tee.x) < 3 && Math.abs(_fv.z - h.tee.z) < 3) bad++;
+                            n++;
+                        }
+                    });
+                });
+                assert(id + ': wild plants stand on dry rough, clear of the tee (' + n + ')', n > 100 && !bad, bad + ' of ' + n);
             });
             (function () {
                 var c = G3.courseById('works'), n = 0;
