@@ -14078,7 +14078,7 @@
             estate: {
                 keeps: G.keeps, greenCount: H.length, noRakes: true, course: course,
                 real: true, overdrawGain: 0.2, noStakes: true, noCreek: true,
-                teeBox: 0, teeSpan: s.teeSpan
+                teeBox: 3, teeSpan: s.teeSpan     // the cards' yellow tees
             },
             blurb: s.blurb,
             pads: G.pads, water: G.water, extra: G.trees, padRows: G.padRows, fence: G.fence,
@@ -14107,7 +14107,7 @@
             return [-1, 1].map(function (k) {
                 return { kind: 'teemarker', x: q.tee.x + (uz * k + ux / 3) * q.teeSpan,
                     z: q.tee.z + (-ux * k + uz / 3) * q.teeSpan,
-                    yaw: 0, variant: 0, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: q.teeSpan } };
+                    yaw: 0, variant: 3, at: { x: q.tee.x, z: q.tee.z, ux: ux, uz: uz, teeSpan: q.teeSpan } };
             });
         })).filter(function (d) {
             // A mapped tee can sit on a pond's bank (Falsterbo 1): no marker in it.

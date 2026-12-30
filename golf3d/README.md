@@ -9246,6 +9246,13 @@ shows the other one.
   shell had it at first, and the stack of copies smeared into stripes from
   standing height. The shells above drop out there but for a few tufts.
 
+**A crown some way off is shaded by the bough, not the leaf** (`leafify`,
+`lfB`). From 50 m the atlas's leaves average to one tone and a crown was carved
+foam. A cheap noise in world space (two gyroids, before the wind moves the
+leaf) darkens hollows between the boughs, and cuts bays of sky out where the
+crown turns away (`vLfW.w`). It comes in with the atlas's mip, so near trees
+keep their leaves, and it adds no triangles. Pines get half the cutting.
+
 ### The grid under the grass (v1.519.0)
 
 Three things decide how a drawn long course's ground meets what is laid in it
