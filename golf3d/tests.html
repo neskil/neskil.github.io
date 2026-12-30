@@ -4525,6 +4525,29 @@
                 assert('…and from anywhere round the crater a soft putt gets over', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The water wheel: a ball in the mill pond is carried over it, down
+               the chute and on to grass, whenever it gets there, and one in the
+               brook below the wheel is in the water. */
+            (function () {
+                var h = G3.courseById('blossom').holes[0], q = h.mill, bad = [], n = 0;
+                function run(x, z, t) {
+                    var w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0), wet = false;
+                    P.launch(w, 0, 10, 0.5, 0);
+                    w.time = t; w.ball.x = x; w.ball.z = z; w.ball.y = q.y + 1.5; w.ball.vx = w.ball.vz = 0; w.ball.vy = -3;
+                    for (var k = 0; k < 9000 && w.moving; k++) wet = !!P.advance(w, G3.CONFIG.SIM_DT, {}).splash || wet;
+                    return { wet: wet, w: w };
+                }
+                [11, 13, 15, 17].forEach(function (x) {
+                    [0, 0.2, 1.7, 3.1].forEach(function (t) {
+                        var r = run(x, x < 12 ? 35 : 35.6 + (x - 12.8) * 0.35, t);
+                        n++;
+                        if (r.wet || r.w.moving || r.w.out || r.w.aboard || r.w.ball.z < q.c1[2] + 5 || r.w.ball.z > 66) bad.push([x, t, r.wet, r.w.ball.x.toFixed(1), r.w.ball.z.toFixed(1)].join());
+                    });
+                });
+                assert('Two Brooks: the mill pond takes every ball over the wheel and down the chute', n === 16 && bad.length === 0, bad.join(' / '));
+                assert('…and the brook below the wheel is water', run(1.2, 33.8, 0).wet, '');
+            })();
+
             /* The monster in the loch: a ball dropped on a hump that is up is
                thrown to the green's side of the water and stays in play, and one
                dropped where a hump is under goes in the loch. */
@@ -9503,26 +9526,22 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['cake'];
-                ids.forEach(function (id) {
-                    var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
-                    assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
-                        G.h.length === G.nx * G.nz && h.pads[0].ghost === true && h.pads[0].field[0].grid === G);
-                    // (The cake's tee stands on the cake itself.)
-                    assert('…the tee and the green are clear of what stands there', (id === 'cake' ? [h.cup] : [h.tee, h.cup]).every(function (p) {
-                        for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
-                            if (G.top[Math.round((p.z - G.z0) / G.d + a) * G.nx + Math.round((p.x - G.x0) / G.d) + b]) return false;
-                        }
-                        return true;
-                    }));
-                });
-                // The cake: the tee is on its top storey, and a drive comes down in the street between the houses.
+                // Remixed: the cake's top storey, the village, and the little cake in the chocolate.
                 var c = PW.byId('cake').hole, d = G3.bagFor(c).filter(function (k) { return k.id === 'driver'; })[0];
-                var bw = P.createWorld(c, c.tee, 0), i;
-                P.launch(bw, Math.atan2(c.cup.x - c.tee.x, c.cup.z - c.tee.z), d.power, d.loft, d.bite);
-                for (i = 0; i < 40 * 120 && !P.done(bw); i++) P.advance(bw, 1 / 120);
-                assert('Off the Cake: the tee is on the top storey and a drive lands in the street far below',
-                    P.surfaceTop(c, c.tee.x, c.tee.z).y > 25 && bw.ball.y < 1 && bw.ball.z > 105 && bw.ball.z < 146, [bw.ball.x, bw.ball.y, bw.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                function fromVillage(id, k) {
+                    var q = G3.lab.clubById(id), w = P.createWorld(c, { x: 14, z: 64, y: P.surfaceTop(c, 14, 64).y + C.BALL_R }, 0), n;
+                    P.launch(w, Math.atan2(c.cup.x - 14, c.cup.z - 64), q.power * k, q.loft, q.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w;
+                }
+                var offCake = G3.lab.shoot(c, d, Math.atan2(c.aim.x - c.tee.x, c.aim.z - c.tee.z), d.power), onTart = fromVillage('iron5', 1), inChoc = fromVillage('iron5', 0.75);
+                assert('Off the Cake: the tee is on the top storey, a drive lands in the village street, and the next has to clear the chocolate',
+                    !c.place && G3.REMIX.bigcake && G3.REMIX.tart && P.surfaceTop(c, c.tee.x, c.tee.z).y > 20 && !offCake.splash && offCake.ball.y < 1 && offCake.ball.z > 52 && offCake.ball.z < 74 &&
+                    P.surfaceUnder(c, onTart.ball.x, onTart.ball.z, onTart.ball.y + 0.3).pad.kind === 'green' && inChoc.splash,
+                    [offCake.ball.x, offCake.ball.z, onTart.ball.x, onTart.ball.z].map(function (n) { return n.toFixed(1); }).join());
+                assert('…and its houses, sweets and bakers are solid', ['gingerpink', 'gingerwhite', 'gingerchoc', 'gingerman', 'candycane', 'lollyred', 'pupcake', 'tart'].every(function (k) {
+                    return G3.REMIX[k] && c.remix.some(function (e) { return e.k === k; }) && c.walls.some(function (w) { return w.of === k; });
+                }));
                 var mill = PW.byId('millpond').hole, mara = PW.byId('mara').hole, lake = PW.byId('natron').hole;
                 var wood = G3.lab.clubById('wood3'), iron = G3.lab.clubById('iron5');
                 var mLine = Math.atan2(mill.aim.x - mill.tee.x, mill.aim.z - mill.tee.z);

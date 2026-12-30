@@ -3960,6 +3960,8 @@ What is new to draw:
 | 5 | Knife Edge | 4 | Since v1.610.0 a snowfield on the mountain east of the landing: a drive on to it sets off an avalanche that takes the ball down to z 54, and the green is eighteen units further on. Down the crest of a spur seven and a half up, leaning at a drop that is the whole west side of the hole, a granite crest on the east; the green is out on the edge, so the short way in is along the drop. Since v1.542.0 a green 1.8 times the area, sand on the bail-out side and firs up the right. |
 | 6 | Alpenglow | 4 | Off a crag, round a knoll of firs, over the stream to a green below the chalet, with the chairlift running up the mountain beside it. |
 
+**The water wheel (v1.615.0, `hole.mill`, Two Brooks, Blossom Brook 1).** The one place where the water is what you aim at. A ball that would drown in the first brook between the wheel and `up` is put aboard instead (`physics.drown` → `boardMill`), floats down the middle of the brook (`race`), waits for a bucket, goes round half a turn and down the chute (`rideMill`). The wheel turns on `world.time` and `every / n` is a bucket, so there is always one under the ball. What lands in the chute or on top of the wheel goes along. Below the wheel the brook is a hazard as before. The director's own view is a few units behind the ball and was in among the spokes, so `millView` (render-camera.js) lays a seat of its own over it, as `closeUp` does. Picture: `js/render-mill.js`, three meshes. Bot with hands 4.17 → 3.92 on a longer hole.
+
 **The monster (v1.614.0, `hole.monster`, The Loch, Dunmore Heath 4).** Three humps lie across the loch on the line to the flag and rise and sink one after the other, seven seconds round (`physics.humpTop`, on `world.time`, so the bot and the replay see the same ones). A ball that comes down on one that is up is thrown to the right half of the green (`rideMonster`), one that comes down where it is under is in the water. It is thrown beside the pin on purpose: aimed at the pin it was an ace machine. No `firstLand` on a hump, or the director closes in and flies through its head. The picture is `js/render-monster.js`: `limb` puts a skin over a line of points, and the head turns after the ball. In `limb`, `belly` is for anything that runs up or towards the tee; without it the skin of a head folds flat. Bot with hands 2.27 → 2.47.
 
 **The avalanche (v1.610.0, `hole.avalanche`).** From the tee Knife Edge was a lawn in front of the mountains. A hill of 10.5 on a radius of 21 now stands east of the landing with an oval of snow on its flank. A ball that touches the snow stops, the slab breaks, and after half a second it goes down with it (`physics.meetSnow`, `rideSnow`; the ride is `world.aboard`, so nothing else acts on the ball). The course is a function of where it was touched, so the bot and the replay see the same ride. `firstLand` is only set at the end of it: the director brings the camera down close to a ball that has landed, and close up there was no avalanche to see. The picture is `js/render-avalanche.js`: blocks break out only where there is snow and none within 0.8 of the ball, and powder fades near the camera. Bot with hands 3.37 → 3.63.
@@ -4018,7 +4020,7 @@ Each hole is a shape no other long course had:
 
 | # | Hole | Par | What it asks |
 | --- | --- | --- | --- |
-| 1 | Two Brooks | 4 | A brook on the slant where a full drive off the bluff comes down: a short carry on the right, on to a knoll, and a long one on the left. A second bends round the front of the green. |
+| 1 | Two Brooks | 4 | Since v1.615.0 a water wheel stands in the first brook, right of the line. A drive into the mill pond above it floats to the wheel, goes up over it and down a chute, and is left with a long iron. Short of the pond is safe and far; sand waits past it. The second brook bends round the front of the green, twenty-three units further on than it was. |
 | 2 | The Terraces | 5 | Off a bluff and up four shelves a unit and a half apart, each bank between them four narrow treads behind stone walls (v1.553.0). Since v1.545.0 the top three each hold a flooded rice paddy, from the right, the left and the left: past the first on the left, past the second on the right, and the pin is open from there; or fly them. The bluff is there so all three show from the tee. Bot with hands 4.08 → 4.71, a splash every three or four rounds (none before). |
 | 3 | The Peninsula | 3 | A green in a lake that wraps three sides of it (the island ring with a gap on the west), joined to the shore by a neck with a pot bunker in it. Carry it at an angle, or walk round and pitch. |
 | 4 | The Slide | 4 | Six units of fall over forty from the tee — a drive keeps running — and a pond the width of the hole where a full one runs out. | Since v1.397.0 the green stands on a table behind the pond, its face running down to the water (bot with hands 2.94 → 3.13). Since v1.542.0 the pond is close enough to catch a full drive (3.06 → 3.25). Since v1.588.0 the green on the table is a double plateau (3.37 → 3.54).
@@ -6354,7 +6356,7 @@ is the place.
 | Storm the Castle | Not Giants but Windmills | [Inside the worlds](#inside-the-worlds), remixed. A par four past a four-armed giant and an army of mammoths to a flag in the castle yard. |
 | Under the Long Necks | The Long Necks' Ford | Inside the worlds, remixed (it was Under the Leaning Stone). A par four over a ford and under a dinosaur. |
 | The Whale Road | After Rain, the Whales | Inside the worlds, remixed (it was Zip It). A par five over three islands, with whales swimming round the last. |
-| Off the Cake | Which One Is the Dog | Inside the worlds. A par four from the top of a three-storey cake down a street of gingerbread houses. |
+| Off the Cake | Which One Is the Dog | Inside the worlds, remixed. A par four from the top of a giant cake, down past a gingerbread village to a green on a smaller cake in a lake of chocolate. |
 | Follow the Yellow Road | The Road Through the Poppies | Inside the worlds. A par five over a wood and a field of poppies to a city gate. |
 | Mill Meadow | The Hill of Round Doors | Remixed: drive between the water mill and the stone bridge, then climb to the village. |
 | The Stone Kings | Four Stone Kings | Inside the worlds, remixed (it was Flamingo Point). A par four over the Nile to a flag in a temple door. |
@@ -6590,7 +6592,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Storm the Castle, par 4 | a castle with its gate open (remixed, below) | The flag is in the yard behind the low wall: pitch over it between the towers, or run one over the drawbridge and in at the gate, 2.4 wide. |
 | Under the Long Necks, par 4 | a dinosaur across the line, 18 units tall (remixed, below) | The gap between its legs is 6 units wide and 6.7 high: a full driver goes under the belly, a leg stops it. |
 | The Whale Road, par 5 | three humpbacks 10 units long, on a ring of 14 round the flag (remixed, below) | They swim at the height an iron flies (3.8 to 6.3 up) and one is in the way about a third of the time. |
-| Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
+| Off the Cake, par 4 | a cake 25 units high, a gingerbread village, a second cake (remixed, below) | The tee is on the top storey, 22 up. A drive falls 60 units into a street nine wide; then 25 over chocolate to a green 1.4 up, open in front, whipped cream behind. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
 | Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
 | The Stone Kings, par 4 | a temple front 37 units wide with four seated kings (remixed, below) | The way between the middle kings is 6 units wide, the door 4.5 wide and 6.3 high. The stone is a backstop. |
@@ -6763,6 +6765,17 @@ white picture. That is measured in view space: three gives a Lambert material no
 `cameraPosition`, and it reads as nought without a word. **A bunker on a butte**
 goes in the rough, not in the fairway: laid in both, the turf of one of them
 grows through the sand.
+
+Off the Cake is the twelfth (v1.616.0) and the last hole that lay on a world's
+own ground: only Across the Shell does now, so nothing calls `inside()` and
+`tools/world-holes.json` is empty. The cake, the gingerbread and the chihuahua
+are the bakery's, drawn with a pen of ours (`lib.pen`, `lib.sugar`); the canes,
+lollipops and gumdrops are made in the bake, their stripes cut into the mesh so
+they stay sharp. Each storey of the cake is a `butte` a hair under the icing,
+and the turf on top a disc a hair over it. The lake is chocolate by
+`water.syrup` (the SYRUP branch of `WATER_FS`): opaque, slow folds, a third of
+the mirror. Brown `theme.water` alone came out grey, because pond water is
+mostly sky.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees
@@ -9336,6 +9349,29 @@ shows the other one.
   copy lay on top with leaves four times as long, and the drift's cut the litter
   into islands shaped like a leaf. Now a leaf decides for itself at the edge
   (`soA.g` in `fall` and `lit`), so litter thins out one leaf at a time.
+- **The ground round a trunk takes its detail from `soilMap` too**
+  (render-roots.js, `uFine`). Its own sheet is 512 pixels over up to 11 m, so
+  anything drawn on it is 2 cm a pixel: chips came out as long as a hand and
+  roots 25 cm wide. The sheet now gives only the lie of the land (tone, roots,
+  the ragged edge); crumbs, needles and leaves are read in world space at the
+  turf's own size, and the bark's cracks are pushed about by the same picture.
+  The patch must stay solid by the stem, or the pale trunk below shows through.
+- **A bough nearer than its picture was drawn for gets needles of its own**
+  (`needleMap`, `lfNear` in `leafify`). A bough is metres of 256 pixels, and by
+  the ball it was cut paper. A repeating tile of small twigs shades it, frays its
+  edge and opens gaps, only where an atlas pixel is larger than a screen pixel.
+  The turf's crossed blades were tried for it and looked like moss. The painted
+  whole spruce behind the near boughs takes the same tile.
+- **Leaves to sense at any distance** (`lfL` in `leafify`). Past some 15 m the
+  atlas's leaves average to one tone and `lfB`'s hollows were round holes in
+  foam. The scattered leaves of `soilMap` are laid over in the card's own
+  coordinates, sized by the mip in use so that one is always some six pixels,
+  two octaves fading into each other. It must push `lfB` as well as the tone, or
+  the holes stay round. Moving the camera changes the picture no more than its
+  added contrast does (measured at Båstad 12); it costs about 5% there.
+- **The carpet opens for the ball as a cone** the size of the ball's outline
+  (render-forest.js). The grass's sight line is three balls wide with a flat
+  floor, and on a closed carpet that was a box of bare ground round the ball.
 - Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
   shell had it at first, and the stack of copies smeared into stripes from
   standing height. The shells above drop out there but for a few tufts.

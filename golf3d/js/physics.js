@@ -1920,6 +1920,77 @@
             events.flung = true;
         }
     }
+    /* The water wheel (`hole.mill`, Two Brooks). A ball that goes into the
+       brook between the wheel and `up` along x floats down to it, a bucket
+       takes it up and over in half a turn, and it is tipped into a chute that
+       shoots it out at `c1`. The chute runs along +z from `c0`, each [x, y, z].
+       A ball that drops into the chute, or on to the top of the wheel, goes
+       along too. The buckets are on the world's clock. */
+    var MILL = { float: 4.2, slip: 4.5 };
+    function millChute(q, z) {
+        var u = Math.max(0, Math.min(1, (z - q.c0[2]) / (q.c1[2] - q.c0[2]))), s = u * u * (3 - 2 * u);
+        return [q.c0[0] + (q.c1[0] - q.c0[0]) * s, q.c0[1] + (q.c1[1] - q.c0[1]) * u];
+    }
+    function boardMill(world, events, w) {
+        var b = world.ball;
+        world.aboard = w;
+        b.vx = b.vy = b.vz = 0; b.bite = 0; world.spin = 0; world.lift = 0;
+        events.land = true;
+        events.mill = true;
+        return true;
+    }
+    function inRace(q, x) { return x > q.x - 0.6 && x < q.up; }
+    function meetMill(world, events) {
+        var q = world.hole.mill, b = world.ball, r = G3.ballR(world.hole), c;
+        if (b.z > q.c0[2] && b.z < q.c1[2] - 0.5 && b.vy <= 0) {
+            c = millChute(q, b.z);
+            if (Math.abs(b.x - c[0]) < 0.6 && Math.abs(b.y - r - c[1]) < 0.35) return boardMill(world, events, { leg: 2 });
+        }
+        if (world.grounded && Math.abs(b.z - q.z) < 1 && Math.abs(b.x - q.x) < q.R && b.y > q.y + 1.5) return boardMill(world, events, { leg: 1, at: world.time - 0.44 * q.every });
+        return false;
+    }
+    function rideMill(world, dt, events) {
+        var q = world.hole.mill, w = world.aboard, b = world.ball, r = G3.ballR(world.hole), was = [b.x, b.y, b.z], a, e = 1 - Math.exp(-dt * 7), c, v;
+        if (w.leg === 0) {
+            // Down the brook, drawn to the middle of it.
+            b.x -= MILL.float * dt * Math.min(1, 0.25 + (w.t += dt));
+            c = raceZ(q, b.x);
+            b.z += (c - b.z) * (1 - Math.exp(-dt * 2.2));
+            b.y = q.y + r * 0.3 + 0.05 * Math.sin(w.t * 7);
+            if (b.x <= q.x) {
+                w.leg = 1;
+                a = q.every / q.n;
+                w.at = Math.ceil(world.time / a) * a;
+            }
+        } else if (w.leg === 1) {
+            a = Math.PI * 2 * Math.max(0, world.time - w.at) / q.every;
+            b.x += (q.x - (q.R - 0.35) * Math.sin(a) - b.x) * e;
+            b.y += (q.hub - (q.R - 0.35) * Math.cos(a) + r - b.y) * (world.time < w.at ? 0 : e);
+            b.z += (q.z - 0.72 - b.z) * e;        // on the lip of the bucket, where it is seen
+            if (a >= Math.PI) w.leg = 2;
+        } else {
+            v = MILL.slip + (q.out - MILL.slip) * Math.max(0, (b.z - q.c0[2]) / (q.c1[2] - q.c0[2]));
+            b.z += v * dt;
+            c = millChute(q, b.z);
+            b.x += (c[0] - b.x) * e; b.y += (c[1] + r - b.y) * e;
+            if (b.z >= q.c1[2]) {
+                c = (q.c1[0] - q.c0[0]) / (q.c1[2] - q.c0[2]);
+                b.vx = c * q.out * 0.4; b.vy = q.toss; b.vz = q.out;
+                world.aboard = null; world.grounded = false; world.inAir = true; world.moving = true;
+                events.flung = true;
+                return;
+            }
+        }
+        b.vx = (b.x - was[0]) / dt; b.vy = (b.y - was[1]) / dt; b.vz = (b.z - was[2]) / dt;
+        world.grounded = true; world.inAir = false; world.moving = true; world.slowFor = 0;
+    }
+    // The middle of the brook at x.
+    function raceZ(q, x) {
+        var p = q.race, i;
+        for (i = 1; i < p.length - 1 && x > p[i][0]; i++) { /* the stretch x is in */ }
+        return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * Math.max(0, Math.min(1, (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0])));
+    }
+
     /* The monster in the loch (`hole.monster`, on Dunmore Heath): its humps,
        `at` along x on the line `z`, rise and sink one after the other, `every`
        seconds round, about the water's level `y`. A ball that comes down on
@@ -4569,6 +4640,7 @@
             var cdx = b.x - cup.x, cdz = b.z - cup.z;
             if (cdx * cdx + cdz * cdz < G3.holeR(world.hole) * G3.holeR(world.hole)) return false;
         }
+        if (world.hole.mill && inRace(world.hole.mill, b.x) && Math.abs(b.z - world.hole.mill.z) < 7) return boardMill(world, events, { leg: 0, t: 0 });
         if (w.skim && skims(world, w, events)) return false;
         b.y = w.low === undefined ? w.y : w.low;
         b.vx = b.vy = b.vz = 0;
@@ -5034,7 +5106,7 @@
             return;
         }
         // …and in a car of the great wheel the car is, and on a roller coaster the track.
-        if (world.aboard) { (hole.avalanche ? rideSnow : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
+        if (world.aboard) { (hole.avalanche ? rideSnow : hole.mill ? rideMill : hole.striker ? rideStriker : hole.cannon ? rideCannon : hole.saucer ? rideSaucer : hole.dragon ? rideDragon : hole.coaster ? rideTrack : rideWheel)(world, dt, events); return; }
         if (world.grounded) { world.fall = null; world.inAir = false; }
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
@@ -5042,6 +5114,7 @@
         if (hole.flume) rideFlume(world, dt, events);
         if (hole.avalanche && meetSnow(world, events)) return;
         if (hole.monster) rideMonster(world, events);
+        if (hole.mill && meetMill(world, events)) return;
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -6099,7 +6172,7 @@
         springKick: springKick,
         STRIKER: STRIKER, leafLean: leafLean,
         cannonYaw: cannonYaw,
-        humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
+        millChute: millChute, humpTop: humpTop, HUMP: HUMP, snowRim: snowRim, snowRun: snowRun, snowRunAt: snowRunAt, onSnow: onSnow, cannonShot: cannonShot, CANNON: CANNON,
         saucerMark: saucerMark, saucerAt: saucerAt, SAUCER: SAUCER,
         dragonJaw: dragonJaw, trackAt: trackAt,
         geyserBlows: geyserBlows, geyserHeat: geyserHeat,

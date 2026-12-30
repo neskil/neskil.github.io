@@ -854,6 +854,16 @@
         '  }',
         '#endif',
 
+        '#if defined(SYRUP) && defined(SHORE) && !defined(FLOW)',
+        /* Melted chocolate (`water.syrup`, Off the Cake): thick, so nothing of
+           the bed or the foam shows, and only a little of the sky. Two slow
+           folds of it, milk in dark, go round each other. */
+        '  float fold = vnoise2(p * 0.28 + vec2(vnoise2(p * 0.17 + t * 0.03), vnoise2(p * 0.17 + 9.0 - t * 0.03)) * 4.0);',
+        '  col = mix(deep, shallow, 0.75 * smoothstep(0.42, 0.5, fold) * (1.0 - smoothstep(0.56, 0.64, fold)));',
+        '  col = mix(col, refl, mirror * 0.32) + sunColour * (pow(spec, 40.0) * 0.16 + pow(spec, 360.0) * 0.6) * gloss;',
+        '  shoreA = 2.0; footA = smoothstep(-0.02, 0.03, vShore.x);',
+        '#endif',
+
         '  col = mix(col, fogColour, smoothstep(fogNear, fogFar, dist));',
 
         /* How much of the bed shows through. The flat number the cheap path

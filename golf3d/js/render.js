@@ -3466,7 +3466,7 @@
     function waterMaterial(theme, opts) {
         var alpha = opts && opts.alpha !== undefined ? opts.alpha : 1;
         var shore = !!(opts && opts.shore), flow = !!(opts && opts.flow), crisp = !!(opts && opts.crisp), calm = !!(opts && opts.calm);
-        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '');
+        var wKey = alpha + '|' + (shore ? 1 : 0) + '|' + (flow ? 1 : 0) + (crisp ? 'c' : '') + (calm ? 'm' : '') + '|' + (R.prettyWater ? 1 : 0) + (opts && opts.skyOnly ? '|sky' : '') + (opts && opts.paddy ? '|paddy' : '') + (opts && opts.hot ? '|hot' : '') + (opts && opts.syrup ? '|syrup' : '');
         if (R.waterMatCache && R.waterMatCache[wKey]) return R.waterMatCache[wKey];
         var deep = DW.lin(theme.water);
         // A hand of water over mud: silver and olive, not the blue of a pond.
@@ -3481,6 +3481,7 @@
         if (flow) defs.FLOW = '';
         if (crisp) defs.CRISP = '';
         if (calm) defs.CALM = '';
+        if (opts && opts.syrup) defs.SYRUP = '';
         var envRT = waterEnvTarget();
         var mat = new THREE.ShaderMaterial({
             defines: defs,
@@ -4230,7 +4231,7 @@
         if (shored && !sheet) return;
         if (sheet) {
             var sMat = waterMaterial(theme, { alpha: 0.86, shore: true, flow: !!sheet.attributes.flow,
-                crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) || !!w.paddy, paddy: !!w.paddy, hot: !!w.hot });
+                crisp: w.cut || w.river || G3.realHole(hole) || drawnLong(hole), calm: G3.realHole(hole) || !!w.paddy, paddy: !!w.paddy, hot: !!w.hot, syrup: !!w.syrup });
             if (R.waterSheetBatch && !w.ghost) {
                 var wsKey = sMat.id + '|' + Math.floor(bx / 48) + ',' + Math.floor(bz / 48);
                 var wsLot = R.waterSheetBatch[wsKey] || (R.waterSheetBatch[wsKey] = { mat: sMat, parts: [] });
@@ -5378,6 +5379,9 @@
         R.sunSpan = span;
         R.sunAt = null;
         DW.LEAF_U.sunDir.value.copy(R.sunDir);
+        DW.LEAF_U.fineK.value = DW.rich() ? 1 : 0;
+        DW.LEAF_U.leaves.value = DW.rich() ? DW.soilMap().value : null;
+        DW.LEAF_U.fine.value = DW.rich() ? DW.needleMap() : null;
         DW.LEAF_U.sunCol.value.copy(DW.lin(weather.warm || theme.sun)).multiplyScalar(0.85 * (weather.sun || 0));
 
         var fill = new THREE.DirectionalLight(skyLight, 0.16 + weather.cloud * 0.10);
@@ -7093,6 +7097,7 @@
         R.henge = null;
         R.avalanche = null;
         R.monster = null;
+        R.mill = null;
         R.dragon = null;
         R.saucer = null;
         R.cannon = null;
@@ -7257,6 +7262,7 @@
         if (hole.striker) DW.addStriker(g, hole);
         if (hole.avalanche) DW.addAvalanche(g, hole, hole.avalanche);
         if (hole.monster) DW.addMonster(g, hole.monster);
+        if (hole.mill) DW.addMill(g, hole.mill);
         if (hole.geyser && hole.geyser.hot) DW.addHotGeyser(g, hole);
         else if (hole.geyser) DW.addGeyser(g, hole, theme, lavaMaterial);
         if (hole.hoops) DW.addHoops(g, hole);
@@ -9517,6 +9523,7 @@
         if (R.henge) DW.stepHenge(world);
         if (R.avalanche) DW.stepAvalanche(world);
         if (R.monster) DW.stepMonster(world, dt);
+        if (R.mill) DW.stepMill(world);
         if (R.geyser) DW[R.geyser.hot ? 'stepHotGeyser' : 'stepGeyser'](world);
         if (R.dragon) DW.stepDragon(world);
         if (R.saucer) DW.stepSaucer(world);

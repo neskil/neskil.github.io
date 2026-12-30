@@ -599,6 +599,12 @@
             tone(f, 0.09, 'triangle', 0.07);
             noise(0.025, 1900 + (i % 3) * 300, 1.4, 0.07);
         },
+        // Into the mill race: a plop, and old timber taking the weight.
+        mill: function () {
+            noise(0.3, 900, 0.7, 0.16, 'lowpass');
+            tone(420, 0.12, 'sine', 0.12, 180);
+            tone(92, 0.9, 'triangle', 0.09, 70);
+        },
         // The monster, struck on the back: a slap of wet hide and a surprised low call.
         monster: function () {
             noise(0.14, 520, 0.8, 0.2, 'lowpass');

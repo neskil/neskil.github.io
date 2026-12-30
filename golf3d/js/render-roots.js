@@ -84,28 +84,25 @@
         // The roots going on over the ground from where the foot leaves them, along the same turns.
         function runners(col) {
             ROOTS.forEach(function (r) {
-                var a = r[0], x = S / 2 + Math.cos(a) * S * 0.12, y = S / 2 + Math.sin(a) * S * 0.12, w = 13, n = 6 + Math.round(r[1] * 4);
+                var a = r[0], x = S / 2 + Math.cos(a) * S * 0.12, y = S / 2 + Math.sin(a) * S * 0.12, w = 9, n = 13 + Math.round(r[1] * 9);
                 for (var j = 0; j < n; j++) {
-                    a += (rnd() - 0.5) * 0.5;
-                    var x2 = x + Math.cos(a) * 17, y2 = y + Math.sin(a) * 17;
-                    g.lineWidth = w + 5; g.strokeStyle = 'rgba(24,15,8,0.45)';
+                    a += (rnd() - 0.5) * 0.62;
+                    var x2 = x + Math.cos(a) * 8, y2 = y + Math.sin(a) * 8;
+                    g.lineWidth = w + 4; g.strokeStyle = 'rgba(24,15,8,0.3)';
                     g.beginPath(); g.moveTo(x + 2, y + 3); g.lineTo(x2 + 2, y2 + 3); g.stroke();
-                    g.lineWidth = w; g.strokeStyle = tone(col, 0.85 + rnd() * 0.2);
+                    g.lineWidth = w; g.strokeStyle = tone(col, 0.72 + rnd() * 0.3);
                     g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
-                    g.lineWidth = w * 0.3; g.strokeStyle = tone(col, 1.25);
+                    g.lineWidth = w * 0.35; g.strokeStyle = tone(col, 1.05 + rnd() * 0.2);
                     g.beginPath(); g.moveTo(x - 1, y - 2); g.lineTo(x2 - 1, y2 - 2); g.stroke();
-                    x = x2; y = y2; w *= 0.84;
+                    x = x2; y = y2; w *= 0.92;
                 }
             });
         }
         inTile(0, 0, function () {
             g.fillStyle = 'rgb(74,52,34)'; g.fillRect(0, 0, S, S);
             blots(240, [[58, 40, 26], [92, 66, 43], [50, 36, 25], [84, 80, 40]], 34, 0.4);
-            litter(3800, [[112, 84, 58], [50, 34, 22], [130, 100, 70], [84, 60, 40], [60, 42, 28]], 6, 1.5);
-            runners([112, 92, 74]);
-            litter(700, [[70, 94, 38], [88, 110, 46], [62, 82, 34]], 11, 1.2);
-            litter(34, [[150, 122, 86], [126, 100, 70]], 58, 2.2);
-            blots(46, [[150, 104, 52], [120, 78, 40], [164, 126, 66]], 5, 1);
+            litter(3800, [[92, 68, 46], [54, 38, 25], [100, 76, 52], [80, 57, 38], [62, 44, 29]], 5, 1.2);
+            runners([68, 53, 39]);
         });
         inTile(S, 0, function () {
             var way = g.createRadialGradient(S / 2, S / 2, S * 0.08, S / 2, S / 2, S * 0.48);
@@ -113,13 +110,13 @@
             g.fillStyle = way; g.fillRect(0, 0, S, S);
             blots(160, [[112, 78, 48], [170, 142, 88], [128, 96, 58]], 32, 0.35);
             litter(3600, [[116, 78, 48], [84, 58, 38], [146, 106, 64]], 9, 1.1);
-            runners([122, 98, 80]);
+            runners([78, 59, 44]);
             litter(2600, [[168, 142, 90], [150, 124, 76], [186, 162, 108], [122, 118, 58]], 17, 1.1, true);
             for (i = 0; i < 9; i++) {
                 // Cones.
                 k = [S * (0.2 + rnd() * 0.6), S * (0.2 + rnd() * 0.6)];
-                g.fillStyle = 'rgb(62,42,28)'; g.beginPath(); g.ellipse(k[0], k[1], 7, 5, rnd() * 3, 0, 6.3); g.fill();
-                g.fillStyle = 'rgb(128,94,64)'; g.beginPath(); g.ellipse(k[0] - 1, k[1] - 2, 4, 2.4, 0, 0, 6.3); g.fill();
+                g.fillStyle = 'rgb(62,42,28)'; g.beginPath(); g.ellipse(k[0], k[1], 4, 3, rnd() * 3, 0, 6.3); g.fill();
+                g.fillStyle = 'rgb(128,94,64)'; g.beginPath(); g.ellipse(k[0] - 1, k[1] - 1, 2, 1.3, 0, 0, 6.3); g.fill();
             }
         });
         // Bark: long furrows that join and part, lighter ridges between them. Up the stem is up the sheet.
@@ -174,23 +171,49 @@
     function material(foot) {
         var m = new THREE.MeshLambertMaterial({ map: sheet(), vertexColors: true, transparent: true, depthWrite: foot,
             side: foot ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-        var u = m.userData.u = { uBand: { value: new THREE.Vector2(1, 2) }, uClear: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) } };
+        var u = m.userData.u = { uBand: { value: new THREE.Vector2(1, 2) }, uClear: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) },
+            soilMap: { value: null }, uFine: { value: 0 } };
         m.onBeforeCompile = function (sh) {
             if (foot) DW.peek(sh, true);     // the bark goes see-through with its trunk
             sh.uniforms.uBand = u.uBand;
             sh.uniforms.uClear = u.uClear;
+            sh.uniforms.soilMap = u.soilMap;
+            sh.uniforms.uFine = u.uFine;
             // A leaf is lit the same from both sides.
             sh.vertexShader = '#undef DOUBLE_SIDED\n' + sh.vertexShader
-                .replace('#include <common>', '#include <common>\nattribute vec4 aBase;\nuniform vec2 uBand;\nuniform vec4 uClear;\nvarying vec4 vBase;\nvarying vec4 vOff;\nvarying float vFade;')
+                .replace('#include <common>', '#include <common>\nattribute vec4 aBase;\nuniform vec2 uBand;\nuniform vec4 uClear;\nvarying vec4 vBase;\nvarying vec4 vOff;\nvarying vec3 vGr;\nvarying float vFade;')
                 .replace('#include <project_vertex>', ['#include <project_vertex>',
                     'vBase = aBase;',
                     'vOff = position.xzxz - uClear;',
+                    'vGr = position;',
                     'vFade = 1.0 - smoothstep(uBand.x, uBand.y, length(mvPosition.xyz));'].join('\n'));
             sh.fragmentShader = '#undef DOUBLE_SIDED\n' + sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nvarying vec4 vBase;\nvarying vec4 vOff;\nvarying float vFade;')
+                .replace('#include <common>', '#include <common>\nvarying vec4 vBase;\nvarying vec4 vOff;\nvarying vec3 vGr;\nvarying float vFade;\nuniform sampler2D soilMap;\nuniform float uFine;')
                 .replace('#include <map_fragment>', [
-                    'vec3 bTex = texture2D(map, vUv).rgb;',
+                    'vec2 bUv = vUv;',
+                    // The sheet is spread over metres; the turf's own litter (soilMap) gives it what lies there at its true size.
+                    'vec3 bSo = vec3(0.0), bFi = vec3(0.0);',
+                    'if (uFine > 0.5 && vBase.w < 1.5) {',
+                    '  vec2 bAt = vBase.w < 0.5 ? vGr.xz * 2.9 : (vUv - 0.505) * vec2(3.4, 2.6);',
+                    '  bSo = texture2D(soilMap, bAt).rgb - 0.5;',
+                    '  bFi = texture2D(soilMap, vBase.w < 0.5 ? mat2(0.80, 0.60, -0.60, 0.80) * vGr.xz * 6.5 : bAt * 2.7 + 0.3).rgb - 0.5;',
+                    // Cracks in bark have ragged lips.
+                    '  if (vBase.w > 0.5) bUv = clamp(bUv + vec2(bSo.r * 0.015 + bFi.r * 0.012, 0.0), 0.503, 0.997);',
+                    '}',
+                    'vec3 bTex = texture2D(map, bUv).rgb;',
                     'float bEdge = texture2D(map, vBase.xy).r;',
+                    'if (uFine > 0.5 && vBase.w < 0.5) {',
+                    '  float bPine = step(0.5, vUv.x);',
+                    // Crumbs of soil, or needles lying crossed, each a few centimetres.
+                    '  bTex *= mix(vec3(0.84, 0.84, 0.76) * (1.0 + bFi.g * 1.3 + bFi.r * 0.5), vec3(0.84 + bFi.r * 1.7), bPine);',
+                    // Leaves blown up against it, thicker towards the grass.
+                    '  float bLf = smoothstep(0.0, 0.07, bSo.g - mix(0.42, 0.02, smoothstep(0.95, 0.4, bEdge)) - bPine * 0.16);',
+                    '  vec3 bLc = mix(vec3(0.22, 0.155, 0.085), vec3(0.45, 0.345, 0.19), clamp(0.5 + bSo.b * 1.3, 0.0, 1.0));',
+                    '  bTex = mix(bTex, bLc * (0.75 + bSo.g * 1.3), bLf);',
+                    // Whole right by the stem, or the foot of the bare trunk shows through.
+                    '  bEdge += bSo.g * 0.5 + bFi.r * 0.25 + smoothstep(0.22, 0.10, length(fract(vUv * 2.0) - 0.5));',
+                    '}',
+                    'else if (vBase.w < 1.5) bTex *= 1.0 + bSo.r * 0.75 + bFi.g * 0.7;',
                     'float bA = vBase.z * vFade;',
                     'if (vBase.w > 1.5) bTex = vec3(1.0);',
                     // The ball and the golfer lie and stand in the grass, so it stays round them.
@@ -199,7 +222,7 @@
                     'diffuseColor.rgb *= bTex;',
                     'diffuseColor.a *= bA;'].join('\n'));
         };
-        m.customProgramCacheKey = function () { return 'tree-roots' + (foot ? '-foot2' : ''); };
+        m.customProgramCacheKey = function () { return 'tree-roots3' + (foot ? '-foot2' : ''); };
         return m;
     }
 
@@ -329,7 +352,7 @@
                 // The slope of the flare and the turn of the roots, near enough.
                 var side = (reach[(q + 1) % n] - reach[(q + n - 1) % n]) * out * 0.8, ny = 1.6 * reach[q] * Math.pow(f, 1.3);
                 var nx = Math.cos(an) + Math.sin(an) * side, nz = Math.sin(an) - Math.cos(an) * side, l = Math.hypot(nx, ny, nz);
-                var deep = 1 - f * 0.42 * (1 - Math.min(1, reach[q] / 1.1)), green = t.kind === 'pine' ? 0 : Math.max(0, Math.cos(an - moss)) * Math.min(1, f * 1.6) * 0.55;
+                var deep = 1 - f * 0.42 * (1 - Math.min(1, reach[q] / 1.1)), green = t.kind === 'pine' ? 0 : Math.max(0, Math.cos(an - moss)) * Math.min(1, f * 1.6) * 0.4;
                 var col = [K.tint[0] * (1 - green * 0.45) , K.tint[1] * (1 + green * 0.25), K.tint[2] * (1 - green * 0.5)];
                 var u = (1 - Math.abs((k / n * 6) % 2 - 1)) * bark;
                 G.v(px, base + y, pz, nx / l, ny / l, nz / l, col, 1.42 * deep * (0.94 + 0.06 * f),
@@ -344,7 +367,7 @@
 
     var STRAW = [[0.62, 0.50, 0.28], [0.54, 0.42, 0.23], [0.68, 0.57, 0.36], [0.42, 0.43, 0.20]];
     var NETTLE = [[0.13, 0.235, 0.075], [0.175, 0.29, 0.095], [0.10, 0.185, 0.065]];
-    var TWIG = [0.36, 0.27, 0.18];
+    var TWIG = [0.27, 0.205, 0.14];
     function addExtras(G, t, L) {
         if (!L.wide) return;
         var rnd = L.rnd, w = L.wide, foot = L.r * 1.3, i, j;
@@ -368,12 +391,12 @@
             G.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
         }
         function twig(p, len) {
-            var a = rnd() * 6.283, x = p.x, z = p.z, y = p.y + 0.004, half = 0.0035, k = G.count, c = TWIG;
+            var a = rnd() * 6.283, x = p.x, z = p.z, y = p.y + 0.001, half = 0.0019, k = G.count, c = TWIG;
             for (j = 0; j < 4; j++) {
                 G.v(x - Math.sin(a) * half, y, z + Math.cos(a) * half, 0, 1, 0, c, 0.75, 0, 0, 0, 0, 1, 2);
                 G.v(x + Math.sin(a) * half, y + 0.004, z - Math.cos(a) * half, 0, 1, 0, c, 1.2, 0, 0, 0, 0, 1, 2);
                 if (j) G.i.push(k + j * 2 - 2, k + j * 2 - 1, k + j * 2 + 1, k + j * 2 - 2, k + j * 2 + 1, k + j * 2);
-                a += (rnd() - 0.5) * 0.9; half *= 0.75; y += j === 1 ? 0.012 : -0.003;
+                a += (rnd() - 0.5) * 0.9; half *= 0.75; y += j === 1 ? 0.004 : -0.002;
                 x += Math.cos(a) * len / 3; z += Math.sin(a) * len / 3;
             }
         }
@@ -519,6 +542,11 @@
         F.foot.userData.u.uBand.value.set(F.reach.foot * FADE, F.reach.foot);
         F.ground.userData.u.uBand.value.set(F.reach.ground * FADE, F.reach.ground);
         F.ground.userData.u.uClear.value.set(ball ? ball.x : 1e6, ball ? ball.z : 1e6, man ? man.x : 1e6, man ? man.z : 1e6);
+        var rich = !!(DW.rich && DW.rich());
+        [F.foot, F.ground].forEach(function (m) {
+            m.userData.u.uFine.value = rich ? 1 : 0;
+            m.userData.u.soilMap.value = rich ? DW.soilMap().value : null;
+        });
         var damp = 1 - (R.weather ? R.weather.wet || 0 : 0) * 0.22;
         F.foot.color.setScalar(damp); F.ground.color.setScalar(damp);
         // Before it sets off, the trees it is about to see; and the tee's at the other cut.

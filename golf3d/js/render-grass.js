@@ -76,6 +76,7 @@
        average a half, so what a smaller copy loses is contrast and not light.
        shaders.js lays it at three sizes, turned, and no tile shows. */
     var _soil = null;
+    DW.soilMap = soilMap;
     function soilMap() {
         if (_soil) return _soil;
         var S = 512, seed = 11, i, k;

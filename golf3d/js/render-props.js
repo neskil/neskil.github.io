@@ -1889,6 +1889,7 @@
         if (wall.kind === 'gristmill') { if (wall.gristmill) DW.addGristmill(group, wall.gristmill); return; }
         if (wall.sails && wall.sails.air) return;       // drawn with the mill
         if (wall.kind === 'henge') { if (wall.henge) DW.addHenge(group, wall.henge); return; }
+        if (wall.kind === 'mill') return;   // drawn by render-mill.js
         if (wall.kind === 'log') { if (wall.log) DW.addHollowLog(group, wall.log); return; }
         if (wall.kind === 'serac') { if (wall.glacier) DW.addGlacier(group, wall.glacier); return; }
         if (wall.kind === 'ashlar' || wall.kind === 'archway') { DW.addAshlar(group, wall); return; }
