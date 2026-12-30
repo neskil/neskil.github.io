@@ -9366,6 +9366,12 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   at the country. A strip of solid turf in `bunker-fringe` runs from the rim out
   under the ground (Vreta 7). Running the sand itself on instead left white chips
   in the grass. To tell which it is, hide the `surround` meshes: a hole changes.
+- **Long grass is tussocks** (`hayCard`, scenery.js): three to a card, narrow
+  and dark at the foot and fanning out above. Painted right out to its sides, a
+  card met the ground in a straight line and the gaps between cards were boxes.
+  The dark inside darkens the small copies of the picture, so `far` brightens a
+  card again once its stems are finer than a pixel. Between them the ground takes
+  the turf's own tufts over the litter (`PATH_TURF`).
 - **Grass over a rise is not a stack of stripes.** Some way off the shells close
   into sheets, and against pale sand behind a crest one looked in between them
   (Vreta 9). On a real course they drop out, tips first, where the ground is

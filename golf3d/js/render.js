@@ -10725,7 +10725,7 @@
         waterMaterial: waterMaterial,
         lakeSheet: function (hole, lake) { return DW.lakeSheet(hole, lake); },
         addTurbine: DW.addTurbine,
-        standingGrass: function (map) { return DW.standingGrass(map); },
+        standingGrass: function (map, far) { return DW.standingGrass(map, far); },
         grassLift: DW.grassLift,
         turfLift: turfLift,
         // How tall a kind of grass stands on the hole being played (setGrass).
