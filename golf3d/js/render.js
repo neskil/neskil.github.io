@@ -4883,8 +4883,8 @@
         }
 
         // Stones along both banks, and reeds at the water's edge.
-        var rock = new THREE.DodecahedronGeometry(1, 0);
-        rock.scale(1, 0.55, 0.8);
+        var made = !G3.realHole(hole), rock = made ? DW.fieldStone() : new THREE.DodecahedronGeometry(1, 0), rushes = [];
+        if (!made) rock.scale(1, 0.55, 0.8);
         /* Reeds in clumps of thin green blades (v1.358.0): they were fat
            tan cones three to a step down the whole of both banks, a picket
            fence of spikes. Now a blade is a third as thick, clumps fall
@@ -4913,6 +4913,15 @@
                     var nb = 5 + Math.floor(h1 * 7);
                     d = W * (0.8 + 0.3 * h2);
                     var rcx = pts[k][0] + nx * d * side, rcz = pts[k][1] + nz * d * side;
+                    // Not a real course's: tufts of rush, as along the streams in play. The cones stood like stakes.
+                    for (q = 0; made && q < 3; q++) {
+                        var t1 = DW.treeHash(rcx * 5.1 + q, rcz * 3.3), t2 = DW.treeHash(rcz * 4.7 - q, rcx * 2.9), ts = (1.7 + 1.3 * t2) * (0.7 + 0.5 * reedy), tv = 0.95 + 0.3 * t1;
+                        px = rcx + (t1 - 0.5) * 1.1; pz = rcz + (t2 - 0.5) * 1.1;
+                        DW._fm.makeRotationY(t1 * 6.28); DW._fm.scale(DW._fs.set(ts, ts * 1.5, ts));
+                        DW._fm.setPosition(px, hAt(px, pz) - 0.02, pz);
+                        rushes.push({ m: DW._fm.clone(), x: px, y: hAt(px, pz), z: pz, c: new THREE.Color(tv * 0.74, tv * 0.92, tv * 0.62).multiplyScalar(1 - wet * 0.2) });
+                    }
+                    if (made) continue;
                     for (var q = 0; q < nb; q++) {
                         var ra = q * 2.4 + h1 * 6, rq = 0.08 + 0.3 * DW.treeHash(q + rcx, rcz - q);
                         px = rcx + Math.cos(ra) * rq; pz = rcz + Math.sin(ra) * rq;
@@ -4925,11 +4934,14 @@
                 }
             }
         }
+        if (rushes.length) buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.bankCard()), rushes, 'creek-rushes', {
+            castShadow: false, receiveShadow: true, yOff: 0.3, yRad: 0.8, padR: 1, maxDist: 110
+        });
         var reedGreen = spec.reeds ? new THREE.Color(spec.reeds).lerp(new THREE.Color(0x4f7a32), 0.6) : null;
         [[rock, stones, spec.stone || 0x8a857c, 'creek-stones'], [reed, reeds, spec.reeds, 'creek-reeds']].forEach(function (L) {
             if (!L[1].length) return;
             var isReed = L[3] === 'creek-reeds';
-            var mat = new THREE.MeshLambertMaterial({ color: isReed ? 0xffffff : L[2] });
+            var mat = new THREE.MeshLambertMaterial({ color: isReed ? 0xffffff : L[2], vertexColors: !isReed && made });
             if (isReed) DW.addSway(mat, 0.075, 0.05, 0.85);
             var m = new THREE.InstancedMesh(L[0], mat, L[1].length);
             for (var j = 0; j < L[1].length; j++) m.setMatrixAt(j, L[1][j]);
@@ -10759,7 +10771,7 @@
         sprung: R.sprung,
         // Leaf-card bushes for life.js's shrubs (v1.358.0) and shared GPU sway
         // for life.js's wildflowers, fescue and heather.
-        leafBushes: function (group, list) { return R.leafBushes(group, list); },
+        leafBushes: function (group, list, opts) { return R.leafBushes(group, list, opts && opts.made ? opts : null); },
         addWorldSway: DW.addWorldSway,
         // For scenery.js: a lake to the horizon, and turbines past the ground.
         waterMaterial: waterMaterial,
