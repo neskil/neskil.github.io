@@ -59,6 +59,7 @@
     };
 
     var HALF = 1.25, SHORT = 1.75;     // half the width of the frame, and the arm behind its axle
+    DW.Heap = Heap;
     DW.addTreb = function (group, q) {
         var g = new THREE.Group(), mat = new THREE.MeshLambertMaterial({ map: wood(), vertexColors: true }), H = new Heap(), i, a, s = T.ps, y = T.py;
         g.position.set(q.x, q.y, q.z); g.rotation.y = Math.atan2(q.tx - q.x, q.tz - q.z);

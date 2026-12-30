@@ -4578,6 +4578,28 @@
                 assert('…and the red bridge holds a ball between its rails', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The giant: what rolls into his dish or hits him he plays on over
+               the burn, once, and what stops short of it stays. */
+            (function () {
+                var h = G3.courseById('dunmore').holes[4], q = h.giant, bad = [], n = 0;
+                function run(x, y, z) {
+                    var w = P.createWorld(h, { x: h.tee.x, z: h.tee.z }, 0), hits = 0;
+                    P.launch(w, 0, 10, 0.5, 0);
+                    w.ball.x = q.x + x; w.ball.z = q.z + z; w.ball.y = q.y + y; w.ball.vx = w.ball.vz = 0; w.ball.vy = -3;
+                    for (var k = 0; k < 9000 && w.moving; k++) if (P.advance(w, G3.CONFIG.SIM_DT, {}).giant) hits++;
+                    w.hits = hits;
+                    return w;
+                }
+                [[0, 3, 0], [3, 3, 1.5], [-3, 3, -2], [4, 8, 0.3], [5, 14, 0], [4.4, 3, 2.5], [2, 3, -4]].forEach(function (o) {
+                    var w = run(o[0], o[1], o[2]), s = P.surfaceTop(h, w.ball.x, w.ball.z);
+                    n++;
+                    if (w.moving || w.aboard || w.hits !== 1 || w.ball.z < 77 || !s || s.pad.kind !== 'fairway') bad.push(o.concat([w.hits, w.ball.x.toFixed(1), w.ball.z.toFixed(1)]).join());
+                });
+                assert('Long Ling: the giant plays on what comes to his feet, once, over the burn and on to the fairway', n === 7 && bad.length === 0, bad.join(' / '));
+                n = run(-6.5, 3, 0);
+                assert('…and not what lies short of the dish', n.hits === 0 && n.ball.z < q.z + 5, '');
+            })();
+
             /* The whirlwind: whatever lies in the sand it goes along is taken
                up and thrown on, wherever it is at the time, and past the end
                of the sand a ball is just a ball. */

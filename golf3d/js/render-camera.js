@@ -2531,6 +2531,23 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* At the giant's feet (`hole.giant`): from behind and across the ball
+       from him, far enough off for the whole of the swing, then after it. */
+    function giantView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, q = hole.giant, D = G3.director, A, B, w, L = Math.hypot(q.tx - q.x, q.tz - q.z), x = (q.tx - q.x) / L, z = (q.tz - q.z) / L, g;
+        if (on) T.thrown = true;
+        else if (!T.thrown && T.world.moving && ball.y < q.y + 9 && Math.hypot(ball.x - q.x, ball.z - q.z) < P.GIANT.wide + 0.5) on = true;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.9 : -dt / 2.2)));
+        if (!(w = ease5(T.up))) return;
+        g = T.thrown && !on ? 0.5 : 0;
+        B = D.pose(q.x - x * 19 - z * 6.5, q.y + 4.4, q.z - z * 19 + x * 6.5, q.x + z * 1.8 + (ball.x - q.x) * g, q.y + 3.7 + (ball.y - q.y) * g, q.z - x * 1.6 + (ball.z - q.z) * g);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* In the whirlwind (`hole.whirl`): the planned view goes round with the
        ball. It stands off behind instead, still, and looks at the middle. */
     function whirlView(T, hole, ball, dt, o) {
@@ -2628,6 +2645,7 @@
         if (hole.ryu) ryuView(T, hole, ball, dt, o);
         if (hole.treb) trebView(T, hole, ball, dt, o);
         if (hole.whirl) whirlView(T, hole, ball, dt, o);
+        if (hole.giant) giantView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);
