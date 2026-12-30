@@ -3444,6 +3444,7 @@
     ].join('\n');
 
     G3.shaders = {
+        GUST: GUST,
         BLACKHOLE_VS: BLACKHOLE_VS,
         BLACKHOLE_FS: BLACKHOLE_FS,
         TURF_LOD: TURF_LOD,

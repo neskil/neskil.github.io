@@ -2088,6 +2088,22 @@
                 R.state.scene.traverse(function (o) { if (o.material && o.material.defines && 'MEADOW' in o.material.defines) n++; });
                 assert(w[0] + ': the country is ' + (w[2] ? '' : 'not ') + 'meadow', w[2] ? n > 1 : n === 0, false, n);
             });
+            // A made-up long hole's trees stand on roots and its scenery trees have bark (render-trees.js, madeRoots); the mist knows its posts.
+            (function () {
+                var c = G3.courseById('parkland'), h = c.holes[1], S = R.state, leafy = 0, plain = 0, i, n = 0;
+                R.buildHole(h, c.theme, null);
+                S.scene.traverse(function (o) {
+                    if (!o.isInstancedMesh || !/^(woods-(bro|con)|fringe-ftree)/.test(o.name)) return;
+                    if (/bark6-(oak|pine)-leafy/.test(o.material.customProgramCacheKey())) leafy++; else plain++;
+                });
+                assert('parkland: the trees of the fringe and the woods have bark', leafy > 2 && !plain, false, leafy + ' with, ' + plain + ' without');
+                var solid = h.walls.filter(function (w) { return w.kind === 'tree' && !w.spruce; }).length;
+                assert('parkland: every tree in play has a foot to draw', solid > 5 && S.stems.length >= solid * 0.9, false, S.stems.length + ' of ' + solid);
+                G3.draw.stepGroundMist(0.016, null);
+                var m = S.scene.getObjectByName('ground-mist'), d = m && m.material.uniforms.uPosts.value.image.data;
+                for (i = 2; d && i < d.length; i += 4) if (d[i]) n++;
+                assert('parkland: the mist knows where trunks and stakes stand', n > 1000, false, n);
+            })();
             // Mist on the ground (render-mist.js): over the land, none on a green or by the tee, none in a desert.
             ['parkland', 'dunmore', 'redstone'].forEach(function (id) {
                 var c = G3.courseById(id), h = c.holes[3], under = 0, bad = 0, n = 0;

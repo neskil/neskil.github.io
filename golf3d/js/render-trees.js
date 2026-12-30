@@ -963,25 +963,29 @@
             // The black foot climbs the white in cracked tongues, and ends in chips.
             'float bkL = clamp((vColor.r - 0.075) / 0.56, 0.0, 1.0);',
             'float bkQ = bkNo(vec2(bkU * 7.0, bkV * 6.0), 7.0) * 0.6 + bkNo(vec2(bkU * 19.0, bkV * 26.0), 19.0) * 0.4;',
-            'float bkW = smoothstep(-0.08, 0.08, bkL - 0.2 - 1.5 * (bkQ - 0.36)) * step(0.001, bkL);',
+            'float bkW = smoothstep(-0.08, 0.08, bkL - 0.42 - 1.7 * (bkQ - 0.42)) * step(0.001, bkL);',
             'diffuseColor.rgb = mix(vec3(0.05, 0.046, 0.042), diffuseColor.rgb * 0.64 / max(vColor.r, 0.05), bkW);',
             'float bkM = bkNo(vec2(bkU * 5.0, bkV * 5.0), 5.0);',
             'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.74, 0.71, 0.66), vec3(1.0, 0.99, 0.97), bkM), bkW);',
-            // A scar where a branch was: a dark lens with drooping ends, taller towards the foot.
-            'vec2 bkC2 = vec2(bkU * 3.0, bkV * 7.0); bkC2.x += 0.37 * mod(floor(bkC2.y), 3.0);',
+            /* A scar where a branch was: a rough crack across the stem, thin and
+               drooping at the ends, and brown-grey inside. Tall, black and one
+               above the other they were windows in a white pipe (the owner:
+               "the birch tree look hollow?"). */
+            'vec2 bkC2 = vec2(bkU * 3.0, bkV * 8.0); bkC2.x += 3.0 * bkH(vec2(5.0, floor(bkC2.y)));',
             'vec2 bkI2 = vec2(mod(floor(bkC2.x), 3.0), floor(bkC2.y)), bkF2 = fract(bkC2) - 0.5;',
             'float bkR2 = bkH(bkI2 + 7.0);',
-            'bkF2.y += abs(bkF2.x) * 0.5 - 0.1 + 0.16 * (bkNo(vec2(bkU * 18.0, bkV * 60.0), 18.0) - 0.5);',
-            'float bkS = 1.0 - smoothstep(0.55, 1.0, length(bkF2 / vec2(0.44, 0.1 + 0.2 * bkR2)));',
+            'bkF2.y += abs(bkF2.x) * 0.34 - 0.07 + 0.3 * (bkR2 - 0.5) + 0.2 * (bkNo(vec2(bkU * 22.0, bkV * 46.0), 22.0) - 0.5);',
+            'bkF2.x += 0.22 * (bkNo(vec2(bkU * 9.0, bkV * 70.0), 9.0) - 0.5);',
+            'float bkS = 1.0 - smoothstep(0.4, 1.0, length(bkF2 / vec2(0.26 + 0.24 * bkR2, 0.07 + 0.09 * fract(bkR2 * 7.0))));',
             'bkS *= step(0.2, bkR2) * (1.0 - smoothstep(0.07, 0.2, bkFar));',
             // Some way off the marks run together into dark bands.
             'float bkBd = smoothstep(0.56, 0.7, bkNo(vec2(bkU * 2.0, bkV * 3.1), 2.0)) * smoothstep(0.02, 0.07, bkFar) * (1.0 - smoothstep(0.12, 0.3, fwidth(bkV)));',
             // The dashes round the stem.
             'vec2 bkC3 = vec2(bkU * 6.0, bkV * 34.0); bkC3.x += bkH(vec2(3.0, floor(bkC3.y)));',
             'vec2 bkF3 = fract(bkC3) - 0.5; float bkR3 = bkH(vec2(mod(floor(bkC3.x), 6.0), floor(bkC3.y)));',
-            'float bkD = step(0.5, bkR3) * (1.0 - smoothstep(0.1, 0.2, abs(bkF3.y))) * (1.0 - smoothstep(0.15, 0.2 + 0.28 * bkR3, abs(bkF3.x)));',
+            'float bkD = step(0.5, bkR3) * (1.0 - smoothstep(0.35, 1.0, length(bkF3 / vec2(0.2 + 0.28 * bkR3, 0.19))));',
             'bkD *= 1.0 - smoothstep(0.006, 0.018, bkFar);',
-            'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.019, 0.017), bkW * max(max(bkS * 0.95, bkD * 0.8), bkBd * 0.62));'
+            'diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05, 0.043, 0.037), vec3(0.17, 0.145, 0.12), bkNo(vec2(bkU * 40.0, bkV * 90.0), 40.0)), bkW * max(max(bkS * 0.9, bkD * 0.62), bkBd * 0.5));'
         ],
         pine: [
             'float bkO = smoothstep(0.30, 0.50, vColor.r);',
@@ -996,16 +1000,19 @@
             'diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.6, 0.56, 0.52), vec3(1.0, 1.05, 1.04), smoothstep(0.34, 0.64, bkM)), 1.0 - smoothstep(0.02, 0.07, bkFar));'
         ]
     };
-    function barkify(m, kind) {
+    /* `leafy`: a tree drawn whole in one material (leafify), where only the wood
+       of it is bark (`aLeaf`): the fringe and the woods of a made-up course,
+       whose trunks were one smooth brown and looked turned out of plastic. */
+    function barkify(m, kind, leafy) {
         var B = BARKS[kind], prev = m.onBeforeCompile;
         m.extensions = { derivatives: true };
         m.alphaToCoverage = true;     // for peek
         m.onBeforeCompile = function (sh) {
             if (prev) prev(sh);
-            peek(sh);
+            if (!leafy) peek(sh);
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nvarying vec4 vBark;')
-                .replace('#include <begin_vertex>', ['#include <begin_vertex>',
+                .replace('#include <common>', '#include <common>\nvarying vec4 vBark;' + (leafy ? '\nvarying float vBkLeaf;' : ''))
+                .replace('#include <begin_vertex>', ['#include <begin_vertex>', leafy ? 'vBkLeaf = aLeaf;' : '',
                     'vBark = vec4(normal, position.y);',
                     '#ifdef USE_INSTANCING',
                     'vBark.w *= length(instanceMatrix[1].xyz);',
@@ -1013,7 +1020,7 @@
                     'vBark.w += floor(fract(dot(instanceMatrix[3].xz, vec2(0.371, 0.713))) * 23.0);',
                     '#endif'].join('\n'));
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', ['#include <common>\nvarying vec4 vBark;',
+                .replace('#include <common>', ['#include <common>\nvarying vec4 vBark;', leafy ? 'varying float vBkLeaf;' : '',
                     'float bkH(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.0); }',
                     // Noise that closes on itself `n` cells round the stem.
                     'float bkNo(vec2 p, float n) {',
@@ -1021,7 +1028,7 @@
                     '  float x0 = mod(i.x, n), x1 = mod(i.x + 1.0, n);',
                     '  return mix(mix(bkH(vec2(x0, i.y)), bkH(vec2(x1, i.y)), f.x), mix(bkH(vec2(x0, i.y + 1.0)), bkH(vec2(x1, i.y + 1.0)), f.x), f.y);',
                     '}'].join('\n'))
-                .replace('#include <color_fragment>', ['#include <color_fragment>',
+                .replace('#include <color_fragment>', ['#include <color_fragment>', leafy ? 'if (vBkLeaf < 0.5) {' : '',
                     'float bkN = ' + B.n.toFixed(1) + ';',
                     'float bkPx = max(length(fwidth(vBark.xz)) * bkN * 0.16, fwidth(vBark.w) * ' + (B.y * 0.8).toFixed(2) + ');',
                     'float bkIn = ' + B.deep.toFixed(2) + ' * (1.0 - smoothstep(0.22, 0.7, bkPx));',
@@ -1042,17 +1049,19 @@
                     // Up close, splinters and grit: without them the furrows look poured.
                     'float bkFi = 1.0 - smoothstep(0.004, 0.012, bkFar);',
                     'if (bkFi > 0.01) diffuseColor.rgb *= 1.0 + bkFi * (0.75 * (bkNo(vec2(bkU * 90.0, bkV * 26.0), 90.0) - 0.5) + 0.5 * (bkNo(vec2(bkU * 160.0, bkV * 150.0), 160.0) - 0.5));'
-                ]).join('\n'));
+                ], leafy ? ['}'] : []).join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|bark6-' + kind; };
+        m.customProgramCacheKey = function () { return key + '|bark7-' + kind + (leafy ? '-leafy' : ''); };
         return m;
     }
     /* A broadleaf's stem, one unit tall and one unit thick at the foot, which
        is what the ball meets (physics.isTrunk). It draws in fast over the root
        flare, as a stem does, and forks into the crown. A conifer's is straight
        and thins evenly. */
-    var STEM = { broad: [[0, 1], [0.05, 0.8], [0.16, 0.66], [0.42, 0.56], [0.72, 0.38], [1, 0.2]], straight: [[0, 1], [1, 0.6]] };
+    var STEM = { broad: [[0, 1], [0.05, 0.8], [0.16, 0.66], [0.42, 0.56], [0.72, 0.38], [1, 0.2]], straight: [[0, 1], [1, 0.6]],
+        // …and on a made-up course, where it stands bare to a crown that starts high.
+        post: [[0, 1], [0.05, 0.86], [0.16, 0.76], [0.6, 0.62], [1, 0.36]] };
     function stemShape(kind, variant, lo, fork, reach) {
         var key = 'stem' + kind + variant + (lo ? 'l' : 'h' + fork + ',' + reach);
         if (_treeCache[key]) return _treeCache[key];
@@ -1764,6 +1773,7 @@
                 // A bush's cards brightened, as cardLeaf's are: the baked shade
                 // darkens them, and the theme's colour was for a lit solid.
                 mat = card && made ? DW.sprigMat() : leafify(new THREE.MeshLambertMaterial({ color: 0xffffff }));
+                if (made && !card) barkify(mat, 'oak', true);
                 if (card) mat.color.multiplyScalar(made ? SPRIG : 1.3);
                 if (!card || !made) addSway(mat, /^ftreeC/.test(lot.shape) ? 0.028 : card ? 0.036 : 0.044, card ? 0.1 : 0.25, card ? 0.85 : 0.75);
             } else {
@@ -2003,18 +2013,20 @@
         return m;
     }
 
-    function woodsMaterial(shaded, near) {
+    // `whole`: a tree this near goes altogether, or a stem with its near side cut off showed its hollow inside.
+    function woodsMaterial(shaded, near, whole) {
         near = (near || WOODS_NEAR).toFixed(1);
         var m = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: shaded });
         m.onBeforeCompile = function (sh) {
             sh.vertexShader = sh.vertexShader
                 .replace('#include <common>', '#include <common>\nvarying float vEyeD;')
-                .replace('#include <project_vertex>', '#include <project_vertex>\nvEyeD = length(mvPosition.xyz);');
+                .replace('#include <project_vertex>', '#include <project_vertex>\n' + (whole ?
+                    '#ifdef USE_INSTANCING\nvEyeD = length(instanceMatrix[3].xz + (viewMatrix[3].xyz * mat3(viewMatrix)).xz);\n#else\nvEyeD = 1e4;\n#endif' : 'vEyeD = length(mvPosition.xyz);'));
             sh.fragmentShader = sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying float vEyeD;')
                 .replace('void main() {', 'void main() {\n\tif (vEyeD < ' + near + ') discard;');
         };
-        m.customProgramCacheKey = function () { return 'woods-near' + near; };
+        m.customProgramCacheKey = function () { return 'woods-near' + near + (whole ? 'w' : ''); };
         return m;
     }
 
@@ -2201,7 +2213,7 @@
         if (!count) return;
         // The near wood in the full cut, the far wood (past `far`) in the
         // cheap one (`lo`: fewer whorls and clumps where nobody can count them).
-        var lowQ = R.quality === 'low', shapes = {}, conKind = spec.pine ? 'scots' : 'conifer';
+        var made = !G3.realHole(hole), lowQ = R.quality === 'low', shapes = {}, conKind = spec.pine ? 'scots' : 'conifer';
         for (var sv = 0; sv < 3; sv++) {
             shapes['con' + sv] = treeShape(conKind, sv, spec.pine ? 1 : lowQ);
             shapes['conF' + sv] = treeShape(conKind, sv, spec.pine ? 1 : true);
@@ -2213,7 +2225,8 @@
             lot = lots[key];
             if (!lot.length) continue;
             var card = !!shapes[key].attributes.aLeaf, leafy = !!shapes[key].attributes.color;
-            mat = card ? leafify(woodsMaterial(true)) : woodsMaterial(leafy);
+            mat = card ? leafify(woodsMaterial(true, 0, made)) : woodsMaterial(leafy);
+            if (card && made) barkify(mat, spec.pine && /^con/.test(key) ? 'pine' : 'oak', true);
             // Conifers are stiffer than broadleaves, as swayTrees has it.
             if (card) addSway(mat, /^con/.test(key) ? 0.025 : 0.04, 0.25);
             else if (leafy) addSway(mat, /^cone/.test(key) ? 0.012 : 0.02);
@@ -2544,11 +2557,11 @@
                 B.cx, B.base, B.cz, 0, b * 6.283, 0, bScale, h, bScale);
         } else {
             // A spruce's is lost among its boughs, and its top is all needles.
-            var stem = wall.spruce ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? 'straight' : 'broad';
-            if (sk === 'straight') DW.stand(group, stemShape(sk, 0, lo, 0, 0), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
+            var stem = wall.spruce ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? (R.crownsTogether && !wall.spruce ? 'post' : 'straight') : 'broad';
+            if (sk !== 'broad') DW.stand(group, stemShape(sk, 0, lo, 0, 0), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
             if (R.castTrees) castTree('stem', B.cx, B.base, B.cz, b * 6.283, foot, stem, foot, wall.bent && bend(wall.bent, new THREE.Vector3(), new THREE.Vector3(), b * 6.283, 1).q);
             // Its foot is drawn on a real course (render-roots.js), but for a spruce's, which its boughs cover.
-            if (R.stems && wall.still && !wall.spruce) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: STEM[sk].map(function (q) {
+            if (R.stems && (wall.still || R.crownsTogether) && !wall.spruce && !wall.bent) R.stems.push({ x: B.cx, z: B.cz, kind: 'oak', stem: STEM[sk].map(function (q) {
                 return { x: B.cx, y: B.base + h * q[0], z: B.cz, r: foot * q[1] };
             }) });
         }

@@ -629,6 +629,13 @@ would show. The wire fence and the white stakes follow the field's edge and
 stop where the next thing is another field. The stalks are two one-sided faces:
 a double-sided one turns its normal behind and draws black.
 
+Standing corn (`stands` in `CROPS`: wheat and oats) has eleven rows of stalks
+from the edge inwards (`STAND_ROWS`), each card of single stalks with an ear and
+shade at the foot; drawn as broad pale strokes the edge was a board fence. The
+rows past the third sink into the sheet from 9 units off, where each was a pale
+dash on the hillside. The wind's waves (`DW.GUST`) run over it. The bare earth
+under a crop is laid 0.2 inside the first row, or it shows as a white line.
+
 **A lake off the ground** (`openWest`, in the recipe, as the game's x grows to the
 west; or `openSouth`, Åtvidaberg's Bysjön, where z starts). Without it a lake at
 the ground's edge gets a grass bank between it and the land's own water, and
@@ -968,6 +975,13 @@ height model has lower than the grid is lifted to the grid's level, or it ends i
 pit, but its dry sides keep their own ground: the hill behind Vidbynäs North 11
 was planed off until 2026-12-26. Measured then, 336 greens are 8 cm off on average;
 the worst stand in the water, where the game needs a strip of turf.
+
+**Water in the land round a course is a sheet of its own** (`waterSheet`,
+render-horizon.js, 2026-12-30). The map says what each point is, not where a shore
+goes: blue painted on the points ran up every bank in peaks ("what's with the blue
+here?", Sveg 1). The points are now sunk as the bank's colour, and a level sheet, a
+step wider than they are, lies over them, so the ground coming up through it is the
+shore. Look at Sveg 1 from (55, -2) towards (80, -30).
 
 **A field at the property's edge goes on past it** (2026-12-28). Crops are traced
 to the edge and stopped there, against bright meadow, on 13 clubs. `addLand`

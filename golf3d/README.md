@@ -9263,6 +9263,9 @@ move only to the new tree model, it looks so much better."
   where the scars faded out after a few metres: they stay until a stem is a few
   pixels wide, then run together into bands (`bkBd`). The marks are moved along
   each stem by where it stands, or a row of birches has them all at one height.
+  Keep a scar wider than it is tall, scattered round the stem and brown-grey in
+  it: tall, black and in one row they were windows in a white pipe (the owner:
+  "the birch tree look hollow?").
   The black foot near by is render-roots.js's (`KIND.birch`).
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
   out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
@@ -10192,6 +10195,17 @@ above came out as mint. What changed, and what turns each part off:
   ever heave upwards: a trough lets the ground through in hard ovals, which is
   what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
   two layers and Low none.
+- **A post in the mist** (`posts`, render-mist.js): a sheet cut by a trunk or a
+  stake ended in a ruled line across it. A small map of the hole gives every place
+  its nearest post, and the sheet thins away over the last third of a unit of
+  height above where the eye's line meets it. By distance alone nothing showed: a
+  sheet is seen nearly edge on. Filled at the first frame, when the trees are up.
+- **Trunks on a made-up long course**: the trees in play stand on the real
+  courses' roots (`madeRoots`, render-figure.js; darker loam and a smaller patch,
+  which was brick red by this green), a conifer's bare stem narrows (`STEM.post`),
+  and the scenery trees, drawn whole in one leaf material, take bark on their wood
+  only (`barkify(m, kind, true)`). A wood tree right by the camera goes altogether
+  (`woodsMaterial` `whole`): cut by the pixel, its stem showed its hollow inside.
 - **The grass answers** (`DW.WAKE`, `DW.GUST`): heather, fescue and tall grass
   lean out of the ball's way and come up again (`partPlants`), and gusts run over
   the made-up rough as bright crests (`turfGust`, in the turf and the blades

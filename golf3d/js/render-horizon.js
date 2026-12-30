@@ -78,12 +78,20 @@
             out.h = ((T[p] * (1 - fa) + T[q] * fa) * (1 - fi) + (T[r] * (1 - fa) + T[s] * fa) * fi) * Z.q - Z.base;
             out.wood = ((K[p] === WOOD) * (1 - fa) + (K[q] === WOOD) * fa) * (1 - fi) + ((K[r] === WOOD) * (1 - fa) + (K[s] === WOOD) * fa) * fi;
             out.kind = K[(fi < 0.5 ? 0 : Z.ang) + (fa < 0.5 ? p : q)];
+            if (out.kind === WATER) {
+                // Level with the water about it, and not with the banks it is read between.
+                var hw = 0, wn = 0;
+                [p, q, r, s].forEach(function (c) { if (K[c] === WATER) { hw += T[c]; wn++; } });
+                out.h = hw / wn * Z.q - Z.base;
+            }
             return out;
         }
         // A level sheet of water at a real distance, as drawn at r.
         function sheetY(level, dist, r) {
             return eye + (level - dist * dist * Z.m * Z.m / 14.6e6 * up - eye) * r / dist;
         }
+        // The other way: the level of the sheet that is at `y` there.
+        function levelOf(y, r, dist) { return eye + (y - eye) * dist / r + dist * dist * Z.m * Z.m / 14.6e6 * up; }
         // Where the property ends on a bearing.
         function exit(ux, uz) {
             var tx = ux > 1e-6 ? (x1 - vx) / ux : ux < -1e-6 ? (x0 - vx) / ux : Infinity;
@@ -109,7 +117,7 @@
             return { sunk: sunk, y: y, dist: dist, k: r / dist, gap: gap, wood: s.wood, kind: s.kind, h: h };
         }
         hole._land = {
-            x: vx, z: vz, x0: x0, z0: z0, x1: x1, z1: z1, exit: exit, trueTo: trueTo, put: put, up: up, sheetY: sheetY,
+            x: vx, z: vz, x0: x0, z0: z0, x1: x1, z1: z1, exit: exit, trueTo: trueTo, put: put, up: up, sheetY: sheetY, levelOf: levelOf,
             // For the trees: the ground, and how wooded it is, at a place as drawn.
             at: function (x, z, floor) {
                 var dx = x - vx, dz = z - vz, r = Math.hypot(dx, dz) || 1e-6, ux = dx / r, uz = dz / r;
@@ -322,7 +330,7 @@
         R.roughTone = new THREE.Color(theme.rough || theme.floor).multiply(LAND_TINT).multiply(EDGE_TONE).multiply(ROUGH_TONE);
         var S1 = SECT + 1, N = rows * S1;
         var pos = new Float32Array(N * 3), tru = new Float32Array(N * 3), col = new Float32Array(N * 3), land = new Float32Array(N * 3);
-        var v0 = sight(weather), sunk = new Uint8Array(N);
+        var v0 = sight(weather), sunk = new Uint8Array(N), wet = new Uint8Array(N), lev = new Float32Array(N), rad = new Float32Array(N * 2);
         for (j = 0; j <= SECT; j++) {
             a = (j % SECT) / SECT * Math.PI * 2;
             var ux = Math.cos(a), uz = Math.sin(a), ex = L.exit(ux, uz), rT = L.trueTo(ex);
@@ -332,6 +340,12 @@
                 r = i < n ? ex + NEAR_AT[i] * (rT - ex) / TRUE_OUT : rT + (RIM - rT) * (i - n + 1) / FAR_RINGS;
                 q = L.put(ux, uz, r, ex, floor);
                 sunk[i * S1 + j] = q.sunk ? 1 : 0;
+                // A lake or a river (waterSheet): its bed goes under the sheet drawn on it.
+                rad[(i * S1 + j) * 2] = r; rad[(i * S1 + j) * 2 + 1] = q.dist;
+                if (q.kind === WATER && !q.sunk) {
+                    wet[i * S1 + j] = 1; lev[i * S1 + j] = q.y;
+                    q.y -= BED_M * L.up * q.k * smooth(q.gap / 6);
+                }
                 v = (i * S1 + j) * 3;
                 /* A wood's first rows are trees (addWoods) and the rest of it is
                    its height, each crown a little different or it is a wall
@@ -356,16 +370,19 @@
            comes up out of it: that is the shore's colour all the way down.
            Left blue, it ran up the far side like a curtain. */
         for (i = 0; i < rows; i++) for (j = 0; j <= SECT; j++) {
-            if (!sunk[i * S1 + j]) continue;
+            if (!sunk[i * S1 + j] && !wet[i * S1 + j]) continue;
             v = (i * S1 + j) * 3;
             var from = -1;
             [[1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 0], [2, 0]].some(function (o) {
                 var k = i + o[0], m = (j + o[1] + SECT) % SECT;
-                if (k < 0 || k >= rows || sunk[k * S1 + m]) return false;
+                if (k < 0 || k >= rows || sunk[k * S1 + m] || wet[k * S1 + m]) return false;
                 from = (k * S1 + m) * 3;
                 return true;
             });
-            if (from < 0) continue;
+            if (from < 0) {
+                if (wet[i * S1 + j]) { land[v] = land[v + 1] = 0; col[v] = C[GRASS].r; col[v + 1] = C[GRASS].g; col[v + 2] = C[GRASS].b; }
+                continue;
+            }
             for (var e = 0; e < 3; e++) { col[v + e] = col[from + e]; if (e < 2) land[v + e] = land[from + e]; }
         }
         // Lit by the slope it really has, not the one it is squeezed to.
@@ -410,6 +427,40 @@
             mesh.name = 'land-round';
             group.add(mesh);
         }
+        waterSheet(group, L, mat, wet, lev, rad, rows, S1, C[WATER], v0);
         return true;
+    }
+    /* The lakes and rivers out there, flat. The map says what each point is and
+       not where the shore goes, so blue painted on the points ran up every bank
+       to the next one, in peaks (the owner at Sveg 1: "what's with the blue
+       here?"). A sheet at the water's own level instead, a step wider than its
+       points: the ground comes up through it, and that is the shore. */
+    var BED_M = 5;
+    function waterSheet(group, L, mat, wet, lev, rad, rows, S1, blue, v0) {
+        var pos = [], nrm = [], col = [], land = [], idx = [], i, j, k;
+        for (i = 0; i < rows - 1; i++) for (j = 0; j < S1 - 1; j++) {
+            var c = [i * S1 + j, i * S1 + j + 1, (i + 1) * S1 + j + 1, (i + 1) * S1 + j], level = 0, n = 0;
+            for (k = 0; k < 4; k++) if (wet[c[k]]) { level += L.levelOf(lev[c[k]], rad[c[k] * 2], rad[c[k] * 2 + 1]); n++; }
+            if (!n) continue;
+            var at = pos.length / 3;
+            for (k = 0; k < 4; k++) {
+                var r = rad[c[k] * 2], dist = rad[c[k] * 2 + 1], a = (c[k] % S1) / SECT * Math.PI * 2;
+                pos.push(Math.cos(a) * r, (wet[c[k]] ? lev[c[k]] : L.sheetY(level / n, dist, r)) + 0.02, Math.sin(a) * r);
+                nrm.push(0, 1, 0); col.push(blue.r, blue.g, blue.b);
+                land.push(0, 1, 1 - Math.exp(-dist / v0));
+            }
+            idx.push(at, at + 1, at + 2, at, at + 2, at + 3);
+        }
+        if (!idx.length) return;
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setAttribute('land', new THREE.Float32BufferAttribute(land, 3));
+        g.setIndex(idx);
+        var m = new THREE.Mesh(g, mat);
+        m.position.set(L.x, 0, L.z);
+        m.name = 'land-water';
+        group.add(m);
     }
 })(window.G3);

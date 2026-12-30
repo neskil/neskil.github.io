@@ -383,6 +383,13 @@
         root.traverse(function (o) { if (o.isMesh) { var c = casts(o); o.castShadow = off ? false : c; } });
     }
 
+    // The trees of a made-up long hole stand on roots as a real course's do (render-roots.js).
+    function madeRoots(world, root, dt) {
+        var hole = R.hole, on = !!(hole && !hole.estate && hole.pads && R.crownsTogether && R.stems && R.stems.length && !R.bay && !R.live);
+        if (!on) { DW.stepRoots(false); return; }
+        DW.stepRoots(true, hole, dt, R.ball && R.ball.visible && world && !world.sunk ? R.ball.position : null, root && root.visible ? root.position : null);
+    }
+
     /* Every frame, after the golfer is posed. `rest` is a frame the sun's own
        map sits out (render.js shadowRests): the golfer's does too. */
     function stepFigure(dt, world, rest) {
@@ -392,7 +399,7 @@
         var on = !!(hole && hole.estate && !R.bay && !R.live && !R.fold.on && R.sun && S.y > 0.02 && world && world.ball && DW.footGround(hole));
         var man = on && root, ball = on && R.ball && R.ball.visible && !world.sunk;
         if (root && !man) mute(root, false);
-        if (!on) { F.man.visible = F.ball.visible = F.pin.visible = false; if (R.pin) mute(R.pin, false); stepFeet(false, hole, 0); DW.stepRoots(false); DW.stepForest(false); DW.stepRough(false); return; }
+        if (!on) { F.man.visible = F.ball.visible = F.pin.visible = false; if (R.pin) mute(R.pin, false); stepFeet(false, hole, 0); madeRoots(world, root, dt); DW.stepForest(false); DW.stepRough(false); return; }
         var ground = turf(hole), slope = Math.hypot(S.x, S.z) / S.y;
         // As much as the sun has of the light: under a cloud there is little to take.
         var dark = DARK * Math.min(1, (R.sun.userData.base || R.sun.intensity) / 0.9);

@@ -166,7 +166,7 @@
         (sc.yards || []).forEach(function (f) { fill(f, 255, 128); });
         (sc.rock || []).forEach(function (f) { fill(f, 255, 64); });
         // Under a crop the ground is bare earth, with no turf on it.
-        (sc.crops || []).forEach(function (c) { if (c.kind !== 'pasture') fill(inset(c.p, VERGE), 255, 128); });
+        (sc.crops || []).forEach(function (c) { if (c.kind !== 'pasture') fill(inset(c.p, VERGE + 0.2), 255, 128); });
         (sc.paths || []).concat((sc.rocks || []).map(function (l) { return [ROCK * 2, 2, l]; })).forEach(function (p) {
             var rock = p[1] === 2, hw = p[0] / 2, a = rock ? 64 : p[1] ? 128 : 0, l = p[2], m = hw + VERGED + (rock ? 1.6 : 0);
             for (k = 0; k + 3 < l.length; k += 2) {
@@ -242,8 +242,8 @@
        bounds (physics.js, inField), behind a wire fence and white stakes. */
     var VERGE = 0.5;        // from the fence to the first row
     var CROPS = {
-        wheat: { h: 0.155, stalk: ['#d3ad5c', '#b98f42', '#e2c47c'], gap: '#8d6c33', wheel: '#7b5e30' },
-        oats: { h: 0.165, stalk: ['#a9b063', '#8d9c4c', '#c4c280'], gap: '#64743a', wheel: '#5b5a30' },
+        wheat: { h: 0.155, stands: true, stalk: ['#cfa858', '#b1883e', '#dfc078'], gap: '#7d5f2c', wheel: '#75582c' },
+        oats: { h: 0.165, stands: true, stalk: ['#a3a457', '#86903f', '#bdb673'], gap: '#56642e', wheel: '#565428' },
         beet: { h: 0.085, stalk: ['#47702f', '#3b6127', '#588040'], gap: '#3c4a26', wheel: '#4f4129', rows: 10, leafy: true },
         stubble: { h: 0.06, cell: 1.3, stalk: ['#cfb377', '#b99a5e', '#dcc48d'], gap: '#8f7445', wheel: '#9c8250', rows: 26, bales: true },
         // Ploughed, or sown and not up yet. A sheet this low wants the finer
@@ -315,25 +315,72 @@
         t.userData = { keep: true };
         return (cropTex[kind] = t);
     }
+    /* The crop from the side, a metre of it to the sheet's height: thin stalks
+       each with its ear, nothing between them at the top and dark in among them
+       below. As broad pale strokes down to the ground it was a board fence. */
     function cropEdge(kind) {
         var key = kind + '-edge';
         if (cropTex[key]) return cropTex[key];
-        var K = CROPS[kind], W = 256, H = 64, cv = document.createElement('canvas'), g, i, rnd = seeded(53);
+        var K = CROPS[kind], W = 512, H = 128, cv = document.createElement('canvas'), g, i, rnd = seeded(53), oat = kind === 'oats';
         cv.width = W; cv.height = H;
         g = G3.paper(cv);
-        // Solid at the foot, single ears at the top.
-        for (i = 0; i < 420; i++) {
-            var x = rnd() * W, top = 2 + rnd() * rnd() * 26, lean = (rnd() - 0.5) * 7;
-            g.strokeStyle = g.fillStyle = K.stalk[Math.floor(rnd() * 3)];
-            g.lineWidth = K.rows ? 3 : 1.6;
-            g.beginPath(); g.moveTo(x, H); g.lineTo(x + lean, top); g.stroke();
-            g.beginPath(); g.ellipse(x + lean, top + 5, K.rows ? 5 : 2, 5, 0, 0, 7); g.fill();
+        g.lineCap = 'round';
+        var N = K.stands ? 620 : 420;
+        if (K.stands) { g.fillStyle = K.gap; g.fillRect(0, H * 0.52, W, H); }
+        for (i = 0; i < N; i++) {
+            // Back to front: the ones behind are in the others' shade.
+            var near = i / N, x = rnd() * W, top = K.stands ? 10 + rnd() * rnd() * 46 : 4 + rnd() * rnd() * 52, lean = (rnd() - 0.4) * 16;
+            g.globalAlpha = 1;
+            for (var wx = -W; wx <= W; wx += W) {
+                if (x + wx < -30 || x + wx > W + 30) continue;
+                g.strokeStyle = near < 0.45 ? K.gap : K.stalk[i % 3];
+                g.lineWidth = K.rows ? 6 : 1.5;
+                g.beginPath(); g.moveTo(x + wx, H); g.quadraticCurveTo(x + wx, top + 30, x + wx + lean, top); g.stroke();
+                g.fillStyle = near < 0.3 ? K.gap : K.stalk[(i + 1) % 3];
+                if (oat) for (var o = 0; o < 6; o++) {       // a loose, hanging head
+                    g.beginPath(); g.ellipse(x + wx + lean + (o % 2 ? 1 : -1) * (2 + o * 0.9), top + 2 + o * 3.4, 1.5, 3.1, (o % 2 ? -1 : 1) * 0.35, 0, 7); g.fill();
+                } else {
+                    g.beginPath(); g.ellipse(x + wx + lean * 1.15, top + 5, K.rows ? 10 : 2.5, K.rows ? 10 : 9, lean * 0.03, 0, 7); g.fill();
+                }
+            }
         }
+        // Shade in among the stalks, over what is drawn.
+        var sh = g.createLinearGradient(0, H * 0.25, 0, H);
+        sh.addColorStop(0, 'rgba(30,26,10,0)'); sh.addColorStop(1, 'rgba(30,26,10,0.55)');
+        g.globalCompositeOperation = 'source-atop'; g.fillStyle = sh; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = 'source-over';
         var t = G3.paperTex(cv);
         t.wrapS = THREE.RepeatWrapping;
+        t.anisotropy = 4;
         t.userData = { keep: true };
         return (cropTex[key] = t);
     }
+    /* Standing corn moves: the wind's waves run over it as light and dark, the
+       same ones that go through the rough (DW.GUST), and the stalks bend with
+       them. Broad patches besides, where it has grown thicker or been flattened. */
+    function cropMat(map, cut, stands) {
+        var m = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, alphaTest: cut, alphaToCoverage: !!cut });
+        if (!stands) return m;
+        m.onBeforeCompile = function (sh) {
+            sh.uniforms.uGust = G3.draw.GUST;
+            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCropP;\n' + G3.shaders.GUST)
+                .replace('#include <begin_vertex>', ['#include <begin_vertex>',
+                    'vCropP = (modelMatrix * vec4(position, 1.0)).xz;',
+                    // Rows in from the edge (`uv.x` past 500) sink into the sheet some way
+                    // off, where each was a pale dash on the hillside.
+                    cut ? 'if (uv.x > 500.0) transformed.y -= 0.14 * uv.y * smoothstep(9.0, 20.0, distance(cameraPosition.xz, vCropP));\ntransformed.xz += uGust.xy * uv.y * (0.05 * turfGust(vCropP) + 0.008 * sin(uGust.z * 2.3 + vCropP.x * 3.1 + vCropP.y * 2.3));' : ''].join('\n'));
+            sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vCropP;\n' + G3.shaders.GUST)
+                .replace('#include <color_fragment>', ['#include <color_fragment>',
+                    'float cpB = sin(vCropP.x * 0.31 + 1.9 * sin(vCropP.y * 0.23)) * sin(vCropP.y * 0.37 + 1.6 * sin(vCropP.x * 0.17));',
+                    'float cpS = sin(vCropP.x * 1.7 + 2.0 * sin(vCropP.y * 1.1)) * sin(vCropP.y * 2.1 + 1.7 * sin(vCropP.x * 0.9));',
+                    'diffuseColor.rgb *= 0.96 + 0.09 * cpB + 0.05 * cpS + 0.34 * turfGust(vCropP);'].join('\n'));
+        };
+        m.customProgramCacheKey = function () { return 'crop' + (cut ? 1 : 0); };
+        return m;
+    }
+    // Rows of standing stalks in from the edge, thinner the further in: they
+    // break the sheet's top, which seen low from the hole was a tabletop.
+    var EDGE_ROWS = [0, 0.09], STAND_ROWS = [0, 0.08, 0.2, 0.38, 0.62, 0.95, 1.4, 2, 2.8, 3.9, 5.3];
     var CELL = 2.6;
     function farmland(group, crops, hole, lineDist, y) {
         var kinds = {}, wood = new Tris(), bales = new Tris();
@@ -381,7 +428,7 @@
                 });
             }
             // Stalks round the edge, two deep, near the hole.
-            if (K.h > 0.05) [0, 0.09].forEach(function (into, row) {
+            if (K.h > 0.05) (K.stands ? STAND_ROWS : EDGE_ROWS).forEach(function (into, row) {
                 var e = row ? inset(f, into) : f, s = 0;
                 for (i = 0; i < n; i++) {
                     var q = (i + 1) % n, ax = e[i * 2], az = e[i * 2 + 1], X = e[q * 2] - ax, Z = e[q * 2 + 1] - az, len = Math.hypot(X, Z), st = Math.max(1, Math.round(len / 0.9));
@@ -389,15 +436,21 @@
                         var x0 = ax + X * k / st, z0 = az + Z * k / st, x1 = ax + X * (k + 1) / st, z1 = az + Z * (k + 1) / st;
                         var s0 = s, s1 = s += len / st;
                         if (lineDist(x0, z0) > NEAR.crop || atEdge(x0, z0) && atEdge(x1, z1)) continue;
+                        if (row > 2) {
+                            // Each turned its own way, and none out over the far side of a narrow corner.
+                            if (lineDist(x0, z0) > 40 || !P.inField([{ p: f, box: c.box }], (x0 + x1) / 2, (z0 + z1) / 2)) continue;
+                            var tw = (hash(x0 * 3.1, z0 * 1.7) - 0.5) * 0.9, jx = (hash(z0, x0) - 0.5) * 0.5 * into, sx = x1 - x0, sz = z1 - z0;
+                            x0 -= sz * jx; z0 += sx * jx; x1 = x0 + sx - sz * tw; z1 = z0 + sz + sx * tw;
+                        }
                         var y0 = y(x0, z0), y1 = y(x1, z1);
                         if (y0 === null || y1 === null) continue;
-                        var hh = K.h * (1.22 + row * 0.1), v = tone(x0, z0) * (row ? 0.95 : 0.85);
+                        var hh = K.h * (K.stands ? 1.3 + 0.22 * hash(x0, z1) : 1.22 + row * 0.1), v = tone(x0, z0) * (row > 2 ? 0.86 : row ? 1 : 0.92);
                         // Both ways round, as two faces: a double-sided one
                         // turns its normal over behind and goes dark.
                         var A = [x0, y0, z0, s0, 0], B = [x1, y1, z1, s1, 0], C = [x1, y1 + hh, z1, s1, 1], D = [x0, y0 + hh, z0, s0, 1];
                         [A, B, C, A, C, D, A, C, B, A, D, C].forEach(function (w) {
                             L.ep.push(w[0], w[1], w[2]);
-                            L.eu.push(w[3] / 0.8 + row * 0.37, w[4]);
+                            L.eu.push(w[3] / 0.8 + row * 0.37 + (row > 2 ? 1000 : 0), w[4]);
                             L.ec.push(v, v, v);
                         });
                     }
@@ -445,7 +498,7 @@
                 // The stalks take the light the sheet behind them takes.
                 g.setAttribute('normal', new THREE.Float32BufferAttribute(q[3] || q[0].map(function (v, a) { return a % 3 === 1 ? 1 : 0; }), 3));
                 g.computeBoundingSphere();
-                var mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: q[4], vertexColors: true, alphaTest: q[5] }));
+                var mesh = new THREE.Mesh(g, cropMat(q[4], q[5], CROPS[kind].stands));
                 mesh.name = e ? 'scenery-crop-edge' : 'scenery-crop';
                 mesh.receiveShadow = !e;
                 mesh.renderOrder = 1.5;     // after the grass, like the ground
