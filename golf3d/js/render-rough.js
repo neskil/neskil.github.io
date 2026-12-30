@@ -13,7 +13,7 @@
 
     var DW = G3.draw, P = G3.physics;
     var R = DW.R;
-    var CELL = 12, GAP = 0.2;   // a cell, and between seats
+    var CELL = 12, GAP = 0.17;   // a cell, and between seats
     var KEEP = 45;              // let go of this far off
     var REACH = [0, 12, 22], FILM = 26;          // by lodProfile's tier, and the flyover's
 
@@ -46,14 +46,14 @@
         function tuft(n, spread, tall, w) {
             for (var i = 0; i < n; i++) {
                 var k = i / n, x = (rnd() - 0.5) * spread, out = x / spread * 2;
-                blade(x, x + out * 66 * rnd() + (rnd() - 0.5) * 50, -tall * (0.42 + 0.58 * rnd()) * (1 - 0.5 * out * out), w * (0.7 + rnd() * 0.6),
+                blade(x, x + out * 66 * rnd() + (rnd() - 0.5) * 50, -tall * (0.3 + 0.7 * rnd()) * (1 - 0.72 * Math.abs(out)), w * (0.7 + rnd() * 0.6),
                     rgb([[104, 134, 52], [84, 118, 42], [128, 148, 68], [96, 126, 58], [150, 146, 84], [112, 138, 54], [76, 112, 44]][Math.floor(rnd() * 7)], 0.36 + 0.5 * k + 0.34 * rnd()));
             }
         }
         for (var t = 0; t < 4; t++) {
             g.save(); g.beginPath(); g.rect(t * S + 3, 0, S - 6, S); g.clip(); g.translate(t * S + S / 2, S);
             var i, k, x, tx, ty;
-            if (t === 0) tuft(230, 170, 240, 1.7);
+            if (t === 0) tuft(210, 196, 250, 1.6);
             if (t === 1) {
                 tuft(90, 130, 130, 2.2);
                 for (i = 0; i < 17; i++) {
@@ -128,7 +128,7 @@
                     'transformed.xz += sLean * sH * position.y;',
                     'transformed.y = sH * (1.0 - 0.3 * min(1.0, dot(sLean, sLean)));',
                     'transformed += aSeat.xyz;',
-                    'vShade = vec2(aLook.z * mix(0.60, 1.20, smoothstep(0.1, 0.85, position.y)) + 0.12 * gW * uGust.w * position.y, step(1.5, aLook.y));'].join('\n'));
+                    'vShade = vec2(aLook.z * mix(0.74, 1.16, smoothstep(0.05, 0.85, position.y)) + 0.12 * gW * uGust.w * position.y, step(1.5, aLook.y));'].join('\n'));
             sh.fragmentShader = '#undef DOUBLE_SIDED\n' + sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nuniform vec3 uTone;\nvarying vec2 vShade;')
                 // The grass takes the lawn's own green; a petal keeps its colour.
@@ -174,7 +174,10 @@
                 var x = c.x + (i + hash(c.x + i, c.z + W.row * 1.7)) * GAP, z = c.z + (W.row + hash(c.x + i * 1.3, c.z - W.row)) * GAP;
                 // Drifts: where it grows tall at all, and in them clumps.
                 var drift = noise(x * 0.16 + 11, z * 0.16 + 5) * 0.6 + noise(x * 0.55 + 70, z * 0.55) * 0.4, pick = hash(x * 3.1, z * 1.9);
-                if (pick > ease(0.18, 0.54, drift) * 0.92 + 0.08) continue;
+                // …of a few metres, thick and tall in the middle and low round it.
+                // One size an even way apart, they were fans stuck in a lawn.
+                var heart = ease(0.3, 0.66, noise(x * 1.25 + 40, z * 1.25 + 17)) * ease(0.18, 0.5, drift);
+                if (pick > heart * 1.1 + 0.035) continue;
                 if (mown(x, z) || mown(x + 0.5, z) || mown(x - 0.5, z) || mown(x, z + 0.5) || mown(x, z - 0.5) || shaded(F, x, z)) continue;
                 var top = rough(x, z);
                 if (!top) continue;
@@ -182,11 +185,11 @@
                 // `waterAt` answers for the whole box round a lake.
                 var wet = P.waterAt(hole, x, z);
                 if (wet && top.y < wet.y + 0.05) continue;
-                var size = hash(z * 2.3, x * 5.7), which = hash(x * 7.7, z * 4.1), white = noise(x * 0.3 + 31, z * 0.3 + 90), gold = noise(x * 0.27 + 200, z * 0.27 + 44), seed = noise(x * 0.2 + 8, z * 0.2 + 150);
+                var size = Math.min(1, (0.25 + 0.75 * Math.pow(hash(z * 2.3, x * 5.7), 1.5)) * (0.35 + 0.8 * heart)), which = hash(x * 7.7, z * 4.1), white = noise(x * 0.3 + 31, z * 0.3 + 90), gold = noise(x * 0.27 + 200, z * 0.27 + 44), seed = noise(x * 0.2 + 8, z * 0.2 + 150);
                 var t = white > 0.62 && which < 0.22 ? 2 : gold > 0.64 && which < 0.22 ? 3 : seed > 0.5 && which > 0.78 ? 1 : 0;
-                var tall = (t === 0 ? 0.084 : t === 1 ? 0.102 : 0.086) * (0.75 + 0.6 * size);
+                var tall = (t === 0 ? 0.084 : t === 1 ? 0.102 : 0.086) * (0.45 + 1.1 * size);
                 // Their feet are down in the lawn's shells, which hide the lower half of them.
-                W.list.push([size, x, top.y + 0.008, z, tall, which * 40, t, 0.82 + size * 0.36, (t === 0 ? 0.20 : 0.13) * (0.8 + 0.5 * size)]);
+                W.list.push([size, x, top.y + 0.008, z, tall, which * 40, t, 0.82 + size * 0.36, (t === 0 ? 0.20 : 0.13) * (0.6 + 0.85 * size)]);
             }
         }
         W.list.sort(function (a, b) { return b[0] - a[0]; });

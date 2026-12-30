@@ -298,11 +298,22 @@
             dabs(g, put, rnd, 200, [[104, 110, 82], [92, 100, 70]], 7, 0.55);
             dabs(g, put, rnd, 1900, [[132, 138, 112], [116, 122, 96], [78, 84, 52], [70, 60, 40]], 2.2, 0.8);
             strokes(g, put, rnd, 160, [[120, 86, 54]], 12, 1.1);
-        }) : carpetTex(256, [46, 60, 20], 19, function (g, put, rnd) {
-            // Feather moss, in cushions.
-            dabs(g, put, rnd, 150, [[70, 92, 28], [54, 74, 24], [84, 100, 36]], 18, 0.5);
-            strokes(g, put, rnd, 5200, [[84, 110, 34], [66, 90, 28], [104, 126, 46], [44, 60, 20]], 6, 1.2);
-            strokes(g, put, rnd, 130, [[120, 86, 54]], 11, 1);
+        }) : carpetTex(1024, [48, 64, 20], 19, function (g, put, rnd) {
+            /* Feather moss in cushions, a hand across, light on top and dark
+               between. The sheet is 2.6 m, so a frond of 2 cm is eight points:
+               drawn at three times that they were worms round the ball. */
+            for (var i = 0; i < 520; i++) {
+                var r = 22 + rnd() * 52, q = 0.6 + rnd() * 0.35, a = rnd() * 3.1, c = [[78, 104, 32], [66, 92, 28], [94, 112, 42], [84, 98, 38]][i % 4], k = 0.82 + 0.34 * rnd();
+                put(r + 6, function () {
+                    g.rotate(a);
+                    var f = g.createRadialGradient(-r * 0.15, -r * 0.2, r * 0.1, 0, 0, r);
+                    f.addColorStop(0, tone(c, 1.1 * k).replace('rgb', 'rgba').replace(')', ',0.6)')); f.addColorStop(0.65, tone(c, 0.9 * k).replace('rgb', 'rgba').replace(')', ',0.5)')); f.addColorStop(1, tone(c, 0.62).replace('rgb', 'rgba').replace(')', ',0)'));
+                    g.fillStyle = f; g.scale(1, q); g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fill();
+                });
+            }
+            strokes(g, put, rnd, 20000, [[94, 124, 40], [68, 94, 28], [120, 144, 56], [38, 52, 18], [106, 114, 50]], 9, 1.4);
+            strokes(g, put, rnd, 1100, [[120, 88, 56], [92, 66, 44]], 13, 1);
+            leaves(g, put, rnd, 60, [[104, 72, 40], [122, 94, 52]], 13, 0.6);
         });
         // Side on, on nothing: berry shrub, heather, dry grass, a young pine.
         var cv = document.createElement('canvas'), S = 256, g = null, rnd = rng(29), i, k;

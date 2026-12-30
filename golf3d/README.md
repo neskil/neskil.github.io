@@ -11355,7 +11355,9 @@ compiling on the frame something happened. Five changes:
   lean out of `DW.WAKE`, and none stands over the ball or on the eye's line to it.
   A look only. Learned: the lawn's shells hide the lowest 4 hundredths of a unit
   of anything standing in it; tufts narrower than their spacing are dots on a
-  carpet, so they are wide and thick enough to run together; `P.waterAt` answers
+  carpet, so they are wide and thick enough to run together; one size an even
+  way apart, they were fans stuck in a lawn, so each drift has a heart, thick and
+  tall, with low ones round it (`heart`); `P.waterAt` answers
   for a lake's whole box, so ask for the height as well; and the fairway sheet's B
   is above zero in long grass and fields too, which have plants of their own.
 - **A pine wood has a floor** (the owner, with six photos of Sveg: between the
