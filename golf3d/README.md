@@ -9411,6 +9411,10 @@ shows the other one.
   rising towards the card's sides (a flat foot cuts the water in a ruled line)
   and `footShade` over the lot. `FIN_FAR` was tried on the reed bed: it washed
   the marsh out into pale boxes.
+- **A meadow grows in drifts** (`drift` in `longGrass`, `FIN_FAR` in
+  `finShader`). Evenly spread cards of one green tone read from the approach as
+  a printed pattern of paper fans: noise thins and shrinks them between the
+  drifts, and far off a card still gets a dark root, strands and straw tips.
 - **Needles on every conifer cell, near and far.** A pine's pad is seven metres
   across, so its painted shoots were metre-wide stars from inside the crown: near
   by they sink to light and shade under `needleMap`. A spruce's bough read as a
