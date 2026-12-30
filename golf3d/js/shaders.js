@@ -1868,13 +1868,19 @@
         '  return vec4(sum / all, 1.0 - top / all);',
         '}'
     ].join('\n');
-    var RANGE_VS_HEAD = 'attribute float steep;\nvarying vec4 vRange;\n';
+    var RANGE_VS_HEAD = 'attribute float steep;\nvarying vec4 vRange;\n#ifdef RG_BEDS\nvarying vec3 vRgN;\n#endif\n';
     var RANGE_VS_BODY = [
         '#include <begin_vertex>',
-        '\tvRange = vec4( ( modelMatrix * vec4( transformed, 1.0 ) ).xyz, steep );'
+        '\tvRange = vec4( ( modelMatrix * vec4( transformed, 1.0 ) ).xyz, steep );',
+        '#ifdef RG_BEDS',
+        '\tvRgN = normal;',
+        '#endif'
     ].join('\n');
     var RANGE_FS_HEAD = [
         'varying vec4 vRange;',
+        '#ifdef RG_BEDS',
+        'varying vec3 vRgN;',
+        '#endif',
         'uniform vec3 rgRock, rgSnow, rgWood, rgSand;',
         'uniform vec4 rgBands[6];',
         'uniform vec4 rgLine;',
@@ -1910,6 +1916,10 @@
         '  vec3 hill;',
         '#if defined( RG_CRAG ) || defined( RG_CROWNS )',
         '  vec3 rn = normalize(cross(dFdx(vRange.xyz), dFdy(vRange.xyz))); if (rn.y < 0.0) rn = -rn;',
+        // A canyon's far wall is one worn face: by its triangles it was folded paper.
+        '#ifdef RG_BEDS',
+        '  rn = normalize(vRgN);',
+        '#endif',
         '  float sunlit = 0.0;',
         '#endif',
         '#ifdef RG_CRAG',
@@ -1926,6 +1936,13 @@
         '    hill = rgBands[0].rgb;',
         '    for (int i = 1; i < 6; i++) hill = mix(hill, rgBands[i].rgb, smoothstep(-0.12, 0.12, at - rgBands[i].w));',
         '    hill *= mix(0.88, 1.05, smoothstep(0.6, 0.9, vRange.w)) * (1.0 + mid * 0.16 + fine * 0.12);',
+        '#ifdef RG_BEDS',
+        // Layers of uneven depth, dying out along the wall, each lit on its lip and dark under the next.
+        '    float lay = at * 0.62 + 1.7 * latticeNoise(vec2(at * 0.33, 4.0)) + 0.5 * latticeNoise(vRange.xz * 0.06), bedN = floor(lay), ledge = lay - bedN;',
+        '    float runs = smoothstep(0.34, 0.60, latticeNoise(vRange.xz * 0.075 + bedN * 13.7)), face = 1.0 - smoothstep(0.80, 0.96, rn.y);',
+        '    hill *= 1.0 + face * runs * (0.12 * smoothstep(0.45, 0.95, ledge) - 0.26 * (1.0 - smoothstep(0.0, 0.30, ledge)));',
+        '    hill *= 0.84 + 0.30 * high; lit3 *= 0.75;',
+        '#endif',
         '  } else {',
         '    float flat_ = vRange.w + mid * 0.14 + fine * 0.1;',
         '    hill = rgRock * (0.98 + broad * 0.3 + mid * 0.22 + fine * 0.14);',

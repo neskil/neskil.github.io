@@ -708,7 +708,7 @@
             surroundY: -4.6, surround: 'rock', ground: '#c2744a',     // canyon's: the same floor (courses.redrock)
             relief: 3.9,
             range: { peak: 30, depth: 110, gap: 20, rise: 24, terrace: 3, scale: 1.1, snowline: 9, treeline: 0,
-                bands: [[0, '#b5633d'], [0.2, '#d98452'], [0.38, '#f0c39b'], [0.5, '#e08a58'], [0.66, '#f4dcc0'], [0.8, '#e6a377']] },
+                clear: 0.55, bands: [[0, '#a5522f'], [0.2, '#c96d3e'], [0.38, '#dfa273'], [0.5, '#cd7444'], [0.66, '#e6c39c'], [0.8, '#d38a5a']] },
             ridge: { colour: '#b9694a', cap: '#f0c9a4', peak: 11, rough: 0.5 },
             water: 0x3c93a6,
             side: '#d98452',

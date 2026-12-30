@@ -894,7 +894,7 @@
     function rangeShader(shader) {
         var u = this.userData.range, k;
         for (k in u) shader.uniforms[k] = u[k];
-        shader.vertexShader = SH.RANGE_VS_HEAD +
+        shader.vertexShader = this.userData.cover + SH.RANGE_VS_HEAD +
             shader.vertexShader.replace('#include <begin_vertex>', SH.RANGE_VS_BODY);
         shader.fragmentShader = (this.userData.crag ? '#define RG_CRAG\n' : '') + this.userData.cover + SH.RANGE_FS_HEAD +
             shader.fragmentShader.replace('#include <color_fragment>', SH.RANGE_FS_BODY)
@@ -975,7 +975,7 @@
                 return [e1.x, e1.y, e1.z];
             });
         });
-        var pos = [], nor = [], steep = [], round1 = R.soft ? 1 : R.bands ? 0.45 : 0.85;
+        var pos = [], nor = [], steep = [], round1 = R.soft || R.bands ? 1 : 0.85;
         function tri() {
             var p = arguments[0][0], q = arguments[1][0], w = arguments[2][0], i, v, m;
             e1.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
@@ -1007,7 +1007,7 @@
         mat.userData.range = rangeUniforms(R, base);
         mat.userData.crag = !R.soft;
         // What grows on it (themes.js): forest to the treeline, crowns on a soft hill's woods, farmland, or heather and rock.
-        mat.userData.cover = ['jungle', 'crowns', 'fields', 'moor'].map(function (k) { return R[k] ? '#define RG_' + k.toUpperCase() + '\n' : ''; }).join('');
+        mat.userData.cover = (R.bands ? '#define RG_BEDS\n' : '') + ['jungle', 'crowns', 'fields', 'moor'].map(function (k) { return R[k] ? '#define RG_' + k.toUpperCase() + '\n' : ''; }).join('');
         mat.extensions = { derivatives: true };
         mat.onBeforeCompile = rangeShader;
         mat.customProgramCacheKey = function () { return 'range' + (R.soft ? '' : ':crag') + mat.userData.cover; };

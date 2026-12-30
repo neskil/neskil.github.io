@@ -10279,6 +10279,9 @@ above came out as mint. What changed, and what turns each part off:
   stops at the edge of one. The finer picture (`textures.crag`) laid small made a
   range look like crumpled foil, and ribs of plain noise like a silk curtain.
   Alpine's near crags (`crag: 'snow'`) have broken ribs to match.
+- **The canyon's far walls are bedded** (`RG_BEDS`, for a range with `bands`):
+  layers of uneven depth that die out along the wall, on normals shared between
+  the triangles (`vRgN`). Lit by its own triangle, each was a fold in paper.
 - **A canyon's wall is worn sandstone** (`crag: true`; `strataOn`, `rkSwell`,
   render-grass.js; `roundRock`, render-ground.js): long flat swells with creases
   between them, lit by which way each leans, over the beds. Up close the crag
