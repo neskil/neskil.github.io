@@ -1662,6 +1662,8 @@ What was new about it, for the next club:
 - `gold: true` makes a club's long grass (`hay`) waist-high wild grass gone to
   gold, all nodding one way: Sönnertorp's hills in July, off the owner's photo
   of a mown path between two walls of it.
+  Its card (`goldCard`) is painted in fine stems like the other clubs' straw; any
+  change to one belongs in both, or Sönnertorp is left behind as it was once.
 - `wind: [x, z, radians]` lays the trees that stand open (`courses.js` →
   `bendTrees`: five or fewer within 19 m) over to its lee, stem and all, under
   a crown combed to one side (`render-trees.js` → `combed`). The west wind is a

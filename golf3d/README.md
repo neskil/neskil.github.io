@@ -9286,7 +9286,7 @@ move only to the new tree model, it looks so much better."
   The black foot near by is render-roots.js's (`KIND.birch`).
 - A birch's crown hangs (`birchCrown`, Detailed only): tassels of small cards
   from the outer half of nineteen steep limbs (`birchLimbs`, which the stem's mesh
-  draws in white too), with air between and dark near the stem. Clumps on dark
+  draws too, thin and dark), with air between and dark near the stem. Clumps on dark
   cores, as an oak has, made a clipped hedge of every birch standing alone. Keep
   the lowest limb off the ground, or the white stem is hidden.
 - **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up

@@ -917,10 +917,11 @@
         barkTube(G, ys.map(stemAt), rs, cast ? 3 : lo ? 5 : 7, birchBarkCol);
         var nf = lo ? 2 : 4, i;
         if (DW.rich() && !lo && !cast) {
-            // The limbs the crown hangs from, in the stem's own narrower scale.
+            // The limbs the crown hangs from, in the stem's own narrower scale: thin and
+            // dark. White and thick as the stem, they stuck out of the leaves like pipes.
             birchLimbs(variant).forEach(function (L) {
                 var at = L.pts.map(function (p) { return [p[0] * 2 + leanX * p[1] * 0.8, p[1], p[2] * 2 + leanZ * p[1] * 0.8]; });
-                barkTube(G, at, [L.r * 1.5, L.r, L.r * 0.4], 3, birchBarkCol);
+                barkTube(G, at, [L.r * 1.1, L.r * 0.75, L.r * 0.45, L.r * 0.12], 3, function () { return [0.115, 0.095, 0.08]; });
             });
             nf = 0;
         }
@@ -943,7 +944,7 @@
             var len = (0.03 + 0.28 * Math.sin(Math.PI * Math.min(1, 0.30 + t * 0.71))) * (0.72 + rnd() * 0.5);
             var up = 0.10 + 0.05 * rnd(), c = Math.cos(a), n = Math.sin(a);
             out.push({ r: 0.012 * (1 - 0.6 * t), len: len, a: a, t: t, pts: [
-                [0, y, 0], [c * len * 0.55, y + up * 0.75, n * len * 0.55], [c * len, y + up * 0.85, n * len]] });
+                [0, y, 0], [c * len * 0.3, y + up * 0.55, n * len * 0.3], [c * len * 0.66, y + up * 0.9, n * len * 0.66], [c * len, y + up * 0.85, n * len]] });
         }
         return out;
     }
@@ -965,7 +966,7 @@
         birchLimbs(variant).forEach(function (L, i) {
             var n = 4, j, k, own = 0.84 + rnd() * 0.3;       // each limb its own tone, so one stands out from the next
             for (j = 0; j < n; j++) {
-                var f = 0.34 + 0.72 * (j + rnd() * 0.5) / n, A = L.pts[0], B = L.pts[2], side = (rnd() - 0.5) * 0.11;
+                var f = 0.34 + 0.72 * (j + rnd() * 0.5) / n, A = L.pts[0], B = L.pts[3], side = (rnd() - 0.5) * 0.11;
                 var x = B[0] * f - Math.sin(L.a) * side, z = B[2] * f + Math.cos(L.a) * side, y = A[1] + (B[1] - A[1]) * Math.min(1, f * 1.25);
                 var m = lo ? 1 : 2 + (rnd() < 0.25 + 0.9 * f * (1 - L.t) ? 1 : 0) + (j === n - 1 && L.t > 0.15 && L.t < 0.55 ? 1 : 0), hw = (lo ? 0.088 : 0.066) * (1 - 0.3 * L.t);
                 for (k = 0; k < m; k++) {
