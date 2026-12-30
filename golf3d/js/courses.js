@@ -9464,71 +9464,65 @@
             });
         })(),
         (function () {
-            /* Three shots and each its own question. The drive goes over a
-               shoulder and down the far side; the second is a lay-up, because
-               a moorland burn seven units wide lies across the hole where a
-               full one off the valley floor would run out and nothing in the
-               bag carries it from there; and the third is a full club over the
-               whorl to a green with a pond off its left side.
-
-               The whorl sits in the middle of the third shot, so the lie you
-               get for the approach is decided by which arm of it you finished
-               on. From the tee it looks like one slope. And a swale across the
-               front of the green, which is the Biarritz idea done in grass
-               rather than in a putting surface: three overlapping hollows lying
-               across the line, so a running approach is thrown up in the air
-               short of the green and the only shot that gets close is the one
-               that carries all of it. Both sit in flat rows; the burn's banks
-               are a unit of rough either side, the way Ashdown's is. */
-            var field = ridge(5, 17.5, 17, 17.5, 5.5, 0.55, 3)
-                .concat(massif(-5, 40, 12, 2.1, 5))
-                .concat(whorl(11, 57, 1.5, 3, 3.2, 0.3, 9, 1.5))
-                .concat(ridge(10, 87, 16, 87, 2.5, -0.38, 3))
-                .concat([hill(19.5, 17, 2.5, -0.55)]);
+            /* Three shots, and the middle one is not yours if you do not want
+               it. v1.629.0 (4 with the owner; from the tee there was a dark
+               green shoulder and nothing past it): the tee is up on a bank and
+               the whole valley lies below, with a giant of stacked stones in
+               it. A drive that rolls into the dish at his feet he hits on over
+               the burn himself. Down the middle, past him, the second is the
+               old one: lay up short of the burn, which slants across just
+               where a full one comes down, or go over it. The green has gone
+               thirty units further on, over a swale. */
+            var GIANT = { x: 4.8, z: 43, tx: 15.5, tz: 120, ty: 0.6, fly: 2.8 };
+            var field = massif(-7, 66, 10, 2.1, 5)
+                .concat([hill(GIANT.x, GIANT.z, 5.4, -0.5), hill(17.5, 30, 5, 0.5), hill(-2, 27, 5, 0.6)])
+                .concat(whorl(12, 57.5, 1.5, 3, 3.2, 0.3, 9, 1.5))
+                .concat(ridge(9, 116, 17, 116, 2.6, -0.38, 3));
             var heath = commons(0, [
-                [6,                     [5, rgh], [9, fwy], [8, rgh]],
-                [{ d: 6, sz: 0.19 },    [6, rgh], [8, fwy], [8, rgh]],
-                [11,                    [6, rgh], [8, fwy], [8, rgh]],
-                [{ d: 5, sz: -0.22 },   [6, rgh], [8, fwy], [8, rgh]],
-                [4,                     [6, rgh], [10, fwy], [6, rgh]],
-                [{ d: 5, sz: -0.16 },   [7, rgh], [9, fwy], [6, rgh]],
-                [17,                    [7, rgh], [9, fwy], [6, rgh]],
-                [10,                    [7, rgh], [9, fwy], [6, rgh]],
-                [15,                    [22, rgh]],
-                [{ d: 4, sz: 0.16 },    [7, rgh], [10, fwy], [5, rgh]],
-                [16,                    [9, rgh], [10, fwy], [3, rgh]],
-                [3,                     [22, rgh]]
-            ], { w: 16 });
+                [{ d: 6, y: 3.6 },      [6, rgh], [10, fwy], [8, rgh]],
+                [{ d: 8, sz: -0.26 },   [24, rgh]],
+                [{ d: 15, sz: -0.101 }, [24, rgh]],
+                [32,                    [1, rgh], [16, fwy], [7, rgh]],
+                [17,                    [24, rgh]],
+                [{ d: 5, sz: 0.12 },    [6, rgh], [12, fwy], [6, rgh]],
+                [30,                    [6, rgh], [13, fwy], [5, rgh]],
+                [19,                    [24, rgh]],
+                [4,                     [24, rgh]]
+            ], { w: 16, e: 14 });
             var ground = shape(scoop(heath.pads, { seed: 11 }), field);
             /* The burn across the valley and the pond off the green's left,
-               each in a hollow: the burn kept inside its own nine-unit row,
-               the pond a unit and more off the mown line. */
+               each in a hollow. */
             var water = [
-                pond(ground, burn([[-11, 76.2], [-4, 76.0], [3, 74.4], [9, 74.8], [15, 71.4], [22, 67.0], [31, 65.8]], 2.1, 1.2, 8379)),
-                pond(ground, mere(3.4, 91, 2.4, 6, 2.0, 8381))
+                pond(ground, burn([[-13, 76.2], [-4, 76.0], [3, 74.4], [9, 74.4], [15, 71.0], [22, 67.4], [33, 66.2]], 2.1, 1.2, 8379)),
+                pond(ground, mere(3.8, 121.5, 2.4, 6, 2.0, 8381))
             ];
+            var y = G3.physics.surfaceTop({ pads: ground }, GIANT.x, GIANT.z).y;
             // A turtleback: the pin on the flat top, and every side sheds.
-            var green = tourGreen(ground, 13.6, 94.4, 4.8, 4.1, { seed: 8391, bumps: [
-                terrace(13.8, 94.9, 1.7, 4.9, 0.39)
+            var green = tourGreen(ground, 13.6, 124, 4.8, 4.1, { seed: 8391, bumps: [
+                terrace(13.8, 124.5, 1.7, 4.9, 0.39)
             ] });
             return build({
                 name: 'Long Ling', par: 5, long: true, shaped: true, open: true,
-                blurb: 'Over a shoulder, then the burn: it slants across just where a big second comes down, shorter to carry on the left. Lay up, or go for it.',
+                blurb: 'A stone giant plays this hole too. Roll your drive to his feet on the right and he hits it on over the burn for you. Or go past him, and lay up or carry the burn yourself.',
                 pads: ground.concat([
-                    inlay(ground, 8, 30, 2.0, snd),
-                    inlay(ground, 16, 49, 1.5, snd, 2.0),
+                    inlay(ground, 18, 47, 1.7, snd, 2.0),
+                    inlay(ground, 19.4, 97, 1.7, snd, 2.0),
+                    inlay(ground, 20.4, 117.5, 1.7, snd, 1.5),
+                    inlay(ground, 12.2, 111, 2.0, snd, 1.5),
                     green
                 ]),
                 fence: widen(heath.fence, 5, 5),
                 water: water,
+                giant: Object.assign({ y: y }, GIANT),
                 extra: [].concat(
-                    forest(2, 20.5, 0.6, 11.5, 6, 8383, { gap: 2.2 }),
-                    forest(-3.5, 32, 1.8, 18, 8, 8385, { gap: 2.6 }),
-                    forest(25, 34, 1.8, 18, 8, 8387, { gap: 2.6, clear: [keep(19.6, 15, 4.6)] }),
-                    crags(19.6, 15, 3.2, 5, 8377, { s: 1.3, h: 1.0 }),
-                    [tree(22, 90), tree(22.5, 95)]
+                    forest(-7, 26, 3, 18, 9, 8385, { gap: 2.6 }),
+                    forest(29, 34, 3, 26, 12, 8387, { gap: 2.6 }),
+                    forest(-5, 98, 3, 18, 8, 8383, { gap: 2.6 }),
+                    forest(28, 102, 3, 22, 9, 8389, { gap: 2.6 }),
+                    crags(23.5, 40, 3, 5, 8377, { s: 1.3, h: 1.0 }),
+                    [tree(22, 125), tree(20.4, 131), tree(6.4, 130)]
                 ),
-                tee: { x: 9.5, z: 3 }, cup: { x: 13.8, z: 94.9 }
+                tee: { x: 12, z: 3 }, cup: { x: 13.8, z: 124.5 }
             });
         })(),
         (function () {
