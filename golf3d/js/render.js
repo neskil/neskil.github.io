@@ -7105,6 +7105,7 @@
         R.twins = null;
         R.posts = [];
         R.seaPlane = null;
+        R.ruins = hole.bells ? [] : null;
         R.bells = { on: !!hole.bells, list: [], gates: [], wet: [], lake: null, built: 0, busy: false };
         R.springs = [];
         R.rollovers = [];

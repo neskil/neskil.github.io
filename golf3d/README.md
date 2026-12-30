@@ -3701,6 +3701,12 @@ the hole changes.
   unit of relief, where the others have 2.5 or more, so that check in
   `tests.html` skips holes with bells). The height is the stone and the lake.
 - **Stone goes down to -3** in the water, or it floats when the lake drops.
+- **The look** (the owner, 2026-12-30: "Nice more more!"): a clear mountain morning
+  with pine forest to a treeline (`range.jungle` with a `treeline`; Coral Keys'
+  is 9, none). The bells wear `bronzeMap`, wrapped by height, with a frieze and
+  letters. The curtain walls are `worn` blocks, damp at the foot, and the break
+  wanders a stone at a time, never over the box the ball meets. `overgrow` adds
+  ivy, bushes and heather: nothing solid, and none near a tee, cup, bell or gate.
 
 With `BOT_HANDS` over 8 rounds: 3.6, 3.8, 3.3, 2.5, 5.1 and 6.3, 24.6 against
 par 21. `tests.html` → "Bells" checks that each bell can be reached and changes
