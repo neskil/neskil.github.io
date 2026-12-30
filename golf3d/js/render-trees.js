@@ -1559,6 +1559,7 @@
     function castCrown(kind) {
         var v = kind.split('|');
         if (v[0] === 'palm') return palmShape(+v[1], +v[2], true, true);
+        if (v[0] === 'shrub') return bushShape(0, true);
         if (v[1] === undefined) return treeShape(kind, 0, true, true);
         var key = 'castcrown' + kind;
         return _treeCache[key] || (_treeCache[key] = v[0] === 'conifer' ? coniferTree(v[1] * 7 + 3, false, true, true)
@@ -2602,6 +2603,7 @@
         return n - Math.floor(n);
     }
 
+    var SHRUB_H = 1.25;
     function addTree(group, wall) {
         if (P.youngPine(wall)) wall = Object.assign({}, wall, { pine: false, spruce: true, young: true });
         var B = P.wallBox(wall, 0);
@@ -2635,6 +2637,12 @@
         var isBroad = !wall.fir && !wall.pine && !isCon;
         var h = wall.h * (wall.pine || wall.spruce ? (0.95 + a * 0.25) : (1.05 + a * 0.5)) * (isBroad ? 0.78 : 1);
         var crown = Math.max(B.hw, B.hd) * (2.6 + b * 1.1);
+        /* What the scan found low and broad on a real course is a shrub, leaves
+           down to the grass and about as wide as it is high (v1.638.0). As a
+           tree it kept a grown one's crown on a stem of two metres: a flat mat
+           six metres across, a wood of ivy at Äppelgården 4. */
+        var shrub = wall.still && isBroad && !wall.birch && !wall.crown && !wall.bent && wall.h < SHRUB_H && R.castTrees && !R.crownsTogether;
+        if (shrub) crown = h * (1 + b * 0.35);
         var leaf = R.surf.leaf[a < 0.5 ? 0 : 1];
         if (isCon && R.theme && R.theme.leaf && turned(R.theme.leaf[a < 0.5 ? 0 : 1])) leaf = R.surf.fir;
 
@@ -2684,7 +2692,7 @@
                 B.cx, B.base, B.cz, 0, b * 6.283, 0, bScale, h, bScale);
         } else {
             // A spruce's is lost among its boughs, and its top is all needles.
-            var stem = wall.spruce ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? (R.crownsTogether && !wall.spruce ? 'post' : 'straight') : 'broad';
+            var stem = wall.spruce || shrub ? h * 0.5 : h, foot = trunkR * 1.15, sk = isCon || wall.fir ? (R.crownsTogether && !wall.spruce ? 'post' : 'straight') : 'broad';
             if (sk !== 'broad') DW.stand(group, stemShape(sk, 0, lo, 0, 0), R.surf.trunkBark, B.cx, B.base, B.cz, 0, b * 6.283, 0, foot, stem, foot);
             if (R.castTrees) castTree('stem', B.cx, B.base, B.cz, b * 6.283, foot, stem, foot, wall.bent && bend(wall.bent, new THREE.Vector3(), new THREE.Vector3(), b * 6.283, 1).q);
             // Its foot is drawn on a real course (render-roots.js), but for a spruce's, which its boughs cover.
@@ -2759,6 +2767,12 @@
                 mesh.scale.set(skirt * 0.86, h * 1.08, skirt * 0.86);
                 mesh.position.y = B.base - crownAt.position.y + (wall.seat || 0) * 0.5 - h * 0.02;
             }
+        } else if (shrub) {
+            plainLeaf = b > 0.62 ? (R.surf.leafWarm || leaf) : leaf;
+            mesh = new THREE.Mesh(bushShape(Math.floor(a * 6) % 3, lo), cardLeaf(plainLeaf));
+            mesh.scale.set(crown * 0.66, h * 0.84, crown * 0.66);
+            mesh.position.y = B.base - crownAt.position.y + (wall.seat || 0);
+            mesh.rotation.y = b * 6.283;
         } else {
             /* A broadleaf. A third of them in the theme's warm green (the
                round trees' colour before the cards), so a stand still reads
@@ -2814,7 +2828,7 @@
                 if (wall.bent) { turn = bend(wall.bent, new THREE.Vector3(B.cx, B.base, B.cz), at, m.rotation.y, 0.5); at = turn.p; }
                 DW.stand(group, m.geometry, stillMat, at.x, at.y, at.z, turn.x, turn.y, turn.z,
                     m.scale.x, m.scale.y, m.scale.z, swayBase);
-                if (R.castTrees) castTree(wall.pine ? 'scots' : wall.birch ? 'birch' : isCon || wall.fir ? (lo ? 'conifer' : 'conifer|' + Math.floor(b * 3)) : lo ? 'broadleaf' : 'broadleaf|' + Math.floor(a * 6) % 3,
+                if (R.castTrees) castTree(shrub ? 'shrub' : wall.pine ? 'scots' : wall.birch ? 'birch' : isCon || wall.fir ? (lo ? 'conifer' : 'conifer|' + Math.floor(b * 3)) : lo ? 'broadleaf' : 'broadleaf|' + Math.floor(a * 6) % 3,
                     at.x, at.y, at.z, m.rotation.y, m.scale.x, m.scale.y, m.scale.z, turn.q);
             });
             group.remove(crownAt);
