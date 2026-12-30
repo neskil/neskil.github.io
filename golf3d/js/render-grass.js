@@ -598,6 +598,32 @@
             '    float moss = smoothstep(0.62, 0.86, n.y * 0.55 + rkN(p * vec3(0.7, 0.5, 0.7)) * 0.75 + (grit - 0.5) * 0.3);',
             '    return mix(c, vec3(0.13, 0.21, 0.10) * (0.7 + 0.5 * grit + 0.2 * high), 0.7 * moss);',
             '}', '');
+        /* Sandstone: layers of uneven depth, each weathered round, dipping a
+           little and dying out along the face (even ledges all the way round
+           made Redstone 2's arch a brick one), its face worn into soft swells with
+           creases between them. It wore the photo-like picture of the
+           mountains at first, stretched and blurred on a wall one stands under. */
+        else if (crag === true) src.push(
+            'uniform vec3 uCragSun;', 'varying vec3 vStrataN;', SH.CRAG_GLSL,
+            'float rkSwell(vec3 p) {',
+            '    p += 0.45 * (rkN(p * 0.8 + 3.0) - 0.5);',
+            '    float a = abs(2.0 * rkN(p * vec3(0.38, 0.95, 0.38)) - 1.0), b = abs(2.0 * rkN(p.zxy * vec3(1.05, 1.05, 2.6) + 5.0) - 1.0), c = rkN(p * vec3(3.4, 5.2, 3.4) + 9.0);',
+            '    return 0.55 * sqrt(a + 0.04) + 0.30 * sqrt(b + 0.03) + 0.15 * c;',
+            '}',
+            'vec3 cragAt(vec3 p) {',
+            '    vec3 n = normalize(vStrataN);',
+            '    float steep = 1.0 - smoothstep(0.35, 0.7, abs(n.y) + (rkN(p * 1.7) - 0.5) * 0.3);',
+            '    vec3 s = uCragSun - n * dot(uCragSun, n); s /= max(length(s), 0.3);',
+            '    float block = rkSwell(p), rise = block - rkSwell(p + s * 0.16), grit = cragRock(p * 0.9, n, uCragSun).x;',
+            '    vec3 c = strataAt(p + vec3(0.0, (block - 0.5) * 0.5, 0.0));',
+            '    float y = p.y + 0.07 * p.x - 0.05 * p.z + 0.5 * sin(p.x * 0.17 + p.z * 0.13) + 0.22 * block;',
+            '    float lay = y * 0.85 + 1.5 * rkN(vec3(3.0, y * 0.55, 8.0)) + 0.35 * rkN(p * vec3(0.5, 0.3, 0.5)), bedN = floor(lay), ledge = lay - bedN;',
+            '    float runs = smoothstep(0.38, 0.62, rkN(vec3(p.x * 0.32, bedN * 5.0, p.z * 0.32)));',
+            '    float worn = 1.0 + 0.14 * smoothstep(0.35, 0.95, ledge) - 0.26 * smoothstep(0.22, 0.0, ledge) * runs - 0.10 * smoothstep(0.9, 1.0, ledge) * runs;',
+            '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);',
+            '    c *= 1.0 + clamp(1.5 * rise, -0.26, 0.26) * mix(0.4, 1.0, steep);',
+            '    return c * (0.80 + 0.36 * block) * (0.91 + 0.22 * grit);',
+            '}', '');
         else if (crag) src.push(
             'uniform vec3 uCragSun;', SH.CRAG_GLSL,
             'vec3 cragAt(vec3 p) {',
@@ -605,19 +631,8 @@
             '    float steep = 1.0 - smoothstep(0.35, 0.7, abs(n.y) + (rkN(p * 1.7) - 0.5) * 0.3);',
             '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
             '    float high = big.x * 0.65 + small.x * 0.35;',
-            crag === 'snow' ? '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));' :
-                /* Bedded: sandstone in layers of uneven depth, each weathered round,
-                   dipping a little and dying out along the face. Even ledges
-                   all the way round made the arch (Redstone 2) a brick one. */
-                [
-                    '    vec3 c = strataAt(p + vec3(0.0, (high - 0.5) * 0.9, 0.0));',
-                    '    float y = p.y + 0.07 * p.x - 0.05 * p.z + 0.5 * sin(p.x * 0.17 + p.z * 0.13) + 0.35 * high;',
-                    '    float lay = y * 0.85 + 1.5 * rkN(vec3(3.0, y * 0.55, 8.0)) + 0.35 * rkN(p * vec3(0.5, 0.3, 0.5)), bedN = floor(lay), ledge = lay - bedN;',
-                    '    float runs = smoothstep(0.38, 0.62, rkN(vec3(p.x * 0.32, bedN * 5.0, p.z * 0.32)));',
-                    '    float worn = 1.0 + 0.16 * smoothstep(0.35, 0.95, ledge) - 0.30 * smoothstep(0.22, 0.0, ledge) * runs - 0.12 * smoothstep(0.9, 1.0, ledge) * runs;',
-                    '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);'
-                ].join('\n'),
-            '    return c * mix(1.0, ' + (crag === 'snow' ? '0.62 + 0.76' : '0.90 + 0.42') + ' * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep)' + (crag === 'snow' ? '' : ' * 0.5') + ');',
+            '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));',
+            '    return c * mix(1.0, 0.62 + 0.76 * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep));',
             '}', '');
         var key = (crag ? 'crag:' + crag + ':' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):
@@ -627,8 +642,8 @@
         mat.onBeforeCompile = function (sh) {
             cupHoleShader.call(mat, sh);
             if (crag) { sh.uniforms.uCragSun = DW.LEAF_U.sunDir; sh.uniforms.uCrag = { value: G3.textures.crag() }; }
-            sh.vertexShader = 'varying vec3 vStrata;\n' + sh.vertexShader.replace('#include <project_vertex>',
-                '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+            sh.vertexShader = 'varying vec3 vStrata;\n' + (crag === true ? 'varying vec3 vStrataN;\n' : '') + sh.vertexShader.replace('#include <project_vertex>',
+                '#include <project_vertex>\n    vStrata = (modelMatrix * vec4(transformed, 1.0)).xyz;' + (crag === true ? '\n    vStrataN = mat3(modelMatrix) * normal;' : ''));
             sh.fragmentShader = src.join('\n') + sh.fragmentShader.replace('#include <color_fragment>',
                 '#include <color_fragment>\n    diffuseColor.rgb = ' + (crag ? 'cragAt' : 'strataAt') + '(vStrata);');
         };
