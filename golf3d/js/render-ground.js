@@ -1334,7 +1334,8 @@
        to them do away with the comb. The shape the ball meets is as it was. */
     var ROCK_CORNER = 0.25;
     function roundRock(geo, worn) {
-        if (!R.theme || R.theme.crag !== true) return geo;
+        // Hakone's weathered cliffs too; its plain walls keep their flat panels.
+        if (!R.theme || R.theme.crag !== true && !(worn && R.theme.crag === 'fluted')) return geo;
         if (geo.index) { var flat = geo.toNonIndexed(); geo.setIndex(null); Object.keys(flat.attributes).forEach(function (k) { geo.setAttribute(k, flat.attributes[k]); }); }
         var p = geo.attributes.position, nor = geo.attributes.normal, n = p.count, at = {}, face = [], keys = [], i, k, j;
         for (i = 0; i < n; i += 3) {
@@ -1359,9 +1360,9 @@
             if (l > 1e-9) nor.setXYZ(i, sx / l, sy / l, sz / l);
         }
         if (worn) {
-            // The upright faces only: the ground on top keeps its own light.
+            // Not the ground on top, which keeps its own light. The underside of an overhang too: left out, its slivers were streaks (Hakone 3 and 6).
             var N = {}, M, c;
-            for (i = 0; i < n; i++) if (Math.abs(face[Math.floor(i / 3)][1]) < 0.8 * face[Math.floor(i / 3)][3]) N[keys[i]] = [nor.getX(i), nor.getY(i), nor.getZ(i)];
+            for (i = 0; i < n; i++) if (face[Math.floor(i / 3)][1] < 0.8 * face[Math.floor(i / 3)][3]) N[keys[i]] = [nor.getX(i), nor.getY(i), nor.getZ(i)];
             for (; worn > 0; worn--) {
                 M = {};
                 for (i = 0; i < n; i++) {
@@ -1375,7 +1376,7 @@
                 }
                 Object.keys(M).forEach(function (q) { var v = M[q], d = Math.hypot(v[0], v[1], v[2]) || 1; N[q] = [v[0] / d, v[1] / d, v[2] / d]; });
             }
-            for (i = 0; i < n; i++) if (N[keys[i]] && Math.abs(face[Math.floor(i / 3)][1]) < 0.8 * face[Math.floor(i / 3)][3]) nor.setXYZ(i, N[keys[i]][0], N[keys[i]][1], N[keys[i]][2]);
+            for (i = 0; i < n; i++) if (N[keys[i]] && face[Math.floor(i / 3)][1] < 0.8 * face[Math.floor(i / 3)][3]) nor.setXYZ(i, N[keys[i]][0], N[keys[i]][1], N[keys[i]][2]);
         }
         nor.needsUpdate = true;
         return geo;

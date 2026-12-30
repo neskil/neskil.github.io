@@ -10330,6 +10330,8 @@ above came out as mint. What changed, and what turns each part off:
   (`close` in `strataOn`), which was round smears there (Redstone 4). The floor
   below (`rockTexture`) has drifts with no outline and uneven pebbles: as discs
   they were flat oval spots seen from a ball on it.
+  Hakone's cliffs (`crag: 'fluted'`) are rounded the same way: seen from below,
+  Hakone 3's was a row of grey spikes.
 - **The lagoon at Coral Keys** (`SHOAL`, shaders.js; `DW.shoalMap`,
   render-ground.js): the hole's sheet of sea reads a small map of how near a
   beach each place is, and goes from pale sand to turquoise to the deep under its
