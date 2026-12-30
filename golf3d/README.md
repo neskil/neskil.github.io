@@ -5889,7 +5889,10 @@ pointing at what comes next (`G3.update.onward`). The menu then has a
 another takes its place once a hole of it is scored. The card of a finished
 round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
-be kept over an update cannot be held either.
+be kept over an update cannot be held either. The row must never read `holes`
+of a course whose ground is not fetched. That goes for a real course and for
+First Nine and Second Nine, which have a real hole in them: doing so threw and
+left the whole menu empty (fixed after v1.612.0, held by `tools/smoke.mjs`).
 
 ### The best ball
 

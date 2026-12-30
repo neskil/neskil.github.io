@@ -164,10 +164,11 @@ export async function suiteDom(url, { timeoutMs, parseSummary }) {
 }
 
 /**
- * Load a real page until `ready` (an expression) is true, give it `settleMs`
+ * Load a real page until `ready` (an expression) is true, run `then` (another,
+ * whose answer is an error unless it is empty) if there is one, give it `settleMs`
  * more, and return every script error and every local file it failed to get.
  */
-export async function pageErrors(url, { ready, settleMs = 1500, timeoutMs = 60000 }) {
+export async function pageErrors(url, { ready, then, settleMs = 1500, timeoutMs = 60000 }) {
     const errors = [], origin = new URL(url).origin;
     try {
         await withPage(timeoutMs, async page => {
@@ -181,6 +182,8 @@ export async function pageErrors(url, { ready, settleMs = 1500, timeoutMs = 6000
                 if (errors.length) { await pause(500); return; }
                 await pause(100);
             }
+            const wrong = then && await page.evaluate(then);
+            if (wrong) errors.push(wrong);
             await pause(settleMs);
         });
     } catch (err) {
