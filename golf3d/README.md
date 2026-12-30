@@ -6336,7 +6336,7 @@ is the place.
 | Mara Crossing | Crossing the Mara | A par four over the Mara where the wildebeest cross it. |
 | Round the Galleon | The Galleon Among the Flowers | Inside the worlds. A par five round a ship aground in the jungle. |
 | The Shadow Stair | The Sundial Stair | Inside the worlds. A par three from up on a giant stair, down to its foot. |
-| Queen's Gambit | A Great Huge Game of Chess | Inside the worlds. A par five over the brooks between the squares. |
+| Queen's Gambit | A Great Huge Game of Chess | Inside the worlds, remixed. A par four on a chessboard lawn, with a rook that slides across the line. |
 | Under the Iron Tower | The Eiffel Tower by Gaslight | Inside the worlds. A par five to a flag under the tower. |
 | The Sugar Gate | Breakfast Kingdom | Sculpted. A par three the length of the breakfast table, played off the cloth itself between what is laid on it. The things are hard where they are drawn: `hole.things`, slices traced off the world's own meshes at the height of a ball (physics.js `collideThings`; v1.573.0). The tee's seat stands back (`hole.back`) so the way round is in the picture. |
 | The Maelstrom | Down the Maelstrom | A deck over the eye of a whirlpool (a well with `swirl` and `reach`). The straight putt goes down the eye; the mallet sent left of the flag at a judged weight is bent round to it, and the rail is open behind the flag, so firm goes off (v1.386.0). |
@@ -6572,7 +6572,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
 | The Shadow Stair, par 3 | a stair as long as the hole | The tee is on the stair, 21 units up (v1.596.0; it was a carry over the hollow dial). Fly it to the foot, or land short and let it bounce down between the side walls. |
-| Queen's Gambit, par 5 | a brook at the end of every square | A full drive from the hill stops just short of the second one. |
+| Queen's Gambit, par 4 | a rook seven units high that slides along its rank (remixed, below) | At rest on the line it stops even a full driver. Wait seven seconds, or play to the open side. |
 | Under the Iron Tower, par 5 | four iron feet, two fountains | Past the fountains down the side, then in low under the arch. |
 
 **How one is made.** `tools/world-plan.mjs <out> <world>` photographs a world
@@ -6673,6 +6673,16 @@ a hole first asks; `js/remix-data.js` is only the list. `hole.remix` also takes
 `strew` (flowers in ovals, on rough only) and `road` (brick along a line, over a
 fairway laid to follow it; no grass blades come up through it). The galleon is
 sunk to y −2.1 because at −0.65 no club cleared her waist.
+
+Queen's Gambit is the fifth (v1.605.0). The chessmen are baked white, and `hue`
+gives each its side: it colours what is pale in a model and leaves gold and
+black (so one draw a kind, both armies). `slide` hangs a model on a wall with a
+`move` (`wall.of` names it), placed by the same `syncMovers` as every machine.
+`board` lays dark squares over rough and fairway; a sheet over mown ground
+needs a lift of 0.07 and a big polygon offset, or it breaks into scraps far off.
+A pure red shows postfx's film grain as speckles, because its green and blue
+are near nothing; the red side is a brick red (0xc4443a). A tee that looks *down* on a pattern must be high (5 units)
+and a stride from a steep edge, or the lip hides it.
 
 **What to look out for.** The tee needs nine clear units behind it, or the
 camera tips over and looks at its feet (`fitPitch`): the cake's first two tees

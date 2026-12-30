@@ -9285,7 +9285,7 @@
                         if (wl.world && h.place) return;
                         // A thing lifted out of a world (render-remix.js): somewhere inside the model it names.
                         if (wl.of && (h.remix || []).some(function (e) {
-                            return e.k === wl.of && (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; });
+                            return e.k === wl.of && ((e.slide === wl.of && !!wl.move) || (e.at || []).some(function (q) { return Math.hypot(q[0] - cx, q[1] - cz) < G3.REMIX[e.k].s * q[2]; }));
                         })) return;
                         // The strips round a window are the wall drawn off the first of them.
                         if (h.walls.some(function (t) {
@@ -9411,7 +9411,7 @@
             /* Inside the worlds: the hole is laid round one thing, and that
                thing is in the way (portals.js → inside, tools/world-hole.mjs). */
             (function () {
-                var ids = ['spires', 'zip', 'cake', 'millpond', 'sundial', 'chess', 'tower'];
+                var ids = ['spires', 'zip', 'cake', 'millpond', 'sundial', 'tower'];
                 ids.forEach(function (id) {
                     var w = PW.byId(id), h = w && w.hole, G = G3.TOUR_GROUND[id];
                     assert(id + ': laid on ground baked from its world, at the place it was baked at', !!h && h.long && !!w.place.at &&
@@ -9469,6 +9469,18 @@
                 assert('Follow the Yellow Road is remixed: the brick starts under the tee, crosses the brook on the bridge and ends at the gate',
                     !road.place && road.remix.some(function (e) { return e.k === 'city'; }) && Math.abs(brick.road[1][0] - road.tee.x) < 1 &&
                     P.surfaceTop(road, 15, 87).pad.kind === 'wood' && brick.road[brick.road.length - 1][1] > road.cup.z + 10);
+                // Remixed: the rook rests on the line, then slides off it. The same full wood is stopped, or away to the green.
+                var chess = PW.byId('chess').hole;
+                function pastRook(t) {
+                    var w = P.createWorld(chess, { x: 17.5, z: 52, y: P.surfaceTop(chess, 17.5, 52).y + C.BALL_R }, t), n;
+                    w.time = t;
+                    P.launch(w, 0, wd.power, wd.loft, wd.bite);
+                    for (n = 0; n < 40 * 120 && !P.done(w); n++) P.advance(w, 1 / 120);
+                    return w.ball.z;
+                }
+                assert('Queen\'s Gambit is remixed: the rook at rest on the line stops a full wood, and once it has slid over the same wood goes by',
+                    !chess.place && chess.remix.every(function (e) { return e.board || G3.REMIX[e.k]; }) && pastRook(1) < 67 && pastRook(8) > 80,
+                    [pastRook(1), pastRook(8)].map(function (n) { return n.toFixed(1); }).join());
                 var dial = PW.byId('sundial').hole, line = Math.atan2(dial.cup.x - dial.tee.x, dial.cup.z - dial.tee.z), five = G3.lab.shoot(dial, iron, line, iron.power * 0.7);
                 assert('The Shadow Stair: the tee is up on the stair, and a short one comes to rest on the floor or a step between the walls',
                     P.surfaceTop(dial, dial.tee.x, dial.tee.z).y - dial.cup.y > 18 && !five.out && !five.splash && Math.hypot(five.ball.x - dial.cup.x, five.ball.z - dial.cup.z) < 40,

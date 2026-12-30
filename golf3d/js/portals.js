@@ -2038,7 +2038,6 @@
 
     PLACES.tower = ['iron-tower-first-night', { u: 0.3 }];
     PLACES.sundial = ['stair-that-points-at-the-pole', { u: 0.3 }];
-    PLACES.chess = ['country-in-squares', { u: 0.3 }];
 
     add({
         id: insideAt('tower'), title: 'Under the Iron Tower', world: 'The Eiffel Tower by Gaslight', kind: 'city', tier: 3,
@@ -2116,14 +2115,62 @@
         ]
     });
 
+    /* Remixed: the chess country's men, on a lawn mown in squares of the game's
+       own. `MEN` is [piece, x, z, side, yaw], a square being five units; the
+       last, the rook, slides along its rank and rests at either end. */
+    var MEN = [
+        ['queen', 12.5, 102.5, 1], ['king', 17.5, 102.5, 1], ['bishop', 7.5, 102.5, 1], ['bishop', 22.5, 102.5, 1], ['horse', 2.5, 102.5, 1, 0.3], ['horse', 27.5, 102.5, 1, -0.3], ['rook', -2.5, 102.5, 1],
+        ['pawn', 2.5, 72.5, 1], ['pawn', 7.5, 77.5, 1], ['pawn', 22.5, 82.5, 1], ['pawn', 32.5, 77.5, 1], ['pawn', 27.5, 87.5, 1],
+        ['pawn', 12.5, 37.5, 0], ['pawn', 22.5, 37.5, 0], ['pawn', 32.5, 37.5, 0], ['horse', 2.5, 32.5, 0, 0.35], ['bishop', 32.5, 47.5, 0], ['queen', 7.5, 47.5, 0]
+    ], RED = 0xc4443a, IVORY = 0xf6ecd6, MAN = 0.25, ROOK = { x: 22.5, z: 67.5, move: { axis: 'x', amp: 5, speed: 0.42, dwell: 0.36 } };
+    // As the models are: how tall, how wide the foot, and how wide the head and where it starts.
+    var MADE = { king: [46, 9.3, 5.6, 30], queen: [42, 8.8, 5.6, 29], bishop: [36, 7.8, 4.2, 24], horse: [30, 8.4, 5.6, 7], rook: [29.9, 8.4, 6.8, 21], pawn: [22, 6.4, 3.8, 14] };
+    function manWalls(k, x, z, y, move) {
+        var m = MADE[k], s = MAN;
+        function box(r, y0, y1, yaw) {
+            r *= s * 0.92;
+            var q = wall(x - r, z - r, 2 * r, 2 * r, (y1 - y0) * s + (y0 ? 0 : 0.5), { base: y + y0 * s - (y0 ? 0 : 0.5), yaw: yaw, move: move, kind: 'unseen' });
+            q.of = 'chess' + k;
+            return q;
+        }
+        return [box(m[1], 0, 3.6, 0), box(m[1], 0, 3.6, Math.PI / 4), box(k === 'rook' ? 5.4 : 3.6, 3.6, m[3], Math.PI / 4), box(m[2], m[3], m[0], 0)];
+    }
     add({
-        id: insideAt('chess'), title: 'Queen\'s Gambit', world: 'A Great Huge Game of Chess', kind: 'wild', tier: 3,
-        caption: 'Down from the garden hill and over the brooks, a square at a time, among the chessmen.',
+        id: 'chess', title: 'Queen\'s Gambit', world: 'A Great Huge Game of Chess', kind: 'wild', tier: 3,
+        caption: 'A game of chess is on, with men as tall as trees, and the flag is in front of the red king.',
         theme: 'chess',
-        hole: inside('chess', {
-            name: 'Queen\'s Gambit', par: 5, tee: { x: 0, z: -2 }, cup: { x: 0, z: 106 }, teePitch: 0.2, green: [-6, 100, 6, 112],
-            blurb: 'A brook at the end of every square. Take two at a time from the hill, and pick your square before you pick your club.'
-        })
+        hole: (function () {
+            var field = [].concat(A.massif(-22, 44, 14, 3.4, 5), A.massif(54, 40, 14, 3.6, 5), A.massif(52, 86, 13, 3, 5),
+                [hill(8, 38, 7, 0.4), hill(26, 48, 7, 0.4), hill(6, 66, 6, 0.35), hill(28, 74, 6, 0.4), hill(17, 78, 5, 0.25)]);
+            var park = A.commons(-3, [
+                [{ d: 11, y: 5 }, [10, 'rough'], [10, 'fairway'], [10, 'rough']],
+                [{ d: 8, sz: -0.625, reach: [0.8, 2.2] }, [30, 'rough']],
+                [95, [30, 'rough']]
+            ], { w: 26, e: 26, s: 14, f: 26, mow: 14201 });
+            var ground = A.shape(A.scoop(park.pads, { seed: 53 }), field);
+            var brooks = [[[-24, 24], [-12, 28], [0, 27], [10, 29.5], [20, 32], [30, 33.5], [42, 31], [54, 34]], [[-24, 60], [-12, 57], [0, 58], [9, 57], [18, 54.6], [28, 54.4], [40, 57], [54, 53]]]
+                .map(function (b, i) { return A.pond(ground, A.burn(b, 1.8, 0.7, 9711 + i)); });
+            var lawn = [[17, 41, 9, 7], [22, 47, 8, 6], [13, 48, 6, 5], [20, 65, 11, 6], [14, 73, 8, 6], [18, 80, 7, 5]].map(function (q, i) {
+                return A.coast(A.inlay(ground, q[0], q[1], q[2], 'fairway', q[3]), 0.06, 9713 + i);
+            });
+            var green = A.coast(A.inlay(ground, 15, 90.6, 7.4, 'green', 5.4), 0.06, 9731);
+            A.sculptGreen(ground, green, [A.knob(9.8, 93, 3.4, 0.24), A.knob(20.4, 88.4, 3.2, 0.2), A.terrace(15, 94, 1.8, 3.6, 0.2)]);
+            return A.build({
+                name: 'Queen\'s Gambit', par: 4, long: true, shaped: true, open: true,
+                blurb: 'The red rook slides along its rank and rests at each end. Wait for it to move over, or play past it on the open side.',
+                pads: ground.concat(lawn, [green,
+                    A.coast(A.inlay(ground, 7, 86.4, 2, 'sand', 1.7), 0.09, 9741), A.coast(A.inlay(ground, 23.6, 93.6, 1.8, 'sand', 2.2), 0.09, 9743)]),
+                fence: A.widen(park.fence, 14, 14), water: brooks,
+                extra: MEN.reduce(function (all, m) { return all.concat(manWalls(m[0], m[1], m[2], 0)); }, []).concat(manWalls('rook', ROOK.x, ROOK.z, 0, ROOK.move),
+                    A.forest(-16, 28, 4, 12, 9, 9751, { gap: 2.6 }), A.forest(45, 26, 4, 12, 9, 9753, { gap: 2.6 }), A.forest(15, 117, 16, 3.5, 14, 9755, { gap: 2.4 })),
+                tee: { x: 17.5, z: 7.4 }, cup: { x: 13.4, z: 90.2 }, aim: { x: 19, z: 46 }
+            });
+        }()),
+        pitch: 0.16,
+        remix: [{ board: [-5, -5, 8, 21, 5] }].concat(['king', 'queen', 'bishop', 'horse', 'rook', 'pawn'].map(function (k) {
+            var set = MEN.filter(function (m) { return m[0] === k; });
+            return { k: 'chess' + k, at: set.map(function (m) { return [m[1], m[2], MAN, (m[3] ? Math.PI : 0) + (m[4] || 0)]; }), hue: set.map(function (m) { return m[3] ? RED : IVORY; }) };
+        })).concat([{ k: 'chessrook', slide: 'chessrook', size: MAN, hue: [RED] }])
     });
 
     /* ── the shelves ────────────────────────────────────────────────────── */
@@ -2296,11 +2343,11 @@
             woods: { density: 1, conifer: 0, h: [3.6, 6.4], reach: 62, leaf: [0x2f7a2c, 0x46912f, 0x5fa336, 0x2a6a36] }
         },
         chess: {
-            sky: [0xa9cbe2, 0xf2ead8], fog: 0xe0e6e4,
-            sun: 0xfff1d0, sunPos: [9, 11, -7], ambient: 0xc4d0cc, ambientI: 0.8,
-            grass: ['#8fb48c', '#87ac84'], rail: 0xb23c3c,
-            surroundY: -7, surround: 'floor', floor: '#9ab69a',
-            water: 0x5f92ac, side: '#8a8468'
+            // Remixed: a clear afternoon, for red and ivory on green.
+            base: 'parkland',
+            sky: [0x5c9ad0, 0xf6ecd0], fog: 0xe4e8dc,
+            sun: 0xfff0cc, sunPos: [10, 12, -7], ambient: 0xb8c8cc, ambientI: 0.62,
+            grass: ['#7ab352', '#70a84a'], rail: 0xb23c3c
         },
         natron: {
             sky: [0x6faccf, 0xffe3d1], fog: 0xffd2c2,

@@ -303,7 +303,7 @@
         'world-tower:0': ['1.590.0', '2026-12-29T14:12Z', 'You see the whole Eiffel Tower from the tee now.'],
         'world-spires:0': ['1.586.0', '2026-12-29T03:28Z', 'New tee and green. Drive through the gap between the leaning stone and the lake, then carry the water to a green on its far shore.'],
         'world-natron:0': ['1.586.0', '2026-12-29T03:28Z', 'The island has a natural shore with bays now, and the water comes in towards the pin.'],
-        'world-chess:0': ['1.575.0', '2026-12-28T03:42Z', 'Queen\'s Gambit, a par five down a chess country with a brook after every square.'],
+        'world-chess:0': ['1.605.0', '2026-12-30T00:20Z', 'A new hole: a par four on a lawn mown in chess squares, among men as tall as trees. The red rook slides across your line and back.'],
         'icehouse:4': ['1.574.0', '2026-12-28T03:19Z', 'A new hole, The Bonspiel: curling. Putt it soft, then rub the screen to sweep the ice so the ball keeps running. Rub on one side to turn it round the stones.'],
         'world-table:0': ['1.573.0', '2026-12-28T03:06Z', 'The cups, jars, teapot, plates and toast rack turn the ball where they are drawn. The view from the tee stands back, so you see the gate and the flag.'],
         'curio:5': ['1.572.0', '2026-12-28T03:03Z', 'A new hole, The Labyrinth. Putt on to the wooden board, then slide your thumb to tilt it and roll the ball round the maze to the cup.'],
