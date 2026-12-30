@@ -605,6 +605,17 @@
             tone(420, 0.12, 'sine', 0.12, 180);
             tone(92, 0.9, 'triangle', 0.09, 70);
         },
+        // A balloon's burner, twice, and the wicker taking the weight.
+        burner: function () {
+            tone(130, 0.2, 'triangle', 0.08, 90);
+            noise(1.7, 420, 0.6, 0.26, 'lowpass');
+            noise(1.7, 1500, 0.5, 0.06);
+        },
+        // Against cloth full of air.
+        cloth: function () {
+            noise(0.2, 320, 0.7, 0.24, 'lowpass');
+            tone(84, 0.26, 'sine', 0.16, 58);
+        },
         // Into the bay, where it floats.
         plop: function () {
             noise(0.22, 1100, 0.7, 0.16, 'lowpass');

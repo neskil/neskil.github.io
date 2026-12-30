@@ -2512,6 +2512,22 @@
         o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
         o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
     }
+    /* In the balloon's basket (`hole.balloon`) the planned view is under the
+       envelope. It stands off behind and to the left, far enough back for the
+       whole of it, and lets the meadow go by below. */
+    function balloonView(T, hole, ball, dt, o) {
+        var on = T.world.aboard, D = G3.director, A, B, w, g;
+        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 1.8 : -dt / 2)));
+        if (on || !T.upAt) T.upAt = { x: ball.x, y: ball.y, z: ball.z };
+        if (!(w = ease5(T.up))) return;
+        B = D.pose(T.upAt.x + 9, T.upAt.y + 5.5, T.upAt.z - 21, ball.x + 0.4, ball.y + (on ? 1.6 : 0.4), ball.z);
+        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
+        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
+        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
+        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
+        g = P.surfaceTop(hole, o.ex, o.ez);
+        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
+    }
     /* In the bay with the big wave (`hole.breaker`) the planned view is behind
        the ball, which is where the wave comes from. It goes round to the open
        side instead, a little ahead of the ball, and looks along the wave. */
@@ -2556,6 +2572,7 @@
         if (T.close) closeUp(T, hole, ball, t, dt, o);
         if (hole.mill) millView(T, hole.mill, ball, dt, o);
         if (hole.breaker) surfView(T, hole.breaker, ball, dt, o);
+        if (hole.balloon) balloonView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
         R.camera.position.copy(R.smooth.pos);

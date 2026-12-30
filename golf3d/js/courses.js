@@ -6498,6 +6498,8 @@
             spine(3.5, D.gz - D.rz + 0.7, 16.5, D.gz - D.rz + 0.5, 2.6, -0.2),     // false front
             knob(10, D.gz + D.rz + 3.4, 4.0, -0.5)                                  // and off the back
         ]; } };
+    // Long Meadow's balloon (physics.rideBalloon): where it stands, and where it sets the ball down.
+    var LM_BALLOON = { x: 5, z: 45, y: 0.05, to: [9.6, 77.5], y1: 0.6, R: 3.5, up: 7.4, high: 11.5, T: 7 };
     var parkland = function () { return [
         (function () {
             /* Downhill off a bluff, along the floor of the park, over a burn
@@ -6587,7 +6589,9 @@
             var field = [].concat(
                 ridge(5, 16, 14, 16, 4.5, 0.28, 4),
                 massif(28, 26, 13, 2.4, 5),
-                [hill(9, 21, 2.5, -0.36), hill(21.5, 66, 3, 0.45)]
+                [hill(9, 21, 2.5, -0.36), hill(21.5, 66, 3, 0.45)],
+                // The hollow the balloon stands in, and the ground rolling on to the green's bank.
+                [hill(LM_BALLOON.x, LM_BALLOON.z, 4.4, -0.55), hill(17.5, 84, 4.2, 0.6), hill(2.6, 92, 4, 0.55), hill(11.4, 101, 3, -0.3)]
             );
             var park = commons(0, [
                 [{ d: 5, y: 3.2 },      [4, rgh], [9, fwy], [9, rgh]],
@@ -6602,8 +6606,10 @@
                 [5,                     [1, rgh], [6, fwy], [8.5, rgh], [4.5, fwy], [2, rgh]],
                 [6,                     [1, rgh], [7, fwy], [14, rgh]],
                 [8,                     [1.5, rgh], [10.5, fwy], [10, rgh]],
+                [29,                    [3, rgh], [14, fwy], [5, rgh]],
                 [{ d: 8, sz: 0.36, reach: [0.8, 1.6] }, [22, rgh]],
-                [12,                    [6, rgh], [11, fwy], [5, rgh]],
+                [1,                     [22, rgh]],
+                [11,                    [6, rgh], [11, fwy], [5, rgh]],
                 [3,                     [22, rgh]]
             ], { e: 18, multi: true });
             /* The brook (v1.571.0; the owner had the hole "a little boring /
@@ -6621,7 +6627,7 @@
             var ground = shape(scoop(park.pads, { seed: 25 }), field);
             // The pond off the green's left shoulder, reaching out into the
             // park rather than stopping at the property line in a straight edge.
-            var lobes = mere(-0.6, 91.6, 4.4, 3.6, 2.0, 5215);
+            var lobes = mere(-0.6, 120.6, 4.4, 3.6, 2.0, 5215);
             var lake = pond(ground, lobes);
             var brook = burn(LM_BURN, 1.35, 0.8, 5219);
             var stream = pond(ground, brook);
@@ -6632,17 +6638,17 @@
                on the wrong side of it is putting over the ridge — and the
                pin, in the right-hand hollow, is guarded by it from anything
                pulled left towards the pond. */
-            var green = coast(inlay(ground, 12.5, 92, 6.2, grn, 5.0), 0.09, 5233, [
-                [6.4, 91.0, 0.12, 0.60]
+            var green = coast(inlay(ground, 12.5, 121, 6.2, grn, 5.0), 0.09, 5233, [
+                [6.4, 120.0, 0.12, 0.60]
             ]);
             sculptGreen(ground, green, [
-                spine(14.6, 86.0, 6.6, 95.2, 3.6, 0.22),  // the spine
-                terrace(15.8, 94.0, 1.5, 3.2, -0.10),     // right-hand hollow, the pin's pocket
-                knob(7.4, 88.6, 3.2, -0.08)               // front-left run-off
+                spine(14.6, 115.0, 6.6, 124.2, 3.6, 0.22),  // the spine
+                terrace(15.8, 123.0, 1.5, 3.2, -0.10),     // right-hand hollow, the pin's pocket
+                knob(7.4, 117.6, 3.2, -0.08)               // front-left run-off
             ]);
             return build({
                 name: 'Long Meadow', par: 5, long: true, shaped: true, open: true,
-                blurb: 'A belt of sand where the drive comes down, then a brook that winds up the middle of the meadow. Pick a side of it.',
+                blurb: 'A hot-air balloon stands past the sand. Hit it, or roll into the hollow under it, and it flies your ball up the meadow. Or pick a side of the brook and play on.',
                 /* The belt is one oval twenty units wide rather than a
                    rectangle, and wider than the fairway on purpose: an ellipse
                    gives back its ends, so a belt that only just spanned the
@@ -6651,21 +6657,23 @@
                 pads: ground.concat([
                     coast(inlay(ground, 11, 34, 10, snd, 6), 0.05, 5237, [[5.5, 28.4, 0.10, 0.45], [15, 39.8, 0.10, 0.45]]),
                     coast(inlay(ground, 3.6, 73.5, 1.5, snd, 1.9), 0.09, 5239),
+                    coast(inlay(ground, 15.4, 99.5, 2.6, snd, 1.7), 0.09, 5241),
                     green
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [lake, stream],
+                balloon: Object.assign({}, LM_BALLOON),
                 extra: [].concat(
                     forest(2, 17.5, 0.9, 8.5, 5, 5201, { gap: 2.2 }),
                     forest(20.3, 19, 0.8, 7, 4, 5203, { gap: 2.2 }),
                     forest(20.3, 47.5, 0.8, 4.5, 3, 5207, { gap: 2.2 }),
                     crags(1.5, 5, 2.4, 4, 7107, { s: 1.2, h: 0.9 }),
                     forest(0, 58, 1.2, 9, 5, 5209, { gap: 2.2, clear: wet }),
-                    forest(-3, 49, 2.4, 37, 15, 5211, { gap: 2.4, clear: wet.concat([keep(1.5, 5, 4)]) }),
-                    forest(25, 52, 2.4, 37, 15, 5213, { gap: 2.4, clear: wet }),
-                    [tree(2.6, 100.4), tree(20.6, 100.4)]
+                    forest(-3, 63, 2.4, 51, 16, 5211, { gap: 2.4, clear: wet.concat([keep(1.5, 5, 4)]) }),
+                    forest(25, 65, 2.4, 51, 16, 5213, { gap: 2.4, clear: wet }),
+                    [tree(2.6, 129.4), tree(20.6, 129.4)]
                 ),
-                tee: { x: 8.5, z: 2.5 }, cup: { x: 15.8, z: 94.0 }
+                tee: { x: 8.5, z: 2.5 }, cup: { x: 15.8, z: 123.0 }
             });
         })(),
         (function () {
