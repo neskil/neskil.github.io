@@ -7043,7 +7043,9 @@ small quiet plates side by side, moved down from the top on the owner's ask
 to make them less prominent. Each group is a brass caps heading
 (`.menu-sec`) with one plain line under it. On a phone the tiles stay compact
 (the owner liked it compact): three, then two, each with a few words
-(`.sh-short`) in place of its full line (`.sh-sub`, desktop only).
+(`.sh-short`) in place of its full line (`.sh-sub`, desktop only). The six
+tiles of *Something different* are flatter still there: the icon on the left
+and 46 px tall, on the owner's ask.
 
 It opens on **Everything** (v1.154.0): one grid in which a tour hole and a
 six-hole course are the same card — a sky over its ground, a tag in its
