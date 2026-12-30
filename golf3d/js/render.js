@@ -2314,6 +2314,16 @@
         });
     }
 
+    // The tussocks along a stream's banks: crossed cards, no shadow of their own.
+    function plantBanks(group) {
+        if (R.bankTufts && R.bankTufts.length) {
+            buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.bankCard()), R.bankTufts, 'bank-tufts', {
+                castShadow: false, receiveShadow: true, yOff: 0.1, yRad: 0.3, padR: 0.5, maxDist: 70
+            });
+        }
+        R.bankTufts = null;
+    }
+
     function flushWaterBatch(group) {
         var wb = R.waterBatch, wsb = R.waterSheetBatch, bs = R.burnShores, br = R.burnReeds;
         var key, lot, geo, mesh, k, i, o, verts, idx, P3, C4, N3, I, at, ia;
@@ -2375,13 +2385,6 @@
                 group.add(mesh);
             }
         }
-        // The tussocks along a real course's streams: crossed cards, no shadow of their own.
-        if (R.bankTufts && R.bankTufts.length) {
-            buildInstancedChunks(group, tuftGeo(), DW.standingGrass(G3.bankCard()), R.bankTufts, 'bank-tufts', {
-                castShadow: false, receiveShadow: true, yOff: 0.1, yRad: 0.3, padR: 0.5, maxDist: 70
-            });
-        }
-        R.bankTufts = null;
         if (br && br.length) {
             var reedGeo = new THREE.ConeGeometry(0.06, 1, 3, 1);
             reedGeo.translate(0, 0.5, 0);
@@ -4400,6 +4403,19 @@
                         DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(ts, ts, ts));
                         DW._fm.setPosition(ux, Math.max(us.y, w.y) - 0.01, uz);
                         R.bankTufts.push({ m: DW._fm.clone(), x: ux, y: us.y, z: uz, c: new THREE.Color(tone * (0.82 + dry), tone * 0.94, tone * (0.76 + dry * 0.5)).multiplyScalar(1 - wet * 0.2) });
+                    }
+                } else if (slim && !scanned && R.bankTufts && !belts) {
+                    // A made-up long course: tussocks of rush at the waterline where the bank is reedy.
+                    if (reedy < 0.45 || h1 > 0.85) continue;
+                    for (var bt = 0; bt < 2; bt++) {
+                        var b1 = DW.treeHash(px * 5.1 + bt, pz * 3.3 + side), b2 = DW.treeHash(pz * 4.7 - bt, px * 2.9 - side);
+                        var vx = px + nx * (d0 + 0.3 * b1) + nz * (b2 - 0.5) * 0.7, vz = pz + nz * (d0 + 0.3 * b1) - nx * (b2 - 0.5) * 0.7, vs = top(vx, vz);
+                        if (!vs || vs.pad.kind !== 'rough') continue;
+                        var bs2 = (1.9 + 1.4 * b2) * (0.7 + 0.5 * reedy), bv = 0.95 + 0.3 * b1;
+                        DW._fe.set(0, b1 * 6.28, 0);
+                        DW._fm.makeRotationFromEuler(DW._fe); DW._fm.scale(DW._fs.set(bs2, bs2 * 1.4, bs2));
+                        DW._fm.setPosition(vx, Math.max(vs.y, w.y) - 0.02, vz);
+                        R.bankTufts.push({ m: DW._fm.clone(), x: vx, y: vs.y, z: vz, c: new THREE.Color(bv * 0.92, bv, bv * 0.8).multiplyScalar(1 - wet * 0.2) });
                     }
                 } else if (reedy > 0.5 && h1 < 0.8 && !belts) {
                     var nb = (5 + Math.floor(h1 * 7)) * (slim ? 2 : 1), rcx = px + nx * (d0 + 0.05), rcz = pz + nz * (d0 + 0.05);
@@ -6912,7 +6928,7 @@
         R.waterSheetBatch = batchWater ? {} : null;
         R.burnShores = batchWater ? {} : null;
         R.burnReeds = batchWater ? [] : null;
-        R.bankTufts = batchWater ? [] : null;
+        R.bankTufts = batchWater || (hole.open && !sculpted && !R.fold.on && drawnLong(hole) && !G3.realHole(hole)) ? [] : null;
         R.pondEdge = batchWater && G3.realHole(hole) && !(hole.scenery && hole.scenery.belts) ? [] : null;
         for (i = 0; i < hole.water.length; i++) {
             if (hole.water[i].lake) continue;       // scenery.js lays it, in one sheet
@@ -6924,6 +6940,7 @@
         if (R.pondEdge) dressPonds(hole);
         R.pondEdge = null;
         if (batchWater) flushWaterBatch(g);
+        plantBanks(g);
         plantPaddies(g, hole);
         if (G3.scenery) G3.scenery.terraceWalls(g, hole);
         if (R.shoreline && G3.scenery) G3.scenery.shoreStones(g, R.shoreline, hole, theme);

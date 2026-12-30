@@ -10120,6 +10120,11 @@ above came out as mint. What changed, and what turns each part off:
   cards (`wildTex`, the fringe's heather and tussocks too): spikes of geometry
   looked like crystals from a ball among them. They cast no shadow, which was
   most of what they cost.
+- **Tall grass on the made-up long courses is painted tussocks** (`fescue` in
+  life.js, `DW.strawStands`, `strawTex`): one instanced draw a hole, fewer
+  triangles than the flat spikes it replaced. The theme's straw only leans on
+  the picture's colours; tinted outright it was yellow hay. Their streams grow
+  the real courses' bank tussocks, bigger (`dressBurn`, `plantBanks`).
 - **A long course's rough has a floor** (`LONG_FLOOR`): the lowest layer is
   closed and the ones above go where the ground is seen edge on, or a tee's rim
   shows them as stacked lines.
