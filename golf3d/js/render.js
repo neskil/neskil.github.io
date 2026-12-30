@@ -7247,6 +7247,7 @@
         DW.addFringe(og, hole, theme);
         R.woods = 0;
         DW.addWoods(og, hole, theme, skirt);
+        if (DW.addGroundMist) DW.addGroundMist(g, hole, theme);
         // The grid on the floor is off the course, with the rest of the
         // scenery: in a live world it put a band of lines across the horizon.
         if (theme.grid) DW.addGrid(og, hole, theme);
@@ -9742,6 +9743,7 @@
             followSun(world, dt);
         }
         atmosphere(dt);
+        if (DW.stepGroundMist) DW.stepGroundMist(dt, world && world.ball);
         DW.updateLOD(R.camera.position, false, false, world && world.ball);
         placeMarkers(world.hole, world.ball);
 

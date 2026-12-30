@@ -1,0 +1,240 @@
+/* Mist that lies on the ground of a made-up long course: a few thin layers
+   that follow the land, thickest in the hollows and over the water, drifting on
+   the wind. It parts round the ball, and closes again behind it. The flat banks
+   (weather.js, buildMist) could not be used out here: rolling ground cut them
+   off in hard-edged ovals. Scenery only, and none of it on a green. */
+(function () {
+    'use strict';
+    var G3 = window.G3, DW = G3.draw, R = DW.R, P = G3.physics, C = G3.CONFIG;
+
+    // How much of it each sky has, and what a course makes of that (theme.groundMist).
+    var SKY = { mist: 0.85, golden: 0.6, drizzle: 0.6, overcast: 0.5, rain: 0.5, fair: 0.38, clear: 0.34 };
+    var CELL = 1.25, LAYERS = 4, TALL = 1.05, HOLLOW = 7, CLIFF = 1.3, CLEAR = 1.5;
+    var TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var tex = null, M = null;
+
+    // Soft lumps that tile, in two sizes: red the big ones, green the small.
+    function lumps() {
+        if (tex) return tex;
+        var S = 128, d = new Uint8Array(S * S * 4), i, k;
+        function h(x, y, n, s) { x = (x % n + n) % n; y = (y % n + n) % n; var v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }
+        function noise(u, v, n, s) {
+            var x = u * n, y = v * n, a = Math.floor(x), b = Math.floor(y), f = x - a, e = y - b;
+            f = f * f * (3 - 2 * f); e = e * e * (3 - 2 * e);
+            return (h(a, b, n, s) * (1 - f) + h(a + 1, b, n, s) * f) * (1 - e) + (h(a, b + 1, n, s) * (1 - f) + h(a + 1, b + 1, n, s) * f) * e;
+        }
+        function fbm(u, v, n, s) { return noise(u, v, n, s) * 0.53 + noise(u, v, n * 2, s + 1) * 0.27 + noise(u, v, n * 4, s + 2) * 0.13 + noise(u, v, n * 8, s + 3) * 0.07; }
+        for (i = 0; i < S; i++) for (k = 0; k < S; k++) {
+            var o = (i * S + k) * 4;
+            d[o] = 255 * fbm(k / S, i / S, 4, 1); d[o + 1] = 255 * fbm(k / S, i / S, 6, 9); d[o + 2] = 0; d[o + 3] = 255;
+        }
+        tex = new THREE.DataTexture(d, S, S, THREE.RGBAFormat);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.generateMipmaps = true; tex.needsUpdate = true;
+        tex.userData = { keep: true };
+        return tex;
+    }
+
+    var VS = [
+        'attribute float aThick; attribute float aLayer;',
+        'uniform float uTall, uTime;',
+        'varying vec3 vAt; varying float vThick; varying float vLayer; varying float vDeep;',
+        'void main() {',
+        '  vThick = aThick; vLayer = aLayer;',
+        // The upper layers stand only where it lies thick.
+        '  vAt = position + vec3(0.0, 0.16 + uTall * aLayer * (0.35 + 0.65 * aThick), 0.0);',
+        // Heaving a little (upwards: a trough lets the ground through in ovals), so where it meets a stone is a wandering line and not a ruled one.
+        '  vAt.y += (0.03 + 0.15 * aLayer) * aThick * (2.0 + sin(position.x * 0.9 + uTime * 0.35 + aLayer * 2.4) + sin(position.z * 1.1 - uTime * 0.27 + aLayer * 4.1));',
+        '  vec4 mv = modelViewMatrix * vec4(vAt, 1.0);',
+        '  vDeep = -mv.z;',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+    ].join('\n');
+    var FS = [
+        'uniform sampler2D uLumps; uniform vec2 uDrift; uniform float uTime, uAmount;',
+        'uniform vec4 uBall; uniform vec4 uTail; uniform vec3 uTint, uGlow, uSun, uFog; uniform vec2 uFogAt;',
+        'varying vec3 vAt; varying float vThick; varying float vLayer; varying float vDeep;',
+        'void main() {',
+        '  vec2 p = vAt.xz;',
+        /* The way the ball came is pushed clear and fills in again: how far from
+           the line between it and where it was a moment ago, and round that line
+           the mist is turned, more the nearer. */
+        '  vec2 ab = uTail.xy - uBall.xy;',
+        '  float t = clamp(dot(p - uBall.xy, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);',
+        '  vec2 off = p - uBall.xy - ab * t;',
+        '  float d = length(off) / (uBall.w * mix(1.0, 0.45, t));',
+        '  float turn = exp(-d * 0.9) * (0.5 + uTail.w) * (vLayer + 0.6);',
+        '  float cs = cos(turn), sn = sin(turn);',
+        '  vec2 q = p + (mat2(cs, sn, -sn, cs) * off - off) * step(0.001, uBall.w);',
+        '  vec2 wob = texture2D(uLumps, q * 0.021 - uDrift * 0.4 + vLayer * 0.13).rg - 0.5;',
+        '  float a = texture2D(uLumps, q * 0.031 + wob * 0.16 - uDrift).r;',
+        '  float b = texture2D(uLumps, q * 0.083 - wob * 0.22 - uDrift * 2.1 + vec2(0.0, uTime * 0.004) + vLayer * 0.31).g;',
+        '  float n = a * 0.68 + b * 0.32;',
+        '  float need = mix(0.60, 0.30, vThick) + vLayer * 0.14;',
+        '  float m = smoothstep(need, need + 0.30, n) * smoothstep(0.02, 0.35, vThick) * (1.0 - 0.45 * vLayer);',
+        '  m *= mix(1.0, smoothstep(0.55, 1.35, d), step(0.001, uBall.w));',
+        // Not on the lens, and gone before the fog has it.
+        '  m *= smoothstep(1.2, 4.5, vDeep) * (1.0 - smoothstep(uFogAt.x + 0.55 * (uFogAt.y - uFogAt.x), uFogAt.y, vDeep));',
+        '  vec3 eye = normalize(vAt - cameraPosition);',
+        '  float into = max(dot(eye, uSun), 0.0);',
+        '  vec3 col = uTint * (0.86 + 0.24 * n) + uGlow * (0.10 + 0.55 * pow(into, 5.0));',
+        '  col = mix(col, uFog, smoothstep(uFogAt.x, uFogAt.y, vDeep));',
+        '  gl_FragColor = vec4(col, clamp(m * uAmount, 0.0, 1.0));',
+        '}'
+    ].join('\n');
+
+    // Layers for the tier in force: they are fill, which is what a slow phone lacks.
+    function layersNow() {
+        if (R.quality === 'low') return 0;
+        var s = DW.shellCountFor();
+        s = s >= 6 ? LAYERS : s >= 4 ? 3 : s >= 3 ? 2 : 1;
+        return TOUCH && R.quality === 'auto' ? Math.min(2, s) : s;
+    }
+    DW.mistLayers = layersNow;
+
+    DW.addGroundMist = function (group, hole, theme) {
+        M = null;
+        var wd = G3.weather && G3.weather.wind;
+        if (wd) DW.GUST.value.set(Math.cos(wd.dir), Math.sin(wd.dir), DW.GUST.value.z, DW.GUST.value.w);
+        var sky = R.weather && SKY[R.weather.id], own = theme.groundMist === undefined ? 1 : theme.groundMist;
+        if (!sky || !own || !hole.open || !hole.pads || G3.realHole(hole) || G3.sizes(hole).kind !== 'long' || R.place || R.fold.on) return;
+        var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        hole.pads.forEach(function (p) {
+            x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + p.w); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z + p.d);
+        });
+        var nx = Math.ceil((x1 - x0) / CELL) + 1, nz = Math.ceil((z1 - z0) / CELL) + 1, n = nx * nz;
+        if (!(n > 9) || n > 40000) return;
+        var y = new Float32Array(n), thick = new Float32Array(n), kinds = new Array(n), i, k, v, x, z, s, w;
+        for (i = 0; i < nx; i++) for (k = 0; k < nz; k++) {
+            v = i * nz + k; x = x0 + i * CELL; z = z0 + k * CELL;
+            s = P.surfaceTop(hole, x, z); w = P.waterAt(hole, x, z);
+            if (w && (!s || w.y > s.y)) { y[v] = w.y; kinds[v] = w.lava ? '' : 'water'; }
+            else if (s) {
+                y[v] = s.y; kinds[v] = s.pad.kind;
+                // Over the crown of a small hump and not through it.
+                for (var h = 0; h < 4; h++) {
+                    var near = P.surfaceTop(hole, x + (h & 1 ? 0.6 : -0.6) * CELL, z + (h & 2 ? 0.6 : -0.6) * CELL);
+                    if (near && near.y > y[v] && near.y - s.y < 0.5) y[v] = near.y;
+                }
+            }
+            else { y[v] = NaN; kinds[v] = ''; }
+        }
+        // How far a place lies below the land round it: eight looks, HOLLOW out.
+        var far = Math.round(HOLLOW / CELL), tee = hole.tee || hole.start || {}, cup = hole.cup;
+        for (i = 0; i < nx; i++) for (k = 0; k < nz; k++) {
+            v = i * nz + k;
+            if (!kinds[v]) continue;
+            var sum = 0, seen = 0, a, b, u;
+            for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) {
+                if (!a && !b) continue;
+                u = i + a * far; w = k + b * far;
+                if (u < 0 || w < 0 || u >= nx || w >= nz || isNaN(y[u * nz + w])) continue;
+                sum += y[u * nz + w]; seen++;
+            }
+            var low = seen ? Math.max(-1, Math.min(1, (sum / seen - y[v]) / 0.7)) : 0;
+            x = x0 + i * CELL; z = z0 + k * CELL;
+            var t = kinds[v] === 'water' ? 0.58 : kinds[v] === 'rough' ? 0.72 + 0.4 * low : kinds[v] === 'fairway' ? 0.5 + 0.45 * low : 0;
+            // Thins to nothing at the end of the ground, round the tee and by the flag.
+            t *= Math.min(1, Math.min(x - x0, x1 - x, z - z0, z1 - z) / 4 + 0.05);
+            if (tee.x !== undefined) t *= Math.max(0, Math.min(1, (Math.hypot(x - tee.x, z - tee.z) - 2) / 5));
+            if (cup) t *= Math.max(0, Math.min(1, (Math.hypot(x - cup.x, z - cup.z) - 4) / 5));
+            thick[v] = Math.max(0, Math.min(1, t));
+        }
+        // A ledge: the layer stops short of it rather than hanging down it as a curtain.
+        var soft = thick.slice();
+        for (i = 0; i < nx; i++) for (k = 0; k < nz; k++) {
+            v = i * nz + k;
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) {
+                var q = i + o[0], r = k + o[1], at = q * nz + r;
+                if (q < 0 || r < 0 || q >= nx || r >= nz) { soft[v] = 0; return; }
+                if (!kinds[at] || kinds[at] === 'green' || Math.abs(y[at] - y[v]) > CLIFF) soft[v] = 0;
+                else soft[v] = Math.min(soft[v], thick[at] + 0.25);
+            });
+        }
+        var pos = [], th = [], idx = [], at = new Int32Array(n).fill(-1);
+        function vert(j) {
+            if (at[j] < 0) {
+                at[j] = th.length;
+                pos.push(x0 + Math.floor(j / nz) * CELL, y[j], z0 + (j % nz) * CELL);
+                th.push(soft[j]);
+            }
+            return at[j];
+        }
+        for (i = 0; i < nx - 1; i++) for (k = 0; k < nz - 1; k++) {
+            v = i * nz + k;
+            var c4 = [v, v + 1, v + nz + 1, v + nz];
+            if (c4.some(function (j) { return isNaN(y[j]); }) || !c4.some(function (j) { return soft[j] > 0; })) continue;
+            // …nor across one, corner to corner.
+            var ys = c4.map(function (j) { return y[j]; });
+            if (Math.max.apply(null, ys) - Math.min.apply(null, ys) > CLIFF) continue;
+            c4 = c4.map(vert);
+            idx.push(c4[0], c4[1], c4[2], c4[0], c4[2], c4[3]);
+        }
+        if (!idx.length) return;
+        var geo = new THREE.InstancedBufferGeometry(), lay = new Float32Array(LAYERS);
+        for (i = 0; i < LAYERS; i++) lay[i] = i / (LAYERS - 1);
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('aThick', new THREE.Float32BufferAttribute(th, 1));
+        geo.setAttribute('aLayer', new THREE.InstancedBufferAttribute(lay, 1));
+        geo.setIndex(idx);
+        geo.instanceCount = Math.max(1, layersNow());
+        geo.computeBoundingSphere();
+        var mat = new THREE.ShaderMaterial({
+            vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+            uniforms: {
+                uLumps: { value: lumps() }, uDrift: { value: new THREE.Vector2() }, uTime: { value: 0 }, uAmount: { value: 0 }, uTall: { value: TALL },
+                uBall: { value: new THREE.Vector4() }, uTail: { value: new THREE.Vector4() },
+                uTint: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
+                uFog: { value: new THREE.Color() }, uFogAt: { value: new THREE.Vector2(40, 180) }
+            }
+        });
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.name = 'ground-mist';
+        mesh.renderOrder = 1.7;      // over the water, under the ball's trail and the aim
+        mesh.castShadow = mesh.receiveShadow = false;
+        group.add(mesh);
+        M = { mesh: mesh, amount: Math.min(1, sky * own), clock: 0 };
+    };
+
+    function stepAir(dt, ball) {
+        var t = DW.WAKE.value, g = DW.GUST.value, w = G3.weather && G3.weather.wind, k = 1 - Math.exp(-dt * 0.9);
+        if (ball) {
+            if (Math.hypot(t.x - ball.x, t.y - ball.z) > 60) { t.x = ball.x; t.y = ball.z; }
+            t.x += (ball.x - t.x) * k; t.y += (ball.z - t.y) * k;
+            t.w = Math.min(2, Math.hypot(t.x - ball.x, t.y - ball.z) * 0.5);
+        }
+        if (w) {
+            g.z = (g.z + dt * (0.9 + 1.5 * w.speed)) % 6283.1853;
+            g.w = Math.min(1, 0.25 + 0.9 * w.speed) * (R.quality === 'low' ? 0 : 1);
+        }
+    }
+
+    // Off the camera and the ball, once a frame (render.js).
+    DW.stepGroundMist = function (dt, ball) {
+        stepAir(dt, ball);
+        if (!M || !M.mesh.parent) return;
+        var u = M.mesh.material.uniforms, W = G3.weather, n = layersNow();
+        var amount = M.amount * 0.72 * (W ? W.atmosphere : 1);
+        M.mesh.visible = n > 0 && amount > 0.01;
+        if (!M.mesh.visible) return;
+        M.mesh.geometry.instanceCount = n;
+        // Fewer layers are each a little denser.
+        u.uAmount.value = Math.min(0.62, amount * (1 + 0.12 * (LAYERS - n)));
+        M.clock += dt;
+        u.uTime.value = M.clock;
+        var wind = W && W.wind;
+        if (wind) { u.uDrift.value.x += (wind.x * 0.006 + 0.002) * dt; u.uDrift.value.y += (wind.z * 0.006 + 0.001) * dt; }
+        var fog = R.scene.fog;
+        if (fog) { u.uFog.value.copy(fog.color); u.uFogAt.value.set(fog.near, fog.far); }
+        if (R.sun) {
+            u.uSun.value.copy(R.sun.position).sub(R.sun.target.position).normalize();
+            u.uGlow.value.copy(R.sun.color).multiplyScalar(Math.min(1, R.sun.intensity) * 0.5);
+        }
+        u.uTint.value.copy(u.uFog.value).lerp(WHITE, 0.3);
+        if (!ball) { u.uBall.value.w = 0; return; }
+        u.uBall.value.set(ball.x, ball.z, ball.y, CLEAR);
+        u.uTail.value.copy(DW.WAKE.value);
+    };
+    var WHITE = new THREE.Color(0xffffff);
+})();

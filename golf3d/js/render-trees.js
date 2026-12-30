@@ -1456,18 +1456,27 @@
     }
     DW.castTrees = castTrees;
 
-    // No plant stands over the ball or in the last four units of the line from it to the eye.
+    /* No plant stands over the ball or in the last four units of the line from it
+       to the eye, and those beside it, or beside the way it has just come
+       (DW.WAKE, render-mist.js), lean out of its way and come back up. */
     function partPlants(m) {
         m.onBeforeCompile = function (sh) {
             sh.uniforms.turfNest = R.nest;
-            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 turfNest;')
+            sh.uniforms.uWake = DW.WAKE;
+            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 turfNest, uWake;')
                 .replace('#include <begin_vertex>', ['#include <begin_vertex>', '#ifdef USE_INSTANCING', 'if (turfNest.w > 0.0) {',
                     '  vec2 ppEye = -(viewMatrix[3].xyz * mat3(viewMatrix)).xz - turfNest.xz, ppAt = instanceMatrix[3].xz - turfNest.xz;',
                     '  ppEye *= min(1.0, 4.0 / max(length(ppEye), 1e-3));',
                     '  float ppT = clamp(dot(ppAt, ppEye) / max(dot(ppEye, ppEye), 1e-4), 0.0, 1.0);',
-                    '  transformed *= smoothstep(0.35, 1.0, length(ppAt - ppEye * ppT));', '}', '#endif'].join('\n'));
+                    '  transformed *= smoothstep(0.35, 1.0, length(ppAt - ppEye * ppT));',
+                    '  vec2 pwAb = uWake.xy - turfNest.xz;',
+                    '  vec2 pwOff = ppAt - pwAb * clamp(dot(ppAt, pwAb) / max(dot(pwAb, pwAb), 1e-4), 0.0, 1.0);',
+                    '  float pwD = length(pwOff), pwK = (1.0 - smoothstep(0.5, 2.1, pwD)) * max(0.0, transformed.y);',
+                    '  vec3 pwTo = vec3(pwOff.x, 0.0, pwOff.y) / max(pwD, 0.05) * pwK * 0.62 * length(instanceMatrix[1].xyz);',
+                    '  transformed.xz += (pwTo * mat3(instanceMatrix)).xz / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);',
+                    '  transformed.y *= 1.0 - 0.38 * pwK;', '}', '#endif'].join('\n'));
         };
-        m.customProgramCacheKey = function () { return 'part'; };
+        m.customProgramCacheKey = function () { return 'part-lean'; };
         return m;
     }
     /* Heather in flower, or fescue: painted sprigs on three crossed cards, dark

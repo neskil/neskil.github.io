@@ -98,6 +98,7 @@
     <script src="js/render-wreck.js"></script>
     <script src="js/render-houses.js"></script>
     <script src="js/render-glacier.js"></script>
+    <script src="js/render-mist.js"></script>
     <script src="js/remix-data.js"></script>
     <script src="js/render-remix.js"></script>
     <script src="js/render-gristmill.js"></script>
@@ -2065,6 +2066,21 @@
                 assert(id + ': the fringe grows on every long hole (' + n + ' clumps)', n > 6 * 40, n);
                 assert(id + ': and none of it within ' + fringeOut + ' of the stakes', worst >= fringeOut,
                     worst.toFixed(2));
+            });
+            // Mist on the ground (render-mist.js): over the land, none on a green or by the tee, none in a desert.
+            ['parkland', 'dunmore', 'redstone'].forEach(function (id) {
+                var c = G3.courseById(id), h = c.holes[3], under = 0, bad = 0, n = 0;
+                R.buildHole(h, c.theme, null);
+                var m = R.state.scene.getObjectByName('ground-mist');
+                if (id === 'redstone') { assert(id + ': no ground mist in a desert', !m); return; }
+                if (!m) { assert(id + ': ground mist is laid', false); return; }
+                var p = m.geometry.attributes.position, t = m.geometry.attributes.aThick;
+                for (var i = 0; i < p.count; i++) {
+                    var s = P.surfaceTop(h, p.getX(i), p.getZ(i)), w = P.waterAt(h, p.getX(i), p.getZ(i));
+                    if (s && !w && p.getY(i) < s.y - 0.001) under++;
+                    if (t.getX(i) > 0) { n++; if (s && s.pad.kind === 'green' || Math.hypot(p.getX(i) - h.cup.x, p.getZ(i) - h.cup.z) < 4) bad++; }
+                }
+                assert(id + ': ground mist lies over the land, off the green (' + n + ')', n > 200 && !under && !bad, under + ' under, ' + bad + ' on the green');
             });
             // Heather and fescue in the rough in play (theme.wild): on the rough only, dry, and clear of the tee.
             ['whinstone', 'dunmore'].forEach(function (id) {
