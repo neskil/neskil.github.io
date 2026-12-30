@@ -1996,7 +1996,7 @@
        over that. A ball that flies into the envelope drops down the side of
        it, one that rolls to the basket is aboard, and it is flown to `to`,
        `T` seconds, and tipped out there. */
-    var BALLOON = { half: 0.75, burn: 1.1, tip: 1.3, wide: 4.2 };
+    var BALLOON = { half: 0.75, burn: 1.1, tip: 1.3, wide: 4.8 };
     // Where the floor of the basket is, `t` seconds after the ball came aboard.
     function balloonAt(q, t) {
         function s(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
@@ -2022,6 +2022,14 @@
         }
         if (b.y < q.y + 2) return false;
         dy = b.y - q.y - q.up; d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        // Under its widest the envelope narrows to the basket, and a ball that
+        // has slid off it slowly follows it in.
+        n = Math.hypot(dx, dz);
+        if (dy < 0 && d > q.R + r && n > 1 && n < q.R + 2 && Math.hypot(b.vx, b.vz) < 6 && b.vy < 0 && world.inAir) {
+            d = Math.min(1, dt * 12);
+            b.vx += (-dx / n * 2 - b.vx) * d; b.vz += (-dz / n * 2 - b.vz) * d;
+            return false;
+        }
         if (d > q.R + r) return false;
         n = (b.vx * dx + b.vy * dy + b.vz * dz) / d;
         if (n < -2) {
@@ -2033,6 +2041,9 @@
         // Nothing lies on the top of it.
         n = Math.hypot(dx, dz) || 1;
         b.vx += dx / n * 3 * dt; b.vz += (dz || 0.01) / n * 3 * dt;
+        // …and nothing slides off it fast enough to miss the hollow.
+        n = Math.max(1, Math.hypot(b.vx, b.vz) / 0.8);
+        b.vx /= n; b.vz /= n;
         world.grounded = false; world.inAir = true; world.moving = true; world.slowFor = 0;
         b.x = q.x + dx / d * (q.R + r); b.y = q.y + q.up + dy / d * (q.R + r); b.z = q.z + dz / d * (q.R + r);
         return false;
@@ -5762,6 +5773,7 @@
             if (settled && lie && lie.pad.raft && lie.pad.raft.tilt && world.slowFor < LEAN.still) settled = false;
             // On a beach it is waiting for the next wave.
             if (settled && lie && (lie.pad.surf || lie.pad.river)) settled = false;
+            if (settled && hole.balloon && Math.hypot(b.x - hole.balloon.x, b.z - hole.balloon.z) < BALLOON.wide) settled = false;
             // A see-saw is on its way one way or the other.
             if (settled && lie && (lie.pad.saw || lie.pad.leaf)) settled = false;
             // …nor on a table where something is still rolling.
