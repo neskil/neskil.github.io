@@ -12214,6 +12214,7 @@
     function openCard(res) {
         $('scorecard').firstElementChild.setAttribute('data-card', cardKind());
         if (state.course.isRange) {
+            $('scorecard').firstElementChild.classList.remove('nine');
             $('card-title').textContent = 'Driving Range';
             $('card-sub').textContent = 'Free practice mode · ' + state.strokes + (state.strokes === 1 ? ' shot hit' : ' shots hit');
             $('card-body').innerHTML =
@@ -12228,7 +12229,10 @@
         }
         var holes = state.course.holes;
         if (state.course.isEndless) holes = holes.slice(0, state.holeIndex + 1);
-        var rows = '', i, sc;
+        // Nine holes or more: tighter rows, so a phone shows the round in one screen.
+        var nine = holes.length >= 9;
+        $('scorecard').firstElementChild.classList.toggle('nine', nine);
+        var rows = '', i, sc, stars, from;
         if (multi()) {
             sharedCard(res);
             cardNext(res);
@@ -12237,13 +12241,14 @@
         }
         for (i = 0; i < holes.length; i++) {
             sc = state.scores[i];
+            stars = typeof sc === 'number' && !state.course.isChallenge
+                ? '<span class="card-stars">' + S.starText(S.stars(sc, holes[i].par)) + '</span>' : '';
+            from = state.course.isShowcase ? homeName(i) : '';
+            // On a nine the stars share the second line, so a long name keeps the first to itself.
             rows += '<tr><td class="n">' + (i + 1) + '</td>' +
                 '<td class="nm">' + holes[i].name +
-                (typeof sc === 'number' && !state.course.isChallenge
-                    ? '<span class="card-stars">' + S.starText(S.stars(sc, holes[i].par)) + '</span>' : '') +
-                (state.course.isShowcase
-                    ? '<span class="card-from">' + homeName(i) + '</span>'
-                    : '') + '</td>' +
+                (from && nine ? '<span class="card-from">' + from + stars + '</span>'
+                    : stars + (from ? '<span class="card-from">' + from + '</span>' : '')) + '</td>' +
                 '<td>' + holes[i].par + '</td>' +
                 '<td class="' + scoreClass(sc, holes[i].par) + '">' + scoreMark(sc, holes[i].par) + '</td></tr>';
         }

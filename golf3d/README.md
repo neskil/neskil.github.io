@@ -6916,6 +6916,9 @@ the beautiful landscape", and "the scorecard it self was great all in". So:
 - **All in**: the hole's card (`#hole-score` in the banner, `drawHoleScore`) and
   the round's (`#scorecard`). A score is ringed under par and boxed over it,
   twice for two or more (`scoreMark`). The hole's card shows the nine it is in.
+  The round's card fits one phone screen without scrolling, down to 360 by 640
+  (the owner, 2026-12-30: "Make this fit on mobile?"): nine holes or more get
+  `.nine` and tighter rows. Eighteen scrolls.
 - **A light touch**: the stroke card has the paper and one pencilled word, the
   grade. Its bars are solid, thick, framed at full length and start in one
   column, because the mock-up's pencil strokes were "a bit hard to read". Its stock
