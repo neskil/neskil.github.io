@@ -10001,6 +10001,11 @@ above came out as mint. What changed, and what turns each part off:
   way of laying a picture on, of packed tree crowns seen from above
   (`textures.crowns`), with bare rock only where it is too steep for a tree.
   `range.clear` thins the haze on a range: at 1 the islands were mint.
+- **Soft hills say what grows on them** (RANGE_FS_BODY): `crowns` draws their
+  woods crown by crown (Parkland, Blossom Brook), `fields` lays crooked fields,
+  hedges and copses under the open tops (Whinstone, Lyngvik), `moor` heather in
+  patches with grey rock where it is steep (Dunmore). Heights are measured from
+  `rgLine.y`, the treeline: `rgLine.z` is minus a million without a beach.
 - **Evening grass is lit by the top of the sky** (`lights`), which is still blue,
   not by the orange horizon. A course with a low sun of its own gets more of it.
   By day too, by a little (Dunmore was dark green to black).
