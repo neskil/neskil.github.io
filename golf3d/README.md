@@ -9523,6 +9523,9 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   (Vreta 9). On a real course they drop out, tips first, where the ground is
   edge on (`EDGE_ON`, shaders.js), inside 11 units only: past `solidFrom` some
   lawns are drawn without their floor, and the soil showed pale.
+  On a made-up long course the layers sink to the floor in the vertex shader
+  instead (`LONG_FLOOR`): past the front of a tee the mist stood between them in
+  white lines (Hakone 6). Dropping them there left a dark step round the tee.
 - **The rolled edge of a real bunker** has its own grass (`DW.rimGrass`,
   render-grass.js): the ground's tufts and dry drifts, laid by the same place in
   the world, so the colour runs on across the edge. As plain fins it was a flat
@@ -10043,6 +10046,12 @@ blur: the last 0.26 units of the mirror give way to mud and the line wanders a
 little, and on a real course the bank outside it is painted dark and wet for
 about two metres (`margin` in scenery.js, mark 140 in the fairway map's A), so
 it costs no draw call. Shores set with stones or sleepers keep a clean line.
+
+**A stream in the country** (`addCreek`, `BROOK` in shaders.js) on a made-up long
+course keeps to its longest level stretch (`levelRun`), because the line knew
+nothing of crags and climbed them as a sheet of glass. Its sheet is wider than
+its water: the shader paints the outside as wet mud and lets the line wander,
+so there is no bed and no bank mesh. The surf of a burn was a white kerb on it.
 
 **A fountain** is one mesh whose arcs the vertex shader moves: soft streaks,
 mist in the plume and foam where they land. Opaque triangles read as paper.
@@ -11345,9 +11354,12 @@ compiling on the frame something happened. Five changes:
   Since v1.559.0 the rocks in play on the made-up long holes (`crag`) are these
   too, one mesh a hole (`S.outcrops`), in the theme's own rock colour. They were
   three faceted lumps each. Same number of draws, no more triangles.
-  On the made-up long holes every stone is **broken rock** (`cragify`,
-  render-bushes.js): cracks, sunlit breaks and lichen laid on from three sides
-  in the shader, over the shape's own colour. It is on the rocks in play, the
+  On the made-up long holes every stone is **hewn rock** (`cragify`,
+  render-bushes.js): broad planes in one calm colour, worn at their edges, laid
+  on in the shader. The first version was the crags' own picture in strong light
+  and dark, and the owner called it "a bit uncanny valley": what works on a
+  mountain is a photograph wrapped round a lump beside the ball.
+  It is on the rocks in play, the
   shore stones, the creek's stones, the cairns, the rocks past the stakes and
   the field walls (life.js, `wall`, whose stones are a batch of their own, with
   their normals eased so they are not folded paper). Real courses keep theirs.

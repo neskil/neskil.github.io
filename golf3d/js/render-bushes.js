@@ -196,12 +196,13 @@
         return g;
     };
 
-    /* Weathered rock for the stones of a made-up course: the crags' picture of
-       broken stone (CRAG_GLSL, shaders.js) from three sides, by where the stone
-       stands, so no two are marked alike and nothing is drawn out in streaks.
-       Light and dark by the way each break faces the sun, cracks where the
-       picture is lowest, crusts of lichen on what looks up. The stone's own
-       colour and its moss stay in the vertices. */
+    /* Hewn rock for the stones of a made-up course: broad planes in one calm
+       colour, each a shade lighter or darker by how it leans to the sun, their
+       edges a little worn, a fine grain, and dry lichen on what looks up. The
+       planes are cells in the world, so no two stones are cut alike. The first
+       version laid the crags' picture over them in black and white, and a
+       smooth lump in a photograph of rock was "a bit uncanny valley" (the
+       owner, 2026-12-30): keep the contrast down and the shapes large. */
     DW.cragify = function (m) {
         var prev = m.onBeforeCompile;
         m.onBeforeCompile = function (sh) {
@@ -217,21 +218,33 @@
                     '#endif',
                     'vStone = (modelMatrix * stAt).xyz; vStoneN = mat3(modelMatrix) * stN;'].join('\n'));
             sh.fragmentShader = sh.fragmentShader
-                .replace('#include <common>', '#include <common>\nvarying vec3 vStone;\nvarying vec3 vStoneN;\nuniform vec3 uCragSun;\n' + G3.shaders.CRAG_GLSL)
+                .replace('#include <common>', '#include <common>\nvarying vec3 vStone;\nvarying vec3 vStoneN;\nuniform vec3 uCragSun;\n' + G3.shaders.CRAG_GLSL + ['',
+                    'vec3 hewHash(vec3 c) { c = fract(c * vec3(0.1031, 0.1030, 0.0973)); c += dot(c, c.yxz + 33.33); return fract((c.xxy + c.yxx) * c.zyx); }',
+                    // The lean of the plane this place is on (xyz), running into the next one over a finger's breadth, and how far on the edge it is.
+                    'vec4 hew(vec3 p) {',
+                    '  p += 0.07 * sin(p.yzx * 5.0 + 1.3 * p.zxy);',
+                    '  vec3 o = floor(p - 0.5), sum = vec3(0.0); float all = 1e-6, top = 0.0;',
+                    '  for (int k = 0; k < 8; k++) {',
+                    '    float fk = float(k);',
+                    '    vec3 c = o + vec3(mod(fk, 2.0), mod(floor(fk * 0.5), 2.0), floor(fk * 0.25)), h = hewHash(c + 7.0);',
+                    '    vec3 v = c + 0.2 + 0.6 * h - p; float w = exp(-75.0 * dot(v, v)) + 1e-9;',
+                    '    sum += (fract(h * 7.31) - 0.5) * w; all += w; top = max(top, w);',
+                    '  }',
+                    '  return vec4(sum / all, 1.0 - top / all);',
+                    '}'].join('\n'))
                 .replace('#include <color_fragment>', ['#include <color_fragment>', '{',
                     '  vec3 n = normalize(vStoneN), p = vStone;',
-                    '  vec2 big = cragRock(p * 0.33, n, uCragSun), small = cragRock(p.zyx * 1.15 + 0.2, n.zyx, uCragSun.zyx);',
-                    '  float grit = cragRock(p.yzx * 4.3, n.yzx, uCragSun.yzx).x;',
-                    '  float high = big.x * 0.6 + small.x * 0.4;',
-                    '  vec3 c = diffuseColor.rgb * (0.50 + 0.88 * high) * (0.72 + 0.56 * grit);',
-                    '  c *= 1.0 + clamp(big.y * 0.9 + small.y * 0.7, -0.5, 0.5);',
-                    '  c *= 1.0 - 0.5 * smoothstep(0.34, 0.2, small.x);',
-                    '  float crust = smoothstep(0.60, 0.72, texture2D(uCrag, p.xz * 0.61 + p.y * 0.23).b * 0.75 + grit * 0.35) * smoothstep(-0.1, 0.5, n.y);',
-                    '  c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.42, 1.46, 1.22), 0.6 * crust);',
+                    '  float grit = cragRock(p * 1.7, n, uCragSun).x, broad = cragRock(p.zyx * 0.31, n.zyx, uCragSun.zyx).x;',
+                    '  vec4 cut = hew(p * 1.35);',
+                    '  vec3 lean = cut.xyz - n * dot(cut.xyz, n);',
+                    '  vec3 c = diffuseColor.rgb * (1.0 + 1.25 * dot(lean, uCragSun)) * (0.90 + 0.20 * broad) * (0.86 + 0.28 * grit) * (0.88 + 0.24 * cragRock(p.yzx * 7.0, n.yzx, uCragSun.yzx).x);',
+                    '  c *= 1.0 + 0.13 * smoothstep(0.1, 0.5, cut.w) * smoothstep(-0.3, 0.5, n.y);',
+                    '  float crust = smoothstep(0.42, 0.80, broad * 0.6 + grit * 0.4) * smoothstep(0.1, 0.8, n.y);',
+                    '  c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.16, 1.19, 1.02), 0.4 * crust);',
                     '  diffuseColor.rgb = c;', '}'].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|stone1'; };
+        m.customProgramCacheKey = function () { return key + '|stone2'; };
         return m;
     };
 
