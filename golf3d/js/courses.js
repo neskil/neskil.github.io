@@ -13009,7 +13009,16 @@
             var wet = pond(ground, bank, { freeboard: lb.cut ? lb.drop : 0.021 });
             wet.cut = !!lb.cut;
             wet.full = lb.full !== undefined;
-            if (wet.full) { wet.y = lb.full - lb.drop; wet.brim = wet.y - 0.12; }
+            if (wet.full) {
+                // …but not over a low spot at the edge of its box (audit → water-spills): there it lies as deep as it did.
+                var edge = Infinity;
+                for (var k = 0; lb.drop < 0.09 && k <= 20; k++) {
+                    var ex = wet.x + wet.w * k / 20, ez = wet.z + wet.d * k / 20;
+                    edge = Math.min(edge, scanY(ground, ex, wet.z), scanY(ground, ex, wet.z + wet.d), scanY(ground, wet.x, ez), scanY(ground, wet.x + wet.w, ez));
+                }
+                wet.y = Math.min(lb.full - lb.drop, Math.max(lb.full - 0.09, edge - 0.008));
+                wet.brim = wet.y - 0.12;
+            }
             wet.reach = lb.reach || 0;
             if (wet.reach) wet.y = lb.level - 0.021;
             lb.wet = wet;
@@ -14004,6 +14013,50 @@
             terrace(cup.x - ux, cup.z - uz, R, FALL.R, -a)
         ];
     }
+    /* Ponds whose boxes overlap come out of the bake as one, at the level of the
+       lowest bank any of them has: Falsterbo 2's lay 1.2 m down in a pit with the
+       marsh's channels, where the laser has it 20 to 50 cm under the grass. One
+       whose own box holds no other's water is laid by itself, at its own bank. */
+    function pondsApart(TG, ground) {
+        var out = [];
+        (TG.ponds || []).forEach(function (q, qi) {
+            var part = q.map(function () { return -1; }), parts = [], i, j, stack, own;
+            for (i = 0; i < q.length; i++) {
+                if (part[i] >= 0) continue;
+                own = []; stack = [i]; part[i] = parts.length;
+                while (stack.length) {
+                    var a = q[stack.pop()];
+                    own.push(a);
+                    for (j = 0; j < q.length; j++) if (part[j] < 0 && Math.hypot(a[0] - q[j][0], a[1] - q[j][1]) < a[2] + q[j][2] + 0.1) { part[j] = parts.length; stack.push(j); }
+                }
+                parts.push(own);
+            }
+            var left = [];
+            if (TG.cutBanks && qi < TG.pondY.length && parts.length > 1) parts.forEach(function (own, n) {
+                var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, low = Infinity, k;
+                own.forEach(function (l) {
+                    x0 = Math.min(x0, l[0] - l[2]); x1 = Math.max(x1, l[0] + l[2]);
+                    z0 = Math.min(z0, l[1] - l[2]); z1 = Math.max(z1, l[1] + l[2]);
+                });
+                var alone = !q.some(function (l, m) { return part[m] !== n && l[0] + l[2] > x0 && l[0] - l[2] < x1 && l[1] + l[2] > z0 && l[1] - l[2] < z1; });
+                if (alone) {
+                    // Its bank: the rims that are its outline, and the edge of its box.
+                    own.forEach(function (l) {
+                        for (k = 0; k < 16; k++) {
+                            var x = l[0] + Math.cos(k * 0.3927) * (l[2] + 0.04), z = l[1] + Math.sin(k * 0.3927) * (l[2] + 0.04);
+                            if (!own.some(function (o) { return Math.hypot(x - o[0], z - o[1]) < o[2]; })) low = Math.min(low, scanY(ground, x, z));
+                        }
+                    });
+                    for (k = 0; k <= 20; k++) low = Math.min(low, scanY(ground, x0 + (x1 - x0) * k / 20, z0), scanY(ground, x0 + (x1 - x0) * k / 20, z1), scanY(ground, x0, z0 + (z1 - z0) * k / 20), scanY(ground, x1, z0 + (z1 - z0) * k / 20));
+                }
+                if (low < Infinity && low > TG.pondY[qi] + 0.04) { own.of = qi; own.own = low; out.push(own); }
+                else left = left.concat(own);
+            });
+            else left = q;
+            if (left.length) { left = left.slice(); left.of = qi; out.push(left); }
+        });
+        return out;
+    }
     function autoGround(id) {
         if (autoMemo[id]) return autoMemo[id];
         var TG = G3.reliefGrid(G3.AUTO_GROUNDS[id]), H = TG.holes;
@@ -14040,23 +14093,27 @@
         var lobes = creekLobes(ground, TG.streams, H.map(function (h) { return h.tee; }), 7411);
         // A marsh by the sea has a kilometre of channels: coarser, or its ground costs three courses' worth.
         var shoreRes = TG.sea ? 0.32 : 0.25;
-        (TG.ponds || []).forEach(function (q, qi) {
-            // A cut bank (`cutBanks`) drops steeply to water lying half a metre down.
+        pondsApart(TG, ground).forEach(function (q) {
+            var qi = q.of;
+            // A cut bank (`cutBanks`): the bake levelled its water and raised the banks to hold it.
             var cut = !!TG.cutBanks && qi < TG.pondY.length;
-            // …or, with `pondDrop` in the recipe, lies nearly level with the grass (Sönnertorp 10).
-            var soft = TG.scenery && TG.scenery.pondDrop;
+            /* How far under its bank it lies: a hand's breadth or two (the laser
+               has 20 to 50 cm at the edge of nearly every pond). Until v1.640.0
+               it was half a metre straight down, a black wall round the water.
+               `pondDrop` in the recipe is a club's own (Sönnertorp 10). */
+            var drop = (TG.scenery && TG.scenery.pondDrop) || 0.045;
             /* Only what lies on the course's own ground: a pond that runs off
                it is closed there. The rest was a bare blue oblong out on the
                land round the course (Landeryd 11, Landeryd Classic 14). */
             var lb = q.filter(function (l) {
                 return l[0] - l[2] > 0.4 && l[1] - l[2] > 0.4 && l[0] + l[2] < x1 - 0.4 && l[1] + l[2] < z1 - 0.4;
-            }).map(function (l) { return [l[0], l[1], l[2], cut && !soft ? 0.5 : 0.22]; });
+            }).map(function (l) { return [l[0], l[1], l[2], 0.22]; });
             if (!lb.length) return;
             lb.cut = cut;
-            lb.drop = soft || 0.09;
+            lb.drop = drop;
             // Its level is the bake's, which raised the banks to hold it. One
             // out at the ground's edge has none and lies as it always did.
-            if (cut) lb.full = TG.pondY[qi] * TG.exag / G3.AUTO_GROUNDS[id].exag;
+            if (cut) lb.full = q.own !== undefined ? q.own : TG.pondY[qi] * TG.exag / G3.AUTO_GROUNDS[id].exag;
             // Its line is where two slopes meet: drawn at the ground's usual
             // spacing it came out as saw teeth.
             if (lb.cut) ground.forEach(function (p) {
