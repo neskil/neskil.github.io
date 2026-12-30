@@ -100,7 +100,7 @@
             cloud: 0.86, cloudTop: '#b6bec8', cloudBase: '#7c8794',
             tintSky: '#8d97a3', tintAmt: 0.44,
             fog: 0.60, sun: 0.42, amb: 1.22, wind: 0.62, sunSharp: 0.35,
-            rain: 0.42, wet: 0.7, haze: 0.35, motes: null,
+            rain: 0.42, wet: 0.7, motes: null,     // no banks of mist: those are the misty morning's
             grade: {
                 exposure: 0.69, contrast: 1.04, saturation: 0.91, bloom: 0.28,
                 rays: 0.08, vignette: 0.42, grain: 0.022, aberration: 0.9,

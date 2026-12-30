@@ -96,7 +96,6 @@
             side: '#8d7355'
         },
         lagoon: {
-            groundMist: 0.5,        // a warm sea: a breath of it (render-mist.js)
             air: 1.3,
             sky: [0x1f86c8, 0xbfe9f4],
             fog: 0xbfe9f4,
@@ -261,6 +260,7 @@
            fading to pale mountain mist, with a low warm sun raking across the
            terraces and gorges so the elevation reads from every tee. */
         hakone: {
+            groundMist: 1,        // hot springs: mist lies here in any weather (render-mist.js)
             air: 2.0,
             sky: [0x2b4b7a, 0xd8e2ec],
             fog: 0xd8e2ec,
@@ -512,6 +512,7 @@
            a high thin overcast, a cool sun, and a surround tinted to the
            heather so the hole runs out into more of the same country. */
         heath: {
+            groundMist: 1,        // a moor: mist lies here in any weather (render-mist.js)
             air: 1.7,
             sky: [0x6b7fa8, 0xd6d2df],
             fog: 0xd6d2df,
@@ -707,7 +708,7 @@
             surroundY: -4.6, surround: 'rock', ground: '#c2744a',     // canyon's: the same floor (courses.redrock)
             relief: 3.9,
             range: { peak: 30, depth: 110, gap: 20, rise: 24, terrace: 3, scale: 1.1, snowline: 9, treeline: 0,
-                bands: [[0, '#b5633d'], [0.2, '#d98452'], [0.38, '#f0c39b'], [0.5, '#e08a58'], [0.66, '#f4dcc0'], [0.8, '#e6a377']] },
+                clear: 0.55, bands: [[0, '#a5522f'], [0.2, '#c96d3e'], [0.38, '#dfa273'], [0.5, '#cd7444'], [0.66, '#e6c39c'], [0.8, '#d38a5a']] },
             ridge: { colour: '#b9694a', cap: '#f0c9a4', peak: 11, rough: 0.5 },
             water: 0x3c93a6,
             side: '#d98452',
@@ -722,6 +723,7 @@
         /* Bellwater: a mountain lake. Dark slate water, turf on grey rock,
            pale abbey stone and bronze bells (render-bells.js). */
         mere: {
+            groundMist: 1,        // a mountain lake: mist lies here in any weather (render-mist.js)
             air: 1.7,
             sky: [0x2f74bd, 0xd3e2ea],
             fog: 0xc6d6de,

@@ -7,7 +7,8 @@
     'use strict';
     var G3 = window.G3, DW = G3.draw, R = DW.R, P = G3.physics, C = G3.CONFIG;
 
-    // How much of it each sky has, and what a course makes of that (theme.groundMist).
+    // How much of it each sky has, on the few courses it belongs to (theme.groundMist).
+    // Anywhere else only a misty morning has it (the owner: "Not all maps need the ground fog").
     var SKY = { mist: 0.85, golden: 0.6, drizzle: 0.6, overcast: 0.5, rain: 0.5, fair: 0.33, clear: 0.3 };
     var CELL = 1.25, LAYERS = 4, TALL = 1.05, HOLLOW = 7, CLIFF = 1.3, CLEAR = 1.5;
     var TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -150,7 +151,7 @@
         M = null;
         var wd = G3.weather && G3.weather.wind;
         if (wd) DW.GUST.value.set(Math.cos(wd.dir), Math.sin(wd.dir), DW.GUST.value.z, DW.GUST.value.w);
-        var sky = R.weather && SKY[R.weather.id], own = theme.groundMist === undefined ? 1 : theme.groundMist;
+        var sky = R.weather && SKY[R.weather.id], own = theme.groundMist === undefined ? (R.weather && R.weather.id === 'mist' ? 1 : 0) : theme.groundMist;
         if (!sky || !own || !hole.open || !hole.pads || G3.realHole(hole) || G3.sizes(hole).kind !== 'long' || R.place || R.fold.on) return;
         var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
         hole.pads.forEach(function (p) {

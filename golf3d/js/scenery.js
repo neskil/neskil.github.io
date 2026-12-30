@@ -609,7 +609,7 @@
     var bankTex = null;
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125, far: '0.57, 0.505, 0.25', hem: 0.6 }, hayTex = null;
     // Wild grass in July: waist high at its best, plumes nodding all one way (Sönnertorp).
-    var GOLD = { near: 26, step: 0.29, most: 7000, w: 0.46, h: 0.175, card: goldCard, one: true }, goldTex = null;
+    var GOLD = { near: 26, step: 0.29, most: 7000, w: 0.64, h: 0.185, card: goldCard, one: true, far: '0.545, 0.455, 0.245', hem: 0.6 }, goldTex = null;
     // Heather is ankle to shin high, and as wide as it is close.
     var HEATHER = { near: 24, step: 0.32, most: 3500, w: 0.5, h: 0.085, off: 0.15, dark: 0.75, card: heatherCard }, heatherTex = null;
     /* Low bushes side on: dark wood at the foot, sprigs fanning up out of it,
@@ -636,21 +636,35 @@
         heatherTex.userData = { keep: true };
         return heatherTex;
     }
+    /* Painted as hayCard is, back to front and in fine stems, but taller, in gold,
+       and every plume hanging over the same way. In thick strokes at a quarter
+       of the size it was a hedge of hooks near by and gravel some way off. */
     function goldCard() {
         if (goldTex) return goldTex;
-        var W = 256, H = 128, cv = document.createElement('canvas'), g, i, k, rnd = seeded(419), tones = ['#a98a56', '#927343', '#bfa06c', '#7d6238', '#77703f'];
+        var W = 1024, H = 512, cv = document.createElement('canvas'), g, i, k, rnd = seeded(419);
+        var LAYERS = [
+            [300, 0.56, ['#2a2510', '#332c14', '#25260f'], 0],
+            [330, 0.62, ['#57491f', '#4c4a1f', '#665526', '#42481d'], 0],
+            [300, 0.86, ['#766234', '#85703c', '#686030'], 0.35],
+            [330, 1.00, ['#a08650', '#b3985f', '#8c7444', '#c0a66e', '#7f7040'], 0.75]
+        ];
         cv.width = W; cv.height = H;
         g = G3.paper(cv);
-        for (i = 0; i < 230; i++) {
-            var x = W * (0.03 + 0.8 * rnd()), mid = 1 - Math.pow(Math.abs(x / W - 0.45) * 2, 4), top = H * (1 - (0.4 + 0.52 * rnd()) * (0.55 + 0.45 * mid)), lean = 10 + rnd() * 26;
-            g.strokeStyle = g.fillStyle = tones[Math.floor(rnd() * (i < 80 ? 5 : 3))];
-            g.lineWidth = 0.9 + rnd();
-            g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + lean * 0.15, (top + H) / 2, x + lean, top); g.stroke();
-            // A plume, loose and hanging over from the tip.
-            if (rnd() < 0.55) for (k = 0; k < 6; k++) {
-                g.beginPath(); g.ellipse(x + lean + 1.5 + k * 1.7, top - 1 + k * k * 0.42, 3.2 - k * 0.32, 1.7, 0.35 + k * 0.17, 0, 7); g.fill();
+        g.lineCap = 'round';
+        LAYERS.forEach(function (L) {
+            for (i = 0; i < L[0]; i++) {
+                var c = rnd(), u = (rnd() + rnd() + rnd()) / 1.5 - 1, mid = c < 0.4 ? 0.46 : c < 0.7 ? 0.23 : 0.69;
+                var x = W * (mid + u * 0.21), high = L[1] * (0.34 + 0.6 * rnd()) * (c < 0.4 ? 1 : 0.86) * (1 - 0.45 * Math.abs(u)), top = H * (1 - Math.max(0.1, high));
+                var lean = (46 + 90 * rnd() + u * 70) * high, plume = rnd() < L[3];
+                g.strokeStyle = g.fillStyle = L[2][Math.floor(rnd() * L[2].length)];
+                g.lineWidth = L[3] ? 1.4 + rnd() * 0.8 : 2.2 + rnd() * 1.8;
+                g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x + lean * 0.1, (top + H) / 2, x + lean, top); g.stroke();
+                if (plume) for (k = 0; k < 13; k++) {
+                    var t = k / 12, off = (k % 2 ? 1 : -1) * (0.8 + 2.4 * Math.sin(Math.PI * t));
+                    g.beginPath(); g.ellipse(x + lean + 24 * t + off * 0.4, top - 5 * t + 17 * t * t + off, 4.6 - 1.4 * t, 1.35, 0.1 + 0.95 * t + (k % 2 ? 0.3 : -0.3), 0, 7); g.fill();
+                }
             }
-        }
+        });
         goldTex = G3.paperTex(cv);
         goldTex.anisotropy = 4;
         goldTex.userData = { keep: true };
@@ -1239,7 +1253,7 @@
                 }));
                 for (var j = -1; j <= 1 && off < 22; j++) {
                     var side = j * 0.11 + (rnd() - 0.5) * 0.05, r = 0.065 + rnd() * 0.04;
-                    stone(t, x - dz / L * side, g + (j ? 0.07 : 0.17) * end + rnd() * 0.03, z + dx / L * side, r, 0.8, rnd);
+                    stone(t, x - dz / L * side, g + (j ? 0.07 : 0.17) * end + rnd() * 0.03, z + dx / L * side, r, 0.8, rnd, false, off < 7);      // round where a ball may lie beside it
                 }
             }
             s += L;

@@ -905,10 +905,10 @@
         var key = 'birchtrunk' + variant + (lo ? 'l' : 'h');
         if (_treeCache[key]) return _treeCache[key];
         var G = new TreeBuilder();
-        buildBirchTrunk(G, tseed(variant * 17 + 67), lo);
+        buildBirchTrunk(G, tseed(variant * 17 + 67), lo, false, variant);
         return (_treeCache[key] = G.geometry());
     }
-    function buildBirchTrunk(G, rnd, lo, cast) {
+    function buildBirchTrunk(G, rnd, lo, cast, variant) {
         var leanX = (rnd() - 0.5) * 0.05, leanZ = (rnd() - 0.5) * 0.05;
         function stemAt(y) { return [leanX * y * (0.6 + 0.4 * y), y, leanZ * y * (0.6 + 0.4 * y)]; }
         var ys = [0, 0.12, 0.24, 0.40, 0.56, 0.72, 0.86];
@@ -916,6 +916,15 @@
         if (cast) { ys = [0, 0.12, 0.45, 0.86]; rs = [0.047, 0.040, 0.025, 0.005]; }
         barkTube(G, ys.map(stemAt), rs, cast ? 3 : lo ? 5 : 7, birchBarkCol);
         var nf = lo ? 2 : 4, i;
+        if (DW.rich() && !lo && !cast) {
+            // The limbs the crown hangs from, in the stem's own narrower scale: thin and
+            // dark. White and thick as the stem, they stuck out of the leaves like pipes.
+            birchLimbs(variant).forEach(function (L) {
+                var at = L.pts.map(function (p) { return [p[0] * 2 + leanX * p[1] * 0.8, p[1], p[2] * 2 + leanZ * p[1] * 0.8]; });
+                barkTube(G, at, [L.r * 1.1, L.r * 0.75, L.r * 0.45, L.r * 0.12], 3, function () { return [0.115, 0.095, 0.08]; });
+            });
+            nf = 0;
+        }
         for (i = 0; i < nf; i++) {
             var yb = 0.36 + i * 0.09 + rnd() * 0.04, a = i * 2.39996 + rnd() * 0.6;
             var b0 = stemAt(yb), out = 0.12 + rnd() * 0.06;
@@ -925,8 +934,57 @@
             else barkTube(G, [b0, mid, tip], [0.012, 0.007, 0.003], 4, birchBarkCol);
         }
     }
+    /* A silver birch's limbs climb steeply and lean out at the tip, longest a third
+       of the way up. Stem and crown are two meshes, so both are made from these. */
+    var LIMBS = 19;
+    function birchLimbs(variant) {
+        var rnd = tseed((variant || 0) * 31 + 5), out = [], i;
+        for (i = 0; i < LIMBS; i++) {
+            var t = i / (LIMBS - 1), y = 0.33 + 0.55 * t + (rnd() - 0.5) * 0.03, a = i * 2.39996 + (rnd() - 0.5) * 0.7;
+            var len = (0.03 + 0.28 * Math.sin(Math.PI * Math.min(1, 0.30 + t * 0.71))) * (0.72 + rnd() * 0.5);
+            var up = 0.10 + 0.05 * rnd(), c = Math.cos(a), n = Math.sin(a);
+            out.push({ r: 0.012 * (1 - 0.6 * t), len: len, a: a, t: t, pts: [
+                [0, y, 0], [c * len * 0.3, y + up * 0.55, n * len * 0.3], [c * len * 0.66, y + up * 0.9, n * len * 0.66], [c * len, y + up * 0.85, n * len]] });
+        }
+        return out;
+    }
+    /* The crown is what hangs from them: tassels of twigs, longest at the tips of
+       the low limbs, with air between. Clumps on cores made a clipped hedge of
+       it, solid to the ground (the approach at Båstad 9). */
+    function birchCrown(G, rnd, variant, lo) {
+        var cell = lo ? ATLAS_CELL.mass : ATLAS_CELL.leaf, mid = [0, 0.56, 0];
+        function card(p, th, hw, hh, tone) {
+            var ux = Math.cos(th) * hw, uz = Math.sin(th) * hw, tip = (rnd() - 0.5) * hw * 0.7, fx = rnd() < 0.5;
+            var u0 = fx ? cell[2] : cell[0], u1 = fx ? cell[0] : cell[2];
+            function v(a, b, u, w) {
+                var q = [p[0] + ux * a + (b < 0 ? tip : 0), p[1] + hh * b + a * tip * 0.5, p[2] + uz * a], d = [q[0], (q[1] - mid[1]) * 0.55, q[2]];
+                var l = Math.hypot(d[0], d[1], d[2]) || 1, e = Math.min(1, l / 0.24), f = tone * (0.24 + 0.56 * e * e) * (0.92 + 0.45 * (q[1] - mid[1]) + 0.12 * b);
+                return G.v(q, [d[0] / l, d[1] / l + 0.35, d[2] / l], [f, f, f], [u, w], 1);
+            }
+            G.quad(v(-1, -1, u0, cell[1]), v(1, -1, u1, cell[1]), v(1, 1, u1, cell[3]), v(-1, 1, u0, cell[3]));
+        }
+        birchLimbs(variant).forEach(function (L, i) {
+            var n = 4, j, k, own = 0.84 + rnd() * 0.3;       // each limb its own tone, so one stands out from the next
+            for (j = 0; j < n; j++) {
+                var f = 0.34 + 0.72 * (j + rnd() * 0.5) / n, A = L.pts[0], B = L.pts[3], side = (rnd() - 0.5) * 0.11;
+                var x = B[0] * f - Math.sin(L.a) * side, z = B[2] * f + Math.cos(L.a) * side, y = A[1] + (B[1] - A[1]) * Math.min(1, f * 1.25);
+                var m = lo ? 1 : 2 + (rnd() < 0.25 + 0.9 * f * (1 - L.t) ? 1 : 0) + (j === n - 1 && L.t > 0.15 && L.t < 0.55 ? 1 : 0), hw = (lo ? 0.088 : 0.066) * (1 - 0.3 * L.t);
+                for (k = 0; k < m; k++) {
+                    card([x + (rnd() - 0.5) * 0.03, y + 0.02 - k * hw * 1.05, z + (rnd() - 0.5) * 0.03], rnd() * 6.28,
+                        hw * (1 - 0.13 * k), hw * (lo ? 1.3 : 1.05), own * (0.92 + rnd() * 0.16));
+                }
+            }
+        });
+        for (var q = 0; q < (lo ? 3 : 7); q++) card([(rnd() - 0.5) * 0.05, 0.86 + 0.018 * q, (rnd() - 0.5) * 0.05], rnd() * 6.28, lo ? 0.07 : 0.05, lo ? 0.08 : 0.055, 1);
+    }
     function birchTree(seed, lo, crownOnly) {
         var G = new TreeBuilder(), rnd = tseed(seed + 71), i;
+        if (DW.rich()) {
+            birchCrown(G, rnd, (seed - 7) / 9, lo);
+            var gr = G.geometry();
+            if (crownOnly) { gr.translate(0, -0.58, 0); gr.scale(1.38, 1.85, 1.38); }
+            return gr;
+        }
         // Tall weeping teardrop crown: central tall oval + 4–5 airy drooping sub-clusters.
         var crown = [0, 0.60, 0], crownR = 0.46;
         if (lo) {
