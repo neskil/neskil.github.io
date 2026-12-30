@@ -36,6 +36,35 @@
         return tex;
     }
 
+    /* The trunks and stakes that stand up through it. A sheet cut by a post
+       ended in a ruled line across it, one a layer. So every place knows the
+       nearest post (how far off it is each way, and how thick), and the sheet
+       thins away on the last of the way down to where a post meets it, seen
+       from the eye (FS). By distance alone it did not do: a sheet is seen so
+       flat that half a unit of it is a hair's breadth on the trunk. */
+    var POSTS = 384, REACH = 4;
+    function posts(root, tex, at) {
+        var x0 = at.x, z0 = at.y, px = at.z, out = tex.image.data, off = new Float32Array(POSTS * POSTS).fill(REACH), next = off.slice(), m = new THREE.Matrix4();
+        function post(x, z, r) {
+            var i0 = Math.max(0, Math.floor((x - REACH - x0) / px)), i1 = Math.min(POSTS - 1, Math.ceil((x + REACH - x0) / px));
+            var k0 = Math.max(0, Math.floor((z - REACH - z0) / px)), k1 = Math.min(POSTS - 1, Math.ceil((z + REACH - z0) / px));
+            for (var k = k0; k <= k1; k++) for (var i = i0; i <= i1; i++) {
+                var dx = x - x0 - (i + 0.5) * px, dz = z - z0 - (k + 0.5) * px, e = Math.hypot(dx, dz), o = k * POSTS + i;
+                if (e >= off[o]) { next[o] = Math.min(next[o], e); continue; }
+                next[o] = off[o]; off[o] = e; o *= 4;
+                out[o] = Math.round(127 + dx / REACH * 127); out[o + 1] = Math.round(127 + dz / REACH * 127); out[o + 2] = Math.max(1, Math.min(255, r * 255));
+            }
+        }
+        (R.trunkFeet || []).forEach(function (t) { post(t.x, t.z, t.r); });
+        root.traverse(function (s) {
+            if (s.name !== 'stakes' || !s.isInstancedMesh) return;
+            for (var i = 0; i < s.count; i++) { s.getMatrixAt(i, m); post(m.elements[12], m.elements[14], 0.08); }
+        });
+        // How much nearer it is than the next one, or the sheet had a step in it halfway between two.
+        for (var j = 0; j < off.length; j++) out[j * 4 + 3] = Math.min(255, (next[j] - off[j]) * 255);
+        tex.needsUpdate = true;
+    }
+
     var VS = [
         'attribute float aThick; attribute float aLayer; attribute vec2 aSlope;',
         'uniform float uTall, uTime;',
@@ -56,6 +85,7 @@
     ].join('\n');
     var FS = [
         'uniform sampler2D uLumps; uniform vec2 uDrift; uniform float uTime, uAmount;',
+        'uniform sampler2D uPosts; uniform vec3 uPostsAt;',
         'uniform vec4 uBall; uniform vec4 uTail; uniform vec3 uTint, uGlow, uSun, uFog; uniform vec2 uFogAt;',
         'varying vec3 vAt; varying float vThick; varying float vLayer; varying float vDeep; varying vec3 vUp;',
         'void main() {',
@@ -83,6 +113,18 @@
         /* Where a sheet folds over a rise it is seen edge-on, and its edge is a
            ruled line with the next fold showing through: it thins away there. */
         '  m *= smoothstep(0.004, 0.05, -dot(eye, normalize(vUp)));',
+        // Least in the lowest sheet, which lies on the turf: opened there, the bare grass was a dark hole in the mist.
+        // The nearest post (posts): how far past this place the eye's line meets it, how much lower, and how far to the side.
+        '  vec2 pc = floor((p - uPostsAt.xy) / uPostsAt.z) + 0.5;',
+        '  vec4 pt = texture2D(uPosts, pc / ' + POSTS + '.0) * 255.0;',
+        '  if (pt.b > 0.5 && m > 0.003) {',
+        '    vec2 po = uPostsAt.xy + pc * uPostsAt.z + (floor(pt.rg + 0.5) - 127.0) * ' + (REACH / 127).toFixed(6) + ' - p;',
+        '    float flat_ = max(length(eye.xz), 0.05); vec2 pd = eye.xz / flat_;',
+        '    float ps = dot(po, pd), pr = pt.b / 255.0;',
+        '    float side = 1.0 - smoothstep(pr * 0.9, pr + 0.16, abs(po.x * pd.y - po.y * pd.x));',
+        '    float low = 1.0 - smoothstep(0.0, 0.34, max(ps - pr, 0.0) * abs(eye.y) / flat_);',
+        '    m *= 1.0 - side * low * mix(0.6, 1.0, min(1.0, vLayer * 3.0)) * smoothstep(-0.5, 0.0, ps) * (1.0 - smoothstep(1.0, 3.0, length(po))) * smoothstep(0.0, 200.0, pt.a);',
+        '  }',
         '  float into = max(dot(eye, uSun), 0.0);',
         '  vec3 col = uTint * (0.86 + 0.24 * n) + uGlow * (0.10 + 0.55 * pow(into, 5.0));',
         '  col = mix(col, uFog, smoothstep(uFogAt.x, uFogAt.y, vDeep));',
@@ -207,21 +249,26 @@
         geo.setIndex(idx);
         geo.instanceCount = Math.max(1, layersNow());
         geo.computeBoundingSphere();
+        // Filled at the first frame (stepGroundMist): the trees are not all up yet.
+        var none = new THREE.DataTexture(new Uint8Array(POSTS * POSTS * 4), POSTS, POSTS, THREE.RGBAFormat);
+        none.magFilter = none.minFilter = THREE.NearestFilter;
         var mat = new THREE.ShaderMaterial({
             vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
             uniforms: {
                 uLumps: { value: lumps() }, uDrift: { value: new THREE.Vector2() }, uTime: { value: 0 }, uAmount: { value: 0 }, uTall: { value: TALL },
+                uPosts: { value: none }, uPostsAt: { value: new THREE.Vector3(x0, z0, Math.max(x1 - x0, z1 - z0) / POSTS) },
                 uBall: { value: new THREE.Vector4() }, uTail: { value: new THREE.Vector4() },
                 uTint: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) },
                 uFog: { value: new THREE.Color() }, uFogAt: { value: new THREE.Vector2(40, 180) }
             }
         });
+        mat.addEventListener('dispose', function () { none.dispose(); });
         var mesh = new THREE.Mesh(geo, mat);
         mesh.name = 'ground-mist';
         mesh.renderOrder = 1.7;      // over the water, under the ball's trail and the aim
         mesh.castShadow = mesh.receiveShadow = false;
         group.add(mesh);
-        M = { mesh: mesh, amount: Math.min(1, sky * own), clock: 0 };
+        M = { mesh: mesh, amount: Math.min(1, sky * own), clock: 0, feet: null };
     };
 
     function stepAir(dt, ball) {
@@ -246,6 +293,7 @@
         M.mesh.visible = n > 0 && amount > 0.01;
         if (!M.mesh.visible) return;
         M.mesh.geometry.instanceCount = n;
+        if (M.feet !== R.trunkFeet) { M.feet = R.trunkFeet; posts(R.scene, u.uPosts.value, u.uPostsAt.value); }
         // Fewer layers are each a little denser.
         u.uAmount.value = Math.min(0.62, amount * (1 + 0.12 * (LAYERS - n)));
         M.clock += dt;

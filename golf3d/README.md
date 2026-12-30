@@ -10193,6 +10193,17 @@ above came out as mint. What changed, and what turns each part off:
   ever heave upwards: a trough lets the ground through in hard ovals, which is
   what was wrong with the flat banks. It is fill, so Auto on a touch screen draws
   two layers and Low none.
+- **A post in the mist** (`posts`, render-mist.js): a sheet cut by a trunk or a
+  stake ended in a ruled line across it. A small map of the hole gives every place
+  its nearest post, and the sheet thins away over the last third of a unit of
+  height above where the eye's line meets it. By distance alone nothing showed: a
+  sheet is seen nearly edge on. Filled at the first frame, when the trees are up.
+- **Trunks on a made-up long course**: the trees in play stand on the real
+  courses' roots (`madeRoots`, render-figure.js; darker loam and a smaller patch,
+  which was brick red by this green), a conifer's bare stem narrows (`STEM.post`),
+  and the scenery trees, drawn whole in one leaf material, take bark on their wood
+  only (`barkify(m, kind, true)`). A wood tree right by the camera goes altogether
+  (`woodsMaterial` `whole`): cut by the pixel, its stem showed its hollow inside.
 - **The grass answers** (`DW.WAKE`, `DW.GUST`): heather, fescue and tall grass
   lean out of the ball's way and come up again (`partPlants`), and gusts run over
   the made-up rough as bright crests (`turfGust`, in the turf and the blades
