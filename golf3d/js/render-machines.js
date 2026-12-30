@@ -2334,7 +2334,7 @@
             }
         }
         group.add(disc);
-        var portal = blackHole({ facing: true, size: PORTAL_R, hor: 0.3, ring: 0.44,
+        var portal = blackHole({ facing: true, size: w.size || PORTAL_R, hor: 0.3, ring: 0.44,
             feed: 1.2, shade: 0.2, beam: 0.35, gain: 2.2, open: 0, order: 2 });
         portal.visible = false;
         group.add(portal);
@@ -3373,6 +3373,11 @@
        its tape — opens it at exactly the moment the shot did; after the
        landing it closes on the renderer's clock, because by then there is no
        ride to ask. */
+    // Where a rift with a `pace` lets go: the same spot for every ball (physics.takeWarp).
+    function restAt(hole, w) {
+        var s = P.surfaceTop(hole, w.tx, w.tz), D = Math.max(C.WARP_BACK[0], Math.min(C.WARP_BACK[1], w.pace * C.WARP_DROP * 0.5));
+        return { x: w.tx - Math.sin(w.yaw) * D, y: (s ? s.y : 0) + G3.ballR(hole) + w.sky, z: w.tz - Math.cos(w.yaw) * D };
+    }
     var _lensPt = new THREE.Vector3();
     var _lenses = [];
     function stepBlackHoles(dt, world) {
@@ -3399,6 +3404,12 @@
                 m.open = 1 - smooth01((m.after - 0.15) / 0.55);
                 pu.gulp.value = 0;
                 if (m.open <= 0) m.at = null;
+            }
+            /* A long hole's rift is never shut: it hangs over the far stones, small,
+               so that the tee shows where the near one goes. */
+            if (m.w.sky && (!m.at || m.open < 0.45) && !mine) {
+                m.at = m.rest || (m.rest = restAt(world.hole, m.w));
+                m.open = 0.45; m.after = 9;
             }
             m.portal.visible = !!m.at && m.open > 0.002;
             if (m.portal.visible) {

@@ -331,7 +331,7 @@
         'quarry:1': ['1.560.0', '2026-12-26T02:50Z', 'Mini golf has one putter now, as strong as the mallet. Gentle at the start of the pull, steep at the end.'],
         'emberwood:5': ['1.559.0', '2026-12-26T02:59Z', 'Church pews on the climb: six strips of sand with grass banks between. Go up the narrow side, the wide side past the oak, or fly them all.'],
         'whinstone:2': ['1.604.2', '2026-12-30T00:10Z', 'The sandhill in the middle is a little lower and the tee higher, so you see the flag over it.'],
-        'whinstone:0': ['1.557.0', '2026-12-26T02:33Z', 'Thickets of yellow gorse on both sides of the landing and up the bank to the green. They stop a ball. The tee is raised, so you see over the crest.'],
+        'whinstone:0': ['1.609.0', '2026-12-30T03:40Z', 'A ring of standing stones with a rift in its floor: a drive into it falls out of the sky by the green. The hole is about 70 m longer.'],
         'hakone:4': ['1.607.0', '2026-12-30T01:30Z', 'A great drum stands where the drive lands. Hit its skin and it throws the ball round the corner, over the brook.'],
         'lyngvik:0': ['1.554.0', '2026-12-25T23:53Z', 'Three pot bunkers in the middle of the fairway where the drive finishes, a longer hole, and a tee up on a dune.'],
         'lyngvik:2': ['1.554.0', '2026-12-25T23:53Z', 'A winding stream across the fairway where a full drive finishes, a tee up on a dune, and dunes between the holes.'],

@@ -4525,6 +4525,20 @@
                 assert('…and from anywhere round the crater a soft putt gets over', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The Whins' ring of stones: what lies still anywhere on its floor's
+               slope has gone down the rift, and every ball leaves it alike. */
+            (function () {
+                var h = G3.courseById('whinstone').holes[0], q = h.warps[0], bad = [], i, k;
+                for (i = 0; i < 12; i++) for (k = 0; k < 3; k++) {
+                    var a = i * Math.PI / 6, r = 1.2 + 0.5 * k;
+                    var w = P.createWorld(h, { x: q.x + Math.sin(a) * r, z: q.z + Math.cos(a) * r }, 0);
+                    P.launch(w, a + Math.PI, 1.2 + k, 0, 0);
+                    P.settle(w, 30);
+                    if (w.moving || w.out || Math.hypot(w.ball.x - q.tx, w.ball.z - q.tz) > 2) bad.push([i, k, w.ball.x.toFixed(1), w.ball.z.toFixed(1)].join());
+                }
+                assert('The Whins: the rift in the stones lets every ball go at the far pair', bad.length === 0, bad.join(' / '));
+            })();
+
             /* The Avenue's hollow tree: a ball left anywhere in it is carried
                through and out over the burn, dry. */
             (function () {
