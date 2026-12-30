@@ -1901,6 +1901,25 @@
         events.erupt = true;
         return true;
     }
+    /* The hollow tree (`hole.flume`, The Avenue): a fallen trunk that is wet
+       and steep inside. A ball rolling anywhere on its floor is carried along
+       it (+z) up to `pace`, kept to its middle, and shot out of the far end,
+       `up` and `out`. A ball in it is never at rest. */
+    function inFlume(q, b) { return Math.abs(b.x - q.x) < q.half + 0.1 && b.z > q.z0 && b.z < q.z1; }
+    function rideFlume(world, dt, events) {
+        var q = world.hole.flume, b = world.ball, u;
+        if (!world.grounded || !inFlume(q, b)) return;
+        u = Math.min(1, dt * 2.6);
+        b.vz += (q.pace - b.vz) * u;
+        b.vx += ((q.x - b.x) * 2.5 - b.vx) * u;
+        world.slowFor = 0;
+        if (b.z > q.z1 - 0.7 && b.vz > 0) {
+            world.grounded = false;
+            b.vz = q.out; b.vy = q.up; b.y += 0.05;
+            events.land = true;
+            events.flung = true;
+        }
+    }
     function rideWheel(world, dt, events) {
         var q = world.hole.wheel, w = world.aboard, b = world.ball, br = G3.ballR(world.hole), was = { x: b.x, y: b.y, z: b.z };
         var gold = w.car === 0, off = w.at + (gold ? 0.5 : q.off) * q.cars * q.every, u;
@@ -4931,6 +4950,7 @@
         if (hole.wheel && boardWheel(world, events)) return;
         if (hole.coaster && boardTrack(world, events)) return;
         if (hole.geyser) blowBall(world, events);
+        if (hole.flume) rideFlume(world, dt, events);
         if (hole.dragon && meetDragon(world, events)) return;
         if (hole.cannon && loadCannon(world, events)) return;
         if (hole.striker && meetStriker(world, events)) return;
@@ -5458,6 +5478,7 @@
             if (settled && hole.hours && world.grounded && onHour(hole, b)) settled = false;
             // Come to rest in a saucer's beam, it is picked up.
             if (settled && hole.saucer && world.grounded && inBeam(hole.saucer, b)) { settled = false; boardSaucer(world, events); return; }
+            if (settled && hole.flume && inFlume(hole.flume, b)) settled = false;
             // On a geyser's vent it is waiting for the next eruption.
             if (settled && hole.geyser && world.grounded && onGeyser(hole.geyser, b)) settled = false;
             // In a firing bat's path it is not at rest, it is waiting to be hit.

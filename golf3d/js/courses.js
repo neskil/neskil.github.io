@@ -382,6 +382,23 @@
         return out;
     }
 
+    /* A fallen giant, hollow and rotted open along its top (The Avenue). Its
+       roots stand up at `z0` round the mouth and it lies along +z to `z1`.
+       To the ball it is two sides and what the root plate has round the mouth;
+       the floor carries it (physics.rideFlume). The first box has the shape
+       for render-log.js. */
+    function hollowLog(q, y) {
+        var T = 0.75, h = q.half, R = 3.3, out = [];
+        function solid(x, w, z, d, base, top) { out.push(wall(x, z, w, d, top - base, { base: base, kind: 'log' })); }
+        [-1, 1].forEach(function (s) {
+            solid(q.x + (s < 0 ? -h - T : h), T, q.z0 + 0.8, q.z1 - q.z0 - 0.8, y - 1, y + 2.7);
+            solid(q.x + (s < 0 ? -R : h), R - h, q.z0, 0.8, y - 1, y + 3.6);
+        });
+        solid(q.x - h, 2 * h, q.z0, 0.8, y + 3.4, y + 5.0);
+        out[0].log = { x: q.x, z0: q.z0, z1: q.z1, half: h, R: R, y: y };
+        return out;
+    }
+
     /* A glacier's snout beside a long hole (Two Fords): a wall of ice across the
        bottom of an icefall. `x, z` is the middle of the face at the ground `y`,
        `half` half its width and `a` the way it comes from, off the +z axis
@@ -11417,51 +11434,58 @@
                 [12,                   [5, rgh], [10, fwy], [7, rgh]],
                 [16,                   [22, rgh]],
                 [8,                    [6, rgh], [10, fwy], [6, rgh]],
-                [12,                   [8, rgh], [10, fwy], [4, rgh]],
+                [23,                   [8, rgh], [10, fwy], [4, rgh]],
                 [{ d: 4, sz: 0.2 },    [8, rgh], [10, fwy], [4, rgh]],
                 [14,                   [6, rgh], [12, fwy], [4, rgh]],
                 [4,                    [22, rgh]]
             ]);
-            /* v1.395.0 (the owner, on The Tarn: "This kind of dynamic maps
-               i want more of more variety!"; RATINGS: "feels played many
-               times before"). A hogback runs down the middle of the landing
-               ground, so a drive is played down one side of it or the other
-               — a ball on its crown kicks off whichever way it leans — and
-               the green sits in an amphitheatre: a bank wrapped round its
-               back and sides that feeds a long approach back towards the
+            /* The owner's 3: "feels like i played this map many times before".
+               From the tee it was a lawn between two rows of trees, so since
+               v1.608.0 a hollow giant lies across the landing (hollowLog):
+               its mouth is narrower than the fairway beside it, and a drive
+               in under the roots is over the burn in one. It took the place
+               of v1.395.0's hogback. The green sits in an amphitheatre: a
+               bank round its back and sides feeds a long approach back to the
                pin and leaves a short one with a putt up the slope. */
             var field = [].concat(
                 massif(-11, 56, 11, 2.3, 5),
                 massif(33, 56, 11, 2.3, 5),
-                [trough(11.2, 24, 10.6, 52, 3.9, 0.7),
-                 channel(12.7, 107, 10.8, 4.6, 0.8, 0.15, Math.PI - 0.15)]
+                [channel(12.7, 118, 10.8, 4.6, 0.8, 0.15, Math.PI - 0.15)]
             );
             var ground = shape(scoop(park.pads, { seed: 83 }), field);
             var lobes = burn([[-8.5, 63.0], [1, 62.6], [6.4, 64.6], [10.2, 68.6], [14.2, 72.4], [20.0, 73.4], [30.5, 72.6]], 2.0, 1.0, 8201);
             var lake = pond(ground, lobes);
             var wet = clearOf(lobes);
+            // The fallen tree lies left of the line to the flag, where a drive runs out.
+            var log = { x: 7.4, z0: 39.5, z1: 57, half: 1.6, pace: 13, up: 9.5, out: 15.4 };
+            var logY = G3.physics.surfaceTop({ pads: ground }, log.x, log.z0).y;
+            var bed = pad(log.x - log.half - 0.5, log.z0 + 0.1, 2 * log.half + 1, log.z1 - log.z0 - 0.3, logY, 'wood');
+            bed.inlay = true;            // no turf grows in it
             return ember({
                 name: 'The Avenue', par: 5,
-                blurb: 'A hundred units down an avenue of beeches. A hogback splits the landing, a burn crosses where two good ones finish, and the green sits in a bowl.',
+                blurb: 'A great tree has fallen across the avenue, and it is hollow. Run your drive in under the roots and it shoots through and out over the burn. Or keep right of it, and take the water with your second.',
                 pads: ground.concat([
+                    bed,
                     // Front left, off the amphitheatre's flank: on it, it
                     // hung tilted across the bank and read pasted on.
-                    inlay(ground, 6.2, 101.8, 1.4, snd, 1.4),
+                    inlay(ground, 6.2, 112.8, 1.4, snd, 1.4),
                     // A hump in the front of it, and the pin behind.
-                    tourGreen(ground, 12.7, 107.0, 5.6, 4.8, { seed: 8215, wild: 0.05, bumps: [knob(17.9, 106.9, 3.7, -0.26), terrace(11.6, 105.0, 0.5, 3.6, 0.27)] })
+                    tourGreen(ground, 12.7, 118.0, 5.6, 4.8, { seed: 8215, wild: 0.05, bumps: [knob(17.9, 117.9, 3.7, -0.26), terrace(11.6, 116.0, 0.5, 3.6, 0.27)] })
                 ]),
                 fence: widen(park.fence, 6, 6),
                 water: [lake],
+                flume: log,
                 extra: [].concat(
+                    hollowLog(log, logY),
                     forest(1.6, 30, 0.8, 18, 9, 8203, { gap: 2.6 }),
                     forest(20.5, 26, 0.8, 16, 8, 8205, { gap: 2.6 }),
-                    forest(0.8, 88, 0.7, 18, 8, 8207, { gap: 2.6, clear: wet }),
-                    forest(20.8, 84, 0.6, 12, 6, 8209, { gap: 2.6, clear: wet }),
-                    forest(-4, 57, 2.4, 47, 18, 8211, { gap: 2.4, clear: wet }),
-                    forest(26, 57, 2.4, 47, 18, 8213, { gap: 2.4, clear: wet }),
-                    [tree(6, 115), tree(19, 115)]
+                    forest(0.8, 93, 0.7, 23, 10, 8207, { gap: 2.6, clear: wet }),
+                    forest(20.8, 89, 0.6, 17, 8, 8209, { gap: 2.6, clear: wet }),
+                    forest(-4, 62, 2.4, 52, 20, 8211, { gap: 2.4, clear: wet }),
+                    forest(26, 62, 2.4, 52, 20, 8213, { gap: 2.4, clear: wet }),
+                    [tree(6, 126), tree(19, 126)]
                 ),
-                tee: { x: 11, z: 2.5 }, cup: { x: 13.8, z: 110.0 }
+                tee: { x: 11, z: 2.5 }, cup: { x: 13.8, z: 121.0 }
             });
         })(),
         (function () {

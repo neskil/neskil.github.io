@@ -4525,6 +4525,19 @@
                 assert('…and from anywhere round the crater a soft putt gets over', bad.length === 0, bad.join(' / '));
             })();
 
+            /* The Avenue's hollow tree: a ball left anywhere in it is carried
+               through and out over the burn, dry. */
+            (function () {
+                var h = G3.courseById('emberwood').holes[1], q = h.flume, bad = [], i, k;
+                for (i = 0; i < 12; i++) for (k = -1; k <= 1; k++) {
+                    var w = P.createWorld(h, { x: q.x + k * q.half * 0.8, z: q.z0 + 1 + i * (q.z1 - q.z0 - 2) / 11 }, 0);
+                    P.launch(w, i * 2.4, 2.5, 0, 0);
+                    P.settle(w, 30);
+                    if (w.moving || w.out || w.splash || w.ball.z < 68) bad.push([i, k, w.ball.x.toFixed(1), w.ball.z.toFixed(1)].join());
+                }
+                assert('The Avenue: the hollow tree sends a ball over the burn, dry', bad.length === 0, bad.join(' / '));
+            })();
+
             /* Two Valleys' drum: whatever way a ball comes down on it, it is
                thrown over the brook and stays in play. */
             (function () {

@@ -386,7 +386,7 @@
         'blossom:4': ['1.588.0', '2026-12-29T03:34Z', 'A new green on the slant, wrapped round a pot bunker. Pass the trees on the sandy side and it opens up; from the other side the pin is behind the sand.'],
         'blossom:5': ['1.542.0', '2026-12-25T06:16Z', 'The ring of even mounds is gone. A bigger green under one sweeping bank, open at the front between two bunkers, and a longer hole.'],
         'emberwood:0': ['1.585.0', '2026-12-29T01:53Z', 'The green leans away from a bank now: land on it from the narrow side and the ball rolls round behind the bunker to the pin. You see the flag from the tee.'],
-        'emberwood:1': ['1.517.0', '2026-12-23T22:29Z', 'The burn winds across on the slant instead of straight, and the green has a hump in front of the pin. The green has a hollow on the left as well.'],
+        'emberwood:1': ['1.608.0', '2026-12-30T01:50Z', 'A giant hollow tree has fallen across the landing. Run your drive in under the roots and it shoots out over the burn. The green is further away.'],
         'emberwood:3': ['1.517.0', '2026-12-23T22:29Z', 'A bigger pond in the second corner, a knoll at each crossing, and the pin tucked behind the sand on a ridged green. The green has a hollow on the left as well.'],
         'emberwood:4': ['1.542.0', '2026-12-25T06:16Z', 'Three staggered bunkers across the landing: stop short, find a gap or carry them.'],
         'alpine:0': ['1.511.0', '2026-12-23T19:12Z', 'The pin is on a small plateau: short of it runs back towards a stream that now bends round the green.'],
