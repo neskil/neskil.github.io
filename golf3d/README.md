@@ -9119,6 +9119,10 @@ move only to the new tree model, it looks so much better."
   flakes above grey plates. Colours there are linear and full sun is over 1, so
   a mark has to be near black (0.02) to read as grey-black: at 0.2 to 0.46 the
   birch was a white pole all the way down.
+- **Bushes** (`bushShape`) take the leaf cell and a dozen shoots standing up
+  out of the dome. A far crown's tufts (`mass`), which `foliageClump` swaps in
+  by itself for coarse cards, made cauliflowers of them: hand it a copy of the
+  cell to keep the leaves.
 - **Everywhere**: the woods, the fringe and every tree in play (`addTree`):
   conifers, broadleaves (a third in the theme's warm green, `theme.leaf[2]`,
   the colour the round trees had), Alpenglow's firs, and a thicket's `still`
