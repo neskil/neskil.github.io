@@ -1007,6 +1007,7 @@
        one pad whose whole outline the player can see would be the first thing
        the eye found. Rings go round the outline instead, so the edge is the
        edge, and the middle is subdivided finely enough to hold the dish. */
+    var BENCH_R = 8, BENCH_CELL = 0.45;
     function discTerrainGeometry(pad, res, cx, cy, cz) {
         var r = pad.r;
         var bumped = pad.bumps && pad.bumps.length > 0;
@@ -1036,6 +1037,15 @@
                 sect = Math.ceil(sect / radii.length) * radii.length * (steep ? 2 : 1);
             }
         }
+        /* A wide bench on a made-up course (Redstone 2's is 68 long): its rim
+           wants sectors 0.3 apart, and carried in to the middle they were
+           slivers, 110,000 triangles to a layer of turf. So every second one
+           ends where the rest are still BENCH_CELL apart, and again further in. */
+        var wide = r > BENCH_R && !R.estateEdges && !pad.fairwayPaint && (pad.kind === 'rough' || pad.kind === 'fairway') && !pad.teeGrass;
+        if (wide) {
+            rings = Math.round(r / Math.min(res, BENCH_CELL));
+            sect = Math.ceil(sect / 16) * 16;
+        }
         var pos = [], idx = [], i, j, rr, a, px, pz;
         var rads = new Float32Array(sect), cosA = new Float32Array(sect), sinA = new Float32Array(sect);
         var stepA = Math.PI * 2 / sect;
@@ -1046,10 +1056,15 @@
             sinA[j] = Math.sin(a);
         }
 
+        // Sectors to a step on each ring, and where each ring's vertices start.
+        var skip = [1], first = [0], reach = 0;
+        for (j = 0; j < sect; j++) reach = Math.max(reach, rads[j]);
         pos.push(0, P.padHeight(pad, cx, cz) - cy, 0);          // the middle
         for (i = 1; i <= rings; i++) {
-            var frac = i / rings;
-            for (j = 0; j < sect; j++) {
+            var frac = i / rings, every = 1;
+            while (wide && every < 16 && reach * frac * stepA * every * 2 <= BENCH_CELL) every *= 2;
+            skip[i] = every; first[i] = pos.length / 3;
+            for (j = 0; j < sect; j += every) {
                 // Every ring is the outline scaled down, so the rim is the
                 // outline itself and the wave on it reaches all the way in
                 // rather than being a ripple on the last ring alone.
@@ -1071,6 +1086,7 @@
         var roofs = (pad.cuts || []).filter(function (p) { return p.kind === 'green'; }), under = [];
         if (lip) {
             var lipDrop = discLift(pad) + LIP_SINK;
+            first[rings + 1] = pos.length / 3; skip[rings + 1] = 1;
             for (j = 0; j < sect; j++) {
                 rr = rads[j] + LIP_OUT;
                 px = cosA[j] * rr; pz = sinA[j] * rr;
@@ -1079,13 +1095,20 @@
             }
             rings++;
         }
-        function at(ring, j) { return ring === 0 ? 0 : 1 + (ring - 1) * sect + (j % sect); }
-        for (j = 0; j < sect; j++) idx.push(at(0, 0), at(1, j + 1), at(1, j));
+        function at(ring, j) { return ring === 0 ? 0 : first[ring] + (j % sect) / skip[ring]; }
+        for (j = 0; j < sect; j += skip[1]) idx.push(at(0, 0), at(1, j + skip[1]), at(1, j));
         for (i = 1; i < rings; i++) {
-            for (j = 0; j < sect; j++) {
+            var s0 = skip[i], s1 = skip[i + 1];
+            for (j = 0; j < sect; j += s0) {
+                if (s1 < s0) {      // two steps outside to one inside: a fan of three
+                    idx.push(at(i, j), at(i + 1, j + s1), at(i + 1, j));
+                    idx.push(at(i, j), at(i, j + s0), at(i + 1, j + s1));
+                    idx.push(at(i, j + s0), at(i + 1, j + s0), at(i + 1, j + s1));
+                    continue;
+                }
                 if (lip && i === rings - 1 && under[j] && under[(j + 1) % sect]) continue;
-                idx.push(at(i, j), at(i, j + 1), at(i + 1, j + 1));
-                idx.push(at(i, j), at(i + 1, j + 1), at(i + 1, j));
+                idx.push(at(i, j), at(i, j + s0), at(i + 1, j + s0));
+                idx.push(at(i, j), at(i + 1, j + s0), at(i + 1, j));
             }
         }
         var geo = new THREE.BufferGeometry();

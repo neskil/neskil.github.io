@@ -139,6 +139,15 @@ your task. Don’t start a second copy of the refactor.
   draws to the picture. Most of what is left on Sveg 3 is 1,841 pine crowns
   of 126 triangles. Nothing is measured on a real device.
 
+- **Wide benches, 2026-12-30** — Redstone 2 drew 1,141k triangles on Android,
+  far more than any other made-up long hole. A disc of ground is rings and
+  sectors, and one 68 units long carried its rim's sectors in to the middle,
+  five layers of turf deep. Now every second sector ends once the rest are
+  within 0.45 of each other (`BENCH_CELL`, `discTerrainGeometry`): 725k, and
+  49 to 32 MB. Redstone 1 and 4, Coral Keys 2 and Whinstone 5 lose 11 to 22%.
+  Rough and fairway of made-up courses only; greens and real courses are as
+  they were. Not timed on a phone.
+
 - **Far turf in blocks, 2026-12-24** — All 351 real holes were counted on
   iPad settings: about 340 draws on average and some 40 holes over 450
   (rough: the last of them were counted with this change half in). Most of the heavy
