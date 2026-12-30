@@ -9335,6 +9335,22 @@ shows the other one.
   copy lay on top with leaves four times as long, and the drift's cut the litter
   into islands shaped like a leaf. Now a leaf decides for itself at the edge
   (`soA.g` in `fall` and `lit`), so litter thins out one leaf at a time.
+- **The ground round a trunk takes its detail from `soilMap` too**
+  (render-roots.js, `uFine`). Its own sheet is 512 pixels over up to 11 m, so
+  anything drawn on it is 2 cm a pixel: chips came out as long as a hand and
+  roots 25 cm wide. The sheet now gives only the lie of the land (tone, roots,
+  the ragged edge); crumbs, needles and leaves are read in world space at the
+  turf's own size, and the bark's cracks are pushed about by the same picture.
+  The patch must stay solid by the stem, or the pale trunk below shows through.
+- **A bough nearer than its picture was drawn for gets needles of its own**
+  (`needleMap`, `lfNear` in `leafify`). A bough is metres of 256 pixels, and by
+  the ball it was cut paper. A repeating tile of small twigs shades it, frays its
+  edge and opens gaps, only where an atlas pixel is larger than a screen pixel.
+  The turf's crossed blades were tried for it and looked like moss. The painted
+  whole spruce behind the near boughs takes the same tile.
+- **The carpet opens for the ball as a cone** the size of the ball's outline
+  (render-forest.js). The grass's sight line is three balls wide with a flat
+  floor, and on a closed carpet that was a box of bare ground round the ball.
 - Litter under trees lies on the lowest shell only (`bare`, shaders.js). Every
   shell had it at first, and the stack of copies smeared into stripes from
   standing height. The shells above drop out there but for a few tufts.
