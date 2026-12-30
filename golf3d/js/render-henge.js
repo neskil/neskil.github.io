@@ -92,6 +92,7 @@
         }
     }
 
+    DW.graniteMap = granite;
     DW.addHenge = function (group, q) {
         var col = { stone: rgb(0xc9c6ba), dark: rgb(0x8d8b84), lichen: rgb(0xe4e3c6), gold: rgb(0xc9a75a), moss: rgb(0x6d8a45) };
         var H = new Heap(), G = new Heap();

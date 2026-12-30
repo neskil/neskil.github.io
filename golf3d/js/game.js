@@ -4553,6 +4553,8 @@
         if (ev.ryu && A.ryu) A.ryu();
         if (ev.treb && A.treb) A.treb();
         if (ev.whirl && A.whirl) A.whirl();
+        if (ev.giant && A.giant) A.giant();
+        if (ev.giantSwing && A.giantSwing) A.giantSwing();
         if (ev.heave && A.heave) A.heave();
         if (ev.cloth && A.cloth) A.cloth();
         if (ev.breaker && A.breaker) A.breaker();

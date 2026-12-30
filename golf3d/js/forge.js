@@ -407,7 +407,7 @@
         'dunmore:0': ['1.591.2', '2026-12-29T14:28Z', 'A stone railway viaduct crosses the hole now, with a steam train on it. Drive through an arch, from a tee further back.'],
         'dunmore:1': ['1.537.0', '2026-12-25T02:33Z', 'The green is about twice as big, with water all along behind it.'],
         'dunmore:2': ['1.537.0', '2026-12-25T02:33Z', 'The green is about twice as big.'],
-        'dunmore:4': ['1.508.0', '2026-12-23T18:51Z', 'The burn slants across where a big second shot comes down, so you lay up or go for it. The green is a turtle shell.'],
+        'dunmore:4': ['1.629.0', '2026-12-30T18:20Z', 'A stone giant in a kilt plays this hole too: roll your drive to his feet and he hits it on over the stream. The tee is higher, so you see the whole hole, and it is longer.'],
         'dunmore:5': ['1.625.0', '2026-12-30T15:20Z', 'An old castle stood across the gorge, and its trebuchet still works: drive into the yard and it hurls your ball over. Longer, with a new green.'],
         'whinstone:1': ['1.628.0', '2026-12-30T17:10Z', 'A whirlwind goes to and fro over a bed of sand past the stream: drive into the sand and it picks your ball up and throws it on over the dunes. Much longer, with two new bunkers short of the green.'],
         'whinstone:3': ['1.507.0', '2026-12-23T18:44Z', 'A bigger green shaped like a turtle shell: a miss runs off it, towards the stream too.'],

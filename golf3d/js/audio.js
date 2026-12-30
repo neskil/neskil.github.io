@@ -614,6 +614,16 @@
             tone(196, 2.4, 'sine', 0.07, 192);
             tone(294.7, 1.9, 'sine', 0.04, 290);
         },
+        // The giant: stone grinding on stone and a deep hum, then the tree through the air and the crack of it.
+        giant: function () {
+            noise(1.7, 130, 0.9, 0.4);
+            tone(62, 1.5, 'sine', 0.16, 48);
+            tone(93, 1.3, 'triangle', 0.05, 70);
+        },
+        giantSwing: function () {
+            noise(0.5, 520, 1.1, 0.4);
+            setTimeout(function () { noise(0.09, 1500, 0.8, 0.6); tone(120, 0.25, 'sine', 0.28, 50); }, 440);
+        },
         // Up in the whirlwind: air going round, faster and faster.
         whirl: function () {
             noise(3.6, 420, 0.8, 0.3);
