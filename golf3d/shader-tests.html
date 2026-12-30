@@ -2094,7 +2094,7 @@
                 R.buildHole(h, c.theme, null);
                 S.scene.traverse(function (o) {
                     if (!o.isInstancedMesh || !/^(woods-(bro|con)|fringe-ftree)/.test(o.name)) return;
-                    if (/bark6-(oak|pine)-leafy/.test(o.material.customProgramCacheKey())) leafy++; else plain++;
+                    if (/bark\d+-(oak|pine)-leafy/.test(o.material.customProgramCacheKey())) leafy++; else plain++;
                 });
                 assert('parkland: the trees of the fringe and the woods have bark', leafy > 2 && !plain, false, leafy + ' with, ' + plain + ' without');
                 var solid = h.walls.filter(function (w) { return w.kind === 'tree' && !w.spruce; }).length;

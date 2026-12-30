@@ -9336,9 +9336,12 @@ of crowns seen from above. The leaf spray is dark at its twig and pale at its ti
 which is all that is left of it from afar.
 
   **A real stream has tussocks, not spikes.** `dressBurn` stands crossed cards
-  (`bank-tufts`, `bankCard` in scenery.js) along the banks of a scanned course's
+  (`bank-tufts`, `shoreCard` in scenery.js) along the banks of a scanned course's
   streams, in the rough only, thick where `reedy` is high. The three-sided cones
-  are for the made-up courses: at life size they read as pale teeth. Tyresö's
+  are for the made-up courses: at life size they read as pale teeth. Where each stands and how big it is
+  is `shoreTuft`'s, for the ponds too: uneven, darker than the lawn and rooted
+  below it. All one size, pale and round at the foot, they were pompoms on a
+  string. The made-up courses' streams keep `bankCard`. Tyresö's
   creek keeps its own `sedge`.
 
   **`cameraPosition` is zero in a Lambert material** (r128 uploads it only to

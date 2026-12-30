@@ -748,6 +748,45 @@
         return bankTex;
     }
     G3.bankCard = bankCard;
+    /* The same for a real course's banks, where hundreds stand in a row and are
+       seen from far off: ragged, open at the sides, and rooted along the whole
+       foot. Round-footed and full to the edges, they were pompoms on a string. */
+    var shoreTex = null;
+    G3.shoreCard = function () {
+        if (shoreTex) return shoreTex;
+        var W = 1024, H = 512, cv = document.createElement('canvas'), g, i, k, rnd = seeded(877);
+        // Where it grows, how wide and how tall: one big tuft, and lesser ones off its middle.
+        var TUFTS = [[0.44, 0.13, 1, 0.5], [0.66, 0.09, 0.72, 0.22], [0.25, 0.08, 0.56, 0.16], [0.83, 0.06, 0.4, 0.12]];
+        var LAYERS = [
+            [260, 0.62, ['#1d2612', '#242e15', '#192010'], 7],
+            [330, 0.84, ['#3a4a22', '#445427', '#31401d'], 5],
+            [330, 0.96, ['#4f6130', '#43562a', '#5d6b38', '#6f6c3f'], 4]
+        ];
+        cv.width = W; cv.height = H;
+        g = G3.paper(cv);
+        g.lineCap = 'round';
+        LAYERS.forEach(function (L) {
+            for (i = 0; i < L[0]; i++) {
+                var c = rnd(), q = 0, T;
+                while (q < 3 && c > TUFTS[q][3]) c -= TUFTS[q++][3];
+                T = TUFTS[q];
+                var u = rnd() + rnd() - 1, x = W * (T[0] + T[1] * u), tall = T[2] * L[1] * (0.3 + 0.68 * rnd()), lean = (u * 210 + (rnd() - 0.5) * 190) * tall;
+                blade(g, x, H - 70 * T[2] * u * u * (0.4 + rnd()), x + lean, H * (1 - tall) + Math.abs(lean) * 0.22, L[3] + rnd() * 2.5, L[2][Math.floor(rnd() * L[2].length)], null, 10 + rnd() * 34);
+            }
+        });
+        for (i = 0; i < 9; i++) {
+            var sx = W * (0.36 + 0.18 * rnd()), st = H * (0.03 + 0.2 * rnd()), sl = (rnd() - 0.5) * 120;
+            g.strokeStyle = '#6b6f3a'; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(sx, H); g.quadraticCurveTo(sx, (st + H) / 2, sx + sl, st); g.stroke();
+            g.fillStyle = i % 3 ? '#665236' : '#857450';
+            for (k = 0; k < 11; k++) { g.beginPath(); g.ellipse(sx + sl * (1 - k * 0.012) + (k % 2 ? 2.2 : -2.2), st + k * 4, 1.6, 4.4, k % 2 ? -0.4 : 0.4, 0, 7); g.fill(); }
+        }
+        footShade(g, W, H, 0.6);
+        shoreTex = G3.paperTex(cv);
+        shoreTex.anisotropy = 4;
+        shoreTex.userData = { keep: true };
+        return shoreTex;
+    };
     /* One tussock and what grows round it, painted from the back forwards and
        finer than its neighbours: a card is two metres wide, so a stem is 3 mm at
        two pixels. The foot is dark and spreads out of the middle. Painted out
