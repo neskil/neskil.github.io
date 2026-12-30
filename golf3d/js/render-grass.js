@@ -1536,7 +1536,7 @@
        other, can have every corner inside one of them, and so nothing growing
        on the open turf in its middle: a bare chip beside the sand (Båstad 8).
        It gets a short coat of its own instead. */
-    var UNDERCOAT = 0.15, STUBBLE = 0.05, BALD_COAT = 0.35, BALD_STEPS = 4;
+    var UNDERCOAT = 0.15, STUBBLE = 0.05, BALD_COAT = 0.35, BALD_STEPS = 4, THIN_OUT = 1.6;
     function undercoat(index, pos, growth, cuts, cx, cz) {
         var bald = [], i, a, b, c, n = BALD_STEPS;
         function open(x, z) {
@@ -1696,6 +1696,21 @@
                            bed (WET_ROOT), as the pond's dark floor. */
                         growth[v] = Math.min(growth[v], Math.max(-1, (cy + ba[v * 3 + 1] - w.y) / 0.075));
                     }
+                }
+            }
+            /* The rough thins out and gets lower towards the country past the
+               stakes (splitCountry). At its full height it ended in a lip a hand
+               high there, and the lawn looked laid on top of the land. */
+            if (shape && R.country && R.country.horizon && cutKind === 'rough' && !pad.inlay && !pad.r && !pad.lane) {
+                bed = shape.attributes.position; ba = bed.array; bCount = bed.count;
+                growth = growth || new Float32Array(bCount).fill(1);
+                var fences = P.fenceRects(R.country);
+                for (v = 0; v < bCount; v++) {
+                    if (growth[v] <= 0) continue;
+                    x = cx + ba[v * 3]; z = cz + ba[v * 3 + 2];
+                    var past = DW.fenceDist(fences, x, z);
+                    if (past < 0.01) continue;
+                    growth[v] *= Math.max(STUBBLE, Math.min(1, (DW.countryLine(x, z) - past) / THIN_OUT));
                 }
             }
             // Ground wholly under water (or under another pad's cut) grows nothing.

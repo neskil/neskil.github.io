@@ -1008,11 +1008,17 @@
     var RIM_VS = '#ifdef FWY_RIM\nattribute float fwyRim;\nvarying float vRim;\n#endif\n';
     var RIM_FS = '#ifdef FWY_RIM\nvarying float vRim;\n#endif\n';
     var RIM_SET = '#ifdef FWY_RIM\nvRim = fwyRim;\n#endif';
-    var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\n';
+    var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\nuniform sampler2D canopyMap;\nuniform vec4 canopyBox;\nuniform vec4 forestA;\nuniform float shellH;\nuniform float shellF;\n';
+    var FOREST_SINK = { k: 0.86, from: 0.10, to: 0.50 };
     var TURF_VS_BODY = [
         '#include <begin_vertex>',
         RIM_SET,
-        '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;'
+        '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+        // No grass stands on a forest floor: the lawn comes down to the ground there (render-forest.js, turfUp).
+        '\tif (forestA.w > 0.5 && shellF > 0.0) {',
+        '\t\tfloat sunk = shellH * shellF * ' + FOREST_SINK.k.toFixed(2) + ' * smoothstep(' + FOREST_SINK.from.toFixed(2) + ', ' + FOREST_SINK.to.toFixed(2) + ', texture2D(canopyMap, clamp((vTurf.xz - canopyBox.xy) * canopyBox.zw, 0.0, 1.0)).r);',
+        '\t\ttransformed.y -= sunk; vTurf.y -= sunk;',
+        '\t}'
     ].join('\n');
 
     /* Where the cut-out stops being worth having, in world units of ground
@@ -1887,6 +1893,15 @@
         '	float lLeaf = surNoise(vec2(vSur.x - vSur.z, vSur.y * 1.6 + vSur.x + vSur.z) * 2.1);',
         '	diffuseColor.rgb *= mix(0.80 + 0.26 * lBig + 0.16 * lMid, 0.30 + 0.30 * lBig + 0.50 * lFine + 0.62 * lLeaf, vLand.x);',
         '	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.46, 0.58), vLand.y * 0.6);'
+    ].join('\n');
+    var LAND_FS_NEAR = [
+        '',
+        '	vec3 lnA = texture2D(soilMap, vSur.xz * 2.9).rgb - 0.5;',
+        '	vec3 lnB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vSur.xz * 0.71).rgb - 0.5;',
+        '	vec3 lnC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vSur.xz * 0.19).rgb - 0.5;',
+        '	float lnK = 1.0 - vLand.y;',
+        '	diffuseColor.rgb *= 1.0 + lnK * (lnA.r * 0.8 + lnB.r * 0.6 + lnC.r * 0.5);',
+        '	diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.45, 1.18, 1.05), lnK * (1.0 - vLand.x) * 0.7 * smoothstep(-0.05, 0.35, lnC.r + lnB.r * 0.6));'
     ].join('\n');
     var LAND_FS_FOG = [
         '#ifdef USE_FOG',
@@ -3399,7 +3414,7 @@
         WATER_FS: WATER_FS,
         LAVA_FS: LAVA_FS,
         TURF_VS_HEAD: TURF_VS_HEAD,
-        TURF_VS_BODY: TURF_VS_BODY,
+        TURF_VS_BODY: TURF_VS_BODY, FOREST_SINK: FOREST_SINK,
         RELIEF_VS_HEAD: RELIEF_VS_HEAD,
         RELIEF_VS_BODY: RELIEF_VS_BODY,
         TURF_FS_HEAD: TURF_FS_HEAD,
@@ -3425,7 +3440,7 @@
         RANGE_FS_FOG: RANGE_FS_FOG,
         SUR_VS_HEAD: SUR_VS_HEAD,
         SUR_VS_BODY: SUR_VS_BODY,
-        SUR_FS_HEAD: SUR_FS_HEAD,
+        SUR_FS_HEAD: SUR_FS_HEAD, LAND_FS_NEAR: LAND_FS_NEAR,
         SUR_FS_BODY: SUR_FS_BODY,
         LAND_FS_BODY: LAND_FS_BODY,
         LAND_FS_FOG: LAND_FS_FOG,

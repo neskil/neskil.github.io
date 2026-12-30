@@ -21,6 +21,7 @@
 
     DW.syncForest = syncForest;
     DW.stepForest = stepForest;
+    DW.turfUp = turfUp;
 
     /* By lodProfile's tier, from the lowest: how far off the carpet and the
        sprigs are drawn, and from where the carpet has every other row only. */
@@ -178,6 +179,17 @@
         var n = (b * g.nx + a) * 4, m = n + g.nx * 4;
         for (c = 0; c < 4; c++) o[c] = ((g.v[n + c] * (1 - u) + g.v[n + 4 + c] * u) * (1 - v) + (g.v[m + c] * (1 - u) + g.v[m + 4 + c] * u) * v) / 255;
         return o;
+    }
+    /* How far down the lawn is at a mask of `m`, 0 to 1: the turf's own shader
+       does the same (FOREST_SINK). The floor used to lie on the tips of the
+       rough, 23 cm up: its edge hovered over the fairway and the golfer stood
+       in it to the ankles (the owner on Sveg 3: "it floats above the real ground"). */
+    function sunk(m) { var S = G3.shaders.FOREST_SINK; return ease(S.from, S.to, m); }
+    var _u = [0, 0, 0, 0];
+    // The tips of the grass over the ground at a point, for what is laid on them (render-roots.js).
+    function turfUp(x, z, height) {
+        var F = R.forest;
+        return F && F.on && F.grid ? height * (1 - G3.shaders.FOREST_SINK.k * sunk(at(F.grid, x, z, _u)[0])) : height;
     }
     // How high the shrubs stand over the grass at a point, `w` its grid.
     function rise(w, x, z) {
@@ -368,20 +380,23 @@
             sh.fragmentShader = sh.fragmentShader
                 .replace('#include <common>', '#include <common>\nuniform sampler2D uBerry;\nuniform sampler2D uA;\nuniform sampler2D uB;\nuniform vec4 turfNest;\nuniform vec4 turfSight;\nvarying vec3 vLie;\nvarying vec4 vFloor;\nvarying vec4 vOff;\nvarying float vFar;')
                 .replace('#include <map_fragment>', [
-                    'vec3 fNeed = texture2D(map, vUv).rgb;',
+                    'vec3 fNeed = texture2D(map, vUv * 1.8).rgb;',
                     'vec3 fBerry = texture2D(uBerry, vUv * 1.9).rgb;',
                     'vec3 fHeath = texture2D(uA, vUv * 2.1).rgb;',
                     'vec3 fPale = texture2D(uB, vUv * 1.7).rgb;',
                     'float nL = dot(fNeed, vec3(0.6));',
+                    // Again at a third of the size: the big sheet's needles are a hand long, and at the edge each was a chip of straw.
+                    'float nF = dot(texture2D(map, vUv * 3.1 + 0.37).rgb, vec3(0.6));',
+                    'fNeed *= 0.45 + 0.55 * nF / 0.45;',
                     // Leaf by leaf: what stands proud in its own sheet comes first.
                     'float kB = smoothstep(0.36, 0.60, vFloor.y + dot(fBerry, vec3(0.45)) - 0.38);',
                     'float kH = smoothstep(0.36, 0.60, vFloor.z + dot(fHeath, vec3(0.30)) - 0.32);',
                     'float kP = smoothstep(0.40, 0.62, vFloor.w + dot(fPale, vec3(0.30)) - 0.40);',
                     'vec3 fCol = mix(mix(mix(fNeed, fPale, kP), fBerry, kB), fHeath, kH);',
                     // Dry unmown grass along the edge.
-                    'float kS = 1.0 - smoothstep(0.30, 0.72, vFloor.x + (nL - 0.45) * 0.5);',
+                    'float kS = (1.0 - smoothstep(0.30, 0.72, vFloor.x + (nF - 0.45) * 0.6)) * (0.35 + 0.65 * smoothstep(0.35, 0.7, 0.5 + 0.5 * sin(vLie.x * 1.9 + 2.0 * sin(vLie.z * 1.1)) * sin(vLie.z * 1.7 + 1.6 * sin(vLie.x * 0.9))));',
                     'fCol = mix(fCol, fNeed * vec3(1.35, 1.62, 1.25), kS * 0.85);',
-                    'float fray = vFloor.x + (nL - 0.45) * 0.55 + (fBerry.g - 0.3) * 0.22;',
+                    'float fray = vFloor.x + (nF - 0.45) * 0.8 + (fBerry.g - 0.3) * 0.22;',
                     'float ball = length(vOff.xy);',
                     'if (fray < ' + EDGE.toFixed(2) + ' || vFar + (nL + fBerry.g - 0.75) * 0.7 * step(0.001, vFar) > 0.97 || turfSight.w <= 0.0 && ball < 0.006 + nL * 0.012 + fBerry.g * 0.036) discard;',
                     // Open along the eye's line to the ball, or the near rim of its clearing hides it.
@@ -395,7 +410,7 @@
                     'diffuseColor.rgb *= fCol;'].join('\n'));
             DW.leafLight(sh);
         };
-        m.customProgramCacheKey = function () { return 'forest-carpet2'; };
+        m.customProgramCacheKey = function () { return 'forest-carpet3'; };
         return m;
     }
     // One clump: three cards crossed. `aSeat`: x, y, z, height. `aLook`: turn, tile, shade, width.
@@ -480,7 +495,7 @@
     function build(F, c, hole, until) {
         var N = CELL / STEP + 1, W = c.work, i, j, k;
         if (!W) W = c.work = { row: 0, p: new Float32Array(N * N * 3), n: new Float32Array(N * N * 3), c: new Float32Array(N * N * 3), uv: new Float32Array(N * N * 2), f: new Float32Array(N * N * 4), r: new Float32Array(N * N), idx: [] };
-        var up = (DW.grassStyle.height.rough || 0.042) + 0.003;
+        var tall = DW.grassStyle.height.rough || 0.042, S = G3.shaders.FOREST_SINK;
         for (; W.row < N; W.row++) {
             if (performance.now() > until) return;
             for (i = 0; i < N; i++) {
@@ -489,6 +504,8 @@
                 for (k = 0; k < c.trees.length; k++) back = Math.min(back, ease(0.3, 0.85, Math.hypot(c.trees[k][0] - x, c.trees[k][1] - z)));
                 var h = rise(w, x, z) * back, e = 0.06;
                 w = at(F.grid, x, z, _w); if (!grows(top)) w[0] = 0;
+                // Its edge runs out in among the blades, not over them.
+                var low = sunk(w[0]), up = tall * (1 - S.k * low) * (0.4 + 0.6 * low) + 0.004;
                 W.p[n * 3] = x; W.p[n * 3 + 1] = (top ? top.y : -50) + up + h; W.p[n * 3 + 2] = z;
                 W.r[n] = h;
                 for (k = 0; k < 4; k++) W.f[n * 4 + k] = w[k];
@@ -576,7 +593,7 @@
                 var px = bx + Math.cos(an) * off, pz = bz + Math.sin(an) * off, top = P.surfaceTop(hole, px, pz);
                 if (!top || top.pad.kind !== 'rough' || F.trees.some(function (t) { return Math.hypot(t[0] - px, t[1] - pz) < r + 0.3; })) continue;
                 var key = Math.floor(px / BLOCK) + ',' + Math.floor(pz / BLOCK);
-                (blocks[key] = blocks[key] || []).push({ x: px, y: top.y + 0.045 + r * 0.12, z: pz, r: r, tall: 0.72, moss: b > 0.55 });
+                (blocks[key] = blocks[key] || []).push({ x: px, y: top.y + 0.012 + r * 0.12, z: pz, r: r, tall: 0.72, moss: b > 0.55 });
             }
         }
         Object.keys(blocks).forEach(function (key) {

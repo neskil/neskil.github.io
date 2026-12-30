@@ -300,7 +300,7 @@
                 (k < SPOKES ? L.a : L.b)[k % SPOKES] = Math.max(top.y - 0.35, g ? g.y : top.y);
             }
         }
-        L.up = (DW.grassStyle.height[kind] || 0.01) + 0.004;     // the tips of the grass
+        L.up = DW.turfUp(t.x, t.z, DW.grassStyle.height[kind] || 0.01) + 0.010;     // the tips of the grass
         return L;
     }
     function groundAt(L, rho, an) {

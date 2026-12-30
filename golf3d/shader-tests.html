@@ -3631,7 +3631,7 @@
                         return k > 200;
                     }));
                     if (!g) return;
-                    var clock = performance.now, was = R.state.quality, n = 0, off = 0, reach = {};
+                    var clock = performance.now, was = R.state.quality, n = 0, off = 0, down = 1, reach = {};
                     performance.now = function () { return 0; };
                     ['high', 'low'].forEach(function (q) {
                         R.state.quality = q;
@@ -3647,7 +3647,8 @@
                             if (f.getX(v) < 0.3) continue;
                             var on = P.surfaceTop(sh0, q.getX(v), q.getZ(v));
                             n++;
-                            if (!on || on.pad.kind !== 'rough' || q.getY(v) - on.y < 0.03 || q.getY(v) - on.y > 0.2) off++;
+                            if (!on || on.pad.kind !== 'rough' || q.getY(v) - on.y < 0.008 || q.getY(v) - on.y > 0.2) off++;
+                            else if (f.getX(v) > 0.7) down = Math.min(down, q.getY(v) - on.y);
                         }
                     });
                     // A coarse cell beside a fine one: the odd points of an edge lie between their neighbours.
@@ -3664,6 +3665,7 @@
                     }));
                     assert('…without a crack where a coarse cell meets a fine one', n > 200 && crack < 1e-4, crack.toFixed(4));
                     assert('…laid on the rough and nothing else, no higher than a knee', n > 200 && off === 0, off + ' of ' + n);
+                    assert('…and on the ground in the middle of it, not on the tips of the grass', down < 0.015, down.toFixed(4));
                     assert('…and drawn nearer in on a lower tier', reach.low < reach.high * 0.5, JSON.stringify(reach));
                 })();
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
