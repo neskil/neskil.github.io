@@ -233,7 +233,7 @@
             put(r, function () { g.globalAlpha = alpha; g.rotate(a); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, r, r * q, 0, 0, 6.3); g.fill(); });
         }
     }
-    var BERRY = [[92, 124, 40], [76, 108, 36], [112, 140, 50], [64, 96, 34], [128, 146, 58]];
+    var BERRY = [[88, 114, 46], [74, 102, 42], [104, 126, 54], [66, 92, 40], [116, 130, 60]];
     var _tex = {}, _needles = null, _berry = null;
     function textures(look) {
         if (_tex[look]) return _tex[look];
@@ -248,11 +248,27 @@
                 g.fillStyle = 'rgb(116,86,58)'; g.beginPath(); g.ellipse(-0.6, -0.9, 2.6, 1.7, 0.6, 0, 6.3); g.fill();
             });
         });
-        T.berry = _berry = _berry || carpetTex(512, [34, 38, 18], 9, function (g, put, rnd) {
-            strokes(g, put, rnd, 500, [[70, 52, 34], [52, 58, 26]], 20, 1.3);
-            leaves(g, put, rnd, 4600, BERRY, 14, 0.5);
-            leaves(g, put, rnd, 120, [[150, 70, 40], [168, 112, 52]], 12, 0.8);
-            dabs(g, put, rnd, 60, [[170, 36, 30]], 2.6, 1);
+        T.berry = _berry = _berry || carpetTex(1024, [30, 33, 16], 9, function (g, put, rnd) {
+            /* Shoot by shoot, seen from above: small leaves in a loose round, pale
+               at the tip and dark in under, with twigs and shade between one
+               shoot and the next. The sheet is 2.3 m across, so a leaf of 2 cm
+               is nine points: at three times that it was confetti, a leaf as
+               large as the ball. */
+            strokes(g, put, rnd, 2600, [[74, 58, 38], [54, 58, 28], [92, 66, 44]], 30, 1.4);
+            for (var i = 0; i < 2100; i++) {
+                var up = i / 2100, r = 17 + rnd() * 17, n = 9 + Math.floor(rnd() * 7), hue = BERRY[Math.floor(rnd() * BERRY.length)], lit = 0.52 + 0.58 * up + (rnd() - 0.5) * 0.22, red = rnd() < 0.02, q = [], k;
+                for (k = 0; k < n; k++) q.push([rnd() * 6.283, Math.sqrt(1 - k / n) * r, 7 + rnd() * 4.5, rnd()]);
+                put(r + 12, function () {
+                    // The whole shoot's shade in one go, then its leaves.
+                    g.fillStyle = 'rgba(14,20,7,0.2)'; g.beginPath(); g.arc(1, 2.5, r * 0.92, 0, 6.3); g.fill();
+                    for (k = 0; k < n; k++) {
+                        var v = q[k], c = lit * (0.68 + 0.5 * k / n + (v[3] - 0.5) * 0.24);
+                        g.fillStyle = tone(red ? [126, 72, 44] : hue, c); g.beginPath();
+                        g.ellipse(Math.cos(v[0]) * v[1], Math.sin(v[0]) * v[1], v[2] / 2, v[2] * 0.3, v[0] + (v[3] - 0.5) * 1.6, 0, 6.3); g.fill();
+                    }
+                });
+            }
+            dabs(g, put, rnd, 70, [[134, 34, 28]], 2.6, 1);
         });
         T.a = heath ? carpetTex(512, [36, 32, 20], 13, function (g, put, rnd) {
             strokes(g, put, rnd, 3000, [[72, 82, 42], [92, 92, 54], [70, 54, 40]], 14, 1.5);
@@ -283,10 +299,10 @@
         function stem(x, y, x2, y2, w, c) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x, (y + y2) / 2, x2, y2); g.stroke(); }
         function leaf(x, y, l, c) { g.save(); g.translate(x, y); g.rotate(rnd() * 6.283); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, l / 2, l * 0.29, 0, 0, 6.3); g.fill(); g.restore(); }
         tile(0, function () {
-            for (i = 0; i < 17; i++) {
-                var x = (rnd() - 0.5) * 130, tx = x * 1.55 + (rnd() - 0.5) * 20, ty = -120 - rnd() * 105 + Math.abs(x) * 0.7;
-                stem(x * 0.6, 0, tx, ty, 3, 'rgb(74,62,34)');
-                for (k = 0; k < 15; k++) { var t = 0.15 + k / 15 * 0.88; leaf(x * 0.6 + (tx - x * 0.6) * t * t + (rnd() - 0.5) * 34, ty * t + (rnd() - 0.5) * 14, 22 + rnd() * 9, tone(BERRY[Math.floor(rnd() * 5)], 0.62 + t * 0.5 + (rnd() - 0.5) * 0.25)); }
+            for (i = 0; i < 34; i++) {
+                var x = (rnd() - 0.5) * 150, tx = x * 1.45 + (rnd() - 0.5) * 24, ty = -90 - rnd() * 140 + Math.abs(x) * 0.7, hue = BERRY[i % 5];
+                stem(x * 0.7, 0, tx, ty, 2, 'rgb(74,62,34)');
+                for (k = 0; k < 34; k++) { var t = 0.12 + k / 34 * 0.9; leaf(x * 0.7 + (tx - x * 0.7) * t * t + (rnd() - 0.5) * 26, ty * t + (rnd() - 0.5) * 12, 8.5 + rnd() * 4, tone(hue, 0.5 + t * 0.55 + (rnd() - 0.5) * 0.3)); }
             }
         });
         if (!heath) tile(1, function () {

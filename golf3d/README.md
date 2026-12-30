@@ -11088,6 +11088,12 @@ compiling on the frame something happened. Five changes:
   The clearing is a few balls wide and frays by the leaf; ten balls wide it was
   a bare disc (the owner: "What is this weird ring?"). `MeshLambertMaterial`
   gets no `cameraPosition` from three: measure from the view matrix instead.
+  A leaf is 2 cm: the berry sheet is 1024 points over 2.3 m, shoot by shoot.
+  At 6 cm (9 on the sprigs) it was confetti with leaves as large as the ball.
+  No grass blades are laid in the wood, or a tuft of lawn shows at the ball.
+  Judge a lie from the player's seat, `turntable.html?views=tee&ball=x,z`,
+  which grows the blades round that ball first; `eye=` has none and the rough
+  looks smeared there.
 - **A near tree has a foot** (the owner, with two photos: "can we also improve
   the base of the trees a bit, but of course with some kind of LOD setting").
   Real courses only, `render-roots.js`. A trunk was a plain column set in the

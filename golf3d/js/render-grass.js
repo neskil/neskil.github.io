@@ -2308,6 +2308,9 @@
                         pineZ = canV[(czi * canNx + cxi) * canStep] / 255;
                     }
 
+                    // Through the gap at the ball they were a tuft of lawn in the berry shrub.
+                    if (forest && pineZ > 0.55 + 0.3 * h0) continue;
+
                     baseY = bestY + (pad.inlay ? (DW.discLift(pad) || DW.INLAY_LIFT) : 0) - 0.0010;
                     outerTaper = dist > outerFadeStart ? (1 - bladeSmooth01((dist - outerFadeStart) / Math.max(1e-4, outerFadeEnd - outerFadeStart))) : 1;
                     if (outerTaper < 0.04) continue;
