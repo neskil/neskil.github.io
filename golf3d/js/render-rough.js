@@ -55,14 +55,14 @@
             var i, k, x, tx, ty;
             if (t === 0) tuft(210, 196, 250, 1.6);
             if (t === 1) {
-                tuft(90, 130, 130, 2.2);
+                tuft(120, 150, 170, 2.0);
                 for (i = 0; i < 17; i++) {
                     x = (rnd() - 0.5) * 80; tx = x * 2 + (rnd() - 0.5) * 30; ty = -168 - rnd() * 74;
-                    blade(x, tx, ty, 1.7, rgb([142, 144, 84], 0.75 + rnd() * 0.3));
+                    blade(x, tx, ty, 2.7, rgb([132, 142, 76], 0.75 + rnd() * 0.3));   // thinner, only the heads were left at ten metres, adrift
                     // A loose head: short bristles off the top of the stem.
                     for (k = 0; k < 13; k++) {
-                        var q = k / 13, hx = tx - (tx - x) * 0.16 * q, hy = ty + 46 * q, a = (k % 2 ? 1 : -1) * (0.5 + rnd() * 0.5), l = 4 + 9 * Math.sin(0.4 + q * 2.5);
-                        g.strokeStyle = rgb([168, 154, 104], 0.75 + rnd() * 0.35); g.lineWidth = 2.6; g.lineCap = 'round';
+                        var q = k / 13, hx = tx - (tx - x) * 0.16 * q, hy = ty + 46 * q, a = (k % 2 ? 1 : -1) * (0.5 + rnd() * 0.5), l = 2.5 + 5 * Math.sin(0.4 + q * 2.5);
+                        g.strokeStyle = rgb([140, 134, 80], 0.72 + rnd() * 0.36); g.lineWidth = 2.2; g.lineCap = 'round';
                         g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.sin(a) * l, hy - Math.cos(a) * l); g.stroke();
                     }
                 }

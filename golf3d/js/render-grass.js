@@ -622,17 +622,33 @@
             '    float worn = 1.0 + 0.14 * smoothstep(0.35, 0.95, ledge) - 0.26 * smoothstep(0.22, 0.0, ledge) * runs - 0.10 * smoothstep(0.9, 1.0, ledge) * runs;',
             '    c *= mix(1.0, (0.92 + 0.14 * rkH(vec3(bedN, 3.0, 7.0))) * worn, steep);',
             '    c *= 1.0 + clamp(1.5 * rise, -0.26, 0.26) * mix(0.4, 1.0, steep);',
+            // Right under the wall: thin layers and grains of sand, each gone before it is finer
+            // than a pixel, in place of the picture, which was round smears there (Redstone 4).
+            '    float px = max(length(dFdx(p)), length(dFdy(p))), close = 1.0 - smoothstep(0.006, 0.02, px);',
+            '    if (close > 0.0) {',
+            '        float thin = rkN(vec3(p.x * 1.3, y * 13.0 + 2.0 * rkN(p * 2.3), p.z * 1.3)) - 0.5;',
+            '        vec3 q = mat3(0.36, 0.48, -0.80, -0.80, 0.60, 0.0, 0.48, 0.64, 0.60) * p;',
+            '        float sand = (rkN(q * 21.0) - 0.5) * 0.6 + (rkN(q.zxy * 57.0 + 3.0) - 0.5) * (1.0 - smoothstep(0.004, 0.010, px));',
+            '        c *= 1.0 + close * (0.26 * thin * steep + 0.24 * sand);',
+            '        grit = mix(grit, 0.45, close * 0.85);',
+            '    }',
             '    return c * (0.80 + 0.36 * block) * (0.91 + 0.22 * grit);',
             '}', '');
         else if (crag) src.push(
             'uniform vec3 uCragSun;', SH.CRAG_GLSL,
+            // Broken ribs, as the range behind has them (RG_CRAG).
+            'float rkRib(vec3 p) { return 1.0 - abs(2.0 * rkN(p) - 1.0); }',
+            'float rkFlute(vec3 p) {',
+            '    p.xz += 0.5 * sin(p.y * 0.31 + p.zx * 0.4); p.y += 1.6 * rkN(p * vec3(0.4, 0.3, 0.4) + 11.0);',
+            '    return rkRib(p * vec3(0.33, 0.17, 0.33)) + 0.45 * rkRib(p * vec3(0.86, 0.46, 0.86) + 5.0) + 0.12 * rkRib(p * vec3(2.3, 1.6, 2.3) + 9.0);',
+            '}',
             'vec3 cragAt(vec3 p) {',
             '    vec3 n = normalize(cross(dFdx(p), dFdy(p)));',
             '    float steep = 1.0 - smoothstep(0.35, 0.7, abs(n.y) + (rkN(p * 1.7) - 0.5) * 0.3);',
-            '    vec2 big = cragRock(p * 0.12, n, uCragSun), small = cragRock(p.zyx * 0.41, n.zyx, uCragSun.zyx);',
-            '    float high = big.x * 0.65 + small.x * 0.35;',
+            '    vec3 s = uCragSun - n * dot(uCragSun, n); s /= max(length(s), 0.3);',
+            '    float rib = rkFlute(p), lit = clamp(1.9 * (rib - rkFlute(p + s * 0.22)), -0.34, 0.30), high = clamp(rib / 1.45, 0.0, 1.0) * 0.8 + 0.2 * cragRock(p * 0.5, n, uCragSun).x;',
             '    vec3 c = strataAt(vec3(p.x, mix(p.y, min(p.y, ' + f(stops[stops.length - 1][0] - 0.8) + '), steep), p.z));',
-            '    return c * mix(1.0, 0.62 + 0.76 * high, 0.4 + 0.6 * steep) * (1.0 + clamp(big.y * 0.8 + small.y * 0.5, -0.5, 0.4) * mix(0.35, 1.0, steep));',
+            '    return c * mix(1.0, 0.72 + 0.46 * high, 0.4 + 0.6 * steep) * (1.0 + lit * mix(0.35, 1.0, steep));',
             '}', '');
         var key = (crag ? 'crag:' + crag + ':' : '') + 'strata:' + damp.toFixed(3) + ':' + JSON.stringify(stops);
         /* …and it keeps the cup open like every other side (cupHoleShader):

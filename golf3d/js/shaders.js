@@ -1213,14 +1213,27 @@
             '    scCol *= 1.0 + 0.24 * smoothstep(0.62, 0.70, scFm.b) * (1.0 - smoothstep(0.78, 0.86, scFm.b));',
             '    scCol *= 1.0 - 0.10 * smoothstep(0.72, 0.90, scFm.b) * (0.5 + scLn) * smoothstep(0.35, 0.5, scGv);',
             '  }',
-            // Bare rock: grey granite, darker in its hollows, moss in the damp ones.
+            /* Bare rock, ground smooth by the ice: weathered granite, dark in its
+               hollows, with grain close to, a few cracks where something grows,
+               grey lichen, and moss and thin soil in from the edge (scFm.b is
+               how far in). Quiet on purpose: pale and even it was a puddle. */
             '  float scRk = smoothstep(0.12, 0.2, scFm.a) * (1.0 - smoothstep(0.3, 0.4, scFm.a));',
             '  if (scRk > 0.0) {',
-            '    vec2 scR = ' + pos + '.xz;',
-            '    float scW = sin(scR.x * 3.1 + sin(scR.y * 2.3) * 1.3) * sin(scR.y * 3.7 + sin(scR.x * 1.9) * 1.6) + 0.45 * sin(scR.x * 9.7 + scR.y * 4.1) * sin(scR.y * 8.3 - scR.x * 3.0);',
-            '    vec3 scG = mix(vec3(0.25, 0.25, 0.245), vec3(0.44, 0.435, 0.42), 0.5 + 0.4 * scW) * (0.88 + 0.24 * scN);',
-            '    scG = mix(scG, vec3(0.2, 0.235, 0.105), smoothstep(0.45, 0.8, sin(scR.x * 1.7 + 2.0) * sin(scR.y * 2.1 + scR.x) - 0.3 * scW));',
+            '    vec2 scR = ' + pos + '.xz, scA = scR * 1.1 + 0.25 * scN, scAi = floor(scA), scAf = scA - scAi; scAf *= scAf * (3.0 - 2.0 * scAf);',
+            '    vec2 scE = scR * mat2(0.8, 0.6, -0.6, 0.8) * 13.0, scEi = floor(scE), scEf = scE - scEi; scEf *= scEf * (3.0 - 2.0 * scEf);',
+            '    vec2 scT = scE + vec2(0.45, 0.30), scTi = floor(scT), scTf = scT - scTi; scTf *= scTf * (3.0 - 2.0 * scTf);',
+            '    float scBig = SC_NOISE(scA, scAi, scAf), scMid = SC_NOISE(scE, scEi, scEf), scRel = scMid - SC_NOISE(scT, scTi, scTf);',
+            '    vec3 scG = mix(vec3(0.185, 0.182, 0.172), vec3(0.315, 0.306, 0.285), 0.55 * scBig + 0.45 * scN) * (1.0 + 0.55 * scRel);',
+            '    if (scPx < 0.012) {',
+            '      vec2 scP = scR * 120.0, scPi = floor(scP), scPf = scP - scPi; scPf *= scPf * (3.0 - 2.0 * scPf);',
+            '      scG *= 1.0 + 0.45 * (SC_NOISE(scP, scPi, scPf) - 0.5) * (1.0 - smoothstep(0.002, 0.012, scPx));',
+            '    }',
+            '    scG = mix(scG, vec3(0.335, 0.345, 0.285), 0.4 * smoothstep(0.62, 0.74, 0.65 * scMid + 0.5 * scN));',
+            '    float scCr = 1.0 - smoothstep(0.006, 0.05, abs(scBig + 0.10 * scMid - 0.52));',
+            '    float scMs = max(0.75 * scCr, 1.0 - smoothstep(0.50, 0.76, scFm.b + 0.34 * (scMid - 0.5) + 0.42 * (scBig - 0.5)));',
+            '    scG = mix(scG, mix(vec3(0.088, 0.098, 0.036), vec3(0.120, 0.165, 0.048), scMid) * (0.75 + 0.5 * scN), 0.88 * scMs);',
             '    scCol = mix(scCol, scG, scRk);',
+            '    scDry *= 1.0 - scRk;',
             '  }',
             // Ground cover by the sea (scenery.js, COVER): beach sand, heather, reeds.
             // Heather and reeds stand in the turf, so they colour it and the grass stays.
@@ -1454,7 +1467,13 @@
         '  vec3 soA = texture2D(soilMap, vTurf.xz * mix(6.5, 2.9, step(0.9, TURF_RICH))).rgb - 0.5;',
         '  vec3 soB = texture2D(soilMap, mat2(0.80, 0.60, -0.60, 0.80) * vTurf.xz * 0.71).rgb - 0.5;',
         '  vec3 soC = texture2D(soilMap, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 0.19).rgb - 0.5;',
+        '#ifdef LONG_FLOOR',
+        // Tussocks are light and shade here: the leaves of the picture laid this large were pale scales, like lichen.
+        '  float soT = (turfNoise(vTurf.xz * 2.3 + soB.rg * 0.5) - 0.5) * (1.0 - smoothstep(0.12, 0.45, px));',
+        '  float soG = soA.r * 1.15 + soB.r * 0.45 + soT * 0.62 + (turf - 0.5) * 0.22;',
+        '#else',
         '  float soG = soA.r * 1.05 + soB.r * 0.35 + soB.g * 0.5 + soC.g * 0.6;',
+        '#endif',
         '  diffuseColor.rgb *= 1.0 + soG * lies * min(TURF_RICH, mix(1.0, 0.34, fwy));',
         '#endif',
         /* Under the trees of a made-up long course: fallen leaves and cushions
@@ -1869,6 +1888,12 @@
         CRAG_GLSL,
         'uniform sampler2D uCrowns;',
         '#endif',
+        // On a crag the snow stops at the edge of a plane, or its rim is airbrushed.
+        '#ifdef RG_CRAG',
+        '#define SNOW_LIES 0.455',
+        '#else',
+        '#define SNOW_LIES 0.4',
+        '#endif',
         '#ifdef RG_FIELDS',
         'float rgHash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 4375.85); }',
         '#endif',
@@ -1888,8 +1913,12 @@
         '  float sunlit = 0.0;',
         '#endif',
         '#ifdef RG_CRAG',
-        '  vec2 big = cragRock(vRange.xyz * 0.021 + vec3(broad, mid, -broad) * 0.05, rn, rgSun), small = cragRock(vRange.zyx * 0.083, rn.zyx, rgSun.zyx);',
-        '  float high = big.x * 0.65 + small.x * 0.35, lit3 = big.y * 0.8 + small.y * 0.5;',
+        /* Broad hewn planes, taller than wide, with a few smaller ones broken out
+           of them (textures.planes). The finer picture of rock laid small made
+           a whole range look like crumpled foil. */
+        '  vec3 cp = vRange.xyz * vec3(0.0165, 0.0095, 0.0165) + vec3(broad, mid * 0.6, -broad) * 0.05;',
+        '  vec2 big = cragRock(cp, rn, rgSun), small = cragRock(cp.zyx * 2.7 + 0.3, rn.zyx, rgSun.zyx);',
+        '  float high = big.x * 0.72 + small.x * 0.28, lit3 = big.y * 0.95 + small.y * 0.32;',
         '#endif',
         '  if (rgLine.w < 0.0) {',
         // Bedded rock: level, a little warped, and a shade darker on the risers.
@@ -1902,8 +1931,8 @@
         '    hill = rgRock * (0.98 + broad * 0.3 + mid * 0.22 + fine * 0.14);',
         '#ifdef RG_CRAG',
         // Dark in the clefts; and the snow lies in the lee of the ribs, on faces not quite steep enough to shed it.
-        '    hill *= 0.62 + 0.76 * high;',
-        '    flat_ += (0.5 - high) * 0.42;',
+        '    hill *= 0.70 + 0.52 * high;',
+        '    flat_ += (0.5 - high) * 0.75;',
         '#else',
         // Steep rock is cracked down the fall of it, in light and dark ribs.
         '    float along = vRange.x * 0.8 + vRange.z * 0.6, across = vRange.z * 0.8 - vRange.x * 0.6;',
@@ -1956,7 +1985,7 @@
         '#else',
         '    hill = mix(hill, rgWood * (1.0 + mid * 0.34 + fine * 0.3), wood);',
         '#endif',
-        '    float snow = smoothstep(-0.012, 0.03, (y - rgLine.x) / peak + wob) * smoothstep(0.4, 0.5, flat_ + 0.3 * (y - rgLine.x) / peak);',
+        '    float snow = smoothstep(-0.012, 0.03, (y - rgLine.x) / peak + wob) * smoothstep(SNOW_LIES, 0.5, flat_ + 0.3 * (y - rgLine.x) / peak);',
         '    hill = mix(hill, rgSnow * (0.98 + fine * 0.05), snow);',
         '    hill = mix(hill, rgSand * (1.0 + fine * 0.08), 1.0 - smoothstep(-0.15, 0.15, y - rgLine.z - broad * 1.2 - mid * 0.6));',
         '  }',
