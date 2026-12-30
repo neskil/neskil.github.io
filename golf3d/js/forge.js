@@ -309,7 +309,7 @@
         'curio:5': ['1.572.0', '2026-12-28T03:03Z', 'A new hole, The Labyrinth. Putt on to the wooden board, then slide your thumb to tilt it and roll the ball round the maze to the cup.'],
         'parkland:1': ['1.571.0', '2026-12-28T03:06Z', 'Longer, and a brook winds up the middle between two fairways: the straight one crosses the water again, the long way round stays dry.'],
         'alpine:3': ['1.570.0', '2026-12-28T02:41Z', 'The lake splits the fairway. Carry it by the falls for a shorter iron, or take the wide side and fly the bunker to a bigger, ridged green.'],
-        'world-millpond:0': ['1.607.0', '2026-12-30T00:51Z', 'Remixed on the game\'s own ground: a water mill and a stone bridge by the tee, a village of round doors behind the green.'],
+        'world-millpond:0': ['1.608.0', '2026-12-30T00:51Z', 'Remixed on the game\'s own ground: a water mill and a stone bridge by the tee, a village of round doors behind the green.'],
         'world-mara:0': ['1.602.0', '2026-12-29T21:15Z', 'Rebuilt after "This looks bad": red cliffs, a river and turf of the game\'s own, with only the animals and trees taken from the world. A full drive reaches the clifftop, the rock in the river is the safe way.'],
         'world-comet:0': ['1.568.0', '2026-12-27T14:51Z', 'Comet Tail replaces The Pop-Up Book. Ride the ice around a quarter turn.'],
         'world-drydock:0': ['1.568.0', '2026-12-27T14:51Z', 'Pitch left to the wide wharf or carry the water to the narrow pier on the right.'],

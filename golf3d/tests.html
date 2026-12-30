@@ -9461,7 +9461,7 @@
                 var mill = PW.byId('millpond').hole, mara = PW.byId('mara').hole, lake = PW.byId('natron').hole;
                 var wood = G3.lab.clubById('wood3'), iron = G3.lab.clubById('iron5');
                 var mLine = Math.atan2(mill.aim.x - mill.tee.x, mill.aim.z - mill.tee.z);
-                var dry = G3.lab.shoot(mill, d, mLine, d.power), wet = G3.lab.shoot(mill, G3.lab.clubById('wedge'), mLine, G3.lab.clubById('wedge').power);
+                var dry = G3.lab.shoot(mill, d, mLine, d.power), wet = G3.lab.shoot(mill, iron, mLine, iron.power * 0.75);
                 assert('Mill Meadow: the stream catches a short shot, while a drive clears it to the fairway', wet.splash && !dry.splash && dry.ball.z > 40 && dry.ball.z < 60,
                     [wet.ball.z, dry.ball.x, dry.ball.z].map(function (n) { return n.toFixed(1); }).join());
                 assert('…its mill, bridge and houses are lifted out of their world and solid', !mill.place && ['mill', 'bridge', 'houseblue', 'housered', 'houseviolet'].every(function (k) {

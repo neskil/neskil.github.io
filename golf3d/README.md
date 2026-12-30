@@ -6571,7 +6571,7 @@ deal (`course.set`). Each is in the tour's deal as well.
 | Zip It, par 5 | a zip, its teeth and its slider | The fairway closes from 34 units to 12; the flag is behind the slider. |
 | Off the Cake, par 4 | a three-storey cake, a street of gingerbread houses | The tee is on the top storey, 26 units up (v1.590.0; it was a dogleg round the cake). A drive falls 60 units down a street nine wide. |
 | Follow the Yellow Road, par 5 | a yellow brick road, poppies and the green city (remixed, below) | The mown grass follows the road's bends; cutting a corner is rough and poppies. A brook in front of the gate for the third. |
-| Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.607.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
+| Mill Meadow, par 4 | a water mill, a stone bridge, eight round-doored houses | Remixed (v1.608.0), 83 units: carry the mill stream with the drive, then a long one up a rough bank to a shelf green at the garden gates. |
 | Flamingo Point, par 3 | a pink salt lake | Carry a bay and a bunker to the pin on the right, or land left and chip across a ridge. |
 | Mara Crossing, par 4 | a red cliff over the river the herd crosses (remixed, below) | A full driver clears the cliff and is on in one. A five iron to the rock in the river, and a pitch up, is the safe way. |
 | Round the Galleon, par 5 | a ship 25 units long, right across the line (remixed, below) | Wide on the right, a lane past the bow on the left, or a full wood over her waist between the masts: a unit off and she stops it. |
@@ -6696,7 +6696,7 @@ stacked inwards, and the iron over an arch is boxes that follow its curve
 for all of them. Orange against a deep blue sky goes violet between the two: keep
 the zenith pale at sunset.
 
-Mill Meadow is the seventh (v1.607.0): a village of eight round-doored houses
+Mill Meadow is the seventh (v1.608.0): a village of eight round-doored houses
 from three bakes, each under a grass mound of our own (`tools/bake-remix.mjs`;
 keep its green dull, or it glows against the turf), and the mill, whose wheel has
 `turn` (radians a second about its own axle). Two things cost time. An `inlay`
