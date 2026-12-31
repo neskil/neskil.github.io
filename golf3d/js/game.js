@@ -2712,7 +2712,8 @@
            long shots"): a taller lane is a longer pull for a full swing
            (`swipeLength`), and a longer thumb stroke is harder to keep on
            its line. */
-        var top = Math.round(stage.height * (laneSmall() ? 0.40 : 0.43));
+        var touchLandscape = laneSmall() && stage.width > stage.height;
+        var top = Math.round(stage.height * (touchLandscape ? 0.30 : laneSmall() ? 0.40 : 0.43));
         var bottom = Math.round(ctl.top - stage.top - 34);
         /* On a phone it stops short of the controls (the owner, v1.180.0: "a
            bit smaller on mobile"). The pull is measured off the lane's height
