@@ -603,7 +603,12 @@
        as the turf does (render-grass.js, finShader), and sway with it. Looks
        only: a ball in there lies in the rough. */
     // Reeds stand twice as high, thinner, and nobody mows a lane through them.
-    var REEDS = { near: 30, step: 0.4, most: 6000, w: 0.44, h: 0.3 };
+    // Along a creek they stand in the water's edge, in beds with gaps between, and
+    // the bank behind has sedge that gets lower and thinner out to the mown grass
+    // (`bank`, by how far off the water is). One kind of card at one height from the
+    // water to a ruled line on the lawn was a clipped hedge (the owner, Tyresö 7).
+    var REEDS = { near: 30, step: 0.36, most: 2600, w: 0.56, h: 0.31, card: reedCard, wade: true, green: 0.75 };
+    var SEDGE = { near: 30, step: 0.36, most: 3400, w: 0.62, h: 0.24, card: function () { return G3.shoreCard(); }, bank: true, green: 0.5 };
     // A whole bed of them, in summer: this year's green leaves among last year's straw.
     var REED_BED = { near: 30, step: 0.36, most: 6000, w: 0.5, h: 0.34, card: reedCard, mixed: 0.6 }, reedTex = null;
     var HAY = { near: 24, step: 0.27, most: 7000, w: 0.36, h: 0.125, far: '0.57, 0.505, 0.25', hem: 0.6 }, hayTex = null;
@@ -839,6 +844,13 @@
                 return px * px + pz * pz < l[4] * l[4];
             });
         });
+        function wetAt(x, z) { var w = P.waterAt(hole, x, z), g = w && y(x, z); return !!w && (g === null || g < w.y); }
+        // How far to the water's edge, in steps: 0 in it, 3 well up on the lawn.
+        function offWater(x, z) {
+            if (wetAt(x, z)) return 0;
+            for (var r = 1; r < 3; r++) for (var i = 0; i < 6; i++) if (wetAt(x + r * 0.32 * Math.sin(i * 1.047), z + r * 0.32 * Math.cos(i * 1.047))) return r;
+            return 3;
+        }
         function rough(x, z) { var t = P.surfaceTop(hole, x, z); return !t || t.pad.kind === 'rough'; }
         var pos = [], uv = [], col = [], nor = [], idx = [], n = 0;
         spots.forEach(function (s) {
@@ -855,7 +867,17 @@
             if (meadow && !lush) big *= 0.45 + 1.15 * s[4];
             // The card is straw; a meadow's is turned green, unevenly.
             var gr = lush ? hash(x + 2, z) < 0.12 ? 0.85 : 1.35 : meadow ? 0.15 + 0.6 * smooth(x * 0.22 + 7, z * 0.22) + 0.2 * hash(x, z + 4) : K.mixed ? K.mixed * smooth(x * 0.3 + 7, z * 0.3) : 0;
-            if (lush) v *= 0.86;
+            if (lush) {
+                gr = K.green * (0.75 + 0.5 * smooth(x * 0.5 + 2, z * 0.5));
+                var far = offWater(x, z), bed = smooth(x * 0.55 + 11, z * 0.55) * 0.7 + smooth(x * 1.9, z * 1.9 + 5) * 0.3;
+                if (K.wade) {
+                    if (far > 1 || hash(z + 3, x) > 2.6 * bed - 0.75) return;
+                    big = (0.5 + 0.75 * bed) * (0.82 + 0.4 * hash(x, z + 6)) * (far ? 0.85 : 1);
+                } else {
+                    if (!far || hash(z + 3, x) > [0, 1, 0.75, 0.3][far] * (0.45 + bed)) return;
+                    big = [0, 0.95, 0.68, 0.42][far] * (0.6 + 0.5 * bed) * (0.75 + 0.55 * hash(x, z + 6));
+                }
+            }
             if (K.dark) v *= K.dark;
             // Lower and thinner towards the edge (`hem`), or a field ends like a hedge.
             if (s[3] < 1) {
@@ -2220,6 +2242,7 @@
         if (sc.reed) longGrass(group, patches(sc, 'reed'), hole, lineDist, y, false, REED_BED);
         // Green reeds along a creek (Tyresö): cards only, the ground under them stays grass.
         if (sc.sedge) longGrass(group, sc.sedge, hole, lineDist, y, true, REEDS, true);
+        if (sc.sedge) longGrass(group, sc.sedge, hole, lineDist, y, true, SEDGE, true);
         if (sc.crops) farmland(group, sc.crops, hole, lineDist, y);
         // The lake, one level sheet out to where the air takes it.
         if (sc.lake && G3.render.waterMaterial) {

@@ -1412,6 +1412,14 @@ node tools/bake-byvallen.mjs <65700>.laz <65725>.laz --box 683550,6572000,1500 -
 node golf3d/tools/bake-tyreso.mjs --bin <private>.bin --report
 ```
 
+**The 5th's green stands over an open ditch** (the owner, 2026-12-31: "the
+green is on a height right!"). Its top was right to a hand's breadth, but the
+bank towards Fnyskdiket was up to 1.6 m too high, because the ground layer
+keeps clear of water and the old coarse grid was left there. A stream marked
+`open` in the trace is part of the scan instead: `bake-banks.py` lays its real
+banks, `creekLobes` digs its bed all the way, and nothing cuts it off beside the
+green. Use it where a scan shows a ditch with clean, mown sides.
+
 The private input remains outside this repository. The generated course
 module is sufficient for play. The origin is N 6572720, E 684990, with
 +x south and +z west. The horizontal scale matches Sveg, with 2× relief
