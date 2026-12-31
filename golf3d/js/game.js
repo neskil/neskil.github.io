@@ -4556,8 +4556,6 @@
         if (ev.giant && A.giant) A.giant();
         if (ev.dala && A.neigh) A.neigh();
         if (ev.dalaGo && A.gallop) A.gallop();
-        if (ev.tozan && A.tozan) A.tozan();
-        if (ev.tozanGo && A.tozanGo) A.tozanGo();
         if (ev.delve && A.squeak) A.squeak();
         if (ev.delveDig && A.delve) A.delve();
         if (ev.delveUp && A.delveUp) A.delveUp();

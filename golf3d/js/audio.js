@@ -617,12 +617,6 @@
         // The Dala horse: a whinny that shakes on its way down, then wooden hooves.
         neigh: function () { [[620, 980], [980, 760], [840, 700], [760, 610], [680, 520], [560, 400], [430, 300]].forEach(function (f, i) { setTimeout(function () { tone(f[0], 0.11, 'sawtooth', 0.09, f[1]); }, i * 85); }); },
         gallop: function () { for (var k = 0; k < 13; k++) [0, 95, 180].forEach(function (d, j) { setTimeout(function () { tone(j === 2 ? 240 : 300, 0.05, 'triangle', 0.2, 150); noise(0.03, 1500, 3, 0.12); }, 120 + k * 390 + d); }); },
-        // The mountain train: two strokes of the bell and its horn, then wheels over the joints for a leg.
-        tozan: function () { tone(1320, 0.5, 'sine', 0.16); tone(2640, 0.3, 'sine', 0.05); setTimeout(function () { tone(1320, 0.6, 'sine', 0.16); tone(2640, 0.3, 'sine', 0.05); }, 260); },
-        tozanGo: function () {
-            tone(392, 0.28, 'triangle', 0.13); tone(494, 0.28, 'triangle', 0.11);
-            for (var k = 0; k < 7; k++) [0, 90].forEach(function (d) { setTimeout(function () { noise(0.05, 700, 2.2, 0.2); tone(118, 0.05, 'square', 0.05); }, 260 + k * 310 + d); });
-        },
         // The mole: earth on the move under the grass, then a burst of it.
         delve: function () { for (var k = 0; k < 21; k++) setTimeout(function () { noise(0.26, 150 + 90 * Math.random(), 0.9, 0.34); if (Math.random() < 0.5) noise(0.05, 900, 1.2, 0.08); }, k * 200); },
         delveUp: function () { noise(0.5, 260, 0.7, 0.5); tone(70, 0.3, 'sine', 0.3, 45); },

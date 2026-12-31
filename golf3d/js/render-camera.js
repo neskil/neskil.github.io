@@ -2548,22 +2548,6 @@
         g = P.surfaceTop(hole, o.ex, o.ez);
         if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
     }
-    /* On the mountain train (`hole.tozan`): from down the slope, the whole of
-       the zigzag in view, following the train without turning with it. */
-    function tozanView(T, hole, ball, dt, o) {
-        var on = T.world.aboard, q = hole.tozan, D = G3.director, A, B, w, g, u;
-        T.up = Math.max(0, Math.min(1, (T.up || 0) + (on ? dt / 0.8 : -dt / 1.8)));
-        if (on) { T.upT = on.t; T.upAt = [ball.x, ball.y, ball.z]; }
-        if (!(w = ease5(T.up)) || !T.upAt) return;
-        g = on ? 0 : 1 - w; u = T.upAt;
-        B = D.pose(48 + (u[0] - 48) * 0.45, u[1] + 6.1, u[2] - 16.5, u[0] + 1.5 + (ball.x - u[0] - 1.5) * g, u[1] + 0.6 + (ball.y - u[1] - 0.6) * g, u[2] + (ball.z - u[2]) * g);
-        A = D.pose(o.ex, o.ey, o.ez, o.lx, o.ly, o.lz);
-        var yaw = A.yaw + D.wrap(B.yaw - A.yaw) * w, tilt = A.tilt + (B.tilt - A.tilt) * w, r = Math.exp(A.far + (B.far - A.far) * w), h = Math.cos(tilt) * r;
-        o.lx += (B.x - o.lx) * w; o.ly += (B.y - o.ly) * w; o.lz += (B.z - o.lz) * w;
-        o.ex = o.lx - Math.sin(yaw) * h; o.ey = o.ly - Math.sin(tilt) * r; o.ez = o.lz - Math.cos(yaw) * h;
-        g = P.surfaceTop(hole, o.ex, o.ez);
-        if (g && o.ey < g.y + 0.8) o.ey = g.y + 0.8;
-    }
     /* With the mole (`hole.delver`): from behind and above, over the ridge it
        throws up, and close enough to see its face at both ends. */
     function delverView(T, hole, ball, dt, o) {
@@ -2736,7 +2720,6 @@
         if (hole.frog) frogView(T, hole, ball, dt, o);
         if (hole.goose) gooseView(T, hole, ball, dt, o);
         if (hole.delver) delverView(T, hole, ball, dt, o);
-        if (hole.tozan) tozanView(T, hole, ball, dt, o);
         if (hole.dala) dalaView(T, hole, ball, dt, o);
         R.smooth.pos.set(o.ex, o.ey, o.ez);
         R.smooth.target.set(o.lx, o.ly, o.lz);
