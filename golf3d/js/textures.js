@@ -145,16 +145,37 @@
 
     /* A height field for the same blades, so the light rakes across the green
        instead of lying on it flat. Cheap: one greyscale canvas, no normal maths
-       — three.js turns a bump map into normals for us. */
+       — three.js turns a bump map into normals for us. Drawn as seamless
+       wrapped blade strokes rather than blocky rectangles so raking light
+       reads as organic nap. */
     function grassBump() {
         return canvasTex(256, function (g, s) {
-            var n, x, y;
+            var n, x, y, a, len, dx, dy, ox, oy;
             g.fillStyle = '#808080';
             g.fillRect(0, 0, s, s);
-            for (n = 0; n < 5000; n++) {
-                x = Math.random() * s; y = Math.random() * s;
-                g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.5)';
-                g.fillRect(x, y, 2, 3);
+            g.lineCap = 'round';
+            var buckets = [
+                ['rgba(255,255,255,0.22)', 1.1], ['rgba(255,255,255,0.34)', 1.5],
+                ['rgba(0,0,0,0.20)', 1.1], ['rgba(0,0,0,0.32)', 1.5]
+            ];
+            for (var b = 0; b < buckets.length; b++) {
+                g.strokeStyle = buckets[b][0];
+                g.lineWidth = buckets[b][1];
+                g.beginPath();
+                for (n = 0; n < 1350; n++) {
+                    x = Math.random() * s; y = Math.random() * s;
+                    a = (Math.random() - 0.5) * 1.15;
+                    len = 4 + Math.random() * 5.5;
+                    dx = Math.sin(a) * len; dy = -Math.cos(a) * len;
+                    for (ox = -s; ox <= s; ox += s) {
+                        for (oy = -s; oy <= s; oy += s) {
+                            if (x + ox < -10 || x + ox > s + 10 || y + oy < -10 || y + oy > s + 10) continue;
+                            g.moveTo(x + ox, y + oy);
+                            g.lineTo(x + ox + dx, y + oy + dy);
+                        }
+                    }
+                }
+                g.stroke();
             }
         });
     }
@@ -335,28 +356,29 @@
 
     /* Sand, fine silica bunker sand.
 
-       Clean pale ivory-quartz sand with delicate fine-raked grooming and dense
-       micro-grain — high enough in value to read as bright white-cream golf
-       bunker sand while keeping ~16% headroom below white so concave bowl
-       shading, lip contact shadow, and sunlight across the dish still read
-       clearly. Soft wrapped tonal patches break up tiling on big bunkers. */
+       Clean pale ivory-quartz sand with wind-drifted ripples, groomed rake
+       troughs and dense micro-grain — high enough in value to read as bright
+       white-cream golf bunker sand while keeping headroom below white so
+       concave bowl shading, lip contact shadow, and raked relief still read
+       clearly from both the tee and up close. Soft wrapped tonal patches break
+       up tiling on big bunkers. */
     function sandTexture(raked) {
-        return canvasTex(256, function (g, s) {
+        return canvasTex(512, function (g, s) {
             var n, i, x, y, dx, dy, r, px, py, grd;
-            g.fillStyle = '#c4c0b7';
+            g.fillStyle = '#c4bfb5';
             g.fillRect(0, 0, s, s);
             // Soft broad tonal patches (wrapped seamlessly) so big basins never
             // read as flat paper or a repeating grid.
-            for (n = 0; n < 18; n++) {
+            for (n = 0; n < 24; n++) {
                 px = Math.random() * s; py = Math.random() * s;
-                r = 26 + Math.random() * 42;
+                r = 46 + Math.random() * 88;
                 var light = n % 2 === 0;
                 for (dx = -s; dx <= s; dx += s) {
                     for (dy = -s; dy <= s; dy += s) {
                         if (px + dx + r < 0 || px + dx - r > s || py + dy + r < 0 || py + dy - r > s) continue;
                         grd = g.createRadialGradient(px + dx, py + dy, 0, px + dx, py + dy, r);
-                        grd.addColorStop(0, light ? 'rgba(255,253,248,0.10)' : 'rgba(142,136,125,0.10)');
-                        grd.addColorStop(1, light ? 'rgba(255,253,248,0)' : 'rgba(142,136,125,0)');
+                        grd.addColorStop(0, light ? 'rgba(255,253,246,0.12)' : 'rgba(130,120,104,0.13)');
+                        grd.addColorStop(1, light ? 'rgba(255,253,246,0)' : 'rgba(130,120,104,0)');
                         g.fillStyle = grd;
                         g.beginPath();
                         g.arc(px + dx, py + dy, r, 0, Math.PI * 2);
@@ -364,22 +386,40 @@
                     }
                 }
             }
-            // Delicate, subtle groomed rake ripples: fine enough to read as
-            // freshly brushed sand rather than coarse mud furrows.
-            for (i = 0; i < 12; i++) {
-                y = (i + 0.5) * s / 12;
+            // Broad wind-drifted sand undulations so bunkers keep readable
+            // sculpted texture from the tee even after fine grooves mip away.
+            for (i = 0; i < 6; i++) {
+                y = (i + 0.5) * s / 6;
                 g.beginPath();
-                for (x = 0; x <= s; x += 4) {
-                    var wob = Math.sin(x / s * Math.PI * 2 + i * 0.9) * 2.4 +
-                              Math.sin(x / s * Math.PI * 4 + i * 2.1) * 1.0;
+                for (x = 0; x <= s; x += 8) {
+                    var sw = Math.sin(x / s * Math.PI * 2 + i * 1.1) * 9.0 +
+                             Math.sin(x / s * Math.PI * 4 - i * 0.7) * 3.5;
+                    if (x === 0) g.moveTo(x, y + sw); else g.lineTo(x, y + sw);
+                }
+                g.strokeStyle = 'rgba(128,118,100,0.085)';
+                g.lineWidth = 18;
+                g.stroke();
+                g.strokeStyle = 'rgba(255,253,246,0.085)';
+                g.lineWidth = 12;
+                g.translate(0, 12);
+                g.stroke();
+                g.setTransform(1, 0, 0, 1, 0, 0);
+            }
+            // Groomed rake ripples: crisp warm trough + sunlit crest, wrapped cleanly.
+            for (i = 0; i < 16; i++) {
+                y = (i + 0.5) * s / 16;
+                g.beginPath();
+                for (x = 0; x <= s; x += 6) {
+                    var wob = Math.sin(x / s * Math.PI * 2 + i * 0.9) * 4.4 +
+                              Math.sin(x / s * Math.PI * 4 + i * 2.1) * 1.8;
                     if (x === 0) g.moveTo(x, y + wob); else g.lineTo(x, y + wob);
                 }
-                g.strokeStyle = 'rgba(136,130,118,0.09)';
-                g.lineWidth = 2.2;
+                g.strokeStyle = 'rgba(122,112,96,0.145)';
+                g.lineWidth = 4.0;
                 g.stroke();
-                g.strokeStyle = 'rgba(255,253,248,0.11)';
-                g.lineWidth = 1.6;
-                g.translate(0, 2.2);
+                g.strokeStyle = 'rgba(255,253,246,0.165)';
+                g.lineWidth = 3.0;
+                g.translate(0, 4.0);
                 g.stroke();
                 g.setTransform(1, 0, 0, 1, 0, 0);
             }
@@ -387,13 +427,13 @@
             // sweeps of a rake's teeth lying across each other.
             for (n = 0; raked && n < 9; n++) {
                 px = Math.random() * s; py = Math.random() * s;
-                var turn = Math.random() * 6.283, bow = 60 + Math.random() * 90, sweep = 0.35 + Math.random() * 0.4;
+                var turn = Math.random() * 6.283, bow = 120 + Math.random() * 180, sweep = 0.35 + Math.random() * 0.4;
                 for (dx = -s; dx <= s; dx += s) for (dy = -s; dy <= s; dy += s) for (i = 0; i < 9; i++) {
                     for (var lit = 0; lit < 2; lit++) {
                         g.beginPath();
-                        g.arc(px + dx - Math.cos(turn) * bow + lit * 2, py + dy - Math.sin(turn) * bow + lit * 2, bow + i * 6.5, turn - sweep, turn + sweep);
-                        g.strokeStyle = lit ? 'rgba(255,250,242,0.2)' : 'rgba(96,82,70,0.22)';
-                        g.lineWidth = 2.4;
+                        g.arc(px + dx - Math.cos(turn) * bow + lit * 4, py + dy - Math.sin(turn) * bow + lit * 4, bow + i * 13, turn - sweep, turn + sweep);
+                        g.strokeStyle = lit ? 'rgba(255,250,242,0.22)' : 'rgba(96,82,70,0.24)';
+                        g.lineWidth = 4.4;
                         g.stroke();
                     }
                 }
@@ -403,17 +443,17 @@
             var img = g.getImageData(0, 0, s, s), d = img.data, k, j, u;
             for (k = 0; k < d.length; k += 4) {
                 u = Math.random();
-                if (u < 0.24) {
-                    j = 12 + (Math.random() * 14 | 0);
+                if (u < 0.25) {
+                    j = 12 + (Math.random() * 16 | 0);
                     d[k] = Math.min(255, d[k] + j);
                     d[k + 1] = Math.min(255, d[k + 1] + j);
                     d[k + 2] = Math.min(255, d[k + 2] + j - 1);
-                } else if (u < 0.48) {
-                    j = 10 + (Math.random() * 14 | 0);
+                } else if (u < 0.50) {
+                    j = 10 + (Math.random() * 15 | 0);
                     d[k] = Math.max(0, d[k] - j);
                     d[k + 1] = Math.max(0, d[k + 1] - j);
                     d[k + 2] = Math.max(0, d[k + 2] - j - 2);
-                } else if (u < 0.56) {
+                } else if (u < 0.58) {
                     d[k] = Math.max(0, d[k] - 6);
                     d[k + 1] = Math.max(0, d[k + 1] - 9);
                     d[k + 2] = Math.max(0, d[k + 2] - 14);
@@ -423,34 +463,51 @@
         });
     }
 
-    /* Matching fine sand height field: soft groomed micro-waves and crisp fine
-       mineral grain so sunlight catches the curved basin with a velvety
-       sheen instead of harsh dark corduroy grooves. */
+    /* Matching fine sand height field: broad wind-drifts, groomed rake troughs
+       and crisp fine mineral grain so sunlight catches the curved basin with
+       sculpted sand relief at every viewing distance. */
     function sandBump() {
-        return canvasTex(256, function (g, s) {
+        return canvasTex(512, function (g, s) {
             var i, x, y;
             g.fillStyle = '#808080';
             g.fillRect(0, 0, s, s);
-            for (i = 0; i < 12; i++) {
-                y = (i + 0.5) * s / 12;
+            for (i = 0; i < 6; i++) {
+                y = (i + 0.5) * s / 6;
                 g.beginPath();
-                for (x = 0; x <= s; x += 4) {
-                    var wob = Math.sin(x / s * Math.PI * 2 + i * 0.9) * 2.4 +
-                              Math.sin(x / s * Math.PI * 4 + i * 2.1) * 1.0;
+                for (x = 0; x <= s; x += 8) {
+                    var sw = Math.sin(x / s * Math.PI * 2 + i * 1.1) * 9.0 +
+                             Math.sin(x / s * Math.PI * 4 - i * 0.7) * 3.5;
+                    if (x === 0) g.moveTo(x, y + sw); else g.lineTo(x, y + sw);
+                }
+                g.strokeStyle = '#6e6e6e';
+                g.lineWidth = 18;
+                g.stroke();
+                g.strokeStyle = '#929292';
+                g.lineWidth = 12;
+                g.translate(0, 12);
+                g.stroke();
+                g.setTransform(1, 0, 0, 1, 0, 0);
+            }
+            for (i = 0; i < 16; i++) {
+                y = (i + 0.5) * s / 16;
+                g.beginPath();
+                for (x = 0; x <= s; x += 6) {
+                    var wob = Math.sin(x / s * Math.PI * 2 + i * 0.9) * 4.4 +
+                              Math.sin(x / s * Math.PI * 4 + i * 2.1) * 1.8;
                     if (x === 0) g.moveTo(x, y + wob); else g.lineTo(x, y + wob);
                 }
-                g.strokeStyle = '#6c6c6c';
-                g.lineWidth = 2.4;
+                g.strokeStyle = '#5e5e5e';
+                g.lineWidth = 4.4;
                 g.stroke();
-                g.strokeStyle = '#969696';
-                g.lineWidth = 2.0;
-                g.translate(0, 2.4);
+                g.strokeStyle = '#a4a4a4';
+                g.lineWidth = 3.6;
+                g.translate(0, 4.4);
                 g.stroke();
                 g.setTransform(1, 0, 0, 1, 0, 0);
             }
             var img = g.getImageData(0, 0, s, s), d = img.data, k, v;
             for (k = 0; k < d.length; k += 4) {
-                v = Math.max(0, Math.min(255, d[k] + ((Math.random() - 0.5) * 34 | 0)));
+                v = Math.max(0, Math.min(255, d[k] + ((Math.random() - 0.5) * 36 | 0)));
                 d[k] = d[k + 1] = d[k + 2] = v;
             }
             g.putImageData(img, 0, 0);
@@ -458,18 +515,84 @@
     }
 
     function woodTexture() {
-        return canvasTex(128, function (g, s) {
+        return canvasTex(256, function (g, s) {
+            var planks = 8, ph = s / planks, i, n, x, y, jx;
             g.fillStyle = '#a97c4c';
             g.fillRect(0, 0, s, s);
-            for (var i = 0; i < s; i += 16) {
-                g.fillStyle = 'rgba(0,0,0,0.16)';
-                g.fillRect(0, i, s, 2);
-                g.fillStyle = 'rgba(255,220,180,0.10)';
-                g.fillRect(0, i + 3, s, 3);
+            for (i = 0; i < planks; i++) {
+                y = i * ph;
+                // Subtle per-plank warm/cool timber tone variation.
+                var tint = ((i * 37) % 5 - 2) * 0.04;
+                g.fillStyle = tint >= 0 ? 'rgba(255,224,176,' + tint.toFixed(3) + ')'
+                    : 'rgba(54,30,10,' + (-tint * 1.2).toFixed(3) + ')';
+                g.fillRect(0, y, s, ph);
+                // Flowing wood grain fibres along each plank (wrapped horizontally).
+                for (n = 0; n < 18; n++) {
+                    var gy = y + 3 + (n / 18) * (ph - 6);
+                    var amp = 1.2 + Math.random() * 2.2, phase = Math.random() * 6.283;
+                    g.strokeStyle = n % 3 === 0 ? 'rgba(255,226,184,0.09)'
+                        : 'rgba(66,36,14,' + (0.07 + Math.random() * 0.09).toFixed(3) + ')';
+                    g.lineWidth = 0.8 + Math.random() * 1.2;
+                    g.beginPath();
+                    for (x = 0; x <= s; x += 8) {
+                        var wy = gy + Math.sin(x / s * 6.2832 + phase) * amp;
+                        if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
+                    }
+                    g.stroke();
+                }
+                // Occasional subtle knot inside a plank.
+                if (i % 3 === 1) {
+                    var kx = ((i * 97 + 42) % (s - 36)) + 18, ky = y + ph * (0.35 + 0.3 * (i & 1));
+                    g.fillStyle = 'rgba(68,38,16,0.22)';
+                    g.beginPath(); g.ellipse(kx, ky, 7, 3.2, 0.08, 0, 6.283); g.fill();
+                    g.strokeStyle = 'rgba(52,28,10,0.20)'; g.lineWidth = 1;
+                    g.beginPath(); g.ellipse(kx, ky, 10, 4.5, 0.08, 0, 6.283); g.stroke();
+                }
+                // Staggered cross-plank butt joint + nail heads.
+                jx = ((i * 83 + 29) % (s - 20)) + 10;
+                g.fillStyle = 'rgba(42,22,8,0.28)';
+                g.fillRect(jx, y, 2, ph);
+                g.fillStyle = 'rgba(35,20,10,0.34)';
+                g.beginPath(); g.arc(jx - 5, y + ph * 0.28, 1.5, 0, 6.283); g.arc(jx - 5, y + ph * 0.72, 1.5, 0, 6.283); g.fill();
+                g.beginPath(); g.arc(jx + 7, y + ph * 0.28, 1.5, 0, 6.283); g.arc(jx + 7, y + ph * 0.72, 1.5, 0, 6.283); g.fill();
+                // Plank bevel seam (dark groove + sunlit lower lip).
+                g.fillStyle = 'rgba(34,18,6,0.32)';
+                g.fillRect(0, y, s, 2.2);
+                g.fillStyle = 'rgba(255,228,188,0.14)';
+                g.fillRect(0, y + 2.5, s, 2.2);
             }
-            for (var n = 0; n < 900; n++) {
-                g.fillStyle = 'rgba(80,50,20,0.12)';
-                g.fillRect(Math.random() * s, Math.random() * s, 3, 1);
+            for (n = 0; n < 1600; n++) {
+                g.fillStyle = Math.random() < 0.5 ? 'rgba(72,42,16,0.10)' : 'rgba(255,230,196,0.06)';
+                g.fillRect(Math.random() * s, Math.random() * s, 4 + Math.random() * 6, 1);
+            }
+        });
+    }
+
+    function woodBump() {
+        return canvasTex(256, function (g, s) {
+            var planks = 8, ph = s / planks, i, n, x, y, jx;
+            g.fillStyle = '#808080';
+            g.fillRect(0, 0, s, s);
+            for (i = 0; i < planks; i++) {
+                y = i * ph;
+                for (n = 0; n < 14; n++) {
+                    var gy = y + 3 + (n / 14) * (ph - 6), phase = i * 1.9 + n * 0.7;
+                    g.strokeStyle = n % 2 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
+                    g.lineWidth = 1.2;
+                    g.beginPath();
+                    for (x = 0; x <= s; x += 8) {
+                        var wy = gy + Math.sin(x / s * 6.2832 + phase) * 1.6;
+                        if (x === 0) g.moveTo(x, wy); else g.lineTo(x, wy);
+                    }
+                    g.stroke();
+                }
+                jx = ((i * 83 + 29) % (s - 20)) + 10;
+                g.fillStyle = '#383838';
+                g.fillRect(jx, y, 2, ph);
+                g.fillStyle = '#2c2c2c';
+                g.fillRect(0, y, s, 2.4);
+                g.fillStyle = '#a4a4a4';
+                g.fillRect(0, y + 2.4, s, 2.0);
             }
         });
     }
@@ -931,6 +1054,7 @@
             sand: dress(sandTexture()),
             sandBump: dress(sandBump()),
             wood: dress(woodTexture()),
+            woodBump: dress(woodBump()),
             ice: dress(iceTexture())
         };
         return baseSurfaces;
@@ -973,6 +1097,7 @@
             sand: theme && theme.rakedSand ? base.sandRaked || (base.sandRaked = dress(sandTexture(true))) : base.sand,
             sandBump: base.sandBump,
             wood: base.wood,
+            woodBump: base.woodBump,
             ice: base.ice,
             rough: entry.rough
         };

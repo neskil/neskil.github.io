@@ -31,6 +31,28 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Textures, grass & wind pass** — Touched `textures.js`, `shaders.js`,
+  `render-grass.js`, `render-trees.js`, `render-mist.js`, and `render.js`
+  (no changes to loading, hole layout, shared terrain reuse, or physics).
+  Upgraded `grassBump` to seamless wrapped directional blade strokes,
+  `sandTexture`/`sandBump` to 512² with wind-drifted undulations and sharper
+  rake troughs, and `woodTexture` to 256² staggered planks with a matching
+  `woodBump`. Moved turf-shell wind sway from CPU chunk translation
+  (`swayShells`) into `TURF_VS_BODY` as tangent-projected per-vertex
+  travelling waves driven by `SWAY_U` and `DW.GUST`, fixed `DW.GUST`
+  bearing alignment after `W.build` in `render.js` and `render-mist.js`,
+  and wired `DW.GUST` travelling waves + 3D flutter into `BLADE_VS_NORMAL`,
+  `finShader`, and tree sway (`addSway`/`addWorldSway`/`addLocalSway`), plus
+  open-rough gust sheen on Home Turf and grazing-angle velvet sheen on turf
+  shells. Aligned long-course fairway 3D blade normals/stripes with
+  `LONG_FLOOR` so low raking sun (e.g. Whinstone Links) no longer produces
+  dark sub-pixel speckles around the tee. Checked before/after stills on
+  `whinstone:1`, `parkland:2`, `sveg:1`, and `seaside:1` (390 px and 540 px),
+  verified 261 WebGL shader programs with zero console errors across
+  High/Auto/Low with touch emulation, and checked `perf-budget.mjs --device
+  android parkland:2 sveg:1` (within baseline). Not timed on a physical
+  phone; full `shader-tests.html` suite left to GitHub Actions CI.
+
 - **Tabletop** — `bareInlays` cuts the grass around a turntable enclosing the cup. The deck supplies the cup opening.
 
 - **Real course previews** — `game.js → cardPicture` lazy-loads a WebP

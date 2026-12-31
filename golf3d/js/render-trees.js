@@ -1986,6 +1986,7 @@
             if (prev) prev(sh);
             sh.uniforms.uSwayT = DW.SWAY_U.uSwayT;
             sh.uniforms.uSwayW = DW.SWAY_U.uSwayW;
+            sh.uniforms.uGust = DW.GUST;
             var lines = [
                 'vec4 mvPosition = vec4(transformed, 1.0);',
                 '#ifdef USE_INSTANCING',
@@ -1993,14 +1994,22 @@
                 'vec3 swRoot = instanceMatrix[3].xyz;',
                 'float swH = max(0.0, transformed.y + ' + bias.toFixed(2) + ') * length(instanceMatrix[1].xyz);',
                 'float swPh = dot(swRoot.xz, vec2(0.37, 0.61));',
-                'float swGust = dot(swRoot.xz, uSwayW.xy) * -0.08;',
-                'float swRock = 0.60 + 0.40 * sin(uSwayT * 1.05 + swPh + swGust);',
+                'float swS = dot(swRoot.xz, uGust.xy), swC = dot(swRoot.xz, vec2(-uGust.y, uGust.x));',
+                'float swWave = 0.5 + 0.5 * sin(swS * 0.14 - uGust.z * 0.55 + 1.2 * sin(swC * 0.09));',
+                'float swRock = 0.42 + 0.34 * sin(uSwayT * 1.05 + swPh - swS * 0.08) + 0.42 * swWave * swWave;',
                 'vec2 swAir = uSwayW.xy * swRock + vec2(sin(uSwayT * 0.78 + swPh), cos(uSwayT * 0.64 + swPh * 1.3)) * (0.12 + uSwayW.z * 0.16);'
             ];
             if (fl > 0) {
                 lines.push(
-                    'float swFl = sin(uSwayT * 2.15 + swPh * 3.1 + mvPosition.y * 1.4);',
-                    'swAir += vec2(swFl, swFl * 0.6) * (0.16 + uSwayW.z * 0.36) * ' + fl.toFixed(2) + ';'
+                    'float swLPh = dot(mvPosition.xz, vec2(1.7, -1.3)) + mvPosition.y * 1.4 + swPh * 3.1;',
+                    'float swFlA = sin(uSwayT * 2.25 + swLPh);',
+                    'float swFlB = cos(uSwayT * 3.40 - swLPh * 1.27 + swPh);',
+                    'swAir += vec2(swFlA, swFlB * 0.78) * (0.15 + uSwayW.z * 0.38) * ' + fl.toFixed(2) + ';',
+                    'mvPosition.y += (swFlB * 0.22 * ' + fl.toFixed(2) + ' - length(swAir) * 0.10) * swH * ' + amp.toFixed(3) + ';'
+                );
+            } else {
+                lines.push(
+                    'mvPosition.y -= length(swAir) * 0.08 * swH * ' + amp.toFixed(3) + ';'
                 );
             }
             lines.push(
@@ -2010,11 +2019,11 @@
                 'gl_Position = projectionMatrix * mvPosition;'
             );
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;')
+                .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform vec4 uGust;')
                 .replace('#include <project_vertex>', lines.join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|sway' + amp + '|' + bias + '|' + fl; };
+        m.customProgramCacheKey = function () { return key + '|sway2-' + amp + '|' + bias + '|' + fl; };
         return m;
     }
 
@@ -2030,8 +2039,9 @@
             if (prev) prev(sh);
             sh.uniforms.uSwayT = DW.SWAY_U.uSwayT;
             sh.uniforms.uSwayW = DW.SWAY_U.uSwayW;
+            sh.uniforms.uGust = DW.GUST;
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nattribute vec3 aSway;\nuniform float uSwayT;\nuniform vec3 uSwayW;')
+                .replace('#include <common>', '#include <common>\nattribute vec3 aSway;\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform vec4 uGust;')
                 .replace('#include <project_vertex>', [
                     'vec4 mvPosition = vec4(transformed, 1.0);',
                     '#ifdef USE_INSTANCING',
@@ -2040,19 +2050,23 @@
                     'float swH = aSway.z;',
                     'if (swH > 0.0) {',
                     '\tfloat swPh = dot(aSway.xy, vec2(0.37, 0.61));',
-                    '\tfloat swGust = dot(aSway.xy, uSwayW.xy) * -0.08;',
-                    '\tfloat swRock = 0.60 + 0.40 * sin(uSwayT * 1.05 + swPh + swGust);',
+                    '\tfloat swS = dot(aSway.xy, uGust.xy), swC = dot(aSway.xy, vec2(-uGust.y, uGust.x));',
+                    '\tfloat swWave = 0.5 + 0.5 * sin(swS * 0.14 - uGust.z * 0.55 + 1.2 * sin(swC * 0.09));',
+                    '\tfloat swRock = 0.42 + 0.34 * sin(uSwayT * 1.05 + swPh - swS * 0.08) + 0.42 * swWave * swWave;',
                     '\tvec2 swAir = uSwayW.xy * swRock + vec2(sin(uSwayT * 0.78 + swPh), cos(uSwayT * 0.64 + swPh * 1.3)) * (0.12 + uSwayW.z * 0.16);',
-                    '\tfloat swFl = sin(uSwayT * 2.15 + swPh * 3.1 + mvPosition.y * 1.4);',
-                    '\tswAir += vec2(swFl, swFl * 0.6) * (0.16 + uSwayW.z * 0.36) * ' + fl.toFixed(2) + ';',
+                    '\tfloat swLPh = dot(mvPosition.xz, vec2(1.7, -1.3)) + mvPosition.y * 1.4 + swPh * 3.1;',
+                    '\tfloat swFlA = sin(uSwayT * 2.25 + swLPh);',
+                    '\tfloat swFlB = cos(uSwayT * 3.40 - swLPh * 1.27 + swPh);',
+                    '\tswAir += vec2(swFlA, swFlB * 0.78) * (0.15 + uSwayW.z * 0.38) * ' + fl.toFixed(2) + ';',
                     '\tmvPosition.xz += swAir * swH * ' + amp.toFixed(3) + ';',
+                    '\tmvPosition.y += (swFlB * 0.22 * ' + fl.toFixed(2) + ' - length(swAir) * 0.10) * swH * ' + amp.toFixed(3) + ';',
                     '}',
                     'mvPosition = modelViewMatrix * mvPosition;',
                     'gl_Position = projectionMatrix * mvPosition;'
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|wsway' + amp + '|' + fl; };
+        m.customProgramCacheKey = function () { return key + '|wsway2-' + amp + '|' + fl; };
         return m;
     }
 
@@ -2066,23 +2080,27 @@
             if (prev) prev(sh);
             sh.uniforms.uSwayT = DW.SWAY_U.uSwayT;
             sh.uniforms.uSwayW = DW.SWAY_U.uSwayW;
+            sh.uniforms.uGust = DW.GUST;
             sh.vertexShader = sh.vertexShader
-                .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;')
+                .replace('#include <common>', '#include <common>\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform vec4 uGust;')
                 .replace('#include <project_vertex>', [
                     'vec4 swWorld = modelMatrix * vec4(transformed, 1.0);',
                     'float swH = max(0.0, transformed.y - ' + r0.toFixed(2) + ');',
                     'if (swH > 0.0) {',
                     '\tfloat swPh = dot(swWorld.xz, vec2(0.41, 0.67));',
-                    '\tfloat swRock = 0.60 + 0.40 * sin(uSwayT * 1.15 + swPh);',
-                    '\tfloat swFl = sin(uSwayT * 2.4 + swPh * 2.7 + swWorld.y * 1.6);',
-                    '\tswWorld.xz += (uSwayW.xy * swRock + vec2(swFl, swFl * 0.6) * (0.15 + uSwayW.z * 0.30)) * swH * ' + amp.toFixed(3) + ';',
+                    '\tfloat swS = dot(swWorld.xz, uGust.xy);',
+                    '\tfloat swWave = 0.5 + 0.5 * sin(swS * 0.18 - uGust.z * 0.65);',
+                    '\tfloat swRock = 0.45 + 0.32 * sin(uSwayT * 1.15 + swPh) + 0.38 * swWave * swWave;',
+                    '\tfloat swLPh = dot(swWorld.xz, vec2(1.9, -1.5)) + swWorld.y * 1.6 + swPh * 2.7;',
+                    '\tvec2 swFl = vec2(sin(uSwayT * 2.4 + swLPh), cos(uSwayT * 3.3 - swLPh * 1.2)) * (0.14 + uSwayW.z * 0.32);',
+                    '\tswWorld.xz += (uSwayW.xy * swRock + swFl) * swH * ' + amp.toFixed(3) + ';',
                     '}',
                     'vec4 mvPosition = viewMatrix * swWorld;',
                     'gl_Position = projectionMatrix * mvPosition;'
                 ].join('\n'));
         };
         var key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-        m.customProgramCacheKey = function () { return key + '|lsway' + amp + '|' + r0; };
+        m.customProgramCacheKey = function () { return key + '|lsway2-' + amp + '|' + r0; };
         return m;
     }
 

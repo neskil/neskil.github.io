@@ -201,6 +201,9 @@
         shader.uniforms.turfTrackW = R.trackW;
         shader.uniforms.shellH = this.userData.shellH;
         shader.uniforms.shellF = { value: this.userData.shellF || 0 };
+        shader.uniforms.uSwayT = SWAY_U.uSwayT;
+        shader.uniforms.uSwayW = SWAY_U.uSwayW;
+        shader.uniforms.shellSway = this.userData.shellSway || { value: 0 };
         shader.uniforms.uGust = DW.GUST;
         shader.uniforms.turfBiome = { value: this.userData.turfBiome || 0 };
         shader.uniforms.canopyMap = R.canopyMap;
@@ -690,8 +693,9 @@
             shader.uniforms.turfSight = R.sight;
             shader.uniforms.uSwayT = SWAY_U.uSwayT;
             shader.uniforms.uSwayW = SWAY_U.uSwayW;
+            shader.uniforms.uGust = DW.GUST;
             shader.uniforms.uFinSway = ampU;
-            shader.vertexShader = 'varying vec3 vFin;\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform float uFinSway;\n' +
+            shader.vertexShader = 'varying vec3 vFin;\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform vec4 uGust;\nuniform float uFinSway;\n' +
                 shader.vertexShader.replace('#include <begin_vertex>', [
                     '#include <begin_vertex>',
                     // An instance (a tuft on a stream's bank) stands and sways by its own place.
@@ -704,10 +708,13 @@
                     '\t#ifdef USE_MAP',
                     '\tfloat finTip = smoothstep(0.28, 1.0, uv.y);',
                     '\tif (finTip > 0.0 && uFinSway > 0.0) {',
-                    '\t\tfloat fPh = dot(vFin.xz, vec2(0.45, 0.71)) - dot(vFin.xz, uSwayW.xy) * 0.25;',
-                    '\t\tfloat fRip = 0.58 + 0.42 * sin(uSwayT * 1.45 + fPh);',
-                    '\t\tfloat fFl = sin(uSwayT * 2.6 + fPh * 2.3) * (0.14 + uSwayW.z * 0.25);',
-                    '\t\tvec2 fOff = (uSwayW.xy * fRip + vec2(fFl, fFl * 0.6)) * finTip * uFinSway;',
+                    '\t\tfloat fS = dot(vFin.xz, uGust.xy), fC = dot(vFin.xz, vec2(-uGust.y, uGust.x));',
+                    '\t\tfloat fWave = 0.5 + 0.5 * sin(fS * 0.46 - uGust.z + 1.2 * sin(fC * 0.24));',
+                    '\t\tfloat fPh = dot(vFin.xz, vec2(0.45, 0.71)) - fS * 0.35;',
+                    '\t\tfloat fRip = 0.42 + 0.30 * sin(uSwayT * 1.45 + fPh) + 0.46 * fWave * fWave;',
+                    '\t\tfloat fFlA = sin(uSwayT * 2.6 + fPh * 2.3) * (0.14 + uSwayW.z * 0.28);',
+                    '\t\tfloat fFlB = cos(uSwayT * 3.5 - fPh * 1.9) * (0.10 + uSwayW.z * 0.22);',
+                    '\t\tvec2 fOff = (uSwayW.xy * fRip + vec2(fFlA, fFlB)) * finTip * uFinSway;',
                     '\t\t#ifdef USE_INSTANCING',
                     '\t\tfOff = (vec3(fOff.x, 0.0, fOff.y) * mat3(instanceMatrix)).xz / dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz);',
                     '\t\t#endif',
@@ -879,10 +886,15 @@
                 // Full sun took the pale default past white, rake marks and all.
                 else m.color.multiply(new THREE.Color(0xf4e6cc)).multiplyScalar(1 - 0.24 * (R.weather ? DW.sunBalance(theme, R.weather).day : 0));
                 m.bumpMap = tex.sandBump;
-                m.bumpScale = 0.028 * (1 - wet * 0.55);
+                m.bumpScale = 0.044 * (1 - wet * 0.55);
                 return m;
             })(),
-            wood: tops(tex.wood, 8 + wet * 80, 0x151515, 0xb0bcc4),
+            wood: (function () {
+                var m = tops(tex.wood, 8 + wet * 80, 0x151515, 0xb0bcc4);
+                m.bumpMap = tex.woodBump;
+                m.bumpScale = 0.025 * (1 - wet * 0.35);
+                return m;
+            })(),
             /* Rubber matting: no texture, a deep playfield colour (a theme
                may set `rubber`), matt with a dull sheen — the one floor
                that reads as soft. */
@@ -1136,6 +1148,7 @@
                 // asking for no stripe. Hence the explicit test.
                 mat.userData.mowK = mow === 0 ? 0 : Math.PI / (mow || TX.MOW);
                 mat.userData.shellH = SHELL_H_U[kind] || { value: 0.1 };
+                mat.userData.shellSway = SHELL_SWAY_U[kind] || { value: 0 };
                 mat.userData.shellF = layers > 1 ? i / (layers - 1) : 0;
                 mat.userData.turfBiome = biome || 0;
                 mat.userData.relief = RELIEF[kind] || 1;
@@ -1506,6 +1519,7 @@
        further — past that the top of the stack visibly slides off the bottom
        of it, which is the one way this technique gives itself away. */
     var SHELL_SWAY = { green: 0.045, fairway: 0.065, rough: 0.10 };
+    var SHELL_SWAY_U = { green: { value: 0.045 }, fairway: { value: 0.065 }, rough: { value: 0.10 } };
     // The heights the turf's track presses against (shaders.js), one shared
     // uniform per kind so a change of scale reaches every layer at once.
     var SHELL_H_U = { green: { value: 0.115 }, fairway: { value: 0.165 }, rough: { value: 0.26 } };
@@ -1517,6 +1531,7 @@
             SHELL_HEIGHT[k] = g.height[k];
             SHELL_SWAY[k] = g.sway[k];
             SHELL_H_U[k].value = g.height[k];
+            if (SHELL_SWAY_U[k]) SHELL_SWAY_U[k].value = g.sway[k];
             if (FIN_SWAY_U[k]) FIN_SWAY_U[k].value = g.sway[k] * 0.45;
         }
     }
@@ -2064,37 +2079,12 @@
         return out;
     }
 
-    /* The wind, in the grass. One sine per shell with the pad's own phase in
-       it, times the layer's height above the roots, along the wind's own
-       bearing — so a gust crosses the hole as a wave and a still hole barely
-       moves at all. Nothing here is simulated; it is the flag's wind read
-       twice. */
-    function swayShells(wind) {
-        var i, sh, ripple, cam = R.camera ? R.camera.position : null;
-        var hasCam = !!cam, cx = hasCam ? cam.x : 0, cz = hasCam ? cam.z : 0;
-        for (i = 0; i < R.shells.length; i++) {
-            sh = R.shells[i];
-            if (!sh.mesh || !sh.mesh.visible || !sh.k) continue;
-            // Beyond ~48 u (~260 m), a 3 cm blade sway is sub-pixel invisible;
-            // skipping distant chunks avoids hundreds of matrix rebuilds
-            // (including during flyover and overhead views).
-            if (hasCam) {
-                var maxR = 48 + (sh.r || 0);
-                var dx = sh.x - cx, dz = sh.z - cz;
-                if (dx * dx + dz * dz > maxR * maxR) continue;
-            }
-            // The wave travels along the wind, so its phase has to depend on
-            // where the pad is *down* the wind rather than on the clock alone.
-            ripple = 0.62 + 0.38 * Math.sin((R.swayPhase || R.clock) * 1.35 +
-                sh.phase - (sh.x * wind.x + sh.z * wind.z) * 0.55);
-            sh.mesh.position.x = sh.x + wind.x * sh.k * ripple;
-            sh.mesh.position.z = sh.z + wind.z * sh.k * ripple;
-            if (!sh.mesh.matrixAutoUpdate) {
-                sh.mesh.updateMatrix();
-                sh.mesh.updateMatrixWorld(true);
-            }
-        }
-    }
+    /* The wind, in the grass. Shell sway now runs per-vertex in the GPU turf
+       vertex shader (`shaders.js → TURF_VS_BODY`) using `SWAY_U` and `DW.GUST`
+       projected onto each surface's tangent plane, so travelling waves ripple
+       continuously across rolling hills without sliding rigid 32-unit chunks
+       into slopes or rebuilding matrices on the CPU every frame. */
+    function swayShells() {}
 
     /* ── Home Turf 3D curved grass blades ──────────────────────────────────
 
@@ -2225,7 +2215,7 @@
         var roughS = R.surf.shells.rough;
         var fwyS = R.surf.shells.fairway || roughS;
         var colRough = roughS.mean.clone().multiply(new THREE.Color(smR[0] / 255, smR[1] / 255, smR[2] / 255)).multiplyScalar(1.01);
-        var colFwy = fwyS.mean.clone().multiply(new THREE.Color(smF[0] / 255, smF[1] / 255, smF[2] / 255)).multiplyScalar(0.95);
+        var colFwy = fwyS.mean.clone().multiply(new THREE.Color(smF[0] / 255, smF[1] / 255, smF[2] / 255));
         var wet = R.weather ? (R.weather.wet || 0) : 0;
 
         var uniforms = {
@@ -2549,7 +2539,7 @@
                     // compensating in the mid-ground as radial density tapers down.
                     var wDistMul = 0.86 + 0.84 * bladeSmooth01(dist / Math.max(0.25 * S, 1.25 * rScale));
                     var wRough = (0.00046 + 0.00034 * wRnd) * wDistMul;
-                    var wFwy = (0.00044 + 0.00028 * wRnd) * wDistMul;
+                    var wFwy = (0.00046 + 0.00030 * wRnd) * wDistMul * (S > 1 ? 1.24 : 1);
                     var bw = (wRough + (wFwy - wRough) * fwyK) * S;
 
                     // Upright graceful posture: rough splays naturally, fairway combs with stripes.

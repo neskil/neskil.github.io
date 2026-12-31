@@ -7542,9 +7542,14 @@
 
         // A gust can change the chop, but turning every wave around the
         // world origin sweeps a distant pond metres sideways in a second.
-        // Set the prevailing bearing once, including on reused estate water.
+        // Set the prevailing bearing once, including on reused estate water
+        // and the shared grass/tree gust wave vector (DW.GUST).
         var breeze = G3.windOf(hole);
         var bearing = W ? W.state.dirBase : 0;
+        var gwx = breeze ? breeze.x : Math.sin(bearing);
+        var gwz = breeze ? breeze.z : Math.cos(bearing);
+        var gwl = Math.hypot(gwx, gwz) || 1;
+        DW.GUST.value.set(gwx / gwl, gwz / gwl, DW.GUST.value.z, DW.GUST.value.w);
         for (i = 0; i < R.waterMats.length; i++) {
             var u = R.waterMats[i].uniforms;
             if (breeze) u.wind.value.set(breeze.x, breeze.z);

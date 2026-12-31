@@ -10365,9 +10365,11 @@ above came out as mint. What changed, and what turns each part off:
   only (`barkify(m, kind, true)`). A wood tree right by the camera goes altogether
   (`woodsMaterial` `whole`): cut by the pixel, its stem showed its hollow inside.
 - **The grass answers** (`DW.WAKE`, `DW.GUST`): heather, fescue and tall grass
-  lean out of the ball's way and come up again (`partPlants`), and gusts run over
-  the made-up rough as bright crests (`turfGust`, in the turf and the blades
-  both, or a wave stops at the edge of the patch).
+  lean out of the ball's way and come up again (`partPlants`), and gusts run
+  down the prevailing wind across turf shells (`TURF_VS_BODY`, tangent-projected
+  per-vertex waves replacing rigid chunk sliding), 3D blades, bank fins, and tree
+  crowns (`DW.GUST` set once per hole after `W.build`), lighting both made-up
+  and Home Turf open rough as bright crests (`turfGust`).
 - **A long course's rough has a floor** (`LONG_FLOOR`): the lowest layer is
   closed and the ones above go where the ground is seen edge on, or a tee's rim
   shows them as stacked lines.

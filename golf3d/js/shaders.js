@@ -1062,7 +1062,7 @@
     var RIM_VS = '#ifdef FWY_RIM\nattribute float fwyRim;\nvarying float vRim;\n#endif\n';
     var RIM_FS = '#ifdef FWY_RIM\nvarying float vRim;\n#endif\n';
     var RIM_SET = '#ifdef FWY_RIM\nvRim = fwyRim;\n#endif';
-    var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\nuniform sampler2D canopyMap;\nuniform vec4 canopyBox;\nuniform vec4 forestA;\nuniform float shellH;\nuniform float shellF;\n';
+    var TURF_VS_HEAD = RIM_VS + 'varying vec3 vTurf;\nuniform sampler2D canopyMap;\nuniform vec4 canopyBox;\nuniform vec4 forestA;\nuniform float shellH;\nuniform float shellF;\nuniform float uSwayT;\nuniform vec3 uSwayW;\nuniform vec4 uGust;\nuniform float shellSway;\n';
     var FOREST_SINK = { k: 0.86, from: 0.10, to: 0.50 };
     // …and the same over the leaves under a made-up course's trees (LONG_WOOD).
     var BED_SINK = { k: 0.78, from: 0.40, to: 0.75 };
@@ -1070,6 +1070,21 @@
         '#include <begin_vertex>',
         RIM_SET,
         '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+        /* Travelling wind waves in the vertex shader: tips lean along the surface
+           tangent plane by the cube of their layer height, phased on the hole's
+           prevailing gust bearing so waves roll smoothly across every fairway and
+           hillside without sliding rigid chunks into slopes or wobbling world-space
+           masks (`vTurf` stays anchored at the root). */
+        '\tif (shellSway > 0.0 && shellF > 0.05) {',
+        '\t\tfloat swF3 = shellF * shellF * shellF;',
+        '\t\tfloat swS = dot(vTurf.xz, uGust.xy), swC = dot(vTurf.xz, vec2(-uGust.y, uGust.x));',
+        '\t\tfloat swWave = 0.54 + 0.46 * sin(swS * 0.46 - uGust.z + 1.4 * sin(swC * 0.21 + swS * 0.05));',
+        '\t\tfloat swRip = sin(uSwayT * 1.45 - swS * 0.72 + swC * 0.31) * 0.22;',
+        '\t\tvec2 swXZ = (uSwayW.xy * (swWave + swRip) + vec2(-uSwayW.y, uSwayW.x) * (swRip * 0.45)) * (shellSway * swF3);',
+        '\t\tvec3 swT = vec3(swXZ.x, 0.0, swXZ.y);',
+        '\t\tswT -= normal * dot(swT, normal);',
+        '\t\ttransformed += swT;',
+        '\t}',
         /* A made-up long course's stack comes down to its floor where the
            ground turns edge on: past the front of a tee the eye looked in
            between the layers, and the mist behind stood there in white lines
@@ -1516,6 +1531,8 @@
         '  if (wild > 0.0) {',
         '    float rTuft = smoothstep(0.40, 0.90, turfNoise(vTurf.xz * 2.7 + turf * 2.0 + vec2(8.8, 1.9)) * 0.75 + turf * 0.25) * (1.0 - smoothstep(0.12, 0.45, px)) * lies;',
         '    diffuseColor.rgb *= mix(vec3(1.0), mix(ROUGH_LUSH, ROUGH_DRY, rDry) * (1.0 - 0.13 * rTuft), wild);',
+        // Travelling sunlit wind waves across open real-course rough (phase-locked to rough-tufts and 3D blades).
+        '    diffuseColor.rgb *= 1.0 + vec3(0.13, 0.12, 0.07) * turfGust(vTurf.xz * 0.65) * wild * (0.35 + 0.65 * shellF);',
         // The forest floor as render-forest.js lays it: berry shrub and two
         // growths of the course's own on needles, with straw along the edge.
         '#ifdef TURF_RICH',
@@ -1684,6 +1701,9 @@
         '  tone = max(tone, 1.0 - 0.4 * smoothstep(0.20, 0.42, slant));',
         '#endif',
         '  diffuseColor.rgb *= mix(vec3(1.0), shellFar, tone * (1.0 - bzFloor));',
+        // Subtle grazing-angle velvet sheen on grass tips so low tee/graze views read as dimensional nap.
+        '  float gSheen = pow(1.0 - clamp(slant, 0.0, 1.0), 3.0) * (0.25 + 0.75 * shellF);',
+        '  diffuseColor.rgb *= 1.0 + vec3(0.055, 0.065, 0.030) * gSheen;',
         CUP_TEST('vTurf'),
         /* The nest the ball sits in (render.js → nestBall). The long game's
            ball is under half the mini golf one (CONFIG.LONG_BALL) and the
@@ -3457,12 +3477,16 @@
         'float bBend = bLean * (0.18 * g3BladeT + 0.82 * bT2);',
         'vec2 bArch = bDir * (bH * bBend);',
         'float bY = bH * (g3BladeT - 0.24 * bLean * bLean * bT2 * g3BladeT);',
-        // Gentle travelling breeze wave + subtle per-blade tip flutter (phase-locked to R.swayPhase).
+        // Travelling gust waves (phase-locked to turfGust & rough-tufts) + organic cross-wind tip flutter.
         'float bWSpd = uBladeWind.z;',
-        'float bWPh = uBladeTime * 1.45 - dot(bRoot.xz, uBladeWind.xy) * 1.15;',
-        'float bGust = 0.55 + 0.45 * sin(bWPh) + 0.22 * sin(bWPh * 2.13 + bSubSeed * 6.283 + dot(bRoot.xz, vec2(1.7, -1.3)));',
-        'vec2 bWindOff = uBladeWind.xy * (bGust * (0.045 + 0.15 * bWSpd) * bH * bT2);',
-        'bY = max(0.0, bY - length(bWindOff) * 0.22 * g3BladeT);',
+        'vec2 bGustPos = uBladeS > 1.5 ? bRoot.xz : bRoot.xz * 0.65;',
+        'float bWave = turfGust(bGustPos);',
+        'float bWPh = uBladeTime * 1.45 - dot(bRoot.xz, uGust.xy) * (uBladeS > 1.5 ? 0.55 : 1.15);',
+        'float bFlut = sin(bWPh * 2.25 + bSubSeed * 6.283 + dot(bRoot.xz, vec2(1.9, -1.4)));',
+        'float bGust = 0.38 + 0.32 * sin(bWPh) + 0.85 * bWave + 0.18 * bFlut;',
+        'vec2 bPerp = vec2(-uBladeWind.y, uBladeWind.x);',
+        'vec2 bWindOff = (uBladeWind.xy * bGust + bPerp * (bFlut * 0.22 * (0.35 + 0.65 * bWSpd))) * ((0.045 + 0.16 * bWSpd) * bH * bT2);',
+        'bY = max(0.0, bY - length(bWindOff) * 0.26 * g3BladeT);',
         // Physical parting around the ball: crushed directly underfoot, gracefully
         // bent outward so slender blades cradle the white dimpled sphere cleanly.
         'float bLaid = 0.0;',
@@ -3544,22 +3568,25 @@
         // noise there, and the dense middle of the patch drew as a dark
         // speckled disc under the ball.
         'float bSoft = clamp(max(smoothstep(0.26 * uBladeS, 1.35 * uBladeS, bCamD), smoothstep(0.22, 0.92, bRimD / max(uBladeZone.w, 1e-4))), 0.0, 1.0);',
+        'float bSoftF = uBladeS > 1.5 ? max(bSoft, bFwy * 0.92) : bSoft;',
         // Curved rounded cross-section normal for crisp per-blade spine catchlights.
         'vec3 g3BladeWorldN = normalize(vec3(',
         '  -bDir.x * (0.24 + 0.48 * bLean * g3BladeT) + bRight.x * bSide * 0.52,',
         '  0.90 - 0.32 * bLean * g3BladeT,',
         '  -bDir.y * (0.24 + 0.48 * bLean * g3BladeT) + bRight.y * bSide * 0.52',
         '));',
-        'g3BladeWorldN = normalize(mix(g3BladeWorldN, vec3(0.0, 1.0, 0.0), bSoft * 0.8));',
+        'g3BladeWorldN = normalize(mix(g3BladeWorldN, vec3(0.0, 1.0, 0.0), clamp(bSoftF * (uBladeS > 1.5 ? 0.98 : 0.88), 0.0, 1.0)));',
         'vec3 objectNormal = g3BladeWorldN;',
         // Colour matched to the underlying turf stack, biome & mower stripes,
         // with deep dark mossy roots and lush sunlit olive-emerald tips.
         'float bPatch = bNoise(bRoot.xz * 0.30) * 0.62 + bNoise(bRoot.xz * 1.4) * 0.38;',
-        'float bMow = mix(0.5, mix(0.18, 0.82, smoothstep(-0.8, 0.8, sin(bRoot.z * uBladeMowK))), bFwy);',
+        'float bMowS = uBladeS > 1.5 ? smoothstep(-0.45, 0.45, sin(bRoot.z * uBladeMowK)) : mix(0.18, 0.82, smoothstep(-0.8, 0.8, sin(bRoot.z * uBladeMowK)));',
+        'float bMow = mix(0.5, bMowS, bFwy);',
         'vec3 bCol = mix(uBladeColRough, uBladeColFwy, bFwy);',
         'bCol *= mix(0.90, 1.10, bMow) * (0.95 + 0.10 * bPatch);',
         'float bWild = smoothstep(0.34, 0.74, bNoise(bRoot.xz * 0.12 + vec2(31.7, 5.3)) * 0.55 + bNoise(bRoot.xz * 0.47 + vec2(3.9, 23.1)) * 0.45);',
-        'bCol *= mix(mix(ROUGH_LUSH, ROUGH_DRY, bWild), mix(FWY_LUSH, FWY_DRY, bWild), bFwy);',
+        'vec3 bFwyWild = uBladeS > 1.5 ? vec3(1.0) : mix(FWY_LUSH, FWY_DRY, bWild);',
+        'bCol *= mix(mix(ROUGH_LUSH, ROUGH_DRY, bWild), bFwyWild, bFwy);',
         'if (uBladeBiome > 0.5) {',
         '  float bMac = bNoise(bRoot.xz * 0.075);',
         '  float bMid = bNoise(bRoot.xz * 0.21 + vec2(17.3, 9.1));',
@@ -3576,22 +3603,21 @@
         'if (forestA.w > 0.5) bCol = mix(bCol, vec3(0.40, 0.33, 0.19), bPine * (1.0 - bFwy));',
         // Natural per-blade emerald/olive variation + occasional fine dry straw stalk.
         'vec3 bHue = mix(vec3(0.76, 0.98, 0.78), vec3(1.16, 1.08, 0.74), bSubSeed);',
-        'bCol *= mix(bHue, vec3(1.0), bSoft * 0.7);',
+        'bCol *= mix(bHue, vec3(1.0), bSoftF * 0.75);',
         'float bDryStem = smoothstep(0.90, 0.98, fract(bStraw + aBlade.w * 0.23)) * (1.0 - bFwy * 0.85);',
-        'bCol = mix(bCol, bCol * vec3(1.26, 1.08, 0.66), bDryStem * 0.68 * (1.0 - bSoft * 0.7));',
-        // Deep root shadow AO up close (preserving 4-inch rough thatch depth in
-        // close-ups), smoothly lifting with camera distance and outer rim fade
-        // so pulled-back Mii address views and outer tufts blend seamlessly
-        // without dark flecks on the turf floor.
-        'float bRootAO = mix(mix(0.24, 0.72, bFwy) * (0.82 + 0.30 * bClump), mix(0.88, 0.96, bFwy), bSoft);',
-        'float bTipMul = mix(mix(1.24, 1.08, bFwy), mix(1.06, 1.04, bFwy), bSoft);',
+        'bCol = mix(bCol, bCol * vec3(1.26, 1.08, 0.66), bDryStem * 0.68 * (1.0 - bSoftF * 0.72));',
+        // Deep root shadow AO up close on rough (preserving 4-inch thatch depth),
+        // calmer on manicured fairways so sub-pixel blades blend into velvet nap
+        // instead of scattering dark pepper dots around the tee.
+        'float bRootAO = mix(mix(0.30, 0.86, bFwy) * mix(0.84 + 0.28 * bClump, 0.94 + 0.12 * bClump, bFwy), mix(0.90, 0.98, bFwy), bSoftF);',
+        'float bTipMul = mix(mix(1.24, 1.08, bFwy), mix(1.06, 1.04, bFwy), bSoftF);',
         'float bCurve = sqrt(max(g3BladeT, 0.0)) * 0.34 + g3BladeT * 0.66;',
         'float bGrad = mix(bRootAO, bTipMul, bCurve);',
         'bCol *= bGrad * (1.0 + 0.20 * bLaid);',
         // Subtle sunlit chartreuse tip warmth (suppressed in rain & at the outer rim).
         'vec3 bWarmTip = vec3(0.70, 0.86, 0.32) * (1.0 - uBladeWet * 0.24);',
-        'bCol = mix(bCol, max(bCol, bWarmTip * 0.82), bT2 * 0.14 * (1.0 - uBladeWet) * (1.0 - bFwy * 0.55) * (1.0 - bSoft * 0.65));',
-        'if (uBladeS > 1.5) bCol *= mix(vec3(1.0), 0.97 + vec3(0.30, 0.27, 0.16) * turfGust(bRoot.xz), 1.0 - bFwy);',
+        'bCol = mix(bCol, max(bCol, bWarmTip * 0.82), bT2 * 0.14 * (1.0 - uBladeWet) * (1.0 - bFwy * 0.55) * (1.0 - bSoftF * 0.65));',
+        'bCol *= mix(vec3(1.0), uBladeS > 1.5 ? (0.97 + vec3(0.30, 0.27, 0.16) * bWave) : (1.0 + vec3(0.13, 0.12, 0.07) * bWave * (0.35 + 0.65 * g3BladeT)), 1.0 - bFwy);',
         'vBladeCol = bCol;'
     ].join('\n');
 
@@ -3601,7 +3627,7 @@
         '#include <lights_lambert_vertex>',
         '#ifdef DOUBLE_SIDED',
         '  vIndirectBack = vIndirectFront;',
-        '  vLightBack = mix(max(vLightBack, vLightFront * 0.72), vLightFront, bSoft);',
+        '  vLightBack = mix(max(vLightBack, vLightFront * 0.82), vLightFront, bSoftF);',
         '#endif',
         'vec3 bView = normalize(bCamPos - g3BladePos + vec3(0.0, 1e-5, 0.0));',
         'float bBack0 = clamp(dot(bView, -uBladeSunDir), 0.0, 1.0);',

@@ -150,7 +150,7 @@
     DW.addGroundMist = function (group, hole, theme) {
         M = null;
         var wd = G3.weather && G3.weather.wind;
-        if (wd) DW.GUST.value.set(Math.cos(wd.dir), Math.sin(wd.dir), DW.GUST.value.z, DW.GUST.value.w);
+        if (wd) DW.GUST.value.set(Math.sin(wd.dir), Math.cos(wd.dir), DW.GUST.value.z, DW.GUST.value.w);
         var sky = R.weather && SKY[R.weather.id], own = theme.groundMist === undefined ? (R.weather && R.weather.id === 'mist' ? 1 : 0) : theme.groundMist;
         if (!sky || !own || !hole.open || !hole.pads || G3.realHole(hole) || G3.sizes(hole).kind !== 'long' || R.place || R.fold.on) return;
         var x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
