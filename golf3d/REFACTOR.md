@@ -53,6 +53,20 @@ your task. Don’t start a second copy of the refactor.
   android parkland:2 sveg:1` (within baseline). Not timed on a physical
   phone; full `shader-tests.html` suite left to GitHub Actions CI.
 
+- **Rough close to the camera** — `shaders.js` keeps the tall rough fixed
+  on made-up long holes. Both long styles keep the solid distant grass out of
+  the blade patch. `render-grass.js` uses 12 triangles per tuft, down from 20.
+  The same 3,800 tufts beside Parkland 2's fairway took 45,600 triangles
+  instead of 76,000. `render-forest.js` picks its triangles once from local
+  height and cover. On Sveg 1 the old grids disagreed by up to 0.06 units
+  at sampled midpoints. In the High woods view 65 visible cells held 15,708
+  triangles, between the old all-coarse 6,908 and all-fine 27,230. Distant
+  woods can cost more. Checked 300 synthetic grids for area, winding and
+  seams, plus 390 px software WebGL on Sveg 1 (Auto rough, High tee),
+  with isolated turf views for Sveg 1 (High woods), Parkland 2 (Auto) and
+  Hakone 6 (Low) after the full capture timed out. No device timings.
+  Physics and shared ground reuse are unchanged.
+
 - **Tabletop** — `bareInlays` cuts the grass around a turntable enclosing the cup. The deck supplies the cup opening.
 
 - **Real course previews** — `game.js → cardPicture` lazy-loads a WebP

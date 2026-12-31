@@ -9003,11 +9003,13 @@ life-size ball and clubhead where horizontal shell slices read as flat flecks
 and cut sideways across the club crown. Within a moving patch around the ball
 (`R.bladeZone`, roughly ten metres out on High), `render-grass.js → addGrassBlades`
 replaces the upper rough and fairway shells with a single opaque
-`THREE.InstancedBufferGeometry` draw call of 3-segment curved grass tufts
-(4 splayed blades per tuft, zero `alphaTest`, zero `discard`, `noSSAO: true`
+`THREE.InstancedBufferGeometry` draw call of curved grass tufts
+(4 splayed blades with one bend apiece, 12 triangles per tuft, zero `alphaTest`, zero `discard`, `noSSAO: true`
 for full hardware Early-Z on mobile and desktop). The lowest shell (`shellF == 0`)
 closes into a shaded root floor under the blades, while upper shells fade back
-in across the outer rim.
+in across the outer rim. At shallow angles a pixel can span enough ground
+to close even the nearest grass layers. Keep the same fade on the solid
+coverage so those layers cannot cover the individual blades again.
 
 The patch must not be seen as a patch, and three things made it one (the owner,
 v1.450.0: "like a ring around the ball that updates"). Keep all three when the
@@ -9597,9 +9599,10 @@ this section keeps — nothing the ball cannot feel stands where it plays.
   (Vreta 9). On a real course they drop out, tips first, where the ground is
   edge on (`EDGE_ON`, shaders.js), inside 11 units only: past `solidFrom` some
   lawns are drawn without their floor, and the soil showed pale.
-  On a made-up long course the layers sink to the floor in the vertex shader
-  instead (`LONG_FLOOR`): past the front of a tee the mist stood between them in
-  white lines (Hakone 6). Dropping them there left a dark step round the tee.
+  The rough on made-up long courses uses the same cut. Lowering its vertices
+  as the camera approached warped whole triangles. Keep the vertex treatment
+  for short grass (`LONG_FLOOR` without `LONG_WOOD`). It hides white stripes
+  of mist at the front of the tee on Hakone 6 without leaving a dark step.
 - **The rolled edge of a real bunker** has its own grass (`DW.rimGrass`,
   render-grass.js): the ground's tufts and dry drifts, laid by the same place in
   the world, so the colour runs on across the edge. As plain fins it was a flat
@@ -11578,9 +11581,10 @@ compiling on the frame something happened. Five changes:
   The carpet is drawn before the grass and hides it, which about pays for it:
   within 5% of the triangles without it, either way. What cost most was the
   boulders: one mesh of a whole course's was 15% of the frame, so they go by
-  the `BLOCK`, coarse past the nearest. A cell far off has every other row, so
-  the odd points of its edge lie on the line between the even ones: without
-  that a crack showed the ground, and the golfer's shins, through the floor. It sinks and parts round the ball (`uClear`), and
+  the `BLOCK`, coarse past the nearest. Each cell now keeps one triangulation
+  at every distance. `carpetTriangles` adds detail where the half-unit grid
+  cuts across a swell or the edge of the wood. Neighbours share their rim so
+  no crack shows the ground through the floor. It sinks and parts round the ball (`uClear`), and
   along the eye's line to it (`turfSight`, the grass's own), or the near rim of
   the clearing hides the ball: look for the ball itself in every picture.
   The clearing is a few balls wide and frays by the leaf; ten balls wide it was

@@ -3549,6 +3549,9 @@
                        gb.receiveShadow && !gb.castShadow &&
                        gb.geometry.instanceCount > 500 && R.state.bladeZone.value.w > 0),
                     gb ? 'inst=' + gb.geometry.instanceCount + ' zoneW=' + R.state.bladeZone.value.w : 'no grassBlades');
+                assert('a tuft keeps four curved blades within twelve triangles', !!gb &&
+                    gb.geometry.index.count <= 36 && gb.geometry.attributes.position.count === 20 &&
+                    gb.geometry.attributes.aBlade.count === gb.geometry.attributes.position.count);
                 var prevBladeQ = R.state.quality || 'auto';
                 var progsBeforeQ = (R.state.renderer.info.programs || []).length;
                 drainErrors();
@@ -3782,11 +3785,12 @@
                             else if (f.getX(v) > 0.7) down = Math.min(down, q.getY(v) - on.y);
                         }
                     });
-                    // A coarse cell beside a fine one: the odd points of an edge lie between their neighbours.
-                    var crack = 0;
+                    // Even at low quality use the same triangles all the way up to the ball.
+                    var crack = 0, stable = true;
                     F.cells.forEach(function (c) {
                         if (!c.floor) return;
-                        var q = c.floor.geometry.attributes.position, N = Math.round(Math.sqrt(q.count));
+                        var geo = c.floor.geometry, q = geo.attributes.position, N = Math.round(Math.sqrt(q.count));
+                        if (geo.drawRange.start || geo.drawRange.count < geo.index.count) stable = false;
                         for (var i = 1; i < N; i += 2) [[i, 1], [(N - 1) * N + i, 1], [i * N, N], [i * N + N - 1, N]].forEach(function (e) {
                             crack = Math.max(crack, Math.abs(q.getY(e[0]) - (q.getY(e[0] - e[1]) + q.getY(e[0] + e[1])) / 2));
                         });
@@ -3794,7 +3798,8 @@
                     assert('…and open along the line from the eye to the ball, as the grass is', [F.carpet, F.sprigs].every(function (m) {
                         return m.userData.u.turfNest === R.state.nest && m.userData.u.turfSight === R.state.sight;
                     }));
-                    assert('…without a crack where a coarse cell meets a fine one', n > 200 && crack < 1e-4, crack.toFixed(4));
+                    assert('…one triangulation per cell at all distances', n > 200 && stable);
+                    assert('…without a crack where the cells meet', n > 200 && crack < 1e-4, crack.toFixed(4));
                     assert('…laid on the rough and nothing else, no higher than a knee', n > 200 && off === 0, off + ' of ' + n);
                     assert('…and on the ground in the middle of it, not on the tips of the grass', down < 0.015, down.toFixed(4));
                     assert('…and drawn nearer in on a lower tier', reach.low < reach.high * 0.5, JSON.stringify(reach));

@@ -2093,7 +2093,7 @@
        as floating flat flecks and clip sideways across the club crown.
 
        Replace the foreground stack (inside R.bladeZone) with a single opaque
-       InstancedBufferGeometry draw call of curved 5-triangle blades (zero
+       InstancedBufferGeometry draw call of curved 3-triangle blades (zero
        alphaTest, zero discard = full Early-Z). Four overlapping world-snapped
        concentric rings keep micro-dense slender blades right around the ball
        and clubhead while tapering smoothly into the distant shell stack with
@@ -2131,8 +2131,8 @@
         return t * t * (3 - 2 * t);
     }
 
-    // 4-blade splayed organic tuft base geometry (28 verts, 20 tris per tuft):
-    // Each blade is a 7-vertex, 5-triangle 3-segment curved needle (base -> lower -> upper -> tip).
+    // Four blades per tuft. Keep the bend halfway up each blade at every distance.
+    // A single joint keeps the arch and taper with 20 vertices and 12 triangles per tuft.
     //   position = (side [-1..+1], t [0..1], taper [1..0])
     //   aBlade   = (offsetX, offsetZ, heightMul, angleOffset)
     var _bladeBase = (function () {
@@ -2145,21 +2145,19 @@
         var pos = [], nor = [], bld = [], idx = [], b, base;
         for (b = 0; b < specs.length; b++) {
             var s = specs[b];
-            base = b * 7;
+            base = b * 5;
             pos.push(
                 -1, 0.00, 1.00,   1, 0.00, 1.00,
-                -1, 0.34, 0.78,   1, 0.34, 0.78,
-                -1, 0.70, 0.44,   1, 0.70, 0.44,
+                -1, 0.55, 0.61,   1, 0.55, 0.61,
                  0, 1.00, 0.00
             );
-            for (var v = 0; v < 7; v++) {
+            for (var v = 0; v < 5; v++) {
                 nor.push(0, 1, 0);
                 bld.push(s[0], s[1], s[2], s[3]);
             }
             idx.push(
                 base, base + 1, base + 2,      base + 1, base + 3, base + 2,
-                base + 2, base + 3, base + 4,  base + 3, base + 5, base + 4,
-                base + 4, base + 5, base + 6
+                base + 2, base + 3, base + 4
             );
         }
         return {
@@ -2298,7 +2296,7 @@
 
     // 4 overlapping world-snapped concentric rings of 4-blade tufts with
     // continuous stochastic radial feathering (zero circular step edges):
-    // ~9,300 tufts on High = ~37,200 individual 3-segment curved blades in 1 draw.
+    // ~9,300 tufts on High = ~37,200 individual curved blades in 1 draw.
     var BLADE_RINGS = [
         { rCore: 0.06, rMax: 0.28, step: 0.0066, thinFwy: false },
         { rCore: 0.18, rMax: 0.62, step: 0.0145, thinFwy: false },

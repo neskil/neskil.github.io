@@ -25,13 +25,13 @@
     DW.forestAt = function (x, z) { return R.forest && R.forest.grid ? at(R.forest.grid, x, z, _w)[0] : 0; };
 
     /* By lodProfile's tier, from the lowest: how far off the carpet and the
-       sprigs are drawn, and from where the carpet has every other row only. */
+       sprigs are drawn. The carpet keeps its shape at every distance. */
     var LOD = [
-        { floor: 15, sprigs: 0, fine: -99, stones: [-99, 30] },
-        { floor: 25, sprigs: 7, fine: 5, stones: [1, 45] },
-        { floor: 36, sprigs: 11, fine: 9, stones: [2, 60] }
+        { floor: 15, sprigs: 0, stones: [-99, 30] },
+        { floor: 25, sprigs: 7, stones: [1, 45] },
+        { floor: 36, sprigs: 11, stones: [2, 60] }
     ];
-    var FILM = { floor: 64, sprigs: 20, fine: 1e9, stones: [8, 1e9] };       // the flyover
+    var FILM = { floor: 64, sprigs: 20, stones: [8, 1e9] };       // the flyover
     /* Whose woods have one, and its look: `heath` is Sveg's, dry pine on sand
        or rock with heather and lichen. `wood` is richer ground under spruce
        and pine, with moss for the lichen, and leaf litter and fern for the
@@ -532,8 +532,7 @@
                 ground(i, W.row, top);
                 if (!grows(top)) w[0] = 0;
                 for (k = 0; k < c.trees.length; k++) back = Math.min(back, ease(0.3, 0.85, Math.hypot(c.trees[k][0] - x, c.trees[k][1] - z)));
-                var h = rise(w, x, z) * back, e = 0.06;
-                w = at(F.grid, x, z, _w); if (!grows(top)) w[0] = 0;
+                var h = rise(w, x, z) * back;
                 // Its edge runs out in among the blades, not over them.
                 var low = sunk(w[0]), up = tall * (1 - S.k * low) * (0.4 + 0.6 * low) + 0.004;
                 W.p[n * 3] = x; W.p[n * 3 + 1] = (top ? top.y : -50) + up + h; W.p[n * 3 + 2] = z;
@@ -557,8 +556,7 @@
             });
             W.p[(j * N + i) * 3 + 1] += Math.min(0.05, lift) * sunk(W.f[(j * N + i) * 4]);
         }
-        /* A cell drawn coarse has every other point of its edge only: the ones
-           between lie on the line, or a crack opens to a fine neighbour. */
+        // Cells share their half-unit rim, including where the shrubs lie down.
         for (i = 1; i < N; i += 2) [[i, 1], [(N - 1) * N + i, 1], [i * N, N], [i * N + N - 1, N]].forEach(function (q) {
             var o = q[0], a = o - q[1], b = o + q[1];
             W.p[o * 3 + 1] = (W.p[a * 3 + 1] + W.p[b * 3 + 1]) / 2;
@@ -571,16 +569,8 @@
             var gx = (W.p[r * 3 + 1] - W.p[l * 3 + 1] + (W.r[r] - W.r[l]) * 1.2) / ((r - l) * STEP), gz = (W.p[b * 3 + 1] - W.p[d * 3 + 1] + (W.r[b] - W.r[d]) * 1.2) / ((b - d) / N * STEP), len = Math.hypot(gx, 1, gz);
             W.n[q * 3] = -gx / len; W.n[q * 3 + 1] = 1 / len; W.n[q * 3 + 2] = -gz / len;
         }
-        // Every row first, then every other row: one drawRange or the other.
-        function quads(s) {
-            for (var b = 0; b + s < N; b += s) for (var a = 0; a + s < N; a += s) {
-                var o = b * N + a, e = o + s, f = o + s * N, g = f + s;
-                if (Math.max(W.f[o * 4], W.f[e * 4], W.f[f * 4], W.f[g * 4]) > 0.02) W.idx.push(o, f, e, e, f, g);
-            }
-        }
-        quads(1); c.fine = W.idx.length;
-        quads(2); c.coarse = W.idx.length - c.fine;
-        if (c.fine) {
+        carpetTriangles(W, N);
+        if (W.idx.length) {
             F.group.add(c.floor = carpetMesh(F, W));
             var list = [], M = Math.round(CELL / SPRIG);
             for (j = 0; j < M; j++) for (i = 0; i < M; i++) {
@@ -608,6 +598,32 @@
             if (seat.length) F.group.add(c.tufts = sprigMesh(F, seat, look, c.floor.geometry.boundingSphere));
         }
         c.work = null; c.done = true;
+    }
+    /* One mesh for the life of the cell. Switching the entire cell to a
+       finer grid as the camera approached made the ground jump under the
+       shrubs. Keep a midpoint only where the coarse chord misses a swell
+       or cuts across the edge of the wood. Neighbours test the same chord.
+       The diagonal goes from bottom left to top right, as in the old grid. */
+    function carpetTriangles(W, N) {
+        function bends(a, b) {
+            var m = (a + b) / 2;
+            return Math.abs(W.p[m * 3 + 1] - (W.p[a * 3 + 1] + W.p[b * 3 + 1]) / 2) > 0.006 ||
+                Math.abs(W.f[m * 4] - (W.f[a * 4] + W.f[b * 4]) / 2) > 0.05;
+        }
+        function side(a, b, centre, split) {
+            if (split) W.idx.push(a, (a + b) / 2, centre, (a + b) / 2, b, centre);
+            else W.idx.push(a, b, centre);
+        }
+        for (var j = 0; j + 2 < N; j += 2) for (var i = 0; i + 2 < N; i += 2) {
+            var a = j * N + i, b = a + 2 * N, c = b + 2, d = a + 2, m = a + N + 1;
+            if (Math.max(W.f[a * 4], W.f[b * 4], W.f[c * 4], W.f[d * 4], W.f[m * 4]) <= 0.02) continue;
+            var ab = bends(a, b), bc = bends(b, c), cd = bends(c, d), da = bends(d, a);
+            if (!ab && !bc && !cd && !da && !bends(b, d)) W.idx.push(a, b, d, d, b, c);
+            else {
+                side(a, b, m, ab); side(b, c, m, bc);
+                side(c, d, m, cd); side(d, a, m, da);
+            }
+        }
     }
     // How many of a cell's sprigs reach the camera from `off`: they are sorted, biggest first.
     function thin(c, off, reach) {
@@ -714,7 +730,7 @@
         F.group.visible = !!(on && F.on);
         if (!F.group.visible) return;
         var prof = DW.lodProfile(), film = !!prof.film, cut = film !== !!F.film;
-        var L = film ? FILM : LOD[prof.tier], cam = R.camera.position, side = CELL * 0.71, next = null, near = 1e9;
+        var L = film ? FILM : LOD[prof.tier], cam = R.camera.position, side = CELL * 0.71, next = null;
         // A change of tier draws in or out over a second, the flyover's at its cuts.
         var k = F.reach && !cut ? 1 - Math.exp(-3 * (dt || 0)) : 1;
         F.film = film;
@@ -729,17 +745,18 @@
             q[0].color.setScalar(damp);
         });
         // Before it sets off, the floor it is about to see; and the tee's at the other cut.
+        var near = F.reach.floor + 5 + side;
+        near *= near;
         if (cut) DW.layAhead(F.cells, F.reach.floor + 5, function (c) { return Math.hypot(c.x0 + CELL / 2 - cam.x, c.z0 + CELL / 2 - cam.z) - side; },
             function (c) { return [c.x0 + CELL / 2, c.z0 + CELL / 2]; }, CELL, function (c, until) { build(F, c, hole, until); });
         F.cells.forEach(function (c) {
-            var d = Math.hypot(c.x0 + CELL / 2 - cam.x, c.z0 + CELL / 2 - cam.z) - side;
-            if (!c.done && d < F.reach.floor + 5 && d < near && (!film || DW.inFront(c.x0 + CELL / 2, c.z0 + CELL / 2, CELL))) { near = d; next = c; }
+            var dx = c.x0 + CELL / 2 - cam.x, dz = c.z0 + CELL / 2 - cam.z, d2 = dx * dx + dz * dz;
+            if (!c.done && d2 < near && (!film || DW.inFront(c.x0 + CELL / 2, c.z0 + CELL / 2, CELL))) { near = d2; next = c; }
             // The flyover comes back to the tee it left: that is kept.
-            if (!film && d > KEEP && (c.done || c.work)) letGo(F, c);
+            if (!film && d2 > (KEEP + side) * (KEEP + side) && (c.done || c.work)) letGo(F, c);
             if (c.floor) {
                 var off = c.floor.geometry.boundingSphere.center.distanceTo(cam) - c.floor.geometry.boundingSphere.radius;
                 c.floor.visible = off < F.reach.floor;
-                if (off < L.fine) c.floor.geometry.setDrawRange(0, c.fine); else c.floor.geometry.setDrawRange(c.fine, c.coarse);
                 if (c.tufts) {
                     var n = F.reach.sprigs > 0.5 ? thin(c, sideOf(c, cam), F.reach.sprigs) : 0;
                     c.tufts.visible = n > 0;
