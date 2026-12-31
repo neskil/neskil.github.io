@@ -2052,9 +2052,9 @@
             if (!inside) continue;
             // A cup is either well clear of the cut or, for a green, well
             // inside it, where the green's own hole stands in for the cup's —
-            // or for ice under a rug (`layer`), where the ice is holed too.
+            // or for a holed turntable (Tabletop) or ice under a rug (`layer`).
             clear = !cup || Math.hypot(cup.x - qx, cup.z - qz) > q.r + R.cupR * 1.2 ||
-                ((grows || q.layer) && Math.hypot(cup.x - qx, cup.z - qz) < (q.rIn || q.r) - R.cupR * 1.2);
+                ((grows || q.layer || (q.turn && !q.sides)) && Math.hypot(cup.x - qx, cup.z - qz) < (q.rIn || q.r) - R.cupR * 1.2);
             for (j = 0; j < out.length && clear; j++) {
                 clear = Math.hypot(out[j].x + out[j].w / 2 - qx, out[j].z + out[j].d / 2 - qz) >
                     out[j].r + q.r + 0.02;
