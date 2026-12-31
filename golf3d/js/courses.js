@@ -14901,11 +14901,12 @@
 
         (function () {
             /* 4. Switchback Ridge (Par 5, 64 × 112, S-shaped climb).
-               Off a bank (v1.635.0: from the old tee nothing showed but lawn),
-               up the terraces, with a mountain train that zigzags up the east
-               side (`hole.tozan`). Up to the west bench, then forking round a deep mountain
+               Off a bank (from the old tee nothing showed but lawn), up the
+               terraces to the west bench, then forking round a deep mountain
                tarn — either threading the narrow west ridge shortcut or taking
-               the wide east switchback — converging on the NW summit green. */
+               the wide east switchback — converging on the NW summit green.
+               It had a mountain train that carried the ball (v1.636.0); the
+               owner: "It doesn't fit." Do not put a machine back here. */
             var land = commons(-14, [
                 [{ d: 10, y: 5.2 },   [44, rgh], [14, fwy], [6, rgh]],
                 [{ d: 6, sz: -0.66 }, [64, rgh]],
@@ -14928,7 +14929,7 @@
             var wet = clearOf(tarnLobes, 1.0);
             return hak({
                 name: 'Switchback Ridge', par: 5,
-                blurb: 'Drive to the little red mountain train and it takes your ball up the slope in a zigzag. Or climb the terraces yourself, on either side of the high tarn.',
+                blurb: 'A mountain climb in sweeping terraces. Follow the wide east switchback round the high tarn, or thread the narrow west ridge trail to the summit.',
                 pads: g.concat(
                     basalt(18, 9, 7.2, 5.8, 9.8, 10),
                     basalt(56, 86, 7.6, 7.0, 14.0, 11),
@@ -14938,7 +14939,7 @@
                     // The last step of the climb is on the green: a front half and a top one.
                     tourGreen(g, 17, 84.6, 5.6, 4.7, { seed: 9877, wild: 0.05, bumps: [knob(19.9, 79.9, 3.8, -0.27), terrace(15.6, 86.6, 1.7, 3.7, 0.28)] }),
                     inlay(g, 25.2, 82.2, 1.4, snd, 1.2),
-                    // In the way of what runs in from the train.
+                    // In the way of what runs in.
                     inlay(g, 21.8, 75.2, 2.1, snd, 1.3)
                 ]),
                 // S-shaped boundary following the climbing switchback from SE to NW.
@@ -14964,8 +14965,7 @@
                     crags(22.5, 48, 1.2, 3, 9873, { s: 1.1, h: 0.8 }),
                     crags(38.5, 62, 1.2, 3, 9875, { s: 1.0, h: 0.7 })
                 ),
-                tee: { x: 51, z: -9 }, cup: { x: 15.6, z: 86.6 },
-                tozan: { legs: [[41, 27, 52, 35.5], [39.5, 43.5, 52, 35.5], [39.5, 43.5, 52, 48.5]], tx: 52.5, tz: 53, fly: 1.4 }
+                tee: { x: 51, z: -9 }, cup: { x: 15.6, z: 86.6 }
             });
         })(),
 
