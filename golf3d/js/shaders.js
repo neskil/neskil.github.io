@@ -1070,11 +1070,13 @@
         '#include <begin_vertex>',
         RIM_SET,
         '\tvTurf = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
-        /* A made-up long course's stack comes down to its floor where the
+        /* A made-up long course's short grass comes down to its floor where the
            ground turns edge on: past the front of a tee the eye looked in
            between the layers, and the mist behind stood there in white lines
-           (Hakone 6). Near only, as at EDGE_ON. */
-        '#ifdef LONG_FLOOR',
+           (Hakone 6). The taller rough uses EDGE_ON below. Lowering its
+           vertices with the camera visibly bent whole triangles, especially
+           where the leaves under trees had already lowered them. */
+        '#if defined(LONG_FLOOR) && !defined(LONG_WOOD)',
         '\tif (shellF > 0.0) {',
         '\t\tvec3 toEye = -(viewMatrix[3].xyz * mat3(viewMatrix)) - vTurf; float eyeD = max(length(toEye), 1e-3);',
         '\t\tfloat down = 0.94 * shellH * shellF * (1.0 - smoothstep(0.09, 0.28, dot(normalize(mat3(modelMatrix) * normal), toEye / eyeD))) * (1.0 - smoothstep(7.0, 11.0, eyeD));',
@@ -1595,7 +1597,7 @@
         // The lowest shell is that closed floor on every Home Turf fairway and
         // rough (REAL_FLOOR), patch or no patch, so nothing shows where the
         // patch ends or when it fades (turfBladeShow, updateGrassBlades).
-        '  float bzFloor = 0.0;',
+        '  float bzFloor = 0.0, bzKeep = 1.0;',
         // A real course's green is one closed mat, whatever the distance.
         '#ifdef CLOSE_CUT',
         '  diffuseColor.a = 1.0;',
@@ -1636,7 +1638,7 @@
         '#endif',
         '  if (turfBladeZone.w > 0.0 && shellH > 0.005) {',
         '    float bzd = length(vTurf.xz - turfBladeZone.xy);',
-        '    float bzKeep = mix(1.0, smoothstep(turfBladeZone.z, turfBladeZone.w, bzd), turfBladeShow);',
+        '    bzKeep = mix(1.0, smoothstep(turfBladeZone.z, turfBladeZone.w, bzd), turfBladeShow);',
         '    if (shellF < 0.05) {',
         '      bzFloor = 1.0 - bzKeep;',
         '      diffuseColor.a = mix(1.0, diffuseColor.a, bzKeep);',
@@ -1644,18 +1646,20 @@
         '      float bzClose = 1.0 - smoothstep(turfBladeZone.z * 0.08, turfBladeZone.z * 0.42, bzd);',
         '      float floorK = mix(mix(0.99, 0.84, bzClose), mix(0.97, 0.94, bzClose), fwyFloor);',
         '      diffuseColor.rgb *= mix(shellFar * floorK, vec3(1.0), bzKeep);',
-        '    } else {',
-        '      diffuseColor.a *= bzKeep;',
+        '      bzKeep = 1.0;',
         '    }',
         '  }',
+        // At a grazing angle even a nearby pixel can span a lot of ground.
+        // Never close a layer back over the blades that have replaced it.
+        '  diffuseColor.a *= bzKeep;',
         '  float aFw = fwidth(diffuseColor.a);',
-        '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px);',
+        '  float solid = smoothstep(LOD_NEAR, LOD_FAR, px) * bzKeep;',
         '  diffuseColor.a = mix(diffuseColor.a, 1.0, solid);',
         /* Closed, the layers are sheets, and over a rise the eye looks in
            between them: against the pale sand behind, the grass was a stack of
            thin stripes (Vreta 9). So the stack comes down to its floor, tips
            first, as the ground turns edge on; they are all one colour there. */
-        '#ifdef REAL_FLOOR',
+        '#if defined(REAL_FLOOR) || defined(LONG_WOOD)',
         '  float edgeOn = abs(dot(normalize(cross(dFdx(vTurf), dFdy(vTurf))), normalize(along)));',
         // Only near: from 14 units on some lawns have no floor (updateLOD), and the pale soil showed.
         '  if (shellF > 0.05 && solid > 0.0 && edgeOn < EDGE_ON * (0.4 + 0.6 * shellF) * (1.0 - smoothstep(7.0, 11.0, length(along)))) discard;',
@@ -3373,13 +3377,12 @@
 
        Single opaque InstancedBufferGeometry draw call (zero alphaTest, zero
        discard = full hardware Early-Z on mobile and desktop). Each instance
-       draws an organic 4-blade splayed tuft (20 opaque triangles = 4 slender
-       3-segment arched needle blades) spliced into MeshLambertMaterial so
+       draws a tuft of four curved blades spliced into MeshLambertMaterial so
        blades receive real-time shadows from the ball, club, trees and terrain,
        follow the hole's lights and fog, and never recompile when lights dim
        or quality tiers change.
 
-       Per-vertex base geometry (28 verts, 20 tris = 4 blades per tuft):
+       Per-vertex base geometry (20 verts, 12 tris = 4 blades per tuft):
          position = (side [-1..+1], t [0..1], taper [1..0])
          aBlade   = (offsetX, offsetZ, heightMul, angleOffset)
        Per-instance attributes:
@@ -3475,7 +3478,7 @@
         '    float bP = 1.0 - smoothstep(bR * 0.40, bPushR, bD);',
         '    vec2 bPDir = bD > 1e-4 ? bOff / bD : bDir;',
         '    bArch += bPDir * (bP * bR * 1.05 * g3BladeT);',
-        '    float bUnder = smoothstep(bR * 1.15, bR * 0.35, bD);',
+        '    float bUnder = 1.0 - smoothstep(bR * 0.35, bR * 1.15, bD);',
         '    bY *= mix(1.0, 0.14, bP * bUnder);',
         '  }',
         // Gentle parting right in the narrow eye-to-ball sightline so the upper
@@ -3508,7 +3511,7 @@
         '    float cP = 1.0 - smoothstep(cR * 0.28, cR * 1.45, cD);',
         '    vec2 cDir = cD > 1e-4 ? cOff / cD : bDir;',
         '    bArch += cDir * (cP * cR * 0.62 * g3BladeT);',
-        '    bY *= mix(1.0, 0.14, cP * smoothstep(cR * 1.18, cR * 0.38, cD));',
+        '    bY *= mix(1.0, 0.14, cP * (1.0 - smoothstep(cR * 0.38, cR * 1.18, cD)));',
         '  }',
         '}',
         // Pressed blades along the ball's recent rolled track.
