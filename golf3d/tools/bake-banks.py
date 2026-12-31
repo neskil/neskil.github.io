@@ -242,7 +242,9 @@ def bake(club):
         for (x0, z0), (x1, z1) in zip(c['pts'], c['pts'][1:]):
             k = max(1, math.ceil(math.hypot(x1 - x0, z1 - z0) / 0.3))
             line = [(x0 + (x1 - x0) * i / k, z0 + (z1 - z0) * i / k) for i in range(k + 1)]
-            wet += [(*p, c['w'] / 2 + 0.8) for p in line]
+            # `open`: a ditch the scan sees the bed of. The layer lays its real banks, and the water in them.
+            if not c.get('open'):
+                wet += [(*p, c['w'] / 2 + 0.8) for p in line]
             thin += [(*p, (c.get('thin') or c['w']) / 2 + 0.35) for p in line]
     tiles = [(t[0], t[1], q['d'], q['d']) for q in raw.get('rivers') or [] for t in q['tiles']]
     tiles += [tuple(t[:4]) for t in (raw.get('sea') or {}).get('tiles') or []]

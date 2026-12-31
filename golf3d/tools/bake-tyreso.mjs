@@ -220,7 +220,7 @@ const GAME_HOLES = SURVEY_HOLES.map(h => {
 });
 
 const GAME_STREAMS = WATER_STREAMS.map(s => ({
-    w: r2(s.w / LONG_M), ...(s.thin ? { thin: s.thin } : {}),
+    w: r2(s.w / LONG_M), ...(s.thin ? { thin: s.thin } : {}), ...(s.open ? { open: true } : {}),
     pts: s.pts.map(([N, E]) => toGame(N, E).map(r2))
 }));
 // Tall pines the laser bake thinned out: [x, z, height, 0].

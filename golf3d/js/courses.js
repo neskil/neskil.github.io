@@ -12983,14 +12983,15 @@
                 }
                 reach++;
                 // A mapped line can run along the side of its own valley,
-                // over the low bank: dig that much further there.
-                for (var i = a; i < b; i++) all[i][3] += Math.min(CREEK.dig, Math.max(0, scanY(ground, all[i][0], all[i][1]) - lo) / 2);
+                // over the low bank: dig that much further there. An `open` ditch has
+                // its real banks (bake-banks.py), so its bed is dug all the way down.
+                for (var i = a; i < b; i++) all[i][3] += s.open ? Math.min(0.5, Math.max(0, scanY(ground, all[i][0], all[i][1]) - lo) * 1.3) : Math.min(CREEK.dig, Math.max(0, scanY(ground, all[i][0], all[i][1]) - lo) / 2);
                 for (var j = a; j < b - 1 || j === a; j += n) {
                     var n = Math.min(CREEK.step, Math.max(1, b - 1 - j));
                     while (n > 1 && (overTee(all.slice(j, j + n + 1)) || spills(all.slice(j, j + n + 1), lo))) n = Math.ceil(n / 2);
-                    var part = all.slice(j, Math.min(b, j + n + 1));
+                    var part = all.slice(s.open && j === a && a ? j - 1 : j, Math.min(b, j + n + 1));     // `open`: no dry sill where one reach falls to the next
                     part.line = part.map(function (l) { return l.slice(0, 2); });
-                    part.r = all.r; part.reach = reach; part.level = lo;
+                    part.r = all.r; part.reach = reach; part.level = lo; part.open = s.open;
                     out.push(part);
                 }
             }
@@ -13003,7 +13004,7 @@
     function layLaserWater(ground, lobes, clear) {
         var water = [];
         lobes.forEach(function (lb) {
-            var bank = lb.filter(clear);
+            var bank = lb.open ? lb.slice() : lb.filter(clear);     // surveyed right past the green
             if (!bank.length) return;
             if (lb.line) { bank.line = bank.map(function (l) { return l.slice(0, 2); }); bank.r = lb.r; }
             var wet = pond(ground, bank, { freeboard: lb.cut ? lb.drop : 0.021 });

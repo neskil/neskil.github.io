@@ -1605,6 +1605,17 @@
         '  float napA = dot(texture2D(map, mat2(0.80, 0.60, -0.60, 0.80) * vTurf.xz * 3.7).rgb, CUT_LUMA) - 1.0;',
         '  float napB = dot(texture2D(map, mat2(0.28, 0.96, -0.96, 0.28) * vTurf.xz * 1.15).rgb, CUT_LUMA) - 1.0;',
         '  diffuseColor.rgb *= 1.0 + napA * 1.5 + napB * 0.75;',
+        // A tap-in is seen from a hand's breadth off, where the sheet itself is
+        // out of focus: single blades again at a third of its size, lying every
+        // way, with shade between them. Finer than a pixel from standing height,
+        // where they fade (the owner, Tyresö 6).
+        '  float near = 1.0 - smoothstep(0.0005, 0.0018, px);',
+        '  if (near > 0.0) {',
+        '    vec2 bp = vTurf.xz + 0.004 * vec2(turfNoise(vTurf.xz * 60.0), turfNoise(vTurf.zx * 60.0 + 5.0));',
+        '    float bA = dot(texture2D(map, mat2(0.96, 0.28, -0.28, 0.96) * bp * 26.0).rgb, CUT_LUMA) - 1.0;',
+        '    float bB = dot(texture2D(map, mat2(0.36, -0.93, 0.93, 0.36) * bp * 41.0).rgb, CUT_LUMA) - 1.0;',
+        '    diffuseColor.rgb *= 1.0 + near * (bA * 2.4 + bB * 2.0);',
+        '  }',
         // Drifts of drier and lusher turf, one to three metres across.
         // Stronger from standing height and above, where the grain is gone and
         // the green was one colour (the owner, 2026-12-23).

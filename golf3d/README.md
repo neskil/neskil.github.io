@@ -9482,6 +9482,11 @@ shows the other one.
   edge and opens gaps, only where an atlas pixel is larger than a screen pixel.
   The turf's crossed blades were tried for it and looked like moss. The painted
   whole spruce behind the near boughs takes the same tile.
+- **Reeds stand in the water, sedge on the bank** (`REEDS` and `SEDGE`, scenery.js),
+  in beds with gaps, lower and thinner the further from the water. One card at one
+  height out to a ruled line on the lawn was a clipped hedge (Tyresö 7).
+- **A green has single blades from a tap-in's distance** (shaders.js, `CLOSE_CUT`,
+  `near`), faded out by the pixel's size before they could shimmer.
 - **Reeds and bank tussocks are pointed blades** (`blade`, `reedCard`,
   `shoreCard` in scenery.js). A stroke of one width with a round end is a noodle
   once the camera stands beside it. Three layers from the back forwards, the foot
