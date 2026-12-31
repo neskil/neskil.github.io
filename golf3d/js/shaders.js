@@ -71,7 +71,7 @@
 
     var SKY_FS = [
         'uniform vec3 top, bottom, fogColour, sunColour, cloudTop, cloudBase, sunDir;',
-        'uniform float sunI, sharp, hazeTop, starI, cloudK, cloudMix, dusk;',
+        'uniform float sunI, sharp, hazeTop, starI, cloudK, cloudMix, dusk, vivid;',
         'uniform vec2 byA, byB;',
         'uniform sampler2D cloudA, cloudB;',
         'varying vec3 vDir;',
@@ -110,14 +110,17 @@
         'void main(){',
         '  vec3 d = normalize(vDir);',
         '  float h = d.y;',
-        '  vec3 sky = mix(bottom, top, smoothstep(-0.08, 0.46, h));',
+        '  vec3 sky = mix(bottom, top, smoothstep(-0.08, 0.46 - 0.20 * vivid, h));',
         '  vec3 air0 = fogColour;',
         /* An evening is not one colour. Gold lies along the horizon under the
-           sun, rose opposite it, and overhead it is still blue. */
+           sun, rose opposite it, and overhead it is still blue. On a drawn
+           course (`vivid`) the blue comes lower and the belt is stronger:
+           looking along a fairway you see only the lowest twenty degrees. */
         '  if (dusk > 0.001) {',
         '    float to = 0.5 + 0.5 * dot(normalize(d.xz + vec2(1e-4)), normalize(sunDir.xz + vec2(1e-4)));',
         '    vec3 belt = mix(vec3(0.62, 0.38, 0.42), vec3(0.95, 0.50, 0.20), smoothstep(0.1, 0.9, to));',
-        '    sky = mix(sky, belt, dusk * exp(-max(h, 0.0) * 5.5));',
+        '    belt = mix(belt, mix(vec3(0.74, 0.32, 0.34), vec3(1.0, 0.47, 0.14), smoothstep(0.1, 0.9, to)), vivid);',
+        '    sky = mix(sky * (1.0 - 0.16 * vivid), belt, dusk * exp(-max(h, 0.0) * (5.5 + 3.0 * vivid)));',
         '    air0 = mix(fogColour, belt, dusk * 0.8);',
         '  }',
         '  if (starI > 0.001) sky += vec3(0.85, 0.90, 1.0) * stars(d) * starI * smoothstep(0.0, 0.28, h);',

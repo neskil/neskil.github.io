@@ -30,11 +30,18 @@
         t.box(p[0], foot, p[2], wide * M, high * M, long * M, yaw, hex);
     }
     // Four walls, two gables and a saddle roof with its ridge along `u`.
-    function hall(t, at, L, W, foot, top, rise, over, wall, roof, u0) {
+    function hall(t, at, L, W, foot, top, rise, over, wall, roof, u0, door) {
         var i, o = over, u = u0 || 0, a = u - L / 2, b = u + L / 2, r = rise * M, low = top - o * r / (W / 2);
         for (i = -1; i <= 1; i += 2) {
             t.clad = G3.cladOf(wall);
-            t.quad(at(a, i * W / 2, foot), at(b, i * W / 2, foot), at(b, i * W / 2, top), at(a, i * W / 2, top), wall);
+            if (door && i < 0) {
+                var w = -W / 2, l = door.left, h = door.head, d = door.right;
+                t.quad(at(a, w, foot), at(l, w, foot), at(l, w, top), at(a, w, top), wall);
+                t.quad(at(d, w, foot), at(b, w, foot), at(b, w, top), at(d, w, top), wall);
+                t.quad(at(l, w, h), at(d, w, h), at(d, w, top), at(l, w, top), wall);
+            } else {
+                t.quad(at(a, i * W / 2, foot), at(b, i * W / 2, foot), at(b, i * W / 2, top), at(a, i * W / 2, top), wall);
+            }
             var e = i < 0 ? a : b;
             t.quad(at(e, -W / 2, foot), at(e, W / 2, foot), at(e, W / 2, top), at(e, -W / 2, top), wall);
             t.tri(at(e, -W / 2, top), at(e, W / 2, top), at(e, 0, top + r), wall);
@@ -165,16 +172,23 @@
         var L = 16, W = 9.4, yaw = q[4], at = frame(q[0], q[1], yaw), g = under(y, at, L, W), i, k;
         if (!g) return;
         var foot = g.lo - 0.08, floor = g.lo + (g.hi - g.lo) * 0.5, top = floor + 3.5 * M, OLD = 0x433d35, DARK = 0x2f2923, TIN = 0x747977, POLE = 0x6b6153, STONE = 0x77756e;
-        hall(t, at, 11.4, W, foot, top, 2.5, 0.45, OLD, TIN, 2.3);
+        hall(t, at, 11.4, W, foot, top, 2.5, 0.45, OLD, TIN, 2.3, { left: 1, right: 4.4, head: floor + 2.9 * M });
+        // Shadowed timber inside the open cart bay.
+        var front = -W / 2, back = front + 3;
+        t.quad(at(1, back, foot), at(4.4, back, foot), at(4.4, back, top), at(1, back, top), 0x161310);
+        [1, 4.4].forEach(function (x) {
+            t.quad(at(x, front, foot), at(x, back, foot), at(x, back, top), at(x, front, top), DARK);
+        });
+        t.quad(at(1, front, floor), at(4.4, front, floor), at(4.4, back, floor), at(1, back, floor), 0x382f25);
         // Stones under the sill, and the boards a hand longer in some places than in others.
-        for (k = 0; k < 9; k++) box(t, at, yaw, -3.1 + k * 1.36, -W / 2 - 0.02, foot, 0.5, (floor - foot) / M + 0.12 + 0.16 * hash(k, 3), 0.75 + 0.4 * hash(k, 5), STONE);
+        for (k = 0; k < 9; k++) if (k < 3 || k > 5) box(t, at, yaw, -3.1 + k * 1.36, -W / 2 - 0.02, foot, 0.5, (floor - foot) / M + 0.12 + 0.16 * hash(k, 3), 0.75 + 0.4 * hash(k, 5), STONE);
         // The doors the carts went in by: two leaves in darker boards, ledged and braced, on a rail.
         for (i = 0; i < 2; i++) {
-            var a = 1.0 + i * 1.75, b = a + 1.68, lo = floor + 0.1 * M, hi = floor + 2.9 * M;
+            var a = i ? 4.4 : -0.68, b = a + 1.68, lo = floor + 0.1 * M, hi = floor + 2.9 * M;
             t.clad = 1; pane(t, at, false, -1, W / 2 + 0.03, a, b, lo, hi, i ? 0x3f372e : 0x393129); t.clad = 0;
             [0.25, 1.35, 2.5].forEach(function (h) { pane(t, at, false, -1, W / 2 + 0.07, a + 0.05, b - 0.05, lo + h * M, lo + (h + 0.16) * M, POLE); });
         }
-        box(t, at, yaw, 2.75, -W / 2 - 0.1, floor + 2.95 * M, 0.1, 0.12, 4.3, DARK);
+        box(t, at, yaw, 2.7, -W / 2 - 0.1, floor + 2.95 * M, 0.1, 0.12, 7.0, DARK);
         // A small window with a pale frame, a hatch to the loft and a door in the gable.
         pane(t, at, false, -1, W / 2 + 0.03, 6.1, 7.0, floor + 1.4 * M, floor + 2.2 * M, WHITE);
         pane(t, at, false, -1, W / 2 + 0.06, 6.2, 6.9, floor + 1.5 * M, floor + 2.1 * M, GLASS);
@@ -216,7 +230,7 @@
         for (k = 0; k < 4; k++) box(t, at, yaw, 9.9, -2.2 + (k % 2) * 0.08, floor + (0.12 + k * 0.13) * M, 1.0 - k * 0.12, 0.11, 3.4, [0x9b8a6d, 0x857660, 0x93836a, 0x7b6d59][k]);
         for (k = 0; k < 3; k++) box(t, at, yaw, -9.5, 1.4 + k * 0.06, floor + (k * 0.17 - 0.05) * M, 1.0, 0.13, 1.2, k % 2 ? 0x8d7d64 : 0x9d8c70);
         box(t, at, yaw, 8.6, 2.6, foot, 0.58, 1.0, 0.58, 0x3f5667);
-        var p = at(5.1, -W / 2 - 1.1, floor), r = at(5.5, -W / 2 - 0.05, floor + 3.1 * M);
+        var p = at(7.2, -W / 2 - 1.1, floor), r = at(7.6, -W / 2 - 0.05, floor + 3.1 * M);
         t.quad(p, [p[0] + 0.016, p[1], p[2]], [r[0] + 0.016, r[1], r[2]], r, POLE);
         t.quad([p[0] + 0.016, p[1], p[2]], p, r, [r[0] + 0.016, r[1], r[2]], POLE);
     };

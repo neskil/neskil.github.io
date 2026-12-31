@@ -9902,7 +9902,10 @@ rolling underside once the deck closes. Thin high cloud lies over the fine days.
   0): the shader is still compiling, and those strips stay empty.
 - **An evening has more than one colour** (`dusk`, `golden` only): gold along
   the horizon under the sun, rose opposite, blue kept overhead. One tint over
-  all of it turned the real courses' evening sky a grey beige.
+  all of it turned the real courses' evening sky a grey beige. A drawn course's
+  is stronger and its blue starts lower (`vivid`): the lowest twenty degrees are
+  all you see along a fairway. The weather is called `golden`: `&weather=evening`
+  is no weather and quietly gives the hole its own.
 - `noClouds` on a theme (themes.js) is for rooms and places with no air.
 
 **How far up the horizon haze reaches is the weather's business**: a clear day

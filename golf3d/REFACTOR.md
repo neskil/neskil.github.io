@@ -31,6 +31,8 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Tabletop** — `bareInlays` cuts the grass around a turntable enclosing the cup. The deck supplies the cup opening.
+
 - **Real course previews** — `game.js → cardPicture` lazy-loads a WebP
   from a dedicated still or the share render. Falsterbo now shows the
   clubhouse and the lighthouse. Checked both grids at 390 px and
