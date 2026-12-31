@@ -3061,13 +3061,14 @@
 
     function skyDome(theme, weather) {
         // How much of an evening's gold and rose is in the sky (SKY_FS). Its top keeps its blue.
-        var dusk = weather.id === 'golden' && sunBalance(theme, weather).day ? (weather.lift ? 0.85 : 0.5) : 0;
-        var over = dusk ? Object.assign({}, weather, { tintAmt: weather.tintAmt * 0.35 }) : weather;
+        var dusk = weather.id === 'golden' && sunBalance(theme, weather).day ? 0.85 : 0;
+        var over = dusk ? Object.assign({}, weather, { tintAmt: weather.tintAmt * (weather.lift ? 0.35 : 0.12) }) : weather;
         var mat = new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
             uniforms: {
                 top: { value: DW.deepSky(DW.skyTint(theme.sky[0], over, true), theme, weather, 0.55) },
-                bottom: { value: DW.deepSky(DW.skyTint(theme.sky[1], weather, true), theme, weather, 0.9) },
+                // (A drawn course's evening tint is strong: all over, it made the sky one flat salmon.)
+                bottom: { value: DW.deepSky(DW.skyTint(theme.sky[1], weather.lift ? weather : over, true), theme, weather, 0.9) },
                 /* Not converted, unlike everything else in here. This is the
                    colour the horizon has to *match*, and what it is matching
                    is three.js's own fog on the lit materials — which reads the
@@ -3093,6 +3094,7 @@
                 cloudA: { value: null }, cloudB: { value: null },
                 byA: { value: new THREE.Vector2() }, byB: { value: new THREE.Vector2() },
                 dusk: { value: dusk },
+                vivid: { value: dusk && !weather.lift ? 1 : 0 },
                 cloudK: { value: 0 }, cloudMix: { value: 0 }
             },
             vertexShader: SH.SKY_VS,

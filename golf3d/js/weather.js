@@ -121,7 +121,7 @@
         },
         golden: {
             id: 'golden', label: 'Golden hour', icon: '🌇',
-            cloud: 0.42, cloudTop: '#ffe4c0', cloudBase: '#b98a72',
+            cloud: 0.42, cloudTop: '#ffeacc', cloudBase: '#b79aa0',
             tintSky: '#ffa552', tintAmt: 0.48,
             fog: 1.10, sun: 1.05, amb: 0.86, wind: 0.34, sunSharp: 1.0,
             // Half way to the real courses' evening: an orange lamp through an orange
@@ -169,7 +169,7 @@
         // cut them off in hard-edged ovals. The air alone does it.
         mist: { label: 'Morning mist', haze: 0, fog: 0.55, sun: 0.75, warm: '#ffe9c8', tintAmt: 0.42, low: 1, lift: 0.55,
             grade: { contrast: 1.0, exposure: 0.76, saturation: 1.02, tint: [1.02, 1.00, 0.98], vignette: 0.22 } },
-        golden: { label: 'Evening sun', warm: '#ffd9ac', tintSky: '#ffc48a', tintAmt: 0.30, sun: 1.22, amb: 1.18, lift: 1.15,
+        golden: { label: 'Evening sun', cloudTop: '#ffe4c0', cloudBase: '#b98a72', warm: '#ffd9ac', tintSky: '#ffc48a', tintAmt: 0.30, sun: 1.22, amb: 1.18, lift: 1.15,
             grade: { exposure: 0.78, contrast: 1.0, saturation: 1.08, tint: [1.05, 1.00, 0.945], vignette: 0.26, rays: 0.24, bloom: 0.34,
                 lift: [0.004, 0.003, 0.003] } }
     };
