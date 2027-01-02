@@ -12009,7 +12009,7 @@
         if (!host || !G3.quest) return;
         var Q = G3.quest, nx = questNext(), st = nx ? nx.status : Q.status(), R = st.road;
         var p = Q.load();
-        // The bonus mixes contain real holes: have its ground here before the press.
+        // Preload the real course in each opening nine before the press.
         if (nx && nx.stage.kind === 'best') G3.loadClub(G3.courseById(nx.stage.course), function () {});
         host.classList.toggle('mastery', !!st.complete);
         host.classList.toggle('open', !!questOpen);
@@ -12021,11 +12021,6 @@
 
         var at = st.complete ? R.length : st.next.index;
         var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-
-        function stageKind(stage) {
-            var k = Q.kind(stage.kind);
-            return stage.course === 'first-contact' ? Object.assign({}, k, { name: 'Prologue' }) : k;
-        }
 
         // Zoomed trail (collapsed): previous 1 + current + next 4 (6 stages) with kind symbols inside each circle.
         var WIN = Math.min(6, R.length);
@@ -12046,7 +12041,7 @@
             zoomSvg += '<path class="qc-seg' + (zi + 1 <= at && p.done[R[zi + 1].key] ? ' done' : '') + '" d="M' + za + ' ' + ZY + 'H' + zb + '"/>';
         }
         for (var zj = zFrom; zj < zTo; zj++) {
-            var zs = R[zj], zx = ZX0 + (zj - zFrom) * ZDX, zk = stageKind(zs), zDone = !!p.done[zs.key];
+            var zs = R[zj], zx = ZX0 + (zj - zFrom) * ZDX, zk = Q.kind(zs.kind), zDone = !!p.done[zs.key];
             var ir = zj === at ? 6.8 : 6;
             zoomSvg += '<g class="qc-dot' + (zDone ? ' done' : '') + (zj === at ? ' here' : '') + (questPeek === zj ? ' peek' : '') +
                 '" data-i="' + zj + '" tabindex="0" role="button" style="--k:' + zk.tint + '">' +
@@ -12074,7 +12069,7 @@
             fullSvg += '<path class="qc-seg' + (i + 1 <= at && p.done[R[i + 1].key] ? ' done' : '') + '" d="' + d + '"/>';
         }
         R.forEach(function (s, idx) {
-            var c = pos(idx), k = stageKind(s), done = !!p.done[s.key];
+            var c = pos(idx), k = Q.kind(s.kind), done = !!p.done[s.key];
             fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') + (s.extra ? ' extra' : '') +
                 '" data-i="' + idx + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
                 '<title>' + Q.label(s) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
@@ -12087,7 +12082,7 @@
         function peekLine(s) {
             if (!s) return '';
             var d = p.done[s.key];
-            return Q.label(s) + ' \u00B7 ' + stageKind(s).name + ' \u00B7 ' + (d || s.index === at ? s.name : 'locked') + (d ? score(d) : '');
+            return Q.label(s) + ' \u00B7 ' + Q.kind(s.kind).name + ' \u00B7 ' + (d || s.index === at ? s.name : 'locked') + (d ? score(d) : '');
         }
         function score(d) { return ' \u00B7 ' + S.formatVsPar(d.vsPar) + (d.max ? ' \u00B7 \u2605 ' + d.stars + '/' + d.max : ''); }
         var peekHead = peekLine(questPeek !== null ? R[questPeek] : null);
@@ -12100,7 +12095,7 @@
             return s && p.done[s.key] ? { stage: s, again: p.done[s.key] } : nx;
         }
         function goInside(n) {
-            var ks = stageKind(n.stage);
+            var ks = Q.kind(n.stage.kind);
             return '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
                 '<span class="qc-go-text"><b>' + (n.again ? 'Play again: ' : n.mastery ? 'Mastery: ' : Q.label(n.stage) + ': ') + esc(n.stage.name) + '</b>' +
                 '<small>' + (n.again ? 'Your best' + score(n.again) : esc(ks.name) + ' \u00B7 ' + esc(n.stage.short) +
@@ -12112,7 +12107,7 @@
         var book = '<ol class="qc-book">';
         R.forEach(function (s2, i2) {
             if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
-            var k2 = stageKind(s2), d2 = p.done[s2.key], seen = d2 || i2 === at;
+            var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
             book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
                 (seen ? '<button type="button" class="qb-play" data-i="' + i2 + '">' : '') +
                 '<span class="qb-n">' + s2.no + '</span><span class="qb-dot" aria-hidden="true"></span>' +

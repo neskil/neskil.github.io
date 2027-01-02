@@ -31,8 +31,8 @@
    MAIN below, then everything else as the extra stages. A course or a world
    nobody has put in MAIN lands in the extras by itself.
 
-   First Contact previews hole one of Rift Golf. The whole course closes
-   the main quest. Both nine-hole mixes keep their keys in Extras.
+   Two nine-hole mixes open the road. The first starts on First Contact,
+   the first hole of the six-hole Rift Golf finale.
 
    A lap is a round on the card while at least three lines still run; what
    is left after that is the last round on its own. A new course slots into
@@ -60,11 +60,7 @@
         { id: 'worlds', name: 'Multiverse', icon: '◎', tint: '#c4b5fd' },
         { id: 'challenge', name: 'Challenge', icon: '∿', tint: '#f0abfc' }
     ];
-    var INTRO = { id: 'first-contact', name: 'First Contact',
-        blurb: 'Putt across the causeway beneath a solar eclipse. Come back for all six holes at the end of the quest.',
-        holes: [['rift', 0, 'First Contact']] };
-
-    /* The two bonus rounds. Every hole is from another course, and is that
+    /* The two opening rounds. Every hole is from another course, and is that
        hole: its sky, its stars and its plan are kept at home, as a showcase's
        are. Each hole is named beside its number, and the suite holds them to
        it: a hole replaced at home is chosen again here, never swapped unseen.
@@ -75,8 +71,8 @@
        is built while the hole before it is played. One club a mix: its ground
        has to be fetched before the round can start. */
     var MIXES = [
-        { id: 'first-nine', name: 'Surf to Space', blurb: 'Start by the sea. Sink the last putt between three black holes.', holes: [
-            ['seaside', 0, 'Sea Legs'],                         // roll it at a flag in plain sight
+        { id: 'first-nine', name: 'Surf to Space', blurb: 'Ride a river through space. Finish between three black holes.', holes: [
+            ['rift', 0, 'First Contact'],                       // jump straight at the flag or ride the current
             ['world-railway', 0, 'The Level Crossing'],         // look first: wait for the gap between the trains
             ['halfmoon', 4, 'The Bowling Green'],               // hit it hard: things fly
             ['works', 2, 'The Carousel'],                       // timing again: now the thing that moves is the way there
@@ -138,7 +134,6 @@
     };
     var courseById = G3.courseById;
     G3.courseById = function (id) {
-        if (id === INTRO.id) return mix(INTRO);
         for (var i = 0; i < MIXES.length; i++) if (MIXES[i].id === id) return mix(MIXES[i]);
         return courseById(id);
     };
@@ -210,8 +205,10 @@
     var ROAD = null;
     function road() {
         if (ROAD) return ROAD;
-        var main = [{ kind: 'best', n: 0, lap: 0, extra: false, key: 'course:' + INTRO.id,
-            course: INTRO.id, name: INTRO.name, short: '1 hole in space', chapter: 0, chapterName: 'Prologue' }];
+        var main = MIXES.map(function (m, n) {
+            return { kind: 'best', n: n, lap: 0, extra: false, key: 'course:' + m.id, course: m.id,
+                name: m.name, short: '9 holes', chapter: 0, chapterName: 'The opening' };
+        });
         var finale;
         deal(false).forEach(function (s) {
             if (s.course === 'rift') finale = s;
@@ -222,11 +219,7 @@
             finale.chapterName = 'Finale';
             main.push(finale);
         }
-        var extra = MIXES.map(function (m, n) {
-            return { kind: 'best', n: n + 1, lap: 0, extra: true, key: 'course:' + m.id, course: m.id,
-                name: m.name, short: '9 holes, one of each kind', chapter: 0, chapterName: 'Best of' };
-        });
-        deal(true).forEach(function (s) { s.chapter++; extra.push(s); });
+        var extra = deal(true);
         var chapters = main.length ? main[main.length - 1].chapter + 1 : 0;
         extra.forEach(function (s) { s.chapter += chapters; });
         ROAD = main.concat(extra);

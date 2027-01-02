@@ -279,8 +279,9 @@
     }
 
     function gridGlass(mat, theme) {
-        if (!theme.grid) return mat;
-        var col = new THREE.Color(theme.grid.colour), every = theme.grid.every || 1;
+        var grid = theme.glassGrid || theme.grid;
+        if (!grid) return mat;
+        var col = new THREE.Color(grid.colour), every = grid.every || 1;
         mat.extensions = { derivatives: true };
         mat.onBeforeCompile = function (sh) {
             sh.uniforms.gridCol = { value: col };
@@ -1966,6 +1967,8 @@
         var cx = pad.x + pad.w / 2, cz = pad.z + pad.d / 2;
         var r = pad.r || Math.min(pad.w, pad.d) / 2;
         var y = markY(pad, cx, cz);
+        // The launch disc spans two grass decks. Clear both sets of blades.
+        if (pad.throws) y += DW.SHELL_HEIGHT.green;
         var col = theme.machine || 0xffd34d;
         var g = new THREE.Group();
         g.position.set(cx, y, cz);
@@ -2011,7 +2014,7 @@
 
     R.sprung = function (pad) {
         var i, s;
-        if (pad.throws && R.taiko) { R.taiko.at = null; return; }      // render-taiko.js
+        if (pad.taiko && R.taiko) { R.taiko.at = null; return; }      // render-taiko.js
         for (i = 0; i < (R.springs || []).length; i++) {
             s = R.springs[i];
             if (s.pad !== pad) continue;

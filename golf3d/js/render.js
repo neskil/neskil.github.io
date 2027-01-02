@@ -6995,7 +6995,7 @@
         R.shellBatch = batchLong ? {} : null;
         R.farTurf = batchLong && !R.place ? {} : null;
         for (i = 0; i < hole.pads.length; i++) {
-            if (hole.pads[i].throws) continue;       // the drum is all of its own mesh (render-taiko.js)
+            if (hole.pads[i].taiko) continue;       // the drum is all of its own mesh (render-taiko.js)
             n0 = g.children.length;
             DW.addPad(hole.pads[i].raft || hole.pads[i].ferry || hole.pads[i].saw || hole.pads[i].leaf ? DW.raftGroup(g, hole.pads[i]) : g, hole.pads[i], theme, hole.cup, hole.pads);
             if (hole.pads[i].ghost) while (n0 < g.children.length) R.ghosts.push(liveHidden(g.children[n0++]));
@@ -7154,6 +7154,7 @@
         var theme = G3.themeFor(themeName);
         if (hole.rift) theme = Object.assign({}, theme, {
             grass: ['#208481', '#18696e'], side: '#1d203c', rail: 0x654222,
+            glassGrid: { colour: '#db91ff', every: 0.65 },
             ambient: 0x958cd8, sun: 0xffdfa0, sunPos: [-5, 8, 11]
         });
         // A folded hole that hangs in the air (`faces.over`): the country is that far below it.
@@ -7398,7 +7399,7 @@
         for (i = 0; i < hole.pads.length; i++) {
             if (hole.pads[i].push) DW.addBelt(g, hole.pads[i], theme);
             if (hole.pads[i].spring && !hole.pads[i].key) DW.addSpring(g, hole.pads[i], theme);
-            if (hole.pads[i].throws) DW.addTaiko(g, hole.pads[i], hole);
+            if (hole.pads[i].taiko) DW.addTaiko(g, hole.pads[i], hole);
             if (hole.pads[i].turn) DW.addTurntable(g, hole.pads[i], theme, hole.cup);
             if (hole.pads[i].raft) (hole.pads[i].raft.sink ? DW.addHoist : hole.pads[i].raft.tilt ? DW.addMaze : DW.addRaft)(g, hole.pads[i], hole);
             if (hole.pads[i].ferry) DW.addFerry(g, hole.pads[i]);

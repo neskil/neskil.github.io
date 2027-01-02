@@ -8518,13 +8518,12 @@ real courses maps as part of the main quests though"). The **main quest** is
 the list `MAIN` in `quest.js`, picked by the owner's scores; everything else
 follows as the **extra stages**, dealt the same way. A new course or world
 lands in the extras by itself. When a copy of scores lifts a course, move its
-id into `MAIN`; the comment over it says what earns a place. **First Contact**
-opens the quest with a downhill putt across a causeway under an eclipse.
-The six-hole **Rift Golf** course closes the main quest with that same green,
-then a jump, two swinging arms, paired gravity wells, a winding descent
-and a final crossing through a rift. The prologue and finale share
-hole records but have separate stage keys. **Surf to Space** and **Turtleback
-Trials** keep their original keys as the first two extras.
+id into `MAIN`; the comment over it says what earns a place. The main quest
+opens with two nines, **Surf to Space** and **Turtleback Trials**. The first
+hole, **First Contact**, offers three lines across the gap under an eclipse.
+Ride the current on the left, play the glass bank on the right or launch
+straight through the halo. The same hole opens the six-hole **Rift Golf**
+finale, with its hole record shared between the two rounds.
 Each hole is named beside its
 number and the suite holds them to it, so a hole replaced at home has to be
 chosen again; a Challenge hole is taken from `challenge-library`, because a

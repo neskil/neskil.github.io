@@ -8754,8 +8754,33 @@
     var APO = { w: 3.6, R: 5.4, t: 3, pull: 18, at: 2.5, cr: 5.9, line: 7, a: 0.55, level: 0.24, kind: 'plate' };
     var LEAP = { d: 9, cz: 22 };
 
-    // The prologue is an unobstructed walk out into the eclipse. The six
-    // decks share the same sky clock, advancing one phase on each green.
+    // Both wings meet the same landing, tangent to the deck at either end.
+    // From the tee +x is left. The current carries a soft shot all the way
+    // round, the glass banks leave speed to the player. The middle is air.
+    function firstContact() {
+        var edge = 6, gap = 7, land = edge + gap;
+        function wing(turn) {
+            var radius = gap / (4 * Math.sin(Math.abs(turn)));
+            return [['arc', radius, turn, { kerb: 'both' }],
+                ['arc', radius, -2 * turn, { bank: 0.34, kerb: 'both' }],
+                ['arc', radius, turn, { kerb: 'both' }]];
+        }
+        var flow = river({ x: 6.65, z: edge, w: 2.7, v: 4.6 }, wing(1.22));
+        var bank = road({ x: 1.35, z: edge, w: 2.7, kind: 'glass' }, wing(-0.66));
+        return {
+            name: 'First Contact', par: 2, back: 14,
+            blurb: 'Ride the current on the left, bank around the glass on the right or jump straight across.',
+            pads: [rounded(pad(0, 0, 8, edge), { sw: 3.6, se: 3.6 }), flow, bank,
+                pad(2.8, edge, 2.4, 1.4),
+                Object.assign(sprung(4, 6.1, 1.1, 6.6), { throws: { keep: 0.48, x: 0, z: 5.9 } }),
+                pad(2.8, land - 1.4, 2.4, 1.4),
+                rounded(pad(0, land, 8, 7), { nw: 4, ne: 4 })],
+            gaps: [rect(2.8, edge + 1.1, 2.4, 0.6)],
+            tee: { x: 4, z: 1.6 }, cup: { x: 4, z: land + 3.5 }
+        };
+    }
+
+    // The six decks share the same sky clock, advancing one phase on each green.
     function riftGolf() {
         function end(x, z, w, d, h) {
             return rounded(pad(x, z, w, d, h), { nw: w / 2, ne: w / 2 });
@@ -8770,13 +8795,7 @@
         run.sz = -1.7 / run.d;
         var finish = 5 + run.d;
         return [
-            {
-                name: 'First Contact', par: 2,
-                blurb: 'Follow the line of lights across the causeway. The slope will do some of the work.',
-                pads: [start(0, 0, 6, 5, 0.48), pad(1.45, 5, 3.1, 5, 0.48, 'green', 0, -0.096),
-                    end(-0.6, 10, 7.2, 6.5)],
-                tee: { x: 3, z: 2 }, cup: { x: 3, z: 13.4 }
-            },
+            firstContact(),
             {
                 name: 'Moonrise', par: 3,
                 blurb: 'Ride the launch pad across the gap. A soft landing inside the crater rolls toward the flag.',
@@ -14700,6 +14719,7 @@
         p.sz = D.back;
         p.stands = true;
         p.spring = D.up;
+        p.taiko = true;
         p.throws = { x: D.tx, z: D.tz, keep: D.keep };
         p.note = { f: 62, voice: 'taiko' };
         p.key = true;

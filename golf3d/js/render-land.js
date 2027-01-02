@@ -663,10 +663,19 @@
                 piece(gold, px - 4.7 * Math.sin(lean), h - 0.3, z, 0.95, 0.17, 0.95, lean);
                 piece(light, px - 4.45 * Math.sin(lean), h - 0.55, z, 0.86, 0.055, 0.86, lean);
             }
-            if (!phase) for (var k = 0; k < 5; k++) {
-                var lx = x + sign * 1.85, lz = 5.4 + k * 1.03, ly = 0.48 - (lz - 5) * 0.096;
-                piece(posts, lx, ly - 0.22, lz, 0.24, 1.24, 0.24);
-                piece(bulbs, lx, ly + 0.49, lz, 0.13, 0.28, 0.13);
+        });
+        // The outer edges of the two runs carry lights. Keep the inside
+        // open so the shortcut and the landing are visible from the tee.
+        if (!phase) hole.pads.forEach(function (p) {
+            if (!p.lane) return;
+            var side = p.lane.x0 < x ? -1 : 1;
+            for (var k = 0; k <= 9; k++) {
+                var pt = P.lanePoint(p.lane, p.lane.length * k / 9);
+                var lx = pt[0] + side * pt[2] * (p.lane.hw + 0.26);
+                var lz = pt[1] + side * pt[3] * (p.lane.hw + 0.26);
+                var ly = P.padHeight(p, pt[0] + side * pt[2] * p.lane.hw, pt[1] + side * pt[3] * p.lane.hw);
+                piece(posts, lx, ly - 0.14, lz, 0.16, 1.1, 0.16);
+                piece(bulbs, lx, ly + 0.52, lz, 0.11, 0.24, 0.11);
             }
         });
         for (i = 0; i < 210; i++) {
@@ -712,14 +721,28 @@
             color: 0x181229, fog: false
         }));
         belt.position.set(cx, 0, cz);
-        // The causeway lamps attach to the playing rails, separate from
+        // The lane lamps attach to the playing rails, separate from
         // the scenery that must stand clear of the deck and tee camera.
         var scenery = meshes.slice();
         if (posts.length) {
             batch(posts, box, brass.material);
             batch(bulbs, box, lamp.material);
         }
+        // The halo marks the jump like the rings on the launch pad.
+        var halo;
+        if (!phase) {
+            halo = new THREE.Group();
+            halo.position.set(x, 1.32, cz - 0.5);
+            var rim = new THREE.MeshBasicMaterial({ color: 0x6bf7ff });
+            for (var j = 0; j < 3; j++) {
+                var arc = new THREE.Mesh(new THREE.TorusGeometry(1.64, 0.035, 6, 48, 1.8), rim);
+                arc.rotation.z = j * Math.PI * 2 / 3;
+                halo.add(arc);
+            }
+            group.add(halo);
+        }
         function orbit(time) {
+            if (halo) halo.rotation.z = time * 0.36;
             clock.value = time;
             belt.rotation.y = time * 0.009;
             belt.position.y = Math.sin(time * 0.16) * 0.65;

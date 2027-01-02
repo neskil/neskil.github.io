@@ -2121,10 +2121,10 @@
                 var Q = G3.quest, R = Q.road(), K = G3.CONFIG.QUEST_KEY;
                 var kinds = Q.KINDS.map(function (k) { return k.id; });
                 var lap = ['mini', 'real', 'adventure', 'long', 'real', 'worlds', 'challenge'];
-                assert('the road opens on First Contact, then classic, real, adventure, long game, real, worlds, challenge — and round again',
-                    R.slice(0, 15).map(function (s) { return s.kind; }).join() === ['best'].concat(lap, lap).join() &&
+                assert('the road opens on two nines, then classic, real, adventure, long game, real, worlds, challenge — and round again',
+                    R.slice(0, 16).map(function (s) { return s.kind; }).join() === ['best', 'best'].concat(lap, lap).join() &&
                     kinds.every(function (k) { return k === 'best' || lap.indexOf(k) >= 0; }),
-                    R.slice(0, 15).map(function (s) { return s.kind; }).join());
+                    R.slice(0, 16).map(function (s) { return s.kind; }).join());
                 var courses = R.filter(function (s) { return s.course && s.kind !== 'best'; }).map(function (s) { return s.course; });
                 var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'), G3.questLine('real'));
                 assert('every course is on the road exactly once',
@@ -2133,10 +2133,6 @@
                    the end. MAIN is a list by hand, so a name in it that is
                    gone would drop a stage without a word. */
                 var main = R.filter(function (s) { return !s.extra; }), mainIds = [];
-                var intro = G3.courseById(main[0].course), finale = G3.courseById(main[main.length - 1].course);
-                assert('the prologue is hole one of the six-hole Rift Golf finale',
-                    intro.id === 'first-contact' && intro.holes.length === 1 && finale.id === 'rift' &&
-                    finale.holes.length === 6 && intro.holes[0] === finale.holes[0]);
                 main.filter(function (s) { return s.kind !== 'best'; }).forEach(function (s) { mainIds = mainIds.concat(s.worlds || s.course || []); });
                 var named = Object.keys(Q.MAIN).reduce(function (a, k) { return a.concat(Q.MAIN[k]); }, []);
                 assert('the main quest is exactly the courses and worlds picked for it, and the rest come after',
@@ -2164,6 +2160,10 @@
                         c.holes.map(function (h) { return h.name; }).join(', '));
                     c.from.forEach(function (f) { seen.push(f.id + ':' + f.index); });
                 });
+                var intro = G3.courseById(main[0].course), finale = G3.courseById(main[main.length - 1].course);
+                assert('the two nines open the main quest with the first hole of the Rift Golf finale',
+                    intro.id === 'first-nine' && main[1].course === 'second-nine' && seen.length === 18 &&
+                    finale.id === 'rift' && finale.holes.length === 6 && intro.holes[0] === finale.holes[0]);
                 assert('no hole is in the opening twice', seen.every(function (k, i) { return seen.indexOf(k) === i; }));
                 var legWorlds = [];
                 R.forEach(function (s) { if (s.worlds) legWorlds = legWorlds.concat(s.worlds); });
@@ -2186,10 +2186,10 @@
                     st1.done === 1 && st1.next === R[1] && st1.vsPar === -1 && st1.last === R[0]);
                 /* A save from before the real courses joined the road: what was
                    done stays done, and the road goes back for the first real one. */
-                R.slice(0, 8).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
+                R.slice(0, 9).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var stOld = Q.status();
                 assert('a save from the old road keeps its stages and is sent to the first real course',
-                    stOld.done === 6 && stOld.next === R[2] && R[2].kind === 'real');
+                    stOld.done === 7 && stOld.next === R[3] && R[3].kind === 'real');
                 R.forEach(function (s) { Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var st2 = Q.status();
                 assert('a walked road is complete', st2.complete && st2.done === R.length);
@@ -8648,9 +8648,21 @@
             assert('the lab module is loaded', !!G3.lab && typeof G3.lab.straight === 'function');
             assert('…and it still sees a putt at the flag drop on an open lane', !!G3.lab.straight(G3.courseById('orbital').holes[1]));
 
-            var causeway = G3.courseById('rift').holes[0];
-            assert('First Contact has a direct putt across the causeway without a teleport',
-                !(causeway.warps && causeway.warps.length) && !!G3.lab.straight(causeway));
+            (function () {
+                var h = G3.courseById('rift').holes[0], club = G3.bagFor(h)[0];
+                function crosses(degrees, weight, through) {
+                    var path = G3.lab.path(h, club, degrees * Math.PI / 180, club.power * weight, 0);
+                    var end = path[path.length - 1];
+                    return end[1] >= 13 && end[2] > -0.5 && path.some(function (p) {
+                        return Math.abs(p[1] - 9.5) < 0.2 && through(p);
+                    });
+                }
+                assert('First Contact can be aced straight over the gap without a teleport',
+                    !h.warps && !!G3.lab.straight(h) && crosses(0, 0.5, function (p) { return p[2] > 1; }));
+                assert('a soft shot rides the current and a firm bank crosses on the glass',
+                    crosses(27, 0.42, function (p) { return p[0] > 7; }) &&
+                    crosses(-34, 0.9, function (p) { return p[0] < 1; }));
+            })();
 
             /* A loose box: a still piece of plain rail under three long that
                touches no other wall and no edge of the ground. A divider that
