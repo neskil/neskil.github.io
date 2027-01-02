@@ -9089,7 +9089,7 @@
         $('menu-held').hidden = !r;
         if (!r) return;
         /* A real course is not laid out until it is fetched, and neither is a
-           mix with a real hole in it (First Nine), so only one at hand can say its score. */
+           mix with a real hole in it (Surf to Space), so only one at hand can say its score. */
         var t = r.scores.length === 1 && (!(c.real || c.isMix) || G3.courseBuilt(c)) ? S.totals(r.scores[0], c.holes) : null;
         $('menu-held-name').textContent = c.name;
         if (r.endless) {
@@ -10262,7 +10262,7 @@
        have a size (drawPlans). */
     function drawMenu() {
         /* Each row on its own: one that throws (the held round did, on a
-           First Nine) must not leave the rows under it unfilled and the page
+           Surf to Space) must not leave the rows under it unfilled and the page
            half started. The error is still thrown, a moment later. */
         [drawHome, drawHeld, drawDaily, drawShowcase, drawQuest, drawQuestMain,
             drawChallenge, drawEndless, drawRealDoor, drawShuffle, drawTabs].forEach(function (row) {
