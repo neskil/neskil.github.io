@@ -31,6 +31,20 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Record Player LP look** — Touched `render-machines.js` only (`addRecord`,
+  plus `recordLabelTexture` and `vinylMaterial`; no changes to loading,
+  courses, shared terrain, or physics). Replaced the 9 sparse grey rings and
+  flat pink label (which let the wood turntable pad show through) with an
+  opaque jet-black vinyl disc using an anisotropic bow-tie microgroove shader
+  (4 track bands, 3 smooth silent rills, mirror-smooth dead-wax with spiral
+  run-out groove, outer lead-in bevel, shadow-receiving), a 512² sRGB printed
+  vintage crimson-and-gold center label (`RIFT RECORDS`, `33⅓ RPM`, `SIDE A`,
+  `STEREO`, tracklist, pressed stamper ring, gold spindle collar), and a
+  brushed aluminum platter lip. Checked `turntable.mjs curio --hole 1` across
+  `tee`, `hero`, `plan`, and `graze` views (0 geometry audit errors/warnings)
+  and `check-holes.mjs curio:1` (`PASS`). Full `shader-tests.html` suite left
+  to GitHub Actions CI.
+
 - **Textures, grass & wind pass** — Touched `textures.js`, `shaders.js`,
   `render-grass.js`, `render-trees.js`, `render-mist.js`, and `render.js`
   (no changes to loading, hole layout, shared terrain reuse, or physics).
