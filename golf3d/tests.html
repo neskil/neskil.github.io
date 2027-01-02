@@ -9783,6 +9783,7 @@
                 for (n2 = 0; n2 < 1200 && !P.done(down); n2++) P.advance(down, 1 / 60);
                 assert('…and a ball that comes down on the pancakes hops off on to the cloth', P.thingTop(th2, down.ball.x, down.ball.z) === null && down.ball.y < 0.3,
                     [down.ball.x, down.ball.y, down.ball.z].map(function (v) { return v.toFixed(2); }).join(', '));
+                assert('…and hands out the full long-game bag for its 140 m carry', th2.long === true && G3.bagFor(th2) === C.CLUBS);
             })();
 
             /* Inside the worlds: the hole is laid round one thing, and that
