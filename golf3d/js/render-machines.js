@@ -1135,6 +1135,8 @@
             if (p.leaf) {
                 g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.z, 0, 0, 1, 0, 0, 0, 0, 1);
                 if (R.bridge) stepDrawbridge(p, world.time);
+                g.matrixWorldNeedsUpdate = true;
+                continue;
             } else if (p.saw) {
                 g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.saw.cz, 0, 0, 1, 0, 0, 0, 0, 1);
                 g.matrixWorldNeedsUpdate = true;
