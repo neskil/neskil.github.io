@@ -8762,7 +8762,7 @@
         function wing(turn) {
             var radius = gap / (4 * Math.sin(Math.abs(turn)));
             return [['arc', radius, turn, { kerb: 'both' }],
-                ['arc', radius, -2 * turn, { bank: 0.34, kerb: 'both' }],
+                ['arc', radius, -2 * turn, { bank: { a: 0.34, span: [0.24, 0.76] }, kerb: 'both' }],
                 ['arc', radius, turn, { kerb: 'both' }]];
         }
         var flow = river({ x: 6.65, z: edge, w: 2.7, v: 4.6 }, wing(1.22));
@@ -8788,9 +8788,11 @@
         function start(x, z, w, d, h) {
             return rounded(pad(x, z, w, d, h), { sw: w / 2, se: w / 2 });
         }
-        var curve = { kerb: 'both', bank: 0.38 };
+        // Ease the bank down before the ribbon meets either flat deck.
         var run = road({ x: 5, z: 5, w: 3.1, y: 1.7 }, [
-            ['arc', 4.2, 0.8, curve], ['arc', 4.2, -1.6, curve], ['arc', 4.2, 0.8, curve]
+            ['arc', 4.2, 0.8, { kerb: 'both', bank: { a: 0.38, span: [0.65, 1] } }],
+            ['arc', 4.2, -1.6, { kerb: 'both', bank: 0.38 }],
+            ['arc', 4.2, 0.8, { kerb: 'both', bank: { a: 0.38, span: [0, 0.35] } }]
         ]);
         run.sz = -1.7 / run.d;
         var finish = 5 + run.d;
