@@ -239,6 +239,7 @@
             });
         }
         var u = F.mat.userData.u, cam = R.camera.position, next = null, near = 1e9, n = Math.ceil(want / CELL), a, b;
+        var shot = !prof.film && DW.shotForecast ? DW.shotForecast(hole) : null;
         u.uReach.value = want;
         u.uMan.value.set(man ? man.x : 1e6, man ? man.z : 1e6);
         if (theme) { u.uTone.value.set(theme.rough || theme.floor); var c0 = u.uTone.value, l = c0.r * 0.3 + c0.g * 0.6 + c0.b * 0.1; c0.setRGB(0.40 + 0.20 * c0.r / l, 0.43 + 0.17 * c0.g / l, 0.37 + 0.17 * c0.b / l); }
@@ -249,21 +250,41 @@
             var c = F.cells[key] || (F.cells[key] = { x: x, z: z, mesh: null, sizes: null, work: null, done: false });
             if (!c.done && off < near) { near = off; next = c; }
         }
+        // While a shot is in flight, pre-build rough cells along the landing-to-stop
+        // corridor so they are already on the GPU when the camera arrives.
+        var shotNext = null, shotNear = 1e9, pre = false;
+        if (shot) {
+            var sb = DW.shotBounds(shot);
+            var si0 = Math.floor((sb.minX - want) / CELL), si1 = Math.floor((sb.maxX + want) / CELL);
+            var sj0 = Math.floor((sb.minZ - want) / CELL), sj1 = Math.floor((sb.maxZ + want) / CELL);
+            for (a = si0; a <= si1; a++) for (b = sj0; b <= sj1; b++) {
+                var sx = a * CELL, sz = b * CELL, sOff = shotCellOff(shot, sx, sz);
+                if (sOff > want) continue;
+                var sk = a + ',' + b;
+                var sc = F.cells[sk] || (F.cells[sk] = { x: sx, z: sz, mesh: null, sizes: null, work: null, done: false });
+                if (!sc.done) {
+                    var score = sOff + 0.15 * Math.hypot(sx + CELL * 0.5 - shot.x, sz + CELL * 0.5 - shot.z);
+                    if (score < shotNear) { shotNear = score; shotNext = sc; }
+                }
+            }
+            if (shotNext && (!next || near > 8)) { next = shotNext; pre = true; }
+        }
         // A new hole, or the flyover's cut to the tee: what is seen first stands already.
         if (cut) DW.layAhead(Object.keys(F.cells).map(function (k) { return F.cells[k]; }), want, function (c) { return away(c.x, c.z, cam); },
             function (c) { return [c.x + CELL / 2, c.z + CELL / 2]; }, CELL, function (c, until) { build(F, c, hole, until); });
+        // A share of the frame: 1.5 ms at sixty a second, a touch more while pre-building a shot's landing path.
+        var now = performance.now(), took = Math.min(1000, now - (F.last || now));
+        F.last = now;
+        if (next && !next.done) build(F, next, hole, now + (pre ? 1.8 : 0.5) + took * 0.06);
         Object.keys(F.cells).forEach(function (key) {
             var c = F.cells[key], off = away(c.x, c.z, cam);
-            if (off > KEEP) return letGo(F, key);
+            if (off > KEEP && (!shot || shotCellOff(shot, c.x, c.z) > want + CELL)) return letGo(F, key);
             if (!c.mesh) return;
             var k = thin(c, Math.hypot(off, Math.max(0, cam.y - c.mesh.geometry.boundingSphere.center.y - 1)), want);
             c.mesh.visible = k > 0;
             c.mesh.geometry.instanceCount = k;
         });
-        // A share of the frame: 1.5 ms at sixty a second, and more where each is long anyway.
-        var now = performance.now(), took = Math.min(1000, now - (F.last || now));
-        F.last = now;
-        if (next && !next.done) build(F, next, hole, now + 0.5 + took * 0.06);
     }
+    function shotCellOff(shot, x, z) { return Math.max(0, DW.shotPathDist(shot, x + CELL * 0.5, z + CELL * 0.5) - CELL * 0.71); }
     function away(x, z, cam) { return Math.hypot(Math.max(x - cam.x, 0, cam.x - x - CELL), Math.max(z - cam.z, 0, cam.z - z - CELL)); }
 })(window.G3);

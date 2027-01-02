@@ -3259,6 +3259,8 @@
     }
 
     var FAR_LAWN = 26;      // from here on a lawn is drawn with fewer triangles (render-grass.js, farCells)
+    var SHOT_CORRIDOR = 16; // radius around the landing-to-stop path promoted to full grass & bunker detail
+    var SHOT_PROMOTE = 65;  // camera distance from the landing-to-stop path at which GPU detail turns on early
     function updateLOD(camPos, force, noFrust, ballPos) {
         if (!camPos) return;
         var cx = camPos.x, cy = camPos.y, cz = camPos.z;
@@ -3275,6 +3277,8 @@
             cam.getWorldDirection(DW._cullFwd);
             fx = DW._cullFwd.x; fy = DW._cullFwd.y; fz = DW._cullFwd.z;
         }
+        var shot = !over && !flying && DW.shotForecast ? DW.shotForecast(R.hole) : null;
+        var shotNearCam = !!(shot && DW.shotNear(shot, cx, cz, SHOT_PROMOTE));
         // Compute forward shot/view corridor endpoint [a, b] every frame so the
         // GPU cross-fade glides at 60 fps and trees ahead of a driver shot are
         // already LOD 0 before the ball reaches them.
@@ -3283,8 +3287,14 @@
         var tbx = hLen > 0.05 ? cx + (fx / hLen) * ahead : cx;
         var tbz = hLen > 0.05 ? cz + (fz / hLen) * ahead : cz;
         // The ball is behind the flyover, on the tee.
-        if (ballPos && !over && !flying) {
-            var bdx = ballPos.x - cx, bdz = ballPos.z - cz;
+        if ((shot || ballPos) && !over && !flying) {
+            var tx = ballPos ? ballPos.x : cx, tz = ballPos ? ballPos.z : cz;
+            if (shot) {
+                var sdx = shot.x - cx, sdz = shot.z - cz;
+                var bdx0 = tx - cx, bdz0 = tz - cz;
+                if (sdx * sdx + sdz * sdz > bdx0 * bdx0 + bdz0 * bdz0) { tx = shot.x; tz = shot.z; }
+            }
+            var bdx = tx - cx, bdz = tz - cz;
             var bDist = Math.hypot(bdx, bdz);
             var maxAhead = prof.maxAhead;
             if (bDist > ahead) {
@@ -3306,7 +3316,8 @@
         LOD_U.over.value = over ? 1 : 0;
 
         if (!force && R.lodCam && R.lodCam.want === want && R.lodCam.over === over &&
-            R.lodCam.tier === tier && R.lodCam.flying === flying && !R.lodCam.noFrust) {
+            R.lodCam.tier === tier && R.lodCam.flying === flying && !R.lodCam.noFrust &&
+            R.lodCam.shot === shot && R.lodCam.shotNear === shotNearCam) {
             var mdx = cx - R.lodCam.x, mdz = cz - R.lodCam.z;
             var edx = R.lodEnd.x - R.lodCam.bx, edz = R.lodEnd.z - R.lodCam.bz;
             var fdot = fx * R.lodCam.fx + fy * R.lodCam.fy + fz * R.lodCam.fz;
@@ -3314,6 +3325,7 @@
                 sunMoved(R.lodCam) < 16) return; // < 3 u move and < ~5.7 deg turn, and the shadow map within 4 u
         }
         R.lodCam = { x: cx, z: cz, bx: R.lodEnd.x, bz: R.lodEnd.z, fx: fx, fy: fy, fz: fz, want: want, over: over, tier: tier, flying: flying, noFrust: !!noFrust,
+            shot: shot, shotNear: shotNearCam,
             sx: R.sun ? R.sun.target.position.x : 0, sz: R.sun ? R.sun.target.position.z : 0 };
 
         var hasFrust = !noFrust && !!(cam && cam.projectionMatrix && !R.fold.on);
@@ -3331,13 +3343,17 @@
         // 2. Single-draw instanced culling (woods, fringe, shrub-cards).
         DW.updateInstCull(cx, cz, over || !!prof.film, hasFrust, sb);
 
-        if (cam) DW.packBunkers(cam, over || !!prof.film, hasFrust);
+        var map = (R.lift || 0) > 0.3;
+        var shotPath = shotNearCam && !map ? shot : null;
+        if (cam) DW.packBunkers(cam, over || !!prof.film, hasFrust, shotPath, SHOT_CORRIDOR);
 
         // 3. Grass shell distance LOD on multi-pad long courses: disabled at
         //    top performance tiers and during non-Low flyovers (sNear = 1e6),
         //    stepping down only on Medium/Low well past TURF_LOD.far so cell
-        //    boundaries never show as pale rectangular seams.
-        var sh = R.shells, i, map = (R.lift || 0) > 0.3, solid = solidFrom(cam);
+        //    boundaries never show as pale rectangular seams. Cells along the
+        //    known landing-to-stop corridor stay at full detail as the camera
+        //    closes in so grass does not swap LOD around the landing ball.
+        var sh = R.shells, i, solid = solidFrom(cam);
         // Looking down from higher than that, all of it is a mat.
         if (map && solid < 1e5 && cy - R.ball.position.y > solid / 1.5) solid = -1e6;
         if (sh && sh.length > 24 && want > 0) {
@@ -3353,21 +3369,22 @@
                 if (s.k === 0) { s.mesh.visible = want > 0; continue; } // edge fins
                 if (s.layer >= want) { s.mesh.visible = false; continue; }
                 var sd = Math.hypot(s.x - cx, s.z - cz) - (s.r || 0);
+                var onPath = !!(shotPath && DW.shotNear(shotPath, s.x, s.z, SHOT_CORRIDOR + (s.r || 0)));
                 if (s.far) {
-                    if (Math.hypot(Math.max(0, sd), cy - R.ball.position.y) > FAR_LAWN) s.mesh.geometry.setDrawRange(s.full, s.far);
+                    if (!onPath && Math.hypot(Math.max(0, sd), cy - R.ball.position.y) > FAR_LAWN) s.mesh.geometry.setDrawRange(s.full, s.far);
                     else s.mesh.geometry.setDrawRange(0, s.full);
                 }
                 // The map wants the tips alone, but zoomed in on a sharp
                 // screen they are not a mat yet, and the soil showed pale
                 // between them in bands (v1.482.0).
                 if (over) { s.mesh.visible = s.layer === top || sd < solid; continue; }
-                if (sNear >= 1e5) { s.mesh.visible = true; continue; }
+                if (sNear >= 1e5 || onPath) { s.mesh.visible = true; continue; }
                 s.mesh.visible = sd < sNear ? true : (s.layer === top);
             }
         }
 
         // Cells that far off go in one mesh a block (render.js, farMesh).
-        if (sh && sh.length > 24 && want > 0) DW.stepFarTurf(cx, cz, solid, want - 1);
+        if (sh && sh.length > 24 && want > 0) DW.stepFarTurf(cx, cz, solid, want - 1, shotPath, SHOT_CORRIDOR);
 
         /* …and the ground under a mat that solid is not drawn at all, bar what
            grows nothing. From overhead it was also what shimmered: the grass
@@ -3376,10 +3393,11 @@
            as pale flakes (the owner's iPad, 2026-12-22). Where a sharper
            screen still sees between the blades from the map, the ground is
            pushed back instead (`polygonOffset`). */
-        var gr = R.grounds || [], back = map && solid > 0;
+        var gr = R.grounds || [], back = map && solid > 0, gLim = Math.max(solid + 16, 44);
         for (i = 0; i < gr.length; i++) {
             var gd = gr[i], gm = gd.mesh.material;
-            var covered = Math.hypot(gd.x - cx, gd.z - cz) - gd.r > solid;
+            var gdD = Math.hypot(gd.x - cx, gd.z - cz) - gd.r;
+            var covered = gdD > solid && !(shotPath && gdD < gLim && DW.shotNear(shotPath, gd.x, gd.z, SHOT_CORRIDOR + gd.r));
             gd.mesh.geometry.setDrawRange(0, covered ? gd.bare : Infinity);
             // Nothing left of it is still a draw to three.js, which sets all of it up first.
             gd.mesh.layers.mask = gd.mesh.userData.far || covered && !gd.bare ? 0 : 1;

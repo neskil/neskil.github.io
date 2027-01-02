@@ -749,26 +749,39 @@
         near *= near;
         if (cut) DW.layAhead(F.cells, F.reach.floor + 5, function (c) { return Math.hypot(c.x0 + CELL / 2 - cam.x, c.z0 + CELL / 2 - cam.z) - side; },
             function (c) { return [c.x0 + CELL / 2, c.z0 + CELL / 2]; }, CELL, function (c, until) { build(F, c, hole, until); });
+        var shot = !film && DW.shotForecast ? DW.shotForecast(hole) : null;
+        var sReach = F.reach.floor + 5 + side, shotNext = null, shotNear = 1e9;
         F.cells.forEach(function (c) {
-            var dx = c.x0 + CELL / 2 - cam.x, dz = c.z0 + CELL / 2 - cam.z, d2 = dx * dx + dz * dz;
-            if (!c.done && d2 < near && (!film || DW.inFront(c.x0 + CELL / 2, c.z0 + CELL / 2, CELL))) { near = d2; next = c; }
-            // The flyover comes back to the tee it left: that is kept.
-            if (!film && d2 > (KEEP + side) * (KEEP + side) && (c.done || c.work)) letGo(F, c);
-            if (c.floor) {
-                var off = c.floor.geometry.boundingSphere.center.distanceTo(cam) - c.floor.geometry.boundingSphere.radius;
-                c.floor.visible = off < F.reach.floor;
-                if (c.tufts) {
-                    var n = F.reach.sprigs > 0.5 ? thin(c, sideOf(c, cam), F.reach.sprigs) : 0;
-                    c.tufts.visible = n > 0;
-                    c.tufts.geometry.instanceCount = n;
-                }
+            var cx = c.x0 + CELL / 2, cz = c.z0 + CELL / 2;
+            var dx = cx - cam.x, dz = cz - cam.z, d2 = dx * dx + dz * dz;
+            if (!c.done && d2 < near && (!film || DW.inFront(cx, cz, CELL))) { near = d2; next = c; }
+            var sOff = shot && DW.shotNear(shot, cx, cz, sReach + CELL) ? DW.shotPathDist(shot, cx, cz) : Infinity;
+            if (shot && !c.done && sOff < sReach) {
+                var score = sOff + 0.15 * Math.hypot(cx - shot.x, cz - shot.z);
+                if (score < shotNear) { shotNear = score; shotNext = c; }
             }
+            // The flyover comes back to the tee it left: that is kept.
+            if (!film && d2 > (KEEP + side) * (KEEP + side) && (!shot || sOff > sReach + CELL) && (c.done || c.work)) letGo(F, c);
+            if (c.floor) syncForestCell(F, c, cam);
         });
+        if (shotNext && (!next || near > 100)) next = shotNext;
         F.blocks.forEach(function (b) {
             var off = Math.hypot(b.x - cam.x, b.z - cam.z) - BLOCK * 0.71;
             b.fine.visible = off < L.stones[0];
             b.coarse.visible = !b.fine.visible && off < L.stones[1];
         });
-        if (next) build(F, next, hole, performance.now() + (film ? SLICE * 2 : SLICE));
+        if (next) {
+            build(F, next, hole, performance.now() + (film ? SLICE * 2 : SLICE));
+            if (next.floor) syncForestCell(F, next, cam);
+        }
+    }
+    function syncForestCell(F, c, cam) {
+        var off = c.floor.geometry.boundingSphere.center.distanceTo(cam) - c.floor.geometry.boundingSphere.radius;
+        c.floor.visible = off < F.reach.floor;
+        if (c.tufts) {
+            var n = F.reach.sprigs > 0.5 ? thin(c, sideOf(c, cam), F.reach.sprigs) : 0;
+            c.tufts.visible = n > 0;
+            c.tufts.geometry.instanceCount = n;
+        }
     }
 })(window.G3);

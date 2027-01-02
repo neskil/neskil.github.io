@@ -31,6 +31,28 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Shot-path grass pre-building & early LOD** — Touched `game.js`,
+  `render-state.js`, `render.js`, `render-grass.js`, `render-rough.js`,
+  `render-forest.js`, `render-roots.js`, `render-trees.js`, `render-bunkers.js`,
+  and `shader-tests.html` (no changes to shared estate reuse, hole layouts,
+  or shot physics). `planCamera` now passes the landing-to-stop polyline
+  (`roll`, `landX`, `landZ`, `end`) via `R.restAt` on all long holes (both Home
+  Turf and made-up Long courses, not just Home Turf). While a shot is in flight,
+  `stepRough`, `stepForest`, and `stepRoots` pre-build cells along that corridor
+  (hidden until in range and protected from `KEEP` eviction); `updateGrassBlades`
+  pre-packs the 3D blade patch on made-up long holes too, starts growing earlier
+  (`BLADE_SEEN` 7.2, `BLADE_NEAR` 3.0, faster ahead tracking), and no longer
+  freezes when the ball stops under `highCam`; and `updateLOD`, `stepFarTurf`,
+  and `packBunkers` promote grass shells, fine lawn ranges, unpacked far blocks,
+  near bunkers, and the tree LOD corridor along the landing-to-stop path once
+  the camera approaches within 65 units. Verified syntax on all edited scripts
+  and ran a 390 px Chromium WebGL check on Sveg 1 (22 rough, 37 forest, 6 root
+  cells pre-built while hidden far off; 22/22 path shells promoted, 0 far blocks
+  merged; blades grew 0.07→0.98 under `highCam`) and Parkland 2 (5,441 blade
+  tufts pre-packed at rest, zero errors). Full Sveg 1 warm-up screenshot timed
+  out on SwiftShader; live hardware timings and full `shader-tests.html` are
+  left to GitHub Actions CI.
+
 - **Ghost ball shading** — `render-camera.js` shares a shaded rim between
   the hidden ball and Best Ball, with a fainter trail. No additional meshes
   or changes to loading or physics. Checked the Seaside 1 materials in a

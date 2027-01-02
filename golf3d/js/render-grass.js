@@ -2604,10 +2604,10 @@
         repackGrassBlades(cx, cz, budget);
     }
 
-    var BLADE_SINK = 0.3, BLADE_GROW = 0.7;   // seconds
+    var BLADE_SINK = 0.22, BLADE_GROW = 0.7, BLADE_GROW_AHEAD = 0.24;   // seconds
     // A patch laid ahead of the ball starts to grow with the camera this far off (units), and is full at NEAR.
-    var BLADE_SLICE = 2;   // ms of a frame in flight spent laying it
-    var BLADE_SEEN = 4.6, BLADE_NEAR = 2.2;   // times the hole's bladeScale
+    var BLADE_SLICE = 2.5;   // ms of a frame in flight spent laying it
+    var BLADE_SEEN = 7.2, BLADE_NEAR = 3.0;   // times the hole's bladeScale
     function updateGrassBlades(dt, world, aim, wind) {
         var bs = R.bladeState;
         if (!bs || !R.grassBlades) {
@@ -2645,7 +2645,7 @@
            where the ball will stop?"). The ball's height says nothing about
            that patch; only the camera's own height over it does. */
         var rolling = !!(world && world.moving);
-        var rest = rolling && R.restSpot && R.restSpot.hole === bs.hole ? R.restSpot : null;
+        var rest = rolling && R.restSpot && R.restSpot.hole === bs.hole && (!R.restSpot.end || R.restSpot.end === 'rest') ? R.restSpot : null;
         var near = 0.06 * bs.rScale, slack = rolling ? 0.28 * bs.rScale : near;
         var ahead = !!rest && Math.hypot(rest.x - bs.cx, rest.z - bs.cz) <= near;
         var dx = bx - bs.cx, dz = bz - bs.cz, off = dx * dx + dz * dz;
@@ -2661,11 +2661,12 @@
         var want = stale || highCam ? 0 : 1;
         if (!stale && !aloft && bs.ahead && (rolling || highCam)) {
             var close = 1 - bladeSmooth01((R.camera.position.distanceTo(bs.geo.boundingSphere.center) - BLADE_NEAR * bs.S) / ((BLADE_SEEN - BLADE_NEAR) * bs.S));
-            want = rolling ? close : close > 0 ? bs.show : 0;
+            want = rolling ? close : Math.max(bs.show, close);
         }
         // Behind the flyover's cut it is simply there.
+        var growT = bs.ahead ? BLADE_GROW_AHEAD : BLADE_GROW;
         if (want < bs.show) bs.show = Math.max(want, bs.show - step / BLADE_SINK);
-        else bs.show = R.fly ? want : Math.min(want, bs.show + step / BLADE_GROW);
+        else bs.show = R.fly ? want : Math.min(want, bs.show + step / growT);
         R.bladeShow.value = bladeSmooth01(bs.show);
         R.grassBlades.visible = bs.show > 0;
 
