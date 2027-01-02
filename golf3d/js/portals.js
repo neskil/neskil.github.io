@@ -974,7 +974,7 @@
             var cloth = on(pad(-9.6, -0.8, 15.7, 28.4, 0, 'fairway'));
             cloth.ghost = true;
             var hole = world({
-                name: 'The Sugar Gate', par: 3, bag: LOFT,
+                name: 'The Sugar Gate', par: 3, long: true,
                 blurb: 'The toast rack and the pancakes shut the straight line. Run the gap between the rack and the teapot, then past the plate \u2014 or chip the lot.',
                 pads: [
                     cloth,
