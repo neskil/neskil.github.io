@@ -1549,10 +1549,7 @@
            owner, 2026-12-18: faster rotation for the default camera close to
            the hole when it pivots): a chip from the apron turns back to the
            flag at the putt's pace too. */
-        var sb = state.world.ball, sh = state.world.hole;
-        state.puttTurn = !!(state.club && state.club.id === 'putter') ||
-            !!(sh && sh.cup && G3.realHole(sh) &&
-               Math.hypot(sb.x - sh.cup.x, sb.z - sh.cup.z) * G3.distance.scale(sh) < ((C.LONG_CAM || {}).NEAR || 35));
+        state.puttTurn = !!(state.club && state.club.id === 'putter') || nearRealCup(state.world);
         simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
@@ -4700,6 +4697,9 @@
             }, RANGE_BACK_MS);
         } else {
             state.phase = 'aim';
+            // A long approach can finish beside the pin too. If the director
+            // is off or dropped out, finish the orbit at short-game speed.
+            if (nearRealCup(w)) state.puttTurn = true;
             turnToCup();
             syncLie();
             nextClub();
@@ -5170,6 +5170,12 @@
         return { dur: AIM_TURN_SECONDS + (maxDur - AIM_TURN_SECONDS) * k, delay: delay };
     }
 
+    function nearRealCup(w) {
+        var h = w.hole, b = w.ball;
+        return !!(h && h.cup && G3.realHole(h) &&
+            Math.hypot(b.x - h.cup.x, b.z - h.cup.z) * G3.distance.scale(h) < C.LONG_CAM.NEAR);
+    }
+
     function cupOrbit(h) {
         return G3.realHole(h) && R.cam.mode === 'follow' && !R.cam.lock && C.LONG_CAM.FLY.TURN_MAX > 0;
     }
@@ -5191,6 +5197,7 @@
         var dCup = Math.hypot(b.x - cup.x, b.z - cup.z);
         if (dCup < 0.35) return;
         var landed = !!w.firstLand;
+        if (landed && !state.puttTurn && nearRealCup(w)) state.puttTurn = true;
         if (!landed) {
             if (w.inAir) return;
             var LC = C.LONG_CAM || {}, nearM = LC.NEAR || 35;
@@ -9089,7 +9096,7 @@
         $('menu-held').hidden = !r;
         if (!r) return;
         /* A real course is not laid out until it is fetched, and neither is a
-           mix with a real hole in it (First Nine), so only one at hand can say its score. */
+           mix with a real hole in it (Surf to Space), so only one at hand can say its score. */
         var t = r.scores.length === 1 && (!(c.real || c.isMix) || G3.courseBuilt(c)) ? S.totals(r.scores[0], c.holes) : null;
         $('menu-held-name').textContent = c.name;
         if (r.endless) {
@@ -10262,7 +10269,7 @@
        have a size (drawPlans). */
     function drawMenu() {
         /* Each row on its own: one that throws (the held round did, on a
-           First Nine) must not leave the rows under it unfilled and the page
+           Surf to Space) must not leave the rows under it unfilled and the page
            half started. The error is still thrown, a moment later. */
         [drawHome, drawHeld, drawDaily, drawShowcase, drawQuest, drawQuestMain,
             drawChallenge, drawEndless, drawRealDoor, drawShuffle, drawTabs].forEach(function (row) {

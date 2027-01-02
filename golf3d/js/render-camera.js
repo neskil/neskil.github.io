@@ -526,16 +526,40 @@
        at the foot of a ledge — its shape shows through what hides it:
        the ball again, unlit, in the course's machine colour (white was lost
        on a white kerb), drawn only where something stands in front. */
-    var GHOST = 0.75, _white = new THREE.Color(0xffffff);
+    var GHOST = 0.9, _white = new THREE.Color(0xffffff);
+    // A translucent centre, chalk rim and dark outer edge keep the sphere
+    // legible over both turf and pale boards. Derive its normal from the
+    // folded centre since the course intentionally leaves normals unfolded.
+    function ghostMaterial(color, depthFunc) {
+        var m = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0,
+            depthWrite: false, depthFunc: depthFunc, fog: false });
+        m.onBeforeCompile = function (sh) {
+            var varying = 'varying vec2 vGhost;\n';
+            sh.vertexShader = varying + sh.vertexShader.replace('#include <project_vertex>', [
+                '#include <project_vertex>',
+                'vec3 centre = (viewMatrix * g3FoldP(modelMatrix[3])).xyz;',
+                'vec3 n = normalize(mvPosition.xyz - centre);',
+                'vGhost = vec2(dot(n, normalize(-mvPosition.xyz)), n.y);'
+            ].join('\n'));
+            sh.fragmentShader = varying + sh.fragmentShader.replace('#include <color_fragment>', [
+                '#include <color_fragment>',
+                'float rim = 1.0 - smoothstep(0.45, 0.65, vGhost.x);',
+                'float edge = 1.0 - smoothstep(0.12, 0.43, vGhost.x);',
+                'vec3 body = diffuseColor.rgb * (0.73 + 0.35 * vGhost.y);',
+                'diffuseColor.rgb = mix(mix(body, vec3(1.0, 0.98, 0.88), rim), vec3(0.045, 0.065, 0.055), edge);',
+                'diffuseColor.a *= mix(0.61, 1.0, rim);'
+            ].join('\n'));
+        };
+        DW.foldMats([m]);
+        return m;
+    }
     // Made with the hole, not when it is first wanted: warmPrograms compiles it then, and not in the middle of a putt.
     function makeGhost() {
         if (R.ballGhost) return R.ballGhost;
-        var g = R.ballGhost = new THREE.Mesh(R.ball.geometry, new THREE.MeshBasicMaterial({
-            color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthFunc: THREE.GreaterDepth, fog: false }));
+        var g = R.ballGhost = new THREE.Mesh(R.ball.geometry, ghostMaterial(0xffffff, THREE.GreaterDepth));
         g.renderOrder = 9;
         g.frustumCulled = false;
         g.visible = false;
-        DW.foldMats([g.material]);
         R.scene.add(g);
         return g;
     }
@@ -590,14 +614,15 @@
        it was just before, or null. It fades out where it would lie on your own
        ball, and is never drawn smaller than a few pixels: it is there to be
        chased down a fairway. */
-    var PACER = { A: 0.5, PX: 3.2, TAIL: 7, COL: 0xffd98a };
+    var PACER = { A: 0.8, PX: 3.2, TAIL: 7, COL: 0xffd98a };
     function makePacer() {
         if (R.pacerG) return R.pacerG;
         var g = R.pacerG = new THREE.Group(), geo = new THREE.SphereGeometry(C.BALL_R, 20, 14);
-        g.userData.mat = new THREE.MeshLambertMaterial({ color: PACER.COL, emissive: PACER.COL, emissiveIntensity: 0.45, transparent: true, opacity: 0, depthWrite: false });
-        DW.foldMats([g.userData.mat]);
+        g.userData.mat = ghostMaterial(PACER.COL, THREE.LessEqualDepth);
+        var trail = g.userData.trail = new THREE.MeshBasicMaterial({ color: PACER.COL, transparent: true, opacity: 0, depthWrite: false });
+        DW.foldMats([trail]);
         for (var i = 0; i <= PACER.TAIL; i++) {
-            var m = new THREE.Mesh(geo, g.userData.mat);
+            var m = new THREE.Mesh(geo, i ? trail : g.userData.mat);
             m.renderOrder = 8;
             m.frustumCulled = false;
             g.add(m);
@@ -615,6 +640,7 @@
         R.pacerWas = !!p;
         g.visible = !!p && m.opacity > 0.02;
         if (!g.visible) return;
+        g.userData.trail.opacity = m.opacity * 0.25;
         for (i = 0; i < g.children.length; i++) {
             o = g.children[i];
             q = i ? p.tail && p.tail[i - 1] : p;

@@ -75,7 +75,7 @@
        is built while the hole before it is played. One club a mix: its ground
        has to be fetched before the round can start. */
     var MIXES = [
-        { id: 'first-nine', name: 'First Nine', blurb: 'Nine of the best, one of each kind, easy ones first.', holes: [
+        { id: 'first-nine', name: 'Surf to Space', blurb: 'Start by the sea. Sink the last putt between three black holes.', holes: [
             ['seaside', 0, 'Sea Legs'],                         // roll it at a flag in plain sight
             ['world-railway', 0, 'The Level Crossing'],         // look first: wait for the gap between the trains
             ['halfmoon', 4, 'The Bowling Green'],               // hit it hard: things fly
@@ -86,7 +86,7 @@
             ['vardsberg', 3, 'V\u00e5rdsberg 4'],                   // a real hole: club, line and a green to read
             ['world-threebody', 0, 'The Three-Body Problem']    // all of it, and the showpiece
         ] },
-        { id: 'second-nine', name: 'Second Nine', blurb: 'Nine more of the best, and they ask a little more.', holes: [
+        { id: 'second-nine', name: 'Turtleback Trials', blurb: 'Bank a shot, ring a bell and finish on a giant turtle.', holes: [
             ['quarry', 2, 'Switchback'],
             ['world-table', 0, 'The Sugar Gate'],               // which club: round the cubes, or over them
             ['curio', 0, 'Record Player'],
@@ -95,7 +95,7 @@
             ['challenge-library', 23, 'Ziggurat'],
             ['hoodoo', 3, 'Off the Wall'],
             ['bellwater', 0, 'Knock First'],
-            ['tyreso', 2, 'Tyres\u00f6 3'],
+            ['appelgarden-back', 8, '\u00c4ppelg\u00e5rden 18'],
             ['world-turtle', 0, 'Across the Shell']
         ] }
     ];

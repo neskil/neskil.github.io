@@ -5942,7 +5942,7 @@ round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
 be kept over an update cannot be held either. The row must never read `holes`
 of a course whose ground is not fetched. That goes for a real course and for
-First Nine and Second Nine, which have a real hole in them: doing so threw and
+Surf to Space and Turtleback Trials, which have a real hole in them: doing so threw and
 left the whole menu empty (fixed after v1.612.0, held by `tools/smoke.mjs`).
 
 ### The best ball
@@ -8519,7 +8519,7 @@ the list `MAIN` in `quest.js`, picked by the owner's scores; everything else
 follows as the **extra stages**, dealt the same way. A new course or world
 lands in the extras by itself. When a copy of scores lifts a course, move its
 id into `MAIN`; the comment over it says what earns a place. It opens on two
-mixes, **First Nine** and **Second Nine** (`MIXES`), each nine of the best holes
+mixes, **Surf to Space** and **Turtleback Trials** (`MIXES`), each nine of the best holes
 from nine courses. The first is the tutorial, by what each hole asks rather
 than by text: roll it, wait for a gap, hit it hard, ride what moves, swing over water, weigh it,
 bend it, a real hole, then the showpiece. The first hole is a plain one with
