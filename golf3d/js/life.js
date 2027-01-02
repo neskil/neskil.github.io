@@ -3837,7 +3837,13 @@ window.G3 = window.G3 || {};
         live.flies = [];
         rigs = [];
         built = { props: 0, glow: 0, meshes: [] };
-        if (!hole || hole.rift) return;
+        if (!hole) return;
+        if (hole.rift) {
+            built = G3.draw.riftWorld(group, hole);
+            rig(built);
+            L.update(0, 0);
+            return;
+        }
         templates();
         if (!hole.open) {
             built = world(group, hole, themeName, ground, groundMat);

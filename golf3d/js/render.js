@@ -9684,7 +9684,6 @@
     function frame(dt, world, aim, still) {
         if (!R.ready || !R.holeGroup) return;
         R.clock += dt;
-        if (R.outer && R.outer.userData.orbit) R.outer.userData.orbit(R.clock);
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
         DW.stepRafts(world);

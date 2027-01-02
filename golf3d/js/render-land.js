@@ -579,7 +579,9 @@
             gl_FragColor = vec4(c,1.);
         }`;
 
-    function riftSky(group, hole, cx, cz) {
+    DW.riftWorld = function (group, hole) {
+        var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
+        var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
         var phase = hole.rift - 1, x = hole.tee.x;
         var veil = [0x8457ee, 0x349ccb, 0xcb578c, 0x5861ea, 0x35c9ac, 0xe56843];
         var sun = [0xff8839, 0x67ccff, 0xffab55, 0xc084ff, 0xffca78, 0xffb248];
@@ -615,6 +617,7 @@
         // An astrolabe in ruins. Batch the voussoirs, pillars, minute marks
         // and lamps by material so a hundred individual stones cost one draw.
         var stone = [], gold = [], light = [], shards = [];
+        var meshes = [], posts = [], bulbs = [];
         var obj = new THREE.Object3D();
         function piece(list, px, py, pz, w, h, depth, tilt, yaw) {
             obj.position.set(px, py, pz);
@@ -628,6 +631,7 @@
             list.forEach(function (t, j) { m.setMatrixAt(j, t); });
             m.frustumCulled = false;
             group.add(m);
+            meshes.push(m);
             return m;
         }
         function arch(z, radius, tilt, count) {
@@ -653,7 +657,7 @@
         // A procession of broken obelisks and the lights along the crossing.
         [-1, 1].forEach(function (sign) {
             for (var j = 0; j < 13; j++) {
-                var px = (sign < 0 ? hole.bounds.minX : hole.bounds.maxX) + sign * (1.7 + rand() * 4);
+                var px = (sign < 0 ? hole.bounds.minX : hole.bounds.maxX) + sign * (2.6 + rand() * 4);
                 var z = 4 + j * 2.9, h = 0.6 + rand() * 7, lean = (rand() - 0.5) * 0.42;
                 piece(stone, px, h - 5, z, 0.82, 10, 0.82, lean);
                 piece(gold, px - 4.7 * Math.sin(lean), h - 0.3, z, 0.95, 0.17, 0.95, lean);
@@ -661,12 +665,12 @@
             }
             if (!phase) for (var k = 0; k < 5; k++) {
                 var lx = x + sign * 1.85, lz = 5.4 + k * 1.03, ly = 0.48 - (lz - 5) * 0.096;
-                piece(gold, lx, ly - 0.22, lz, 0.24, 1.24, 0.24);
-                piece(light, lx, ly + 0.49, lz, 0.13, 0.28, 0.13);
+                piece(posts, lx, ly - 0.22, lz, 0.24, 1.24, 0.24);
+                piece(bulbs, lx, ly + 0.49, lz, 0.13, 0.28, 0.13);
             }
         });
         for (i = 0; i < 210; i++) {
-            a = rand() * Math.PI * 2; r = 18 + 50 * rand();
+            a = rand() * Math.PI * 2; r = 27 + 41 * rand();
             var size = 0.12 + Math.pow(rand(), 4) * 1.65;
             var altitude = (rand() - 0.5) * 27;
             if (Math.abs(altitude - 2) < 3 + r * 0.064) altitude -= 6 + r * 0.07;
@@ -702,19 +706,27 @@
         })));
         var box = new THREE.BoxGeometry(1, 1, 1);
         batch(stone, box, new THREE.MeshLambertMaterial({ color: 0x090a1d, emissive: 0x03020a, fog: false }));
-        batch(gold, box, new THREE.MeshStandardMaterial({ color: 0xe3913d, metalness: 0.32, roughness: 0.42, fog: false }));
-        batch(light, box, new THREE.MeshBasicMaterial({ color: 0xffedb0, fog: false }));
+        var brass = batch(gold, box, new THREE.MeshStandardMaterial({ color: 0xe3913d, metalness: 0.32, roughness: 0.42, fog: false }));
+        var lamp = batch(light, box, new THREE.MeshBasicMaterial({ color: 0xffedb0, fog: false }));
         var belt = batch(shards, new THREE.DodecahedronGeometry(1), new THREE.MeshLambertMaterial({
-            color: 0x181229, flatShading: true, fog: false
+            color: 0x181229, fog: false
         }));
         belt.position.set(cx, 0, cz);
-        group.userData.orbit = function (time) {
+        // The causeway lamps attach to the playing rails, separate from
+        // the scenery that must stand clear of the deck and tee camera.
+        var scenery = meshes.slice();
+        if (posts.length) {
+            batch(posts, box, brass.material);
+            batch(bulbs, box, lamp.material);
+        }
+        function orbit(time) {
             clock.value = time;
             belt.rotation.y = time * 0.009;
             belt.position.y = Math.sin(time * 0.16) * 0.65;
             belt.updateMatrix();
-        };
-    }
+        }
+        return { meshes: scenery, props: stone.length + gold.length + shards.length, glow: light.length, step: orbit };
+    };
 
     function addSurround(group, hole, theme, plan) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
@@ -728,7 +740,7 @@
         R.surFlat = 0;
         R.creekAt = null;
 
-        if (hole.rift) return riftSky(group, hole, cx, cz);
+        if (hole.rift) return;  // life.js builds the ruins instead of a station floor
         if (theme.surround === 'water') {
             // The sea makes its own shape out of its own waves, and it is flat
             // by definition; it keeps the plane it always had.

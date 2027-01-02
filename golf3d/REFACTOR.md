@@ -33,7 +33,7 @@ your task. Don’t start a second copy of the refactor.
 
 - **Rift Golf course** — `courses.js` marks the six holes with `hole.rift`.
   `render-land.js` gives the sky dome an eclipse shader, builds the arches
-  and animates the debris via the outer group in `render.js`. The decks use
+  and registers the orbiting debris with the animation and scenery checks in `life.js`. The decks use
   their own palette and `life.js` skips the station props. Variable-speed sky portals preview
   at mid distance until the ball enters (`render-machines.js`).
 
