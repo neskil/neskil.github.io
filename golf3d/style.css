@@ -7039,7 +7039,16 @@ body.lane-swing .swipe-hint {
 .sh-opts[aria-expanded="true"] { color: #1d1530; background: #c4b5fd; }
 .sh-opts[aria-expanded="true"] .ico { color: #1d1530; }
 .surprise-go { --cg-tint: #c4b5fd; }
-.menu-featured .daily-go { --cg-tint: var(--gold); grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
+.daily-row { --cg-tint: var(--gold); grid-column: 1 / -1; display: flex; min-width: 0; }
+.daily-share {
+    font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--gold);
+    padding: 0 0.8rem; min-height: 44px; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 0 5px 5px 0;
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+.daily-share:hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
+.menu-featured .daily-go { border-radius: 5px 0 0 5px; border-right: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
 .daily-line { font-size: 0.78rem; font-weight: 300; color: var(--ink-dim); }
 .daily-got { margin-left: auto; font-size: 1.15rem; font-weight: 700; color: var(--gold); }
 #daily .modal-inner { max-width: 420px; }

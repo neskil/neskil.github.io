@@ -9177,7 +9177,7 @@
     function sendDaily() {
         var r = dailyShown;
         if (!r) return;
-        var url = new URL('?course=' + G3.daily.ID, location.href.split(/[?#]/)[0]).href;
+        var url = shareUrl(G3.daily.ID);
         var say = G3.daily.text(r, G3.daily.course(r.day).holes, url);
         function copy() {
             if (!navigator.clipboard || !navigator.clipboard.writeText) { toast(say, '', 8000); return; }
@@ -10994,7 +10994,10 @@
     /* The link to give somebody (README → "Share links"). A chat app shows
        golf3d/<id>/ with the course's own name and picture; ?course=<id> only
        ever shows the game's. */
-    function shareUrl(id) { return new URL(id + '/', location.href.split(/[?#]/)[0]).href; }
+    function shareUrl(id) {
+        var path = id === G3.daily.ID ? '?course=' + id : id + '/';
+        return new URL(path, location.href.split(/[?#]/)[0]).href;
+    }
     function shareCourse(id, name) {
         var url = shareUrl(id);
         function copy() {
@@ -15648,6 +15651,7 @@
         });
         $('menu-held').addEventListener('click', takeHeld);
         $('menu-daily').addEventListener('click', takeDaily);
+        $('menu-daily-share').addEventListener('click', function () { shareCourse(G3.daily.ID, 'Round of the Day'); });
         $('card-daily').addEventListener('click', function () { openDaily(dailyDone()); });
         $('daily-close').addEventListener('click', closeDaily);
         $('daily').addEventListener('click', function (e) { if (e.target === this) closeDaily(); });

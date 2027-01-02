@@ -5962,7 +5962,7 @@ turns it off.
 `js/daily.js`: six holes by date, the same on every phone, with no server. The
 holes of the main quest's made-up courses and worlds lie in a fixed scrambled
 order and a day takes the next ones, so nothing repeats inside a week. The date
-is the player's own. `?course=daily` opens it, and that is the link it sends.
+is the player's own. `?course=daily` opens it, and **Share** beside the round sends that link without a score.
 
 One card a day, in `loftLinks.daily.v1`: written after each hole, resumed at the
 first empty one, final when full. Restart is off, a second go is practice, and
