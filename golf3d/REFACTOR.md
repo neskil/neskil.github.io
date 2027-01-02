@@ -31,6 +31,12 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Ghost ball shading** — `render-camera.js` shares a shaded rim between
+  the hidden ball and Best Ball, with a fainter trail. No additional meshes
+  or changes to loading or physics. Checked the Seaside 1 materials in a
+  390 px Chromium WebGL fixture over pale and dark surfaces. Folded holes
+  and moving shots on hardware remain unverified.
+
 - **Textures, grass & wind pass** — Touched `textures.js`, `shaders.js`,
   `render-grass.js`, `render-trees.js`, `render-mist.js`, and `render.js`
   (no changes to loading, hole layout, shared terrain reuse, or physics).
