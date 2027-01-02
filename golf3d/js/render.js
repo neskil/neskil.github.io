@@ -2884,11 +2884,12 @@
     /* Which blocks are drawn whole, from here. `solid` is solidFrom's: nearer
        than that a cell draws more than its far piece. After a change of rung
        the new top layer's meshes are made one a call. */
-    DW.stepFarTurf = function (cx, cz, solid, top) {
+    DW.stepFarTurf = function (cx, cz, solid, top, shot, pad) {
         var made = false;
         (R.farBlocks || []).forEach(function (b) {
             var d = Math.hypot(b.x - cx, b.z - cz) - b.r;
-            var on = (b.layer === undefined || b.layer === top) && d > solid && d > FAR_STILL;
+            var onPath = !!(shot && DW.shotNear(shot, b.x, b.z, (pad || 0) + b.r));
+            var on = (b.layer === undefined || b.layer === top) && d > solid && d > FAR_STILL && !onPath;
             if (on && !b.mesh) {
                 if (made) on = false;
                 else { farMesh(b); made = true; }
@@ -7216,6 +7217,8 @@
         R.farBlocks = [];
         R.grassBlades = null;
         R.bladeState = null;
+        R.restSpot = null;
+        R.shotMoving = false;
         R.bladeZone.value.set(0, 0, 0, 0);
         R.cullChunks = [];
         R.instCull = [];
@@ -9915,6 +9918,7 @@
             followSun(world, dt);
         }
         atmosphere(dt);
+        R.shotMoving = !!(world && world.moving);
         if (DW.stepGroundMist) DW.stepGroundMist(dt, world && world.ball);
         DW.updateLOD(R.camera.position, false, false, world && world.ball);
         placeMarkers(world.hole, world.ball);
@@ -10981,8 +10985,8 @@
         dropTo: DW.dropTo,
         // The next shot's whole path (game.js pathOf), for planCam.
         shotPath: function (p) { R.plan = p && p.n > 2 ? p : null; },
-        // Where the shot in play will stop, `{ hole, x, z }`, for the grass blades (render-grass.js).
-        restAt: function (q) { R.restSpot = q; },
+        // Where the shot in play lands & stops, `{ hole, x, z, landX?, landZ?, end?, roll? }`, for early grass & LODs.
+        restAt: function (q) { R.restSpot = q; R.shotMoving = !!q; },
         // The camera director's shot (director.js): start one, settle it on the next address, and its heading as an aim.
         direct: DW.direct,
         trackRest: DW.trackRest,

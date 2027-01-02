@@ -3852,6 +3852,74 @@
                     assert('…and out of the way of the ball and the eye', F.mat.userData.u.turfNest === R.state.nest && F.mat.userData.u.turfSight === R.state.sight);
                     R.state.quality = was; R.state.camera.position.copy(at); R.setNature(nature);
                 })();
+                /* Shot-path pre-building & early LOD promotion: while a shot is
+                   in flight, rough, forest floor and roots pre-build cells along
+                   the landing-to-stop corridor (hidden until in range), and
+                   approaching within promotion range turns full grass shells on
+                   and unpacks far turf blocks along that path. */
+                (function () {
+                    var clock = performance.now, was = R.state.quality, nature = R.state.nature, at = R.state.camera.position.clone();
+                    var DW = G3.draw, tee = sh0.tee, cup = sh0.cup;
+                    var dx = cup.x - tee.x, dz = cup.z - tee.z, len = Math.hypot(dx, dz) || 1;
+                    dx /= len; dz /= len;
+                    var landX = tee.x + dx * 85, landZ = tee.z + dz * 85;
+                    var restX = tee.x + dx * 102 + dz * 10, restZ = tee.z + dz * 102 - dx * 10;
+                    var roll = [landX, landZ, restX, restZ];
+                    R.setNature('rich');
+                    R.state.quality = 'high';
+                    R.state.camera.position.set(tee.x, at.y, tee.z);
+                    R.restAt({ hole: sh0, x: restX, z: restZ, landX: landX, landZ: landZ, end: 'rest', roll: roll });
+                    performance.now = function () { return 0; };
+                    for (var i = 0; i < 40; i++) {
+                        DW.stepRough(true, sh0, R.state.roughTheme, null);
+                        DW.stepForest(true, sh0, 1 / 60, null, null);
+                        DW.stepRoots(true, sh0, 1 / 60, null, null);
+                    }
+                    performance.now = clock;
+                    var rBuilt = 0, rVisFar = 0, fBuilt = 0, fVisFar = 0, tBuilt = 0, tVisFar = 0;
+                    if (R.state.roughTufts) Object.keys(R.state.roughTufts.cells).forEach(function (k) {
+                        var c = R.state.roughTufts.cells[k];
+                        if (DW.shotPathDist(R.state.restSpot, c.x + 6, c.z + 6) < 24) {
+                            if (c.done) rBuilt++;
+                            if (c.mesh && c.mesh.visible) rVisFar++;
+                        }
+                    });
+                    if (R.state.forest) R.state.forest.cells.forEach(function (c) {
+                        if (DW.shotPathDist(R.state.restSpot, c.x0 + 3, c.z0 + 3) < 28) {
+                            if (c.done) fBuilt++;
+                            if (c.floor && c.floor.visible) fVisFar++;
+                        }
+                    });
+                    if (R.state.roots && R.state.roots.cells) R.state.roots.cells.forEach(function (c) {
+                        if (DW.shotPathDist(R.state.restSpot, c.x, c.z) < 26) {
+                            if (c.done || c.laid) tBuilt++;
+                            if ((c.ground && c.ground.visible) || (c.foot && c.foot.visible)) tVisFar++;
+                        }
+                    });
+                    R.state.quality = 'medium';
+                    R.state.camera.position.set(landX - dx * 42, at.y + 5, landZ - dz * 42);
+                    DW.updateLOD(R.state.camera.position, true, false, wSveg.ball);
+                    var wantL = DW.shellCountFor(), shTot = 0, shOn = 0, farOn = 0;
+                    (R.state.shells || []).forEach(function (s) {
+                        if (s.k === 0 || s.layer >= wantL) return;
+                        if (DW.shotNear(R.state.restSpot, s.x, s.z, 16 + (s.r || 0))) {
+                            shTot++;
+                            if (s.mesh.visible) shOn++;
+                        }
+                    });
+                    (R.state.farBlocks || []).forEach(function (b) {
+                        if (DW.shotNear(R.state.restSpot, b.x, b.z, 16 + b.r) && b.on) farOn++;
+                    });
+                    assert('rough, forest floor and roots pre-build along the predicted landing-to-stop path while still hidden far off',
+                        rBuilt > 0 && fBuilt > 0 && tBuilt > 0 && rVisFar === 0 && fVisFar === 0 && tVisFar === 0,
+                        'rough=' + rBuilt + '/' + rVisFar + ' forest=' + fBuilt + '/' + fVisFar + ' roots=' + tBuilt + '/' + tVisFar);
+                    assert('grass shells along the landing-to-stop corridor promote to full layers and unpack far blocks early',
+                        shTot > 0 && shOn === shTot && farOn === 0,
+                        shOn + '/' + shTot + ' shells, farOn=' + farOn);
+                    R.restAt(null);
+                    R.state.quality = was; R.state.camera.position.copy(at); R.setNature(nature);
+                    DW.updateLOD(R.state.camera.position, true, false, wSveg.ball);
+                })();
                 assert('…and the golfer is not drawn into the sun\'s map as well', !G3.bag.addressMan().castShadow);
                 assert('the shadow map starts behind the trees that shade it',
                     R.state.sun.shadow.camera.near < R.state.sunOff.length() - R.state.sunSpan,

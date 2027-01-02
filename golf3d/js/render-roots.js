@@ -556,19 +556,34 @@
         // Before it sets off, the trees it is about to see; and the tee's at the other cut.
         if (cut || film && first) DW.layAhead(F.cells, F.reach.ground + 6, function (c) { return Math.hypot(c.x - cam.x, c.z - cam.z) - side; },
             function (c) { return [c.x, c.z]; }, CELL, function (c, until) { build(F, c, hole, until); });
+        var shot = !film && DW.shotForecast ? DW.shotForecast(hole) : null;
+        var shotNext = null, shotNear = 1e9, sKeep = F.reach.ground + 6 + CELL;
         F.cells.forEach(function (c) {
             var d = Math.hypot(c.x - cam.x, c.z - cam.z) - side;
+            var need = (c.laid ? F.reach.foot : F.reach.ground) + 6;
             if (!c.done) {
-                if (d < (c.laid ? F.reach.foot : F.reach.ground) + 6 && d < near && (!film || DW.inFront(c.x, c.z, CELL))) { near = d; next = c; }
+                if (d < need && d < near && (!film || DW.inFront(c.x, c.z, CELL))) { near = d; next = c; }
             }
-            if (!film && d > KEEP && (c.done || c.lies)) letGo(F, c);
-            if (c.ground) c.ground.visible = seen(c.ground, cam, F.reach.ground);
-            if (c.foot) {
-                c.foot.visible = seen(c.foot, cam, F.reach.foot);
-                c.foot.geometry.setDrawRange(0, L.extras ? Infinity : c.bare);
+            var sOff = shot && DW.shotNear(shot, c.x, c.z, sKeep + side) ? Math.max(0, DW.shotPathDist(shot, c.x, c.z) - side) : Infinity;
+            if (shot && !c.done && sOff < need) {
+                var score = sOff + 0.15 * Math.hypot(c.x - shot.x, c.z - shot.z);
+                if (score < shotNear) { shotNear = score; shotNext = c; }
             }
+            if (!film && d > KEEP && (!shot || sOff > sKeep) && (c.done || c.lies)) letGo(F, c);
+            syncRootCell(F, c, cam, L);
         });
-        if (next) build(F, next, hole, performance.now() + (film ? SLICE * 2 : SLICE));
+        if (shotNext && (!next || near > 10)) next = shotNext;
+        if (next) {
+            build(F, next, hole, performance.now() + (film ? SLICE * 2 : SLICE));
+            syncRootCell(F, next, cam, L);
+        }
+    }
+    function syncRootCell(F, c, cam, L) {
+        if (c.ground) c.ground.visible = seen(c.ground, cam, F.reach.ground);
+        if (c.foot) {
+            c.foot.visible = seen(c.foot, cam, F.reach.foot);
+            c.foot.geometry.setDrawRange(0, L.extras ? Infinity : c.bare);
+        }
     }
     function seen(m, cam, reach) {
         var b = m.geometry.boundingSphere;

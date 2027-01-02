@@ -1604,11 +1604,23 @@
         var h = state.world.hole;
         if (sim || demo || !R.shotPath || !G3.longHole(h)) return;
         var real = G3.realHole(h), on = C.LONG_CAM.DIRECT && R.cam.mode === 'follow';
-        if (!on && !real) return;
+        if (!on && !real && state.course.isRange) return;
         var p = pathOf(shot);
         if (!p) return;
-        // Where it stops, so the fine grass is standing there before it arrives (render-grass.js).
-        if (real && p.end === 'rest' && R.restAt) R.restAt({ hole: h, x: p.x[p.n - 1], z: p.z[p.n - 1] });
+        // Where it lands and stops, so grass, rough, forest floor, roots and near
+        // LODs are built and promoted along that path before the ball arrives.
+        if (!state.course.isRange && R.restAt && p.n > 1) {
+            var li = Math.max(0, Math.min(p.land, p.n - 1)), ri = p.n - 1;
+            var roll = [p.x[li], p.z[li]], lx = p.x[li], lz = p.z[li];
+            for (var k = li + 1; k < ri && roll.length < 22; k++) {
+                if (Math.hypot(p.x[k] - lx, p.z[k] - lz) >= 6) {
+                    lx = p.x[k]; lz = p.z[k];
+                    roll.push(lx, lz);
+                }
+            }
+            if (Math.hypot(p.x[ri] - lx, p.z[ri] - lz) > 0.25) roll.push(p.x[ri], p.z[ri]);
+            R.restAt({ hole: h, x: p.x[ri], z: p.z[ri], landX: p.x[li], landZ: p.z[li], end: p.end, roll: roll });
+        }
         if (on && h.cup && !state.course.isRange) {
             var i = p.n - 1, b = { x: p.x[i], y: p.y[i], z: p.z[i] };
             var to = Math.atan2(h.cup.x - b.x, h.cup.z - b.z);

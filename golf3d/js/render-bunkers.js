@@ -327,7 +327,7 @@
         geo.index.setUsage(THREE.DynamicDrawUsage);
         (R.bunkerLod || (R.bunkerLod = [])).push({ geo: geo, parts: parts, was: '' });
     }
-    function packBunkers(cam, over, hasFrust) {
+    function packBunkers(cam, over, hasFrust, shot, pad) {
         (R.bunkerLod || []).forEach(function (L) {
             var key = '', pick = L.parts.map(function (p) {
                 var c = cam.position, d = Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - p.r, out = p.near;
@@ -335,7 +335,7 @@
                     _ball.center.set(p.x, p.y, p.z); _ball.radius = p.r + 5;
                     if (!DW._cullFrust.intersectsSphere(_ball)) out = null;
                 }
-                if (out && d > BUNKER_FAR) out = p.far;
+                if (out && d > BUNKER_FAR && !(shot && DW.shotNear(shot, p.x, p.z, (pad || 0) + p.r))) out = p.far;
                 key += !out ? 0 : out === p.far ? 1 : 2;
                 return out;
             });

@@ -16,6 +16,10 @@
     DW.dprFor = dprFor;
     DW.shellCountFor = shellCountFor;
     DW.grassLift = grassLift;
+    DW.shotForecast = shotForecast;
+    DW.shotPathDist = shotPathDist;
+    DW.shotBounds = shotBounds;
+    DW.shotNear = shotNear;
 
     /* Where the ball was a moment ago, easing up to it: plants lean away from the
        line between and the mist is parted along it. */
@@ -59,7 +63,8 @@
         movers: [],            // { mesh, wall } — updated from physics each frame
         shells: [],            // { mesh, x, z, k, phase } — the grass, leaned by the wind
         grassBlades: null,     // Home Turf instanced 3D curved grass blades mesh
-        restSpot: null,        // where the shot in play stops (game.js planCamera), for the blades to be laid there early
+        restSpot: null,        // where the shot in play lands & stops (game.js planCamera), for early grass & LODs
+        shotMoving: false,     // whether the ball is currently moving on that shot
         bladeState: null,      // backing buffers & repack state for grassBlades
         waterMats: [],         // water shaders whose clock and wind we advance
         sky: null,             // the sky shader's material, for the same reason
@@ -151,6 +156,47 @@
         if (!h) return 0;
         var want = Math.min(DW.SHELL_LAYERS, shellCountFor());
         return want > 0 ? h * (want - 0.7) / DW.SHELL_LAYERS : 0;
+    }
+
+    /* Where the shot in play will land and roll to rest (game.js planCamera),
+       so streaming grass/forest/roots and distance LODs can prepare that
+       corridor while the ball is still in flight. */
+    function shotForecast(hole) {
+        var s = R.restSpot;
+        return s && R.shotMoving && s.hole === (hole || R.hole) ? s : null;
+    }
+    function shotBounds(shot) {
+        if (shot._box) return shot._box;
+        var minX = shot.x, maxX = shot.x, minZ = shot.z, maxZ = shot.z, r = shot.roll;
+        if (r && r.length >= 2) {
+            for (var i = 0; i < r.length; i += 2) {
+                if (r[i] < minX) minX = r[i];
+                if (r[i] > maxX) maxX = r[i];
+                if (r[i + 1] < minZ) minZ = r[i + 1];
+                if (r[i + 1] > maxZ) maxZ = r[i + 1];
+            }
+        }
+        return (shot._box = { minX: minX, maxX: maxX, minZ: minZ, maxZ: maxZ });
+    }
+    function shotPathDist(shot, x, z) {
+        if (!shot) return Infinity;
+        var r = shot.roll;
+        if (!r || r.length < 4) return Math.hypot(x - shot.x, z - shot.z);
+        var best = Infinity;
+        for (var i = 0; i < r.length - 2; i += 2) {
+            var ax = r[i], az = r[i + 1], dx = r[i + 2] - ax, dz = r[i + 3] - az;
+            var l2 = dx * dx + dz * dz;
+            var t = l2 > 1e-6 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+            var px = x - (ax + dx * t), pz = z - (az + dz * t), d2 = px * px + pz * pz;
+            if (d2 < best) best = d2;
+        }
+        return Math.sqrt(best);
+    }
+    function shotNear(shot, x, z, pad) {
+        if (!shot) return false;
+        var b = shotBounds(shot);
+        if (x < b.minX - pad || x > b.maxX + pad || z < b.minZ - pad || z > b.maxZ + pad) return false;
+        return shotPathDist(shot, x, z) <= pad;
     }
 
     DW.R = R;
