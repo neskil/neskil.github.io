@@ -95,7 +95,7 @@
             ['challenge-library', 23, 'Ziggurat'],
             ['hoodoo', 3, 'Off the Wall'],
             ['bellwater', 0, 'Knock First'],
-            ['tyreso', 2, 'Tyres\u00f6 3'],
+            ['appelgarden-back', 8, '\u00c4ppelg\u00e5rden 18'],
             ['world-turtle', 0, 'Across the Shell']
         ] }
     ];

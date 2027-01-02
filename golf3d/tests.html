@@ -9783,6 +9783,7 @@
                 for (n2 = 0; n2 < 1200 && !P.done(down); n2++) P.advance(down, 1 / 60);
                 assert('…and a ball that comes down on the pancakes hops off on to the cloth', P.thingTop(th2, down.ball.x, down.ball.z) === null && down.ball.y < 0.3,
                     [down.ball.x, down.ball.y, down.ball.z].map(function (v) { return v.toFixed(2); }).join(', '));
+                assert('…and hands out the full long-game bag for its 140 m carry', th2.long === true && G3.bagFor(th2) === C.CLUBS);
             })();
 
             /* Inside the worlds: the hole is laid round one thing, and that
@@ -10903,13 +10904,14 @@
             function seat(b, yaw, back, up) {
                 return { ex: b.x - Math.sin(yaw) * back, ey: b.y + up, ez: b.z - Math.cos(yaw) * back, lx: b.x, ly: b.y + up * 0.3, lz: b.z };
             }
-            [['sveg', 2, 'driver', 1, 0, null, 2, 0.5, 0], ['sveg', 2, 'driver', 1, 1.2, null, 2, 0.5, 0], ['sveg', 0, 'iron9', 1, 0, 75, 1.2, 0.4, 0],
+            [['sveg', 1, 'iron', 0.91, 0, null, 2, 0.5, 0.035],
+             ['sveg', 2, 'driver', 1, 0, null, 2, 0.5, 0], ['sveg', 2, 'driver', 1, 1.2, null, 2, 0.5, 0], ['sveg', 0, 'iron9', 1, 0, 75, 1.2, 0.4, 0],
              ['sveg', 0, 'putter', 0.6, 0, 6, 0.55, 0.25, 0.06], ['sveg', 0, 'lob', 0.5, 0, 20, 1.4, 0.4, 0.05], ['sveg', 6, 'lob', 0.8, 0, 20, 1.4, 0.4, 0.1], ['parkland', 1, 'driver', 1, 0, null, 9, 3, 0]].forEach(function (t) {
                 var hole = G3.courseById(t[0]).holes[t[1]], cup = hole.cup, real = G3.realHole(hole), a = Math.atan2(cup.x - hole.tee.x, cup.z - hole.tee.z);
                 var d = t[5] ? t[5] / G3.distance.scale(hole) : 0, x = d ? cup.x - Math.sin(a) * d : hole.tee.x, z = d ? cup.z - Math.cos(a) * d : hole.tee.z;
                 var from = { x: x, y: P.surfaceTop(hole, x, z).y + G3.ballR(hole), z: z }, p = shotOf(hole, from, a + t[8], t[2], t[3], t[4]);
                 var e = p.n - 1, b1 = { x: p.x[e], y: p.y[e], z: p.z[e] }, to = Math.atan2(cup.x - b1.x, cup.z - b1.z);
-                var A = seat(from, a + t[8], t[6], t[7]), B = seat(b1, to, t[6] * 0.6, t[7] * 0.6), rate = real ? 0.48 : 0.9, fov = real ? 41 : 50;
+                var A = seat(from, a + t[8], t[6], t[7]), B = seat(b1, to, t[6] * 0.6, t[7] * 0.6), rate = t[2] === 'iron' ? C.REAL_PLAYBACK : real ? 0.48 : 0.9, fov = real ? 41 : 50;
                 var tr = DR.plan({ path: p, end: 'rest', putt: t[2] === 'putter', watch: t[2] === 'lob', cup: cup, rate: rate, from: A, to: B,
                     wide: real ? 0 : C.LONG_CAM.DIRECTOR.FAR, fov: fov, aspect: 0.5, clear: real ? 0.18 : 0.6,
                     ground: function (gx, gz) { var g = P.surfaceTop(hole, gx, gz); return g ? g.y : null; } });
@@ -10934,6 +10936,11 @@
                     var j = Math.min(e, Math.round(i / 60 * rate * 60)), bx = p.x[j] - o.ex, by = p.y[j] - o.ey, bz = p.z[j] - o.ez;
                     var yo = wrap(Math.atan2(bx, bz) - q[0]), po = Math.atan2(by, Math.hypot(bx, bz)) - q[1], tv = Math.tan(fov * Math.PI / 360);
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
+                }
+                if (t[2] === 'iron') {
+                    var beforeStop = DR.sample(tr, e * p.dt - rate, {});
+                    assert(say + ': a 7 iron past the flag faces back toward it a second before stopping',
+                        Math.abs(wrap(to - a)) > 2.5 && Math.abs(wrap(beforeStop.yaw - to)) < 0.15);
                 }
                 // 260 for all of them until the owner had twice called the turn back after an overshoot too slow (2026-12-25).
                 var jolt = t[2] === 'lob' ? 720 : 480;

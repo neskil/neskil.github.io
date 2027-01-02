@@ -9217,6 +9217,14 @@
         U.r.value.set(PEEK.BALL, PEEK.EYE, PEEK.LENS + (PEEK.CLEAR - PEEK.LENS) * k, 1 - (1 - PEEK.FAINT) * k);
         cam.updateMatrixWorld();
         _peek.copy(R.ball.position);
+        // Stop at a vertical plane through the ball. Camera depth alone
+        // lets a downward view fade the upper trunk beyond the ball.
+        _peek.sub(cam.position);
+        _peek.y = 0;
+        var reach = _peek.length();
+        _peek.transformDirection(cam.matrixWorldInverse);
+        U.stop.value.set(_peek.x, _peek.y, _peek.z, reach);
+        _peek.copy(R.ball.position);
         _peek.y += PEEK.UP;
         _peek.applyMatrix4(cam.matrixWorldInverse);
         d = _peek.length();
