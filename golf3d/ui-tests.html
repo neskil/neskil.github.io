@@ -464,6 +464,17 @@
             section('a lit control is still readable');
 
             body.className = 'compact-ui';
+            var resetAim = doc.getElementById('aim-reset');
+            var lieChip = doc.getElementById('lie-chip');
+            var pull = doc.getElementById('lie-turn').parentNode;
+            resetAim.hidden = lieChip.hidden = pull.hidden = false;
+            var resetBox = resetAim.getBoundingClientRect();
+            var lieBox = lieChip.getBoundingClientRect();
+            assert('sloping bunker details fit beside Reset aim on a phone',
+                resetBox.width > 0 && resetBox.right < lieBox.left &&
+                lieChip.scrollWidth <= lieChip.clientWidth && lieChip.scrollHeight <= lieChip.clientHeight);
+            resetAim.hidden = lieChip.hidden = pull.hidden = true;
+
             doc.getElementById('topbar-menu').classList.add('open');
             doc.getElementById('menu').className = 'modal show';
             shuffle.hidden = false;

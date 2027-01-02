@@ -10186,7 +10186,7 @@
             return hoodoo({
                 name: 'Off the Wall', par: 3,
                 blurb: 'The green is round the corner and nothing goes round it. Hit the slab and let the ball come off it on to the green.',
-                pads: [tee, home, bench, ledge(tee, 2.4, 1.8, 12), ledge(home, 2.0, 1.6, 13)].concat(
+                pads: [tee, home, bench, ledge(tee, 2.4, 1.8, 12), ledge(home, 2.0, 1.6, 13), ledge(bench, 2.2, 1.5, 16)].concat(
                     fin([[3.6, 7.8, 2.2, 8.6], [7.8, 8.0, 2.4, 10.4], [12.0, 7.4, 2.3, 9.0]], 83),
                     fin([[-4.6, 13.2, 1.8, 9.6], [2.6, 21.6, 1.9, 8.8]], 91), [
                     lay(tee, 0, 0, 2.2, 2.2, 'fairway'),

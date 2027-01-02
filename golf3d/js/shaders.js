@@ -1652,7 +1652,6 @@
         '#endif',
         '#if defined( REAL_FLOOR ) || defined( LONG_FLOOR )',
         '  if (shellF < 0.05) diffuseColor.a = 1.0;',
-        '#endif',
         '  if (turfBladeZone.w > 0.0 && shellH > 0.005) {',
         '    float bzd = length(vTurf.xz - turfBladeZone.xy);',
         '    bzKeep = mix(1.0, smoothstep(turfBladeZone.z, turfBladeZone.w, bzd), turfBladeShow);',
@@ -1666,6 +1665,7 @@
         '      bzKeep = 1.0;',
         '    }',
         '  }',
+        '#endif',
         // At a grazing angle even a nearby pixel can span a lot of ground.
         // Never close a layer back over the blades that have replaced it.
         '  diffuseColor.a *= bzKeep;',
