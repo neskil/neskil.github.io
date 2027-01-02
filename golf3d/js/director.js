@@ -190,6 +190,12 @@
         // The view's own part of that: over in `need`, however long the ball runs on.
         var from3 = B && !q.putt ? turnFrom(q, B.yaw, from2, spin, rest) : from2, over = q.putt ? end : Math.min(end, from3 + spin);
         var N = end + 1;
+        // Give a missed approach more of the roll to finish facing the flag.
+        var reverse = end - from2 > spin * 1.5 && !q.putt && q.end === 'rest' && turn > Math.PI / 2;
+        if (reverse) {
+            from3 = Math.max(from2, from3 - Math.round(0.25 / ws));
+            over = from3 + spin;
+        }
 
         /* The wish. */
         var W = {}, w = {};
@@ -228,6 +234,9 @@
             W.x[i] = lx; W.y[i] = ly; W.z[i] = lz; W.yaw[i] = ya; W.tilt[i] = ti; W.far[i] = fa;
             W.fov[i] = q.putt ? 0 : K.WIDE * quintic(air / 0.35) * (1 - quintic((air - 0.35) / 0.65));
             for (k = 0; k < KEYS.length; k++) w[KEYS[k]][i] = 1;
+            // Keep flight smoothing, but follow the planned yaw more closely
+            // around the pass so smoothing doesn't stretch out the turn.
+            if (reverse && i >= from3 - spin / 2) w.yaw[i] = 16;
         }
         // It starts where the camera stands and ends on the address, at rest at both.
         for (i = 0; i < 3; i++) {
