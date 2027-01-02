@@ -8648,6 +8648,10 @@
             assert('the lab module is loaded', !!G3.lab && typeof G3.lab.straight === 'function');
             assert('…and it still sees a putt at the flag drop on an open lane', !!G3.lab.straight(G3.courseById('orbital').holes[1]));
 
+            var causeway = G3.courseById('rift').holes[0];
+            assert('First Contact has a direct putt across the causeway without a teleport',
+                !(causeway.warps && causeway.warps.length) && !!G3.lab.straight(causeway));
+
             /* A loose box: a still piece of plain rail under three long that
                touches no other wall and no edge of the ground. A divider that
                grows out of a kerb, a curve (its pieces touch), a key that

@@ -8754,62 +8754,72 @@
     var APO = { w: 3.6, R: 5.4, t: 3, pull: 18, at: 2.5, cr: 5.9, line: 7, a: 0.55, level: 0.24, kind: 'plate' };
     var LEAP = { d: 9, cz: 22 };
 
-    // The first green is also the quest's one-shot introduction to a rift.
-    // Only that first crossing sets exit speed. Later gates carry the player's weight.
+    // The prologue is an unobstructed walk out into the eclipse. The six
+    // decks share the same sky clock, advancing one phase on each green.
     function riftGolf() {
-        function gate(x, z, tx, tz, yaw) {
-            return Object.assign(pipe(x, z, tx, tz, yaw, 1), { sky: 2.8, size: 1.4 });
+        function end(x, z, w, d, h) {
+            return rounded(pad(x, z, w, d, h), { nw: w / 2, ne: w / 2 });
         }
+        function start(x, z, w, d, h) {
+            return rounded(pad(x, z, w, d, h), { sw: w / 2, se: w / 2 });
+        }
+        var curve = { kerb: 'both', bank: 0.38 };
+        var run = road({ x: 5, z: 5, w: 3.1, y: 1.7 }, [
+            ['arc', 4.2, 0.8, curve], ['arc', 4.2, -1.6, curve], ['arc', 4.2, 0.8, curve]
+        ]);
+        run.sz = -1.7 / run.d;
+        var finish = 5 + run.d;
         return [
             {
                 name: 'First Contact', par: 2,
-                blurb: 'Putt into the rift. Your ball will drop out of the sky on the far green.',
-                pads: [stage(5, 5, 4.6), stage(5, 16, 4.2)],
-                tee: { x: 5, z: 1.8 }, cup: { x: 5, z: 17 },
-                warps: [Object.assign(gate(5, 7, 5, 14.2, 0), { r: 1.25, pace: 3.8 })]
+                blurb: 'Follow the line of lights across the causeway. The slope will do some of the work.',
+                pads: [start(0, 0, 6, 5, 0.48), pad(1.45, 5, 3.1, 5, 0.48, 'green', 0, -0.096),
+                    end(-0.6, 10, 7.2, 6.5)],
+                tee: { x: 3, z: 2 }, cup: { x: 3, z: 13.4 }
             },
             {
-                name: 'Meteor Belt', par: 3,
-                blurb: 'The conveyor pulls right. Aim left of the gap or fire across before it takes hold.',
-                pads: [rounded(pad(0, 0, 10, 6), { sw: 3, se: 3 }),
-                    belt(0, 6, 10, 4, 6, 0), rounded(pad(0, 10, 10, 7), { nw: 4, ne: 4 })],
-                tee: { x: 5, z: 2 }, cup: { x: 5, z: 15 },
-                extra: [meteor(3.1, 11, 1.8), meteor(6.9, 11, 1.8)]
+                name: 'Moonrise', par: 3,
+                blurb: 'Ride the launch pad across the gap. A soft landing inside the crater rolls toward the flag.',
+                pads: [start(0, 0, 6, 7), sprung(3, 5.8, 1.14, 6.3),
+                    Object.assign(stage(3, 15.5, 4.5), { bumps: [channel(3, 15.5, 4.4, 2.4, 0.72)] })],
+                gaps: [rect(0, 6.6, 6, 0.9)],
+                tee: { x: 3, z: 2 }, cup: { x: 3, z: 15.5 }
             },
             {
-                name: 'Binary Star', par: 3,
-                blurb: 'The near rift leaves a long putt. The far one drops you in line with the cup.',
-                pads: [stage(5, 5, 5), stage(11, 17, 5)],
-                tee: { x: 5, z: 1.6 }, cup: { x: 12, z: 19 },
-                warps: [gate(6.8, 5, 8, 16, 0), gate(3.6, 7.5, 12, 14, 0)]
+                name: 'The Pendulum', par: 3,
+                blurb: 'Watch the two hands. Slip through as they part or bank around the outside.',
+                pads: [rounded(pad(0, 0, 10, 17), { sw: 4, se: 4, nw: 4, ne: 4 })],
+                extra: [spinner(3, 7, 5.2, 0.34, { spin: 1.08 }),
+                    spinner(7, 10, 5.2, 0.34, { spin: -1.08, yaw: 1.57 })],
+                tee: { x: 5, z: 2 }, cup: { x: 5, z: 15 }
             },
             {
-                name: 'Gravity Assist', par: 3,
-                blurb: 'Skim the left edge of the gravity well to curl around the rock.',
-                pads: [stage(8, 8, 8)], wells: [{ x: 8, z: 8, pull: 17, core: 0.85 }],
-                extra: [meteor(9.6, 6, 1.6)],
-                tee: { x: 6, z: 1.6 }, cup: { x: 10, z: 13.5 }
+                name: 'Tidal Lock', par: 3,
+                blurb: 'Thread the two gravity wells. A firm putt bends less on the way through.',
+                pads: [stage(9, 9, 9)],
+                wells: [{ x: 7, z: 7, pull: 16, core: 0.84 }, { x: 11, z: 11, pull: 16, core: 0.84 }],
+                tee: { x: 9, z: 1.7 }, cup: { x: 9, z: 16.3 }
             },
             {
-                name: 'Docking Window', par: 3,
-                blurb: 'Wait for the arm to swing clear, then roll through to the rift. Save some speed for the climb.',
-                pads: [rounded(pad(0, 0, 8, 13), { sw: 3, se: 3, nw: 3, ne: 3 }),
-                    pad(1, 16, 6, 4, 0, 'green', 0, 0.18), pad(1, 20, 6, 4, 0.72)],
-                extra: [spinner(3, 6.5, 5.4, 0.36, { spin: 1.15 })],
-                warps: [gate(5, 10, 4, 16.6, 0)],
-                tee: { x: 5, z: 2 }, cup: { x: 4, z: 22 }
+                name: 'The Silver River', par: 3,
+                blurb: 'A downhill ribbon between the stars. Let the banks carry the ball through both bends.',
+                pads: [start(1.5, 0, 7, 5, 1.7), run, end(1.5, finish, 7, 6)],
+                gaps: [rect(3.4, 4.7, 3.2, run.d + 0.6)],
+                tee: { x: 5, z: 2 }, cup: { x: 5, z: finish + 3.4 }
             },
             {
-                name: 'The Long Way Home', par: 4,
-                blurb: 'Two rifts back to Earth. Send the ball through both in one stroke or stop on the little moon.',
-                pads: [stage(5, 5, 4.5), stage(13, 14, 4), stage(5, 23, 5)],
-                tee: { x: 5, z: 2 }, cup: { x: 4, z: 25 },
-                extra: [meteor(5, 5.3, 1.4)],
-                warps: [gate(7, 7, 13, 12, 0), gate(13, 16, 4, 20, 0)]
+                name: 'Last Light', par: 4,
+                blurb: 'One final crossing. Bank past the fallen stone into the rift, then let gravity bend your shot home.',
+                pads: [rounded(pad(0, 0, 9, 11), { sw: 4, se: 4, nw: 3, ne: 3 }), stage(5, 21, 7)],
+                extra: [meteor(4.5, 5.6, 2.1)],
+                warps: [Object.assign(pipe(4.5, 9, 3, 16.5, 0, 1.25), { sky: 3, size: 1.6 })],
+                wells: [{ x: 6, z: 21, pull: 15, core: 0.8 }],
+                tee: { x: 4.5, z: 1.7 }, cup: { x: 5, z: 25 }
             }
         ].map(function (h, i) {
             h.rift = i + 1;
             h.gravity = 0.7;
+            h.pads.forEach(function (p) { if (!p.inlay) { p.hover = true; p.deck = 0.62; } });
             return build(h);
         });
     }
@@ -15618,7 +15628,7 @@
         }, orbital),
         lazyCourse({
             id: 'rift', group: 'adventure', name: 'Rift Golf',
-            blurb: 'Six greens in orbit. Fall through the sky, bend a putt around a black hole and find the way home.',
+            blurb: 'Cross the ruins of a celestial observatory, from the first eclipse to the last light.',
             theme: 'station', par: 18
         }, riftGolf),
         /* The best six of the three Freeform courses (the owner, v1.356.0:

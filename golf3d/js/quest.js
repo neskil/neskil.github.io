@@ -61,7 +61,7 @@
         { id: 'challenge', name: 'Challenge', icon: '∿', tint: '#f0abfc' }
     ];
     var INTRO = { id: 'first-contact', name: 'First Contact',
-        blurb: 'One putt through space. Come back for all six holes at the end of the quest.',
+        blurb: 'Putt across the causeway beneath a solar eclipse. Come back for all six holes at the end of the quest.',
         holes: [['rift', 0, 'First Contact']] };
 
     /* The two bonus rounds. Every hole is from another course, and is that

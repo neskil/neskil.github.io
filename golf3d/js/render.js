@@ -7152,6 +7152,10 @@
         R.cupD = G3.cupDepth(hole);
         DW.openCup(hole);
         var theme = G3.themeFor(themeName);
+        if (hole.rift) theme = Object.assign({}, theme, {
+            grass: ['#208481', '#18696e'], side: '#1d203c', rail: 0x654222,
+            ambient: 0x958cd8, sun: 0xffdfa0, sunPos: [-5, 8, 11]
+        });
         // A folded hole that hangs in the air (`faces.over`): the country is that far below it.
         if (hole.faces && hole.faces.over) theme = Object.assign({}, theme, { surroundY: -hole.faces.over });
         DW.syncCanopy(theme, hole);
@@ -9680,6 +9684,7 @@
     function frame(dt, world, aim, still) {
         if (!R.ready || !R.holeGroup) return;
         R.clock += dt;
+        if (R.outer && R.outer.userData.orbit) R.outer.userData.orbit(R.clock);
         R.frameNo = (R.frameNo || 0) + 1;     // worldFloor asks the world one new cell a frame
         if (aim && aim.club) R.aimClub = aim.club;
         DW.stepRafts(world);

@@ -15,7 +15,7 @@
         "cinder": [{"name":"Eruption","par":3},{"name":"The Cone","par":3},{"name":"Little Planet","par":3},{"name":"The Dragon","par":3},{"name":"Cooling Lake","par":3},{"name":"Caldera","par":3}],
         "apogee": [{"name":"Hang Time","par":3},{"name":"Slipway","par":3},{"name":"The Roller Coaster","par":3},{"name":"Liftoff","par":3},{"name":"Orbit","par":3},{"name":"Apogee","par":3}],
         "orbital": [{"name":"Bulkhead","par":3},{"name":"Over the Hump","par":3},{"name":"Wind Tunnel","par":3},{"name":"The Helix","par":3},{"name":"Beam Me Up","par":3},{"name":"Invaders","par":3}],
-        "rift": [{"name":"First Contact","par":2},{"name":"Meteor Belt","par":3},{"name":"Binary Star","par":3},{"name":"Gravity Assist","par":3},{"name":"Docking Window","par":3},{"name":"The Long Way Home","par":4}],
+        "rift": [{"name":"First Contact","par":2},{"name":"Moonrise","par":3},{"name":"The Pendulum","par":3},{"name":"Tidal Lock","par":3},{"name":"The Silver River","par":3},{"name":"Last Light","par":4}],
         "curio": [{"name":"Record Player","par":2},{"name":"Xylophone","par":3},{"name":"Prism","par":3},{"name":"Lighthouse","par":3},{"name":"Möbius","par":3},{"name":"The Labyrinth","par":3}],
         "chain": [{"name":"First Domino","par":2},{"name":"Beat the Row","par":2},{"name":"Heads Up","par":2},{"name":"Music Box","par":2},{"name":"Short Fuse","par":3},{"name":"The Whole Works","par":3}],
         "parkland": [{"name":"Opening Drive","par":4},{"name":"Long Meadow","par":5},{"name":"The Elbow","par":4},{"name":"Over the Water","par":3},{"name":"The Dell","par":3},{"name":"Homeward","par":4}],
