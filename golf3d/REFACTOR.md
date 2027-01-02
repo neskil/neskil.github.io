@@ -31,6 +31,19 @@ your task. Don’t start a second copy of the refactor.
 
 ## Coordination notes
 
+- **Off the Wall slab & long-course green cutout** — `render-props.js` now
+  draws `kind: 'slab'` walls (`addSlabWall`) with a flat cleaved sandstone
+  striking face (procedural buff sedimentary texture + bump), a weathered
+  canyon-rock back/crest (`R.surf.side`), and a rock plinth down to the canyon
+  floor; `courses.js` adds a stepped rock ledge under `Off the Wall`'s safe
+  bench (`hoodoo:4`). `shaders.js` moves the `turfBladeZone` shell cutout
+  inside `#if defined( REAL_FLOOR ) || defined( LONG_FLOOR )` so made-up
+  long-course greens (which never receive 3D blades from `bladePatch`, yet
+  have `shellH = 0.01 > 0.005`) are no longer stripped of their upper grass
+  shells inside the circular blade patch around the ball. No changes to
+  loading, physics, or shared terrain reuse. Verified `turntable.mjs` on
+  `hoodoo:4` (clean audit) and `check-holes.mjs hoodoo:4 parkland:2 sveg:1`.
+
 - **Ghost ball shading** — `render-camera.js` shares a shaded rim between
   the hidden ball and Best Ball, with a fainter trail. No additional meshes
   or changes to loading or physics. Checked the Seaside 1 materials in a
