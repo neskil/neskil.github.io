@@ -3837,7 +3837,7 @@ window.G3 = window.G3 || {};
         live.flies = [];
         rigs = [];
         built = { props: 0, glow: 0, meshes: [] };
-        if (!hole) return;
+        if (!hole || hole.rift) return;
         templates();
         if (!hole.open) {
             built = world(group, hole, themeName, ground, groundMat);

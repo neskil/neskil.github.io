@@ -8754,6 +8754,66 @@
     var APO = { w: 3.6, R: 5.4, t: 3, pull: 18, at: 2.5, cr: 5.9, line: 7, a: 0.55, level: 0.24, kind: 'plate' };
     var LEAP = { d: 9, cz: 22 };
 
+    // The first green is also the quest's one-shot introduction to a rift.
+    // Only that first crossing sets exit speed. Later gates carry the player's weight.
+    function riftGolf() {
+        function gate(x, z, tx, tz, yaw) {
+            return Object.assign(pipe(x, z, tx, tz, yaw, 1), { sky: 2.8, size: 1.4 });
+        }
+        return [
+            {
+                name: 'First Contact', par: 2,
+                blurb: 'Putt into the rift. Your ball will drop out of the sky on the far green.',
+                pads: [stage(5, 5, 4.6), stage(5, 16, 4.2)],
+                tee: { x: 5, z: 1.8 }, cup: { x: 5, z: 17 },
+                warps: [Object.assign(gate(5, 7, 5, 14.2, 0), { r: 1.25, pace: 3.8 })]
+            },
+            {
+                name: 'Meteor Belt', par: 3,
+                blurb: 'The conveyor pulls right. Aim left of the gap or fire across before it takes hold.',
+                pads: [rounded(pad(0, 0, 10, 6), { sw: 3, se: 3 }),
+                    belt(0, 6, 10, 4, 6, 0), rounded(pad(0, 10, 10, 7), { nw: 4, ne: 4 })],
+                tee: { x: 5, z: 2 }, cup: { x: 5, z: 15 },
+                extra: [meteor(3.1, 11, 1.8), meteor(6.9, 11, 1.8)]
+            },
+            {
+                name: 'Binary Star', par: 3,
+                blurb: 'The near rift leaves a long putt. The far one drops you in line with the cup.',
+                pads: [stage(5, 5, 5), stage(11, 17, 5)],
+                tee: { x: 5, z: 1.6 }, cup: { x: 12, z: 19 },
+                warps: [gate(6.8, 5, 8, 16, 0), gate(3.6, 7.5, 12, 14, 0)]
+            },
+            {
+                name: 'Gravity Assist', par: 3,
+                blurb: 'Skim the left edge of the gravity well to curl around the rock.',
+                pads: [stage(8, 8, 8)], wells: [{ x: 8, z: 8, pull: 17, core: 0.85 }],
+                extra: [meteor(9.6, 6, 1.6)],
+                tee: { x: 6, z: 1.6 }, cup: { x: 10, z: 13.5 }
+            },
+            {
+                name: 'Docking Window', par: 3,
+                blurb: 'Wait for the arm to swing clear, then roll through to the rift. Save some speed for the climb.',
+                pads: [rounded(pad(0, 0, 8, 13), { sw: 3, se: 3, nw: 3, ne: 3 }),
+                    pad(1, 16, 6, 4, 0, 'green', 0, 0.18), pad(1, 20, 6, 4, 0.72)],
+                extra: [spinner(3, 6.5, 5.4, 0.36, { spin: 1.15 })],
+                warps: [gate(5, 10, 4, 16.6, 0)],
+                tee: { x: 5, z: 2 }, cup: { x: 4, z: 22 }
+            },
+            {
+                name: 'The Long Way Home', par: 4,
+                blurb: 'Two rifts back to Earth. Send the ball through both in one stroke or stop on the little moon.',
+                pads: [stage(5, 5, 4.5), stage(13, 14, 4), stage(5, 23, 5)],
+                tee: { x: 5, z: 2 }, cup: { x: 4, z: 25 },
+                extra: [meteor(5, 5.3, 1.4)],
+                warps: [gate(7, 7, 13, 12, 0), gate(13, 16, 4, 20, 0)]
+            }
+        ].map(function (h, i) {
+            h.rift = i + 1;
+            h.gravity = 0.7;
+            return build(h);
+        });
+    }
+
     var apogee = function () { return [
         build({
             /* The introduction, and it is still one number said out loud:
@@ -15556,6 +15616,11 @@
             theme: 'station',
             par: 18
         }, orbital),
+        lazyCourse({
+            id: 'rift', group: 'adventure', name: 'Rift Golf',
+            blurb: 'Six greens in orbit. Fall through the sky, bend a putt around a black hole and find the way home.',
+            theme: 'station', par: 18
+        }, riftGolf),
         /* The best six of the three Freeform courses (the owner, v1.356.0:
            "from prism, fractal and encore, combine into the best 6 course
            ones (and you can archive the rest)"; "I don't think any of the

@@ -1486,8 +1486,8 @@
 
         section('Course data', 11) &&
         (function () {
-            assert('sixty-eight courses', G3.COURSES.length === 68);
-            assert('531 holes in total', ALL.length === 531);
+            assert('sixty-nine courses', G3.COURSES.length === 69);
+            assert('537 holes in total', ALL.length === 537);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1545,8 +1545,8 @@
                 G3.COURSE_TABS.map(function (t) { return t.name; }).join() === 'Mini golf,Long game' &&
                 G3.tabOfKind('mini').id === 'minigolf' && G3.tabOfKind('adventure').id === 'minigolf' &&
                 G3.tabOfKind('long').id === 'long' && G3.tabOfKind('nope') === null);
-            assert('mini golf is four classic courses and nine adventure ones',
-                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 9);
+            assert('mini golf is four classic courses and ten adventure ones',
+                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 10);
 
             /* Curio Hall is the three Freeform courses folded into one (the
                owner, 2026-12-07), and it walks through three halls: a theme a
@@ -2121,10 +2121,10 @@
                 var Q = G3.quest, R = Q.road(), K = G3.CONFIG.QUEST_KEY;
                 var kinds = Q.KINDS.map(function (k) { return k.id; });
                 var lap = ['mini', 'real', 'adventure', 'long', 'real', 'worlds', 'challenge'];
-                assert('the road opens on the two mixes, then classic, real, adventure, long game, real, worlds, challenge — and round again',
-                    R.slice(0, 16).map(function (s) { return s.kind; }).join() === ['best', 'best'].concat(lap, lap).join() &&
+                assert('the road opens on First Contact, then classic, real, adventure, long game, real, worlds, challenge — and round again',
+                    R.slice(0, 15).map(function (s) { return s.kind; }).join() === ['best'].concat(lap, lap).join() &&
                     kinds.every(function (k) { return k === 'best' || lap.indexOf(k) >= 0; }),
-                    R.slice(0, 16).map(function (s) { return s.kind; }).join());
+                    R.slice(0, 15).map(function (s) { return s.kind; }).join());
                 var courses = R.filter(function (s) { return s.course && s.kind !== 'best'; }).map(function (s) { return s.course; });
                 var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'), G3.questLine('real'));
                 assert('every course is on the road exactly once',
@@ -2133,6 +2133,10 @@
                    the end. MAIN is a list by hand, so a name in it that is
                    gone would drop a stage without a word. */
                 var main = R.filter(function (s) { return !s.extra; }), mainIds = [];
+                var intro = G3.courseById(main[0].course), finale = G3.courseById(main[main.length - 1].course);
+                assert('the prologue is hole one of the six-hole Rift Golf finale',
+                    intro.id === 'first-contact' && intro.holes.length === 1 && finale.id === 'rift' &&
+                    finale.holes.length === 6 && intro.holes[0] === finale.holes[0]);
                 main.filter(function (s) { return s.kind !== 'best'; }).forEach(function (s) { mainIds = mainIds.concat(s.worlds || s.course || []); });
                 var named = Object.keys(Q.MAIN).reduce(function (a, k) { return a.concat(Q.MAIN[k]); }, []);
                 assert('the main quest is exactly the courses and worlds picked for it, and the rest come after',
@@ -2182,10 +2186,10 @@
                     st1.done === 1 && st1.next === R[1] && st1.vsPar === -1 && st1.last === R[0]);
                 /* A save from before the real courses joined the road: what was
                    done stays done, and the road goes back for the first real one. */
-                R.slice(0, 9).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
+                R.slice(0, 8).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var stOld = Q.status();
                 assert('a save from the old road keeps its stages and is sent to the first real course',
-                    stOld.done === 7 && stOld.next === R[3] && R[3].kind === 'real');
+                    stOld.done === 6 && stOld.next === R[2] && R[2].kind === 'real');
                 R.forEach(function (s) { Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var st2 = Q.status();
                 assert('a walked road is complete', st2.complete && st2.done === R.length);

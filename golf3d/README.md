@@ -8518,15 +8518,14 @@ real courses maps as part of the main quests though"). The **main quest** is
 the list `MAIN` in `quest.js`, picked by the owner's scores; everything else
 follows as the **extra stages**, dealt the same way. A new course or world
 lands in the extras by itself. When a copy of scores lifts a course, move its
-id into `MAIN`; the comment over it says what earns a place. It opens on two
-mixes, **Surf to Space** and **Turtleback Trials** (`MIXES`), each nine of the best holes
-from nine courses. The first is the tutorial, by what each hole asks rather
-than by text: roll it, wait for a gap, hit it hard, ride what moves, swing over water, weigh it,
-bend it, a real hole, then the showpiece. The first hole is a plain one with
-its flag in sight (the owner, of The Bowling Green in that place: "The absolute
-first one could be Abit simpler"). The second was The Marble Run until
-v1.594.3, when the owner asked for another World Tour hole there. Keep that order of lessons when a hole in it
-is swapped, and swap one that is scored down. Each hole is named beside its
+id into `MAIN`; the comment over it says what earns a place. **First Contact** opens the quest on a single
+hole. Its rift gives every putt the same exit speed. The six-hole **Rift Golf**
+course closes the main quest with that same green, then introduces a conveyor,
+paired rifts, a gravity well, a rotating arm and a double crossing. Its later
+rifts preserve the speed of the incoming putt. The prologue and finale share
+hole records but have separate stage keys. **Surf to Space** and **Turtleback
+Trials** keep their original keys as the first two extras.
+Each hole is named beside its
 number and the suite holds them to it, so a hole replaced at home has to be
 chosen again; a Challenge hole is taken from `challenge-library`, because a
 deal's seed gives other holes when the library grows. A stage that is done can be

@@ -536,6 +536,66 @@
         group.add(mesh);
     }
 
+    // A ringed planet below the horizon so it stays in view from a putting
+    // camera. Its axial tilt and the bands share a frame with the rings.
+    function riftSky(group, hole, cx, cz) {
+        // The normal sky fades to ground fog below the horizon. Here even
+        // the straight-down camera should see space between the islands.
+        var sky = new THREE.SphereGeometry(105, 48, 32);
+        var points = sky.attributes.position, tint = [];
+        var night = new THREE.Color(0x040622), haze = new THREE.Color(0x432477);
+        for (var k = 0; k < points.count; k++) {
+            var height = (points.getY(k) + 0.32 * points.getX(k) + 15) / 26;
+            night.clone().lerp(haze, Math.exp(-height * height)).toArray(tint, k * 3);
+        }
+        sky.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+        var dome = new THREE.Mesh(sky, new THREE.MeshBasicMaterial({
+            side: THREE.BackSide, vertexColors: true, fog: false
+        }));
+        dome.position.set(cx, 0, cz);
+        group.add(dome);
+        var planet = new THREE.Group();
+        planet.position.set(cx - 8, -3, cz + 46);
+        planet.rotation.z = -0.33;
+        group.add(planet);
+        var geo = new THREE.SphereGeometry(12, 64, 80);
+        var pos = geo.attributes.position, colours = [], i;
+        var cold = new THREE.Color(0x342677), warm = new THREE.Color(0xffab73);
+        for (i = 0; i < pos.count; i++) {
+            var y = pos.getY(i) + 0.25 * Math.sin(pos.getX(i) * 0.7 + pos.getZ(i));
+            var band = 0.5 + 0.26 * Math.sin(y * 0.75) + 0.14 * Math.cos(y * 3) + 0.08 * Math.sin(y * 9);
+            cold.clone().lerp(warm, band).toArray(colours, i * 3);
+        }
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+        planet.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, fog: false })));
+        [[14, 16, 0x937df5], [16.3, 19, 0xffd590], [19.7, 20, 0xfff0c2]].forEach(function (a) {
+            var ring = new THREE.Mesh(new THREE.RingGeometry(a[0], a[1], 96),
+                new THREE.MeshBasicMaterial({ color: a[2], side: THREE.DoubleSide, fog: false }));
+            ring.rotation.x = 1.15;
+            planet.add(ring);
+        });
+        // A single draw for the stars under the floating fairways.
+        var stars = [], count = 4200;
+        for (i = 0; i < count; i++) {
+            var h = 2 * (i + 0.5) / count - 1, r = 82 * Math.sqrt(1 - h * h), a = i * 2.39996;
+            stars.push(cx + r * Math.sin(a), 82 * h, cz + r * Math.cos(a));
+        }
+        var field = new THREE.BufferGeometry();
+        field.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3));
+        group.add(new THREE.Points(field, new THREE.PointsMaterial({
+            color: 0xe0edff, size: 0.24, fog: false
+        })));
+        // Trace each circular island just below the putting surface.
+        hole.pads.forEach(function (p) {
+            if (!p.round || p.w !== p.d) return;
+            var edge = new THREE.Mesh(new THREE.TorusGeometry(p.w / 2 + 0.09, 0.065, 6, 80),
+                new THREE.MeshBasicMaterial({ color: 0x53eeff }));
+            edge.position.set(p.x + p.w / 2, -0.14, p.z + p.d / 2);
+            edge.rotation.x = Math.PI / 2;
+            group.add(edge);
+        });
+    }
+
     function addSurround(group, hole, theme, plan) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
         var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
@@ -548,6 +608,7 @@
         R.surFlat = 0;
         R.creekAt = null;
 
+        if (hole.rift) return riftSky(group, hole, cx, cz);
         if (theme.surround === 'water') {
             // The sea makes its own shape out of its own waves, and it is flat
             // by definition; it keeps the plane it always had.

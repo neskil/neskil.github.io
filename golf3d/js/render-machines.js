@@ -3558,9 +3558,9 @@
        its tape — opens it at exactly the moment the shot did; after the
        landing it closes on the renderer's clock, because by then there is no
        ride to ask. */
-    // Where a rift with a `pace` lets go: the same spot for every ball (physics.takeWarp).
+    // Preview variable-speed exits at mid distance until the shot sets the actual arc.
     function restAt(hole, w) {
-        var s = P.surfaceTop(hole, w.tx, w.tz), D = Math.max(C.WARP_BACK[0], Math.min(C.WARP_BACK[1], w.pace * C.WARP_DROP * 0.5));
+        var s = P.surfaceTop(hole, w.tx, w.tz), D = !w.pace ? (C.WARP_BACK[0] + C.WARP_BACK[1]) / 2 : Math.max(C.WARP_BACK[0], Math.min(C.WARP_BACK[1], w.pace * C.WARP_DROP * 0.5));
         return { x: w.tx - Math.sin(w.yaw) * D, y: (s ? s.y : 0) + G3.ballR(hole) + w.sky, z: w.tz - Math.cos(w.yaw) * D };
     }
     var _lensPt = new THREE.Vector3();

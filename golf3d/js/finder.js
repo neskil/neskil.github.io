@@ -25,6 +25,7 @@
         cinder: ["Cooling Lake", 4.66, -0.16, 9.47],
         apogee: ["Orbit", 15.51, 0.45, 2.56],
         orbital: ["The Helix", 2.2, -2.6, -3.09],
+        rift: ["Meteor Belt", 1.1, 0, 1.9],
         curio: ["Lighthouse", 3.32, -1.56, 0.86],
         chain: ["Music Box", 6.01, -3.11, -0.31],
         parkland: ["Long Meadow", 13.9, 3.29, 0.28],

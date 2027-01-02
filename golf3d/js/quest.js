@@ -31,12 +31,8 @@
    MAIN below, then everything else as the extra stages. A course or a world
    nobody has put in MAIN lands in the extras by itself.
 
-   The road opens on two rounds of nine out of the whole game (MIXES), not on
-   one plain course (the owner, the same day): "a best of so it Hooks the
-   player and really show case what this game is about … it can be one of each
-   kind of hole and it can be more than 6 holes. Fine if we have some
-   progression there as well". And: "It's like intro and tutorial ik one …
-   think about the natural automatic tutorials the Nintendo games foten had."
+   First Contact previews hole one of Rift Golf. The whole course closes
+   the main quest. Both nine-hole mixes keep their keys in Extras.
 
    A lap is a round on the card while at least three lines still run; what
    is left after that is the last round on its own. A new course slots into
@@ -64,7 +60,11 @@
         { id: 'worlds', name: 'Multiverse', icon: '◎', tint: '#c4b5fd' },
         { id: 'challenge', name: 'Challenge', icon: '∿', tint: '#f0abfc' }
     ];
-    /* The two opening rounds. Every hole is from another course, and is that
+    var INTRO = { id: 'first-contact', name: 'First Contact',
+        blurb: 'One putt through space. Come back for all six holes at the end of the quest.',
+        holes: [['rift', 0, 'First Contact']] };
+
+    /* The two bonus rounds. Every hole is from another course, and is that
        hole: its sky, its stars and its plan are kept at home, as a showcase's
        are. Each hole is named beside its number, and the suite holds them to
        it: a hole replaced at home is chosen again here, never swapped unseen.
@@ -138,6 +138,7 @@
     };
     var courseById = G3.courseById;
     G3.courseById = function (id) {
+        if (id === INTRO.id) return mix(INTRO);
         for (var i = 0; i < MIXES.length; i++) if (MIXES[i].id === id) return mix(MIXES[i]);
         return courseById(id);
     };
@@ -151,7 +152,7 @@
        scores earn it; keep the first of each line an easy start. */
     var MAIN = {
         mini: ['seaside', 'quarry', 'halfmoon'],
-        adventure: ['parlour', 'curio', 'apogee'],
+        adventure: ['parlour', 'curio', 'apogee', 'rift'],
         long: ['parkland', 'hoodoo', 'whinstone', 'redstone', 'dunmore'],
         real: ['sveg', 'vardsberg', 'tyreso', 'tyreso-back', 'ada', 'ada-back',
             'landeryd', 'landeryd-back', 'omberg', 'omberg-back'],
@@ -209,13 +210,23 @@
     var ROAD = null;
     function road() {
         if (ROAD) return ROAD;
-        var main = MIXES.map(function (m, n) {
-            return { kind: 'best', n: n, lap: 0, extra: false, key: 'course:' + m.id, course: m.id,
-                name: m.name, short: m.holes.length + ' holes, one of each kind',
-                chapter: 0, chapterName: 'The opening' };
+        var main = [{ kind: 'best', n: 0, lap: 0, extra: false, key: 'course:' + INTRO.id,
+            course: INTRO.id, name: INTRO.name, short: '1 hole in space', chapter: 0, chapterName: 'Prologue' }];
+        var finale;
+        deal(false).forEach(function (s) {
+            if (s.course === 'rift') finale = s;
+            else { s.chapter++; main.push(s); }
         });
-        deal(false).forEach(function (s) { s.chapter++; main.push(s); });
-        var extra = deal(true);
+        if (finale) {
+            finale.chapter = main[main.length - 1].chapter + 1;
+            finale.chapterName = 'Finale';
+            main.push(finale);
+        }
+        var extra = MIXES.map(function (m, n) {
+            return { kind: 'best', n: n + 1, lap: 0, extra: true, key: 'course:' + m.id, course: m.id,
+                name: m.name, short: '9 holes, one of each kind', chapter: 0, chapterName: 'Best of' };
+        });
+        deal(true).forEach(function (s) { s.chapter++; extra.push(s); });
         var chapters = main.length ? main[main.length - 1].chapter + 1 : 0;
         extra.forEach(function (s) { s.chapter += chapters; });
         ROAD = main.concat(extra);
