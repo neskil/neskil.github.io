@@ -8754,6 +8754,76 @@
     var APO = { w: 3.6, R: 5.4, t: 3, pull: 18, at: 2.5, cr: 5.9, line: 7, a: 0.55, level: 0.24, kind: 'plate' };
     var LEAP = { d: 9, cz: 22 };
 
+    // The prologue is an unobstructed walk out into the eclipse. The six
+    // decks share the same sky clock, advancing one phase on each green.
+    function riftGolf() {
+        function end(x, z, w, d, h) {
+            return rounded(pad(x, z, w, d, h), { nw: w / 2, ne: w / 2 });
+        }
+        function start(x, z, w, d, h) {
+            return rounded(pad(x, z, w, d, h), { sw: w / 2, se: w / 2 });
+        }
+        var curve = { kerb: 'both', bank: 0.38 };
+        var run = road({ x: 5, z: 5, w: 3.1, y: 1.7 }, [
+            ['arc', 4.2, 0.8, curve], ['arc', 4.2, -1.6, curve], ['arc', 4.2, 0.8, curve]
+        ]);
+        run.sz = -1.7 / run.d;
+        var finish = 5 + run.d;
+        return [
+            {
+                name: 'First Contact', par: 2,
+                blurb: 'Follow the line of lights across the causeway. The slope will do some of the work.',
+                pads: [start(0, 0, 6, 5, 0.48), pad(1.45, 5, 3.1, 5, 0.48, 'green', 0, -0.096),
+                    end(-0.6, 10, 7.2, 6.5)],
+                tee: { x: 3, z: 2 }, cup: { x: 3, z: 13.4 }
+            },
+            {
+                name: 'Moonrise', par: 3,
+                blurb: 'Ride the launch pad across the gap. A soft landing inside the crater rolls toward the flag.',
+                pads: [start(0, 0, 6, 7), sprung(3, 5.8, 1.14, 6.3),
+                    Object.assign(stage(3, 15.5, 4.5), { bumps: [channel(3, 15.5, 4.4, 2.4, 0.72)] })],
+                gaps: [rect(0, 6.6, 6, 0.9)],
+                tee: { x: 3, z: 2 }, cup: { x: 3, z: 15.5 }
+            },
+            {
+                name: 'The Pendulum', par: 3,
+                blurb: 'Watch the two hands. Slip through as they part or bank around the outside.',
+                pads: [rounded(pad(0, 0, 10, 17), { sw: 4, se: 4, nw: 4, ne: 4 })],
+                extra: [spinner(3, 7, 5.2, 0.34, { spin: 1.08 }),
+                    spinner(7, 10, 5.2, 0.34, { spin: -1.08, yaw: 1.57 })],
+                tee: { x: 5, z: 2 }, cup: { x: 5, z: 15 }
+            },
+            {
+                name: 'Tidal Lock', par: 3,
+                blurb: 'Thread the two gravity wells. A firm putt bends less on the way through.',
+                pads: [stage(9, 9, 9)],
+                wells: [{ x: 7, z: 7, pull: 16, core: 0.84 }, { x: 11, z: 11, pull: 16, core: 0.84 }],
+                tee: { x: 9, z: 1.7 }, cup: { x: 9, z: 16.3 }
+            },
+            {
+                name: 'The Silver River', par: 3,
+                blurb: 'A downhill ribbon between the stars. Let the banks carry the ball through both bends.',
+                pads: [start(1.5, 0, 7, 5, 1.7), run, end(1.5, finish, 7, 6)],
+                gaps: [rect(3.4, 4.7, 3.2, run.d + 0.6)],
+                tee: { x: 5, z: 2 }, cup: { x: 5, z: finish + 3.4 }
+            },
+            {
+                name: 'Last Light', par: 4,
+                blurb: 'One final crossing. Bank past the fallen stone into the rift, then let gravity bend your shot home.',
+                pads: [rounded(pad(0, 0, 9, 11), { sw: 4, se: 4, nw: 3, ne: 3 }), stage(5, 21, 7)],
+                extra: [meteor(4.5, 5.6, 2.1)],
+                warps: [Object.assign(pipe(4.5, 9, 3, 16.5, 0, 1.25), { sky: 3, size: 1.6 })],
+                wells: [{ x: 6, z: 21, pull: 15, core: 0.8 }],
+                tee: { x: 4.5, z: 1.7 }, cup: { x: 5, z: 25 }
+            }
+        ].map(function (h, i) {
+            h.rift = i + 1;
+            h.gravity = 0.7;
+            h.pads.forEach(function (p) { if (!p.inlay) { p.hover = true; p.deck = 0.62; } });
+            return build(h);
+        });
+    }
+
     var apogee = function () { return [
         build({
             /* The introduction, and it is still one number said out loud:
@@ -10186,7 +10256,7 @@
             return hoodoo({
                 name: 'Off the Wall', par: 3,
                 blurb: 'The green is round the corner and nothing goes round it. Hit the slab and let the ball come off it on to the green.',
-                pads: [tee, home, bench, ledge(tee, 2.4, 1.8, 12), ledge(home, 2.0, 1.6, 13)].concat(
+                pads: [tee, home, bench, ledge(tee, 2.4, 1.8, 12), ledge(home, 2.0, 1.6, 13), ledge(bench, 2.2, 1.5, 16)].concat(
                     fin([[3.6, 7.8, 2.2, 8.6], [7.8, 8.0, 2.4, 10.4], [12.0, 7.4, 2.3, 9.0]], 83),
                     fin([[-4.6, 13.2, 1.8, 9.6], [2.6, 21.6, 1.9, 8.8]], 91), [
                     lay(tee, 0, 0, 2.2, 2.2, 'fairway'),
@@ -15556,6 +15626,11 @@
             theme: 'station',
             par: 18
         }, orbital),
+        lazyCourse({
+            id: 'rift', group: 'adventure', name: 'Rift Golf',
+            blurb: 'Cross the ruins of a celestial observatory, from the first eclipse to the last light.',
+            theme: 'station', par: 18
+        }, riftGolf),
         /* The best six of the three Freeform courses (the owner, v1.356.0:
            "from prism, fractal and encore, combine into the best 6 course
            ones (and you can archive the rest)"; "I don't think any of the

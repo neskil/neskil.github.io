@@ -1486,8 +1486,8 @@
 
         section('Course data', 11) &&
         (function () {
-            assert('sixty-eight courses', G3.COURSES.length === 68);
-            assert('531 holes in total', ALL.length === 531);
+            assert('sixty-nine courses', G3.COURSES.length === 69);
+            assert('537 holes in total', ALL.length === 537);
             assert('courseById finds a course', G3.courseById('quarry').id === 'quarry');
             assert('courseById falls back to the first', G3.courseById('nope').id === G3.COURSES[0].id);
 
@@ -1545,8 +1545,8 @@
                 G3.COURSE_TABS.map(function (t) { return t.name; }).join() === 'Mini golf,Long game' &&
                 G3.tabOfKind('mini').id === 'minigolf' && G3.tabOfKind('adventure').id === 'minigolf' &&
                 G3.tabOfKind('long').id === 'long' && G3.tabOfKind('nope') === null);
-            assert('mini golf is four classic courses and nine adventure ones',
-                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 9);
+            assert('mini golf is four classic courses and ten adventure ones',
+                G3.coursesInGroup('mini').length === 4 && G3.coursesInGroup('adventure').length === 10);
 
             /* Curio Hall is the three Freeform courses folded into one (the
                owner, 2026-12-07), and it walks through three halls: a theme a
@@ -2121,10 +2121,10 @@
                 var Q = G3.quest, R = Q.road(), K = G3.CONFIG.QUEST_KEY;
                 var kinds = Q.KINDS.map(function (k) { return k.id; });
                 var lap = ['mini', 'real', 'adventure', 'long', 'real', 'worlds', 'challenge'];
-                assert('the road opens on the two mixes, then classic, real, adventure, long game, real, worlds, challenge — and round again',
-                    R.slice(0, 16).map(function (s) { return s.kind; }).join() === ['best', 'best'].concat(lap, lap).join() &&
+                assert('the road opens on First Contact, then classic, real, adventure, long game, real, worlds, challenge — and round again',
+                    R.slice(0, 15).map(function (s) { return s.kind; }).join() === ['best'].concat(lap, lap).join() &&
                     kinds.every(function (k) { return k === 'best' || lap.indexOf(k) >= 0; }),
-                    R.slice(0, 16).map(function (s) { return s.kind; }).join());
+                    R.slice(0, 15).map(function (s) { return s.kind; }).join());
                 var courses = R.filter(function (s) { return s.course && s.kind !== 'best'; }).map(function (s) { return s.course; });
                 var every = G3.questLine('mini').concat(G3.questLine('adventure'), G3.questLine('long'), G3.questLine('real'));
                 assert('every course is on the road exactly once',
@@ -2133,6 +2133,10 @@
                    the end. MAIN is a list by hand, so a name in it that is
                    gone would drop a stage without a word. */
                 var main = R.filter(function (s) { return !s.extra; }), mainIds = [];
+                var intro = G3.courseById(main[0].course), finale = G3.courseById(main[main.length - 1].course);
+                assert('the prologue is hole one of the six-hole Rift Golf finale',
+                    intro.id === 'first-contact' && intro.holes.length === 1 && finale.id === 'rift' &&
+                    finale.holes.length === 6 && intro.holes[0] === finale.holes[0]);
                 main.filter(function (s) { return s.kind !== 'best'; }).forEach(function (s) { mainIds = mainIds.concat(s.worlds || s.course || []); });
                 var named = Object.keys(Q.MAIN).reduce(function (a, k) { return a.concat(Q.MAIN[k]); }, []);
                 assert('the main quest is exactly the courses and worlds picked for it, and the rest come after',
@@ -2182,10 +2186,10 @@
                     st1.done === 1 && st1.next === R[1] && st1.vsPar === -1 && st1.last === R[0]);
                 /* A save from before the real courses joined the road: what was
                    done stays done, and the road goes back for the first real one. */
-                R.slice(0, 9).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
+                R.slice(0, 8).forEach(function (s) { if (s.kind !== 'real') Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var stOld = Q.status();
                 assert('a save from the old road keeps its stages and is sent to the first real course',
-                    stOld.done === 7 && stOld.next === R[3] && R[3].kind === 'real');
+                    stOld.done === 6 && stOld.next === R[2] && R[2].kind === 'real');
                 R.forEach(function (s) { Q.finish(s.key, { vsPar: 0, stars: 6, max: 18 }); });
                 var st2 = Q.status();
                 assert('a walked road is complete', st2.complete && st2.done === R.length);
@@ -8644,6 +8648,10 @@
             assert('the lab module is loaded', !!G3.lab && typeof G3.lab.straight === 'function');
             assert('…and it still sees a putt at the flag drop on an open lane', !!G3.lab.straight(G3.courseById('orbital').holes[1]));
 
+            var causeway = G3.courseById('rift').holes[0];
+            assert('First Contact has a direct putt across the causeway without a teleport',
+                !(causeway.warps && causeway.warps.length) && !!G3.lab.straight(causeway));
+
             /* A loose box: a still piece of plain rail under three long that
                touches no other wall and no edge of the ground. A divider that
                grows out of a kerb, a curve (its pieces touch), a key that
@@ -9783,6 +9791,7 @@
                 for (n2 = 0; n2 < 1200 && !P.done(down); n2++) P.advance(down, 1 / 60);
                 assert('…and a ball that comes down on the pancakes hops off on to the cloth', P.thingTop(th2, down.ball.x, down.ball.z) === null && down.ball.y < 0.3,
                     [down.ball.x, down.ball.y, down.ball.z].map(function (v) { return v.toFixed(2); }).join(', '));
+                assert('…and hands out the full long-game bag for its 140 m carry', th2.long === true && G3.bagFor(th2) === C.CLUBS);
             })();
 
             /* Inside the worlds: the hole is laid round one thing, and that
@@ -10903,13 +10912,14 @@
             function seat(b, yaw, back, up) {
                 return { ex: b.x - Math.sin(yaw) * back, ey: b.y + up, ez: b.z - Math.cos(yaw) * back, lx: b.x, ly: b.y + up * 0.3, lz: b.z };
             }
-            [['sveg', 2, 'driver', 1, 0, null, 2, 0.5, 0], ['sveg', 2, 'driver', 1, 1.2, null, 2, 0.5, 0], ['sveg', 0, 'iron9', 1, 0, 75, 1.2, 0.4, 0],
+            [['sveg', 1, 'iron', 0.91, 0, null, 2, 0.5, 0.035],
+             ['sveg', 2, 'driver', 1, 0, null, 2, 0.5, 0], ['sveg', 2, 'driver', 1, 1.2, null, 2, 0.5, 0], ['sveg', 0, 'iron9', 1, 0, 75, 1.2, 0.4, 0],
              ['sveg', 0, 'putter', 0.6, 0, 6, 0.55, 0.25, 0.06], ['sveg', 0, 'lob', 0.5, 0, 20, 1.4, 0.4, 0.05], ['sveg', 6, 'lob', 0.8, 0, 20, 1.4, 0.4, 0.1], ['parkland', 1, 'driver', 1, 0, null, 9, 3, 0]].forEach(function (t) {
                 var hole = G3.courseById(t[0]).holes[t[1]], cup = hole.cup, real = G3.realHole(hole), a = Math.atan2(cup.x - hole.tee.x, cup.z - hole.tee.z);
                 var d = t[5] ? t[5] / G3.distance.scale(hole) : 0, x = d ? cup.x - Math.sin(a) * d : hole.tee.x, z = d ? cup.z - Math.cos(a) * d : hole.tee.z;
                 var from = { x: x, y: P.surfaceTop(hole, x, z).y + G3.ballR(hole), z: z }, p = shotOf(hole, from, a + t[8], t[2], t[3], t[4]);
                 var e = p.n - 1, b1 = { x: p.x[e], y: p.y[e], z: p.z[e] }, to = Math.atan2(cup.x - b1.x, cup.z - b1.z);
-                var A = seat(from, a + t[8], t[6], t[7]), B = seat(b1, to, t[6] * 0.6, t[7] * 0.6), rate = real ? 0.48 : 0.9, fov = real ? 41 : 50;
+                var A = seat(from, a + t[8], t[6], t[7]), B = seat(b1, to, t[6] * 0.6, t[7] * 0.6), rate = t[2] === 'iron' ? C.REAL_PLAYBACK : real ? 0.48 : 0.9, fov = real ? 41 : 50;
                 var tr = DR.plan({ path: p, end: 'rest', putt: t[2] === 'putter', watch: t[2] === 'lob', cup: cup, rate: rate, from: A, to: B,
                     wide: real ? 0 : C.LONG_CAM.DIRECTOR.FAR, fov: fov, aspect: 0.5, clear: real ? 0.18 : 0.6,
                     ground: function (gx, gz) { var g = P.surfaceTop(hole, gx, gz); return g ? g.y : null; } });
@@ -10934,6 +10944,11 @@
                     var j = Math.min(e, Math.round(i / 60 * rate * 60)), bx = p.x[j] - o.ex, by = p.y[j] - o.ey, bz = p.z[j] - o.ez;
                     var yo = wrap(Math.atan2(bx, bz) - q[0]), po = Math.atan2(by, Math.hypot(bx, bz)) - q[1], tv = Math.tan(fov * Math.PI / 360);
                     if (Math.abs(Math.tan(yo)) > tv * 0.5 || Math.abs(Math.tan(po)) > tv) lost += 1 / 60;
+                }
+                if (t[2] === 'iron') {
+                    var beforeStop = DR.sample(tr, e * p.dt - rate, {});
+                    assert(say + ': a 7 iron past the flag faces back toward it a second before stopping',
+                        Math.abs(wrap(to - a)) > 2.5 && Math.abs(wrap(beforeStop.yaw - to)) < 0.15);
                 }
                 // 260 for all of them until the owner had twice called the turn back after an overshoot too slow (2026-12-25).
                 var jolt = t[2] === 'lob' ? 720 : 480;

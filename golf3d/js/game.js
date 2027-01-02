@@ -1549,10 +1549,7 @@
            owner, 2026-12-18: faster rotation for the default camera close to
            the hole when it pivots): a chip from the apron turns back to the
            flag at the putt's pace too. */
-        var sb = state.world.ball, sh = state.world.hole;
-        state.puttTurn = !!(state.club && state.club.id === 'putter') ||
-            !!(sh && sh.cup && G3.realHole(sh) &&
-               Math.hypot(sb.x - sh.cup.x, sb.z - sh.cup.z) * G3.distance.scale(sh) < ((C.LONG_CAM || {}).NEAR || 35));
+        state.puttTurn = !!(state.club && state.club.id === 'putter') || nearRealCup(state.world);
         simAcc = 0;
         // The ball's path through this shot, for the drop (penalty card).
         var tb = state.world.ball;
@@ -4712,6 +4709,9 @@
             }, RANGE_BACK_MS);
         } else {
             state.phase = 'aim';
+            // A long approach can finish beside the pin too. If the director
+            // is off or dropped out, finish the orbit at short-game speed.
+            if (nearRealCup(w)) state.puttTurn = true;
             turnToCup();
             syncLie();
             nextClub();
@@ -5182,6 +5182,12 @@
         return { dur: AIM_TURN_SECONDS + (maxDur - AIM_TURN_SECONDS) * k, delay: delay };
     }
 
+    function nearRealCup(w) {
+        var h = w.hole, b = w.ball;
+        return !!(h && h.cup && G3.realHole(h) &&
+            Math.hypot(b.x - h.cup.x, b.z - h.cup.z) * G3.distance.scale(h) < C.LONG_CAM.NEAR);
+    }
+
     function cupOrbit(h) {
         return G3.realHole(h) && R.cam.mode === 'follow' && !R.cam.lock && C.LONG_CAM.FLY.TURN_MAX > 0;
     }
@@ -5203,6 +5209,7 @@
         var dCup = Math.hypot(b.x - cup.x, b.z - cup.z);
         if (dCup < 0.35) return;
         var landed = !!w.firstLand;
+        if (landed && !state.puttTurn && nearRealCup(w)) state.puttTurn = true;
         if (!landed) {
             if (w.inAir) return;
             var LC = C.LONG_CAM || {}, nearM = LC.NEAR || 35;
@@ -9101,7 +9108,7 @@
         $('menu-held').hidden = !r;
         if (!r) return;
         /* A real course is not laid out until it is fetched, and neither is a
-           mix with a real hole in it (First Nine), so only one at hand can say its score. */
+           mix with a real hole in it (Surf to Space), so only one at hand can say its score. */
         var t = r.scores.length === 1 && (!(c.real || c.isMix) || G3.courseBuilt(c)) ? S.totals(r.scores[0], c.holes) : null;
         $('menu-held-name').textContent = c.name;
         if (r.endless) {
@@ -9189,7 +9196,7 @@
     function sendDaily() {
         var r = dailyShown;
         if (!r) return;
-        var url = new URL('?course=' + G3.daily.ID, location.href.split(/[?#]/)[0]).href;
+        var url = shareUrl(G3.daily.ID);
         var say = G3.daily.text(r, G3.daily.course(r.day).holes, url);
         function copy() {
             if (!navigator.clipboard || !navigator.clipboard.writeText) { toast(say, '', 8000); return; }
@@ -10274,7 +10281,7 @@
        have a size (drawPlans). */
     function drawMenu() {
         /* Each row on its own: one that throws (the held round did, on a
-           First Nine) must not leave the rows under it unfilled and the page
+           Surf to Space) must not leave the rows under it unfilled and the page
            half started. The error is still thrown, a moment later. */
         [drawHome, drawHeld, drawDaily, drawShowcase, drawQuest, drawQuestMain,
             drawChallenge, drawEndless, drawRealDoor, drawShuffle, drawTabs].forEach(function (row) {
@@ -11006,7 +11013,10 @@
     /* The link to give somebody (README → "Share links"). A chat app shows
        golf3d/<id>/ with the course's own name and picture; ?course=<id> only
        ever shows the game's. */
-    function shareUrl(id) { return new URL(id + '/', location.href.split(/[?#]/)[0]).href; }
+    function shareUrl(id) {
+        var path = id === G3.daily.ID ? '?course=' + id : id + '/';
+        return new URL(path, location.href.split(/[?#]/)[0]).href;
+    }
     function shareCourse(id, name) {
         var url = shareUrl(id);
         function copy() {
@@ -12011,7 +12021,7 @@
         if (!host || !G3.quest) return;
         var Q = G3.quest, nx = questNext(), st = nx ? nx.status : Q.status(), R = st.road;
         var p = Q.load();
-        // The opening has a real hole in it: have its ground here before the press.
+        // The bonus mixes contain real holes: have its ground here before the press.
         if (nx && nx.stage.kind === 'best') G3.loadClub(G3.courseById(nx.stage.course), function () {});
         host.classList.toggle('mastery', !!st.complete);
         host.classList.toggle('open', !!questOpen);
@@ -12023,6 +12033,11 @@
 
         var at = st.complete ? R.length : st.next.index;
         var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+        function stageKind(stage) {
+            var k = Q.kind(stage.kind);
+            return stage.course === 'first-contact' ? Object.assign({}, k, { name: 'Prologue' }) : k;
+        }
 
         // Zoomed trail (collapsed): previous 1 + current + next 4 (6 stages) with kind symbols inside each circle.
         var WIN = Math.min(6, R.length);
@@ -12043,7 +12058,7 @@
             zoomSvg += '<path class="qc-seg' + (zi + 1 <= at && p.done[R[zi + 1].key] ? ' done' : '') + '" d="M' + za + ' ' + ZY + 'H' + zb + '"/>';
         }
         for (var zj = zFrom; zj < zTo; zj++) {
-            var zs = R[zj], zx = ZX0 + (zj - zFrom) * ZDX, zk = Q.kind(zs.kind), zDone = !!p.done[zs.key];
+            var zs = R[zj], zx = ZX0 + (zj - zFrom) * ZDX, zk = stageKind(zs), zDone = !!p.done[zs.key];
             var ir = zj === at ? 6.8 : 6;
             zoomSvg += '<g class="qc-dot' + (zDone ? ' done' : '') + (zj === at ? ' here' : '') + (questPeek === zj ? ' peek' : '') +
                 '" data-i="' + zj + '" tabindex="0" role="button" style="--k:' + zk.tint + '">' +
@@ -12071,7 +12086,7 @@
             fullSvg += '<path class="qc-seg' + (i + 1 <= at && p.done[R[i + 1].key] ? ' done' : '') + '" d="' + d + '"/>';
         }
         R.forEach(function (s, idx) {
-            var c = pos(idx), k = Q.kind(s.kind), done = !!p.done[s.key];
+            var c = pos(idx), k = stageKind(s), done = !!p.done[s.key];
             fullSvg += '<g class="qc-dot' + (done ? ' done' : '') + (idx === at ? ' here' : '') + (questPeek === idx ? ' peek' : '') + (s.extra ? ' extra' : '') +
                 '" data-i="' + idx + '" tabindex="0" role="button" style="--k:' + k.tint + '">' +
                 '<title>' + Q.label(s) + ' \u00B7 ' + esc(k.name) + (done || idx === at ? ' \u00B7 ' + esc(s.name) : '') + '</title>' +
@@ -12084,7 +12099,7 @@
         function peekLine(s) {
             if (!s) return '';
             var d = p.done[s.key];
-            return Q.label(s) + ' \u00B7 ' + Q.kind(s.kind).name + ' \u00B7 ' + (d || s.index === at ? s.name : 'locked') + (d ? score(d) : '');
+            return Q.label(s) + ' \u00B7 ' + stageKind(s).name + ' \u00B7 ' + (d || s.index === at ? s.name : 'locked') + (d ? score(d) : '');
         }
         function score(d) { return ' \u00B7 ' + S.formatVsPar(d.vsPar) + (d.max ? ' \u00B7 \u2605 ' + d.stars + '/' + d.max : ''); }
         var peekHead = peekLine(questPeek !== null ? R[questPeek] : null);
@@ -12097,7 +12112,7 @@
             return s && p.done[s.key] ? { stage: s, again: p.done[s.key] } : nx;
         }
         function goInside(n) {
-            var ks = Q.kind(n.stage.kind);
+            var ks = stageKind(n.stage);
             return '<span class="qc-go-icon" aria-hidden="true"><svg class="ico"><use href="#i-k-' + ks.id + '"/></svg></span>' +
                 '<span class="qc-go-text"><b>' + (n.again ? 'Play again: ' : n.mastery ? 'Mastery: ' : Q.label(n.stage) + ': ') + esc(n.stage.name) + '</b>' +
                 '<small>' + (n.again ? 'Your best' + score(n.again) : esc(ks.name) + ' \u00B7 ' + esc(n.stage.short) +
@@ -12109,7 +12124,7 @@
         var book = '<ol class="qc-book">';
         R.forEach(function (s2, i2) {
             if (i2 === 0 || R[i2 - 1].chapter !== s2.chapter) book += '<li class="qb-ch">' + esc(s2.chapterName) + '</li>';
-            var k2 = Q.kind(s2.kind), d2 = p.done[s2.key], seen = d2 || i2 === at;
+            var k2 = stageKind(s2), d2 = p.done[s2.key], seen = d2 || i2 === at;
             book += '<li class="qb-st' + (d2 ? ' done' : '') + (i2 === at ? ' here' : '') + '" style="--k:' + k2.tint + '">' +
                 (seen ? '<button type="button" class="qb-play" data-i="' + i2 + '">' : '') +
                 '<span class="qb-n">' + s2.no + '</span><span class="qb-dot" aria-hidden="true"></span>' +
@@ -15660,6 +15675,7 @@
         });
         $('menu-held').addEventListener('click', takeHeld);
         $('menu-daily').addEventListener('click', takeDaily);
+        $('menu-daily-share').addEventListener('click', function () { shareCourse(G3.daily.ID, 'Round of the Day'); });
         $('card-daily').addEventListener('click', function () { openDaily(dailyDone()); });
         $('daily-close').addEventListener('click', closeDaily);
         $('daily').addEventListener('click', function (e) { if (e.target === this) closeDaily(); });

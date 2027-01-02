@@ -1938,9 +1938,273 @@
         group.add(mesh);
     }
 
+    /* The cleaved sandstone face a ball is played off (Hoodoo Bend → Off the
+       Wall): paler and smoother than the weathered red-orange spires so it
+       still reads from the tee as the bank target, while wearing real
+       sedimentary cross-bedding, mineral grain, hairline fractures and subtle
+       edge weathering instead of flat white paint. Cached per R.surf. */
+    function slabFaceMaterial() {
+        if (R.surf.slabFace) return R.surf.slabFace;
+        var S = 512, c = document.createElement('canvas');
+        c.width = c.height = S;
+        var ctx = c.getContext('2d');
+        var b = document.createElement('canvas');
+        b.width = b.height = S;
+        var bctx = b.getContext('2d');
+
+        // Deterministic PRNG so the rock face is identical across runs.
+        var st = 0x51ab73;
+        function rnd() { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; }
+
+        // Base pale warm Navajo sandstone / buff travertine.
+        ctx.fillStyle = '#dec196';
+        ctx.fillRect(0, 0, S, S);
+        bctx.fillStyle = '#808080';
+        bctx.fillRect(0, 0, S, S);
+
+        // Horizontal sedimentary bedding bands with gentle organic wave.
+        var bands = [
+            '#cc9c6d', '#ead3ae', '#c08758', '#e3c59a',
+            '#b87b4d', '#eedac0', '#d2a678', '#dfc094'
+        ];
+        var y, x, bi, bh, ph, amp, col;
+        for (bi = 0; bi < 42; bi++) {
+            y = (bi / 42) * S + (rnd() - 0.5) * 10;
+            bh = 5 + rnd() * 20;
+            ph = rnd() * Math.PI * 2;
+            amp = 1.5 + rnd() * 4.5;
+            col = bands[bi % bands.length];
+            ctx.save();
+            ctx.globalAlpha = 0.34 + rnd() * 0.36;
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            for (x = 0; x <= S; x += 32) {
+                ctx.lineTo(x, y + Math.sin(x * 0.015 + ph) * amp + Math.sin(x * 0.043 + ph * 1.7) * amp * 0.35);
+            }
+            ctx.lineTo(S, y + bh);
+            for (x = S; x >= 0; x -= 32) {
+                ctx.lineTo(x, y + bh + Math.sin(x * 0.015 + ph) * amp);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            // Subtle bedding relief in the bump map.
+            bctx.save();
+            bctx.globalAlpha = 0.16 + rnd() * 0.14;
+            bctx.fillStyle = (bi & 1) ? '#969696' : '#6a6a6a';
+            bctx.fillRect(0, y, S, bh * 0.65);
+            bctx.restore();
+        }
+
+        // Thin darker iron-rich parting seams between strata.
+        for (bi = 0; bi < 16; bi++) {
+            y = (0.06 + rnd() * 0.88) * S;
+            ph = rnd() * Math.PI * 2;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(128, 72, 38, ' + (0.20 + rnd() * 0.22).toFixed(2) + ')';
+            ctx.lineWidth = 1.2 + rnd() * 1.8;
+            ctx.beginPath();
+            for (x = 0; x <= S; x += 16) {
+                var py = y + Math.sin(x * 0.018 + ph) * 3.2;
+                if (x === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
+            }
+            ctx.stroke();
+            ctx.restore();
+
+            bctx.save();
+            bctx.strokeStyle = 'rgba(40, 40, 40, 0.25)';
+            bctx.lineWidth = 1.5;
+            bctx.beginPath();
+            for (x = 0; x <= S; x += 16) {
+                var bpy = y + Math.sin(x * 0.018 + ph) * 3.2;
+                if (x === 0) bctx.moveTo(x, bpy); else bctx.lineTo(x, bpy);
+            }
+            bctx.stroke();
+            bctx.restore();
+        }
+
+        // Fine sandstone mineral grain.
+        for (bi = 0; bi < 3800; bi++) {
+            var gx = rnd() * S, gy = rnd() * S, gs = 1 + rnd() * 2.1;
+            var bright = rnd() > 0.5;
+            ctx.fillStyle = bright ? 'rgba(255,246,230,0.13)' : 'rgba(122,74,42,0.12)';
+            ctx.fillRect(gx, gy, gs, gs);
+            bctx.fillStyle = bright ? 'rgba(165,165,165,0.16)' : 'rgba(90,90,90,0.16)';
+            bctx.fillRect(gx, gy, gs, gs);
+        }
+
+        // A few natural hairline cleavage fractures across the split face.
+        for (bi = 0; bi < 5; bi++) {
+            var fx = (0.14 + rnd() * 0.72) * S;
+            var fy = rnd() * S * 0.35;
+            var len = S * (0.28 + rnd() * 0.42);
+            var drift = (rnd() - 0.5) * 0.38;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(108, 66, 40, 0.24)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(fx, fy);
+            var segs = 12, si, cx = fx, cy = fy;
+            for (si = 1; si <= segs; si++) {
+                cx += drift * (len / segs) + (rnd() - 0.5) * 6;
+                cy += len / segs;
+                ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Soft desert-varnish rainwater streaks from the weathered top rim.
+        for (bi = 0; bi < 24; bi++) {
+            var sx = rnd() * S, sw = 3 + rnd() * 14, sh = S * (0.10 + rnd() * 0.26);
+            var sg = ctx.createLinearGradient(0, 0, 0, sh);
+            sg.addColorStop(0, 'rgba(132, 74, 42, ' + (0.16 + rnd() * 0.16).toFixed(2) + ')');
+            sg.addColorStop(1, 'rgba(132, 74, 42, 0)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(sx, 0, sw, sh);
+        }
+
+        // Gentle grounding tint at top rim, bottom plinth seam, and spire edges.
+        var topG = ctx.createLinearGradient(0, 0, 0, S * 0.12);
+        topG.addColorStop(0, 'rgba(155, 92, 54, 0.30)');
+        topG.addColorStop(1, 'rgba(155, 92, 54, 0)');
+        ctx.fillStyle = topG;
+        ctx.fillRect(0, 0, S, S * 0.12);
+
+        var botG = ctx.createLinearGradient(0, S * 0.84, 0, S);
+        botG.addColorStop(0, 'rgba(145, 84, 48, 0)');
+        botG.addColorStop(1, 'rgba(145, 84, 48, 0.36)');
+        ctx.fillStyle = botG;
+        ctx.fillRect(0, S * 0.84, S, S * 0.16);
+
+        var leftG = ctx.createLinearGradient(0, 0, S * 0.10, 0);
+        leftG.addColorStop(0, 'rgba(142, 82, 46, 0.34)');
+        leftG.addColorStop(1, 'rgba(142, 82, 46, 0)');
+        ctx.fillStyle = leftG;
+        ctx.fillRect(0, 0, S * 0.10, S);
+
+        var rightG = ctx.createLinearGradient(S * 0.90, 0, S, 0);
+        rightG.addColorStop(0, 'rgba(142, 82, 46, 0)');
+        rightG.addColorStop(1, 'rgba(142, 82, 46, 0.34)');
+        ctx.fillStyle = rightG;
+        ctx.fillRect(S * 0.90, 0, S * 0.10, S);
+
+        var colTex = new THREE.CanvasTexture(c);
+        colTex.anisotropy = 4;
+        var bumpTex = new THREE.CanvasTexture(b);
+        bumpTex.anisotropy = 4;
+        var wet = (R.weather && R.weather.wet) || 0;
+        R.surf.slabFace = new THREE.MeshLambertMaterial({
+            map: colTex,
+            bumpMap: bumpTex,
+            bumpScale: 0.045,
+            color: new THREE.Color(0xffffff).multiplyScalar(1 - wet * 0.22)
+        });
+        return R.surf.slabFace;
+    }
+
+    /* A cleaved canyon rock wall (Hoodoo Bend → Off the Wall): the striking
+       face stays geometrically flat at the physics plane so bounces match what
+       the eye sees, while its back, ends, broken sandstone crest and plinth
+       down to the canyon floor are sculpted out of the canyon's own banded
+       rock so it reads as a natural sheared cliff face rather than a floating
+       white box. */
+    function addSlabWall(group, wall) {
+        var B = P.wallBox(wall, 0), seed = wall.x * 0.7 + wall.z * 0.3;
+        // Which local ±z face looks toward the tee (near origin)?
+        var nx = Math.sin(B.yaw), nz = Math.cos(B.yaw);
+        var frontSign = (nx * (-B.cx) + nz * (-B.cz)) >= 0 ? 1 : -1;
+
+        var geo = new THREE.BoxGeometry(wall.w, wall.h, wall.d, 28, 20, 6);
+        var pos = geo.attributes.position, i;
+        var halfW = wall.w / 2, halfD = wall.d / 2;
+        for (i = 0; i < pos.count; i++) {
+            var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            var up = y / wall.h + 0.5, wy = B.base + wall.h * up;
+            var end = Math.abs(x) / halfW;
+            var isFront = z * frontSign > 0.001;
+
+            // Natural stepped/weathered sandstone crest along the top rim,
+            // concentrated above up = 0.75 so the bounce zone stays crisp.
+            var ridge = 0.18 + 0.34 * (1 - end * end)
+                + 0.18 * Math.sin(x * 1.15 + seed)
+                + 0.10 * Math.sin(x * 2.85 + seed * 1.7);
+            var drop = Math.pow(up, 5) * Math.max(0, ridge);
+            pos.setY(i, y - drop);
+
+            if (isFront) {
+                // Keep the entire playable striking face flush with the physics
+                // plane; only bevel the very top weathered lip slightly inward.
+                var lip = up > 0.92 ? ((up - 0.92) / 0.08) : 0;
+                if (lip > 0) pos.setZ(i, z - frontSign * lip * lip * 0.12);
+            } else {
+                // Sculpt the back face as a rugged canyon rock wall: sedimentary
+                // beds, vertical buttress flutes, and thicker rock toward the
+                // base (bulging away from the play side so it never enters play).
+                var back = Math.max(0, -z * frontSign / halfD);
+                var bed = 0.5 + 0.5 * Math.sin(wy * 2.3 + 0.45 * Math.sin(x * 0.7 + seed));
+                var butt = 0.5 + 0.5 * Math.sin(x * 1.45 + seed * 0.9 + 0.35 * Math.sin(wy * 1.1));
+                var flare = (1 - up) * (1 - up) * 0.65;
+                var bulge = back * (0.12 + 0.32 * bed + 0.36 * butt + flare) * (1 - 0.55 * up * up);
+                pos.setZ(i, z - frontSign * bulge);
+            }
+        }
+        geo.computeVertexNormals();
+
+        // BoxGeometry groups: 0:+x, 1:-x, 2:+y, 3:-y, 4:+z, 5:-z
+        var rock = R.surf.side, face = slabFaceMaterial();
+        var mats = [
+            rock, rock, rock, rock,
+            frontSign > 0 ? face : rock,
+            frontSign < 0 ? face : rock
+        ];
+        var mesh = new THREE.Mesh(geo, mats);
+        mesh.position.set(B.cx, B.base + wall.h / 2, B.cz);
+        mesh.rotation.y = B.yaw;
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+
+        // Anchor the wall down to the canyon floor with a weathered sandstone
+        // plinth so it never floats above the floor in low/graze views.
+        var floorY = Math.min(B.base - 0.4, (R.theme && R.theme.surroundY !== undefined ? R.theme.surroundY : -4.6) - 0.2);
+        var plinthTop = B.base + 0.25;
+        var plinthH = plinthTop - floorY;
+        if (plinthH > 0.3) {
+            var pGeo = new THREE.BoxGeometry(wall.w + 0.6, plinthH, wall.d + 0.5, 22, 10, 6);
+            var pPos = pGeo.attributes.position;
+            var pHalfD = (wall.d + 0.5) / 2;
+            for (i = 0; i < pPos.count; i++) {
+                var px = pPos.getX(i), py = pPos.getY(i), pz = pPos.getZ(i);
+                var pup = py / plinthH + 0.5, pwy = floorY + plinthH * pup;
+                var pSide = pz * frontSign > 0 ? 1 : -1;
+                var pBed = 0.5 + 0.5 * Math.sin(pwy * 2.5 + 0.5 * Math.sin(px * 0.8 + seed));
+                var pButt = 0.5 + 0.5 * Math.sin(px * 1.5 + seed * 1.3);
+                var talus = (1 - pup) * (1 - pup) * 1.1;
+                // Keep the front top edge tucked under the cleaved face so no
+                // rock lip sticks out in front of the bounce plane.
+                if (pSide > 0) {
+                    var frontOut = (1 - pup * pup) * (0.25 * pBed + 0.25 * pButt + talus * 0.55) - pup * pup * 0.28;
+                    pPos.setZ(i, pz + frontSign * frontOut);
+                } else {
+                    var backOut = 0.22 + 0.35 * pBed + 0.38 * pButt + talus;
+                    pPos.setZ(i, pz - frontSign * backOut);
+                }
+            }
+            pGeo.computeVertexNormals();
+            var plinth = new THREE.Mesh(pGeo, rock);
+            plinth.position.set(B.cx, floorY + plinthH / 2, B.cz);
+            plinth.rotation.y = B.yaw;
+            plinth.castShadow = plinth.receiveShadow = true;
+            group.add(plinth);
+        }
+    }
+
     var TALL_BOARD = 1.4;
     function addWall(group, wall) {
         if (wall.kind === 'lintel') { addLintel(group, wall); return; }
+        if (wall.kind === 'slab') { addSlabWall(group, wall); return; }
         // Bellwater's (render-bells.js); its gates are laid by addGates.
         if (wall.gate) return;
         if (wall.kind === 'bell') { DW.addBell(group, wall); return; }

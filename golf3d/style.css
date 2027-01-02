@@ -7039,7 +7039,16 @@ body.lane-swing .swipe-hint {
 .sh-opts[aria-expanded="true"] { color: #1d1530; background: #c4b5fd; }
 .sh-opts[aria-expanded="true"] .ico { color: #1d1530; }
 .surprise-go { --cg-tint: #c4b5fd; }
-.menu-featured .daily-go { --cg-tint: var(--gold); grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
+.daily-row { --cg-tint: var(--gold); grid-column: 1 / -1; display: flex; min-width: 0; }
+.daily-share {
+    font: inherit; font-size: 0.8rem; font-weight: 600; color: var(--gold);
+    padding: 0 0.8rem; min-height: 44px; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+    border-radius: 0 5px 5px 0;
+    background: color-mix(in srgb, var(--gold) 12%, transparent);
+}
+.daily-share:hover { background: color-mix(in srgb, var(--gold) 24%, transparent); }
+.menu-featured .daily-go { border-radius: 5px 0 0 5px; border-right: 0; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; padding: 0.55rem 0.7rem; text-align: left; min-height: 0; }
 .daily-line { font-size: 0.78rem; font-weight: 300; color: var(--ink-dim); }
 .daily-got { margin-left: auto; font-size: 1.15rem; font-weight: 700; color: var(--gold); }
 #daily .modal-inner { max-width: 420px; }
@@ -8924,7 +8933,7 @@ body.compact-ui .view-seg button { padding: 0; font-size: var(--tb-fs); }
 body.compact-ui #btn-map-quick { flex: 0 0 calc(var(--tb-map) - 3px); }
 
 /* What hangs under it, each in the column of the pill above. */
-body.compact-ui .ctl-head > .lie-chip { right: 0; top: calc(100% + var(--tb-gap)); width: var(--tb-seg); min-width: max-content; padding: 0 0.6em; }
+body.compact-ui .ctl-head > .lie-chip { right: 0; top: calc(100% + var(--tb-gap)); width: var(--tb-seg); flex-wrap: wrap; height: auto; min-height: var(--tb-h); padding: 0 0.6em; }
 body.compact-ui .ctl-head > .aim-reset { right: calc(var(--tb-seg) + var(--tb-gap)); top: calc(100% + var(--tb-gap)); width: var(--tb-adjust); min-width: max-content; }
 body.compact-ui .shot-stats { left: var(--tb-g); top: var(--tb-stats-top); width: var(--tb-stats); min-width: 0; min-height: var(--tb-h); padding: 0.3rem 0.6em; font-size: var(--tb-fs); }
 body.compact-ui .ss-head { font-size: 1em; }
@@ -8939,12 +8948,12 @@ body.compact-ui .picker { padding-top: var(--tb-row2); }
 @media (max-width: 640px) {
     body.compact-ui .ctl-head > .pill { padding: 0 0.2em; gap: 0.3em; }
     body.compact-ui .ctl-head > .club-chip { padding: 0; gap: 0.3em; }
-    body.compact-ui .ctl-head > .lie-chip { padding: 0 0.3em; gap: 0.4em; }
+    body.compact-ui .ctl-head > .lie-chip { padding: 0 0.3em; column-gap: 0.4em; }
     body.compact-ui .stage:not(.view-collapsed) :is(.hole-card, .school, .lm, .shot-stats) { top: calc(var(--tb-row3) + 94px); }
     body.compact-ui .fs-prompt { top: calc(var(--tb-row3) + 94px); }
 }
 @media (max-width: 359px) {
-    body.compact-ui .ctl-head > .lie-chip { padding: 0; font-size: 0.7rem; gap: 0.3em; }
+    body.compact-ui .ctl-head > .lie-chip { padding: 0; font-size: 0.7rem; column-gap: 0.3em; }
 }
 @media (min-width: 641px) {
     body.compact-ui .stage-hud { flex: 0 0 calc(2 * var(--tb-club) + var(--tb-gap)); }

@@ -1184,18 +1184,20 @@
        without WebGL2 there are no samples, and it is a dither. A `blended`
        material takes it as opacity. The tree's shade is another material. */
     var PEEK_U = DW.PEEK_U = { ball: { value: new THREE.Vector3(0, 0, -1) }, r: { value: new THREE.Vector4(0, 0, 0, 1) } };
+    PEEK_U.stop = { value: new THREE.Vector4() };
     DW.peek = peek;
     function peek(sh, blended) {
         sh.uniforms.uPeek = PEEK_U.ball;
+        sh.uniforms.uPeekStop = PEEK_U.stop;
         sh.uniforms.uPeekR = PEEK_U.r;
         sh.vertexShader = sh.vertexShader
             .replace('#include <common>', '#include <common>\nvarying vec3 vPeek;')
             .replace('#include <fog_vertex>', '#include <fog_vertex>\nvPeek = mvPosition.xyz;');
         sh.fragmentShader = sh.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform vec3 uPeek;\nuniform vec4 uPeekR;\nvarying vec3 vPeek;')
+            .replace('#include <common>', '#include <common>\nuniform vec3 uPeek;\nuniform vec4 uPeekStop;\nuniform vec4 uPeekR;\nvarying vec3 vPeek;')
             .replace('#include <clipping_planes_fragment>', ['#include <clipping_planes_fragment>',
                 'float pkA = 1.0;',
-                'if (uPeekR.z > 0.0 && vPeek.z > uPeek.z * 0.96 - uPeekR.y * 0.3) {',
+                'if (uPeekR.z > 0.0 && dot(vPeek, uPeekStop.xyz) < uPeekStop.w && vPeek.z > uPeek.z * 0.96 - uPeekR.y * 0.3) {',
                 '  float pkI = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) - 0.5;',
                 '  float pkT = clamp(dot(vPeek, uPeek) / dot(uPeek, uPeek), 0.0, 1.0);',
                 '  float pkD = length(vPeek - uPeek * pkT) / mix(uPeekR.y, uPeekR.x, pkT);',

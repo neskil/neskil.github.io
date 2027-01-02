@@ -5942,7 +5942,7 @@ round drops it, and the caddie's rounds never write one. A half-played hole
 starts again from its tee: the machines and the ball are not saved. What cannot
 be kept over an update cannot be held either. The row must never read `holes`
 of a course whose ground is not fetched. That goes for a real course and for
-First Nine and Second Nine, which have a real hole in them: doing so threw and
+Surf to Space and Turtleback Trials, which have a real hole in them: doing so threw and
 left the whole menu empty (fixed after v1.612.0, held by `tools/smoke.mjs`).
 
 ### The best ball
@@ -5962,7 +5962,7 @@ turns it off.
 `js/daily.js`: six holes by date, the same on every phone, with no server. The
 holes of the main quest's made-up courses and worlds lie in a fixed scrambled
 order and a day takes the next ones, so nothing repeats inside a week. The date
-is the player's own. `?course=daily` opens it, and that is the link it sends.
+is the player's own. `?course=daily` opens it, and **Share** beside the round sends that link without a score.
 
 One card a day, in `loftLinks.daily.v1`: written after each hole, resumed at the
 first empty one, final when full. Restart is off, a second go is practice, and
@@ -8518,15 +8518,14 @@ real courses maps as part of the main quests though"). The **main quest** is
 the list `MAIN` in `quest.js`, picked by the owner's scores; everything else
 follows as the **extra stages**, dealt the same way. A new course or world
 lands in the extras by itself. When a copy of scores lifts a course, move its
-id into `MAIN`; the comment over it says what earns a place. It opens on two
-mixes, **First Nine** and **Second Nine** (`MIXES`), each nine of the best holes
-from nine courses. The first is the tutorial, by what each hole asks rather
-than by text: roll it, wait for a gap, hit it hard, ride what moves, swing over water, weigh it,
-bend it, a real hole, then the showpiece. The first hole is a plain one with
-its flag in sight (the owner, of The Bowling Green in that place: "The absolute
-first one could be Abit simpler"). The second was The Marble Run until
-v1.594.3, when the owner asked for another World Tour hole there. Keep that order of lessons when a hole in it
-is swapped, and swap one that is scored down. Each hole is named beside its
+id into `MAIN`; the comment over it says what earns a place. **First Contact**
+opens the quest with a downhill putt across a causeway under an eclipse.
+The six-hole **Rift Golf** course closes the main quest with that same green,
+then a jump, two swinging arms, paired gravity wells, a winding descent
+and a final crossing through a rift. The prologue and finale share
+hole records but have separate stage keys. **Surf to Space** and **Turtleback
+Trials** keep their original keys as the first two extras.
+Each hole is named beside its
 number and the suite holds them to it, so a hole replaced at home has to be
 chosen again; a Challenge hole is taken from `challenge-library`, because a
 deal's seed gives other holes when the library grows. A stage that is done can be

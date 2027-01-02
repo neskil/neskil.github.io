@@ -7153,6 +7153,10 @@
         R.cupD = G3.cupDepth(hole);
         DW.openCup(hole);
         var theme = G3.themeFor(themeName);
+        if (hole.rift) theme = Object.assign({}, theme, {
+            grass: ['#208481', '#18696e'], side: '#1d203c', rail: 0x654222,
+            ambient: 0x958cd8, sun: 0xffdfa0, sunPos: [-5, 8, 11]
+        });
         // A folded hole that hangs in the air (`faces.over`): the country is that far below it.
         if (hole.faces && hole.faces.over) theme = Object.assign({}, theme, { surroundY: -hole.faces.over });
         DW.syncCanopy(theme, hole);
@@ -9219,6 +9223,14 @@
         if (!on) { U.r.value.set(0, 0, 0, 1); return; }
         U.r.value.set(PEEK.BALL, PEEK.EYE, PEEK.LENS + (PEEK.CLEAR - PEEK.LENS) * k, 1 - (1 - PEEK.FAINT) * k);
         cam.updateMatrixWorld();
+        _peek.copy(R.ball.position);
+        // Stop at a vertical plane through the ball. Camera depth alone
+        // lets a downward view fade the upper trunk beyond the ball.
+        _peek.sub(cam.position);
+        _peek.y = 0;
+        var reach = _peek.length();
+        _peek.transformDirection(cam.matrixWorldInverse);
+        U.stop.value.set(_peek.x, _peek.y, _peek.z, reach);
         _peek.copy(R.ball.position);
         _peek.y += PEEK.UP;
         _peek.applyMatrix4(cam.matrixWorldInverse);

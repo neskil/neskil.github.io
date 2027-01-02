@@ -46,6 +46,8 @@
         tidewater: { cloth: '#14857f', ink: '#f4fffd', accent: '#7fd8cf', motif: 'waves',
                      lines: [['NESKIL', 0.32], ['GOLF INC.', 0.16]], sub: 'Bring a towel' },
         // Adventure
+        rift:      { cloth: "#30146c", ink: "#fff1bd", accent: "#52faff", motif: "stars",
+                     lines: [["RIFT", 0.35], ["GOLF", 0.19]], sub: "Neskil Golf Inc." },
         works:     { cloth: '#b8321f', ink: '#fff1d6', accent: '#f0b44a', motif: 'cog',
                      lines: [['NESKIL', 0.30], ['WORKS', 0.20]], sub: 'Mind the sails' },
         parlour:   { cloth: '#c4237f', ink: '#fff6b0', accent: '#4de3ff', motif: 'stars',

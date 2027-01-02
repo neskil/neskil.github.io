@@ -536,6 +536,198 @@
         group.add(mesh);
     }
 
+    // The eclipse is painted in directions on the normal sky dome. The corona
+    // is radial, with a moving diamond of sunlight just outside the moon.
+    var ECLIPSE_FS = SH.LATTICE + `
+        varying vec3 vDir;
+        uniform float epoch, age;
+        uniform vec3 veil, ember, axis;
+        uniform float radius;
+        float dust(vec2 p) {
+            float sum = 0.;
+            for (int i=0; i<6; i++) {
+                sum += (latticeNoise(p)-.5) * exp2(-.83*float(i));
+                p = mat2(1.63,1.24,-1.24,1.63)*p + 9.53;
+            }
+            return sum;
+        }
+        void main(){
+            vec3 d = normalize(vDir);
+            vec2 p = vec2(d.x+.36*d.z,d.y+.28*d.x-.11*d.z);
+            float f = dust(p*5.+epoch*3.7);
+            float n = dust(p*vec2(14.,29.)+1.8*f);
+            float band = exp(-abs(p.y+.24*f)*5.);
+            vec3 c = vec3(.003,.005,.022) + veil*(.04+.58*band)*pow(max(.0,.46+n+.5*f),2.);
+            c += vec3(.06,.24,.42)*band*max(0.,.38-n-f);
+            c += ember*.075*exp(-abs(d.y+.12+.09*n)*10.);
+            vec2 q = d.xy-axis.xy;
+            float r = length(d-axis);
+            float edge = r-radius;
+            float a = atan(q.y,q.x);
+            vec2 u = q/max(length(q),.0001);
+            float rays = .6 + .5*latticeNoise(u*22.+age*.04) + .32*latticeNoise(u*93.);
+            float corona = exp(-max(edge,0.)*18.*rays);
+            c += ember*(.46*corona*corona + .055*exp(-max(edge,0.)*6.));
+            c += vec3(1.,.65,.26)*1.5*exp(-abs(edge)*290.);
+            vec2 diamond = u-vec2(cos(.68+age*.024),sin(.68+age*.024));
+            float spark = exp(-length(diamond)*7.-abs(edge)*69.);
+            c += vec3(3.,2.2,1.4)*spark;
+            float plume = pow(latticeNoise(u*61.+age*.09),3.);
+            c += vec3(.85,.45,.13)*exp(-abs(edge)*(40.+85.*plume))*plume;
+            c = mix(vec3(.004,.004,.018)+veil*.04*pow(min(1.,r/radius),6.),c,smoothstep(-.002,.0002,edge));
+            c += vec3(1.,.86,.58)*exp(-abs(edge)*860.)*(1.1+.22*sin(a*45.));
+            gl_FragColor = vec4(c,1.);
+        }`;
+
+    DW.riftWorld = function (group, hole) {
+        var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
+        var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
+        var phase = hole.rift - 1, x = hole.tee.x;
+        var veil = [0x8457ee, 0x349ccb, 0xcb578c, 0x5861ea, 0x35c9ac, 0xe56843];
+        var sun = [0xff8839, 0x67ccff, 0xffab55, 0xc084ff, 0xffca78, 0xffb248];
+        var sky = R.sky, clock = { value: 0 };
+        var axis = new THREE.Vector3(0.025 * Math.sin(phase * 1.6), -0.017, 1).normalize();
+        var radius = 0.062 + 0.011 * Math.sin(phase * 1.36);
+        sky.fragmentShader = ECLIPSE_FS;
+        Object.assign(sky.uniforms, {
+            epoch: { value: phase }, age: clock, axis: { value: axis }, radius: { value: radius },
+            veil: { value: new THREE.Color(veil[phase]) }, ember: { value: new THREE.Color(sun[phase]) }
+        });
+        var seed = 293 + phase;
+        function rand() { seed = seed * 16807 % 2147483647; return seed / 2147483647; }
+        // The stars are on the same camera-centred sphere as the eclipse.
+        var stars = [], colours = [], i, a, r, y;
+        for (i = 0; i < 18000; i++) {
+            y = 2 * rand() - 1;
+            a = rand() * Math.PI * 2;
+            r = Math.sqrt(1 - y * y);
+            var dx = r * Math.sin(a), dz = r * Math.cos(a);
+            if (Math.hypot(dx - axis.x, y - axis.y, dz - axis.z) < radius) continue;
+            stars.push(dx * 98, y * 98, dz * 98);
+            var l = 0.25 + Math.pow(rand(), 4) * 0.75;
+            colours.push(l, l * 0.94, Math.min(1, l * 1.4));
+        }
+        var field = new THREE.BufferGeometry();
+        field.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3));
+        field.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+        R.skyMesh.add(new THREE.Points(field, new THREE.PointsMaterial({
+            vertexColors: true, size: 0.31, fog: false
+        })));
+
+        // An astrolabe in ruins. Batch the voussoirs, pillars, minute marks
+        // and lamps by material so a hundred individual stones cost one draw.
+        var stone = [], gold = [], light = [], shards = [];
+        var meshes = [], posts = [], bulbs = [];
+        var obj = new THREE.Object3D();
+        function piece(list, px, py, pz, w, h, depth, tilt, yaw) {
+            obj.position.set(px, py, pz);
+            obj.scale.set(w, h, depth);
+            obj.rotation.set(0, yaw || 0, tilt || 0);
+            obj.updateMatrix();
+            list.push(obj.matrix.clone());
+        }
+        function batch(list, geo, mat) {
+            var m = new THREE.InstancedMesh(geo, mat, list.length);
+            list.forEach(function (t, j) { m.setMatrixAt(j, t); });
+            m.frustumCulled = false;
+            group.add(m);
+            meshes.push(m);
+            return m;
+        }
+        function arch(z, radius, tilt, count) {
+            var step = Math.PI * 2 / count;
+            for (var j = 0; j < count; j++) {
+                if (j % 23 === 3 || j % 23 === 4 || j % 31 === 8 || rand() < 0.065) continue;
+                var angle = j * step + tilt, c = Math.cos(angle), s = Math.sin(angle);
+                // Leave the eclipse clear from the tee.
+                if (s > 0 && Math.abs(c) < 0.52) continue;
+                function block(list, rad, width, length, deep, offset) {
+                    piece(list, x + c * rad, s * rad - 0.8, z + offset, width, length, deep, angle);
+                }
+                block(stone, radius, 0.66, radius * step * 0.94, 0.85, 0);
+                block(gold, radius - 0.31, 0.09, radius * step * 0.92, 0.98, 0);
+                block(gold, radius + 0.32, 0.08, radius * step * 0.97, 0.92, 0);
+                block(light, radius, j % 4 ? 0.13 : 0.43, 0.038, 0.05, -0.445);
+                if (!(j % 8)) block(gold, radius + 0.51, 0.45, 0.26, 1, 0);
+            }
+        }
+        var far = hole.bounds.maxZ;
+        arch(far + 5, 5.4, 0.08 + phase, 64);
+        arch(far + 13, 8.7, 0.45 - phase, 84);
+        // A procession of broken obelisks and the lights along the crossing.
+        [-1, 1].forEach(function (sign) {
+            for (var j = 0; j < 13; j++) {
+                var px = (sign < 0 ? hole.bounds.minX : hole.bounds.maxX) + sign * (2.6 + rand() * 4);
+                var z = 4 + j * 2.9, h = 0.6 + rand() * 7, lean = (rand() - 0.5) * 0.42;
+                piece(stone, px, h - 5, z, 0.82, 10, 0.82, lean);
+                piece(gold, px - 4.7 * Math.sin(lean), h - 0.3, z, 0.95, 0.17, 0.95, lean);
+                piece(light, px - 4.45 * Math.sin(lean), h - 0.55, z, 0.86, 0.055, 0.86, lean);
+            }
+            if (!phase) for (var k = 0; k < 5; k++) {
+                var lx = x + sign * 1.85, lz = 5.4 + k * 1.03, ly = 0.48 - (lz - 5) * 0.096;
+                piece(posts, lx, ly - 0.22, lz, 0.24, 1.24, 0.24);
+                piece(bulbs, lx, ly + 0.49, lz, 0.13, 0.28, 0.13);
+            }
+        });
+        for (i = 0; i < 210; i++) {
+            a = rand() * Math.PI * 2; r = 27 + 41 * rand();
+            var size = 0.12 + Math.pow(rand(), 4) * 1.65;
+            var altitude = (rand() - 0.5) * 27;
+            if (Math.abs(altitude - 2) < 3 + r * 0.064) altitude -= 6 + r * 0.07;
+            piece(shards, r * Math.cos(a), altitude, r * Math.sin(a),
+                size, size * (0.5 + rand()), size * 0.81, rand() * 6, a);
+        }
+        // Warm drifting dust catches the light in front of the cold stars.
+        var motes = [], motesGeo = new THREE.BufferGeometry();
+        for (i = 0; i < 780; i++) {
+            motes.push(cx + (rand() - 0.5) * 38, (rand() - 0.5) * 20, cz + (rand() - 0.5) * 42);
+        }
+        motesGeo.setAttribute('position', new THREE.Float32BufferAttribute(motes, 3));
+        group.add(new THREE.Points(motesGeo, new THREE.ShaderMaterial({
+            uniforms: { age: clock }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+            vertexShader: `
+                uniform float age;
+                varying float brightness;
+                void main() {
+                    vec3 p = position;
+                    float t = age*.33 + p.z*2.;
+                    p.xy += vec2(sin(t),cos(.69*t+p.x))*.65;
+                    vec4 v = modelViewMatrix*vec4(p,1.);
+                    brightness = (.55+.45*sin(t*2.+p.x))*smoothstep(2.,8.,-v.z);
+                    gl_PointSize = clamp(85./max(-v.z,1.),2.,13.);
+                    gl_Position = projectionMatrix*v;
+                }`,
+            fragmentShader: `
+                varying float brightness;
+                void main() {
+                    float r = length(gl_PointCoord-.5);
+                    gl_FragColor = vec4(1.,.67,.3,brightness*(exp(-r*9.)+.6*exp(-r*r*90.)));
+                }`
+        })));
+        var box = new THREE.BoxGeometry(1, 1, 1);
+        batch(stone, box, new THREE.MeshLambertMaterial({ color: 0x090a1d, emissive: 0x03020a, fog: false }));
+        var brass = batch(gold, box, new THREE.MeshStandardMaterial({ color: 0xe3913d, metalness: 0.32, roughness: 0.42, fog: false }));
+        var lamp = batch(light, box, new THREE.MeshBasicMaterial({ color: 0xffedb0, fog: false }));
+        var belt = batch(shards, new THREE.DodecahedronGeometry(1), new THREE.MeshLambertMaterial({
+            color: 0x181229, fog: false
+        }));
+        belt.position.set(cx, 0, cz);
+        // The causeway lamps attach to the playing rails, separate from
+        // the scenery that must stand clear of the deck and tee camera.
+        var scenery = meshes.slice();
+        if (posts.length) {
+            batch(posts, box, brass.material);
+            batch(bulbs, box, lamp.material);
+        }
+        function orbit(time) {
+            clock.value = time;
+            belt.rotation.y = time * 0.009;
+            belt.position.y = Math.sin(time * 0.16) * 0.65;
+            belt.updateMatrix();
+        }
+        return { meshes: scenery, props: stone.length + gold.length + shards.length, glow: light.length, step: orbit };
+    };
+
     function addSurround(group, hole, theme, plan) {
         var cx = (hole.bounds.minX + hole.bounds.maxX) / 2;
         var cz = (hole.bounds.minZ + hole.bounds.maxZ) / 2;
@@ -548,6 +740,7 @@
         R.surFlat = 0;
         R.creekAt = null;
 
+        if (hole.rift) return;  // life.js builds the ruins instead of a station floor
         if (theme.surround === 'water') {
             // The sea makes its own shape out of its own waves, and it is flat
             // by definition; it keeps the plane it always had.

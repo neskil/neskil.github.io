@@ -729,7 +729,7 @@
                     assert('…and the stream does not climb them', brook && steepest < 0.8 && !ruled, steepest.toFixed(2));
                 }
                 var mini = G3.courseById('seaside');
-                var wetMini = mini && mini.holes.filter(function (h) { return h.water && h.water.length; })[0];
+                var wetMini = mini && mini.holes[5]; // The Jetty also exercises the moving deck.
                 if (wetMini && attempt('a mini golf water hole builds', function () {
                     R.buildHole(wetMini, mini.theme, null);
                 }).ok) {
@@ -737,6 +737,16 @@
                         R.state.waterMats.length > 0 && R.state.waterMats.every(function (m) {
                             return !('SHORE' in m.defines) && !('FLOW' in m.defines);
                         }));
+                    var bridgeWorld = G3.physics.createWorld(wetMini, wetMini.tee);
+                    var deck = R.state.rafts.find(function (a) { return a.pad.leaf; });
+                    var leaf = deck.pad.leaf;
+                    [ (leaf.down + leaf.every) / 2, leaf.every ].forEach(function (time) {
+                        bridgeWorld.time = time;
+                        G3.draw.stepRafts(bridgeWorld);
+                        var pad = deck.pad, rise = G3.physics.leafLean(leaf, time) * pad.d;
+                        var tip = new THREE.Vector3(pad.x, pad.y, pad.z + pad.d).applyMatrix4(deck.g.matrix);
+                        assert('The Jetty deck follows the physics at ' + time + 's', Math.abs(tip.y - pad.y - rise) < 1e-6);
+                    });
                 }
             })();
 
@@ -2736,16 +2746,25 @@
                 var ux = dx / L, uz = dz / L, v = new THREE.Vector3();
                 G3.life.peek().world.forEach(function (m) {
                     var pa = m.geometry.attributes.position;
-                    for (var i = 0; i < pa.count && !worldFault; i++) {
-                        v.fromBufferAttribute(pa, i);
-                        if (v.x > b.minX - 1 && v.x < b.maxX + 1 && v.z > b.minZ - 1 && v.z < b.maxZ + 1) {
-                            worldFault = course.id + ': a prop stands on the hole at (' +
-                                v.x.toFixed(1) + ', ' + v.z.toFixed(1) + ')';
-                        }
-                        var ax = v.x - h.tee.x, az = v.z - h.tee.z;
-                        var along = ax * ux + az * uz, across = Math.abs(ax * uz - az * ux);
-                        if (!worldFault && along < 1 && along > -14 && across < 5.5) {
-                            worldFault = course.id + ': a prop stands behind the tee, in the shot';
+                    // Check the placed vertices, including every copy of an instanced mesh.
+                    var transform = new THREE.Matrix4();
+                    var copies = m.isInstancedMesh ? m.count : 1;
+                    for (var j = 0; j < copies && !worldFault; j++) {
+                        if (m.isInstancedMesh) {
+                            m.getMatrixAt(j, transform);
+                            transform.premultiply(m.matrixWorld);
+                        } else transform.copy(m.matrixWorld);
+                        for (var i = 0; i < pa.count && !worldFault; i++) {
+                            v.fromBufferAttribute(pa, i).applyMatrix4(transform);
+                            if (v.x > b.minX - 1 && v.x < b.maxX + 1 && v.z > b.minZ - 1 && v.z < b.maxZ + 1) {
+                                worldFault = course.id + ': a prop stands on the hole at (' +
+                                    v.x.toFixed(1) + ', ' + v.z.toFixed(1) + ')';
+                            }
+                            var ax = v.x - h.tee.x, az = v.z - h.tee.z;
+                            var along = ax * ux + az * uz, across = Math.abs(ax * uz - az * ux);
+                            if (!worldFault && along < 1 && along > -14 && across < 5.5) {
+                                worldFault = course.id + ': a prop stands behind the tee, in the shot';
+                            }
                         }
                     }
                 });

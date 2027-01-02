@@ -1135,6 +1135,8 @@
             if (p.leaf) {
                 g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.z, 0, 0, 1, 0, 0, 0, 0, 1);
                 if (R.bridge) stepDrawbridge(p, world.time);
+                g.matrixWorldNeedsUpdate = true;
+                continue;
             } else if (p.saw) {
                 g.matrix.set(1, 0, 0, 0, 0, 1, p.sz, -p.sz * p.saw.cz, 0, 0, 1, 0, 0, 0, 0, 1);
                 g.matrixWorldNeedsUpdate = true;
@@ -1712,34 +1714,217 @@
         q.hand.rotation.y = q.yaw;
     }
 
-    /* A record on its deck (Encore Hall, courses `record`): the turntable's
-       rule drawn as vinyl — grooves in rings, a label with a stripe across it
-       so the turning reads, and a hole left in the label for the cup at the
-       spindle. The pad under it is tinted black; this is only the markings. */
-    function addRecord(group, pad, pivot, r, t) {
-        var i, m, groove = markMat(0x3a3640, 0.55), hole = C.HOLE_R * 1.25;
-        for (i = 0; i < 9; i++) {
-            var rr = r * (0.42 + 0.55 * i / 8);
-            var g = new THREE.RingGeometry(rr - 0.025, rr, 72);
-            g.rotateX(-Math.PI / 2);
-            m = new THREE.Mesh(g, groove);
-            m.renderOrder = 1;
-            pivot.add(m);
+    /* Printed vintage paper label for a vinyl LP (addRecord). Painted on a
+       512² canvas in sRGB so typography, concentric rules, pressed ring and
+       tracklist read cleanly both from the tee and close up, and give the
+       player an unmistakable visual cue for the turntable's spin. */
+    function recordLabelTexture(hex) {
+        var cv = document.createElement('canvas'), g = cv.getContext('2d');
+        var S = 512, c = S / 2, R0 = 252, i, a, col = new THREE.Color(hex || 0xc8283c);
+        cv.width = S; cv.height = S;
+        var r0 = Math.round(col.r * 215), g0 = Math.round(col.g * 215), b0 = Math.round(col.b * 215);
+        var r1 = Math.round(col.r * 145), g1 = Math.round(col.g * 145), b1 = Math.round(col.b * 145);
+        var bg = g.createRadialGradient(c, c, 95, c, c, R0);
+        bg.addColorStop(0, 'rgb(' + r0 + ',' + g0 + ',' + b0 + ')');
+        bg.addColorStop(0.78, 'rgb(' + Math.round((r0 + r1) * 0.5) + ',' + Math.round((g0 + g1) * 0.5) + ',' + Math.round((b0 + b1) * 0.5) + ')');
+        bg.addColorStop(1, 'rgb(' + r1 + ',' + g1 + ',' + b1 + ')');
+        g.fillStyle = bg;
+        g.beginPath(); g.arc(c, c, R0, 0, Math.PI * 2); g.fill();
+
+        // Subtle matte cardstock grain.
+        for (i = 0; i < 900; i++) {
+            a = (i * 2.399963) % (Math.PI * 2);
+            var rad = 112 + (i * 137.5 % 138);
+            g.fillStyle = (i & 1) ? 'rgba(255,245,220,0.035)' : 'rgba(20,8,10,0.04)';
+            g.fillRect(c + Math.cos(a) * rad, c + Math.sin(a) * rad, 2, 2);
         }
-        var label = new THREE.RingGeometry(hole, r * 0.33, 48);
-        label.rotateX(-Math.PI / 2);
-        m = new THREE.Mesh(label, markMat(pad.label || 0xc8283c, 1));
-        m.position.y = 0.004;
+
+        // Classic upper dark-burgundy/gold header band so the spin reads from afar.
+        g.save();
+        g.beginPath(); g.arc(c, c, R0 - 12, 0, Math.PI * 2); g.clip();
+        g.fillStyle = 'rgba(26,10,14,0.34)';
+        g.fillRect(0, 0, S, 152);
+        g.fillStyle = '#e6c26b';
+        g.fillRect(0, 148, S, 5);
+        g.fillStyle = 'rgba(246,236,208,0.55)';
+        g.fillRect(0, 156, S, 2);
+        g.restore();
+
+        // Concentric border rules and the pressed-in stamper ring.
+        g.strokeStyle = 'rgba(246,236,208,0.82)'; g.lineWidth = 3.5;
+        g.beginPath(); g.arc(c, c, R0 - 10, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(230,194,107,0.68)'; g.lineWidth = 1.8;
+        g.beginPath(); g.arc(c, c, R0 - 18, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 2.5;
+        g.beginPath(); g.arc(c, c, 184, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(255,245,225,0.14)'; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(c, c, 186.5, 0, Math.PI * 2); g.stroke();
+
+        // Twin horizontal gold bars flanking the center cup opening.
+        g.fillStyle = 'rgba(230,194,107,0.75)';
+        g.fillRect(24, c - 26, 90, 2);
+        g.fillRect(24, c + 24, 90, 2);
+        g.fillRect(S - 114, c - 26, 90, 2);
+        g.fillRect(S - 114, c + 24, 90, 2);
+
+        // Typography: label title, side/speed stamps, and tracklist.
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#f8eed4';
+        g.font = 'bold 31px Georgia, serif';
+        g.fillText('RIFT RECORDS', c, 82);
+        g.fillStyle = '#e8c772';
+        g.font = 'bold 14px sans-serif';
+        g.fillText('LONG PLAYING  ·  HIGH FIDELITY', c, 114);
+
+        g.fillStyle = '#f6ecd2';
+        g.font = 'bold 19px sans-serif';
+        g.fillText('SIDE A', 70, c - 8);
+        g.fillStyle = '#e8c772';
+        g.font = 'bold 13px sans-serif';
+        g.fillText('33\u2153 RPM', 70, c + 12);
+
+        g.fillStyle = '#f6ecd2';
+        g.font = 'bold 18px sans-serif';
+        g.fillText('STEREO', S - 70, c - 8);
+        g.fillStyle = '#e8c772';
+        g.font = 'bold 13px sans-serif';
+        g.fillText('LP-01', S - 70, c + 12);
+
+        g.fillStyle = 'rgba(248,238,212,0.92)';
+        g.font = '600 13px sans-serif';
+        var tracks = ['1. TEE OFF AT MIDNIGHT', '2. GROOVE IN PAR', '3. SPIN DOCTOR', '4. FINAL PUTT'];
+        for (i = 0; i < tracks.length; i++) g.fillText(tracks[i], c, 386 + i * 20);
+
+        // Crisp gold collar framing the cup opening at the spindle.
+        g.strokeStyle = '#e6c26b'; g.lineWidth = 5;
+        g.beginPath(); g.arc(c, c, 120, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(30,12,14,0.45)'; g.lineWidth = 2;
+        g.beginPath(); g.arc(c, c, 124, 0, Math.PI * 2); g.stroke();
+
+        var tex = new THREE.CanvasTexture(cv);
+        tex.encoding = THREE.sRGBEncoding;
+        tex.anisotropy = 8;
+        return tex;
+    }
+
+    /* Glossy jet-black PVC vinyl shader with procedural anti-aliased
+       microgrooves, four track bands separated by smooth silent rills,
+       mirror-smooth dead-wax with a run-out groove, beveled outer lead-in
+       rim, and world-space anisotropic bow-tie specular reflections so the
+       light fans stay anchored to the lights while the LP turns beneath. */
+    function vinylMaterial(r, cx, cz) {
+        var mat = new THREE.MeshLambertMaterial({ color: 0x0a0a0e });
+        mat.extensions = { derivatives: true };
+        mat.customProgramCacheKey = function () { return 'vinyl-lp'; };
+        mat.onBeforeCompile = function (sh) {
+            sh.uniforms.uLpR = { value: r };
+            sh.uniforms.uLpCenter = { value: new THREE.Vector2(cx, cz) };
+            sh.uniforms.uLpSun = { value: R.sunDir || new THREE.Vector3(0.4, 0.85, 0.35) };
+            sh.vertexShader = 'varying vec2 vLpLocal;\nvarying vec3 vLpWorld;\n' + sh.vertexShader.replace(
+                '#include <project_vertex>',
+                '#include <project_vertex>\n  vLpLocal = position.xz;\n  vLpWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+            );
+            sh.fragmentShader = [
+                'varying vec2 vLpLocal;',
+                'varying vec3 vLpWorld;',
+                'uniform float uLpR;',
+                'uniform vec2 uLpCenter;',
+                'uniform vec3 uLpSun;',
+                'float lpAniso(vec3 L, vec3 V, vec2 radDir, vec2 tanDir, float aT, float aB) {',
+                '  vec3 H = normalize(L + V);',
+                '  float tH = dot(H.xz, tanDir);',
+                '  float bH = dot(H.xz, radDir);',
+                '  float nH = max(H.y, 0.04);',
+                '  float e = -(tH * tH / (aT * aT) + bH * bH / (aB * aB)) / (nH * nH);',
+                '  return exp(max(e, -24.0));',
+                '}'
+            ].join('\n') + '\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', [
+                '#include <emissivemap_fragment>',
+                'float rn = length(vLpLocal) / uLpR;',
+                'float fw = max(fwidth(rn), 1e-4);',
+                'float aa = 1.0 - smoothstep(0.0022, 0.011, fw);',
+                // Track bands (0.435..0.955) split by three smooth silent rills.
+                'float inMusic = smoothstep(0.430, 0.438, rn) * (1.0 - smoothstep(0.952, 0.960, rn));',
+                'float rill1 = smoothstep(0.011, 0.004, abs(rn - 0.556));',
+                'float rill2 = smoothstep(0.011, 0.004, abs(rn - 0.688));',
+                'float rill3 = smoothstep(0.011, 0.004, abs(rn - 0.824));',
+                'float rill = max(rill1, max(rill2, rill3));',
+                'float grooved = inMusic * (1.0 - rill);',
+                // Fine concentric microgrooves + acoustic track loudness variation.
+                'float gFine = 0.5 + 0.5 * sin(rn * 560.0);',
+                'float gMed = 0.5 + 0.5 * sin(rn * 235.0 + 1.4);',
+                'float loud = 0.5 + 0.5 * sin(rn * 48.0 + sin(rn * 19.0) * 1.6);',
+                'float gTex = mix(0.5, mix(gFine, gMed, 0.35), aa);',
+                // Faint spiral run-out groove inside the glossy dead-wax zone.
+                'float ang = atan(vLpLocal.y, vLpLocal.x);',
+                'float runout = smoothstep(0.0045, 0.001, abs(rn - (0.398 + ang * 0.0028))) * aa;',
+                // Outer lead-in bevel and inner pressed step around the label.
+                'float rimBead = smoothstep(0.962, 0.988, rn) * (1.0 - smoothstep(0.992, 1.0, rn));',
+                'float labelShadow = smoothstep(0.362, 0.378, rn);',
+                // Deep jet-black PVC base; grooved bands scatter slightly more light than dead-wax/rills.
+                'float baseVal = mix(0.012, 0.022 + 0.012 * loud + 0.009 * (gTex - 0.5), grooved);',
+                'baseVal += runout * 0.014 + rimBead * 0.016;',
+                'diffuseColor.rgb = vec3(baseVal * 0.96, baseVal * 0.97, baseVal * 1.05) * mix(0.55, 1.0, labelShadow);',
+                // World-space radial bow-tie anisotropic specular from primary sun + opposite stage fill.
+                'vec2 lpRel = vLpWorld.xz - uLpCenter;',
+                'vec2 radDir = normalize(lpRel + vec2(1e-5, 0.0));',
+                'vec2 tanDir = vec2(-radDir.y, radDir.x);',
+                'vec3 V = normalize(cameraPosition - vLpWorld);',
+                'vec3 L1 = normalize(uLpSun);',
+                'vec3 L2 = normalize(vec3(-L1.x * 0.85, max(0.68, L1.y), -L1.z * 0.85));',
+                'float aT = mix(0.15, 0.085, grooved);',
+                'float aB = mix(0.15, 0.44, grooved);',
+                'float spec1 = lpAniso(L1, V, radDir, tanDir, aT, aB);',
+                'float spec2 = lpAniso(L2, V, radDir, tanDir, aT * 1.25, aB * 1.15);',
+                'float fres = pow(1.0 - max(V.y, 0.0), 3.0);',
+                'float grooveSheen = mix(0.68, 0.85 + 0.30 * gTex + 0.18 * loud, grooved);',
+                'float lpLit = mix(0.28, 1.0, getShadowMask());',
+                'vec3 specTint = mix(vec3(0.95, 0.96, 1.0), vec3(1.0, 0.95, 0.88), 0.5 + 0.5 * sin(rn * 95.0));',
+                'vec3 spec = specTint * (spec1 * 0.42 * lpLit + spec2 * 0.18) * grooveSheen;',
+                'spec += vec3(0.86, 0.90, 0.98) * (rimBead * (0.08 + 0.16 * fres) + runout * 0.06 + fres * 0.045 * (1.0 - grooved * 0.35));',
+                'totalEmissiveRadiance += spec * mix(0.45, 1.0, labelShadow);'
+            ].join('\n'));
+        };
+        return mat;
+    }
+
+    /* A record on its deck (Encore Hall, courses `record`): the turntable's
+       rule drawn as a full 12-inch LP — glossy jet-black anisotropic vinyl
+       covering the pad (hiding the wood grain beneath) with microgrooves,
+       track bands, silent rills and dead-wax, a vintage printed center label
+       that turns with the platter so spin reads clearly, a machined platter
+       lip round the rim, and a hole left in the label for the cup at the
+       spindle. */
+    function addRecord(group, pad, pivot, r, t) {
+        var hole = C.HOLE_R * 1.25, labelR = r * 0.365, m;
+        // Brushed aluminum turntable platter lip framing the vinyl edge.
+        var rimGeo = new THREE.RingGeometry(r - 0.01, r + 0.055, 96, 1);
+        rimGeo.rotateX(-Math.PI / 2);
+        var rimMat = new THREE.MeshLambertMaterial({ color: 0x9aa0aa });
+        m = new THREE.Mesh(rimGeo, rimMat);
+        m.position.y = -0.002;
+        m.receiveShadow = true;
+        m.renderOrder = 1;
+        pivot.add(m);
+
+        // Full opaque vinyl disc from the label edge out to the record rim.
+        var discGeo = new THREE.RingGeometry(labelR - 0.015, r, 128, 1);
+        discGeo.rotateX(-Math.PI / 2);
+        m = new THREE.Mesh(discGeo, vinylMaterial(r, t.cx, t.cz));
+        m.receiveShadow = true;
         m.renderOrder = 2;
         pivot.add(m);
-        var stripe = new THREE.PlaneGeometry(r * 0.33 - hole - 0.06, 0.12);
-        stripe.rotateX(-Math.PI / 2);
-        stripe.translate(hole + (r * 0.33 - hole) / 2, 0, 0);
-        m = new THREE.Mesh(stripe, markMat(0xf4ecd8, 1));
-        m.position.y = 0.008;
+
+        // Matte printed vintage paper label round the spindle cup.
+        var labelGeo = new THREE.RingGeometry(hole, labelR, 72, 1);
+        labelGeo.rotateX(-Math.PI / 2);
+        var labelMat = new THREE.MeshLambertMaterial({ map: recordLabelTexture(pad.label || 0xc8283c) });
+        m = new THREE.Mesh(labelGeo, labelMat);
+        m.position.y = 0.0025;
+        m.receiveShadow = true;
         m.renderOrder = 3;
         pivot.add(m);
-        DW.fuse(pivot);
+
         group.add(pivot);
         (R.turntables || (R.turntables = [])).push({ pivot: pivot, w: t.w });
     }
@@ -3373,9 +3558,9 @@
        its tape — opens it at exactly the moment the shot did; after the
        landing it closes on the renderer's clock, because by then there is no
        ride to ask. */
-    // Where a rift with a `pace` lets go: the same spot for every ball (physics.takeWarp).
+    // Preview variable-speed exits at mid distance until the shot sets the actual arc.
     function restAt(hole, w) {
-        var s = P.surfaceTop(hole, w.tx, w.tz), D = Math.max(C.WARP_BACK[0], Math.min(C.WARP_BACK[1], w.pace * C.WARP_DROP * 0.5));
+        var s = P.surfaceTop(hole, w.tx, w.tz), D = !w.pace ? (C.WARP_BACK[0] + C.WARP_BACK[1]) / 2 : Math.max(C.WARP_BACK[0], Math.min(C.WARP_BACK[1], w.pace * C.WARP_DROP * 0.5));
         return { x: w.tx - Math.sin(w.yaw) * D, y: (s ? s.y : 0) + G3.ballR(hole) + w.sky, z: w.tz - Math.cos(w.yaw) * D };
     }
     var _lensPt = new THREE.Vector3();

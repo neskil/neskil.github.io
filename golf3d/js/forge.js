@@ -277,6 +277,12 @@
        save. **Every rework adds or updates its line here**, in the commit
        that ships it; a hole scored since then drops off the list by itself. */
     var REWORKED = {
+        'rift:5': ['1.644.2', '2027-01-02T01:54Z', 'Bank into one last rift and curl past a gravity well.'],
+        'rift:4': ['1.644.2', '2027-01-02T01:54Z', 'Ride a banked ribbon downhill.'],
+        'rift:3': ['1.644.2', '2027-01-02T01:54Z', 'Thread two offset gravity wells.'],
+        'rift:2': ['1.644.2', '2027-01-02T01:54Z', 'Time the gap between two counter-rotating hands.'],
+        'rift:1': ['1.644.2', '2027-01-02T01:54Z', 'Bounce across open space into a lunar crater.'],
+        'rift:0': ['1.644.2', '2027-01-02T01:53Z', 'A downhill causeway beneath an eclipse, with lanterns and broken arches.'],
         'seaside:5': ['1.600.0', '2026-12-29T20:06Z', 'A drawbridge that goes up and down: roll over it flat, or fly off it to the flag'],
         'seaside:3': ['1.600.0', '2026-12-29T20:06Z', 'The harder you putt in at the door, the higher the ball climbs. Reach the lamp and it slides down to the flag'],
         'halfmoon:0': ['1.599.0', '2026-12-29T19:28Z', 'A new hole, The Half-Pipe: drop in, ride up the other side and roll out by the flag'],
